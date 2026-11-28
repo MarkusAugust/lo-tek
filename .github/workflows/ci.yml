@@ -348,7 +348,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.frame != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     # The same image as `check`, for the same three browsers.
     container:
       image: mcr.microsoft.com/playwright:v1.60.0-noble
@@ -381,9 +381,26 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # Builds the core the components check with, then runs the search.
-      - name: Model tests
-        run: bun run test:model
+      - name: The core
+        run: bun --filter @lo-tek/interfaces core
+
+      # One browser at a time, three files at once. All three browsers with
+      # every file at once on the runner's four cores stretched each search
+      # past its ten minutes, though none of them found anything. Firefox
+      # runs one file at a time anyway (vitest.config.ts).
+      - name: Model tests in Chromium
+        working-directory: interfaces
+        run: bunx vitest --config vitest.model.config.ts --run --project chromium --maxWorkers=3
+
+      - name: Model tests in WebKit
+        if: ${{ !cancelled() }}
+        working-directory: interfaces
+        run: bunx vitest --config vitest.model.config.ts --run --project webkit --maxWorkers=3
+
+      - name: Model tests in Firefox
+        if: ${{ !cancelled() }}
+        working-directory: interfaces
+        run: bunx vitest --config vitest.model.config.ts --run --project firefox
 
   # The CLI and the language server on Windows, where paths, drives and
   # processes behave differently. The host opens every drive for the WASI
