@@ -99,9 +99,10 @@ jobs:
             # What the model tests read: the frame components, what they
             # share, the search and its helpers, the configuration, and the
             # recipes on the components' pages with the script that extracts
-            # them. A recipe that changed shape broke two of them unseen.
+            # them. A recipe that changed shape broke two of them unseen. And
+            # this workflow and its shared setup, which run them.
             frame=false
-            if grep -qE '^(interfaces/src/components/frame/|interfaces/src/components/host-element\.ts$|interfaces/src/testing/|interfaces/vitest(\.model)?\.config\.ts$|interfaces/scripts/(extract-)?recipes\.ts$|documentation/src/content/docs/components/(dialog|error-summary|field|popover|session-timeout|suggestion|tabs|term)\.mdx$)' <<<"$changed"; then
+            if grep -qE '^(\.github/workflows/ci\.yml$|\.github/actions/|interfaces/src/components/frame/|interfaces/src/components/host-element\.ts$|interfaces/src/testing/|interfaces/vitest(\.model)?\.config\.ts$|interfaces/scripts/(extract-)?recipes\.ts$|documentation/src/content/docs/components/(dialog|error-summary|field|popover|session-timeout|suggestion|tabs|term)\.mdx$)' <<<"$changed"; then
               frame=true
             fi
           fi
@@ -136,8 +137,45 @@ jobs:
       - name: The version mark
         run: bun interfaces/scripts/check-version.ts
 
-  check:
-    name: Lint, types and tests
+  # What used to be one job of twenty minutes, in parts that run at once.
+  # "Lint, types and tests" at the end is the check master requires, and it
+  # passes only when every part has.
+  lint:
+    name: Lint and types
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/prepare
+
+      # Bun installs a package unpatched, without a word, when the version in
+      # a patch's key no longer matches what is installed.
+      - name: Patches applied
+        run: bun scripts/check-patches.ts
+
+      # One Node, in `.node-version`, for every workflow and Netlify, and one
+      # Bun, and both satisfy the engines of every installed package.
+      - name: Node and Bun versions
+        run: bun scripts/check-engines.ts
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Type check
+        run: bun run typecheck
+
+      - name: Type check the tests
+        run: bun run typecheck:tests
+
+  # The component tests, a browser or a part of one per runner. All of them
+  # on one runner made Firefox the half of the job: Chromium and WebKit were
+  # done after two and a half minutes, and Firefox ran another three and a
+  # half, one file at a time.
+  browsers:
+    name: Browser tests (${{ matrix.part.name }})
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
     runs-on: ubuntu-latest
@@ -149,6 +187,20 @@ jobs:
     # for browsers the image does not have.
     container:
       image: mcr.microsoft.com/playwright:v1.60.0-noble
+    strategy:
+      # One failing part does not stop the others: the run then says which
+      # parts fail, not only the first.
+      fail-fast: false
+      matrix:
+        part:
+          - { name: Chromium, project: chromium, shard: "1/1" }
+          - { name: WebKit, project: webkit, shard: "1/1" }
+          # Firefox runs one file at a time (vitest.config.ts), so it is
+          # three parts, each with a Firefox of its own on a runner of its
+          # own, where no other page takes the focus.
+          - { name: Firefox 1 of 3, project: firefox, shard: "1/3" }
+          - { name: Firefox 2 of 3, project: firefox, shard: "2/3" }
+          - { name: Firefox 3 of 3, project: firefox, shard: "3/3" }
 
     steps:
       # The image lacks a C linker, which Cargo needs for the CLI, `unzip`,
@@ -176,47 +228,57 @@ jobs:
       - name: Trust the checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
+      - uses: ./.github/actions/prepare
+
+      # The package carries the core, built from Rust. `rust-toolchain.toml` at
+      # the root of the repository decides the version.
+      - name: The core
+        run: bun --filter @lo-tek/interfaces core
+
+      - name: Tests
+        working-directory: interfaces
+        run: bunx vitest --config vitest.config.ts --run --project ${{ matrix.part.project }} --shard=${{ matrix.part.shard }}
+
+  # The package built, and everything that runs it: the CLIs, the language
+  # servers, the editor and what a screen reader is given.
+  hosts:
+    name: The package and its hosts
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
+    runs-on: ubuntu-latest
+    # The same image as `browsers`.
+    container:
+      image: mcr.microsoft.com/playwright:v1.60.0-noble
+
+    steps:
+      # As in `browsers`: a C linker, unzip and Rust, and a home folder
+      # Firefox will start in as root.
+      - name: Container tools
+        run: |
+          export HOME=/root
+          echo "HOME=/root" >> "$GITHUB_ENV"
+          apt-get update
+          apt-get install --yes --no-install-recommends gcc libc6-dev unzip
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/checkout@v7
+
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - uses: ./.github/actions/prepare
+
       # What "The accessibility tree" reads AT-SPI with. The same script runs
       # in the check's own container on a machine that is not Linux.
       - name: Accessibility tools
         run: bash interfaces/scripts/accessibility/install.sh
-
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.3.14
-
-      # The Node in `.node-version`, the one Netlify builds the site with.
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
 
       # The publishing workflow always runs the latest npm, and `npm pack` is
       # part of the build checks. If CI does not use the same npm, a change in
       # npm only shows up when a version is being released.
       - name: Update npm
         run: npm install --global npm@latest
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      # Bun installs a package unpatched, without a word, when the version in
-      # a patch's key no longer matches what is installed.
-      - name: Patches applied
-        run: bun scripts/check-patches.ts
-
-      # One Node, in `.node-version`, for every workflow and Netlify, and one
-      # Bun, and both satisfy the engines of every installed package.
-      - name: Node and Bun versions
-        run: bun scripts/check-engines.ts
-
-      - name: Lint
-        run: bun run lint
-
-      - name: Type check
-        run: bun run typecheck
-
-      - name: Type check the tests
-        run: bun run typecheck:tests
 
       # The package carries the core, built from Rust. `rust-toolchain.toml` at
       # the root of the repository decides the version, and rustup fetches it on
@@ -225,10 +287,13 @@ jobs:
         working-directory: core
         run: rustc --version
 
-      # Runs the component tests in Chromium, Firefox and WebKit, and checks
-      # that the Tailwind theme gives LO-TEK's values.
-      - name: Tests
-        run: bun run test
+      # What `bun run test` runs besides the browser tests, which are in
+      # `browsers`: the components without JavaScript, and the Tailwind theme.
+      - name: Without JavaScript, and the Tailwind theme
+        run: |
+          bun --filter @lo-tek/interfaces core
+          bun --filter @lo-tek/interfaces check:without-javascript
+          bun --filter @lo-tek/interfaces check:tailwind
 
       # Builds the package and the documentation, and checks that the package
       # contains what it promises.
@@ -309,6 +374,43 @@ jobs:
           LOTEK_COMPARE="[\"java\",\"-jar\",\"$PWD/kotlin/cli/build/libs/lotek.jar\"]" bun interfaces/scripts/check-cli.ts
           LOTEK_CLI="[\"java\",\"-jar\",\"$PWD/kotlin/cli/build/libs/lotek.jar\"]" bun interfaces/scripts/check-lsp.ts
 
+  # The documentation as Netlify builds it, and its checks.
+  docs:
+    name: Build and documentation
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
+    runs-on: ubuntu-latest
+    # The same image as `browsers`.
+    container:
+      image: mcr.microsoft.com/playwright:v1.60.0-noble
+
+    steps:
+      # As in `browsers`: a C linker, unzip and Rust, and a home folder
+      # Firefox will start in as root.
+      - name: Container tools
+        run: |
+          export HOME=/root
+          echo "HOME=/root" >> "$GITHUB_ENV"
+          apt-get update
+          apt-get install --yes --no-install-recommends gcc libc6-dev unzip
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/checkout@v7
+
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - uses: ./.github/actions/prepare
+
+      # As in `hosts`.
+      - name: Update npm
+        run: npm install --global npm@latest
+
+      # Builds the package and the documentation.
+      - name: Build
+        run: bun run build
+
       # The generated files must be what the generator would write now.
       #
       # `build` runs `generate` before any check reads the files, so the
@@ -342,20 +444,35 @@ jobs:
   # fixed depth, for each frame component (`interfaces/vitest.model.config.ts`).
   # They are slow, so they run only when a pull request changes what they
   # read, and always on master and by hand. Two of them stood broken for weeks
-  # while nothing ran them.
+  # while nothing ran them. A browser or a part of one per runner,
+  # as in `browsers`.
   model:
-    name: Model tests
+    name: Model tests (${{ matrix.part.name }})
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.frame != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    # The same image as `check`, for the same three browsers.
+    timeout-minutes: 60
+    # The same image as `browsers`.
     container:
       image: mcr.microsoft.com/playwright:v1.60.0-noble
+    strategy:
+      # One failing part does not stop the others: the run then says which
+      # parts fail, not only the first.
+      fail-fast: false
+      matrix:
+        part:
+          - { name: Chromium, project: chromium, shard: "1/1" }
+          - { name: WebKit, project: webkit, shard: "1/1" }
+          # Firefox runs one file at a time (vitest.config.ts), so it is
+          # three parts, each with a Firefox of its own on a runner of its
+          # own, where no other page takes the focus.
+          - { name: Firefox 1 of 3, project: firefox, shard: "1/3" }
+          - { name: Firefox 2 of 3, project: firefox, shard: "2/3" }
+          - { name: Firefox 3 of 3, project: firefox, shard: "3/3" }
 
     steps:
-      # As in `check`: a C linker, unzip and Rust, and a home folder Firefox
-      # will start in as root.
+      # As in `browsers`: a C linker, unzip and Rust, and a home folder
+      # Firefox will start in as root.
       - name: Container tools
         run: |
           export HOME=/root
@@ -370,37 +487,40 @@ jobs:
       - name: Trust the checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.3.14
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
+      - uses: ./.github/actions/prepare
 
       - name: The core
         run: bun --filter @lo-tek/interfaces core
 
-      # One browser at a time, three files at once. All three browsers with
-      # every file at once on the runner's four cores stretched each search
-      # past its ten minutes, though none of them found anything. Firefox
-      # runs one file at a time anyway (vitest.config.ts).
-      - name: Model tests in Chromium
+      # Three files at once. Every file of all three browsers at once on the
+      # runner's four cores stretched each search past its ten minutes,
+      # though none of them found anything. Firefox runs one file at a time
+      # anyway (vitest.config.ts).
+      - name: Model tests
         working-directory: interfaces
-        run: bunx vitest --config vitest.model.config.ts --run --project chromium --maxWorkers=3
+        run: bunx vitest --config vitest.model.config.ts --run --project ${{ matrix.part.project }} --shard=${{ matrix.part.shard }} --maxWorkers=3
 
-      - name: Model tests in WebKit
-        if: ${{ !cancelled() }}
-        working-directory: interfaces
-        run: bunx vitest --config vitest.model.config.ts --run --project webkit --maxWorkers=3
+  # The check master requires, by this name. It passes only when every part
+  # above has passed, or was skipped as it should be: the model tests on a
+  # pull request that does not touch what they read.
+  check:
+    name: Lint, types and tests
+    needs: [changes, lint, browsers, hosts, docs, model]
+    if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
+    runs-on: ubuntu-latest
 
-      - name: Model tests in Firefox
-        if: ${{ !cancelled() }}
-        working-directory: interfaces
-        run: bunx vitest --config vitest.model.config.ts --run --project firefox
+    steps:
+      - name: Every part passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "A part did not pass: $result"; exit 1 ;;
+            esac
+          done
 
   # The CLI and the language server on Windows, where paths, drives and
   # processes behave differently. The host opens every drive for the WASI

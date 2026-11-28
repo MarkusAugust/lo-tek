@@ -1,0 +1,18 @@
+name: Prepare
+description: Bun, the Node in .node-version, and the dependencies from the lockfile.
+
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: 1.3.14
+
+    # The Node in `.node-version`, the one Netlify builds the site with.
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .node-version
+
+    - name: Install dependencies
+      shell: bash
+      run: bun install --frozen-lockfile
