@@ -1192,21 +1192,40 @@ describe("lt-dialog, every sequence of updates and user actions", () => {
     for (const k of Object.keys(seen)) seen[k as keyof typeof seen] = 0
   }
 
+  /**
+   * Whether a click on a button gives it the focus in this browser. WebKit
+   * on macOS gives it none, as Safari does; WebKit on Linux does. Asked of
+   * the browser with the click the steps use, not read from its name.
+   */
+  async function clickFocusesAButton(): Promise<boolean> {
+    const probe = document.createElement("button")
+    probe.type = "button"
+    probe.textContent = "Probe"
+    document.body.append(probe)
+    try {
+      await userEvent.click(probe)
+      return document.activeElement === probe
+    } finally {
+      probe.blur()
+      probe.remove()
+    }
+  }
+
   it("keeps the dialog modal, named, focused, reported and its ids in every state to depth 3", async () => {
+    const focusOnClick = await clickFocusesAButton()
     fresh()
     const run = await exploreStates(model, 3)
     expect(run.found.slice(0, 10)).toEqual([])
     // The search found more states than one step gives.
     expect(run.states).toBeGreaterThan(STATE_STEPS.length)
     /*
-     * WebKit gives a clicked button no focus, so the opening button has the
-     * focus only after a focus step on a closed dialog, and the close it
-     * would return to is a fourth step: the return is checked in Chromium
-     * and Firefox.
+     * Where a click gives the clicked button no focus, as in WebKit on
+     * macOS, the opening button has the focus only after a focus step on a
+     * closed dialog, and the close it would return to is a fourth step: the
+     * return is not reached in three. Where a click focuses the button, as
+     * in Chromium, Firefox and WebKit on Linux, it is reached and checked.
      */
-    expect(unchecked(seen)).toEqual(
-      server.browser === "webkit" ? ["returned"] : [],
-    )
+    expect(unchecked(seen)).toEqual(focusOnClick ? [] : ["returned"])
   }, 600_000)
 
   /*
