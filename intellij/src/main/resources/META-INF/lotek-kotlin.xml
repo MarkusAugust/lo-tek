@@ -37,7 +37,7 @@
             enabledByDefault="true" level="WEAK WARNING"
             implementationClass="no.lotek.intellij.kotlin.UnstableIdInspection" />
         <localInspection language="kotlin" groupName="LO-TEK" shortName="LotekUnusedErrorText"
-            displayName="error = true without the error text"
+            displayName="error = true or warning = true without its text"
             enabledByDefault="true" level="WEAK WARNING"
             implementationClass="no.lotek.intellij.kotlin.UnusedErrorTextInspection" />
     </extensions>

@@ -8599,6 +8599,8 @@
         "ButtonVariant.of(value)!!",
         "Lt.field(error = true)",
         "field.error",
+        "warning = true",
+        "field.warning",
         "ltfield",
         "lttabs"
       ]

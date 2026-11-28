@@ -53,7 +53,8 @@ Analysis API are marked experimental in 2026.1.
   element can take it; `ButtonVariant.of(x)!!`, with a fix that throws with the
   value; an id from the loop index, a random value, the clock, a counter, or the
   same text in every row of a loop, a weak warning; and `Lt.field(error = true)`
-  where `field.error` is never used. Each is silent when the code does not say it
+  where `field.error` is never used, and `warning = true` where `field.warning`
+  is never used. Each is silent when the code does not say it
   for certain, and each silence has a test.
 - **Live templates**: `ltfield`, `lttabs` and one for each of the other web components insert the Kotlin recipe from
   the component page at the top level of a file, with the ids as empty
