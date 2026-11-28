@@ -299,7 +299,7 @@ console.log(`The presentation badge now says ${newVersion}, ${inEnglish}.`)
 /*
  * `agent/*.md` and `manifest/*.json` carry the version, and the generators
  * read it from `package.json`, which now has the new number. Without this
- * step it was `build` in `check` that wrote them, and "Generated files are
+ * step it was `build` in CI that wrote them, and "Generated files are
  * up to date" stopped on the files that still had the previous version, so
  * every release needed one more commit.
  *
