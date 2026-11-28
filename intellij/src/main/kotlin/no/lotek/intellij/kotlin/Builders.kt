@@ -37,14 +37,21 @@ internal val builders: Map<String, Builder> by lazy { Lotek.manifest.builders.as
  * `error` and a part `error` in the answer, `field` and `suggestion` today.
  * Read from the manifest, so a third one is covered when it comes.
  */
-internal val withErrorText: Set<String> by lazy {
+internal val withErrorText: Set<String> by lazy { withFlagAndPart("error") }
+
+/**
+ * The builder functions that name a warning: those with a flag `warning` and
+ * a part `warning`, `field` and `suggestion` today.
+ */
+internal val withWarning: Set<String> by lazy { withFlagAndPart("warning") }
+
+private fun withFlagAndPart(name: String): Set<String> =
     builders.values
         .filter { b ->
-            b.options.any { it.name == "error" && it.type == OptionType.Flag } &&
-                (b.returns as? Returns.Group)?.fields?.containsKey("error") == true
+            b.options.any { it.name == name && it.type == OptionType.Flag } &&
+                (b.returns as? Returns.Group)?.fields?.containsKey(name) == true
         }.map { it.name }
         .toSet()
-}
 
 /**
  * The builder function a call calls, like `field` for `Lt.field(…)`, or

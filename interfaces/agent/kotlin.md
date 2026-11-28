@@ -601,7 +601,7 @@ same check while you type, also in HTML in a Kotlin string marked with
 `@Language("HTML")` or `// language=HTML`. In Kotlin it warns about a set on
 an element its part cannot be, such as `label { lt(field.control) }`, about
 `of(…)!!`, about an id from the loop index, and about `Lt.field(error = true)`
-without `field.error`.
+without `field.error` and `warning = true` without `field.warning`.
 
 ## Known pitfalls
 
