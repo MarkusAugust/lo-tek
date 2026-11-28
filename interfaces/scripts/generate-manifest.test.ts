@@ -588,3 +588,46 @@ test("the builder functions with a flag for an error and a part for its text are
     .map((builder) => builder.name)
   expect(withErrorText).toEqual(["field", "suggestion"])
 })
+
+test("an id option meets the flag it belongs to in the build cases, also with invalid where there is one", () => {
+  /*
+   * A builder with a flag `x` and an id `xId` writes that id in
+   * `aria-describedby` only when the flag is on, and an error text only
+   * when the field is invalid too. Kotlin compares its builders with these
+   * cases, so a pair that never meets is a piece of the wiring nobody
+   * compares. Drawn at random, they meet by chance.
+   */
+  const { cases } = JSON.parse(files()["manifest/build-cases.json"]) as {
+    cases: { builder: string; options: Record<string, unknown> }[]
+  }
+  const missing: string[] = []
+  let pairs = 0
+  for (const builder of ofThePackage().builders) {
+    const flags = new Set(
+      builder.options
+        .filter((option) => option.type.kind === "flag")
+        .map((option) => option.name),
+    )
+    const mine = cases.filter((c) => c.builder === builder.name)
+    for (const option of builder.options) {
+      const flag = /^(.+)Id$/.exec(option.name)?.[1]
+      if (!flag || !flags.has(flag)) continue
+      pairs++
+      const met = (invalid: boolean) =>
+        mine.some(
+          (c) =>
+            c.options[flag] === true &&
+            typeof c.options[option.name] === "string" &&
+            (c.options[option.name] as string).trim() !== "" &&
+            (!invalid || c.options.invalid === true),
+        )
+      if (!met(false))
+        missing.push(`${builder.name}: ${flag} with ${option.name}`)
+      if (flags.has("invalid") && !met(true))
+        missing.push(`${builder.name}: ${flag} with ${option.name} and invalid`)
+    }
+  }
+  // The rule had something to hold: help, error and warning in field and suggestion.
+  expect(pairs).toBeGreaterThanOrEqual(6)
+  expect(missing).toEqual([])
+})

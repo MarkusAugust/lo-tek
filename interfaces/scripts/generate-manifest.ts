@@ -290,6 +290,21 @@ function combinations(options: Option[]): Record<string, unknown>[] {
   options.forEach((v, i) => {
     for (const value of axes[i]) out.push({ ...base, [v.name]: value })
   })
+  // An id of a part meets the flag of that part, which a random draw does
+  // not promise: `warningId` without `warning` writes nothing to compare.
+  // With `invalid` too where there is one, since an error text is only
+  // named when the field is invalid.
+  const flag = (name: string) =>
+    options.some((o) => o.name === name && o.type.kind === "flag")
+  options.forEach((v, i) => {
+    const part = v.name.match(/^(.+)Id$/)?.[1]
+    if (!part || !flag(part)) return
+    const id = axes[i].find((x) => typeof x === "string" && x.trim() !== "")
+    if (id === undefined) return
+    out.push({ ...base, [part]: true, [v.name]: id })
+    if (flag("invalid"))
+      out.push({ ...base, [part]: true, [v.name]: id, invalid: true })
+  })
   const count = axes.reduce((n, a) => n * a.length, 1)
   if (count <= MAX_COMBINATIONS) {
     let all: Record<string, unknown>[] = [{}]
