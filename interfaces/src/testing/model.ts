@@ -53,11 +53,16 @@ export type Model<Step, Snapshot, Context> = {
  * The observers and the component's microtasks, and the task after them.
  * Nothing that waits for a frame is read: the facts are read with
  * `getComputedStyle`, which lays out.
+ *
+ * One channel for every wait. A search waits some thirty thousand times,
+ * and a new channel each time was half of what WebKit spent on the tabs.
  */
+const channel = new MessageChannel()
+const waiting: (() => void)[] = []
+channel.port1.onmessage = () => waiting.shift()?.()
 export const settle = () =>
   new Promise<void>((done) => {
-    const channel = new MessageChannel()
-    channel.port1.onmessage = () => done()
+    waiting.push(done)
     channel.port2.postMessage(null)
   })
 
