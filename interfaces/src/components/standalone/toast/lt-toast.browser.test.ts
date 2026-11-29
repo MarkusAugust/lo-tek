@@ -889,3 +889,148 @@ describe("lt-toast and messages from outside, and updates that take messages awa
     expect(document.activeElement).toBe(outside)
   })
 })
+
+/*
+ * A message's clock stops while the user is in it, with the pointer or the
+ * focus, and runs again when both have left. An update that takes the
+ * message out of the region while the user is in it gives no word of the
+ * user leaving: removing an element sends neither `focusout` nor
+ * `mouseleave`. The component puts its own message back, and the clock
+ * must then run again as soon as the user is no longer in it.
+ */
+describe("lt-toast and a message the user was in when an update took it", () => {
+  beforeAll(() => {
+    defineLtToast()
+  })
+
+  const SERVED = `<lt-toast id="messages" ${attr(ltToast().host)}></lt-toast>`
+  const PAGE = `<div id="page"><p>Routes</p>${SERVED}<button id="elsewhere" type="button">Elsewhere</button></div>`
+  const DURATION = 300
+  const messages = () => [...document.querySelectorAll(".lt-toast__message")]
+  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
+  async function settled() {
+    for (let frame = 0; frame < 3; frame++) await waitForPaint()
+  }
+  async function served() {
+    mount(PAGE)
+    await customElements.whenDefined("lt-toast")
+    await waitForPaint()
+    const toast = document.querySelector("lt-toast") as LtToast
+    const message = toast.show("Route saved", { duration: DURATION })
+    return {
+      toast,
+      message,
+      close: message.querySelector(".lt-toast__close") as HTMLButtonElement,
+      elsewhere: document.getElementById("elsewhere") as HTMLButtonElement,
+    }
+  }
+
+  /*
+   * The updates that take the message. Datastar knows `data-ignore-morph`
+   * and leaves the region alone, so its message is never taken: it is
+   * here as the case where nothing goes wrong to begin with.
+   */
+  const UPDATES: Record<string, () => void> = {
+    "idiomorph morphs the region itself": () =>
+      morph(document.getElementById("messages") as HTMLElement, SERVED),
+    "idiomorph morphs the page around the region": () =>
+      morph(document.getElementById("page") as HTMLElement, PAGE),
+    "Datastar patches the region itself": () => datastarPatch(SERVED),
+  }
+  const IN_IT: Record<
+    string,
+    {
+      enter: (parts: Awaited<ReturnType<typeof served>>) => Promise<void>
+      leave: (parts: Awaited<ReturnType<typeof served>>) => Promise<void>
+    }
+  > = {
+    "the focus": {
+      enter: async ({ close }) => close.focus(),
+      leave: async ({ elsewhere }) => elsewhere.focus(),
+    },
+    "the pointer": {
+      enter: async ({ message }) => userEvent.hover(message),
+      leave: async ({ elsewhere }) => userEvent.hover(elsewhere),
+    },
+  }
+
+  for (const [how, update] of Object.entries(UPDATES))
+    for (const [what, user] of Object.entries(IN_IT)) {
+      it(`times out after ${how} took it with ${what} in it, once ${what} is no longer in it`, async () => {
+        const parts = await served()
+        await user.enter(parts)
+        await wait(DURATION * 1.5)
+        expect(messages(), "held while the user is in it").toEqual([
+          parts.message,
+        ])
+
+        update()
+        await settled()
+        expect(messages(), "the message is back").toEqual([parts.message])
+        await user.leave(parts)
+
+        await wait(DURATION * 2)
+        await settled()
+        expect(messages(), "the message after its time").toEqual([])
+      })
+
+      it(`stays held after ${how} took it, when ${what} is in it again`, async () => {
+        const parts = await served()
+        await user.enter(parts)
+        update()
+        await settled()
+        expect(messages(), "the message is back").toEqual([parts.message])
+        // The user is in the message that came back.
+        await user.leave(parts)
+        await user.enter(parts)
+
+        await wait(DURATION * 2)
+        expect(messages(), "held while the user is in it").toEqual([
+          parts.message,
+        ])
+        await user.leave(parts)
+        await wait(DURATION * 2)
+        await settled()
+        expect(messages(), "the message after its time").toEqual([])
+      })
+    }
+})
+
+/*
+ * The close button works however the app handles clicks in the message.
+ * The component listens on the region, and a handler that stops the click
+ * on its way up from the message left the button dead.
+ */
+describe("lt-toast and an app that stops a click in the message", () => {
+  beforeAll(() => {
+    defineLtToast()
+  })
+
+  const STOPPERS: Record<string, (message: HTMLElement) => void> = {
+    "on the message": (message) =>
+      message.addEventListener("click", (event) => event.stopPropagation()),
+    "on the close button": (message) =>
+      message
+        .querySelector(".lt-toast__close")
+        ?.addEventListener("click", (event) => event.stopPropagation()),
+    "on the text": (message) =>
+      message
+        .querySelector("span")
+        ?.addEventListener("click", (event) => event.stopPropagation()),
+  }
+
+  for (const [where, stop] of Object.entries(STOPPERS))
+    it(`closes the message on its close button with a handler that stops the click ${where}`, async () => {
+      mount(`<lt-toast ${attr(ltToast().host)}></lt-toast>`)
+      const toast = await paint()
+      const message = toast.show("Route saved", { duration: 0 })
+      stop(message)
+
+      await userEvent.click(
+        message.querySelector(".lt-toast__close") as HTMLElement,
+      )
+      await waitForPaint()
+
+      expect(toast.querySelectorAll(".lt-toast__message")).toHaveLength(0)
+    })
+})

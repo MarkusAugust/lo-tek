@@ -181,6 +181,8 @@ export class LtToast extends HostElement {
       const message = this.own[index]
       if (!message || message.parentNode === this) continue
       this.insertBefore(message, this.placeFor(message))
+      // Whoever held it when it was taken has let it go.
+      this.resumes.get(message)?.()
     }
     this.stood = [...this.children]
   }
@@ -191,6 +193,9 @@ export class LtToast extends HostElement {
    * taken stood.
    */
   private stood: Element[] = []
+
+  /** How each timed message of the component's own starts its timer again. */
+  private resumes = new WeakMap<HTMLElement, () => void>()
 
   /**
    * The node a message that was taken goes back in front of: the nearest
@@ -227,7 +232,7 @@ export class LtToast extends HostElement {
   disconnectedCallback(): void {
     this.removeEventListener("focusin", this.rememberOrigin)
     this.removeEventListener("focusout", this.forgetOrigin)
-    this.removeEventListener("click", this.closeFromClick)
+    this.removeEventListener("click", this.closeFromClick, true)
     this.childObserver?.disconnect()
     this.childObserver = undefined
     this.focusOrigin = null
@@ -236,7 +241,9 @@ export class LtToast extends HostElement {
   connectedCallback(): void {
     this.addEventListener("focusin", this.rememberOrigin)
     this.addEventListener("focusout", this.forgetOrigin)
-    this.addEventListener("click", this.closeFromClick)
+    // In the capture phase, so an app that stops the click inside the
+    // message does not leave its close button dead.
+    this.addEventListener("click", this.closeFromClick, true)
     // The region may have been emptied while it was out of the document.
     this.restoreMessages()
     this.childObserver?.disconnect()
@@ -331,35 +338,38 @@ export class LtToast extends HostElement {
     this.stood = [...this.children]
 
     if (duration > 0) {
-      let timer = window.setTimeout(() => this.dismiss(toast), duration)
+      let timer: number | undefined = window.setTimeout(
+        () => this.dismiss(toast),
+        duration,
+      )
 
       /*
        * The timer stops while the user reads or is on the way to the close
        * button, and only runs when neither the mouse nor focus is in the
-       * message. The pause used to be two independent pairs, and the mouse
-       * leaving restarted the clock while focus was in the message: it
-       * disappeared from under the user's fingers.
+       * message. Whether they are is asked of the browser, not kept here:
+       * an update that takes the message gives no `mouseleave` or
+       * `focusout` in WebKit, and a pause kept from the events outlived
+       * the user, so the message never went.
        */
-      const holds = new Set<"pointer" | "focus">()
-      const pause = (reason: "pointer" | "focus") => {
-        holds.add(reason)
+      const held = () => toast.matches(":hover, :focus-within")
+      const pause = () => {
         window.clearTimeout(timer)
+        timer = undefined
       }
-      const resume = (reason: "pointer" | "focus") => {
-        holds.delete(reason)
-        if (holds.size > 0) return
-        window.clearTimeout(timer)
+      const resume = () => {
+        if (timer !== undefined || held()) return
         timer = window.setTimeout(() => this.dismiss(toast), duration)
       }
+      this.resumes.set(toast, resume)
 
-      toast.addEventListener("mouseenter", () => pause("pointer"))
-      toast.addEventListener("mouseleave", () => resume("pointer"))
-      toast.addEventListener("focusin", () => pause("focus"))
+      toast.addEventListener("mouseenter", pause)
+      toast.addEventListener("mouseleave", resume)
+      toast.addEventListener("focusin", pause)
       toast.addEventListener("focusout", (event) => {
         // Within the message, from the text to the button: still paused.
         const next = event.relatedTarget
         if (next instanceof Node && toast.contains(next)) return
-        resume("focus")
+        resume()
       })
     }
 
