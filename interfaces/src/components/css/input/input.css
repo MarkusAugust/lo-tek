@@ -25,7 +25,18 @@
     border-color: var(--lt-color-neutral-border-strong);
   }
 
-  .lt-input:focus-visible {
+  /* A date or time field in WebKit never matches `:focus-visible`, not even
+     from the keyboard: only the segment with focus is marked. It matches
+     `:focus`, as it does in Chromium when a segment has focus, where it also
+     matches `:focus-visible`. Not `:focus-within`: in Chromium the field
+     matches that while focus is on the picker's button, which has a ring of
+     its own. */
+  .lt-input:focus-visible,
+  .lt-input:is(
+    [data-variant="date"],
+    [data-variant="time"],
+    [data-variant="datetime-local"]
+  ):focus {
     outline: var(--lt-focus-ring);
     outline-offset: 2px;
     border-color: var(--lt-color-accent-border);
@@ -58,7 +69,12 @@
     background-color: var(--lt-color-danger-surface);
   }
 
-  .lt-input[data-state="invalid"]:focus-visible {
+  .lt-input[data-state="invalid"]:is(
+    :focus-visible,
+    [data-variant="date"]:focus,
+    [data-variant="time"]:focus,
+    [data-variant="datetime-local"]:focus
+  ) {
     outline-color: var(--lt-color-danger-text);
   }
 
@@ -67,7 +83,12 @@
     background-color: var(--lt-color-success-surface);
   }
 
-  .lt-input[data-state="success"]:focus-visible {
+  .lt-input[data-state="success"]:is(
+    :focus-visible,
+    [data-variant="date"]:focus,
+    [data-variant="time"]:focus,
+    [data-variant="datetime-local"]:focus
+  ) {
     outline-color: var(--lt-color-success-text);
   }
 

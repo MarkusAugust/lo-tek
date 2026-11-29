@@ -224,6 +224,10 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ### Fixed
 
+- **A date or time field has LO-TEK's focus ring in Safari.** WebKit never
+  matches `:focus-visible` on such a field, so only the segment with focus
+  was marked. The field now takes the ring on `:focus`, also after a click,
+  as Chromium already gives it.
 - **`lotek check` takes a spread on a field's label or control as the
   wiring.** `<label {...field.label}>` and `<input {...field.control}>`, as
   `lt.field()` is spread in Astro, JSX and Svelte, got `control-without-wiring`
