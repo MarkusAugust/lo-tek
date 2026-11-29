@@ -1839,6 +1839,11 @@ mod tests {
             field(" disabled", r#" x-bind:disabled="x""#),
             field(" disabled", r#" [disabled]="x""#),
             field(" disabled", r#" th:disabled="${x}""#),
+            // A shorthand or a spread may give disabled too.
+            field(" disabled", " {disabled}"),
+            field(" disabled", " {...rest}"),
+            field(" disabled", r#" v-bind="attrs""#),
+            field(" disabled", r#" x-bind="attrs""#),
             // The template decides whether the field is disabled.
             field(" disabled={x}", ""),
             field(r#" :disabled="x""#, ""),
