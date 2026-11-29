@@ -118,9 +118,9 @@ export class LtDialog extends HostElement {
    * the browser removes the attribute first and sends `close` afterwards, and
    * an observer running all of `sync()` there would have seen a host still
    * saying "open" and a dialog that was not modal, and opened it again before
-   * `close` was handled. This one does only one thing: it puts the attribute
-   * back on a dialog that is still in the top layer. It is started again on
-   * a dialog the server replaced.
+   * `close` was handled. This one puts the attribute back on a dialog that is
+   * still in the top layer, and notes a dialog the app opened itself. It is
+   * started again on a dialog the server replaced.
    */
   private readonly openWatch = watcher(
     () => {
@@ -330,11 +330,11 @@ export class LtDialog extends HostElement {
   }
 
   /**
-   * A modal dialog the host does not say is open, in a host the server does
-   * not control. Only when `open` on the `<dialog>` changes, as `showModal()`
-   * makes it, and when the component first sees the dialog, which the app may
-   * have opened before: on every `sync()` it would take back a dialog a change
-   * on the host had just handed to the host.
+   * Notes a modal dialog the host does not say is open, in a host the server
+   * does not control, as the app's. It runs when `open` on the `<dialog>`
+   * changes, as `showModal()` makes it, and when `sync()` starts tracking a
+   * dialog, which the app may have opened before. Not on every `sync()`: that
+   * would take back a dialog a change on the host had just handed to it.
    */
   private noteAppOpened(): void {
     const dialog = this.dialogElement
@@ -509,9 +509,9 @@ export class LtDialog extends HostElement {
       return
     }
 
-    // The host took over a dialog that was already open, the app's: it is
-    // the host's word now, and the close is told as for any other.
-    if (this.open && modal && this.lastNotified !== true) this.notify(true)
+    // A host that says open has told it open, also when it took over the
+    // app's dialog: its close is then told as for any other.
+    if (this.open && modal) this.notify(true)
 
     if (this.open && !modal) {
       /*

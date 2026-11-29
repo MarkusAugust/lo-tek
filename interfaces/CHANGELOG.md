@@ -231,8 +231,8 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
   as modal after a move, and sends no `dialog-toggle` for it, as the dialog
   page says, also when the app opened it before the component saw it. A
   change of `open` or `server-controlled` on the host hands it back to the
-  host, which then decides; when the host takes it over open, the component
-  tells it open, so the close is told too.
+  host. When the host takes it over with `open`, `dialog-toggle` reports it
+  open, so its close is reported too.
 - **The label of a disabled field is dimmed before `<lt-field>` is
   registered.** When the control has `disabled` in the markup, `label.css`
   dims the field's first `<label>` as the component does with
