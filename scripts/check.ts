@@ -30,22 +30,34 @@ type Step = {
   uses?: string
   "working-directory"?: string
 }
-type Job = { name?: string; if?: string; steps: Step[] }
+type Job = {
+  name?: string
+  if?: string
+  strategy?: { "fail-fast"?: boolean; matrix?: { part?: Part[] } }
+  steps: Step[]
+}
+/** One part of a job CI runs on several runners, as `matrix.part`. */
+type Part = Record<string, string>
 
-/** Jobs and steps that are not run locally, with the reason. */
+/**
+ * Jobs, by id, and steps, by name in whichever job they stand, that are not
+ * run locally, with the reason.
+ */
 const SKIPPED: Record<string, string> = {
   changes:
-    "decides whether CI may skip the heavy jobs because only the presentation changed. Here every job runs",
+    "decides whether CI may skip the heavy jobs because only the presentation changed, and the model tests because no frame component did. Here every job runs",
   presentation:
     "runs the wording and version checks when only the presentation changed. Here `check` runs both in its build",
   windows:
     "the job runs on Windows, and the paths and drives it tests do not exist here",
-  "check/Update npm": "changes the global npm on the machine",
-  "check/Container tools":
+  "Update npm": "changes the global npm on the machine",
+  "Container tools":
     "installs what the CI container lacks. Here the browsers are fetched once with `bun --filter @lo-tek/interfaces browsers`",
-  "check/Trust the checkout":
+  "Trust the checkout":
     "is only needed where the container runs as another user than the checkout",
-  "check/Accessibility tools":
+  "Every part passed":
+    "reads the results of the other jobs from CI. Here the run stops at the first step that fails",
+  "Accessibility tools":
     "installs AT-SPI with apt as root. On macOS `check-accessibility-tree.ts` runs the same script in its own container; on Linux, run `sudo bash interfaces/scripts/accessibility/install.sh` once",
 }
 
@@ -70,18 +82,20 @@ const JOB_KEYS = new Set([
   "container",
   "steps",
   "needs",
+  // Only `matrix.part` and `fail-fast`: each part runs here in turn.
+  "strategy",
   "timeout-minutes",
   "permissions",
 ])
 /*
- * The one condition on a job the script accepts: CI skips the heavy jobs when
- * only the presentation changed, and the `changes` job decides it. Here every
- * job runs, which is more than CI, never less. Any other `if` on a job stops
- * the script as before.
+ * The conditions on a job the script accepts: CI skips the heavy jobs when
+ * only the presentation changed, and the model tests when no frame component
+ * did, and the `changes` job decides both. Here every job runs, which is more
+ * than CI, never less. Any other `if` on a job stops the script as before.
  */
 const PRESENTATION_ONLY = "needs.changes.outputs.only-presentation == 'true'"
-const SKIP_WHEN_PRESENTATION =
-  /^\$\{\{ !cancelled\(\) && needs\.changes\.outputs\.only-presentation != 'true' \}\}$/
+const SKIPPED_BY_CHANGES =
+  /^\$\{\{ !cancelled\(\) && needs\.changes\.outputs\.(only-presentation != 'true'|frame != 'false') \}\}$/
 
 const WORKFLOW_KEYS = new Set([
   "name",
@@ -182,25 +196,32 @@ for (const [file, workflow] of workflows) {
         unknown.push(`presentation: if is not ${PRESENTATION_ONLY}`)
       continue
     }
+    const { matrix, ...strategy } = job.strategy ?? {}
+    for (const key of Object.keys(strategy))
+      if (key !== "fail-fast") unknown.push(`${jobId}: strategy.${key}`)
+    for (const key of Object.keys(matrix ?? {}))
+      if (key !== "part") unknown.push(`${jobId}: strategy.matrix.${key}`)
+    // Each part in turn, with `matrix.part.*` filled in as CI fills it in.
+    const parts: (Part | undefined)[] = matrix?.part ?? [undefined]
     for (const key of Object.keys(job))
       if (
         !JOB_KEYS.has(key) &&
-        !(key === "if" && SKIP_WHEN_PRESENTATION.test(String(job.if)))
+        !(key === "if" && SKIPPED_BY_CHANGES.test(String(job.if)))
       )
         unknown.push(`${jobId}: ${key}`)
     for (const step of job.steps) {
-      for (const key of Object.keys(step))
-        if (!STEP_KEYS.has(key))
-          unknown.push(`${jobId}/${step.name ?? step.uses ?? step.run}: ${key}`)
+      const key = `${jobId}/${step.name ?? step.uses ?? step.run?.split("\n")[0]}`
+      // Skipped before its keys are read: what it is made of does not run.
+      if (step.name && step.name in SKIPPED) {
+        used.add(step.name)
+        continue
+      }
+      for (const field of Object.keys(step))
+        if (!STEP_KEYS.has(field)) unknown.push(`${key}: ${field}`)
       // A step with `uses` sets up something the CI machine lacks, such as Java
       // or a cache. The machine here has it already.
       if (step.run === undefined) {
         actions += 1
-        continue
-      }
-      const key = `${jobId}/${step.name ?? step.run.split("\n")[0]}`
-      if (key in SKIPPED) {
-        used.add(key)
         continue
       }
       // VS Code needs a display. On Linux without one, as in CI, xvfb-run
@@ -211,11 +232,19 @@ for (const [file, workflow] of workflows) {
       const run = HAS_DISPLAY
         ? step.run.replace(/^xvfb-run -a /gm, "")
         : step.run
-      steps.push({
-        key,
-        run,
-        cwd: `${ROOT}${step["working-directory"] ?? ""}`,
-      })
+      for (const part of parts)
+        steps.push({
+          key: part ? `${key} (${part.name})` : key,
+          run: run.replace(
+            /\$\{\{ matrix\.part\.(\w+) \}\}/g,
+            (whole, field: string) => {
+              const value = part?.[field]
+              if (value === undefined) unknown.push(`${key}: ${whole}`)
+              return value ?? whole
+            },
+          ),
+          cwd: `${ROOT}${step["working-directory"] ?? ""}`,
+        })
     }
   }
 }
