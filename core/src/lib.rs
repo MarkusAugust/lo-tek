@@ -1844,6 +1844,14 @@ mod tests {
             field(" disabled", " {...rest}"),
             field(" disabled", r#" v-bind="attrs""#),
             field(" disabled", r#" x-bind="attrs""#),
+            field(" disabled", " @disabled($d)"),
+            field(" disabled", r#" data-attr-disabled="$d""#),
+            field(" disabled", r#" data-attr="{disabled: $d}""#),
+            // A disabled fieldset disables the control without JavaScript.
+            format!(
+                "<fieldset disabled><legend>L</legend>{}</fieldset>",
+                field(" disabled", "")
+            ),
             // The template decides whether the field is disabled.
             field(" disabled={x}", ""),
             field(r#" :disabled="x""#, ""),
