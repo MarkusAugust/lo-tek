@@ -119,6 +119,39 @@ type Mark = keyof typeof MARKED
 const marks = Object.keys(MARKED) as Mark[]
 
 /*
+ * A control disabled in the markup. The component writes
+ * `aria-disabled="true"` on the label when it is registered, and
+ * `label.css` dims such a label, so the stylesheet must dim it before that
+ * too. The last is no disabled field: the checkbox in the help text is not
+ * its control.
+ */
+const DISABLED = {
+  "a label without a class": `<lt-field>
+      <label for="d1">Note for the fixer</label>
+      <input class="lt-input" id="d1" disabled />
+    </lt-field>`,
+  "disabled on the field and on the control": `<lt-field disabled>
+      <label for="d2">Note for the fixer</label>
+      <input class="lt-input" id="d2" disabled />
+    </lt-field>`,
+  "a disabled textarea": `<lt-field>
+      <label for="d3">Note for the fixer</label>
+      <textarea class="lt-textarea" id="d3" rows="3" disabled></textarea>
+    </lt-field>`,
+  "a disabled checkbox in the help text": `<lt-field>
+      <label for="d4">Note for the fixer</label>
+      <input class="lt-input" id="d4" />
+      <p class="lt-help-text"><input type="checkbox" id="d4-box" disabled /> Send a copy</p>
+    </lt-field>`,
+}
+type Disabled = keyof typeof DISABLED
+const disabledCases = Object.keys(DISABLED) as Disabled[]
+const disabledLabel = (name: Disabled) =>
+  document.querySelector(
+    `[data-disabled="${disabledCases.indexOf(name)}"] label`,
+  ) as Element
+
+/*
  * Labels that are no field's: on the page by themselves, and in another
  * element that is not registered. They are the browser's.
  */
@@ -129,6 +162,11 @@ const PLAIN = `
     <input type="checkbox" id="plain-box" />
     <lt-something-else><label id="other-label" for="plain-box">Remember me</label></lt-something-else>
   </p>`
+
+/** The colour of a label with lt-label, dimmed and not, as label.css has it. */
+const REFERENCE = `
+  <label class="lt-label" id="reference-label">Note for the fixer</label>
+  <label class="lt-label" id="reference-dimmed" aria-disabled="true">Note for the fixer</label>`
 
 /** What a label looks like: the properties `label.css` sets. */
 function look(element: Element) {
@@ -193,6 +231,9 @@ const after = {} as Record<Name, Record<string, Box>>
 const names = Object.keys(CASES) as Name[]
 const markerBefore = {} as Record<Mark, string>
 const markerAfter = {} as Record<Mark, string>
+const disabledBefore = {} as Record<Disabled, string>
+const disabledAfter = {} as Record<Disabled, string>
+let colours: { label: string; dimmed: string }
 let plainBefore: Record<string, ReturnType<typeof look>>
 let secondBefore: ReturnType<typeof look>
 const aloneBefore = {} as Record<Name, ReturnType<typeof look>>
@@ -212,6 +253,8 @@ beforeAll(async () => {
     <div class="case" style="top: 3000px">
       ${marks.map((name, index) => `<div data-mark="${index}">${MARKED[name]}</div>`).join("")}
       ${PLAIN}
+      ${disabledCases.map((name, index) => `<div data-disabled="${index}">${DISABLED[name]}</div>`).join("")}
+      ${REFERENCE}
     </div>
   `)
   for (const [index, name] of names.entries())
@@ -222,6 +265,12 @@ beforeAll(async () => {
   await waitForPaint()
   for (const name of names) before[name] = measure(name)
   for (const name of marks) markerBefore[name] = marker(name)
+  for (const name of disabledCases)
+    disabledBefore[name] = look(disabledLabel(name)).colour
+  colours = {
+    label: look(document.getElementById("reference-label") as Element).colour,
+    dimmed: look(document.getElementById("reference-dimmed") as Element).colour,
+  }
   for (const name of LEFT_ALONE) aloneBefore[name] = look(ownLabel(name))
   secondBefore = look(document.querySelectorAll("#case-two label")[1])
   plainBefore = {
@@ -237,6 +286,8 @@ beforeAll(async () => {
   await waitForPaint()
   for (const name of names) after[name] = measure(name)
   for (const name of marks) markerAfter[name] = marker(name)
+  for (const name of disabledCases)
+    disabledAfter[name] = look(disabledLabel(name)).colour
 })
 
 describe("the transition from field.css to the component, measured", () => {
@@ -359,5 +410,32 @@ describe("a label that is no field's, while lt-field is not registered", () => {
       display: "inline",
       marker: "none",
     })
+  })
+})
+
+describe("the label of a field whose control is disabled in the markup", () => {
+  it("has a dimmed colour that is not the label's own", () => {
+    expect(colours.dimmed).not.toBe(colours.label)
+  })
+
+  for (const name of disabledCases.slice(0, 3))
+    it(`is dimmed before the component is registered, as after: ${name}`, () => {
+      expect(disabledLabel(name).getAttribute("aria-disabled")).toBe("true")
+      expect(disabledAfter[name]).toBe(colours.dimmed)
+      expect(disabledBefore[name]).toBe(disabledAfter[name])
+    })
+
+  it("is not dimmed for a disabled checkbox in the help text", () => {
+    expect(
+      disabledLabel("a disabled checkbox in the help text").hasAttribute(
+        "aria-disabled",
+      ),
+    ).toBe(false)
+    expect(disabledBefore["a disabled checkbox in the help text"]).toBe(
+      colours.label,
+    )
+    expect(disabledAfter["a disabled checkbox in the help text"]).toBe(
+      colours.label,
+    )
   })
 })
