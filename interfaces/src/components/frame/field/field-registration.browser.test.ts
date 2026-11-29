@@ -140,40 +140,46 @@ const DIMMED = {
       <textarea class="lt-textarea" id="d3" rows="3" disabled></textarea>
     </lt-field>`,
   "a disabled select": `<lt-field>
-      <label for="d5">Crew</label>
-      <select class="lt-select" id="d5" disabled><option>Runner</option></select>
+      <label for="d4">Crew</label>
+      <select class="lt-select" id="d4" disabled><option>Runner</option></select>
     </lt-field>`,
   "a disabled control in the field's label": `<lt-field>
-      <label>Note for the fixer <input class="lt-input" disabled /></label>
+      <label>Note for the fixer <input class="lt-input" id="d5" disabled /></label>
     </lt-field>`,
   "a disabled checkbox in the field's label": `<lt-field>
-      <label><input type="checkbox" disabled /> Accept</label>
+      <label><input type="checkbox" id="d6" disabled /> Accept</label>
     </lt-field>`,
 }
-/**
- * No disabled field: a disabled element in the field that is not its
- * control. The control is the first one the component finds.
+
+/*
+ * A disabled element in the field that is not its control. The control is
+ * the first one the component finds, and the label is never dimmed.
  */
 const NOT_DIMMED = {
   "a disabled checkbox after the control, with its own label": `<lt-field>
-      <label for="a1">Note</label>
-      <textarea class="lt-textarea" id="a1"></textarea>
-      <input type="checkbox" id="b1" disabled /> <label for="b1">Send a copy</label>
+      <label for="n1">Note</label>
+      <textarea class="lt-textarea" id="n1"></textarea>
+      <input type="checkbox" id="n1-box" disabled /> <label for="n1-box">Send a copy</label>
     </lt-field>`,
   "a second input that is disabled": `<lt-field>
-      <label for="a2">Note</label>
-      <input class="lt-input" id="a2" />
+      <label for="n2">Note</label>
+      <input class="lt-input" id="n2" />
       <input class="lt-input" disabled />
     </lt-field>`,
   "a second radio button that is disabled": `<lt-field>
       <label>Size</label>
-      <input type="radio" name="s2" />
-      <input type="radio" name="s2" disabled />
+      <input type="radio" name="n3" />
+      <input type="radio" name="n3" disabled />
     </lt-field>`,
   "a disabled checkbox in the help text": `<lt-field>
-      <label for="d4">Note for the fixer</label>
-      <input class="lt-input" id="d4" />
-      <p class="lt-help-text"><input type="checkbox" id="d4-box" disabled /> Send a copy</p>
+      <label for="n4">Note for the fixer</label>
+      <input class="lt-input" id="n4" />
+      <p class="lt-help-text"><input type="checkbox" id="n4-box" disabled /> Send a copy</p>
+    </lt-field>`,
+  // The component warns about two controls and takes the direct one.
+  "a disabled input in the label, after the field's own input": `<lt-field>
+      <input class="lt-input" id="n5" />
+      <label>N <input disabled /></label>
     </lt-field>`,
 }
 const DISABLED = { ...DIMMED, ...NOT_DIMMED }
