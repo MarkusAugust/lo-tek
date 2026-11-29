@@ -261,6 +261,8 @@ The first tab is selected when the page loads, with two exceptions: the address 
 
 What the component itself wrote does not count as the markup's answer: if the server switches tab by moving `hidden` alone, the highlight follows.
 
+When the server wrote the roles, a link without `role="tab"` is not a tab. It can be something else in the row, and the component leaves it alone. A tab the server adds later must therefore come as the server writes the others: with `role="tab"`, and with `hidden` on its panel when it is not the selected one. A bare link is not made a tab, and a panel of its own without `hidden` is shown beside the selected one.
+
 The plain `lt.tabs()` has no `selected`. A different starting point comes from the address or from the server's `hidden`, and afterwards from the app through `selected` and `select()` on the element:
 
 ```ts

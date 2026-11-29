@@ -8,6 +8,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::accessibility::is_known_role;
 use crate::diagnose::{followed_by_end, read_attributes, tag_end, ReadAttribute};
 use crate::text::*;
 use crate::types::*;
@@ -63,14 +64,16 @@ fn is_field(node: &Node) -> bool {
         {
             true
         }
-        _ => value(node, "role")
-            .and_then(|a| a.value.as_deref())
-            .is_some_and(|role| {
-                words(role)
-                    .into_iter()
-                    .any(|(_, r)| FIELD_ROLES.iter().any(|f| equals(&lowercase(r), f)))
-            }),
+        _ => role_of(node).is_some_and(|r| FIELD_ROLES.contains(&r.as_str())),
     }
+}
+
+/// The element's role from `role`: its first token the core knows.
+fn role_of(node: &Node) -> Option<String> {
+    words(value(node, "role")?.value.as_deref()?)
+        .into_iter()
+        .map(|(_, r)| lossy(&lowercase(r)))
+        .find(|r| is_known_role(r))
 }
 
 /// How to give a field its label, which the rules about a field's name and
@@ -118,16 +121,14 @@ pub(crate) fn has_class(node: &Node, test: impl Fn(&[u16]) -> bool) -> bool {
         .is_some_and(|v| words(v).iter().any(|(_, t)| test(t)))
 }
 
+/// The node itself and its ancestors, nearest first.
+pub(crate) fn ancestors(nodes: &[Node], node: usize) -> impl Iterator<Item = usize> + '_ {
+    std::iter::successors(Some(node), |&i| nodes[i].parent)
+}
+
 /// The node itself or an ancestor that meets the condition.
 pub(crate) fn within(nodes: &[Node], node: usize, test: impl Fn(&Node) -> bool) -> bool {
-    let mut n = Some(node);
-    while let Some(i) = n {
-        if test(&nodes[i]) {
-            return true;
-        }
-        n = nodes[i].parent;
-    }
-    false
+    ancestors(nodes, node).any(|i| test(&nodes[i]))
 }
 
 /// Whether the browser hides the node, itself or through an ancestor.
@@ -738,8 +739,21 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
         // An error text without text says nothing yet, and <lt-field> does
         // not wire it either, as a container that data-text fills later.
         let silent = has_class(node, |c| equals(c, "lt-error-text")) && !has_text[n];
+        // A text in the first <legend> of a <fieldset> is already read as
+        // the group's name.
+        let names_group = || {
+            ancestors(&nodes, n).any(|i| {
+                nodes[i].name == "legend"
+                    && nodes[i].parent.is_some_and(|p| {
+                        nodes[p].name == "fieldset"
+                            && !nodes[p + 1..i]
+                                .iter()
+                                .any(|m| m.parent == Some(p) && m.name == "legend")
+                    })
+            })
+        };
         if let Some((kind, typescript, kotlin)) = kind {
-            if !live && !silent && !is_hidden(&nodes, n) {
+            if !live && !silent && !is_hidden(&nodes, n) && !names_group() {
                 let id = non_empty(node, "id");
                 if id.is_none_or(|id| !described_by.contains(&decode(id))) {
                     let middle = match id {
@@ -755,12 +769,19 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                     };
                     // Whether a text in a group is about one of its fields or
                     // about the whole group, the markup does not say, and
-                    // only aria-describedby on the <fieldset> wires the group.
-                    let group = if within(&nodes, n, |m| m.name == "fieldset") {
-                        " If it is about the whole group, aria-describedby on the <fieldset> is where the id goes."
-                    } else {
-                        ""
-                    };
+                    // only aria-describedby on the group wires the group: the
+                    // nearest <fieldset> or element with a group's role.
+                    let group = ancestors(&nodes, n)
+                        .find_map(|i| {
+                            if nodes[i].name == "fieldset" {
+                                return Some("the <fieldset>".to_string());
+                            }
+                            let role = role_of(&nodes[i])?;
+                            matches!(role.as_str(), "group" | "radiogroup")
+                                .then(|| format!("the element with role=\"{role}\""))
+                        })
+                        .map(|on| format!(" If it is about the whole group, aria-describedby on {on} is where the id goes."))
+                        .unwrap_or_default();
                     let message = format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the field. {write}, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({{ id, {typescript} }}) or Lt.field(id = ..., {kotlin}) writes both the id and aria-describedby.{group}");
                     out.push(findings(
                         "text-not-wired",
