@@ -2018,6 +2018,15 @@ cases.push(
     count: 0,
   },
   {
+    name: "a field's label further in than label.css reaches, without lt-label",
+    html: `<lt-field><div><label for="target">Target</label></div><input class="lt-input" id="target" name="target"></lt-field>`,
+    count: 1,
+    rule: "label-without-class",
+    severity: "warning",
+    covers: "label",
+    mentions: ['class="lt-label"'],
+  },
+  {
     name: "a disabled field whose control the template does not disable",
     html: `<lt-field disabled><label class="lt-label" for="target">Target</label><input class="lt-input" id="target" name="target"></lt-field>`,
     count: 1,

@@ -1784,6 +1784,63 @@ mod tests {
     }
 
     #[test]
+    fn a_field_label_label_css_cannot_reach_needs_lt_label_in_the_template() {
+        // label.css gives the label its look before registration only when
+        // it is the first <label> directly in <lt-field>. Any other label
+        // the component takes gets the class at registration, and the form
+        // moves when the script arrives.
+        let found = |html: &str, page: bool| -> Vec<Finding> {
+            let source = utf16(html);
+            let all = if page {
+                diagnose_page(&source, &manifest::for_tests())
+            } else {
+                diagnose_markup(&source, &manifest::for_tests())
+            };
+            all.into_iter()
+                .filter(|f| f.rule == "label-without-class")
+                .collect()
+        };
+        for html in [
+            r#"<label for="a">N</label><lt-field><input id="a"></lt-field>"#,
+            r#"<lt-field><div><label for="a">N</label></div><input id="a"></lt-field>"#,
+        ] {
+            for page in [false, true] {
+                let found = found(html, page);
+                assert_eq!(found.len(), 1, "{html} (page: {page}): {found:?}");
+                // On the label.
+                let at = html.find("<label").expect("a label") + 1;
+                assert_eq!(found[0].start, at, "{html}");
+                assert_eq!(found[0].severity, Severity::Warning);
+                let message = &found[0].message;
+                assert!(message.contains("lt-label"), "{message}");
+                assert!(message.contains("registered"), "{message}");
+                assert!(message.contains(r#"class="lt-label""#), "{message}");
+            }
+        }
+        for html in [
+            // label.css covers the first label directly in the field.
+            r#"<lt-field><label for="a">N</label><input id="a"></lt-field>"#,
+            // The class written by the template.
+            r#"<label class="lt-label" for="a">N</label><lt-field><input id="a"></lt-field>"#,
+            r#"<lt-field><div><label class="lt-label" for="a">N</label></div><input id="a"></lt-field>"#,
+            // A class the template decides.
+            r#"<label :class="c" for="a">N</label><lt-field><input id="a"></lt-field>"#,
+            r#"<label class={c} for="a">N</label><lt-field><input id="a"></lt-field>"#,
+            r#"<lt-field><div><label {...props}>N</label></div><input id="a"></lt-field>"#,
+            // No control: the component leaves the field alone.
+            r#"<lt-field><div><label>N</label></div><div contenteditable>Text</div></lt-field>"#,
+            // The template decides the host's content.
+            r#"<lt-field>{% if a %}<div><label for="a">N</label></div>{% endif %}<input id="a"></lt-field>"#,
+        ] {
+            for page in [false, true] {
+                let messages: Vec<String> =
+                    found(html, page).into_iter().map(|f| f.message).collect();
+                assert_eq!(messages, Vec::<String>::new(), "{html} (page: {page})");
+            }
+        }
+    }
+
+    #[test]
     fn a_disabled_field_writes_disabled_on_its_control_in_the_template() {
         // Before the script runs, disabled on <lt-field> disables nothing.
         // The component writes it on the control at registration, so the
