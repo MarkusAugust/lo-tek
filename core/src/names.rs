@@ -617,12 +617,38 @@ mod tests {
 
     #[test]
     fn a_long_form_is_read_in_time() {
-        let rows: String = (0..2000)
-            .map(|i| format!(r#"<tr><td><label class="lt-label">Status {i}</label></td><td><button class="lt-button">Edit</button></td></tr>"#))
-            .collect();
-        let started = std::time::Instant::now();
-        page(&format!("<table><caption>Cases</caption>{rows}</table>"));
-        assert!(started.elapsed().as_secs() < 5, "{:?}", started.elapsed());
+        // The search for a name was once cubic in the rows of a long form.
+        // An absolute limit fails on a loaded machine, so the same form is
+        // read at two sizes, the best of a few runs each, and the time may
+        // grow with the rows but not faster: eight times the rows take about
+        // eight times as long when the work is linear, 64 when it is
+        // quadratic and 512 when it is cubic.
+        let form = |n: usize| {
+            let rows: String = (0..n)
+                .map(|i| format!(r#"<tr><td><label class="lt-label">Status {i}</label></td><td><button class="lt-button">Edit</button></td></tr>"#))
+                .collect();
+            format!("<table><caption>Cases</caption>{rows}</table>")
+        };
+        // Only the check is timed: the manifest and the text are read once.
+        let vocabulary = manifest::for_tests();
+        let best = |html: &str| {
+            let source = utf16(html);
+            (0..3)
+                .map(|_| {
+                    let started = std::time::Instant::now();
+                    diagnose_page(&source, &vocabulary);
+                    started.elapsed()
+                })
+                .min()
+                .expect("three runs")
+        };
+        let (small, large) = (form(60), form(480));
+        let (once, eight_times) = (best(&small), best(&large));
+        let growth = eight_times.as_secs_f64() / once.as_secs_f64();
+        assert!(
+            growth < 20.0,
+            "eight times the rows took {growth:.1} times as long: {once:?} and {eight_times:?}"
+        );
     }
 
     #[test]
