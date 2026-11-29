@@ -224,6 +224,11 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ### Fixed
 
+- **A toast message keeps its own text when the server writes a message
+  into the same region.** idiomorph matched the server's message to the
+  message `show()` had made, since neither had an id, so the server's text
+  went out on that message's timer and came back when the server took it
+  away. `show()` now gives its message an id of its own.
 - **The error summary keeps focus when htmx swaps the field out of band
   first.** The field left the page before the box came in, so focus was on
   `<body>` when the box took it, and htmx then gave it to the new field. The
