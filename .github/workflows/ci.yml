@@ -326,7 +326,7 @@ jobs:
 
       # The language server over real standard input and output, in every
       # host: Node, the executable and the VS Code extension's server. The jar
-      # is tested below.
+      # is tested in "Rust core and Kotlin".
       - name: Language server
         run: |
           bun interfaces/scripts/check-lsp.ts
@@ -355,24 +355,6 @@ jobs:
       # The extension in a real VS Code, with the language server connected.
       - name: VS Code extension
         run: xvfb-run -a bun vscode/scripts/check-vscode.ts
-
-      # Java 21, the lowest version the jar promises to run on.
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - uses: gradle/actions/setup-gradle@v4
-
-      # And the same for `java -jar lotek.jar`, which runs the WASI module with
-      # Chicory. The jar is built from the npm package, packed here from this
-      # commit, since the code is newer than what is on npm.
-      - name: The CLI on the JVM answers like the package
-        run: |
-          (cd interfaces && npm pack --ignore-scripts --silent)
-          (cd kotlin && ./gradlew :cli:fatJar -Plotek.package=../interfaces)
-          LOTEK_COMPARE="[\"java\",\"-jar\",\"$PWD/kotlin/cli/build/libs/lotek.jar\"]" bun interfaces/scripts/check-cli.ts
-          LOTEK_CLI="[\"java\",\"-jar\",\"$PWD/kotlin/cli/build/libs/lotek.jar\"]" bun interfaces/scripts/check-lsp.ts
 
   # The documentation as Netlify builds it, and its checks.
   docs:
@@ -461,7 +443,10 @@ jobs:
       fail-fast: false
       matrix:
         part:
-          - { name: Chromium, project: chromium, shard: "1/1" }
+          # Chromium also runs the search over sequences, which only it
+          # runs, and was the longest part: two parts.
+          - { name: Chromium 1 of 2, project: chromium, shard: "1/2" }
+          - { name: Chromium 2 of 2, project: chromium, shard: "2/2" }
           - { name: WebKit, project: webkit, shard: "1/1" }
           # Firefox runs one file at a time (vitest.config.ts), so it is
           # three parts, each with a Firefox of its own on a runner of its
@@ -659,3 +644,12 @@ jobs:
         working-directory: kotlin
         # `test` does not reach the build logic, so `:buildSrc:test` is named.
         run: ./gradlew test :buildSrc:test -Plotek.package=../interfaces
+
+      # And the same for `java -jar lotek.jar`, which runs the WASI module with
+      # Chicory. The jar is built from the npm package packed above, with the
+      # Gradle the Kotlin tests have just warmed.
+      - name: The CLI on the JVM answers like the package
+        run: |
+          (cd kotlin && ./gradlew :cli:fatJar -Plotek.package=../interfaces)
+          LOTEK_COMPARE="[\"java\",\"-jar\",\"$PWD/kotlin/cli/build/libs/lotek.jar\"]" bun interfaces/scripts/check-cli.ts
+          LOTEK_CLI="[\"java\",\"-jar\",\"$PWD/kotlin/cli/build/libs/lotek.jar\"]" bun interfaces/scripts/check-lsp.ts
