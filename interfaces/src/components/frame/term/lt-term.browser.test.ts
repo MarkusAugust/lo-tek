@@ -85,11 +85,11 @@ async function rest(ms = 400) {
  */
 async function parkMouse() {
   const park = document.createElement("div")
+  park.id = "lt-park"
   park.style.cssText =
     "position: fixed; inset-block-end: 0; inset-inline-end: 0; inline-size: 8px; block-size: 8px"
   document.body.append(park)
   await userEvent.hover(park)
-  park.remove()
 }
 
 /**
@@ -104,12 +104,7 @@ async function parkMouse() {
  * clock the test does not move.
  */
 async function useClock() {
-  const park = document.createElement("div")
-  park.id = "lt-park"
-  park.style.cssText =
-    "position: fixed; inset-block-end: 0; inset-inline-end: 0; inline-size: 8px; block-size: 8px"
-  document.body.append(park)
-  await userEvent.hover(park)
+  await parkMouse()
   await rest()
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
 }
@@ -1324,8 +1319,6 @@ describe("lt-term", () => {
           [SIGNAL.word, "term-signal"],
           [PATCH.word, "term-patch"],
         ] as const) {
-          // The click before left the mouse where this word is mounted.
-          await parkMouse()
           mount(`
             <style>#glossary { margin: 0; padding: 0; border: 0 } #glossary dd { margin: 0 } #glossary > div { margin-block-end: ${margin}; block-size: ${size}; overflow: hidden }</style>
             <div style="block-size: 150vh"></div>
@@ -1350,11 +1343,15 @@ describe("lt-term", () => {
             left.push(
               `margin ${margin}, height ${size}, ${entry}: ${$("glossary").outerHTML.slice(0, $("glossary").outerHTML.indexOf(">") + 1)}`,
             )
+          // The click left the mouse where the next word is mounted. The
+          // first word has the mouse parked by the describe's beforeEach.
+          await parkMouse()
         }
       expect(left.join("\n"), "lists that are not as written").toBe("")
-      // Eight times a page, a click, Escape and the frames after each: about
-      // 15 s on a busy machine, the default limit.
-    }, 60_000)
+      // Eight times a page, a click, Escape and the frames after each. Run
+      // alone on a busy machine it took 16 to 18 s in Chromium and 30 to
+      // 31 s in WebKit, past the default limit of 15 s.
+    }, 90_000)
 
     it("leaves the page where it is when the body is what scrolls", async () => {
       const page = document.createElement("style")
