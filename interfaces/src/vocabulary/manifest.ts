@@ -121,13 +121,13 @@ export type Element = {
    */
   events?: Record<string, ElementEvent>
   /**
-   * The ids the element creates itself in the browser, when the markup had
-   * none, by what each begins with: lt-dialog-title is the start of
-   * lt-dialog-title-k2x9qa1, a hyphen and seven characters after it. Such an
-   * id is new on every page load, so lotek check reports one written in a
-   * template. The id a field gives a control without one, lt-field-3-k2x9qa,
-   * has another form and is not listed. Absent when the element creates none
-   * of the listed kind.
+   * The ids the element creates itself in the browser, where the markup had
+   * none or on what it makes itself, by what each begins with:
+   * lt-dialog-title is the start of lt-dialog-title-k2x9qa1, a hyphen and
+   * seven characters after it. Such an id is new on every page load, so lotek
+   * check reports one written in a template. The id a field gives a control
+   * without one, lt-field-3-k2x9qa, has another form and is not listed.
+   * Absent when the element creates none of the listed kind.
    */
   generatedIds?: readonly string[]
   /**

@@ -192,7 +192,7 @@ defineLtConnectionStatus()
 
 The server by definition cannot tell you that it is unavailable. If it is down, nothing comes from it to render. So the component creates the content itself, and the builder function sets `data-ignore-morph` so that a later patch does not tear the bar away the moment the connection is back. See [Markup and behaviour](/markup-and-behaviour/).
 
-A morph that does not know the attribute removes the bar anyway. The component puts it back for as long as the outage lasts, and does not send `connection-lost` again. Firefox then reads the bar out once more, though Chrome does not, so write the attribute.
+A morph that does not know the attribute removes the bar anyway. The component puts it back for as long as the outage lasts, and does not send `connection-lost` again. Firefox then passes the bar to the screen reader once more, though Chromium does not, so write the attribute.
 
 ## `navigator.onLine` is not enough
 

@@ -655,7 +655,7 @@ export function addClass(element: Element, name: string): void {
   if (!element.classList.contains(name)) element.classList.add(name)
 }
 
-/** An id the component creates itself, when the markup had none. */
+/** An id the component creates itself, where the markup had none or on what it makes. */
 export function uniqueId(prefix: string): string {
   return `${prefix}-${Math.random().toString(36).slice(2, 9)}`
 }

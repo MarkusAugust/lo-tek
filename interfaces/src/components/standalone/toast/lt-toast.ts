@@ -52,8 +52,8 @@ export type ShowOptions = {
  * `data-ignore-morph`. Without it the Datastar morph takes the messages out
  * at the next patch, because the server's version of the region is empty.
  * The component puts them back (see `restoreMessages`), but that is a
- * repair: a message put back is read out again in Firefox, and has lost
- * focus.
+ * repair: Firefox passes a message put back to the screen reader again,
+ * and it has lost focus.
  *
  * The container is a `role="status"` region, not `role="alert"`. A message
  * that appears in the corner should not interrupt what the screen reader is
