@@ -761,9 +761,9 @@ describe("lt-dialog", () => {
     })
 
     /*
-     * The page promises that the component closes the dialog the next time
-     * `open` or `server-controlled` on the host changes: from then on the
-     * host is the dialog's word again.
+     * When `open` or `server-controlled` on the host changes, the host
+     * decides again, as the page says: `open` takes the app's dialog over,
+     * removing it closes the dialog, and so does `server-controlled`.
      */
     it("is closed when the server opens it on the host and then closes it", async () => {
       const { host, d } = await appOpened()
