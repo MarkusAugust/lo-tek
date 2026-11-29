@@ -1726,7 +1726,7 @@ mod tests {
     }
 
     #[test]
-    fn a_fieldset_named_by_aria_takes_no_name_from_its_legend() {
+    fn a_text_in_the_first_legend_is_not_reported_whatever_aria_the_fieldset_has() {
         let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
         let not_wired = |html: &str| -> Vec<String> {
             page(html)
@@ -1735,25 +1735,27 @@ mod tests {
                 .map(|f| f.message)
                 .collect()
         };
-        const GROUP: &str =
-            " If it is about the whole group, aria-describedby on the <fieldset> is where the id goes.";
         let fieldset = |attributes: &str| {
             format!(
-                r#"<h2 id="h">Contact</h2><fieldset class="lt-fieldset"{attributes}><legend class="lt-legend">Contact <span class="lt-help-text">Pick one</span></legend><label><input type="radio" name="c"> Mail</label></fieldset>"#
+                r#"<h2 id="h">Contact</h2><fieldset class="lt-fieldset"{attributes}><legend class="lt-legend" id="l">Contact <span class="lt-help-text">Pick one</span></legend><label><input type="radio" name="c"> Mail</label></fieldset>"#
             )
         };
-        // aria-label and aria-labelledby name the fieldset before its legend
-        // does (HTML-AAM), so the text in the legend is in no name.
-        for attributes in [r#" aria-label="Contact""#, r#" aria-labelledby="h""#] {
-            let found = not_wired(&fieldset(attributes));
-            assert_eq!(found.len(), 1, "{attributes}: {found:?}");
-            assert!(found[0].ends_with(GROUP), "{attributes}: {}", found[0]);
+        // The rule does not work out the fieldset's name. A text in the first
+        // legend child is passed, also when aria-label or aria-labelledby may
+        // name the fieldset instead (or name it by the legend itself): a
+        // finding missed in a rare case, never a false one.
+        for attributes in [
+            r#" aria-label="Contact""#,
+            r#" aria-labelledby="h""#,
+            r#" aria-labelledby="l""#,
+            r#" aria-label="""#,
+        ] {
+            assert_eq!(
+                not_wired(&fieldset(attributes)),
+                Vec::<String>::new(),
+                "{attributes}"
+            );
         }
-        // An empty aria-label is no name: the legend still names it.
-        assert_eq!(
-            not_wired(&fieldset(r#" aria-label="""#)),
-            Vec::<String>::new()
-        );
     }
 
     #[test]

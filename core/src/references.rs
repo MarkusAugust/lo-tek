@@ -740,14 +740,12 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
         // not wire it either, as a container that data-text fills later.
         let silent = has_class(node, |c| equals(c, "lt-error-text")) && !has_text[n];
         // A text in the first <legend> of a <fieldset> is already read as
-        // the group's name, unless aria-label or aria-labelledby names it.
+        // the group's name.
         let names_group = || {
             std::iter::successors(Some(n), |&i| nodes[i].parent).any(|i| {
                 nodes[i].name == "legend"
                     && nodes[i].parent.is_some_and(|p| {
                         nodes[p].name == "fieldset"
-                            && non_empty(&nodes[p], "aria-label").is_none()
-                            && non_empty(&nodes[p], "aria-labelledby").is_none()
                             && !nodes[p + 1..i]
                                 .iter()
                                 .any(|m| m.parent == Some(p) && m.name == "legend")
