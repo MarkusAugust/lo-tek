@@ -222,6 +222,7 @@ pub const RULES: &[&str] = &[
     "text-in-label",
     "value-without-field",
     "error-text-contradicts",
+    "disabled-not-on-control",
     "removed-attribute",
     "id-from-component",
     "without-name",

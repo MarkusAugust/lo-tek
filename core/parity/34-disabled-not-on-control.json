@@ -1,0 +1,20 @@
+{
+  "markup": [
+    {
+      "start": 1,
+      "end": 9,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/field/",
+      "message": "<lt-field> has disabled, but <input> does not. The component writes disabled on the control when it is registered, so until the script has run the field can be used. Write disabled on the control as well."
+    }
+  ],
+  "page": [
+    {
+      "start": 1,
+      "end": 9,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/field/",
+      "message": "<lt-field> has disabled, but <input> does not. The component writes disabled on the control when it is registered, so until the script has run the field can be used. Write disabled on the control as well."
+    }
+  ]
+}

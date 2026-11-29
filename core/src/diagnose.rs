@@ -607,7 +607,7 @@ fn check_attribute(
             // `optional={true}` on a custom element, and it turns the
             // attribute on, as meant. `True` is how a Python template prints a
             // boolean it writes as text, and stays a finding.
-            if !value.is_empty() && lowercase(value) != a.name && !equals(value, "true") {
+            if !flag_as_written(&a.name, value) {
                 let v = lossy(value);
                 return Some(findings(
                     "boolean-with-value",
@@ -914,7 +914,7 @@ fn check_classes(
                 // `="false"` turns it on. The same as for a boolean attribute
                 // on an element, `true` in lowercase included: Astro writes
                 // `data-optional={true}` that way.
-                if lowercase(value) != a.name && !equals(value, "true") {
+                if !flag_as_written(&a.name, value) {
                     let name = lossy(&a.name);
                     let v = lossy(value);
                     findings.push(Finding {
@@ -1069,17 +1069,8 @@ fn wrong_tag(
             .iter()
             .find(|name| attribute(attributes, name).is_none())
     }
-    // A spread can give any attribute, so only the tag is judged: `{...props}`
-    // in JSX and Svelte, `v-bind` in Vue, `x-bind` in Alpine, `@attributes`
-    // in Razor, `th:attr` in Thymeleaf, and `data-attr` with an object in
-    // Datastar.
-    let spread = attributes.iter().any(|a| {
-        a.name.first() == Some(&(b'{' as u16))
-            || ["v-bind", "x-bind", "@attributes", "th:attr", "data-attr"]
-                .iter()
-                .any(|n| equals(&a.name, n))
-    });
-    if spread
+    // A spread can give any attribute, so only the tag is judged.
+    if spread(attributes)
         || same
             .iter()
             .any(|t| unlike(t, attributes).is_none() && missing(t, attributes).is_none())
@@ -1174,6 +1165,26 @@ fn collapse_spaces(t: &[u16]) -> String {
         }
     }
     lossy(&out)
+}
+
+/// Whether a boolean attribute's value is one `boolean-with-value` leaves
+/// alone: none, its own name, or `true` in lowercase, which Astro writes for
+/// `={true}` on a custom element.
+pub(crate) fn flag_as_written(name: &[u16], value: &[u16]) -> bool {
+    value.is_empty() || lowercase(value) == name || equals(value, "true")
+}
+
+/// Whether the attributes have a spread, which can give any attribute:
+/// `{...props}` in JSX and Svelte, `v-bind` in Vue, `x-bind` in Alpine,
+/// `@attributes` in Razor, `th:attr` in Thymeleaf, and `data-attr` with an
+/// object in Datastar.
+pub(crate) fn spread(attributes: &[ReadAttribute]) -> bool {
+    attributes.iter().any(|a| {
+        a.name.first() == Some(&(b'{' as u16))
+            || ["v-bind", "x-bind", "@attributes", "th:attr", "data-attr"]
+                .iter()
+                .any(|n| equals(&a.name, n))
+    })
 }
 
 /// An attribute by name, also when bound by a framework. `:aria-label`,

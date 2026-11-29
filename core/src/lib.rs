@@ -1784,6 +1784,138 @@ mod tests {
     }
 
     #[test]
+    fn a_disabled_field_writes_disabled_on_its_control_in_the_template() {
+        // Before the script runs, disabled on <lt-field> disables nothing.
+        // The component writes it on the control at registration, so the
+        // template must, as with for and id.
+        let found = |html: &str, page: bool| -> Vec<Finding> {
+            let source = utf16(html);
+            let all = if page {
+                diagnose_page(&source, &manifest::for_tests())
+            } else {
+                diagnose_markup(&source, &manifest::for_tests())
+            };
+            all.into_iter()
+                .filter(|f| f.rule == "disabled-not-on-control")
+                .collect()
+        };
+        for control in [
+            r#"<input class="lt-input" id="a">"#,
+            r#"<textarea class="lt-textarea" id="a"></textarea>"#,
+            r#"<select class="lt-select" id="a"><option>One</option></select>"#,
+        ] {
+            let html =
+                format!(r#"<lt-field disabled><label for="a">N</label>{control}</lt-field>"#);
+            for page in [false, true] {
+                let found = found(&html, page);
+                assert_eq!(found.len(), 1, "{html} (page: {page}): {found:?}");
+                // On the host's tag name.
+                assert_eq!(found[0].start, 1, "{html}");
+                assert_eq!(found[0].end, "<lt-field".len(), "{html}");
+                assert_eq!(found[0].severity, Severity::Warning);
+                assert!(
+                    found[0].message.contains("disabled"),
+                    "{}",
+                    found[0].message
+                );
+                assert!(found[0].message.contains("control"), "{}", found[0].message);
+            }
+        }
+        let field = |host: &str, control: &str| {
+            format!(
+                r#"<lt-field{host}><label for="a">N</label><input class="lt-input" id="a"{control}></lt-field>"#
+            )
+        };
+        // Reported too: a host value the component reads as disabled, and a
+        // control that names disabled without being disabled.
+        for html in [
+            // Astro writes disabled={true} so, and boolean-with-value leaves
+            // it alone.
+            field(r#" disabled="true""#, ""),
+            field(" disabled", r#" aria-disabled="true""#),
+            field(" disabled", r#" hx-disabled-elt="this""#),
+        ] {
+            for page in [false, true] {
+                assert_eq!(found(&html, page).len(), 1, "{html} (page: {page})");
+            }
+        }
+        for html in [
+            // The control is disabled in the markup.
+            field(" disabled", " disabled"),
+            field(" disabled", r#" disabled="""#),
+            field(" disabled", r#" disabled="disabled""#),
+            // The field is not disabled.
+            field("", ""),
+            // The template decides whether the control is disabled.
+            field(" disabled", r#" :disabled="x""#),
+            field(" disabled", " disabled={x}"),
+            field(" disabled", r#" x-bind:disabled="x""#),
+            field(" disabled", r#" [disabled]="x""#),
+            field(" disabled", r#" th:disabled="${x}""#),
+            // A shorthand or a spread may give disabled too.
+            field(" disabled", " {disabled}"),
+            field(" disabled", " {...rest}"),
+            field(" disabled", r#" v-bind="attrs""#),
+            field(" disabled", r#" x-bind="attrs""#),
+            field(" disabled", " @disabled($d)"),
+            field(" disabled", r#" data-attr:disabled="$d""#),
+            field(" disabled", r#" data-attr="{disabled: $d}""#),
+            // A disabled fieldset disables the control without JavaScript.
+            format!(
+                "<fieldset disabled><legend>L</legend>{}</fieldset>",
+                field(" disabled", "")
+            ),
+            // The template decides whether the field is disabled.
+            field(" disabled={x}", ""),
+            field(r#" :disabled="x""#, ""),
+            // A spread or a binding next to disabled on the host may take it
+            // away.
+            field(" disabled {...rest}", ""),
+            field(r#" disabled v-bind="attrs""#, ""),
+            field(r#" disabled x-bind="attrs""#, ""),
+            field(r#" disabled @attributes="Extra""#, ""),
+            field(r#" disabled :disabled="off""#, ""),
+            field(r#" disabled data-attr:disabled="$off""#, ""),
+            // A value boolean-with-value tells to remove: no second finding.
+            field(r#" disabled="false""#, ""),
+            field(r#" disabled=" ""#, ""),
+            // Template syntax in the host's tag.
+            r#"<lt-field <?= $off ? 'disabled' : '' ?>><label for="a">N</label><input class="lt-input" id="a"></lt-field>"#
+                .to_string(),
+            r#"<lt-field disabled <?= $attrs ?>><label for="a">N</label><input class="lt-input" id="a"></lt-field>"#
+                .to_string(),
+            // No control: the component leaves the field alone.
+            r#"<lt-field disabled><label>N</label><div contenteditable>Text</div></lt-field>"#
+                .to_string(),
+            // The template decides the host's content.
+            r#"<lt-field disabled><label for="a">N</label>{% if a %}<input class="lt-input" id="a">{% else %}<input class="lt-input" id="a" disabled>{% endif %}</lt-field>"#
+                .to_string(),
+        ] {
+            for page in [false, true] {
+                let messages: Vec<String> =
+                    found(&html, page).into_iter().map(|f| f.message).collect();
+                assert_eq!(messages, Vec::<String>::new(), "{html} (page: {page})");
+            }
+        }
+        let rules = |html: &str| -> Vec<&str> {
+            diagnose_markup(&utf16(html), &manifest::for_tests())
+                .iter()
+                .map(|f| f.rule)
+                .collect()
+        };
+        // The blank value is boolean-with-value's alone.
+        assert_eq!(
+            rules(&field(r#" disabled=" ""#, "")),
+            ["boolean-with-value"]
+        );
+        // A bound host is quiet because the template decides, not because
+        // boolean-with-value takes the value.
+        for host in [" disabled={x}", r#" :disabled="x""#] {
+            assert_eq!(rules(&field(host, "")), Vec::<&str>::new(), "{host}");
+        }
+    }
+
+    #[test]
     fn a_text_in_a_label_is_part_of_the_fields_name() {
         let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
         let not_wired = |html: &str| -> usize {

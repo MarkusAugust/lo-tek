@@ -78,6 +78,22 @@ async function rest(ms = 400) {
 }
 
 /**
+ * Moves the mouse to a corner, away from where the next word is mounted.
+ * A click on the word leaves the mouse over it, and a new word mounted in
+ * the same place then gets `pointerenter` from the browser by itself: the
+ * card opens after the hover delay, while the test measures the closed page.
+ */
+async function parkMouse() {
+  document.getElementById("lt-park")?.remove()
+  const park = document.createElement("div")
+  park.id = "lt-park"
+  park.style.cssText =
+    "position: fixed; inset-block-end: 0; inset-inline-end: 0; inline-size: 8px; block-size: 8px"
+  document.body.append(park)
+  await userEvent.hover(park)
+}
+
+/**
  * Gives the test its own clock, for the tests about the hover delays. With
  * the machine's clock, one hover on a busy machine took longer than the 300
  * ms the card waits, and the card was open before the test could see it
@@ -89,12 +105,7 @@ async function rest(ms = 400) {
  * clock the test does not move.
  */
 async function useClock() {
-  const park = document.createElement("div")
-  park.id = "lt-park"
-  park.style.cssText =
-    "position: fixed; inset-block-end: 0; inset-inline-end: 0; inline-size: 8px; block-size: 8px"
-  document.body.append(park)
-  await userEvent.hover(park)
+  await parkMouse()
   await rest()
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
 }
@@ -955,6 +966,8 @@ describe("lt-term", () => {
    * the card closes the glossary is what the server wrote, to the letter.
    */
   describe("and the glossary around an open card", () => {
+    beforeEach(parkMouse)
+
     it("closes up where the open entry was, and has it back in its place when the card closes", async () => {
       page1()
       await paint()
@@ -1028,6 +1041,8 @@ describe("lt-term", () => {
    * the reader has in front of them, not by how the page is kept still.
    */
   describe("and glossaries laid out in other ways", () => {
+    beforeEach(parkMouse)
+
     const MORPH = term({ id: "term-morph" })
     const top = (id: string) => Math.round($(id).getBoundingClientRect().top)
     const opened = (...ids: string[]) =>
@@ -1329,9 +1344,15 @@ describe("lt-term", () => {
             left.push(
               `margin ${margin}, height ${size}, ${entry}: ${$("glossary").outerHTML.slice(0, $("glossary").outerHTML.indexOf(">") + 1)}`,
             )
+          // The click left the mouse where the next word is mounted. The
+          // first word has the mouse parked by the describe's beforeEach.
+          await parkMouse()
         }
       expect(left.join("\n"), "lists that are not as written").toBe("")
-    })
+      // Eight times a page, a click, Escape and the frames after each. Run
+      // alone on a busy machine it took 16 to 18 s in Chromium and 30 to
+      // 31 s in WebKit, past the default limit of 15 s.
+    }, 90_000)
 
     it("leaves the page where it is when the body is what scrolls", async () => {
       const page = document.createElement("style")

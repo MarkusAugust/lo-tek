@@ -386,7 +386,7 @@ const cases: Case[] = [
   },
   {
     name: 'several boolean attributes with "true" on one element, and on another element',
-    html: `<lt-field optional="true" disabled="true"><label>N <input></label></lt-field><lt-popover open="true"></lt-popover>`,
+    html: `<lt-field optional="true" disabled="true"><label>N <input disabled="true"></label></lt-field><lt-popover open="true"></lt-popover>`,
     count: 0,
   },
   // Every other value still turns it on and reads as if it did not.
@@ -494,7 +494,7 @@ const cases: Case[] = [
   },
   {
     name: "a boolean attribute with its own name or an empty value is fine",
-    html: `<lt-field disabled="disabled" optional=""><label>N <input></label></lt-field>`,
+    html: `<lt-field disabled="disabled" optional=""><label>N <input disabled=""></label></lt-field>`,
     count: 0,
   },
   {
@@ -2005,6 +2005,21 @@ cases.push(
   {
     name: "an id with template syntax is up to the server",
     html: `<lt-field><label class="lt-label" for="{{ .Id }}">Target</label><input class="lt-input" id="{{ .Id }}" name="target"></lt-field>`,
+    count: 0,
+  },
+  {
+    name: "a disabled field whose control the template does not disable",
+    html: `<lt-field disabled><label class="lt-label" for="target">Target</label><input class="lt-input" id="target" name="target"></lt-field>`,
+    count: 1,
+    rule: "disabled-not-on-control",
+    severity: "warning",
+    covers: "lt-field",
+    coversAt: 1,
+    mentions: ["disabled"],
+  },
+  {
+    name: "a disabled field whose control the template disables",
+    html: `<lt-field disabled><label class="lt-label" for="target">Target</label><input class="lt-input" id="target" name="target" disabled></lt-field>`,
     count: 0,
   },
   {

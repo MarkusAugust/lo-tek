@@ -23,7 +23,9 @@
 
 use std::collections::HashMap;
 
-use crate::diagnose::{attribute, is_templated, is_templated_value};
+use crate::diagnose::{
+    attribute, flag_as_written, is_templated, is_templated_value, spread, tag_end,
+};
 use crate::parts::{host_content, matches, parse, templated_host};
 use crate::references::{decode, fragment, has_class, non_empty, value, within, Node};
 use crate::text::*;
@@ -175,6 +177,7 @@ fn each_host(
             continue;
         }
         f(&Host {
+            source,
             page,
             element,
             h,
@@ -199,7 +202,10 @@ pub(crate) fn check_wiring(
             match host.tag() {
                 "lt-tabs" => out.extend(host.tabs()),
                 "lt-suggestion" => out.extend(host.suggestion()),
-                "lt-field" => out.extend(host.field()),
+                "lt-field" => {
+                    out.extend(host.field());
+                    out.extend(host.disabled_control());
+                }
                 "lt-term" => out.extend(host.term()),
                 _ => {}
             }
@@ -248,6 +254,7 @@ pub(crate) fn field_labels(
 
 /// One host with its parts, as they are in the manifest.
 struct Host<'a> {
+    source: &'a [u16],
     page: &'a Page<'a>,
     element: &'a Element,
     h: usize,
@@ -600,6 +607,60 @@ impl Host<'_> {
             )],
             _ => Vec::new(),
         }
+    }
+
+    /// `disabled-not-on-control`: `disabled` on the field, and not on its
+    /// control. The component writes it on the control when it is
+    /// registered; until then the field can be used.
+    fn disabled_control(&self) -> Option<Finding> {
+        let nodes = self.nodes();
+        let host = &nodes[self.h];
+        // A value other than none, its name or `true`: bound, or one
+        // `boolean-with-value` tells to remove.
+        let disabled = value(host, "disabled")?;
+        if disabled
+            .value
+            .as_deref()
+            .is_some_and(|v| !flag_as_written(&disabled.name, v))
+        {
+            return None;
+        }
+        // The template decides it: syntax in the tag, a spread, or a binding
+        // next to the written attribute.
+        let end = tag_end(self.source, host.name_end)?;
+        if is_templated(&self.source[host.name_end..end])
+            || spread(&host.attributes)
+            || bound(host, "disabled")
+        {
+            return None;
+        }
+        // The control has disabled, written or bound, or may get it from a
+        // shorthand or spread or Blade's `@disabled(…)`. A disabled <fieldset> disables it
+        // without the script.
+        let c = self.first("control")?;
+        let control = &nodes[c];
+        if attribute(&control.attributes, "disabled").is_some()
+            || spread(&control.attributes)
+            || control
+                .attributes
+                .iter()
+                .any(|a| starts_at(&a.name, 0, "@disabled"))
+            || within(nodes, c, |m| {
+                m.name == "fieldset" && value(m, "disabled").is_some()
+            })
+        {
+            return None;
+        }
+        Some(finding(
+            "disabled-not-on-control",
+            host,
+            self.link(),
+            format!(
+                "<lt-field> has disabled, but <{}> does not. The component writes disabled on the control when it is registered, so until the script has run the field can be used. Write disabled on the control as well.",
+                control.name
+            ),
+            None,
+        ))
     }
 
     /// The field: a hidden error text and `aria-invalid="true"` contradict each other.
