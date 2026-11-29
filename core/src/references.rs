@@ -74,7 +74,9 @@ fn is_field(node: &Node) -> bool {
     }
 }
 
-const HOW: &str = "Write for on the label and id on the field in the template, or put the label around the field. If the code that renders the markup can call a builder function, lt.field({ id }) or Lt.field(id = ...) does it.";
+/// How to give a field its label, which the rules about a field's name and
+/// its wiring both end with.
+pub(crate) const HOW: &str = "Write for on the label and id on the field in the template, or put the label around the field. If the code that renders the markup can call a builder function, lt.field({ id }) or Lt.field(id = ...) does it.";
 
 /// The attributes that point at ids, and what the screen reader loses when they miss.
 const REFERENCES: &[(&str, &str)] = &[
