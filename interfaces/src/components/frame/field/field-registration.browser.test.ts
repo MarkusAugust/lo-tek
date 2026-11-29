@@ -138,6 +138,13 @@ const DISABLED = {
       <label for="d3">Note for the fixer</label>
       <textarea class="lt-textarea" id="d3" rows="3" disabled></textarea>
     </lt-field>`,
+  "a disabled select": `<lt-field>
+      <label for="d5">Crew</label>
+      <select class="lt-select" id="d5" disabled><option>Runner</option></select>
+    </lt-field>`,
+  "a disabled control in the field's label": `<lt-field>
+      <label>Note for the fixer <input class="lt-input" disabled /></label>
+    </lt-field>`,
   "a disabled checkbox in the help text": `<lt-field>
       <label for="d4">Note for the fixer</label>
       <input class="lt-input" id="d4" />
@@ -418,7 +425,7 @@ describe("the label of a field whose control is disabled in the markup", () => {
     expect(colours.dimmed).not.toBe(colours.label)
   })
 
-  for (const name of disabledCases.slice(0, 3))
+  for (const name of disabledCases.slice(0, 5))
     it(`is dimmed before the component is registered, as after: ${name}`, () => {
       expect(disabledLabel(name).getAttribute("aria-disabled")).toBe("true")
       expect(disabledAfter[name]).toBe(colours.dimmed)
