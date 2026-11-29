@@ -616,6 +616,80 @@ describe("lt-dialog", () => {
 
     await expectNoAccessibilityViolations()
   })
+
+  /*
+   * The app opens the dialog itself with `showModal()`, in a host without
+   * `open`. The host is the server's word, and the server did not open it,
+   * so the host gets no `open` and the page is told nothing, as the page
+   * promises for a dialog in a region the server morphs. Before, the next
+   * change among the host's children, or a move of the host, closed a dialog
+   * the app had opened. How it closes is held by "a dialog the app opened
+   * itself, in a region the server morphs" below.
+   */
+  describe("when the app opens the dialog itself", () => {
+    type Told = { open: boolean; returnValue: string }
+    /** A host without `open`, and the dialog opened by the app, with what the page is told. */
+    async function appOpened() {
+      const { host, d } = await mountDialog(false)
+      const told: Told[] = []
+      host.addEventListener("dialog-toggle", (event) => {
+        const { open, returnValue } = (event as CustomEvent<Told>).detail
+        told.push({ open, returnValue })
+      })
+      d.showModal()
+      await waitForPaint()
+      await waitForPaint()
+      return { host, d, told }
+    }
+
+    it("leaves the host without open, stays modal, and tells nothing", async () => {
+      const { host, d, told } = await appOpened()
+
+      expect(host.hasAttribute("open"), "open on the host").toBe(false)
+      expect(d.matches(":modal")).toBe(true)
+      expect(told).toEqual([])
+    })
+
+    it("stays open when the host's children change, as in a patch", async () => {
+      const { host, d, told } = await appOpened()
+
+      host.append(document.createElement("span"))
+      await waitForPaint()
+      await waitForPaint()
+
+      expect(d.matches(":modal"), "still modal after the change").toBe(true)
+      expect(host.hasAttribute("open"), "open on the host").toBe(false)
+      expect(told).toEqual([])
+    })
+
+    it("is modal again after the host has been moved, and tells nothing", async () => {
+      const { host, d, told } = await appOpened()
+
+      const other = document.createElement("div")
+      document.body.append(other)
+      other.append(host)
+      await waitForPaint()
+      await waitForPaint()
+
+      expect(d.matches(":modal"), "modal after the move").toBe(true)
+      expect(host.hasAttribute("open"), "open on the host").toBe(false)
+      expect(told).toEqual([])
+    })
+
+    it("reports the opening once when the server opens it, though the component's own showModal() writes open", async () => {
+      const { host, d } = await mountDialog(false)
+      const told: boolean[] = []
+      host.addEventListener("dialog-toggle", (event) => {
+        told.push((event as CustomEvent<Told>).detail.open)
+      })
+
+      host.setAttribute("open", "")
+      for (let frame = 0; frame < 3; frame++) await waitForPaint()
+
+      expect(d.matches(":modal")).toBe(true)
+      expect(told).toEqual([true])
+    })
+  })
 })
 
 /**
