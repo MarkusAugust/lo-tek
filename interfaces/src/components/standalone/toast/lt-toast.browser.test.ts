@@ -936,34 +936,45 @@ describe("lt-toast and messages from outside, and updates that take messages awa
       await customElements.whenDefined("lt-toast")
       await waitForPaint()
       const toast = document.querySelector("lt-toast") as LtToast
-      const own = toast.show("Relay 14 is back", { duration: DURATION })
+      // The test's own clock, so the message's timer cannot run out while
+      // the morph and the frames after it take their time on a busy machine.
+      vi.useFakeTimers({
+        toFake: ["setTimeout", "clearTimeout", "performance"],
+      })
+      try {
+        const own = toast.show("Relay 14 is back", { duration: DURATION })
 
-      update(
-        `<lt-toast id="messages" ${attr(ltToast().host)}>${written("Relay 9 refused")}</lt-toast>`,
-      )
-      await settled()
+        update(
+          `<lt-toast id="messages" ${attr(ltToast().host)}>${written("Relay 9 refused")}</lt-toast>`,
+        )
+        await settled()
 
-      const theirs = messages(toast).find((message) => message !== own)
-      expect(
-        own.querySelector("span")?.textContent,
-        "the text of show()'s message",
-      ).toBe("Relay 14 is back")
-      expect(
-        theirs?.querySelector("span")?.textContent,
-        "the server's message",
-      ).toBe("Relay 9 refused")
-      expect(messages(toast), "both in the region").toHaveLength(2)
+        const theirs = messages(toast).find((message) => message !== own)
+        expect(
+          own.querySelector("span")?.textContent,
+          "the text of show()'s message",
+        ).toBe("Relay 14 is back")
+        expect(
+          theirs?.querySelector("span")?.textContent,
+          "the server's message",
+        ).toBe("Relay 9 refused")
+        expect(messages(toast), "both in the region").toHaveLength(2)
 
-      await new Promise((done) => setTimeout(done, DURATION * 2))
-      await settled()
-      expect(texts(toast), "after the duration of show()'s message").toEqual([
-        "Relay 9 refused",
-      ])
+        vi.advanceTimersByTime(DURATION * 2)
+        await settled()
+        expect(texts(toast), "after the duration of show()'s message").toEqual([
+          "Relay 9 refused",
+        ])
 
-      // The server takes its message away, and it stays away.
-      update(`<lt-toast id="messages" ${attr(ltToast().host)}></lt-toast>`)
-      await settled()
-      expect(texts(toast), "after the server took its message").toEqual([])
+        // The server takes its message away, and it stays away.
+        update(`<lt-toast id="messages" ${attr(ltToast().host)}></lt-toast>`)
+        await settled()
+        vi.advanceTimersByTime(DURATION * 2)
+        await settled()
+        expect(texts(toast), "after the server took its message").toEqual([])
+      } finally {
+        vi.useRealTimers()
+      }
     })
 })
 
