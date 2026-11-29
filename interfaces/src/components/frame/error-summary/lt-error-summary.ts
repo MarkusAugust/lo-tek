@@ -337,17 +337,20 @@ export class LtErrorSummary extends HostElement {
         !nobodyTyping
       if (movedByScript) return
       const root = this.getRootNode() as Document | ShadowRoot
+      // Where focus was: the focused element, or, with focus on `<body>`, a
+      // field that has just left the page. Read before the box takes focus,
+      // which makes the box the last focused.
+      const before = nobodyTyping
+        ? lastFocused?.isConnected === false
+          ? lastFocused
+          : null
+        : active
 
       this.focusAttempted = true
       this.focus()
       this.hasFocused = root.activeElement === this
-      if (
-        this.hasFocused &&
-        root === document &&
-        active &&
-        active !== document.body
-      )
-        this.reclaimFocusFrom(active)
+      if (this.hasFocused && root === document && before)
+        this.reclaimFocusFrom(before)
     }
   }
 
@@ -464,8 +467,27 @@ function isFocusable(element: Element): boolean {
   )
 }
 
+/**
+ * The element that last had focus on the page. htmx can swap the focused
+ * field out of band before it swaps in the box: focus is then on `<body>`
+ * when the box takes it, and htmx gives it to the field's replacement after.
+ * That the field has left the page is how the box knows where focus was.
+ */
+let lastFocused: Element | null = null
+let trackingFocus = false
+
 export function defineLtErrorSummary(
   tagName: string = LT_ERROR_SUMMARY_TAG,
 ): void {
+  if (!trackingFocus) {
+    trackingFocus = true
+    document.addEventListener(
+      "focusin",
+      (event) => {
+        lastFocused = event.target as Element
+      },
+      true,
+    )
+  }
   defineElement(tagName, LtErrorSummary)
 }

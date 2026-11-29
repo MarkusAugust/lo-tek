@@ -224,6 +224,11 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ### Fixed
 
+- **The error summary keeps focus when htmx swaps the field out of band
+  first.** The field left the page before the box came in, so focus was on
+  `<body>` when the box took it, and htmx then gave it to the new field. The
+  box now knows the field that left, and takes focus back from its
+  replacement once, as after any other htmx swap.
 - **A dialog the app opened itself stays open in `<lt-dialog>`.** When
   the app called `showModal()` on the `<dialog>`, with no `open` on the host,
   a change among the host's children closed it, and so did a move of the
