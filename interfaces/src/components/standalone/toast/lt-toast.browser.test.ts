@@ -911,12 +911,12 @@ describe("lt-toast and a message the user was in when an update took it", () => 
   async function settled() {
     for (let frame = 0; frame < 3; frame++) await waitForPaint()
   }
-  async function served() {
+  async function served(duration = DURATION) {
     mount(PAGE)
     await customElements.whenDefined("lt-toast")
     await waitForPaint()
     const toast = document.querySelector("lt-toast") as LtToast
-    const message = toast.show("Route saved", { duration: DURATION })
+    const message = toast.show("Route saved", { duration })
     return {
       toast,
       message,
@@ -975,7 +975,13 @@ describe("lt-toast and a message the user was in when an update took it", () => 
       })
 
       it(`stays held after ${how} took it, when ${what} is in it again`, async () => {
-        const parts = await served()
+        // Between the put-back and the user being in the message again the
+        // clock may run, and a leave and an enter by the pointer are two
+        // steps through Playwright, which on a busy machine took longer than
+        // a short duration. Long enough for them, and the hold is what is
+        // asked about.
+        const duration = DURATION * 4
+        const parts = await served(duration)
         await user.enter(parts)
         update()
         await settled()
@@ -984,16 +990,41 @@ describe("lt-toast and a message the user was in when an update took it", () => 
         await user.leave(parts)
         await user.enter(parts)
 
-        await wait(DURATION * 2)
+        await wait(duration * 1.5)
         expect(messages(), "held while the user is in it").toEqual([
           parts.message,
         ])
         await user.leave(parts)
-        await wait(DURATION * 2)
+        await wait(duration * 1.5)
         await settled()
         expect(messages(), "the message after its time").toEqual([])
       })
     }
+
+  /*
+   * The pointer resting on the message through the update, without moving.
+   * The browser says nothing about the pointer while the message is out and
+   * back, and `:hover` is not on the message that came back until the next
+   * frames: the pointer is in it all the same.
+   */
+  for (const [how, update] of Object.entries(UPDATES).filter(([how]) =>
+    how.startsWith("idiomorph"),
+  ))
+    it(`stays held when ${how} took it from under a pointer that did not move`, async () => {
+      const parts = await served()
+      await userEvent.hover(parts.message)
+      update()
+      await settled()
+      expect(messages(), "the message is back").toEqual([parts.message])
+
+      await wait(DURATION * 2)
+      expect(messages(), "held under the pointer").toEqual([parts.message])
+
+      await userEvent.hover(parts.elsewhere)
+      await wait(DURATION * 2)
+      await settled()
+      expect(messages(), "the message after its time").toEqual([])
+    })
 })
 
 /*

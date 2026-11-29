@@ -338,10 +338,7 @@ export class LtToast extends HostElement {
     this.stood = [...this.children]
 
     if (duration > 0) {
-      let timer: number | undefined = window.setTimeout(
-        () => this.dismiss(toast),
-        duration,
-      )
+      let timer: number | undefined
 
       /*
        * The timer stops while the user reads or is on the way to the close
@@ -349,17 +346,26 @@ export class LtToast extends HostElement {
        * message. Whether they are is asked of the browser, not kept here:
        * an update that takes the message gives no `mouseleave` or
        * `focusout` in WebKit, and a pause kept from the events outlived
-       * the user, so the message never went.
+       * the user, so the message never went. A message put back is not
+       * `:hover` until the browser has looked again, so the question is
+       * asked once more when the time is out.
        */
       const held = () => toast.matches(":hover, :focus-within")
+      const start = () => {
+        timer = window.setTimeout(() => {
+          if (held()) start()
+          else this.dismiss(toast)
+        }, duration)
+      }
       const pause = () => {
         window.clearTimeout(timer)
         timer = undefined
       }
       const resume = () => {
         if (timer !== undefined || held()) return
-        timer = window.setTimeout(() => this.dismiss(toast), duration)
+        start()
       }
+      start()
       this.resumes.set(toast, resume)
 
       toast.addEventListener("mouseenter", pause)
