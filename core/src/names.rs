@@ -619,31 +619,36 @@ mod tests {
     fn a_long_form_is_read_in_time() {
         // The search for a name was once cubic in the rows of a long form.
         // An absolute limit fails on a loaded machine, so the same form is
-        // read at two sizes, the best of a few runs each, and the time may
-        // grow with the rows but not faster: eight times the rows take about
-        // eight times as long when the work is linear, 64 when it is
-        // quadratic and 512 when it is cubic.
+        // read at two sizes, eight times apart, and the time may grow with
+        // the rows but not much faster. Linear work grew 7 to 10.5 times,
+        // alone and in the whole suite. A cubic regression fails the limit
+        // of 20 once its extra time is 3 % of the small form's; a quadratic
+        // one only once it is half of it, and at a quarter it passed two
+        // times of three. So the test holds the cubic search off for
+        // certain, and a quadratic one only when it is large.
         let form = |n: usize| {
             let rows: String = (0..n)
                 .map(|i| format!(r#"<tr><td><label class="lt-label">Status {i}</label></td><td><button class="lt-button">Edit</button></td></tr>"#))
                 .collect();
-            format!("<table><caption>Cases</caption>{rows}</table>")
+            utf16(&format!("<table><caption>Cases</caption>{rows}</table>"))
         };
         // Only the check is timed: the manifest and the text are read once.
         let vocabulary = manifest::for_tests();
-        let best = |html: &str| {
-            let source = utf16(html);
-            (0..3)
-                .map(|_| {
-                    let started = std::time::Instant::now();
-                    diagnose_page(&source, &vocabulary);
-                    started.elapsed()
-                })
-                .min()
-                .expect("three runs")
+        let time = |source: &[u16]| {
+            let started = std::time::Instant::now();
+            diagnose_page(source, &vocabulary);
+            started.elapsed()
         };
-        let (small, large) = (form(60), form(480));
-        let (once, eight_times) = (best(&small), best(&large));
+        let (small, large) = (form(200), form(1600));
+        // The runs take turns, so a spike of load lands on both sizes alike,
+        // and the fastest of each counts. The small form is cheap and read
+        // more often: a slow run there inflates nothing.
+        let (mut once, mut eight_times) = (std::time::Duration::MAX, std::time::Duration::MAX);
+        for _ in 0..2 {
+            once = once.min(time(&small)).min(time(&small));
+            eight_times = eight_times.min(time(&large));
+        }
+        once = once.min(time(&small));
         let growth = eight_times.as_secs_f64() / once.as_secs_f64();
         assert!(
             growth < 20.0,
