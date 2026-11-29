@@ -24,29 +24,40 @@
  * failed for being one. An example is held alone and not together with the
  * others on its page, since two examples may well use the same id.
  *
- * Held: the `code` of every `<Example>`, and every block of HTML on the
- * pages, in a tab or in the text. A block of HTML is a fence of three or
+ * Held: the `code` of every `<Example>`, and every block of HTML or Astro
+ * on the pages, in a tab or in the text. A block is a fence of three or
  * more backticks at the start of a line, indented or not, whose language
- * is `html`, in small or capital letters. Not the "Try it" demos, which are
- * not shown as markup to copy and are checked where they are rendered.
+ * is `html` or `astro`, in small or capital letters. Not the "Try it"
+ * demos, which are not shown as markup to copy and are checked where they
+ * are rendered.
+ *
+ * A block of Astro is a template, not a page, and is held as `lotek check`
+ * holds an `.astro` file: with `diagnoseMarkup`, the same check without
+ * the whole-page rules. Where an attribute or an id comes from `{…}`, the
+ * template decides, and the check stays quiet; a class or a value written
+ * out is held as in HTML. The frontmatter is held with the rest and not
+ * cut off first, since `lotek check` reads a file whole and a finding in
+ * it is one the reader would get too. Its types are held by
+ * `check-astro-tabs.ts`.
  *
  * Markup the pages show in other ways is not held, and today that is: the
- * 15 fences for Astro, which are held by `check-astro-tabs.ts` to the type
- * checker and not to this; the fences without a language, 7 of them, one
- * of which, in `markup-and-behaviour.mdx`, shows a tab without its panel;
- * and the two `<TailwindExample code=…>` in `tailwind.mdx`. A fence for
- * HTML in a form this does not read stops the check and says so, since a
- * block nobody holds looks the same on the page as one that is held: a
- * fence of tildes, one in a blockquote, one with a space before the
- * language or with more in the language than `html`, one inside another
- * fence, in a comment, or inside an `<Example>`.
+ * fences without a language, 7 of them, one of which, in
+ * `markup-and-behaviour.mdx`, shows a tab without its panel; and the two
+ * `<TailwindExample code=…>` in `tailwind.mdx`. A fence for HTML or Astro
+ * in a form this does not read stops the check and says so, since a block
+ * nobody holds looks the same on the page as one that is held: a fence of
+ * tildes, one in a blockquote, one with a space before the language or
+ * with more in the language than its name, one inside another fence, in a
+ * comment, or inside an `<Example>`.
  *
  * An example that shows a part on its own, on purpose, is named in
  * `ON_THEIR_OWN` with the reason: the variants of a help text are shown
- * without a field, to show the colours. A block in the text can be less
- * than something to paste as well: it shows a mistake, or one piece of a
- * page whose other pieces are not in it. Those are named in `NOT_A_PAGE`,
- * each with its kind and its reason.
+ * without a field, to show the colours. A block of HTML in the text can be
+ * less than something to paste as well: it shows a mistake, or one piece
+ * of a page whose other pieces are not in it. Those are named in
+ * `NOT_A_PAGE`, each with its kind and its reason. A block of Astro is on
+ * neither list: the whole-page rules do not run on it, so a part shown on
+ * its own gives nothing to name.
  *
  * Both lists are held from both sides, and to the letter. A named example
  * or block says exactly what `lotek check` finds in it: how many findings,
@@ -64,20 +75,21 @@
  *   - every `<Example>` in a page is read from the page itself, its `code`
  *     and whether it says `recipe`, and must be the example the file has in
  *     that place;
- *   - every fence for HTML in a page is read from the page itself, and the
- *     fences in the tabs must be the blocks the file has in its tabs, one
- *     for one and in order, and the fences in the text the blocks the file
- *     has outside them;
- *   - a page on disk with an example or a fence for HTML that the file
- *     does not have at all stops it as well.
+ *   - every fence for HTML or Astro in a page is read from the page itself,
+ *     and the fences in the tabs must be the blocks the file has in its
+ *     tabs, one for one and in order, and the fences in the text the blocks
+ *     the file has outside them;
+ *   - a page on disk with an example or a fence that the file does not
+ *     have at all stops it as well.
  *
  * The comparison is letter for letter, apart from how far the lines are
  * indented. So a run by hand after an edit needs the file written first,
  * and says so; in CI the step "Generated files are up to date" runs before
  * this and holds the file itself.
  *
- * The rule is fed two cases of its own first, so a check that has gone
- * quiet stops it as well.
+ * The check is fed three cases of its own first, two as a page and one as
+ * a template, so a check that has gone quiet, or a template held as a
+ * page, stops it as well.
  */
 
 import { readdirSync, readFileSync } from "node:fs"
@@ -94,9 +106,21 @@ type Finding = {
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url))
 const DOCS = join(ROOT, "documentation/src/content/docs")
-const { diagnosePage } = (await import(
+const { diagnoseMarkup, diagnosePage } = (await import(
   join(ROOT, "interfaces/dist/diagnostics/index.js")
-)) as { diagnosePage: (html: string) => Finding[] }
+)) as {
+  diagnoseMarkup: (text: string) => Finding[]
+  diagnosePage: (html: string) => Finding[]
+}
+
+/** How a block in each language is held: HTML as a page, Astro as a template. */
+const HELD = { html: diagnosePage, astro: diagnoseMarkup }
+type Lang = keyof typeof HELD
+/** The language a block or fence is held as, if it is held. */
+const heldAs = (lang: string | null | undefined): Lang | undefined => {
+  const name = (lang ?? "").toLowerCase()
+  return name === "html" || name === "astro" ? name : undefined
+}
 
 const findings: string[] = []
 
@@ -203,6 +227,13 @@ if (wired.length > 0)
   findings.push(
     `the check itself: a help text its field points at gave ${JSON.stringify(wired)}, where it should give nothing`,
   )
+// As a template, the wiring is the template's, and the misspelt class is not.
+const TEMPLATE = `${BARE}<p class="lt-help-txt" {...props}>State the budget in EB.</p>`
+const template = diagnoseMarkup(TEMPLATE).map((finding) => finding.rule)
+if (JSON.stringify(template) !== '["unknown-class"]')
+  findings.push(
+    `the check itself: a template with a help text no field points at and a misspelt class gave ${JSON.stringify(template)}, where it should give ["unknown-class"]`,
+  )
 
 /** A text with the blanks at the start of every line taken off. */
 const flush = (text: string) => text.replace(/^[ \t]+/gm, "")
@@ -276,9 +307,9 @@ type Fence = {
 }
 
 /**
- * The fences for HTML a page has, read from the page itself: the ones this
- * check reads, and the ones in a form it does not, each with what the form
- * is.
+ * The fences for HTML and Astro a page has, read from the page itself: the
+ * ones this check reads, and the ones in a form it does not, each with what
+ * the form is.
  */
 function fences(
   text: string,
@@ -305,7 +336,7 @@ function fences(
       examples.map((each) => [each.from, each.to] as const),
       at,
     )
-  const html = (info: string) => /^html/i.test(info.trim())
+  const html = (info: string) => /^(html|astro)/i.test(info.trim())
 
   let tabs = 0
   for (let at = 0; at < lines.length; at++) {
@@ -328,9 +359,9 @@ function fences(
     const inside = lines.slice(at + 1, end)
     const word = info.trim().split(/\s+/)[0] ?? ""
     if (!html(info)) {
-      // Another language. A fence for HTML in it is text in that block.
+      // Another language. A fence for HTML or Astro in it is text in that block.
       for (const [index, each] of inside.entries())
-        if (/^[ \t]*(`{3,}|~{3,})[ \t]*html/i.test(each))
+        if (/^[ \t]*(`{3,}|~{3,})[ \t]*(html|astro)/i.test(each))
           unread.push({
             line: at + 2 + index,
             form: "it is inside another fence",
@@ -346,7 +377,7 @@ function fences(
         line: at + 1,
         form: "there is a space before the language",
       })
-    } else if (word.toLowerCase() !== "html") {
+    } else if (!heldAs(word)) {
       unread.push({
         line: at + 1,
         form: `its language is written "${word}"`,
@@ -368,10 +399,16 @@ function fences(
   return { read, unread }
 }
 
-/** What `lotek check` says about `code` as a page. */
+/** What `lotek check` says about `code`: as a page, or as a template for Astro. */
 type Said = { rule: string; message: string; said: string }
-function read(page: string, what: string, code: string, first: number): Said[] {
-  return diagnosePage(code).map((finding) => ({
+function read(
+  page: string,
+  what: string,
+  code: string,
+  first: number,
+  lang: Lang = "html",
+): Said[] {
+  return HELD[lang](code).map((finding) => ({
     rule: finding.rule,
     message: finding.message,
     said: `${page}:${first + finding.line - 1}: ${what}: ${finding.severity} ${finding.rule}: ${finding.message}`,
@@ -416,12 +453,14 @@ function holdNamed(
   )
 }
 
-const htmlBlock = (block: { lang: string | null }) =>
-  (block.lang ?? "").toLowerCase() === "html"
+const heldBlock = (block: { lang: string | null }) =>
+  Boolean(heldAs(block.lang))
+const isAstro = (block: { lang: Lang }) => block.lang === "astro"
 
 let examples = 0
 let blocks = 0
 let inText = 0
+let astro = 0
 const inFile = new Set<string>()
 for (const page of recipes.pages) {
   inFile.add(page.path)
@@ -469,20 +508,23 @@ for (const page of recipes.pages) {
   const { read: onDisk, unread } = fences(text, onPage)
   for (const each of unread)
     findings.push(
-      `${page.path}:${each.line}: a fence for HTML in a form this check does not read: ${each.form}. Its markup would be held by nothing. Write it as a fence of backticks at the start of a line, with the language html, in a tab or in the text.`,
+      `${page.path}:${each.line}: a fence for HTML or Astro in a form this check does not read: ${each.form}. Its markup would be held by nothing. Write it as a fence of backticks at the start of a line, with the language html or astro, in a tab or in the text.`,
     )
   const inTabs = page.tabs.flatMap((tab) =>
-    tab.blocks.filter(htmlBlock).map((block) => ({
+    tab.blocks.filter(heldBlock).map((block) => ({
       code: block.code,
-      what: `the HTML in the tab "${tab.label}", under "${tab.section}"`,
+      lang: heldAs(block.lang) as Lang,
+      what: `the ${heldAs(block.lang) === "astro" ? "Astro" : "HTML"} in the tab "${tab.label}", under "${tab.section}"`,
     })),
   )
-  const outside = page.rest.filter(htmlBlock).map((block) => ({
+  const outside = page.rest.filter(heldBlock).map((block) => ({
     code: block.code,
-    what: `the HTML in the text${block.section ? `, under "${block.section}"` : ", before the first heading"}`,
+    lang: heldAs(block.lang) as Lang,
+    what: `the ${heldAs(block.lang) === "astro" ? "Astro" : "HTML"} in the text${block.section ? `, under "${block.section}"` : ", before the first heading"}`,
   }))
-  blocks += inTabs.length
-  inText += outside.length
+  astro += [...inTabs, ...outside].filter(isAstro).length
+  blocks += inTabs.filter((block) => !isAstro(block)).length
+  inText += outside.filter((block) => !isAstro(block)).length
   // A fence in a form that is not read may be a block in the file all the
   // same, and then the two would not line up for a reason already given.
   if (unread.length > 0) continue
@@ -497,16 +539,22 @@ for (const page of recipes.pages) {
       if (!block || !fence || !same(block.code, fence.code)) {
         findings.push(
           fence
-            ? `${page.path}:${fence.line}: the fence for HTML ${where} is ${block ? "not in generated/recipes.json as the page has it" : "not in generated/recipes.json"}. ${BEHIND}`
-            : `${page.path}: generated/recipes.json has ${fromFile.length} blocks of HTML ${where}, and the page has ${fromPage.length} fences for HTML there. ${BEHIND}`,
+            ? `${page.path}:${fence.line}: the fence for HTML or Astro ${where} is ${block ? "not in generated/recipes.json as the page has it" : "not in generated/recipes.json"}. ${BEHIND}`
+            : `${page.path}: generated/recipes.json has ${fromFile.length} blocks of HTML or Astro ${where}, and the page has ${fromPage.length} fences for them there. ${BEHIND}`,
         )
         // The ones after it would not line up either.
         break
       }
       // Line 1 of the code is the line under the fence.
-      const found = read(page.path, block.what, fence.code, fence.line + 1)
+      const found = read(
+        page.path,
+        block.what,
+        fence.code,
+        fence.line + 1,
+        block.lang,
+      )
       const named =
-        where === "in the text"
+        where === "in the text" && !isAstro(block)
           ? NOT_A_PAGE.find(
               (each) =>
                 each.page === page.path && fence.code.includes(each.has),
@@ -553,7 +601,7 @@ for (const path of pages(DOCS)) {
   const { read: held, unread } = fences(text, own)
   if (own.length + held.length + unread.length > 0)
     findings.push(
-      `${page}: the page has ${own.length} <Example and ${held.length + unread.length} fences for HTML, and is not in generated/recipes.json${page.endsWith(".md") ? ", which is written from the .mdx pages only: its markup would be held by nothing" : `. ${BEHIND}`}`,
+      `${page}: the page has ${own.length} <Example and ${held.length + unread.length} fences for HTML or Astro, and is not in generated/recipes.json${page.endsWith(".md") ? ", which is written from the .mdx pages only: its markup would be held by nothing" : `. ${BEHIND}`}`,
     )
 }
 if (examples === 0)
@@ -561,12 +609,12 @@ if (examples === 0)
 
 if (findings.length > 0) {
   console.error(
-    `Found ${findings.length} problems in the examples, read as a page:\n${findings.map((f) => `  - ${f}`).join("\n")}`,
+    `Found ${findings.length} problems in the examples:\n${findings.map((f) => `  - ${f}`).join("\n")}`,
   )
   process.exit(1)
 }
 console.log(
-  `lotek check has nothing to say about ${examples - ON_THEIR_OWN.length} examples, ${blocks} blocks of HTML in the tabs and ${inText - NOT_A_PAGE.length} in the text, each read as a page. ${ON_THEIR_OWN.length} examples show a part on its own, and ${NOT_A_PAGE.length} blocks in the text are not a page to paste: ${Object.keys(
+  `lotek check has nothing to say about ${examples - ON_THEIR_OWN.length} examples, ${blocks} blocks of HTML in the tabs and ${inText - NOT_A_PAGE.length} in the text, each read as a page, and ${astro} blocks of Astro, each read as a template. ${ON_THEIR_OWN.length} examples show a part on its own, and ${NOT_A_PAGE.length} blocks in the text are not a page to paste: ${Object.keys(
     KINDS,
   )
     .map(
