@@ -255,6 +255,12 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 - **`lotek check` reports a text in a label once.** A help text, an error
   text or a warning inside `<label>` gets only `text-in-label`, which says
   to move it out of the label, and no longer `text-not-wired` as well.
+- **`lotek check` finds "(optional)" and "(required)" on the label of an
+  `<lt-field>`.** On a page in another language, with the style sheets
+  given, the field's label, also a `<label for>` outside the field, is
+  checked as the component marks it in the browser: with `lt-label`, and
+  with `data-optional` when the field has `optional`. Before, only a label
+  with the class and the attribute in the markup was checked.
 - **Four messages of `lotek check` say what fits what was found.**
   - A help text or an error text counts as wired only when a field names
     it in `aria-describedby`: a control, a button, a fieldset, an

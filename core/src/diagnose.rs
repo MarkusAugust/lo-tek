@@ -1540,7 +1540,9 @@ pub fn check_styles_visible(
     }
     if contains_str(source, "lt-") {
         let nodes = crate::references::tree(source);
-        findings.extend(crate::texts::check_css_texts(&nodes, vocabulary, styles));
+        findings.extend(crate::texts::check_css_texts(
+            source, &nodes, vocabulary, styles,
+        ));
     }
     findings
 }

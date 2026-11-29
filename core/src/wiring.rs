@@ -21,7 +21,7 @@
 //! an id with template syntax in it. Then only the server knows what ends up
 //! on the page.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use crate::diagnose::{attribute, is_templated, is_templated_value};
 use crate::parts::{host_content, matches, parse, templated_host};
@@ -121,13 +121,67 @@ struct Page<'a> {
     nodes: &'a [Node],
     /// Every id on the page, decoded, and the node that has it.
     ids: HashMap<Utf16, usize>,
-    /// The values of every `<label for>` on the page, decoded.
-    label_for: HashSet<Utf16>,
+    /// The values of every `<label for>` on the page, decoded, and the
+    /// first label with each, as `querySelector` finds it.
+    label_for: HashMap<Utf16, usize>,
 }
 
-impl Page<'_> {
+impl<'a> Page<'a> {
+    fn new(nodes: &'a [Node]) -> Self {
+        let mut ids = HashMap::new();
+        let mut label_for = HashMap::new();
+        for (n, node) in nodes.iter().enumerate() {
+            if let Some(id) = non_empty(node, "id") {
+                ids.entry(decode(id)).or_insert(n);
+            }
+            if node.name == "label" {
+                if let Some(target) = non_empty(node, "for") {
+                    label_for.entry(decode(target)).or_insert(n);
+                }
+            }
+        }
+        Page {
+            nodes,
+            ids,
+            label_for,
+        }
+    }
+
     fn has_id(&self, id: &[u16]) -> bool {
         self.ids.contains_key(&decode(id))
+    }
+}
+
+/// Each host of the element on the page, with its parts, apart from a host
+/// the template decides.
+fn each_host(
+    source: &[u16],
+    page: &Page,
+    element: &Element,
+    page_mode: bool,
+    mut f: impl FnMut(&Host),
+) {
+    if !contains_str(source, &element.tag) {
+        return;
+    }
+    let nodes = page.nodes;
+    let is_host = |n: &Node| n.name == element.tag;
+    let parsed: Vec<Option<Vec<_>>> = element.parts.iter().map(|p| parse(&p.selector)).collect();
+    for h in (0..nodes.len()).filter(|&h| is_host(&nodes[h])) {
+        let Some((own, range)) = host_content(source, nodes, h, &is_host) else {
+            continue;
+        };
+        if templated_node(&nodes[h]) || templated_host(source, nodes, &own, range) {
+            continue;
+        }
+        f(&Host {
+            page,
+            element,
+            h,
+            own: &own,
+            parsed: &parsed,
+            page_mode,
+        });
     }
 }
 
@@ -137,62 +191,58 @@ pub(crate) fn check_wiring(
     nodes: &[Node],
     page_mode: bool,
 ) -> Vec<Finding> {
-    let mut ids = HashMap::new();
-    let mut label_for = HashSet::new();
-    for (n, node) in nodes.iter().enumerate() {
-        if let Some(id) = non_empty(node, "id") {
-            ids.entry(decode(id)).or_insert(n);
-        }
-        if node.name == "label" {
-            if let Some(target) = non_empty(node, "for") {
-                label_for.insert(decode(target));
-            }
-        }
-    }
-    let page = Page {
-        nodes,
-        ids,
-        label_for,
-    };
-
+    let page = Page::new(nodes);
     let mut out = Vec::new();
     for element in &vocabulary.elements {
-        if !contains_str(source, &element.tag) {
-            continue;
-        }
-        let tag = element.tag.as_str();
-        let is_host = |n: &Node| n.name == tag;
-        let parsed: Vec<Option<Vec<_>>> =
-            element.parts.iter().map(|p| parse(&p.selector)).collect();
-        for h in (0..nodes.len()).filter(|&h| is_host(&nodes[h])) {
-            let Some((own, range)) = host_content(source, nodes, h, &is_host) else {
-                continue;
-            };
-            if templated_node(&nodes[h]) || templated_host(source, nodes, &own, range) {
-                continue;
-            }
-            let host = Host {
-                page: &page,
-                element,
-                h,
-                own: &own,
-                parsed: &parsed,
-                page_mode,
-            };
+        each_host(source, &page, element, page_mode, |host| {
             out.extend(host.stable_ids());
-            match tag {
+            match host.tag() {
                 "lt-tabs" => out.extend(host.tabs()),
                 "lt-suggestion" => out.extend(host.suggestion()),
                 "lt-field" => out.extend(host.field()),
                 "lt-term" => out.extend(host.term()),
                 _ => {}
             }
-        }
+        });
     }
     out.extend(text_in_label(&page, vocabulary));
     if !page_mode {
         out.extend(generated_ids(&page, vocabulary));
     }
+    out
+}
+
+/// The label of each `<lt-field>` that has a control, as the component finds
+/// it in the browser, and whether the field has `optional`: its first own
+/// label part, or else the first `<label for>` that names the control's id.
+/// The component marks that label with `lt-label`, and with `data-optional`
+/// when the field has `optional`. A host the template decides is left out.
+pub(crate) fn field_labels(
+    source: &[u16],
+    vocabulary: &Vocabulary,
+    nodes: &[Node],
+) -> HashMap<usize, bool> {
+    let mut out = HashMap::new();
+    let Some(element) = vocabulary.elements.iter().find(|e| e.tag == "lt-field") else {
+        return out;
+    };
+    let page = Page::new(nodes);
+    each_host(source, &page, element, true, |host| {
+        let Some(c) = host.first("control") else {
+            return;
+        };
+        let label = host.first("label").or_else(|| {
+            let id = non_empty(&nodes[c], "id")?;
+            page.label_for.get(&decode(id)).copied()
+        });
+        // A bound value can be false, and Astro, Svelte, JSX and Razor then
+        // leave the attribute out.
+        let optional = value(&nodes[host.h], "optional")
+            .is_some_and(|a| a.value.as_deref().is_none_or(|v| !is_templated_value(v)));
+        if let Some(l) = label {
+            out.insert(l, optional);
+        }
+    });
     out
 }
 
@@ -322,7 +372,7 @@ impl Host<'_> {
             Id::Missing => None,
         };
         if let Some(id) = &id {
-            if self.page.label_for.contains(&decode(id)) {
+            if self.page.label_for.contains_key(&decode(id)) {
                 return None;
             }
         }

@@ -745,13 +745,13 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
         let in_name = || {
             ancestors(&nodes, n).any(|i| {
                 nodes[i].name == "label"
-                    || nodes[i].name == "legend"
+                    || (nodes[i].name == "legend"
                         && nodes[i].parent.is_some_and(|p| {
                             nodes[p].name == "fieldset"
                                 && !nodes[p + 1..i]
                                     .iter()
                                     .any(|m| m.parent == Some(p) && m.name == "legend")
-                        })
+                        }))
             })
         };
         if let Some((kind, typescript, kotlin)) = kind {
