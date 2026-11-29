@@ -686,22 +686,24 @@ const dot = (color: string) =>
 					<div class="builder__preview-head">
 						<h2 class="profile-label" id="preview-title">Preview</h2>
 						<!-- "Start again" empties everything, and is then the way
-						     back, until something is chosen again. -->
+						     back, until something is chosen again. The second click
+						     of a double click is not an undo. -->
 						<div class="builder__preview-tools">
 							<div hidden data-effect="$undo !== '' && @recipe($own, $fields) !== '{}' && ($undo = '')"></div>
 							<button
 								class="lt-button"
 								data-variant="secondary"
 								type="button"
-								data-on:click="$undo !== '' ? @undoStartAgain($undo) : @startAgain($own, $fields, $suggested, $used)"
+								data-on:click="evt.detail > 1 || ($undo !== '' ? @undoStartAgain($undo) : @startAgain($own, $fields, $suggested, $used))"
 								data-text="$undo !== '' ? 'Undo' : 'Start again'"
 							>
 								Start again
 							</button>
 						<!-- One appearance alone has the width of both. Which is
 						     shown is about the visitor and not the recipe, so
-						     "Start again" leaves it. -->
-						<div hidden data-effect="$ready && (@rememberAppearances($appearances), @keepPlace())"></div>
+						     "Start again" leaves it, and it is remembered also
+						     when the core did not come. -->
+						<div hidden data-effect="($ready || $failed) && (@rememberAppearances($appearances), @keepPlace())"></div>
 						<fieldset class="lt-toggle-group">
 							<legend class="lt-sr-only">Which appearances are shown</legend>
 							<label class="lt-toggle-group__option">
@@ -1341,7 +1343,7 @@ const dot = (color: string) =>
 		loaded = loadCore(await WebAssembly.compile(await file.arrayBuffer()))
 		loaded.loadContract(contract)
 	} catch {
-		mergePatch({ failed: true })
+		// Said at the end, once the actions are there.
 	}
 	// The actions that ask the core run only when the page is ready, and it
 	// is ready only with a core.
@@ -1877,5 +1879,7 @@ const dot = (color: string) =>
 		// Nothing remembered: the dark one is shown.
 	}
 
-	if (loaded) mergePatch({ ready: true })
+	// Last, so every action is there when Datastar is told whether the core
+	// came: then what is shown is first remembered, with or without it.
+	mergePatch(loaded ? { ready: true } : { failed: true })
 </script>
