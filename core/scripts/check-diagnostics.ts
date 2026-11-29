@@ -2008,6 +2008,21 @@ cases.push(
     count: 0,
   },
   {
+    name: "a disabled field whose control the template does not disable",
+    html: `<lt-field disabled><label class="lt-label" for="target">Target</label><input class="lt-input" id="target" name="target"></lt-field>`,
+    count: 1,
+    rule: "disabled-not-on-control",
+    severity: "warning",
+    covers: "lt-field",
+    coversAt: 1,
+    mentions: ["disabled"],
+  },
+  {
+    name: "a disabled field whose control the template disables",
+    html: `<lt-field disabled><label class="lt-label" for="target">Target</label><input class="lt-input" id="target" name="target" disabled></lt-field>`,
+    count: 0,
+  },
+  {
     name: "asp-for gives an id in Razor",
     html: `<lt-field><label class="lt-label" asp-for="Target">Target</label><input class="lt-input" asp-for="Target"></lt-field>`,
     count: 0,
