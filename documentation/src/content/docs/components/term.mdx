@@ -239,7 +239,7 @@ Several words can point at the same entry. Only one card can be open, so the wor
 | A click, a tap or Enter | The card opens and is pinned. Leaving with the mouse does not close it |
 | A click on the word when the card is pinned | The card closes |
 | A click with Cmd, Ctrl, Shift or Alt | Left to the browser: a new tab or window to the glossary |
-| Escape | The card closes. Focus goes back to the word when it was on the word, in the card or nowhere. When it is on something else on the page, such as a field or a button, it stays there |
+| Escape | The card closes. Focus goes back to the word when it was on the word, in the card or nowhere. When it is on something else on the page, such as a field or a button, it stays there. In a modal dialog opened over the card, Escape closes the dialog and not the card |
 | A click outside | The card closes |
 | The word scrolls out of view | The card closes. Scrolling a little moves the card with the word |
 
@@ -284,5 +284,5 @@ See [Customising](../../customising/) for how the variables and the layer work.
 
 - The word stays a link, so it is announced as one, and it can still be opened in a new tab. `aria-details` points at the entry, and screen readers that support it say the link has details. `aria-expanded` says whether the card is open.
 - The entry is in the glossary whether the card is open or not, so `aria-details` never points at something empty, and the explanation can be read there too.
-- The card does not take focus, and a keyboard user reaches the links in it in the glossary. Escape closes it from anywhere on the page.
+- The card does not take focus, and a keyboard user reaches the links in it in the glossary. Escape closes it from anywhere on the page, except in a modal dialog opened over it, which the press closes first.
 - Content that appears on hover can be dismissed with Escape, stays while the pointer is over it, and stays until the reader moves on, as WCAG 1.4.13 requires.

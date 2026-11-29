@@ -492,3 +492,65 @@ describe("lt-tabs server-controlled, and the answer to a click", () => {
           })
   })
 })
+
+/*
+ * A link the component did not write, among tabs the server wrote with the
+ * whole state: a bare link in the row, as a template or a morph adds one,
+ * with a panel that has no `hidden`, or with no panel. When the server has
+ * written the roles, a link without one is not a tab (`derivedParts` in
+ * `host-element.ts`, held by "leaves a link without a role alone when the
+ * server wrote the roles"), so what the component writes on it, and
+ * whether the panel it points to is hidden, is not held here: the pages say
+ * nothing about it. What is held is that the server's selection stands:
+ * one tab selected, the one the server chose, and one tab stop.
+ */
+describe("lt-tabs with the whole state, and a bare link added to the row", () => {
+  beforeAll(() => {
+    defineLtTabs()
+  })
+
+  beforeEach(async () => {
+    await setAddress("")
+  })
+
+  const LOG = `<li><a href="#file-log">Log</a></li>`
+  const LOG_PANEL = `<section class="lt-tabs__panel" id="file-log"><h2>Log</h2><p>What happened.</p></section>`
+
+  async function withState(controlled: boolean, selected = 1) {
+    const markup = stated(selected)
+    mount(controlled ? markup : markup.replace(" server-controlled", ""))
+    await settled()
+    expect(showing(), "the server's selection before").toEqual({
+      selected: [selected],
+      shown: [selected],
+    })
+  }
+  function add(withPanel: boolean) {
+    document
+      .querySelector("#file-tabs .lt-tabs__list")
+      ?.insertAdjacentHTML("beforeend", LOG)
+    if (withPanel)
+      document
+        .getElementById("file-tabs")
+        ?.insertAdjacentHTML("beforeend", LOG_PANEL)
+  }
+  /** The tab stops in the row. */
+  const stops = () =>
+    links().flatMap((link, index) =>
+      link.getAttribute("tabindex") === "0" ? [index] : [],
+    )
+
+  for (const controlled of [false, true])
+    for (const withPanel of [true, false])
+      it(`keeps the server's one selected tab and one tab stop when a bare link ${withPanel ? "with a shown panel" : "without a panel"} is added, ${controlled ? "under server-controlled" : "without it"}`, async () => {
+        await withState(controlled)
+        add(withPanel)
+        await settled()
+
+        expect(
+          showing().selected,
+          "the tabs that say they are selected",
+        ).toEqual([1])
+        expect(stops(), "tab stops").toEqual([1])
+      })
+})

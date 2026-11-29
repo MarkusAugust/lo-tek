@@ -112,27 +112,46 @@ describe("lt-toast keeps the pause and focus", () => {
     defineLtToast()
   })
 
-  it("keeps the pause until both the mouse and focus have left the message", async () => {
-    // The pause was two independent pairs: the mouse leaving restarted the
-    // clock while focus was in the message, and the message disappeared from
-    // under the user.
-    mount(`<lt-toast></lt-toast><button id="other">Other</button>`)
-    const toast = await paint()
-    const message = toast.show("Saved", { duration: 40 })
-    const close = message.querySelector("button") as HTMLElement
+  /*
+   * The pause lasts while either the pointer or the focus is in the
+   * message, and ends only when both have left. The pause was once two
+   * independent pairs: the mouse leaving restarted the clock while focus
+   * was in the message, and the message disappeared from under the user.
+   * A real pointer and real focus, and a second for the message, so the
+   * steps through Playwright are small beside it.
+   */
+  const DURATION = 1000
+  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
-    close.focus()
-    message.dispatchEvent(new MouseEvent("mouseenter"))
-    message.dispatchEvent(new MouseEvent("mouseleave"))
-    await new Promise((r) => setTimeout(r, 120))
-    expect(
-      toast.querySelectorAll(".lt-toast__message"),
-      "disappeared with focus in it",
-    ).toHaveLength(1)
-    ;(document.getElementById("other") as HTMLElement).focus()
-    await new Promise((r) => setTimeout(r, 120))
-    expect(toast.querySelectorAll(".lt-toast__message")).toHaveLength(0)
-  })
+  for (const [order, first, second] of [
+    ["the mouse leaves first, while the focus stays", "pointer", "focus"],
+    ["the focus leaves first, while the mouse stays", "focus", "pointer"],
+  ] as const)
+    it(`keeps the pause until both the mouse and focus have left the message, when ${order}`, async () => {
+      mount(`<button id="other">Other</button><lt-toast></lt-toast>`)
+      const toast = await paint()
+      const message = toast.show("Saved", { duration: DURATION })
+      const close = message.querySelector("button") as HTMLElement
+      const other = document.getElementById("other") as HTMLElement
+      const shown = () => toast.querySelectorAll(".lt-toast__message").length
+      const leave = async (what: "pointer" | "focus") => {
+        if (what === "pointer") await userEvent.hover(other)
+        else other.focus()
+      }
+
+      await userEvent.hover(message)
+      close.focus()
+      await leave(first)
+      await wait(DURATION * 1.5)
+      expect(shown(), `held with the ${second} in it`).toBe(1)
+
+      await leave(second)
+      await wait(DURATION * 0.5)
+      expect(shown(), "still there half its time after both left").toBe(1)
+      await wait(DURATION)
+      await waitForPaint()
+      expect(shown(), "gone once its time has passed").toBe(0)
+    })
 
   it("moves focus to the neighbouring message when the one with focus is closed", async () => {
     mount(`<lt-toast></lt-toast>`)
@@ -887,5 +906,434 @@ describe("lt-toast and messages from outside, and updates that take messages awa
     expect(document.activeElement).toBe(closeOf(oldest))
     closeOf(oldest).click()
     expect(document.activeElement).toBe(outside)
+  })
+})
+
+/*
+ * A message's clock stops while the user is in it, with the pointer or the
+ * focus, and runs again when both have left. An update that takes the
+ * message out of the region while the user is in it gives no word of the
+ * user leaving: removing an element sends neither `focusout` nor
+ * `mouseleave`. The component puts its own message back, and the clock
+ * must then run again as soon as the user is no longer in it.
+ */
+describe("lt-toast and a message the user was in when an update took it", () => {
+  beforeAll(() => {
+    defineLtToast()
+  })
+
+  const SERVED = `<lt-toast id="messages" ${attr(ltToast().host)}></lt-toast>`
+  const PAGE = `<div id="page"><p>Routes</p>${SERVED}<button id="elsewhere" type="button">Elsewhere</button></div>`
+  const DURATION = 300
+  const messages = () => [...document.querySelectorAll(".lt-toast__message")]
+  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
+  async function settled() {
+    for (let frame = 0; frame < 3; frame++) await waitForPaint()
+  }
+  async function served(duration = DURATION) {
+    mount(PAGE)
+    await customElements.whenDefined("lt-toast")
+    await waitForPaint()
+    const toast = document.querySelector("lt-toast") as LtToast
+    const message = toast.show("Route saved", { duration })
+    return {
+      toast,
+      message,
+      close: message.querySelector(".lt-toast__close") as HTMLButtonElement,
+      elsewhere: document.getElementById("elsewhere") as HTMLButtonElement,
+    }
+  }
+
+  /*
+   * The updates that take the message. Not Datastar: it knows
+   * `data-ignore-morph`, which the builder function writes on the region,
+   * and never takes the message. The two take it the same way, so the
+   * longer cases below run with the first alone.
+   */
+  const UPDATES: Record<string, () => void> = {
+    "idiomorph morphs the region itself": () =>
+      morph(document.getElementById("messages") as HTMLElement, SERVED),
+    "idiomorph morphs the page around the region": () =>
+      morph(document.getElementById("page") as HTMLElement, PAGE),
+  }
+  const [FIRST] = Object.entries(UPDATES)
+  /*
+   * How long a message lasts when the pointer is what holds it: the pointer
+   * reaches it by a step through Playwright after `show()`, which on a busy
+   * machine took longer than the short duration.
+   */
+  const POINTER = 800
+  const durationFor = (what: string) =>
+    what === "the pointer" ? POINTER : DURATION
+  const IN_IT: Record<
+    string,
+    {
+      enter: (parts: Awaited<ReturnType<typeof served>>) => Promise<void>
+      leave: (parts: Awaited<ReturnType<typeof served>>) => Promise<void>
+    }
+  > = {
+    "the focus": {
+      enter: async ({ close }) => close.focus(),
+      leave: async ({ elsewhere }) => elsewhere.focus(),
+    },
+    "the pointer": {
+      enter: async ({ message }) => userEvent.hover(message),
+      leave: async ({ elsewhere }) => userEvent.hover(elsewhere),
+    },
+  }
+
+  for (const [how, update] of Object.entries(UPDATES))
+    for (const [what, user] of Object.entries(IN_IT)) {
+      it(`times out after ${how} took it with ${what} in it, once ${what} is no longer in it`, async () => {
+        const duration = durationFor(what)
+        const parts = await served(duration)
+        await user.enter(parts)
+        await wait(duration * 1.5)
+        expect(messages(), "held while the user is in it").toEqual([
+          parts.message,
+        ])
+
+        update()
+        await settled()
+        expect(messages(), "the message is back").toEqual([parts.message])
+        await user.leave(parts)
+
+        await wait(duration * 2)
+        await settled()
+        expect(messages(), "the message after its time").toEqual([])
+      })
+    }
+
+  for (const [how, update] of [FIRST])
+    for (const [what, user] of Object.entries(IN_IT)) {
+      it(`stays held after ${how} took it, when ${what} is in it again`, async () => {
+        // Between the put-back and the user being in the message again the
+        // clock may run, and a leave and an enter by the pointer are two
+        // steps through Playwright, which on a busy machine took longer than
+        // a short duration. Long enough for them, and the hold is what is
+        // asked about.
+        const duration = what === "the pointer" ? DURATION * 4 : DURATION
+        const parts = await served(duration)
+        await user.enter(parts)
+        update()
+        await settled()
+        expect(messages(), "the message is back").toEqual([parts.message])
+        // The user is in the message that came back.
+        await user.leave(parts)
+        await user.enter(parts)
+
+        await wait(duration * 1.5)
+        expect(messages(), "held while the user is in it").toEqual([
+          parts.message,
+        ])
+        await user.leave(parts)
+        await wait(duration * 1.5)
+        await settled()
+        expect(messages(), "the message after its time").toEqual([])
+      })
+    }
+
+  /*
+   * The pointer resting on the message through the update, without moving.
+   * The browser says nothing about the pointer while the message is out and
+   * back, and `:hover` is not on the message that came back until the next
+   * frames: the pointer is in it all the same.
+   */
+  for (const [how, update] of [FIRST])
+    it(`stays held when ${how} took it from under a pointer that did not move`, async () => {
+      const parts = await served(POINTER)
+      await userEvent.hover(parts.message)
+      update()
+      await settled()
+      expect(messages(), "the message is back").toEqual([parts.message])
+
+      await wait(POINTER * 2)
+      expect(messages(), "held under the pointer").toEqual([parts.message])
+
+      await userEvent.hover(parts.elsewhere)
+      await wait(POINTER * 2)
+      await settled()
+      expect(messages(), "the message after its time").toEqual([])
+    })
+
+  /*
+   * The clock only runs again when the user has left the message, and then
+   * from the start: after the pointer leaves, the message stays for its
+   * whole duration, however long the pointer rested on it before. A second
+   * long, so the steps through Playwright are small beside it.
+   */
+  const LONG = 1000
+
+  for (const [how, update] of [FIRST])
+    for (const [resting, rest] of [
+      ["longer than its time", 1.5],
+      ["a little less than its time", 0.85],
+    ] as const)
+      it(`gives the message its whole time after the pointer leaves, when ${how} took it from under the pointer, resting ${resting}`, async () => {
+        const parts = await served(LONG)
+        await userEvent.hover(parts.message)
+        update()
+        await settled()
+        expect(messages(), "the message is back").toEqual([parts.message])
+        // Resting on it for a while, without moving.
+        await wait(LONG * rest)
+        expect(messages(), "held under the pointer").toEqual([parts.message])
+
+        await userEvent.hover(parts.elsewhere)
+        await wait(LONG * 0.6)
+        expect(
+          messages(),
+          "the message a little past half its time after the pointer left",
+        ).toEqual([parts.message])
+        await wait(LONG * 0.9)
+        await settled()
+        expect(messages(), "the message after its time").toEqual([])
+      })
+
+  /*
+   * A message the pointer rests on, while an older one runs out. The
+   * region stands in the bottom corner with the newest message on top, so
+   * when the older one goes, the one above it moves down from under the
+   * pointer, which has not moved. The message that slid away is no longer
+   * under the pointer, and goes in its time.
+   */
+  it("lets a message go that slid from under a resting pointer when an older one went", async () => {
+    mount(PAGE)
+    await customElements.whenDefined("lt-toast")
+    await waitForPaint()
+    const toast = document.querySelector("lt-toast") as LtToast
+    const older = toast.show("Route saved", { duration: LONG * 0.8 })
+    const newer = toast.show("Runner assigned", { duration: LONG })
+    await settled()
+    const box = newer.getBoundingClientRect()
+    expect(
+      older.getBoundingClientRect().top,
+      "the older message is below the newer one",
+    ).toBeGreaterThan(box.top)
+    await userEvent.hover(newer)
+
+    // The older one runs out, and the newer one moves down.
+    await wait(LONG * 1.2)
+    await settled()
+    expect(messages(), "the newer message, held under the pointer").toEqual([
+      newer,
+    ])
+    const moved = newer.getBoundingClientRect()
+    const pointer = { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+    expect(
+      pointer.y >= moved.top && pointer.y <= moved.bottom,
+      "the newer message is still under where the pointer rests",
+    ).toBe(false)
+
+    await wait(LONG * 2)
+    await settled()
+    expect(messages(), "the message after its time").toEqual([])
+  })
+
+  /*
+   * The region itself taken out of the page and put back, as a framework
+   * moving it does, with the pointer on a message. The message is the
+   * same, in the same region, and goes once the pointer has left it.
+   */
+  it("lets a message go after the pointer leaves it, when the region was taken out and put back under the pointer", async () => {
+    const parts = await served(LONG)
+    await userEvent.hover(parts.message)
+    const region = parts.toast
+    const place = document.createComment("the region")
+    region.replaceWith(place)
+    await settled()
+    place.replaceWith(region)
+    await settled()
+    expect(messages(), "the message is back").toEqual([parts.message])
+
+    await userEvent.hover(parts.elsewhere)
+    await wait(LONG * 2)
+    await settled()
+    expect(messages(), "the message after its time").toEqual([])
+  })
+})
+
+/*
+ * The close button works however the app handles clicks in the message.
+ * The component listens on the region, and a handler that stops the click
+ * on its way up from the message left the button dead.
+ */
+describe("lt-toast and an app that stops a click in the message", () => {
+  beforeAll(() => {
+    defineLtToast()
+  })
+
+  const STOPPERS: Record<string, (message: HTMLElement) => void> = {
+    "on the message": (message) =>
+      message.addEventListener("click", (event) => event.stopPropagation()),
+    "on the close button": (message) =>
+      message
+        .querySelector(".lt-toast__close")
+        ?.addEventListener("click", (event) => event.stopPropagation()),
+    "on the text": (message) =>
+      message
+        .querySelector("span")
+        ?.addEventListener("click", (event) => event.stopPropagation()),
+  }
+
+  for (const [where, stop] of Object.entries(STOPPERS))
+    it(`closes the message on its close button with a handler that stops the click ${where}`, async () => {
+      mount(`<lt-toast ${attr(ltToast().host)}></lt-toast>`)
+      const toast = await paint()
+      const message = toast.show("Route saved", { duration: 0 })
+      stop(message)
+
+      await userEvent.click(
+        message.querySelector(".lt-toast__close") as HTMLElement,
+      )
+      await waitForPaint()
+
+      expect(toast.querySelectorAll(".lt-toast__message")).toHaveLength(0)
+    })
+})
+
+/*
+ * What the clock does at its edges: a page in quirks mode, the release of
+ * a hold between two looks, and a message meant to stay.
+ */
+describe("lt-toast and the edges of its clock", () => {
+  beforeAll(() => {
+    defineLtToast()
+  })
+
+  const DURATION = 1000
+  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
+
+  /*
+   * A page without a doctype is in quirks mode, where `:hover` alone never
+   * matches an element that is not a link. The message must stay under a
+   * resting pointer there too. The page is a frame of its own, with this
+   * file's stylesheets, and the component loaded into it and registered
+   * there, so it is that page's own element.
+   */
+  it("keeps a message under a resting pointer in a page in quirks mode", async () => {
+    const styles = [...document.querySelectorAll("style")]
+      .map((style) => `<style>${style.textContent}</style>`)
+      .join("")
+    const frame = document.createElement("iframe")
+    frame.style.cssText = "inline-size: 600px; block-size: 400px; border: 0"
+    // From a blob and not `srcdoc`: a `srcdoc` document is never in quirks
+    // mode, whatever it holds.
+    const url = URL.createObjectURL(
+      new Blob(
+        [
+          `<html><head>${styles}</head><body><button id="other">Other</button><lt-toast></lt-toast></body></html>`,
+        ],
+        { type: "text/html" },
+      ),
+    )
+    frame.src = url
+    const loaded = new Promise((done) =>
+      frame.addEventListener("load", done, { once: true }),
+    )
+    document.body.append(frame)
+    await loaded
+    try {
+      const view = frame.contentWindow as Window & {
+        eval: (code: string) => unknown
+      }
+      const doc = frame.contentDocument as Document
+      expect(doc.compatMode, "the frame is in quirks mode").toBe("BackCompat")
+      const module = (await view.eval(
+        `import(${JSON.stringify(new URL("./lt-toast.ts", import.meta.url).href)})`,
+      )) as { defineLtToast: () => void }
+      module.defineLtToast()
+      await view.customElements.whenDefined("lt-toast")
+      const toast = doc.querySelector("lt-toast") as LtToast
+      const message = toast.show("Saved", { duration: DURATION })
+      await waitForPaint()
+
+      // The pointer on the frame, where the message stands in it: the
+      // pointer cannot be sent to an element of another document.
+      const box = message.getBoundingClientRect()
+      await userEvent.hover(frame, {
+        position: { x: box.left + box.width / 2, y: box.top + box.height / 2 },
+      })
+      expect(message.matches(":focus-within"), "no focus holds it").toBe(false)
+      // The pointer is on it: `:hover` with a class before it is not under
+      // the quirk, and matches.
+      await waitForPaint()
+      expect(
+        message.matches(".lt-toast__message:hover"),
+        "the pointer is on the message",
+      ).toBe(true)
+      await wait(DURATION * 2.5)
+      expect(
+        toast.querySelectorAll(".lt-toast__message").length,
+        "the message under the pointer",
+      ).toBe(1)
+    } finally {
+      frame.remove()
+      URL.revokeObjectURL(url)
+    }
+  })
+
+  /*
+   * Its whole time after the release, not from the last time the hold was
+   * seen. The clock looks four times a second; a hold released just before
+   * a look was seen a quarter of a second before, and counting from there
+   * took that off the time. Released at 1.24 seconds, so the last look
+   * that saw it is the one at 1 second: today the message goes about 0.76
+   * seconds after the release, and with the whole time at least a second.
+   */
+  it("gives a message its whole time from the moment the focus leaves it", async () => {
+    mount(`<button id="other">Other</button><lt-toast></lt-toast>`)
+    const toast = await paint()
+    const message = toast.show("Saved", { duration: DURATION })
+    const close = message.querySelector("button") as HTMLElement
+    close.focus()
+    const shown = () => toast.querySelectorAll(".lt-toast__message").length
+
+    await wait(DURATION * 1.24)
+    expect(shown(), "held with the focus in it").toBe(1)
+    ;(document.getElementById("other") as HTMLElement).focus()
+
+    await wait(DURATION * 0.9)
+    expect(shown(), "still there 0.9 of its time after the focus left").toBe(1)
+    await wait(DURATION * 0.6)
+    await waitForPaint()
+    expect(shown(), "gone once its time has passed").toBe(0)
+  })
+
+  /*
+   * A duration as text, as a Datastar expression or `dataset` gives it.
+   * Before the clock asked the browser, `"300"` was compared and timed as
+   * the number it reads as, and the message went; what does not read as a
+   * time above zero kept the message.
+   */
+  for (const [duration, goes] of [
+    ["300", true],
+    ["abc", false],
+    ["0", false],
+    [Number.NaN, false],
+    [-300, false],
+  ] as const)
+    it(`${goes ? "lets a message go" : "keeps a message"} shown with the duration ${typeof duration === "string" ? JSON.stringify(duration) : String(duration)}`, async () => {
+      mount(`<lt-toast></lt-toast>`)
+      const toast = await paint()
+      toast.show("Saved", { duration: duration as unknown as number })
+      await wait(900)
+      await waitForPaint()
+      expect(toast.querySelectorAll(".lt-toast__message").length).toBe(
+        goes ? 0 : 1,
+      )
+    })
+
+  it("keeps a message with a duration that never ends, until it is dismissed", async () => {
+    mount(`<lt-toast></lt-toast>`)
+    const toast = await paint()
+    const message = toast.show("Saved", { duration: Number.POSITIVE_INFINITY })
+    const shown = () => toast.querySelectorAll(".lt-toast__message").length
+
+    await wait(DURATION)
+    expect(shown(), "the message after a while").toBe(1)
+    toast.dismiss(message)
+    await waitForPaint()
+    expect(shown(), "after dismiss()").toBe(0)
   })
 })

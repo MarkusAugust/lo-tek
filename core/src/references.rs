@@ -73,7 +73,9 @@ fn is_field(node: &Node) -> bool {
     }
 }
 
-const HOW: &str = "Write for on the label and id on the field in the template, or put the label around the field. If the code that renders the markup can call a builder function, lt.field({ id }) or Lt.field(id = ...) does it.";
+/// How to give a field its label, which the rules about a field's name and
+/// its wiring both end with.
+pub(crate) const HOW: &str = "Write for on the label and id on the field in the template, or put the label around the field. If the code that renders the markup can call a builder function, lt.field({ id }) or Lt.field(id = ...) does it.";
 
 /// The attributes that point at ids, and what the screen reader loses when they miss.
 const REFERENCES: &[(&str, &str)] = &[
@@ -751,16 +753,22 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                         Some(_) => "Write that id in aria-describedby on the field",
                         None => "Write an id on the text and the same id in aria-describedby on the field",
                     };
-                    let how = format!(
-                        "{write}, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({{ id, {typescript} }}) or Lt.field(id = ..., {kotlin}) writes both the id and aria-describedby."
-                    );
+                    // Whether a text in a group is about one of its fields or
+                    // about the whole group, the markup does not say, and
+                    // only aria-describedby on the <fieldset> wires the group.
+                    let group = if within(&nodes, n, |m| m.name == "fieldset") {
+                        " If it is about the whole group, aria-describedby on the <fieldset> is where the id goes."
+                    } else {
+                        ""
+                    };
+                    let message = format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the field. {write}, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({{ id, {typescript} }}) or Lt.field(id = ..., {kotlin}) writes both the id and aria-describedby.{group}");
                     out.push(findings(
-                    "text-not-wired",
+                        "text-not-wired",
                         node.name_start,
                         node.name_end,
                         Severity::Warning,
                         LINK,
-                        format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the field. {how}"),
+                        message,
                     ));
                 }
             }

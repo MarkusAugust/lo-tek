@@ -44,6 +44,11 @@ export class LtConnectionStatus extends HostElement {
   static observedAttributes = ["offline-text", "online-text"] as const
 
   private bar?: HTMLElement
+  /**
+   * What the bar says, kept here and not only on the bar: an update that
+   * writes the server's node over the bar takes its `data-state` with it.
+   */
+  private shown?: "offline" | "online"
   private timer?: number
   /** True when the app has reported a failed request, regardless of navigator. */
   private failing = false
@@ -104,14 +109,22 @@ export class LtConnectionStatus extends HostElement {
       // region is. `matchRegion` replaces the bar, which is a change to the
       // children: answering that with `matchRegion` again must not be
       // possible, or a bar that does not come out as expected loops for good.
-      if (!records.some((record) => record.type === "attributes")) return
+      if (
+        !records.some(
+          (record) => record.type === "attributes" && record.target === this,
+        )
+      )
+        return
       if (!this.hasRegionAttributes()) this.hostIsRegion = false
       this.matchRegion()
     })
     this.regionObserver.observe(this, {
       attributes: true,
-      attributeFilter: ["role", "aria-live"],
+      // The host's, for who the region is, and the bar's, for an update
+      // that writes the server's node over it in place.
+      attributeFilter: ["role", "aria-live", "class", "data-state"],
       childList: true,
+      subtree: true,
     })
     window.addEventListener("offline", this.handleOffline)
     window.addEventListener("online", this.handleOnline)
@@ -174,14 +187,24 @@ export class LtConnectionStatus extends HostElement {
    */
   private restoreBar(): void {
     const bar = this.bar
-    if (!bar || bar.parentNode === this) return
-    if (bar.dataset.state === "offline") {
-      this.append(bar)
+    if (!bar) return
+    const inPlace = bar.parentNode === this
+    if (inPlace && bar.dataset.state === this.shown) return
+    if (this.shown === "offline") {
+      // Written over in place, as idiomorph does with an id-less node from
+      // the server: that node is the server's now, and the bar is new.
+      if (inPlace) {
+        this.bar = this.createBar()
+        this.bar.dataset.state = "offline"
+        this.append(this.bar)
+        this.write(this.bar, false, "offline")
+      } else this.append(bar)
       return
     }
     if (this.timer) window.clearTimeout(this.timer)
     this.timer = undefined
     this.bar = undefined
+    this.shown = undefined
   }
 
   /**
@@ -284,6 +307,7 @@ export class LtConnectionStatus extends HostElement {
 
     if (this.timer) window.clearTimeout(this.timer)
     const { bar, fresh } = this.ensureBar()
+    this.shown = "offline"
     bar.dataset.state = "offline"
     this.write(bar, fresh, "offline")
     this.emit("connection-lost")
@@ -293,6 +317,7 @@ export class LtConnectionStatus extends HostElement {
     this.restoreBar()
     if (!this.bar || this.bar.dataset.state === "online") return
     const bar = this.bar
+    this.shown = "online"
     bar.dataset.state = "online"
     this.write(bar, false, "online")
     this.emit("connection-restored")
@@ -305,6 +330,7 @@ export class LtConnectionStatus extends HostElement {
     this.timer = window.setTimeout(() => {
       this.bar?.remove()
       this.bar = undefined
+      this.shown = undefined
       this.timer = undefined
     }, RECEIPT_MS)
   }

@@ -217,6 +217,33 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ### Fixed
 
+- **A toast message goes when the user has let it go, also after an
+  update or a shift.** The pause was kept from `mouseenter`, `mouseleave`,
+  `focusin` and `focusout`, and WebKit sends none of them for a message an
+  update took and the component put back, and a `mouseleave` while
+  `:hover` still holds for a message that slides from under a resting
+  pointer. In those cases the message never went, or went from under the
+  pointer. The component now asks the browser at least four times a second
+  whether the mouse or focus is in the message, and the message goes when
+  it has been let go for its whole duration. This also holds in a page
+  without a doctype, and a duration of `Infinity` keeps the message until
+  it is closed.
+- **The close button of a toast works when an app stops the click.** One
+  listener on the region closes the messages, and a `stopPropagation()` on
+  a click inside a message left the button dead. The region listens in
+  the capture phase.
+- **`<lt-connection-status>` keeps its bar when an update writes over it.**
+  idiomorph matches an id-less node from the server with the bar and
+  rewrites it in place, and the element took the rewritten node for its
+  bar, so the outage was no longer shown. The element now keeps what the
+  bar says itself, and gives a bar written over during an outage a new one,
+  leaving the server's node to the server.
+- **`lotek check` tells a text in a group where the group's id goes.**
+  A help text, an error text or a warning in a `<fieldset>` that nothing
+  points at was only told to use `<lt-field>` or `lt.field()`, which wire
+  a field and not a group. The finding now also says that a text about
+  the whole group goes in `aria-describedby` on the `<fieldset>`. Which
+  of the two a text is, the markup does not say.
 - **Four messages of `lotek check` say what fits what was found.**
   - A help text or an error text counts as wired only when a field names
     it in `aria-describedby`: a control, a button, a fieldset, an

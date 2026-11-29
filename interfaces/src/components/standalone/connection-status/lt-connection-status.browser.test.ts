@@ -8,6 +8,7 @@ import {
   waitForPaint,
 } from "../../../testing/a11y"
 import { attr, onItsTags } from "../../../testing/markup"
+import { datastarPatch, morph } from "../../../testing/update"
 import { connectionStatus } from "./connection-status"
 import {
   defineLtConnectionStatus,
@@ -763,4 +764,74 @@ describe("lt-connection-status when an update takes its bar away", () => {
       offline.mockRestore()
     }
   })
+})
+
+/*
+ * During an outage the bar is the component's own `<div>`. An update that
+ * sends a `<div>` of the server's own, without an id, inside the element
+ * finds the bar by its tag and writes the server's div over it in place:
+ * the node stays, with the server's class, state and text. The element
+ * must still show its bar, the server's div must be the server's, and the
+ * two must not be one node.
+ */
+describe("lt-connection-status when an update writes a div of its own over the bar", () => {
+  beforeAll(() => {
+    defineLtConnectionStatus()
+  })
+
+  const NOTE = "Saved drafts are kept."
+  const UPDATES = {
+    // idiomorph does not know `data-ignore-morph`: the builder's host.
+    idiomorph: {
+      host: `id="status" ${attr(connectionStatus())}`,
+      send: (host: string) =>
+        morph(
+          document.getElementById("status") as HTMLElement,
+          `<lt-connection-status ${host}><div class="server-note">${NOTE}</div></lt-connection-status>`,
+        ),
+    },
+    // Datastar does: an element written by hand, without it.
+    Datastar: {
+      host: 'id="status" role="status" aria-live="polite"',
+      send: (host: string) =>
+        datastarPatch(
+          `<lt-connection-status ${host}><div class="server-note">${NOTE}</div></lt-connection-status>`,
+        ),
+    },
+  }
+
+  for (const [way, update] of Object.entries(UPDATES))
+    it(`shows its bar and leaves the server's div the server's after ${way}, during an outage`, async () => {
+      mount(`<lt-connection-status ${update.host}></lt-connection-status>`)
+      await customElements.whenDefined("lt-connection-status")
+      await waitForPaint()
+      const status = document.getElementById("status") as LtConnectionStatus
+      status.reportFailure()
+      for (let frame = 0; frame < 4; frame++) await waitForPaint()
+      const bar = status.querySelector<HTMLElement>(
+        ".lt-connection-status__bar",
+      )
+      expect(bar?.dataset.state, "an outage to begin with").toBe("offline")
+      const said = bar?.textContent ?? ""
+      expect(said, "the bar has its text").not.toBe("")
+
+      update.send(update.host)
+      for (let frame = 0; frame < 4; frame++) await waitForPaint()
+
+      const bars = [
+        ...status.querySelectorAll<HTMLElement>(".lt-connection-status__bar"),
+      ]
+      expect(
+        bars.map((b) => ({ state: b.dataset.state, text: b.textContent })),
+        "the bars in the element",
+      ).toEqual([{ state: "offline", text: said }])
+      const notes = [...status.querySelectorAll<HTMLElement>(".server-note")]
+      expect(notes.length, "the server's div is there").toBe(1)
+      expect(notes[0], "the server's div is not the bar").not.toBe(bars[0])
+      expect({
+        text: notes[0].textContent,
+        state: notes[0].dataset.state,
+        role: notes[0].getAttribute("role"),
+      }).toEqual({ text: NOTE, state: undefined, role: null })
+    })
 })

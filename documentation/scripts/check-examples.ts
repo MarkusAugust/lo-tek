@@ -479,9 +479,7 @@ for (const page of recipes.pages) {
   )
   const outside = page.rest.filter(htmlBlock).map((block) => ({
     code: block.code,
-    // A block before the first heading has the page's frontmatter for its
-    // section in the file, which is no heading to name it by.
-    what: `the HTML in the text${block.section && !block.section.includes("\n") ? `, under "${block.section}"` : ", before the first heading"}`,
+    what: `the HTML in the text${block.section ? `, under "${block.section}"` : ", before the first heading"}`,
   }))
   blocks += inTabs.length
   inText += outside.length

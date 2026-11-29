@@ -261,6 +261,42 @@ describe("the dialog in the Datastar recipe", () => {
     }
   })
 
+  /*
+   * A button in the form closes the dialog by submitting it, which is no
+   * close request: no `cancel`, so its choice is posted once, from its own
+   * click, and "keep" is not posted beside "cancel".
+   */
+  for (const [choice, label] of [
+    ["keep", "Keep the job"],
+    ["cancel", "Cancel the job"],
+  ] as const)
+    it(`posts ${choice} once when the user clicks "${label}"`, async () => {
+      const frame = await mount(page.blocks, SERVER)
+      const view = frame.contentWindow as Served
+      const doc = frame.contentDocument as Document
+      try {
+        await settled(view)
+        const dialog = doc.querySelector<HTMLDialogElement>("#confirm dialog")
+        const button = [
+          ...(dialog?.querySelectorAll<HTMLButtonElement>("button") ?? []),
+        ].find((b) => b.textContent?.trim() === label)
+        if (!dialog || !button)
+          throw new Error(`the dialog recipe has no button "${label}"`)
+        let cancels = 0
+        dialog.addEventListener("cancel", () => {
+          cancels += 1
+        })
+        button.click()
+        await settled(view)
+        expect(dialog.open).toBe(false)
+        expect(cancels, "cancel events").toBe(0)
+        expect(view.requests).toEqual([`POST /jobs/222-0481/${choice}`])
+        expect(view.problems).toEqual([])
+      } finally {
+        frame.remove()
+      }
+    })
+
   it("tells the server nothing when the server closes the dialog", async () => {
     const frame = await mount(page.blocks, SERVER)
     const view = frame.contentWindow as Served

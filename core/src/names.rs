@@ -21,13 +21,11 @@ use std::collections::HashSet;
 
 use crate::accessibility::{name_required, Markup, MarkupNames, Name};
 use crate::parts::{host_content, matches, parse, templated_host};
-use crate::references::{has_class, value, Node};
+use crate::references::{has_class, value, Node, HOW};
 use crate::text::*;
 use crate::types::*;
 
 const ICON_LINK: &str = "https://lo-tek.sobernetics.no/components/icon/";
-
-const HOW: &str = "Write for on the label and id on the field in the template, or put the label around the field. If the code that renders the markup can call a builder function, lt.field({ id }) or Lt.field(id = ...) does it.";
 
 /// The roles of the fields: their name is a label.
 const FIELDS: &[&str] = &[
