@@ -146,6 +146,9 @@ const DIMMED = {
   "a disabled control in the field's label": `<lt-field>
       <label>Note for the fixer <input class="lt-input" disabled /></label>
     </lt-field>`,
+  "a disabled checkbox in the field's label": `<lt-field>
+      <label><input type="checkbox" disabled /> Accept</label>
+    </lt-field>`,
 }
 /** No disabled field: the checkbox in the help text is not its control. */
 const NOT_DIMMED = {
