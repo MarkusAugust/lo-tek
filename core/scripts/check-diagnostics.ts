@@ -1669,6 +1669,14 @@ cases.push(
     page: true,
   },
   {
+    name: "page: a help text in a label is reported once, as in the label, and not as not wired",
+    html: `<label class="lt-label" for="x">Name <span class="lt-help-text">As in your passport</span></label><input class="lt-input" id="x">`,
+    count: 1,
+    page: true,
+    rule: "text-in-label",
+    mentions: ["The help text is inside <label>"],
+  },
+  {
     name: "page: a help text in a div with role radiogroup gets the advice for a field, and for the group by its role",
     html: `<div role="radiogroup" aria-label="Contact"><label><input type="radio" name="c"> Mail</label><label><input type="radio" name="c"> Phone</label><p class="lt-help-text">Pick one</p></div>`,
     count: 1,
