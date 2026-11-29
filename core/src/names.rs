@@ -641,8 +641,9 @@ mod tests {
         };
         let (small, large) = (form(200), form(1600));
         // The runs take turns, so a spike of load lands on both sizes alike,
-        // and the fastest of each counts. The small form is cheap and read
-        // more often: a slow run there inflates nothing.
+        // and the fastest of each counts. A slow small run lowers the ratio
+        // and can only hide a regression, so the small form, which is cheap,
+        // is read more often, and its fastest run is the more accurate.
         let (mut once, mut eight_times) = (std::time::Duration::MAX, std::time::Duration::MAX);
         for _ in 0..2 {
             once = once.min(time(&small)).min(time(&small));

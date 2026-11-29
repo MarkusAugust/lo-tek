@@ -84,6 +84,7 @@ async function rest(ms = 400) {
  * card opens after the hover delay, while the test measures the closed page.
  */
 async function parkMouse() {
+  document.getElementById("lt-park")?.remove()
   const park = document.createElement("div")
   park.id = "lt-park"
   park.style.cssText =
