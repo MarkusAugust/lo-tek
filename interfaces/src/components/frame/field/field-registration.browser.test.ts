@@ -122,14 +122,15 @@ const marks = Object.keys(MARKED) as Mark[]
  * A control disabled in the markup. The component writes
  * `aria-disabled="true"` on the label when it is registered, and
  * `label.css` dims such a label, so the stylesheet must dim it before that
- * too. The last is no disabled field: the checkbox in the help text is not
- * its control.
+ * too.
  */
-const DISABLED = {
-  "a label without a class": `<lt-field>
+const DIMMED = {
+  "disabled only on the control": `<lt-field>
       <label for="d1">Note for the fixer</label>
       <input class="lt-input" id="d1" disabled />
     </lt-field>`,
+  // The component takes disabled from the host or the control; with both,
+  // the stylesheet must not count on either alone.
   "disabled on the field and on the control": `<lt-field disabled>
       <label for="d2">Note for the fixer</label>
       <input class="lt-input" id="d2" disabled />
@@ -145,12 +146,16 @@ const DISABLED = {
   "a disabled control in the field's label": `<lt-field>
       <label>Note for the fixer <input class="lt-input" disabled /></label>
     </lt-field>`,
+}
+/** No disabled field: the checkbox in the help text is not its control. */
+const NOT_DIMMED = {
   "a disabled checkbox in the help text": `<lt-field>
       <label for="d4">Note for the fixer</label>
       <input class="lt-input" id="d4" />
       <p class="lt-help-text"><input type="checkbox" id="d4-box" disabled /> Send a copy</p>
     </lt-field>`,
 }
+const DISABLED = { ...DIMMED, ...NOT_DIMMED }
 type Disabled = keyof typeof DISABLED
 const disabledCases = Object.keys(DISABLED) as Disabled[]
 const disabledLabel = (name: Disabled) =>
@@ -425,24 +430,17 @@ describe("the label of a field whose control is disabled in the markup", () => {
     expect(colours.dimmed).not.toBe(colours.label)
   })
 
-  for (const name of disabledCases.slice(0, 5))
+  for (const name of Object.keys(DIMMED) as (keyof typeof DIMMED)[])
     it(`is dimmed before the component is registered, as after: ${name}`, () => {
       expect(disabledLabel(name).getAttribute("aria-disabled")).toBe("true")
       expect(disabledAfter[name]).toBe(colours.dimmed)
       expect(disabledBefore[name]).toBe(disabledAfter[name])
     })
 
-  it("is not dimmed for a disabled checkbox in the help text", () => {
-    expect(
-      disabledLabel("a disabled checkbox in the help text").hasAttribute(
-        "aria-disabled",
-      ),
-    ).toBe(false)
-    expect(disabledBefore["a disabled checkbox in the help text"]).toBe(
-      colours.label,
-    )
-    expect(disabledAfter["a disabled checkbox in the help text"]).toBe(
-      colours.label,
-    )
-  })
+  for (const name of Object.keys(NOT_DIMMED) as (keyof typeof NOT_DIMMED)[])
+    it(`is not dimmed, before or after: ${name}`, () => {
+      expect(disabledLabel(name).hasAttribute("aria-disabled")).toBe(false)
+      expect(disabledBefore[name]).toBe(colours.label)
+      expect(disabledAfter[name]).toBe(colours.label)
+    })
 })
