@@ -1080,6 +1080,64 @@ const code = await s.run(async () => {
   await marks('the page loaded again after "Start again"', null)
 
   /*
+   * The button is "Start again" and then "Undo", and a double click is two
+   * clicks: the second took what the first had emptied and put it straight
+   * back. A double click empties the page and leaves it empty, with "Undo"
+   * to put it back. The keyboard, whose presses carry no count of clicks,
+   * does both, one press each.
+   */
+  await write("accent", ACCENT)
+  await holds('before a double click on "Start again"', { accent: ACCENT })
+  await button("Start again").dblclick()
+  await page.waitForTimeout(300)
+  const doubled = await holds('after a double click on "Start again"', {})
+  const named = await until((state) =>
+    same(
+      state.again.map((b) => b.name),
+      ["Undo"],
+    ),
+  )
+  expect(
+    same(
+      named.again.map((b) => b.name),
+      ["Undo"],
+    ) && differs(doubled, {}).length === 0,
+    `after a double click on "Start again" the page is not empty with "Undo" offered: ${differs(doubled, {}).join("; ") || "empty"}, and the button is ${JSON.stringify(named.again.map((b) => b.name))}`,
+  )
+  // Without "Undo" the rest has nothing to start from: the finding above
+  // says why, and the page is set as it should be for what follows.
+  if ((await button("Undo").count()) === 1) await button("Undo").click()
+  else await write("accent", ACCENT)
+  await holds('after "Undo" after a double click', { accent: ACCENT })
+  await until((state) =>
+    same(
+      state.again.map((b) => b.name),
+      ["Start again"],
+    ),
+  )
+  for (const key of ["Enter", " "]) {
+    const name = key === " " ? "Space" : key
+    await button("Start again").focus()
+    await page.keyboard.press(key)
+    await holds(`after ${name} on "Start again"`, {})
+    await until((state) =>
+      same(
+        state.again.map((b) => b.name),
+        ["Undo"],
+      ),
+    )
+    await button("Undo").focus()
+    await page.keyboard.press(key)
+    await holds(`after ${name} on "Undo"`, { accent: ACCENT })
+    await until((state) =>
+      same(
+        state.again.map((b) => b.name),
+        ["Start again"],
+      ),
+    )
+  }
+
+  /*
    * The goal, from outside: only an accent, one palette, and then what a
    * reader does with the page. The recipe the page shows, in the file the
    * command names, and the command the page shows give the theme the page

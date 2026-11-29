@@ -543,6 +543,89 @@ const code = await s.run(async () => {
     }
   }
   await showView("sheet")
+
+  /*
+   * The choice is the visitor's also when the generator does not arrive:
+   * the page then is never ready, and what is chosen is still remembered,
+   * and what was remembered is still believed and not written over. In a
+   * context of its own, where the generator's file answers 404, so the
+   * failed request is not read as a finding of the page.
+   */
+  const origin = new URL(page.url()).origin
+  const browser = page.context().browser()
+  if (!browser) throw new Error("the page has no browser")
+  const context = await browser.newContext()
+  try {
+    const without = await context.newPage()
+    let refused = 0
+    await without.route("**/*.wasm", (route) => {
+      refused += 1
+      return route.fulfill({ status: 404, body: "" })
+    })
+    const open = () =>
+      without.goto(`${origin}/theme-builder/`, { waitUntil: "networkidle" })
+    const choiceThere = async (choice: Shown) => {
+      let state = await without.evaluate(read)
+      for (
+        let attempt = 0;
+        attempt < 30 &&
+        !(
+          same(chosen(state), [choice]) && same(displayed(state), SHOWS[choice])
+        );
+        attempt++
+      ) {
+        await without.waitForTimeout(100)
+        state = await without.evaluate(read)
+      }
+      return state
+    }
+    const stored = () =>
+      without.evaluate(() =>
+        localStorage.getItem("lotek-theme-builder-appearances"),
+      )
+
+    await open()
+    expect(
+      refused > 0,
+      "the page asked for no .wasm file, so the check did not make the generator fail",
+    )
+    expect(
+      (await without.evaluate(() =>
+        document.body.textContent?.includes("could not be loaded"),
+      )) === true,
+      "without the generator the page does not say that it could not be loaded, so it is not the page this is about",
+    )
+    await showAppearances(without, "light")
+    const lit = await choiceThere("light")
+    expect(
+      same(chosen(lit), ["light"]) && same(displayed(lit), ["light"]),
+      `without the generator, light chosen: the choice is ${chosen(lit).join(", ")}, and the frames displayed ${displayed(lit).join(", ")}`,
+    )
+    await open()
+    const again = await choiceThere("light")
+    expect(
+      same(chosen(again), ["light"]) && same(displayed(again), ["light"]),
+      `without the generator, the page loaded again after light was chosen: the choice is ${chosen(again).join(", ") || "none"} and the frames displayed ${displayed(again).join(", ") || "none"}, expected light (the browser has ${JSON.stringify(await stored())})`,
+    )
+
+    // What an earlier visit remembered is believed, and not written over.
+    await without.evaluate(() =>
+      localStorage.setItem("lotek-theme-builder-appearances", "light"),
+    )
+    await open()
+    const believed = await choiceThere("light")
+    await without.waitForTimeout(500)
+    expect(
+      same(chosen(believed), ["light"]),
+      `without the generator, with light remembered from an earlier visit, the choice is ${chosen(believed).join(", ") || "none"}`,
+    )
+    expect(
+      (await stored()) === "light",
+      `without the generator, light remembered from an earlier visit is now ${JSON.stringify(await stored())}`,
+    )
+  } finally {
+    await context.close()
+  }
 })
 
 if (code !== 0) process.exit(code)
