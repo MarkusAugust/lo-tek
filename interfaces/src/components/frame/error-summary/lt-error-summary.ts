@@ -337,9 +337,9 @@ export class LtErrorSummary extends HostElement {
         !nobodyTyping
       if (movedByScript) return
       const root = this.getRootNode() as Document | ShadowRoot
-      // Where focus was: the focused element, or, with focus on `<body>`, a
-      // field that has just left the page. Read before the box takes focus,
-      // which makes the box the last focused.
+      // Where focus was: the focused element, or, with focus on `<body>`, the
+      // last focused one if it has left the page. Read before the box takes
+      // focus, which makes the box the last focused.
       const before = nobodyTyping
         ? lastFocused?.isConnected === false
           ? lastFocused
@@ -378,7 +378,8 @@ export class LtErrorSummary extends HostElement {
    * before it removes the old ones, so the field that had focus is still
    * there when the box is connected, and is gone a moment later; htmx then
    * gives focus to the element with the same id. That is how it is
-   * recognised. A script that moves focus to any other element has decided,
+   * recognised. When htmx swaps the field out of band before the box, focus
+   * is on `<body>` when the box takes it, and `lastFocused` says where it was. A script that moves focus to any other element has decided,
    * as above.
    */
   private reclaimFocusFrom(previous: Element): void {
@@ -479,7 +480,8 @@ let trackingFocus = false
 export function defineLtErrorSummary(
   tagName: string = LT_ERROR_SUMMARY_TAG,
 ): void {
-  if (!trackingFocus) {
+  // On a server there is no document, and `defineElement` does nothing.
+  if (!trackingFocus && typeof document !== "undefined") {
     trackingFocus = true
     document.addEventListener(
       "focusin",
