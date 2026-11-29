@@ -1747,6 +1747,43 @@ cases.push(
     rule: "text-not-wired",
     maxMs: 1000,
   },
+  /*
+   * The advice for a group is for a text in a <fieldset> only. Outside one,
+   * however many fields stand beside the text, it is the advice for a
+   * field. And what counts as a field beside a text is what <lt-field>
+   * takes for its control, since that is what the advice for a field tells
+   * the reader to use: a button beside the input is not a second field.
+   */
+  ...(
+    [
+      [
+        "a help text beside one field and a button in a form",
+        `<form><label for="a">A</label><input id="a"><p class="lt-help-text" id="h">Help.</p><button>Go</button></form>`,
+      ],
+      [
+        "a help text beside two fields in a form",
+        `<form><label for="a">A</label><input id="a"><label for="b">B</label><input id="b"><p class="lt-help-text" id="h">Help.</p></form>`,
+      ],
+      [
+        "a help text beside one field and a button in a div in a fieldset",
+        `<fieldset class="lt-fieldset"><legend class="lt-legend">Who</legend><div><label for="q">Name</label><input id="q"><button type="button">Clear</button><p class="lt-help-text" id="h">Full name.</p></div></fieldset>`,
+      ],
+    ] as const
+  ).map(
+    ([what, html]): Case => ({
+      name: `page: ${what} gets the advice for a field`,
+      html,
+      count: 1,
+      page: true,
+      rule: "text-not-wired",
+      mentions: [
+        "A screen reader does not announce it together with the field.",
+        "or put the field and the text in <lt-field>",
+      ],
+      notMentions: ["the group", "<fieldset>"],
+      link: "https://lo-tek.sobernetics.no/components/field/",
+    }),
+  ),
   {
     name: "page: a text outside any fieldset keeps the advice for a field",
     html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label></fieldset><p class="lt-error-text">Choose how it comes.</p>`,

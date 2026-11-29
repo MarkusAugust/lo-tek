@@ -527,10 +527,13 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
     // The ids that stand on more than one element: where the value starts,
     // and the id as written.
     let mut doubles: Vec<(usize, Utf16)> = Vec::new();
-    // How many fields each element holds, to tell a text beside one field
-    // in a group from a text for the group.
+    // How many controls each element holds, of those <lt-field> takes, to
+    // tell a text beside one field in a group from a text for the group.
     let mut fields = vec![0usize; nodes.len()];
-    for node in nodes.iter().filter(|node| is_field(node)) {
+    let control = |node: &&Node| {
+        matches!(node.name.as_str(), "input" | "select" | "textarea") && is_field(node)
+    };
+    for node in nodes.iter().filter(control) {
         let mut p = node.parent;
         while let Some(i) = p {
             fields[i] += 1;
@@ -775,7 +778,8 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                     let mut p = node.parent;
                     while let Some(i) = p {
                         if nodes[i].name == "fieldset" || fields[i] > 0 {
-                            group = nodes[i].name == "fieldset" || fields[i] > 1;
+                            group = nodes[i].name == "fieldset"
+                                || fields[i] > 1 && within(&nodes, i, |m| m.name == "fieldset");
                             break;
                         }
                         p = nodes[i].parent;

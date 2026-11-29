@@ -1602,6 +1602,30 @@ mod tests {
     }
 
     #[test]
+    fn a_text_outside_a_fieldset_or_beside_one_control_is_the_fields() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        for html in [
+            r#"<form><label for="a">A</label><input id="a"><p class="lt-help-text" id="h">Help.</p><button>Go</button></form>"#,
+            r#"<form><label for="a">A</label><input id="a"><label for="b">B</label><input id="b"><p class="lt-help-text" id="h">Help.</p></form>"#,
+            r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Who</legend><div><label for="q">Name</label><input id="q"><button type="button">Clear</button><p class="lt-help-text" id="h">Full name.</p></div></fieldset>"#,
+        ] {
+            let found: Vec<_> = page(html)
+                .into_iter()
+                .filter(|f| f.rule == "text-not-wired")
+                .collect();
+            assert_eq!(found.len(), 1, "{html}: {found:?}");
+            let says = &found[0].message;
+            assert!(says.contains("together with the field."), "{html}: {says}");
+            assert!(says.contains("<lt-field>"), "{html}: {says}");
+            assert!(!says.contains("<fieldset>"), "{html}: {says}");
+            assert_eq!(
+                found[0].link, "https://lo-tek.sobernetics.no/components/field/",
+                "{html}"
+            );
+        }
+    }
+
+    #[test]
     fn a_text_beside_more_than_one_field_or_none_in_a_fieldset_is_the_groups() {
         let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
         for html in [
