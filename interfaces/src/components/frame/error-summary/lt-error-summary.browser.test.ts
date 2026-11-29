@@ -1462,12 +1462,10 @@ describe("lt-error-summary when the form is swapped and focus is put back in the
       ).toBe(page().box)
     })
 
-    it("leaves focus where a script moves it in a later task", async () => {
+    it("leaves focus where a script moves it in the task of the swap", async () => {
+      // Somewhere else than where it was: the script has decided.
       await sent()
-      await swapped()
-      await new Promise((done) => setTimeout(done))
       page().outside.focus()
-      await swapped()
       await swapped()
 
       expect(document.activeElement).toBe(page().outside)
