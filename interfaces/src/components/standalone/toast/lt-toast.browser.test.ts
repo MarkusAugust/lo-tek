@@ -112,27 +112,46 @@ describe("lt-toast keeps the pause and focus", () => {
     defineLtToast()
   })
 
-  it("keeps the pause until both the mouse and focus have left the message", async () => {
-    // The pause was two independent pairs: the mouse leaving restarted the
-    // clock while focus was in the message, and the message disappeared from
-    // under the user.
-    mount(`<lt-toast></lt-toast><button id="other">Other</button>`)
-    const toast = await paint()
-    const message = toast.show("Saved", { duration: 40 })
-    const close = message.querySelector("button") as HTMLElement
+  /*
+   * The pause lasts while either the pointer or the focus is in the
+   * message, and ends only when both have left. The pause was once two
+   * independent pairs: the mouse leaving restarted the clock while focus
+   * was in the message, and the message disappeared from under the user.
+   * A real pointer and real focus, and a second for the message, so the
+   * steps through Playwright are small beside it.
+   */
+  const DURATION = 1000
+  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
-    close.focus()
-    message.dispatchEvent(new MouseEvent("mouseenter"))
-    message.dispatchEvent(new MouseEvent("mouseleave"))
-    await new Promise((r) => setTimeout(r, 120))
-    expect(
-      toast.querySelectorAll(".lt-toast__message"),
-      "disappeared with focus in it",
-    ).toHaveLength(1)
-    ;(document.getElementById("other") as HTMLElement).focus()
-    await new Promise((r) => setTimeout(r, 120))
-    expect(toast.querySelectorAll(".lt-toast__message")).toHaveLength(0)
-  })
+  for (const [order, first, second] of [
+    ["the mouse leaves first, while the focus stays", "pointer", "focus"],
+    ["the focus leaves first, while the mouse stays", "focus", "pointer"],
+  ] as const)
+    it(`keeps the pause until both the mouse and focus have left the message, when ${order}`, async () => {
+      mount(`<button id="other">Other</button><lt-toast></lt-toast>`)
+      const toast = await paint()
+      const message = toast.show("Saved", { duration: DURATION })
+      const close = message.querySelector("button") as HTMLElement
+      const other = document.getElementById("other") as HTMLElement
+      const shown = () => toast.querySelectorAll(".lt-toast__message").length
+      const leave = async (what: "pointer" | "focus") => {
+        if (what === "pointer") await userEvent.hover(other)
+        else other.focus()
+      }
+
+      await userEvent.hover(message)
+      close.focus()
+      await leave(first)
+      await wait(DURATION * 1.5)
+      expect(shown(), `held with the ${second} in it`).toBe(1)
+
+      await leave(second)
+      await wait(DURATION * 0.5)
+      expect(shown(), "still there half its time after both left").toBe(1)
+      await wait(DURATION)
+      await waitForPaint()
+      expect(shown(), "gone once its time has passed").toBe(0)
+    })
 
   it("moves focus to the neighbouring message when the one with focus is closed", async () => {
     mount(`<lt-toast></lt-toast>`)
