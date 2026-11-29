@@ -1826,6 +1826,19 @@ mod tests {
                 r#"<lt-field{host}><label for="a">N</label><input class="lt-input" id="a"{control}></lt-field>"#
             )
         };
+        // Reported too: a host value the component reads as disabled, and a
+        // control that names disabled without being disabled.
+        for html in [
+            // Astro writes disabled={true} so, and boolean-with-value leaves
+            // it alone.
+            field(r#" disabled="true""#, ""),
+            field(" disabled", r#" aria-disabled="true""#),
+            field(" disabled", r#" hx-disabled-elt="this""#),
+        ] {
+            for page in [false, true] {
+                assert_eq!(found(&html, page).len(), 1, "{html} (page: {page})");
+            }
+        }
         for html in [
             // The control is disabled in the markup.
             field(" disabled", " disabled"),
@@ -1845,7 +1858,7 @@ mod tests {
             field(" disabled", r#" v-bind="attrs""#),
             field(" disabled", r#" x-bind="attrs""#),
             field(" disabled", " @disabled($d)"),
-            field(" disabled", r#" data-attr-disabled="$d""#),
+            field(" disabled", r#" data-attr:disabled="$d""#),
             field(" disabled", r#" data-attr="{disabled: $d}""#),
             // A disabled fieldset disables the control without JavaScript.
             format!(
@@ -1855,8 +1868,17 @@ mod tests {
             // The template decides whether the field is disabled.
             field(" disabled={x}", ""),
             field(r#" :disabled="x""#, ""),
+            // A spread or a binding next to disabled on the host may take it
+            // away.
+            field(" disabled {...rest}", ""),
+            field(r#" disabled v-bind="attrs""#, ""),
+            field(r#" disabled x-bind="attrs""#, ""),
+            field(r#" disabled @attributes="Extra""#, ""),
+            field(r#" disabled :disabled="off""#, ""),
+            field(r#" disabled data-attr:disabled="$off""#, ""),
             // A value boolean-with-value tells to remove: no second finding.
             field(r#" disabled="false""#, ""),
+            field(r#" disabled=" ""#, ""),
             // Template syntax in the host's tag.
             r#"<lt-field <?= $off ? 'disabled' : '' ?>><label for="a">N</label><input class="lt-input" id="a"></lt-field>"#
                 .to_string(),
@@ -1874,6 +1896,22 @@ mod tests {
                     found(&html, page).into_iter().map(|f| f.message).collect();
                 assert_eq!(messages, Vec::<String>::new(), "{html} (page: {page})");
             }
+        }
+        let rules = |html: &str| -> Vec<&str> {
+            diagnose_markup(&utf16(html), &manifest::for_tests())
+                .iter()
+                .map(|f| f.rule)
+                .collect()
+        };
+        // The blank value is boolean-with-value's alone.
+        assert_eq!(
+            rules(&field(r#" disabled=" ""#, "")),
+            ["boolean-with-value"]
+        );
+        // A bound host is quiet because the template decides, not because
+        // boolean-with-value takes the value.
+        for host in [" disabled={x}", r#" :disabled="x""#] {
+            assert_eq!(rules(&field(host, "")), Vec::<&str>::new(), "{host}");
         }
     }
 
