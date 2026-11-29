@@ -175,6 +175,22 @@ async function closeAndWait(d: HTMLDialogElement, value?: string) {
   await waitForPaint()
 }
 
+/** Long enough for the component to see an update and to act on it. */
+async function settled() {
+  for (let frame = 0; frame < 3; frame++) await waitForPaint()
+}
+/** What a visitor has of the dialog. */
+const state = (dialog: HTMLDialogElement) => ({
+  open: dialog.open,
+  modal: dialog.matches(":modal"),
+  seen:
+    dialog.getBoundingClientRect().width > 0 &&
+    dialog.getBoundingClientRect().height > 0,
+})
+const SHOWN = { open: true, modal: true, seen: true }
+/** Neither open nor in the top layer, and not on the screen. */
+const CLOSED = { open: false, modal: false, seen: false }
+
 describe("lt-dialog", () => {
   beforeAll(() => {
     defineLtDialog()
@@ -615,6 +631,212 @@ describe("lt-dialog", () => {
     await mountDialog(true)
 
     await expectNoAccessibilityViolations()
+  })
+
+  /*
+   * The app opens the dialog itself with `showModal()`, in a host without
+   * `open`. The host is the server's word, and the server did not open it,
+   * so the host gets no `open` and the page is told nothing, as the page
+   * promises for a dialog in a region the server morphs. Before, the next
+   * change among the host's children, or a move of the host, closed a dialog
+   * the app had opened. How it closes is held by "a dialog the app opened
+   * itself, in a region the server morphs" below.
+   */
+  describe("when the app opens the dialog itself", () => {
+    type Told = { open: boolean; returnValue: string }
+    /** What the host tells the page with `dialog-toggle`. */
+    function listen(host: HTMLElement) {
+      const told: Told[] = []
+      host.addEventListener("dialog-toggle", (event) => {
+        const { open, returnValue } = (event as CustomEvent<Told>).detail
+        told.push({ open, returnValue })
+      })
+      return told
+    }
+    /** A host without `open`, and the dialog opened by the app, with what the page is told. */
+    async function appOpened(attributes: string[] = []) {
+      const { host, d } = await mountDialog(false)
+      for (const name of attributes) host.setAttribute(name, "")
+      await settled()
+      const told = listen(host)
+      d.showModal()
+      await settled()
+      return { host, d, told }
+    }
+    const move = (host: HTMLElement) => {
+      const other = document.createElement("div")
+      document.body.append(other)
+      other.append(host)
+    }
+
+    it("stays open when the host's children change, as in a patch", async () => {
+      const { host, d, told } = await appOpened()
+
+      host.append(document.createElement("span"))
+      await settled()
+
+      expect(state(d), "after the change").toEqual(SHOWN)
+      expect(host.hasAttribute("open"), "open on the host").toBe(false)
+      expect(told).toEqual([])
+    })
+
+    it("is modal again after the host has been moved, and tells nothing", async () => {
+      const { host, d, told } = await appOpened()
+
+      move(host)
+      await settled()
+
+      expect(state(d), "after the move").toEqual(SHOWN)
+      expect(host.hasAttribute("open"), "open on the host").toBe(false)
+      expect(told).toEqual([])
+    })
+
+    /*
+     * With `server-controlled` the server's word is the whole truth, and the
+     * host does not say `open`: the app's own call does not count.
+     */
+    for (const [what, change] of [
+      [
+        "the host's children change",
+        (host: HTMLElement) => host.append(document.createElement("span")),
+      ],
+      ["the host is moved", move],
+    ] as const)
+      it(`is closed in a server-controlled host when ${what}`, async () => {
+        const { host, d } = await appOpened(["server-controlled"])
+
+        change(host)
+        await settled()
+
+        expect(state(d)).toEqual(CLOSED)
+      })
+
+    /*
+     * The app can open the dialog before the component has seen it: in the
+     * same task as an update puts it into a host already on the page, or
+     * before the element is defined at all.
+     */
+    for (const way of ["Datastar", "idiomorph"] as const)
+      it(`stays open when ${way} puts the dialog into a host on the page, and the app opens it in the same task`, async () => {
+        mount(`<div id="jobs"><lt-dialog></lt-dialog></div>`)
+        await customElements.whenDefined("lt-dialog")
+        await settled()
+        const host = document.querySelector("lt-dialog") as HTMLElement
+        const told = listen(host)
+        // Datastar runs the app's call from the patch, idiomorph leaves it
+        // to the script right after.
+        const call = way === "Datastar" ? ` data-init="el.showModal()"` : ""
+        replace(
+          way,
+          "jobs",
+          `<div id="jobs"><lt-dialog><dialog class="lt-dialog" id="late"${call} aria-label="Late"><p>New</p></dialog></lt-dialog></div>`,
+        )
+        if (way === "idiomorph")
+          (document.getElementById("late") as HTMLDialogElement).showModal()
+        await settled()
+
+        expect(
+          state(document.getElementById("late") as HTMLDialogElement),
+        ).toEqual(SHOWN)
+        expect(told).toEqual([])
+      })
+
+    it("stays open when the app opens it before the element is defined", async () => {
+      mount(
+        `<lt-late><dialog class="lt-dialog" id="late" aria-label="Late"><p>New</p></dialog></lt-late>`,
+      )
+      const host = document.querySelector("lt-late") as HTMLElement
+      const d = document.getElementById("late") as HTMLDialogElement
+      const told = listen(host)
+      const closes: string[] = []
+      d.addEventListener("close", () => closes.push(d.returnValue))
+      d.showModal()
+      // A tag of its own: `lt-dialog` is defined for the whole file.
+      defineLtDialog("lt-late")
+      await settled()
+
+      expect(state(d)).toEqual(SHOWN)
+      expect(told, "dialog-toggle").toEqual([])
+      expect(closes, "close").toEqual([])
+    })
+
+    /*
+     * When `open` or `server-controlled` on the host changes, the host
+     * decides again, as the page says: `open` takes the app's dialog over,
+     * removing it closes the dialog, and so does `server-controlled`.
+     */
+    it("is closed when the server opens it on the host and then closes it", async () => {
+      const { host, d } = await appOpened()
+
+      host.setAttribute("open", "")
+      await settled()
+      expect(d.matches(":modal"), "modal with open on the host").toBe(true)
+      host.removeAttribute("open")
+      await settled()
+
+      expect(state(d)).toEqual(CLOSED)
+    })
+
+    it("reports the host's opening and the user's close, once each, after the server opens it on the host", async () => {
+      const { host, d, told } = await appOpened()
+
+      host.setAttribute("open", "")
+      await settled()
+      const closed = new Promise((done) =>
+        d.addEventListener("close", done, { once: true }),
+      )
+      await userEvent.keyboard("{Escape}")
+      await closed
+      await settled()
+
+      expect(state(d)).toEqual(CLOSED)
+      expect(host.hasAttribute("open")).toBe(false)
+      expect(told).toEqual([
+        { open: true, returnValue: "" },
+        { open: false, returnValue: "" },
+      ])
+    })
+
+    it("is closed when the host is made server-controlled", async () => {
+      const { host, d } = await appOpened()
+
+      host.setAttribute("server-controlled", "")
+      await settled()
+
+      expect(state(d)).toEqual(CLOSED)
+    })
+
+    /*
+     * A new dialog from the server is not the one the app opened. It is the
+     * host's, and a host without `open` closes it, as when the app never
+     * opened one.
+     */
+    it("closes a new dialog the host's content is swapped for", async () => {
+      const { host } = await appOpened()
+
+      host.innerHTML = `<dialog class="lt-dialog" id="fresh" open aria-label="Fresh"><p>New</p></dialog>`
+      await settled()
+
+      expect(
+        state(document.getElementById("fresh") as HTMLDialogElement),
+      ).toEqual(CLOSED)
+    })
+
+    it("closes a new dialog added after the app's dialog was removed", async () => {
+      const { host, d } = await appOpened()
+
+      d.remove()
+      await settled()
+      host.insertAdjacentHTML(
+        "beforeend",
+        `<dialog class="lt-dialog" id="fresh" open aria-label="Fresh"><p>New</p></dialog>`,
+      )
+      await settled()
+
+      expect(
+        state(document.getElementById("fresh") as HTMLDialogElement),
+      ).toEqual(CLOSED)
+    })
   })
 })
 
@@ -1710,10 +1932,6 @@ describe("a dialog the app opened itself, in a region the server morphs", () => 
   const LATER = "The crew keeps the advance, and the fixer her cut."
   const theDialog = () =>
     document.getElementById("confirm") as HTMLDialogElement
-  /** Long enough for the component to see an update and to act on it. */
-  async function settled() {
-    for (let frame = 0; frame < 3; frame++) await waitForPaint()
-  }
   /** The region in the page, and the dialog opened by the app, with what the page is told. */
   async function opened(options: { host?: boolean; attributes?: string } = {}) {
     mount(served(FIRST, options))
@@ -1737,16 +1955,6 @@ describe("a dialog the app opened itself, in a region the server morphs", () => 
     )
     return { dialog, told }
   }
-  /** What a visitor has of the dialog. */
-  const state = (dialog: HTMLDialogElement) => ({
-    open: dialog.open,
-    modal: dialog.matches(":modal"),
-    seen:
-      dialog.getBoundingClientRect().width > 0 &&
-      dialog.getBoundingClientRect().height > 0,
-  })
-  const SHOWN = { open: true, modal: true, seen: true }
-  const CLOSED = { open: false, modal: false, seen: false }
   /** Whether the dialog is named by its heading, as a screen reader hears it. */
   const named = (dialog: HTMLDialogElement) => {
     const heading = dialog.querySelector("h2") as HTMLElement
@@ -1843,6 +2051,21 @@ describe("a dialog the app opened itself, in a region the server morphs", () => 
         expect(document.querySelectorAll("dialog:modal").length).toBe(0)
         expect(told.length, "nothing more is told by the later updates").toBe(1)
       })
+
+    it(`is closed when the server sends open on the host and then a version without it, when ${way} morphs the region`, async () => {
+      // From the server's open on, the host is the dialog's word again.
+      const { dialog } = await opened()
+
+      replace(way, "jobs", served(FIRST, { attributes: " open" }))
+      await settled()
+      expect(state(dialog), "after the version with open").toEqual(SHOWN)
+
+      replace(way, "jobs", served(FIRST))
+      await settled()
+      expect(theDialog(), "the dialog is the element it was").toBe(dialog)
+      expect(state(dialog), "after the version without open").toEqual(CLOSED)
+      expect(document.querySelectorAll("dialog:modal").length).toBe(0)
+    })
 
     it(`is closed by the next update when the host says server-controlled, when ${way} morphs the region`, async () => {
       // With `server-controlled` the server's word is the whole truth, and

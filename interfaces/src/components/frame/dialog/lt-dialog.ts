@@ -118,13 +118,19 @@ export class LtDialog extends HostElement {
    * the browser removes the attribute first and sends `close` afterwards, and
    * an observer running all of `sync()` there would have seen a host still
    * saying "open" and a dialog that was not modal, and opened it again before
-   * `close` was handled. This one does only one thing: it puts the attribute
-   * back on a dialog that is still in the top layer. It is started again on
-   * a dialog the server replaced.
+   * `close` was handled. This one puts the attribute back on a dialog that is
+   * still in the top layer, and notes a dialog the app opened itself. It is
+   * started again on a dialog the server replaced.
    */
-  private readonly openWatch = watcher(() => this.repairOpen(), {
-    attributeFilter: ["open"],
-  })
+  private readonly openWatch = watcher(
+    () => {
+      this.noteAppOpened()
+      this.repairOpen()
+    },
+    {
+      attributeFilter: ["open"],
+    },
+  )
   private dialogElement?: HTMLDialogElement
   /**
    * What the component last reported, so it reports only when the state
@@ -136,6 +142,16 @@ export class LtDialog extends HostElement {
    * survives the host being disconnected and reconnected.
    */
   private lastNotified?: boolean
+  /**
+   * The dialog the app opened with its own `showModal()`, with no `open` on
+   * the host. The host is the server's word, and that dialog is not the
+   * component's to close. Before, a change among the host's children closed
+   * it, and so did a move of the host, which takes the dialog out of the top
+   * layer. It is the element and not a flag, so a dialog the server puts in
+   * its place is not taken for the app's. A change of `open` or
+   * `server-controlled` on the host hands it back to the host.
+   */
+  private appOpened?: HTMLDialogElement
 
   /** Whether the dialog is open. Mirrors the `open` attribute. */
   get open(): boolean {
@@ -184,6 +200,7 @@ export class LtDialog extends HostElement {
   }
 
   attributeChangedCallback(): void {
+    this.appOpened = undefined
     this.sync()
   }
 
@@ -313,6 +330,19 @@ export class LtDialog extends HostElement {
   }
 
   /**
+   * Notes a modal dialog the host does not say is open, in a host the server
+   * does not control, as the app's. It runs when `open` on the `<dialog>`
+   * changes, as `showModal()` makes it, and when `sync()` starts tracking a
+   * dialog, which the app may have opened before. Not on every `sync()`: that
+   * would take back a dialog a change on the host had just handed to it.
+   */
+  private noteAppOpened(): void {
+    const dialog = this.dialogElement
+    if (dialog?.matches(":modal") && !this.open && !isServerControlled(this))
+      this.appOpened = dialog
+  }
+
+  /**
    * Puts `open` back on a dialog that is still in the top layer.
    *
    * `showModal()` sets the attribute itself, and the server did not send it,
@@ -355,6 +385,7 @@ export class LtDialog extends HostElement {
     // open again in the same task, this event no longer applies, and without
     // the guard the component closed the dialog it had just opened.
     if (this.dialog?.matches(":modal")) return
+    this.appOpened = undefined
 
     // If the server closed it, the host is already in step, and `sync()` has
     // reported it.
@@ -406,6 +437,7 @@ export class LtDialog extends HostElement {
       dialog.addEventListener("close", this.handleClose)
 
       this.openWatch.start(dialog)
+      this.noteAppOpened()
     }
 
     this.repairOpen()
@@ -466,6 +498,20 @@ export class LtDialog extends HostElement {
     ) {
       return
     }
+
+    // The app's own dialog: left open, and modal again after a move, with no
+    // `dialog-toggle`, since the host does not say it is open.
+    if (!this.open && this.appOpened === dialog) {
+      if (!modal && dialog.open) {
+        dialog.removeAttribute("open")
+        dialog.showModal()
+      }
+      return
+    }
+
+    // A host that says open has told it open, also when it took over the
+    // app's dialog: its close is then told as for any other.
+    if (this.open && modal) this.notify(true)
 
     if (this.open && !modal) {
       /*
