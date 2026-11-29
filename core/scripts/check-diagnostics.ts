@@ -1645,6 +1645,61 @@ cases.push(
     count: 0,
     page: true,
   },
+  /*
+   * The group's advice only when the group is what the text stands with:
+   * walking up from the text, the first element that holds a field is the
+   * <fieldset> itself. A text that stands with one field in a <div> in the
+   * group belongs to that field, and gets the advice for a field.
+   */
+  {
+    name: "page: a help text with its field in a div in a fieldset gets the advice for a field",
+    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Order</legend><div><label for="a">Name</label><input id="a" name="a"><p class="lt-help-text" id="h">Your full name.</p></div></fieldset>`,
+    count: 1,
+    page: true,
+    rule: "text-not-wired",
+    mentions: [
+      "A screen reader does not announce it together with the field.",
+      "Write that id in aria-describedby on the field, or put the field and the text in <lt-field>",
+      "lt.field({ id, help: true })",
+    ],
+    notMentions: ["the group", "<fieldset>"],
+    link: "https://lo-tek.sobernetics.no/components/field/",
+  },
+  {
+    name: "page: a help text beside a field that names another id, in a div in a fieldset, gets the advice for a field",
+    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Order</legend><div><input aria-label="Name" name="a" aria-describedby="other"><p id="other">Other words.</p><p class="lt-help-text">Your full name.</p></div></fieldset>`,
+    count: 1,
+    page: true,
+    rule: "text-not-wired",
+    mentions: [
+      "A screen reader does not announce it together with the field.",
+      "Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>",
+    ],
+    notMentions: ["the group", "<fieldset>"],
+    link: "https://lo-tek.sobernetics.no/components/field/",
+  },
+  {
+    name: "page: an error text beside radio buttons in their fieldset gets the advice for a group",
+    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><label><input type="radio" name="d" value="drone"> By drone</label><label><input type="radio" name="d" value="runner"> By runner</label><p class="lt-error-text">Choose how it comes.</p></fieldset>`,
+    count: 1,
+    page: true,
+    rule: "text-not-wired",
+    mentions: [
+      "A screen reader does not announce it together with the group. Write an id on the text and the same id in aria-describedby on the <fieldset>.",
+    ],
+    link: "https://lo-tek.sobernetics.no/components/fieldset/",
+  },
+  {
+    name: "page: a text directly in a fieldset whose one field stands in a div gets the advice for a group",
+    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Order</legend><div><label for="a">Name</label><input id="a" name="a"></div><p class="lt-help-text">Your full name.</p></fieldset>`,
+    count: 1,
+    page: true,
+    rule: "text-not-wired",
+    mentions: [
+      "A screen reader does not announce it together with the group. Write an id on the text and the same id in aria-describedby on the <fieldset>.",
+    ],
+    link: "https://lo-tek.sobernetics.no/components/fieldset/",
+  },
   {
     name: "page: a text outside any fieldset keeps the advice for a field",
     html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label></fieldset><p class="lt-error-text">Choose how it comes.</p>`,

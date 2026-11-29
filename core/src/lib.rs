@@ -1602,6 +1602,49 @@ mod tests {
     }
 
     #[test]
+    fn a_text_with_its_own_field_in_a_fieldset_gets_the_advice_for_a_field() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        const FIELD: &str = "https://lo-tek.sobernetics.no/components/field/";
+        const GROUP: &str = "https://lo-tek.sobernetics.no/components/fieldset/";
+        for (html, group) in [
+            // The text and its field in a div in the group: the field's.
+            (
+                r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Order</legend><div><label for="a">Name</label><input id="a" name="a"><p class="lt-help-text" id="h">Your full name.</p></div></fieldset>"#,
+                false,
+            ),
+            (
+                r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Order</legend><div><input aria-label="Name" name="a" aria-describedby="other"><p id="other">Other words.</p><p class="lt-help-text">Your full name.</p></div></fieldset>"#,
+                false,
+            ),
+            // The text directly in the group: the group's.
+            (
+                r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><label><input type="radio" name="d" value="drone"> By drone</label><label><input type="radio" name="d" value="runner"> By runner</label><p class="lt-error-text">Choose how it comes.</p></fieldset>"#,
+                true,
+            ),
+            (
+                r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Order</legend><div><label for="a">Name</label><input id="a" name="a"></div><p class="lt-help-text">Your full name.</p></fieldset>"#,
+                true,
+            ),
+        ] {
+            let found: Vec<_> = page(html)
+                .into_iter()
+                .filter(|f| f.rule == "text-not-wired")
+                .collect();
+            assert_eq!(found.len(), 1, "{html}: {found:?}");
+            let says = &found[0].message;
+            if group {
+                assert!(says.ends_with("on the <fieldset>."), "{html}: {says}");
+                assert_eq!(found[0].link, GROUP, "{html}");
+            } else {
+                assert!(says.contains("together with the field."), "{html}: {says}");
+                assert!(says.contains("<lt-field>"), "{html}: {says}");
+                assert!(!says.contains("<fieldset>"), "{html}: {says}");
+                assert_eq!(found[0].link, FIELD, "{html}");
+            }
+        }
+    }
+
+    #[test]
     fn a_text_in_a_fieldset_gets_the_advice_for_a_group() {
         let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
         let group = |text: &str| {

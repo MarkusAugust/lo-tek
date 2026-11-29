@@ -131,6 +131,30 @@ pub(crate) fn within(nodes: &[Node], node: usize, test: impl Fn(&Node) -> bool) 
     false
 }
 
+/// The nearest ancestor of the node that holds a field.
+fn field_holder(nodes: &[Node], node: usize) -> Option<usize> {
+    let holds = |holder: usize| {
+        (0..nodes.len()).any(|f| {
+            let mut p = nodes[f].parent;
+            while let Some(i) = p {
+                if i == holder {
+                    return is_field(&nodes[f]);
+                }
+                p = nodes[i].parent;
+            }
+            false
+        })
+    };
+    let mut p = nodes[node].parent;
+    while let Some(i) = p {
+        if holds(i) {
+            return Some(i);
+        }
+        p = nodes[i].parent;
+    }
+    None
+}
+
 /// Whether the browser hides the node, itself or through an ancestor.
 fn is_hidden(nodes: &[Node], node: usize) -> bool {
     let name = nodes[node].name.as_str();
@@ -751,22 +775,26 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                         None => "it has no id, so no aria-describedby can point at it. ".into(),
                     };
                     let write = match id {
-                        Some(_) => "Write that id in aria-describedby on the field",
-                        None => "Write an id on the text and the same id in aria-describedby on the field",
+                        Some(_) => "Write that id in aria-describedby on the",
+                        None => {
+                            "Write an id on the text and the same id in aria-describedby on the"
+                        }
                     };
-                    // A text in a group belongs to the group, which only
-                    // aria-describedby on the <fieldset> wires: neither
-                    // <lt-field> nor a builder function does.
-                    let (link, message) = if within(&nodes, n, |m| m.name == "fieldset") {
-                        let write = write.trim_end_matches(" on the field");
+                    // A text beside the fields of a group belongs to the
+                    // group, which only aria-describedby on the <fieldset>
+                    // wires: neither <lt-field> nor a builder function does.
+                    // A text beside one field in the group is that field's.
+                    let (link, message) = if field_holder(&nodes, n)
+                        .is_some_and(|holder| nodes[holder].name == "fieldset")
+                    {
                         (
                             FIELDSET_LINK,
-                            format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the group. {write} on the <fieldset>."),
+                            format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the group. {write} <fieldset>."),
                         )
                     } else {
                         (
                             LINK,
-                            format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the field. {write}, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({{ id, {typescript} }}) or Lt.field(id = ..., {kotlin}) writes both the id and aria-describedby."),
+                            format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the field. {write} field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({{ id, {typescript} }}) or Lt.field(id = ..., {kotlin}) writes both the id and aria-describedby."),
                         )
                     };
                     out.push(findings(
