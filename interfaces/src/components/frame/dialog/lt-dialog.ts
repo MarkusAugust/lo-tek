@@ -136,6 +136,14 @@ export class LtDialog extends HostElement {
    * survives the host being disconnected and reconnected.
    */
   private lastNotified?: boolean
+  /**
+   * Whether the app opened the dialog with its own `showModal()`, with no
+   * `open` on the host. The host is the server's word, and that dialog is not
+   * the component's to close: a change among the host's children closed it,
+   * and a move left it as a box on the page. The field survives the host
+   * being moved, as the browser takes the dialog out of the top layer then.
+   */
+  private appOpened = false
 
   /** Whether the dialog is open. Mirrors the `open` attribute. */
   get open(): boolean {
@@ -328,6 +336,8 @@ export class LtDialog extends HostElement {
    */
   private repairOpen(): void {
     const dialog = this.dialogElement
+    if (dialog?.matches(":modal") && !this.open && this.lastNotified !== true)
+      this.appOpened = true
     // The attribute must come back either way: without it `close()` does
     // nothing, and the dialog stayed in the top layer, invisible, with the
     // rest of the page inert.
@@ -355,6 +365,7 @@ export class LtDialog extends HostElement {
     // open again in the same task, this event no longer applies, and without
     // the guard the component closed the dialog it had just opened.
     if (this.dialog?.matches(":modal")) return
+    this.appOpened = false
 
     // If the server closed it, the host is already in step, and `sync()` has
     // reported it.
@@ -464,6 +475,16 @@ export class LtDialog extends HostElement {
       this.lastNotified === true &&
       dialog.returnValue !== ""
     ) {
+      return
+    }
+
+    // The app's own dialog: left open, and modal again after a move, with
+    // nothing told, since the host does not say it is open.
+    if (!this.open && this.appOpened) {
+      if (!modal && dialog.open) {
+        dialog.removeAttribute("open")
+        dialog.showModal()
+      }
       return
     }
 
