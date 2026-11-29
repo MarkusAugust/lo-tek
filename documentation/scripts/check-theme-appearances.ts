@@ -557,6 +557,23 @@ const code = await s.run(async () => {
   const context = await browser.newContext()
   try {
     const without = await context.newPage()
+    // What the page says goes wrong is a finding here too, as in every page
+    // `site.ts` opens: but not the browser's own word that the refused file
+    // could not be loaded, which is what this context is for.
+    const where = () => "/theme-builder/ without the generator"
+    without.on("pageerror", (error) =>
+      s.fail(`${where()}: uncaught: ${error.message}`),
+    )
+    without.on("console", (message) => {
+      const type = message.type()
+      if (
+        (type === "warning" || type === "error") &&
+        !/Failed to load resource/i.test(message.text())
+      )
+        s.fail(
+          `${where()}: console.${type === "warning" ? "warn" : "error"}: ${message.text()}`,
+        )
+    })
     let refused = 0
     await without.route("**/*.wasm", (route) => {
       refused += 1
@@ -589,11 +606,22 @@ const code = await s.run(async () => {
       refused > 0,
       "the page asked for no .wasm file, so the check did not make the generator fail",
     )
+    // The alert is in the markup whether the generator comes or not, so
+    // what counts is that it is shown.
+    let alerted = false
+    for (let attempt = 0; attempt < 30 && !alerted; attempt++) {
+      alerted = await without.evaluate(() =>
+        [...document.querySelectorAll('[role="alert"]')].some(
+          (alert) =>
+            /could not be loaded/i.test(alert.textContent ?? "") &&
+            alert.checkVisibility(),
+        ),
+      )
+      if (!alerted) await without.waitForTimeout(100)
+    }
     expect(
-      (await without.evaluate(() =>
-        document.body.textContent?.includes("could not be loaded"),
-      )) === true,
-      "without the generator the page does not say that it could not be loaded, so it is not the page this is about",
+      alerted,
+      "without the generator the page does not show that it could not be loaded, so it is not the page this is about",
     )
     await showAppearances(without, "light")
     const lit = await choiceThere("light")
