@@ -1602,6 +1602,68 @@ mod tests {
     }
 
     #[test]
+    fn a_text_in_a_fieldset_gets_the_advice_for_a_group() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        let group = |text: &str| {
+            format!(
+                r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label>{text}</fieldset>"#
+            )
+        };
+        for (text, kind, has_id) in [
+            (
+                r#"<p class="lt-error-text">Choose.</p>"#,
+                "The error text",
+                false,
+            ),
+            (
+                r#"<p class="lt-error-text" id="t">Choose.</p>"#,
+                "The error text",
+                true,
+            ),
+            (
+                r#"<p class="lt-help-text">Choose.</p>"#,
+                "The help text",
+                false,
+            ),
+            (
+                r#"<p class="lt-help-text" id="t">Choose.</p>"#,
+                "The help text",
+                true,
+            ),
+            (
+                r#"<p class="lt-error-text" data-variant="warning">Choose.</p>"#,
+                "The error text",
+                false,
+            ),
+            (
+                r#"<p class="lt-error-text" data-variant="warning" id="t">Choose.</p>"#,
+                "The error text",
+                true,
+            ),
+        ] {
+            let found = page(&group(text));
+            assert_eq!(found.len(), 1, "{text}: {found:?}");
+            let says = if has_id {
+                format!(
+                    r#"{kind} is not wired to any field: its id "t" is not in aria-describedby on any field. A screen reader does not announce it together with the group. Write that id in aria-describedby on the <fieldset>."#
+                )
+            } else {
+                format!("{kind} is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the group. Write an id on the text and the same id in aria-describedby on the <fieldset>.")
+            };
+            assert_eq!(found[0].message, says, "{text}");
+            assert_eq!(
+                found[0].link, "https://lo-tek.sobernetics.no/components/fieldset/",
+                "{text}"
+            );
+        }
+        // Named by the fieldset, it is wired.
+        let found = page(
+            r#"<fieldset class="lt-fieldset" aria-describedby="t"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label><p class="lt-error-text" id="t">Choose.</p></fieldset>"#,
+        );
+        assert!(found.is_empty(), "{found:?}");
+    }
+
+    #[test]
     fn a_missing_id_gives_a_message_without_trailing_space() {
         for (attribute, ends) in [
             ("for", "Lt.field(id = ...) does it."),

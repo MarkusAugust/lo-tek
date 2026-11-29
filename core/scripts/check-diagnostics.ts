@@ -1594,6 +1594,69 @@ cases.push(
     rule: "text-not-wired",
     mentions: ["The help text is not wired"],
   },
+  /*
+   * A text in a group is wired with aria-describedby on the <fieldset>, not
+   * on each button in it, and neither <lt-field> nor a builder function
+   * writes that. The advice says so, and links to the fieldset's page.
+   */
+  ...(
+    [
+      ["an error text", `<p class="lt-error-text"`, "The error text"],
+      ["a help text", `<p class="lt-help-text"`, "The help text"],
+      [
+        "a warning",
+        `<p class="lt-error-text" data-variant="warning"`,
+        "The error text",
+      ],
+    ] as const
+  ).flatMap(([what, open, kind]) =>
+    [false, true].map(
+      (hasId): Case => ({
+        name: `page: ${what} ${hasId ? "with an id nothing points at" : "without an id"} in a fieldset gets the advice for a group`,
+        html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label>${open}${hasId ? ' id="delivery-text"' : ""}>Choose how it comes.</p></fieldset>`,
+        count: 1,
+        page: true,
+        severity: "warning",
+        rule: "text-not-wired",
+        mentions: [
+          hasId
+            ? `${kind} is not wired to any field: its id "delivery-text" is not in aria-describedby on any field. A screen reader does not announce it together with the group. Write that id in aria-describedby on the <fieldset>.`
+            : `${kind} is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the group. Write an id on the text and the same id in aria-describedby on the <fieldset>.`,
+        ],
+        notMentions: [
+          "<lt-field>",
+          "lt.field(",
+          "Lt.field(",
+          "together with the field",
+        ],
+        link: "https://lo-tek.sobernetics.no/components/fieldset/",
+      }),
+    ),
+  ),
+  {
+    name: "page: an error text the fieldset names is wired",
+    html: `<fieldset class="lt-fieldset" aria-describedby="delivery-error"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label><p class="lt-error-text" id="delivery-error">Choose how it comes.</p></fieldset>`,
+    count: 0,
+    page: true,
+  },
+  {
+    name: "page: a text in an lt-field in a fieldset is the component's to wire",
+    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Address</legend><lt-field><label for="g">Street</label><input id="g" name="g"><p class="lt-help-text">With the number</p><p class="lt-error-text">Enter the street.</p></lt-field></fieldset>`,
+    count: 0,
+    page: true,
+  },
+  {
+    name: "page: a text outside any fieldset keeps the advice for a field",
+    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label></fieldset><p class="lt-error-text">Choose how it comes.</p>`,
+    count: 1,
+    page: true,
+    rule: "text-not-wired",
+    mentions: [
+      "A screen reader does not announce it together with the field.",
+      "or put the field and the text in <lt-field>",
+    ],
+    link: "https://lo-tek.sobernetics.no/components/field/",
+  },
   {
     name: "page: a hidden error text needs no wiring",
     html: `<label class="lt-label" for="a">A</label><input class="lt-input" id="a"><p class="lt-error-text" id="a-error" hidden>Error</p>`,

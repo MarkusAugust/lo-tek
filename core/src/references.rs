@@ -13,6 +13,7 @@ use crate::text::*;
 use crate::types::*;
 
 const LINK: &str = "https://lo-tek.sobernetics.no/components/field/";
+const FIELDSET_LINK: &str = "https://lo-tek.sobernetics.no/components/fieldset/";
 const SUMMARY_LINK: &str = "https://lo-tek.sobernetics.no/components/error-summary/";
 const IDS_LINK: &str = "https://lo-tek.sobernetics.no/markup-and-behaviour/";
 
@@ -751,16 +752,28 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                         Some(_) => "Write that id in aria-describedby on the field",
                         None => "Write an id on the text and the same id in aria-describedby on the field",
                     };
-                    let how = format!(
-                        "{write}, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({{ id, {typescript} }}) or Lt.field(id = ..., {kotlin}) writes both the id and aria-describedby."
-                    );
+                    // A text in a group belongs to the group, which only
+                    // aria-describedby on the <fieldset> wires: neither
+                    // <lt-field> nor a builder function does.
+                    let (link, message) = if within(&nodes, n, |m| m.name == "fieldset") {
+                        let write = write.trim_end_matches(" on the field");
+                        (
+                            FIELDSET_LINK,
+                            format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the group. {write} on the <fieldset>."),
+                        )
+                    } else {
+                        (
+                            LINK,
+                            format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the field. {write}, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({{ id, {typescript} }}) or Lt.field(id = ..., {kotlin}) writes both the id and aria-describedby."),
+                        )
+                    };
                     out.push(findings(
-                    "text-not-wired",
+                        "text-not-wired",
                         node.name_start,
                         node.name_end,
                         Severity::Warning,
-                        LINK,
-                        format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the field. {how}"),
+                        link,
+                        message,
                     ));
                 }
             }
