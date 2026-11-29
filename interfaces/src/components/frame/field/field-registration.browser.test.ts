@@ -150,8 +150,26 @@ const DIMMED = {
       <label><input type="checkbox" disabled /> Accept</label>
     </lt-field>`,
 }
-/** No disabled field: the checkbox in the help text is not its control. */
+/**
+ * No disabled field: a disabled element in the field that is not its
+ * control. The control is the first one the component finds.
+ */
 const NOT_DIMMED = {
+  "a disabled checkbox after the control, with its own label": `<lt-field>
+      <label for="a1">Note</label>
+      <textarea class="lt-textarea" id="a1"></textarea>
+      <input type="checkbox" id="b1" disabled /> <label for="b1">Send a copy</label>
+    </lt-field>`,
+  "a second input that is disabled": `<lt-field>
+      <label for="a2">Note</label>
+      <input class="lt-input" id="a2" />
+      <input class="lt-input" disabled />
+    </lt-field>`,
+  "a second radio button that is disabled": `<lt-field>
+      <label>Size</label>
+      <input type="radio" name="s2" />
+      <input type="radio" name="s2" disabled />
+    </lt-field>`,
   "a disabled checkbox in the help text": `<lt-field>
       <label for="d4">Note for the fixer</label>
       <input class="lt-input" id="d4" />
