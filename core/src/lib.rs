@@ -1602,6 +1602,33 @@ mod tests {
     }
 
     #[test]
+    fn a_text_beside_more_than_one_field_or_none_in_a_fieldset_is_the_groups() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        for html in [
+            r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><div><label><input type="radio" name="d"> Drone</label><label><input type="radio" name="d"> Van</label><p class="lt-error-text">Choose one.</p></div></fieldset>"#,
+            r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Deliver by</legend><div><label for="day">Day</label><input id="day" name="day"><label for="month">Month</label><input id="month" name="month"><p class="lt-help-text">For example 27 3</p></div></fieldset>"#,
+            r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><p class="lt-help-text">Choose how it comes.</p></fieldset>"#,
+        ] {
+            let found: Vec<_> = page(html)
+                .into_iter()
+                .filter(|f| f.rule == "text-not-wired")
+                .collect();
+            assert_eq!(found.len(), 1, "{html}: {found:?}");
+            assert!(
+                found[0].message.ends_with(
+                    "A screen reader does not announce it together with the group. Write an id on the text and the same id in aria-describedby on the <fieldset>."
+                ),
+                "{html}: {}",
+                found[0].message
+            );
+            assert_eq!(
+                found[0].link, "https://lo-tek.sobernetics.no/components/fieldset/",
+                "{html}"
+            );
+        }
+    }
+
+    #[test]
     fn a_text_with_its_own_field_in_a_fieldset_gets_the_advice_for_a_field() {
         let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
         const FIELD: &str = "https://lo-tek.sobernetics.no/components/field/";

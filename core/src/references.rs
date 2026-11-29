@@ -131,30 +131,6 @@ pub(crate) fn within(nodes: &[Node], node: usize, test: impl Fn(&Node) -> bool) 
     false
 }
 
-/// The nearest ancestor of the node that holds a field.
-fn field_holder(nodes: &[Node], node: usize) -> Option<usize> {
-    let holds = |holder: usize| {
-        (0..nodes.len()).any(|f| {
-            let mut p = nodes[f].parent;
-            while let Some(i) = p {
-                if i == holder {
-                    return is_field(&nodes[f]);
-                }
-                p = nodes[i].parent;
-            }
-            false
-        })
-    };
-    let mut p = nodes[node].parent;
-    while let Some(i) = p {
-        if holds(i) {
-            return Some(i);
-        }
-        p = nodes[i].parent;
-    }
-    None
-}
-
 /// Whether the browser hides the node, itself or through an ancestor.
 fn is_hidden(nodes: &[Node], node: usize) -> bool {
     let name = nodes[node].name.as_str();
@@ -551,6 +527,16 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
     // The ids that stand on more than one element: where the value starts,
     // and the id as written.
     let mut doubles: Vec<(usize, Utf16)> = Vec::new();
+    // How many fields each element holds, to tell a text beside one field
+    // in a group from a text for the group.
+    let mut fields = vec![0usize; nodes.len()];
+    for node in nodes.iter().filter(|node| is_field(node)) {
+        let mut p = node.parent;
+        while let Some(i) = p {
+            fields[i] += 1;
+            p = nodes[i].parent;
+        }
+    }
     // Whether an element has text of its own or in its children.
     let mut has_text = vec![false; nodes.len()];
     for item in &items {
@@ -780,13 +766,21 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                             "Write an id on the text and the same id in aria-describedby on the"
                         }
                     };
-                    // A text beside the fields of a group belongs to the
-                    // group, which only aria-describedby on the <fieldset>
-                    // wires: neither <lt-field> nor a builder function does.
-                    // A text beside one field in the group is that field's.
-                    let (link, message) = if field_holder(&nodes, n)
-                        .is_some_and(|holder| nodes[holder].name == "fieldset")
-                    {
+                    // A text in a group belongs to the group, which only
+                    // aria-describedby on the <fieldset> wires: neither
+                    // <lt-field> nor a builder function does. A text that
+                    // stands with one field in an element in the group is
+                    // that field's.
+                    let mut group = false;
+                    let mut p = node.parent;
+                    while let Some(i) = p {
+                        if nodes[i].name == "fieldset" || fields[i] > 0 {
+                            group = nodes[i].name == "fieldset" || fields[i] > 1;
+                            break;
+                        }
+                        p = nodes[i].parent;
+                    }
+                    let (link, message) = if group {
                         (
                             FIELDSET_LINK,
                             format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the group. {write} <fieldset>."),

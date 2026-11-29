@@ -1700,6 +1700,53 @@ cases.push(
     ],
     link: "https://lo-tek.sobernetics.no/components/fieldset/",
   },
+  /*
+   * A group lays its fields out in elements of its own, and a text in such
+   * an element beside two or more fields is still the group's. The advice
+   * for a field is for a text whose nearest element with fields holds
+   * exactly one, and is not the <fieldset> itself.
+   */
+  ...(
+    [
+      [
+        "an error text beside two radio buttons in a div in the fieldset",
+        `<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><div><label><input type="radio" name="d"> Drone</label><label><input type="radio" name="d"> Van</label><p class="lt-error-text">Choose one.</p></div></fieldset>`,
+      ],
+      [
+        "a help text beside the parts of a date in a div in the fieldset",
+        `<fieldset class="lt-fieldset"><legend class="lt-legend">Deliver by</legend><div><label for="day">Day</label><input id="day" name="day"><label for="month">Month</label><input id="month" name="month"><p class="lt-help-text">For example 27 3</p></div></fieldset>`,
+      ],
+      [
+        "a help text in a fieldset with no field at all",
+        `<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><p class="lt-help-text">Choose how it comes.</p></fieldset>`,
+      ],
+    ] as const
+  ).map(
+    ([what, html]): Case => ({
+      name: `page: ${what} gets the advice for a group`,
+      html,
+      count: 1,
+      page: true,
+      rule: "text-not-wired",
+      mentions: [
+        "A screen reader does not announce it together with the group. Write an id on the text and the same id in aria-describedby on the <fieldset>.",
+      ],
+      notMentions: ["<lt-field>", "lt.field("],
+      link: "https://lo-tek.sobernetics.no/components/fieldset/",
+    }),
+  ),
+  {
+    name: "page: two thousand texts nothing points at, beside their fields in a table, are checked in time",
+    html: `<table><tbody>${Array.from(
+      { length: 2000 },
+      (_, n) =>
+        `<tr><td><input aria-label="Row ${n}" name="r${n}"><p class="lt-help-text">Note ${n}</p></td></tr>`,
+    ).join("")}</tbody></table>`,
+    count: 2000,
+    page: true,
+    rule: "text-not-wired",
+    maxMs: 1000,
+  },
   {
     name: "page: a text outside any fieldset keeps the advice for a field",
     html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label></fieldset><p class="lt-error-text">Choose how it comes.</p>`,
