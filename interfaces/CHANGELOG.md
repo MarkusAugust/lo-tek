@@ -252,6 +252,9 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
   `<fieldset>` no longer gets `text-not-wired`: the legend is the group's
   name, unless `aria-label` or `aria-labelledby` names the fieldset, which
   the check does not work out.
+- **`lotek check` reports a text in a label once.** A help text, an error
+  text or a warning inside `<label>` gets only `text-in-label`, which says
+  to move it out of the label, and no longer `text-not-wired` as well.
 - **Four messages of `lotek check` say what fits what was found.**
   - A help text or an error text counts as wired only when a field names
     it in `aria-describedby`: a control, a button, a fieldset, an
