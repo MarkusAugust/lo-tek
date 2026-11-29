@@ -239,7 +239,7 @@
           "lang": "bash",
           "meta": null,
           "code": "npx @lo-tek/interfaces <command>",
-          "section": "title: Command line\ndescription: The commands in @lo-tek/interfaces, with flags, output and exit codes. Check markup and whole pages, get the rulebook for coding agents, take over a component and make a theme."
+          "section": null
         },
         {
           "lang": "bash",
@@ -1530,7 +1530,7 @@
           "lang": "ts",
           "meta": null,
           "code": "// main.ts, runs once when the app starts\nimport { defineLtConnectionStatus } from \"@lo-tek/interfaces/connection-status\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/connection-status.css\"\n\ndefineLtConnectionStatus()",
-          "section": "title: Connection Status\ndescription: Tells the user when the connection to the server is gone. Standalone component."
+          "section": null
         },
         {
           "lang": "ts",
@@ -1736,7 +1736,7 @@
           "lang": "js",
           "meta": null,
           "code": "import \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/dialog.css\"",
-          "section": "title: Dialog\ndescription: Modal dialog built on the native dialog element. Six classes and no JavaScript, with an optional component for when the server decides that the dialog is open."
+          "section": null
         },
         {
           "lang": "js",
@@ -2188,7 +2188,7 @@
           "lang": "ts",
           "meta": null,
           "code": "// main.ts, runs once when the app starts\nimport { defineLtErrorSummary } from \"@lo-tek/interfaces/error-summary\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/error-summary.css\"\n\ndefineLtErrorSummary()",
-          "section": "title: Error Summary\ndescription: Collects the errors in a form and takes the user to the field that failed. Frame component."
+          "section": null
         },
         {
           "lang": "ts",
@@ -3991,7 +3991,7 @@
           "lang": "ts",
           "meta": null,
           "code": "// main.ts, runs once when the app starts\nimport { defineLtPopover } from \"@lo-tek/interfaces/popover\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/popover.css\"\n\ndefineLtPopover()",
-          "section": "title: Popover\ndescription: Panel that hangs below a button and closes itself. Frame component."
+          "section": null
         },
         {
           "lang": "ts",
@@ -4694,7 +4694,7 @@
           "lang": "ts",
           "meta": null,
           "code": "// main.ts, runs once when the app starts\nimport { defineLtSessionTimeout } from \"@lo-tek/interfaces/session-timeout\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/session-timeout.css\"\n\ndefineLtSessionTimeout()",
-          "section": "title: Session Timeout\ndescription: Warns before a logged-in session expires, and counts down. You write the dialog, the component keeps the time."
+          "section": null
         },
         {
           "lang": "js",
@@ -5388,7 +5388,7 @@
           "lang": "ts",
           "meta": null,
           "code": "// main.ts, runs once when the app starts\nimport { defineLtSuggestion } from \"@lo-tek/interfaces/suggestion\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/suggestion.css\"\n\ndefineLtSuggestion()",
-          "section": "title: Suggestion\ndescription: Field with a suggestion list that narrows as the user types. Frame component."
+          "section": null
         },
         {
           "lang": "ts",
@@ -6433,7 +6433,7 @@
           "lang": "ts",
           "meta": null,
           "code": "// main.ts, runs once when the app starts\nimport { defineLtTerm } from \"@lo-tek/interfaces/term\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/term.css\"\n\ndefineLtTerm()",
-          "section": "title: Term\ndescription: A word in the text that shows its entry from a glossary on the same page, in a card by the word. Frame component."
+          "section": null
         },
         {
           "lang": "ts",
@@ -6752,7 +6752,7 @@
           "lang": "ts",
           "meta": null,
           "code": "// main.ts, runs once when the app starts\nimport { defineLtToast } from \"@lo-tek/interfaces/toast\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/toast.css\"\n\ndefineLtToast()",
-          "section": "title: Toast\ndescription: A queue of short messages in the corner of the screen. Standalone component."
+          "section": null
         },
         {
           "lang": "ts",
@@ -7533,13 +7533,13 @@
           "lang": "js",
           "meta": null,
           "code": "import \"@lo-tek/interfaces/tokens.css\"",
-          "section": "title: Design tokens\ndescription: Colours, sizes and typography as CSS variables, TypeScript constants and a Tailwind theme."
+          "section": null
         },
         {
           "lang": "css",
           "meta": null,
           "code": ".my-component {\n\tcolor: var(--lt-color-accent-fill);\n\tpadding: var(--lt-spacing-4);\n\tfont-size: var(--lt-font-size-m);\n}",
-          "section": "title: Design tokens\ndescription: Colours, sizes and typography as CSS variables, TypeScript constants and a Tailwind theme."
+          "section": null
         },
         {
           "lang": "ts",
@@ -8266,7 +8266,7 @@
           "lang": "kotlin",
           "meta": null,
           "code": "// build.gradle.kts\ndependencies {\n    implementation(\"io.github.markusaugust:lo-tek-interfaces:VERSION\")\n}",
-          "section": "title: Kotlin and Java\ndescription: The builder functions with enums, and LO-TEK's check in ordinary tests, on the JVM without Node and without JavaScript."
+          "section": null
         },
         {
           "lang": "kotlin",
@@ -9586,7 +9586,7 @@
           "lang": "html",
           "meta": null,
           "code": "<button class=\"lt-button\" data-variant=\"secundary\">Save draft</button>",
-          "section": "title: Type-safe use\ndescription: One namespace, one shape. Autocompletion for the whole system, without tying you to a framework."
+          "section": null
         },
         {
           "lang": "ts",

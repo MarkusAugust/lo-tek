@@ -256,7 +256,13 @@ export function extractPage(mdx: string): Page {
     }
     for (const child of node.children ?? []) walk(child, group)
   }
-  const tree = parser.parse(mdx) as Node
+  // The frontmatter is not Markdown: its closing `---` made the lines above
+  // a heading. It is read as spaces, so lines and offsets stay the page's.
+  const tree = parser.parse(
+    mdx.replace(/^---\r?\n[\s\S]*?\r?\n---(?=\r?\n)/, (frontmatter) =>
+      frontmatter.replace(/[^\r\n]/g, " "),
+    ),
+  ) as Node
   walk(tree, undefined)
   const inline: string[] = []
   const spans = (node: Node) => {
