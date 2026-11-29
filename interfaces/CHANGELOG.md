@@ -217,6 +217,23 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ### Fixed
 
+- **A toast message an update took goes when its time is out.** When an
+  update took a message the mouse or the focus was in, and the component
+  put it back, the message never went in WebKit: an update that removes an
+  element gives no `mouseleave` or `focusout` there, and the pause was kept
+  from those events. The component now asks the browser whether the mouse
+  or focus is in the message, and starts the timer of a message it puts
+  back.
+- **The close button of a toast works when an app stops the click.** One
+  listener on the region closes the messages, and a `stopPropagation()` on
+  a click inside a message left the button dead. The region listens in
+  the capture phase.
+- **`<lt-connection-status>` keeps its bar when an update writes over it.**
+  idiomorph matches an id-less node from the server with the bar and
+  rewrites it in place, and the element took the rewritten node for its
+  bar, so the outage was no longer shown. The element now keeps what the
+  bar says itself, and gives a bar written over during an outage a new one,
+  leaving the server's node to the server.
 - **`lotek check` gives a text in a group the advice for a group.** A
   help text, an error text or a warning in a `<fieldset>` that nothing
   points at was told to use `<lt-field>` or `lt.field()`, which wire a
