@@ -242,8 +242,12 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
   A help text, an error text or a warning in a `<fieldset>` that nothing
   points at was only told to use `<lt-field>` or `lt.field()`, which wire
   a field and not a group. The finding now also says that a text about
-  the whole group goes in `aria-describedby` on the `<fieldset>`. Which
-  of the two a text is, the markup does not say.
+  the whole group goes in `aria-describedby` on the `<fieldset>`, or on
+  the element with `role="group"` or `role="radiogroup"` when that is the
+  nearest group. Which of the two a text is, the markup does not say.
+- **`lotek check` passes a text in the legend of a fieldset.** A help
+  text or an error text in the first `<legend>` of a `<fieldset>` is read
+  out as part of the group's name, and no longer gets `text-not-wired`.
 - **Four messages of `lotek check` say what fits what was found.**
   - A help text or an error text counts as wired only when a field names
     it in `aria-describedby`: a control, a button, a fieldset, an

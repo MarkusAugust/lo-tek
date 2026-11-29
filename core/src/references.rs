@@ -738,8 +738,21 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
         // An error text without text says nothing yet, and <lt-field> does
         // not wire it either, as a container that data-text fills later.
         let silent = has_class(node, |c| equals(c, "lt-error-text")) && !has_text[n];
+        // A text in the first <legend> of a <fieldset> is already read as
+        // the group's name.
+        let names_group = || {
+            std::iter::successors(Some(n), |&i| nodes[i].parent).any(|i| {
+                nodes[i].name == "legend"
+                    && nodes[i].parent.is_some_and(|p| {
+                        nodes[p].name == "fieldset"
+                            && !nodes[p + 1..i]
+                                .iter()
+                                .any(|m| m.parent == Some(p) && m.name == "legend")
+                    })
+            })
+        };
         if let Some((kind, typescript, kotlin)) = kind {
-            if !live && !silent && !is_hidden(&nodes, n) {
+            if !live && !silent && !is_hidden(&nodes, n) && !names_group() {
                 let id = non_empty(node, "id");
                 if id.is_none_or(|id| !described_by.contains(&decode(id))) {
                     let middle = match id {
@@ -755,12 +768,23 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                     };
                     // Whether a text in a group is about one of its fields or
                     // about the whole group, the markup does not say, and
-                    // only aria-describedby on the <fieldset> wires the group.
-                    let group = if within(&nodes, n, |m| m.name == "fieldset") {
-                        " If it is about the whole group, aria-describedby on the <fieldset> is where the id goes."
-                    } else {
-                        ""
-                    };
+                    // only aria-describedby on the group wires the group: the
+                    // nearest <fieldset> or element with a group's role.
+                    let group = std::iter::successors(Some(n), |&i| nodes[i].parent)
+                        .find_map(|i| {
+                            if nodes[i].name == "fieldset" {
+                                return Some("the <fieldset>".to_string());
+                            }
+                            let role = value(&nodes[i], "role")?.value.as_deref()?;
+                            words(role).into_iter().find_map(|(_, r)| {
+                                ["group", "radiogroup"]
+                                    .into_iter()
+                                    .find(|g| equals(&lowercase(r), g))
+                                    .map(|g| format!("the element with role=\"{g}\""))
+                            })
+                        })
+                        .map(|on| format!(" If it is about the whole group, aria-describedby on {on} is where the id goes."))
+                        .unwrap_or_default();
                     let message = format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the field. {write}, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({{ id, {typescript} }}) or Lt.field(id = ..., {kotlin}) writes both the id and aria-describedby.{group}");
                     out.push(findings(
                         "text-not-wired",

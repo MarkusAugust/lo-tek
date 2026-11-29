@@ -1602,6 +1602,94 @@ mod tests {
     }
 
     #[test]
+    fn a_text_in_the_legend_of_a_fieldset_is_part_of_the_groups_name() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        let not_wired = |html: &str| -> Vec<String> {
+            page(html)
+                .into_iter()
+                .filter(|f| f.rule == "text-not-wired")
+                .map(|f| f.message)
+                .collect()
+        };
+        const GROUP: &str =
+            " If it is about the whole group, aria-describedby on the <fieldset> is where the id goes.";
+        // In the fieldset's first legend child the text is read as part of
+        // the group's name (HTML-AAM): there is nothing to wire.
+        for html in [
+            r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Contact <span class="lt-help-text">Pick one</span></legend><label><input type="radio" name="c"> Mail</label></fieldset>"#,
+            // The first legend child, also when another element comes first.
+            r#"<fieldset class="lt-fieldset"><div></div><legend class="lt-legend">Contact <span class="lt-help-text">Pick one</span></legend><label><input type="radio" name="c"> Mail</label></fieldset>"#,
+        ] {
+            assert_eq!(not_wired(html), Vec::<String>::new(), "{html}");
+        }
+        // A second legend names nothing, so its text is reported, in the
+        // group.
+        let found = not_wired(
+            r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Contact</legend><legend><span class="lt-help-text">Pick one</span></legend><label><input type="radio" name="c"> Mail</label></fieldset>"#,
+        );
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].ends_with(GROUP), "{}", found[0]);
+        // A legend outside a fieldset names nothing either.
+        let found = not_wired(
+            r#"<legend>Contact <span class="lt-help-text">Pick one</span></legend><label><input type="radio" name="c"> Mail</label>"#,
+        );
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            !found[0].contains("If it is about the whole group"),
+            "{}",
+            found[0]
+        );
+        // In the fieldset and outside its legend: reported, with the
+        // sentence on the group.
+        let found = not_wired(
+            r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Contact</legend><label><input type="radio" name="c"> Mail</label><p class="lt-help-text">Pick one</p></fieldset>"#,
+        );
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].ends_with(GROUP), "{}", found[0]);
+    }
+
+    #[test]
+    fn a_text_in_an_element_with_a_group_role_gets_the_word_on_its_group() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        let last = |html: &str| -> String {
+            let found: Vec<_> = page(html)
+                .into_iter()
+                .filter(|f| f.rule == "text-not-wired")
+                .collect();
+            assert_eq!(found.len(), 1, "{html}: {found:?}");
+            found[0].message.clone()
+        };
+        let role = |name: &str| {
+            format!(
+                r#" If it is about the whole group, aria-describedby on the element with role="{name}" is where the id goes."#
+            )
+        };
+        const FIELDSET: &str =
+            " If it is about the whole group, aria-describedby on the <fieldset> is where the id goes.";
+        for name in ["group", "radiogroup"] {
+            let says = last(&format!(
+                r#"<div role="{name}" aria-label="Contact"><label><input type="radio" name="c"> Mail</label><label><input type="radio" name="c"> Phone</label><p class="lt-help-text">Pick one</p></div>"#
+            ));
+            assert!(says.ends_with(&role(name)), "{name}: {says}");
+            assert!(says.contains("together with the field."), "{says}");
+        }
+        // The nearest group is the one named.
+        let says = last(
+            r#"<div role="group" aria-label="Order"><fieldset class="lt-fieldset"><legend class="lt-legend">Contact</legend><label><input type="radio" name="c"> Mail</label><p class="lt-help-text">Pick one</p></fieldset></div>"#,
+        );
+        assert!(says.ends_with(FIELDSET), "{says}");
+        let says = last(
+            r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Order</legend><div role="radiogroup" aria-label="Contact"><label><input type="radio" name="c"> Mail</label><p class="lt-help-text">Pick one</p></div></fieldset>"#,
+        );
+        assert!(says.ends_with(&role("radiogroup")), "{says}");
+        // Another role is no group, and gets no word on one.
+        let says = last(
+            r#"<div role="region" aria-label="Contact"><label for="m">Mail</label><input id="m"><p class="lt-help-text">Pick one</p></div>"#,
+        );
+        assert!(!says.contains("If it is about the whole group"), "{says}");
+    }
+
+    #[test]
     fn a_text_gets_the_advice_for_a_field_and_in_a_fieldset_a_word_on_the_group() {
         let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
         // The first text in each, and the message it gets, to the letter.
