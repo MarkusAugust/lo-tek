@@ -1689,6 +1689,16 @@ cases.push(
     link: "https://lo-tek.sobernetics.no/components/field/",
   },
   {
+    name: "page: a help text whose parent holds one control, a button, gets the advice for the button and not lt-field",
+    html: `<div><button type="button">Send</button><p class="lt-help-text">We answer within a day.</p></div>`,
+    count: 1,
+    page: true,
+    severity: "warning",
+    rule: "text-not-wired",
+    mentions: ["aria-describedby", "<button>"],
+    notMentions: ["<lt-field>", "lt.field("],
+  },
+  {
     name: "page: a help text beside a field and a submit button in a form, with no fieldset, gets the advice for a field alone",
     html: `<form><label for="a">A</label><input id="a"><p class="lt-help-text" id="h">Help.</p><button>Go</button></form>`,
     count: 1,

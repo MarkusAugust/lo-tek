@@ -1950,6 +1950,43 @@ mod tests {
     }
 
     #[test]
+    fn a_text_beside_a_button_alone_gets_the_advice_for_the_button() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        let not_wired = |html: &str| -> Vec<String> {
+            page(html)
+                .into_iter()
+                .filter(|f| f.rule == "text-not-wired")
+                .map(|f| f.message)
+                .collect()
+        };
+        // The text's parent holds one control, and it is a <button>.
+        // <lt-field> and lt.field() wire fields, not buttons, so the advice
+        // is aria-describedby on the button.
+        for html in [
+            r#"<div><button type="button">Send</button><p class="lt-help-text">We answer within a day.</p></div>"#,
+            r#"<div><button type="button">Send</button><p class="lt-error-text">The message did not go.</p></div>"#,
+        ] {
+            let found = not_wired(html);
+            assert_eq!(found.len(), 1, "{html}: {found:?}");
+            assert!(found[0].contains("aria-describedby"), "{}", found[0]);
+            assert!(found[0].contains("<button>"), "{}", found[0]);
+            assert!(!found[0].contains("<lt-field>"), "{}", found[0]);
+            assert!(!found[0].contains("lt.field("), "{}", found[0]);
+        }
+        // A field in the same parent, or two controls: the advice for a
+        // field, as before.
+        for html in [
+            r#"<div><label for="m">Message</label><input id="m"><button type="button">Send</button><p class="lt-help-text">We answer within a day.</p></div>"#,
+            r#"<div><button type="button">Send</button><button type="button">Save</button><p class="lt-help-text">We answer within a day.</p></div>"#,
+        ] {
+            let found = not_wired(html);
+            assert_eq!(found.len(), 1, "{html}: {found:?}");
+            assert!(found[0].contains("<lt-field>"), "{}", found[0]);
+            assert!(found[0].contains("lt.field("), "{}", found[0]);
+        }
+    }
+
+    #[test]
     fn a_text_gets_the_advice_for_a_field_and_in_a_fieldset_a_word_on_the_group() {
         let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
         // The first text in each, and the message it gets, to the letter.
