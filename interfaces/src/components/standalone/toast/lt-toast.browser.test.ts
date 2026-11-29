@@ -1182,3 +1182,125 @@ describe("lt-toast and an app that stops a click in the message", () => {
       expect(toast.querySelectorAll(".lt-toast__message")).toHaveLength(0)
     })
 })
+
+/*
+ * What the clock does at its edges: a page in quirks mode, the release of
+ * a hold between two looks, and a message meant to stay.
+ */
+describe("lt-toast and the edges of its clock", () => {
+  beforeAll(() => {
+    defineLtToast()
+  })
+
+  const DURATION = 1000
+  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
+
+  /*
+   * A page without a doctype is in quirks mode, where `:hover` alone never
+   * matches an element that is not a link. The message must stay under a
+   * resting pointer there too. The page is a frame of its own, with this
+   * file's stylesheets, and the component loaded into it and registered
+   * there, so it is that page's own element.
+   */
+  it("keeps a message under a resting pointer in a page in quirks mode", async () => {
+    const styles = [...document.querySelectorAll("style")]
+      .map((style) => `<style>${style.textContent}</style>`)
+      .join("")
+    const frame = document.createElement("iframe")
+    frame.style.cssText = "inline-size: 600px; block-size: 400px; border: 0"
+    // From a blob and not `srcdoc`: a `srcdoc` document is never in quirks
+    // mode, whatever it holds.
+    const url = URL.createObjectURL(
+      new Blob(
+        [
+          `<html><head>${styles}</head><body><button id="other">Other</button><lt-toast></lt-toast></body></html>`,
+        ],
+        { type: "text/html" },
+      ),
+    )
+    frame.src = url
+    const loaded = new Promise((done) =>
+      frame.addEventListener("load", done, { once: true }),
+    )
+    document.body.append(frame)
+    await loaded
+    try {
+      const view = frame.contentWindow as Window & {
+        eval: (code: string) => unknown
+      }
+      const doc = frame.contentDocument as Document
+      expect(doc.compatMode, "the frame is in quirks mode").toBe("BackCompat")
+      const module = (await view.eval(
+        `import(${JSON.stringify(new URL("./lt-toast.ts", import.meta.url).href)})`,
+      )) as { defineLtToast: () => void }
+      module.defineLtToast()
+      await view.customElements.whenDefined("lt-toast")
+      const toast = doc.querySelector("lt-toast") as LtToast
+      const message = toast.show("Saved", { duration: DURATION })
+      await waitForPaint()
+
+      // The pointer on the frame, where the message stands in it: the
+      // pointer cannot be sent to an element of another document.
+      const box = message.getBoundingClientRect()
+      await userEvent.hover(frame, {
+        position: { x: box.left + box.width / 2, y: box.top + box.height / 2 },
+      })
+      expect(message.matches(":focus-within"), "no focus holds it").toBe(false)
+      // The pointer is on it: `:hover` with a class before it is not under
+      // the quirk, and matches.
+      await waitForPaint()
+      expect(
+        message.matches(".lt-toast__message:hover"),
+        "the pointer is on the message",
+      ).toBe(true)
+      await wait(DURATION * 2.5)
+      expect(
+        toast.querySelectorAll(".lt-toast__message").length,
+        "the message under the pointer",
+      ).toBe(1)
+    } finally {
+      frame.remove()
+      URL.revokeObjectURL(url)
+    }
+  })
+
+  /*
+   * Its whole time after the release, not from the last time the hold was
+   * seen. The clock looks four times a second; a hold released just before
+   * a look was seen a quarter of a second before, and counting from there
+   * took that off the time. Released at 1.24 seconds, so the last look
+   * that saw it is the one at 1 second: today the message goes about 0.76
+   * seconds after the release, and with the whole time at least a second.
+   */
+  it("gives a message its whole time from the moment the focus leaves it", async () => {
+    mount(`<button id="other">Other</button><lt-toast></lt-toast>`)
+    const toast = await paint()
+    const message = toast.show("Saved", { duration: DURATION })
+    const close = message.querySelector("button") as HTMLElement
+    close.focus()
+    const shown = () => toast.querySelectorAll(".lt-toast__message").length
+
+    await wait(DURATION * 1.24)
+    expect(shown(), "held with the focus in it").toBe(1)
+    ;(document.getElementById("other") as HTMLElement).focus()
+
+    await wait(DURATION * 0.9)
+    expect(shown(), "still there 0.9 of its time after the focus left").toBe(1)
+    await wait(DURATION * 0.6)
+    await waitForPaint()
+    expect(shown(), "gone once its time has passed").toBe(0)
+  })
+
+  it("keeps a message with a duration that never ends, until it is dismissed", async () => {
+    mount(`<lt-toast></lt-toast>`)
+    const toast = await paint()
+    const message = toast.show("Saved", { duration: Number.POSITIVE_INFINITY })
+    const shown = () => toast.querySelectorAll(".lt-toast__message").length
+
+    await wait(DURATION)
+    expect(shown(), "the message after a while").toBe(1)
+    toast.dismiss(message)
+    await waitForPaint()
+    expect(shown(), "after dismiss()").toBe(0)
+  })
+})
