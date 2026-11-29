@@ -199,7 +199,10 @@ pub(crate) fn check_wiring(
             match host.tag() {
                 "lt-tabs" => out.extend(host.tabs()),
                 "lt-suggestion" => out.extend(host.suggestion()),
-                "lt-field" => out.extend(host.field()),
+                "lt-field" => {
+                    out.extend(host.field());
+                    out.extend(host.disabled_control());
+                }
                 "lt-term" => out.extend(host.term()),
                 _ => {}
             }
@@ -603,6 +606,32 @@ impl Host<'_> {
     }
 
     /// The field: a hidden error text and `aria-invalid="true"` contradict each other.
+    /// `disabled-not-on-control`: `disabled` on the field, and not on its
+    /// control. The component writes it on the control when it is
+    /// registered; until then the field can be used.
+    fn disabled_control(&self) -> Option<Finding> {
+        let nodes = self.nodes();
+        let host = &nodes[self.h];
+        let disabled = value(host, "disabled")?;
+        if disabled.value.as_deref().is_some_and(is_templated_value) {
+            return None;
+        }
+        let control = &nodes[self.first("control")?];
+        if has_attribute(control, "disabled") {
+            return None;
+        }
+        Some(finding(
+            "disabled-not-on-control",
+            host,
+            self.link(),
+            format!(
+                "<lt-field> has disabled, and <{}> does not. The component writes disabled on the control when it is registered, so until the script has run the field can be used. Write disabled on the control as well.",
+                control.name
+            ),
+            None,
+        ))
+    }
+
     fn field(&self) -> Vec<Finding> {
         let nodes = self.nodes();
         let (Some(e), Some(c)) = (self.first("error"), self.first("control")) else {
