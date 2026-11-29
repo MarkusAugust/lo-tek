@@ -13,7 +13,6 @@ use crate::text::*;
 use crate::types::*;
 
 const LINK: &str = "https://lo-tek.sobernetics.no/components/field/";
-const FIELDSET_LINK: &str = "https://lo-tek.sobernetics.no/components/fieldset/";
 const SUMMARY_LINK: &str = "https://lo-tek.sobernetics.no/components/error-summary/";
 const IDS_LINK: &str = "https://lo-tek.sobernetics.no/markup-and-behaviour/";
 
@@ -527,19 +526,6 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
     // The ids that stand on more than one element: where the value starts,
     // and the id as written.
     let mut doubles: Vec<(usize, Utf16)> = Vec::new();
-    // How many controls each element holds, of those <lt-field> takes, to
-    // tell a text beside one field in a group from a text for the group.
-    let mut fields = vec![0usize; nodes.len()];
-    let control = |node: &&Node| {
-        matches!(node.name.as_str(), "input" | "select" | "textarea") && is_field(node)
-    };
-    for node in nodes.iter().filter(control) {
-        let mut p = node.parent;
-        while let Some(i) = p {
-            fields[i] += 1;
-            p = nodes[i].parent;
-        }
-    }
     // Whether an element has text of its own or in its children.
     let mut has_text = vec![false; nodes.len()];
     for item in &items {
@@ -764,43 +750,24 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                         None => "it has no id, so no aria-describedby can point at it. ".into(),
                     };
                     let write = match id {
-                        Some(_) => "Write that id in aria-describedby on the",
-                        None => {
-                            "Write an id on the text and the same id in aria-describedby on the"
-                        }
+                        Some(_) => "Write that id in aria-describedby on the field",
+                        None => "Write an id on the text and the same id in aria-describedby on the field",
                     };
-                    // A text in a group belongs to the group, which only
-                    // aria-describedby on the <fieldset> wires: neither
-                    // <lt-field> nor a builder function does. A text that
-                    // stands with one field in an element in the group is
-                    // that field's.
-                    let mut group = false;
-                    let mut p = node.parent;
-                    while let Some(i) = p {
-                        if nodes[i].name == "fieldset" || fields[i] > 0 {
-                            group = nodes[i].name == "fieldset"
-                                || fields[i] > 1 && within(&nodes, i, |m| m.name == "fieldset");
-                            break;
-                        }
-                        p = nodes[i].parent;
-                    }
-                    let (link, message) = if group {
-                        (
-                            FIELDSET_LINK,
-                            format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the group. {write} <fieldset>."),
-                        )
+                    // Whether a text in a group is about one of its fields or
+                    // about the whole group, the markup does not say, and
+                    // only aria-describedby on the <fieldset> wires the group.
+                    let group = if within(&nodes, n, |m| m.name == "fieldset") {
+                        " If it is about the whole group, aria-describedby on the <fieldset> is where the id goes."
                     } else {
-                        (
-                            LINK,
-                            format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the field. {write} field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({{ id, {typescript} }}) or Lt.field(id = ..., {kotlin}) writes both the id and aria-describedby."),
-                        )
+                        ""
                     };
+                    let message = format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the field. {write}, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({{ id, {typescript} }}) or Lt.field(id = ..., {kotlin}) writes both the id and aria-describedby.{group}");
                     out.push(findings(
                         "text-not-wired",
                         node.name_start,
                         node.name_end,
                         Severity::Warning,
-                        link,
+                        LINK,
                         message,
                     ));
                 }

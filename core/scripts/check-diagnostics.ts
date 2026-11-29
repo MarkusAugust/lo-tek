@@ -1595,44 +1595,96 @@ cases.push(
     mentions: ["The help text is not wired"],
   },
   /*
-   * A text in a group is wired with aria-describedby on the <fieldset>, not
-   * on each button in it, and neither <lt-field> nor a builder function
-   * writes that. The advice says so, and links to the fieldset's page.
+   * A text in a <fieldset> may be about one field in it or about the whole
+   * group, and the markup cannot tell which. Such a text gets the advice
+   * for a field, as every text does, and one sentence more: where the id
+   * goes when it is about the whole group. Outside a fieldset the sentence
+   * is not there.
    */
-  ...(
-    [
-      ["an error text", `<p class="lt-error-text"`, "The error text"],
-      ["a help text", `<p class="lt-help-text"`, "The help text"],
-      [
-        "a warning",
-        `<p class="lt-error-text" data-variant="warning"`,
-        "The error text",
-      ],
-    ] as const
-  ).flatMap(([what, open, kind]) =>
-    [false, true].map(
-      (hasId): Case => ({
-        name: `page: ${what} ${hasId ? "with an id nothing points at" : "without an id"} in a fieldset gets the advice for a group`,
-        html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label>${open}${hasId ? ' id="delivery-text"' : ""}>Choose how it comes.</p></fieldset>`,
-        count: 1,
-        page: true,
-        severity: "warning",
-        rule: "text-not-wired",
-        mentions: [
-          hasId
-            ? `${kind} is not wired to any field: its id "delivery-text" is not in aria-describedby on any field. A screen reader does not announce it together with the group. Write that id in aria-describedby on the <fieldset>.`
-            : `${kind} is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the group. Write an id on the text and the same id in aria-describedby on the <fieldset>.`,
-        ],
-        notMentions: [
-          "<lt-field>",
-          "lt.field(",
-          "Lt.field(",
-          "together with the field",
-        ],
-        link: "https://lo-tek.sobernetics.no/components/fieldset/",
-      }),
-    ),
-  ),
+  {
+    name: "page: the flat fieldset with a label, a field and a text for each of two fields gets the advice for a field, and for the group",
+    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Crew</legend><label for="a">Runner</label><input id="a" name="a"><p class="lt-help-text" id="h">The one who carries it.</p><label for="b">Fixer</label><input id="b" name="b"><p class="lt-help-text">The one who pays.</p></fieldset>`,
+    count: 2,
+    page: true,
+    severity: "warning",
+    rule: "text-not-wired",
+    mentions: [
+      'The help text is not wired to any field: its id "h" is not in aria-describedby on any field. A screen reader does not announce it together with the field. Write that id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the <fieldset> is where the id goes.',
+    ],
+    link: "https://lo-tek.sobernetics.no/components/field/",
+  },
+  {
+    name: "page: an error text beside two radio buttons in a div in a fieldset gets the advice for a field, and for the group",
+    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><div><label><input type="radio" name="d"> Drone</label><label><input type="radio" name="d"> Van</label><p class="lt-error-text">Choose one.</p></div></fieldset>`,
+    count: 1,
+    page: true,
+    severity: "warning",
+    rule: "text-not-wired",
+    mentions: [
+      "The error text is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the field. Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, error: true, invalid: true }) or Lt.field(id = ..., error = true, invalid = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the <fieldset> is where the id goes.",
+    ],
+    link: "https://lo-tek.sobernetics.no/components/field/",
+  },
+  {
+    name: "page: a help text in a fieldset with no field at all gets the advice for a field, and for the group",
+    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><p class="lt-help-text">Choose how it comes.</p></fieldset>`,
+    count: 1,
+    page: true,
+    severity: "warning",
+    rule: "text-not-wired",
+    mentions: [
+      "The help text is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the field. Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the <fieldset> is where the id goes.",
+    ],
+    link: "https://lo-tek.sobernetics.no/components/field/",
+  },
+  {
+    name: "page: a help text beside a field and a Clear button in a div in a fieldset gets the advice for a field, and for the group",
+    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Who</legend><div><label for="q">Name</label><input id="q"><button type="button">Clear</button><p class="lt-help-text" id="h">Full name.</p></div></fieldset>`,
+    count: 1,
+    page: true,
+    severity: "warning",
+    rule: "text-not-wired",
+    mentions: [
+      'The help text is not wired to any field: its id "h" is not in aria-describedby on any field. A screen reader does not announce it together with the field. Write that id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the <fieldset> is where the id goes.',
+    ],
+    link: "https://lo-tek.sobernetics.no/components/field/",
+  },
+  {
+    name: "page: a warning in a fieldset gets the advice for a field, and for the group",
+    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Budget</legend><label for="b">Budget</label><input id="b" name="b"><p class="lt-error-text" data-variant="warning">More than the crew has taken before.</p></fieldset>`,
+    count: 1,
+    page: true,
+    severity: "warning",
+    rule: "text-not-wired",
+    mentions: [
+      "The error text is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the field. Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, warning: true }) or Lt.field(id = ..., warning = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the <fieldset> is where the id goes.",
+    ],
+    link: "https://lo-tek.sobernetics.no/components/field/",
+  },
+  {
+    name: "page: a help text beside a field and a submit button in a form, with no fieldset, gets the advice for a field alone",
+    html: `<form><label for="a">A</label><input id="a"><p class="lt-help-text" id="h">Help.</p><button>Go</button></form>`,
+    count: 1,
+    page: true,
+    rule: "text-not-wired",
+    mentions: [
+      'The help text is not wired to any field: its id "h" is not in aria-describedby on any field. A screen reader does not announce it together with the field. Write that id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby.',
+    ],
+    notMentions: ["the whole group", "<fieldset>"],
+    link: "https://lo-tek.sobernetics.no/components/field/",
+  },
+  {
+    name: "page: a text after a fieldset, not in it, gets the advice for a field alone",
+    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label></fieldset><p class="lt-error-text">Choose how it comes.</p>`,
+    count: 1,
+    page: true,
+    rule: "text-not-wired",
+    mentions: [
+      "The error text is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the field. Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, error: true, invalid: true }) or Lt.field(id = ..., error = true, invalid = true) writes both the id and aria-describedby.",
+    ],
+    notMentions: ["the whole group", "<fieldset>"],
+    link: "https://lo-tek.sobernetics.no/components/field/",
+  },
   {
     name: "page: an error text the fieldset names is wired",
     html: `<fieldset class="lt-fieldset" aria-describedby="delivery-error"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label><p class="lt-error-text" id="delivery-error">Choose how it comes.</p></fieldset>`,
@@ -1645,96 +1697,6 @@ cases.push(
     count: 0,
     page: true,
   },
-  /*
-   * The group's advice only when the group is what the text stands with:
-   * walking up from the text, the first element that holds a field is the
-   * <fieldset> itself. A text that stands with one field in a <div> in the
-   * group belongs to that field, and gets the advice for a field.
-   */
-  {
-    name: "page: a help text with its field in a div in a fieldset gets the advice for a field",
-    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Order</legend><div><label for="a">Name</label><input id="a" name="a"><p class="lt-help-text" id="h">Your full name.</p></div></fieldset>`,
-    count: 1,
-    page: true,
-    rule: "text-not-wired",
-    mentions: [
-      "A screen reader does not announce it together with the field.",
-      "Write that id in aria-describedby on the field, or put the field and the text in <lt-field>",
-      "lt.field({ id, help: true })",
-    ],
-    notMentions: ["the group", "<fieldset>"],
-    link: "https://lo-tek.sobernetics.no/components/field/",
-  },
-  {
-    name: "page: a help text beside a field that names another id, in a div in a fieldset, gets the advice for a field",
-    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Order</legend><div><input aria-label="Name" name="a" aria-describedby="other"><p id="other">Other words.</p><p class="lt-help-text">Your full name.</p></div></fieldset>`,
-    count: 1,
-    page: true,
-    rule: "text-not-wired",
-    mentions: [
-      "A screen reader does not announce it together with the field.",
-      "Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>",
-    ],
-    notMentions: ["the group", "<fieldset>"],
-    link: "https://lo-tek.sobernetics.no/components/field/",
-  },
-  {
-    name: "page: an error text beside radio buttons in their fieldset gets the advice for a group",
-    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><label><input type="radio" name="d" value="drone"> By drone</label><label><input type="radio" name="d" value="runner"> By runner</label><p class="lt-error-text">Choose how it comes.</p></fieldset>`,
-    count: 1,
-    page: true,
-    rule: "text-not-wired",
-    mentions: [
-      "A screen reader does not announce it together with the group. Write an id on the text and the same id in aria-describedby on the <fieldset>.",
-    ],
-    link: "https://lo-tek.sobernetics.no/components/fieldset/",
-  },
-  {
-    name: "page: a text directly in a fieldset whose one field stands in a div gets the advice for a group",
-    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Order</legend><div><label for="a">Name</label><input id="a" name="a"></div><p class="lt-help-text">Your full name.</p></fieldset>`,
-    count: 1,
-    page: true,
-    rule: "text-not-wired",
-    mentions: [
-      "A screen reader does not announce it together with the group. Write an id on the text and the same id in aria-describedby on the <fieldset>.",
-    ],
-    link: "https://lo-tek.sobernetics.no/components/fieldset/",
-  },
-  /*
-   * A group lays its fields out in elements of its own, and a text in such
-   * an element beside two or more fields is still the group's. The advice
-   * for a field is for a text whose nearest element with fields holds
-   * exactly one, and is not the <fieldset> itself.
-   */
-  ...(
-    [
-      [
-        "an error text beside two radio buttons in a div in the fieldset",
-        `<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><div><label><input type="radio" name="d"> Drone</label><label><input type="radio" name="d"> Van</label><p class="lt-error-text">Choose one.</p></div></fieldset>`,
-      ],
-      [
-        "a help text beside the parts of a date in a div in the fieldset",
-        `<fieldset class="lt-fieldset"><legend class="lt-legend">Deliver by</legend><div><label for="day">Day</label><input id="day" name="day"><label for="month">Month</label><input id="month" name="month"><p class="lt-help-text">For example 27 3</p></div></fieldset>`,
-      ],
-      [
-        "a help text in a fieldset with no field at all",
-        `<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><p class="lt-help-text">Choose how it comes.</p></fieldset>`,
-      ],
-    ] as const
-  ).map(
-    ([what, html]): Case => ({
-      name: `page: ${what} gets the advice for a group`,
-      html,
-      count: 1,
-      page: true,
-      rule: "text-not-wired",
-      mentions: [
-        "A screen reader does not announce it together with the group. Write an id on the text and the same id in aria-describedby on the <fieldset>.",
-      ],
-      notMentions: ["<lt-field>", "lt.field("],
-      link: "https://lo-tek.sobernetics.no/components/fieldset/",
-    }),
-  ),
   {
     name: "page: two thousand texts nothing points at, beside their fields in a table, are checked in time",
     html: `<table><tbody>${Array.from(
@@ -1746,55 +1708,6 @@ cases.push(
     page: true,
     rule: "text-not-wired",
     maxMs: 1000,
-  },
-  /*
-   * The advice for a group is for a text in a <fieldset> only. Outside one,
-   * however many fields stand beside the text, it is the advice for a
-   * field. And what counts as a field beside a text is what <lt-field>
-   * takes for its control, since that is what the advice for a field tells
-   * the reader to use: a button beside the input is not a second field.
-   */
-  ...(
-    [
-      [
-        "a help text beside one field and a button in a form",
-        `<form><label for="a">A</label><input id="a"><p class="lt-help-text" id="h">Help.</p><button>Go</button></form>`,
-      ],
-      [
-        "a help text beside two fields in a form",
-        `<form><label for="a">A</label><input id="a"><label for="b">B</label><input id="b"><p class="lt-help-text" id="h">Help.</p></form>`,
-      ],
-      [
-        "a help text beside one field and a button in a div in a fieldset",
-        `<fieldset class="lt-fieldset"><legend class="lt-legend">Who</legend><div><label for="q">Name</label><input id="q"><button type="button">Clear</button><p class="lt-help-text" id="h">Full name.</p></div></fieldset>`,
-      ],
-    ] as const
-  ).map(
-    ([what, html]): Case => ({
-      name: `page: ${what} gets the advice for a field`,
-      html,
-      count: 1,
-      page: true,
-      rule: "text-not-wired",
-      mentions: [
-        "A screen reader does not announce it together with the field.",
-        "or put the field and the text in <lt-field>",
-      ],
-      notMentions: ["the group", "<fieldset>"],
-      link: "https://lo-tek.sobernetics.no/components/field/",
-    }),
-  ),
-  {
-    name: "page: a text outside any fieldset keeps the advice for a field",
-    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label></fieldset><p class="lt-error-text">Choose how it comes.</p>`,
-    count: 1,
-    page: true,
-    rule: "text-not-wired",
-    mentions: [
-      "A screen reader does not announce it together with the field.",
-      "or put the field and the text in <lt-field>",
-    ],
-    link: "https://lo-tek.sobernetics.no/components/field/",
   },
   {
     name: "page: a hidden error text needs no wiring",

@@ -1602,159 +1602,58 @@ mod tests {
     }
 
     #[test]
-    fn a_text_outside_a_fieldset_or_beside_one_control_is_the_fields() {
+    fn a_text_gets_the_advice_for_a_field_and_in_a_fieldset_a_word_on_the_group() {
         let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
-        for html in [
-            r#"<form><label for="a">A</label><input id="a"><p class="lt-help-text" id="h">Help.</p><button>Go</button></form>"#,
-            r#"<form><label for="a">A</label><input id="a"><label for="b">B</label><input id="b"><p class="lt-help-text" id="h">Help.</p></form>"#,
-            r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Who</legend><div><label for="q">Name</label><input id="q"><button type="button">Clear</button><p class="lt-help-text" id="h">Full name.</p></div></fieldset>"#,
+        // The first text in each, and the message it gets, to the letter.
+        for (html, says) in [
+            (
+                r##"<fieldset class="lt-fieldset"><legend class="lt-legend">Crew</legend><label for="a">Runner</label><input id="a" name="a"><p class="lt-help-text" id="h">The one who carries it.</p><label for="b">Fixer</label><input id="b" name="b"><p class="lt-help-text">The one who pays.</p></fieldset>"##,
+                r##"The help text is not wired to any field: its id "h" is not in aria-describedby on any field. A screen reader does not announce it together with the field. Write that id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the <fieldset> is where the id goes."##,
+            ),
+            (
+                r##"<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><div><label><input type="radio" name="d"> Drone</label><label><input type="radio" name="d"> Van</label><p class="lt-error-text">Choose one.</p></div></fieldset>"##,
+                r##"The error text is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the field. Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, error: true, invalid: true }) or Lt.field(id = ..., error = true, invalid = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the <fieldset> is where the id goes."##,
+            ),
+            (
+                r##"<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><p class="lt-help-text">Choose how it comes.</p></fieldset>"##,
+                r##"The help text is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the field. Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the <fieldset> is where the id goes."##,
+            ),
+            (
+                r##"<fieldset class="lt-fieldset"><legend class="lt-legend">Who</legend><div><label for="q">Name</label><input id="q"><button type="button">Clear</button><p class="lt-help-text" id="h">Full name.</p></div></fieldset>"##,
+                r##"The help text is not wired to any field: its id "h" is not in aria-describedby on any field. A screen reader does not announce it together with the field. Write that id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the <fieldset> is where the id goes."##,
+            ),
+            (
+                r##"<fieldset class="lt-fieldset"><legend class="lt-legend">Budget</legend><label for="b">Budget</label><input id="b" name="b"><p class="lt-error-text" data-variant="warning">More than the crew has taken before.</p></fieldset>"##,
+                r##"The error text is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the field. Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, warning: true }) or Lt.field(id = ..., warning = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the <fieldset> is where the id goes."##,
+            ),
+            (
+                r##"<form><label for="a">A</label><input id="a"><p class="lt-help-text" id="h">Help.</p><button>Go</button></form>"##,
+                r##"The help text is not wired to any field: its id "h" is not in aria-describedby on any field. A screen reader does not announce it together with the field. Write that id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby."##,
+            ),
+            (
+                r##"<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label></fieldset><p class="lt-error-text">Choose how it comes.</p>"##,
+                r##"The error text is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the field. Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, error: true, invalid: true }) or Lt.field(id = ..., error = true, invalid = true) writes both the id and aria-describedby."##,
+            ),
         ] {
             let found: Vec<_> = page(html)
                 .into_iter()
                 .filter(|f| f.rule == "text-not-wired")
                 .collect();
-            assert_eq!(found.len(), 1, "{html}: {found:?}");
-            let says = &found[0].message;
-            assert!(says.contains("together with the field."), "{html}: {says}");
-            assert!(says.contains("<lt-field>"), "{html}: {says}");
-            assert!(!says.contains("<fieldset>"), "{html}: {says}");
+            assert!(!found.is_empty(), "{html}");
+            assert_eq!(found[0].message, says, "{html}");
             assert_eq!(
                 found[0].link, "https://lo-tek.sobernetics.no/components/field/",
                 "{html}"
             );
         }
-    }
-
-    #[test]
-    fn a_text_beside_more_than_one_field_or_none_in_a_fieldset_is_the_groups() {
-        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        // Named by the fieldset, or in an <lt-field>: nothing to say.
         for html in [
-            r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><div><label><input type="radio" name="d"> Drone</label><label><input type="radio" name="d"> Van</label><p class="lt-error-text">Choose one.</p></div></fieldset>"#,
-            r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Deliver by</legend><div><label for="day">Day</label><input id="day" name="day"><label for="month">Month</label><input id="month" name="month"><p class="lt-help-text">For example 27 3</p></div></fieldset>"#,
-            r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><p class="lt-help-text">Choose how it comes.</p></fieldset>"#,
-        ] {
-            let found: Vec<_> = page(html)
-                .into_iter()
-                .filter(|f| f.rule == "text-not-wired")
-                .collect();
-            assert_eq!(found.len(), 1, "{html}: {found:?}");
-            assert!(
-                found[0].message.ends_with(
-                    "A screen reader does not announce it together with the group. Write an id on the text and the same id in aria-describedby on the <fieldset>."
-                ),
-                "{html}: {}",
-                found[0].message
-            );
-            assert_eq!(
-                found[0].link, "https://lo-tek.sobernetics.no/components/fieldset/",
-                "{html}"
-            );
-        }
-    }
-
-    #[test]
-    fn a_text_with_its_own_field_in_a_fieldset_gets_the_advice_for_a_field() {
-        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
-        const FIELD: &str = "https://lo-tek.sobernetics.no/components/field/";
-        const GROUP: &str = "https://lo-tek.sobernetics.no/components/fieldset/";
-        for (html, group) in [
-            // The text and its field in a div in the group: the field's.
-            (
-                r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Order</legend><div><label for="a">Name</label><input id="a" name="a"><p class="lt-help-text" id="h">Your full name.</p></div></fieldset>"#,
-                false,
-            ),
-            (
-                r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Order</legend><div><input aria-label="Name" name="a" aria-describedby="other"><p id="other">Other words.</p><p class="lt-help-text">Your full name.</p></div></fieldset>"#,
-                false,
-            ),
-            // The text directly in the group: the group's.
-            (
-                r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><label><input type="radio" name="d" value="drone"> By drone</label><label><input type="radio" name="d" value="runner"> By runner</label><p class="lt-error-text">Choose how it comes.</p></fieldset>"#,
-                true,
-            ),
-            (
-                r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Order</legend><div><label for="a">Name</label><input id="a" name="a"></div><p class="lt-help-text">Your full name.</p></fieldset>"#,
-                true,
-            ),
-        ] {
-            let found: Vec<_> = page(html)
-                .into_iter()
-                .filter(|f| f.rule == "text-not-wired")
-                .collect();
-            assert_eq!(found.len(), 1, "{html}: {found:?}");
-            let says = &found[0].message;
-            if group {
-                assert!(says.ends_with("on the <fieldset>."), "{html}: {says}");
-                assert_eq!(found[0].link, GROUP, "{html}");
-            } else {
-                assert!(says.contains("together with the field."), "{html}: {says}");
-                assert!(says.contains("<lt-field>"), "{html}: {says}");
-                assert!(!says.contains("<fieldset>"), "{html}: {says}");
-                assert_eq!(found[0].link, FIELD, "{html}");
-            }
-        }
-    }
-
-    #[test]
-    fn a_text_in_a_fieldset_gets_the_advice_for_a_group() {
-        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
-        let group = |text: &str| {
-            format!(
-                r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label>{text}</fieldset>"#
-            )
-        };
-        for (text, kind, has_id) in [
-            (
-                r#"<p class="lt-error-text">Choose.</p>"#,
-                "The error text",
-                false,
-            ),
-            (
-                r#"<p class="lt-error-text" id="t">Choose.</p>"#,
-                "The error text",
-                true,
-            ),
-            (
-                r#"<p class="lt-help-text">Choose.</p>"#,
-                "The help text",
-                false,
-            ),
-            (
-                r#"<p class="lt-help-text" id="t">Choose.</p>"#,
-                "The help text",
-                true,
-            ),
-            (
-                r#"<p class="lt-error-text" data-variant="warning">Choose.</p>"#,
-                "The error text",
-                false,
-            ),
-            (
-                r#"<p class="lt-error-text" data-variant="warning" id="t">Choose.</p>"#,
-                "The error text",
-                true,
-            ),
-        ] {
-            let found = page(&group(text));
-            assert_eq!(found.len(), 1, "{text}: {found:?}");
-            let says = if has_id {
-                format!(
-                    r#"{kind} is not wired to any field: its id "t" is not in aria-describedby on any field. A screen reader does not announce it together with the group. Write that id in aria-describedby on the <fieldset>."#
-                )
-            } else {
-                format!("{kind} is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the group. Write an id on the text and the same id in aria-describedby on the <fieldset>.")
-            };
-            assert_eq!(found[0].message, says, "{text}");
-            assert_eq!(
-                found[0].link, "https://lo-tek.sobernetics.no/components/fieldset/",
-                "{text}"
-            );
-        }
-        // Named by the fieldset, it is wired.
-        let found = page(
             r#"<fieldset class="lt-fieldset" aria-describedby="t"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label><p class="lt-error-text" id="t">Choose.</p></fieldset>"#,
-        );
-        assert!(found.is_empty(), "{found:?}");
+            r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Address</legend><lt-field><label for="g">Street</label><input id="g" name="g"><p class="lt-help-text">With the number</p></lt-field></fieldset>"#,
+        ] {
+            let found = page(html);
+            assert!(found.is_empty(), "{html}: {found:?}");
+        }
     }
 
     #[test]
