@@ -674,6 +674,32 @@ const toastWithoutRegion: Contract = {
 }
 
 /**
+ * A morph that does not know `data-ignore-morph` takes a shown message out
+ * of the region, and the component puts it back. The page says it "may be
+ * announced once more"; this counts what a screen reader is told when it
+ * is put back.
+ */
+const toastPutBack: Contract = {
+  ...toast,
+  variant: { name: "a message taken out and put back", replace: [] },
+  steps: [
+    ...toast.steps,
+    {
+      name: "put-back",
+      do: [
+        {
+          run: 'document.querySelector("#messages .lt-toast__message").remove()',
+        },
+        { pause: 500 },
+      ],
+      focus: { role: "button", name: "Restart relay 14" },
+      quiet: true,
+    },
+  ],
+  mutations: [],
+}
+
+/**
  * Keeps `role` and `aria-live` off the bar of `<lt-connection-status>`, from
  * the page: the fix switched off, for the mutations below.
  */
@@ -792,6 +818,31 @@ const connectionStatusWithoutRegion: Contract = {
       engines: ["safari"],
     },
   ],
+}
+
+/**
+ * A morph that does not know `data-ignore-morph` takes the bar out during
+ * an outage, and the component puts the same bar back without telling the
+ * app anything new. This counts what a screen reader is told then.
+ */
+const connectionStatusPutBack: Contract = {
+  ...connectionStatus,
+  variant: { name: "the bar taken out and put back", replace: [] },
+  steps: [
+    connectionStatus.steps[0],
+    {
+      name: "put-back",
+      do: [
+        {
+          run: 'document.querySelector("lt-connection-status .lt-connection-status__bar").remove()',
+        },
+        { pause: 500 },
+      ],
+      quiet: true,
+    },
+    ...connectionStatus.steps.slice(1),
+  ],
+  mutations: [],
 }
 
 /**
@@ -1192,10 +1243,12 @@ export const CONTRACTS: Contract[] = [
   term,
   toast,
   toastWithoutRegion,
+  toastPutBack,
   sessionTimeout,
   connectionStatus,
   connectionStatusWithoutRegion,
   connectionStatusMorphed,
+  connectionStatusPutBack,
   input,
   textarea,
   select,
