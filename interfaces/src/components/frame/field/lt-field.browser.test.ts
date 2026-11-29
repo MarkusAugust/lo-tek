@@ -1542,3 +1542,64 @@ describe("lt-field with a warning", () => {
       })
   })
 })
+
+/*
+ * A control that one `<lt-field>` marked with `data-lt-written`, moved into
+ * another, as an app moves a control from one field to another. The mark
+ * is the first field's own, and no template had it: the second says
+ * nothing about a copied mark. A control that has the mark from the start
+ * was copied into a template, and that still gets the warning.
+ */
+describe("lt-field and a control another lt-field has marked", () => {
+  beforeAll(() => {
+    defineLtField()
+  })
+
+  async function settled() {
+    for (let frame = 0; frame < 3; frame++) await waitForPaint()
+  }
+  /** Every warning about the mark, from now on. */
+  function listen(): () => string[] {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    return () =>
+      warn.mock.calls
+        .map((call) => String(call[0]))
+        .filter((message) => message.includes("data-lt-written"))
+  }
+
+  it("says nothing about a copied mark when a control marked by one lt-field moves into another", async () => {
+    mount(`
+      <lt-field id="first"><label for="moved">Fixer</label><input class="lt-input" id="moved"><p class="lt-help-text">Who pays.</p></lt-field>
+      <lt-field id="second"><label for="moved">Runner</label><p class="lt-help-text">Who carries it.</p></lt-field>`)
+    await settled()
+    const control = document.getElementById("moved") as HTMLInputElement
+    expect(
+      control.hasAttribute("data-lt-written"),
+      "the first field marked the control",
+    ).toBe(true)
+    const said = listen()
+    try {
+      ;(document.getElementById("second") as HTMLElement).append(control)
+      await settled()
+
+      expect(said()).toEqual([])
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+
+  it("warns about a mark that is on the control from the start", async () => {
+    const said = listen()
+    try {
+      mount(
+        `<lt-field><label for="copied">Fixer</label><input class="lt-input" id="copied" aria-describedby="h" data-lt-written="aria-describedby"><p class="lt-help-text" id="h">Who pays.</p></lt-field>`,
+      )
+      await settled()
+
+      expect(said().length).toBe(1)
+      expect(said()[0]).toContain("found data-lt-written")
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+})
