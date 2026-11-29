@@ -1726,6 +1726,31 @@ mod tests {
     }
 
     #[test]
+    fn an_element_is_a_field_by_the_first_role_token_the_core_knows() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        let not_wired = |roles: &str| -> usize {
+            let html = format!(
+                r#"<div role="{roles}" aria-label="Contact" aria-describedby="h"><label><input type="radio" name="c"> Mail</label><label><input type="radio" name="c"> Phone</label></div><p class="lt-help-text" id="h">Pick one</p>"#
+            );
+            page(&html)
+                .into_iter()
+                .filter(|f| f.rule == "text-not-wired")
+                .count()
+        };
+        // The first known token is none: the element is no field, and its
+        // aria-describedby wires nothing.
+        assert_eq!(not_wired("none radiogroup"), 1, "none radiogroup");
+        // A token the core does not know is passed over, and a role is read
+        // without regard to case: these are radiogroups, and wire the text.
+        assert_eq!(
+            not_wired("unknownthing radiogroup"),
+            0,
+            "unknownthing radiogroup"
+        );
+        assert_eq!(not_wired("RadioGroup"), 0, "RadioGroup");
+    }
+
+    #[test]
     fn a_text_in_the_first_legend_is_not_reported_whatever_aria_the_fieldset_has() {
         let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
         let not_wired = |html: &str| -> Vec<String> {

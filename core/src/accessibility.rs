@@ -196,7 +196,7 @@ fn known(name: &str) -> Option<&'static Role> {
     ROLES.iter().find(|r| r.name == name)
 }
 
-/// Whether the core knows the role, as the first such token in `role` is the element's.
+/// Whether the core knows the role.
 pub(crate) fn is_known_role(name: &str) -> bool {
     known(name).is_some()
 }

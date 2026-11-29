@@ -18,7 +18,7 @@
 //! given.
 
 use crate::diagnose::is_templated_value;
-use crate::references::{has_class, value, Node};
+use crate::references::{has_class, value, within, Node};
 use crate::styles::Styles;
 use crate::text::*;
 use crate::types::*;
@@ -177,9 +177,7 @@ pub(crate) fn check_css_texts(
                 } else {
                     (carries(node), false)
                 };
-                let set_inline = set_on_children
-                    || std::iter::successors(Some(n), |&i| nodes[i].parent)
-                        .any(|i| sets(&nodes[i]));
+                let set_inline = set_on_children || within(nodes, n, sets);
                 if !shown || set_inline || text.unless.iter().any(|u| value(node, u).is_some()) {
                     continue;
                 }

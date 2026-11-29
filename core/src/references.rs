@@ -64,14 +64,16 @@ fn is_field(node: &Node) -> bool {
         {
             true
         }
-        _ => value(node, "role")
-            .and_then(|a| a.value.as_deref())
-            .is_some_and(|role| {
-                words(role)
-                    .into_iter()
-                    .any(|(_, r)| FIELD_ROLES.iter().any(|f| equals(&lowercase(r), f)))
-            }),
+        _ => role_of(node).is_some_and(|r| FIELD_ROLES.contains(&r.as_str())),
     }
+}
+
+/// The element's role from `role`: its first token the core knows.
+fn role_of(node: &Node) -> Option<String> {
+    words(value(node, "role")?.value.as_deref()?)
+        .into_iter()
+        .map(|(_, r)| lossy(&lowercase(r)))
+        .find(|r| is_known_role(r))
 }
 
 /// How to give a field its label, which the rules about a field's name and
@@ -119,16 +121,14 @@ pub(crate) fn has_class(node: &Node, test: impl Fn(&[u16]) -> bool) -> bool {
         .is_some_and(|v| words(v).iter().any(|(_, t)| test(t)))
 }
 
+/// The node itself and its ancestors, nearest first.
+pub(crate) fn ancestors(nodes: &[Node], node: usize) -> impl Iterator<Item = usize> + '_ {
+    std::iter::successors(Some(node), |&i| nodes[i].parent)
+}
+
 /// The node itself or an ancestor that meets the condition.
 pub(crate) fn within(nodes: &[Node], node: usize, test: impl Fn(&Node) -> bool) -> bool {
-    let mut n = Some(node);
-    while let Some(i) = n {
-        if test(&nodes[i]) {
-            return true;
-        }
-        n = nodes[i].parent;
-    }
-    false
+    ancestors(nodes, node).any(|i| test(&nodes[i]))
 }
 
 /// Whether the browser hides the node, itself or through an ancestor.
@@ -742,7 +742,7 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
         // A text in the first <legend> of a <fieldset> is already read as
         // the group's name.
         let names_group = || {
-            std::iter::successors(Some(n), |&i| nodes[i].parent).any(|i| {
+            ancestors(&nodes, n).any(|i| {
                 nodes[i].name == "legend"
                     && nodes[i].parent.is_some_and(|p| {
                         nodes[p].name == "fieldset"
@@ -771,17 +771,12 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                     // about the whole group, the markup does not say, and
                     // only aria-describedby on the group wires the group: the
                     // nearest <fieldset> or element with a group's role.
-                    let group = std::iter::successors(Some(n), |&i| nodes[i].parent)
+                    let group = ancestors(&nodes, n)
                         .find_map(|i| {
                             if nodes[i].name == "fieldset" {
                                 return Some("the <fieldset>".to_string());
                             }
-                            let role = value(&nodes[i], "role")?.value.as_deref()?;
-                            // The element's role is its first token the core knows.
-                            let role = words(role)
-                                .into_iter()
-                                .map(|(_, r)| lossy(&lowercase(r)))
-                                .find(|r| is_known_role(r))?;
+                            let role = role_of(&nodes[i])?;
                             matches!(role.as_str(), "group" | "radiogroup")
                                 .then(|| format!("the element with role=\"{role}\""))
                         })

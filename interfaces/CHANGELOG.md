@@ -243,10 +243,15 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
   element with `role="group"` or `role="radiogroup"`, that nothing points
   at was only told to use `<lt-field>` or `lt.field()`, which wire a field
   and not a group. The finding now also says that a text about the whole
-  group goes in `aria-describedby` on the nearest of them. Which of the two a text is, the markup does not say.
+  group goes in `aria-describedby` on the nearest of them. Whether a text
+  is about one field or the whole group, the markup does not say. The
+  role of an element is its first `role` token the core knows, also where
+  the check asks whether `aria-describedby` is on a field.
 - **`lotek check` passes a text in the legend of a fieldset.** A help
-  text or an error text in the first `<legend>` of a `<fieldset>` is read
-  out as part of the group's name, and no longer gets `text-not-wired`.
+  text, an error text or a warning in the first `<legend>` of a
+  `<fieldset>` no longer gets `text-not-wired`: the legend is the group's
+  name, unless `aria-label` or `aria-labelledby` names the fieldset, which
+  the check does not work out.
 - **Four messages of `lotek check` say what fits what was found.**
   - A help text or an error text counts as wired only when a field names
     it in `aria-describedby`: a control, a button, a fieldset, an
