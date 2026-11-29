@@ -2268,6 +2268,8 @@
         "ignoreActiveValue",
         "outerHTML",
         "innerHTML",
+        "autoFocus",
+        "data-autofocus=\"false\"",
         "document.activeElement",
         "<body>",
         "tabindex=\"-1\""
