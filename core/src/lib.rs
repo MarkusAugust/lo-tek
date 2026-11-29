@@ -1690,6 +1690,73 @@ mod tests {
     }
 
     #[test]
+    fn the_group_word_goes_by_the_first_role_token_the_core_knows() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        let last = |html: &str| -> String {
+            let found: Vec<_> = page(html)
+                .into_iter()
+                .filter(|f| f.rule == "text-not-wired")
+                .collect();
+            assert_eq!(found.len(), 1, "{html}: {found:?}");
+            found[0].message.clone()
+        };
+        let inside = |roles: &str| {
+            format!(
+                r#"<div role="{roles}" aria-label="C"><label><input type="radio" name="c"> Mail</label><label><input type="radio" name="c"> Phone</label><p class="lt-help-text">Pick one</p></div>"#
+            )
+        };
+        // The element's role is its first known token: none, and region, are
+        // no group, whatever comes after them.
+        for roles in ["none radiogroup", "region group"] {
+            let says = last(&inside(roles));
+            assert!(
+                !says.contains("If it is about the whole group"),
+                "{roles}: {says}"
+            );
+        }
+        // A token the core does not know is passed over, so the first known
+        // one is radiogroup.
+        let says = last(&inside("unknownthing radiogroup"));
+        assert!(
+            says.ends_with(
+                r#" If it is about the whole group, aria-describedby on the element with role="radiogroup" is where the id goes."#
+            ),
+            "{says}"
+        );
+    }
+
+    #[test]
+    fn a_fieldset_named_by_aria_takes_no_name_from_its_legend() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        let not_wired = |html: &str| -> Vec<String> {
+            page(html)
+                .into_iter()
+                .filter(|f| f.rule == "text-not-wired")
+                .map(|f| f.message)
+                .collect()
+        };
+        const GROUP: &str =
+            " If it is about the whole group, aria-describedby on the <fieldset> is where the id goes.";
+        let fieldset = |attributes: &str| {
+            format!(
+                r#"<h2 id="h">Contact</h2><fieldset class="lt-fieldset"{attributes}><legend class="lt-legend">Contact <span class="lt-help-text">Pick one</span></legend><label><input type="radio" name="c"> Mail</label></fieldset>"#
+            )
+        };
+        // aria-label and aria-labelledby name the fieldset before its legend
+        // does (HTML-AAM), so the text in the legend is in no name.
+        for attributes in [r#" aria-label="Contact""#, r#" aria-labelledby="h""#] {
+            let found = not_wired(&fieldset(attributes));
+            assert_eq!(found.len(), 1, "{attributes}: {found:?}");
+            assert!(found[0].ends_with(GROUP), "{attributes}: {}", found[0]);
+        }
+        // An empty aria-label is no name: the legend still names it.
+        assert_eq!(
+            not_wired(&fieldset(r#" aria-label="""#)),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
     fn a_text_gets_the_advice_for_a_field_and_in_a_fieldset_a_word_on_the_group() {
         let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
         // The first text in each, and the message it gets, to the letter.

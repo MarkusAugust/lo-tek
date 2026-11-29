@@ -248,6 +248,8 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 - **`lotek check` passes a text in the legend of a fieldset.** A help
   text or an error text in the first `<legend>` of a `<fieldset>` is read
   out as part of the group's name, and no longer gets `text-not-wired`.
+  A fieldset with `aria-label` or `aria-labelledby` takes its name from
+  those instead, and a text in its legend is still reported.
 - **Four messages of `lotek check` say what fits what was found.**
   - A help text or an error text counts as wired only when a field names
     it in `aria-describedby`: a control, a button, a fieldset, an

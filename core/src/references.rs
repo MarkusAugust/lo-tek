@@ -8,6 +8,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::accessibility::is_known_role;
 use crate::diagnose::{followed_by_end, read_attributes, tag_end, ReadAttribute};
 use crate::text::*;
 use crate::types::*;
@@ -739,12 +740,14 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
         // not wire it either, as a container that data-text fills later.
         let silent = has_class(node, |c| equals(c, "lt-error-text")) && !has_text[n];
         // A text in the first <legend> of a <fieldset> is already read as
-        // the group's name.
+        // the group's name, unless aria-label or aria-labelledby names it.
         let names_group = || {
             std::iter::successors(Some(n), |&i| nodes[i].parent).any(|i| {
                 nodes[i].name == "legend"
                     && nodes[i].parent.is_some_and(|p| {
                         nodes[p].name == "fieldset"
+                            && non_empty(&nodes[p], "aria-label").is_none()
+                            && non_empty(&nodes[p], "aria-labelledby").is_none()
                             && !nodes[p + 1..i]
                                 .iter()
                                 .any(|m| m.parent == Some(p) && m.name == "legend")
@@ -776,12 +779,13 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                                 return Some("the <fieldset>".to_string());
                             }
                             let role = value(&nodes[i], "role")?.value.as_deref()?;
-                            words(role).into_iter().find_map(|(_, r)| {
-                                ["group", "radiogroup"]
-                                    .into_iter()
-                                    .find(|g| equals(&lowercase(r), g))
-                                    .map(|g| format!("the element with role=\"{g}\""))
-                            })
+                            // The element's role is its first token the core knows.
+                            let role = words(role)
+                                .into_iter()
+                                .map(|(_, r)| lossy(&lowercase(r)))
+                                .find(|r| is_known_role(r))?;
+                            matches!(role.as_str(), "group" | "radiogroup")
+                                .then(|| format!("the element with role=\"{role}\""))
                         })
                         .map(|on| format!(" If it is about the whole group, aria-describedby on {on} is where the id goes."))
                         .unwrap_or_default();
