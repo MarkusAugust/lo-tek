@@ -332,7 +332,10 @@ export class LtToast extends HostElement {
     // message in the same turn.
     this.stood = [...this.children]
 
-    if (duration > 0 && Number.isFinite(duration)) {
+    // A number written as text, as a Datastar expression or a data
+    // attribute gives it, is the number.
+    const time = Number(duration)
+    if (time > 0 && Number.isFinite(time)) {
       /*
        * The time only runs while neither the mouse nor focus is in the
        * message, so the user can read it and reach the close button, and
@@ -341,19 +344,19 @@ export class LtToast extends HostElement {
        * `mouseenter` and `mouseleave`: WebKit sends none for a message an
        * update took and the component put back, and sends `mouseleave`
        * while `:hover` still holds when a message slides from under a
-       * resting pointer. The `:hover` names the class, because a bare one
+       * resting pointer. The `:hover` is in `:is()`, because a bare one
        * never matches in a page without a doctype.
        */
-      const look = Math.min(250, duration / 4)
+      const look = Math.min(250, time / 4)
       // Since when it has been free, from the first look that finds it so.
       let free: number | undefined = performance.now()
       const tick = () => {
         if (!this.own.includes(toast)) return
-        if (toast.matches(`.${TOAST_MESSAGE_CLASS}:hover, :focus-within`)) {
+        if (toast.matches(":is(:hover), :focus-within")) {
           free = undefined
         } else {
           free ??= performance.now()
-          if (performance.now() - free >= duration) return this.dismiss(toast)
+          if (performance.now() - free >= time) return this.dismiss(toast)
         }
         window.setTimeout(tick, look)
       }

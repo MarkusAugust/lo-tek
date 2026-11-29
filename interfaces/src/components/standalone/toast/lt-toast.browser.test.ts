@@ -945,17 +945,26 @@ describe("lt-toast and a message the user was in when an update took it", () => 
   }
 
   /*
-   * The updates that take the message. Datastar knows `data-ignore-morph`
-   * and leaves the region alone, so its message is never taken: it is
-   * here as the case where nothing goes wrong to begin with.
+   * The updates that take the message. Not Datastar: it knows
+   * `data-ignore-morph`, which the builder function writes on the region,
+   * and never takes the message. The two take it the same way, so the
+   * longer cases below run with the first alone.
    */
   const UPDATES: Record<string, () => void> = {
     "idiomorph morphs the region itself": () =>
       morph(document.getElementById("messages") as HTMLElement, SERVED),
     "idiomorph morphs the page around the region": () =>
       morph(document.getElementById("page") as HTMLElement, PAGE),
-    "Datastar patches the region itself": () => datastarPatch(SERVED),
   }
+  const [FIRST] = Object.entries(UPDATES)
+  /*
+   * How long a message lasts when the pointer is what holds it: the pointer
+   * reaches it by a step through Playwright after `show()`, which on a busy
+   * machine took longer than the short duration.
+   */
+  const POINTER = 800
+  const durationFor = (what: string) =>
+    what === "the pointer" ? POINTER : DURATION
   const IN_IT: Record<
     string,
     {
@@ -976,9 +985,10 @@ describe("lt-toast and a message the user was in when an update took it", () => 
   for (const [how, update] of Object.entries(UPDATES))
     for (const [what, user] of Object.entries(IN_IT)) {
       it(`times out after ${how} took it with ${what} in it, once ${what} is no longer in it`, async () => {
-        const parts = await served()
+        const duration = durationFor(what)
+        const parts = await served(duration)
         await user.enter(parts)
-        await wait(DURATION * 1.5)
+        await wait(duration * 1.5)
         expect(messages(), "held while the user is in it").toEqual([
           parts.message,
         ])
@@ -988,18 +998,21 @@ describe("lt-toast and a message the user was in when an update took it", () => 
         expect(messages(), "the message is back").toEqual([parts.message])
         await user.leave(parts)
 
-        await wait(DURATION * 2)
+        await wait(duration * 2)
         await settled()
         expect(messages(), "the message after its time").toEqual([])
       })
+    }
 
+  for (const [how, update] of [FIRST])
+    for (const [what, user] of Object.entries(IN_IT)) {
       it(`stays held after ${how} took it, when ${what} is in it again`, async () => {
         // Between the put-back and the user being in the message again the
         // clock may run, and a leave and an enter by the pointer are two
         // steps through Playwright, which on a busy machine took longer than
         // a short duration. Long enough for them, and the hold is what is
         // asked about.
-        const duration = DURATION * 4
+        const duration = what === "the pointer" ? DURATION * 4 : DURATION
         const parts = await served(duration)
         await user.enter(parts)
         update()
@@ -1026,21 +1039,19 @@ describe("lt-toast and a message the user was in when an update took it", () => 
    * back, and `:hover` is not on the message that came back until the next
    * frames: the pointer is in it all the same.
    */
-  for (const [how, update] of Object.entries(UPDATES).filter(([how]) =>
-    how.startsWith("idiomorph"),
-  ))
+  for (const [how, update] of [FIRST])
     it(`stays held when ${how} took it from under a pointer that did not move`, async () => {
-      const parts = await served()
+      const parts = await served(POINTER)
       await userEvent.hover(parts.message)
       update()
       await settled()
       expect(messages(), "the message is back").toEqual([parts.message])
 
-      await wait(DURATION * 2)
+      await wait(POINTER * 2)
       expect(messages(), "held under the pointer").toEqual([parts.message])
 
       await userEvent.hover(parts.elsewhere)
-      await wait(DURATION * 2)
+      await wait(POINTER * 2)
       await settled()
       expect(messages(), "the message after its time").toEqual([])
     })
@@ -1053,9 +1064,7 @@ describe("lt-toast and a message the user was in when an update took it", () => 
    */
   const LONG = 1000
 
-  for (const [how, update] of Object.entries(UPDATES).filter(([how]) =>
-    how.startsWith("idiomorph"),
-  ))
+  for (const [how, update] of [FIRST])
     for (const [resting, rest] of [
       ["longer than its time", 1.5],
       ["a little less than its time", 0.85],
@@ -1290,6 +1299,30 @@ describe("lt-toast and the edges of its clock", () => {
     await waitForPaint()
     expect(shown(), "gone once its time has passed").toBe(0)
   })
+
+  /*
+   * A duration as text, as a Datastar expression or `dataset` gives it.
+   * Before the clock asked the browser, `"300"` was compared and timed as
+   * the number it reads as, and the message went; what does not read as a
+   * time above zero kept the message.
+   */
+  for (const [duration, goes] of [
+    ["300", true],
+    ["abc", false],
+    ["0", false],
+    [Number.NaN, false],
+    [-300, false],
+  ] as const)
+    it(`${goes ? "lets a message go" : "keeps a message"} shown with the duration ${JSON.stringify(duration) ?? String(duration)}`, async () => {
+      mount(`<lt-toast></lt-toast>`)
+      const toast = await paint()
+      toast.show("Saved", { duration: duration as unknown as number })
+      await wait(900)
+      await waitForPaint()
+      expect(toast.querySelectorAll(".lt-toast__message").length).toBe(
+        goes ? 0 : 1,
+      )
+    })
 
   it("keeps a message with a duration that never ends, until it is dismissed", async () => {
     mount(`<lt-toast></lt-toast>`)
