@@ -22,6 +22,7 @@ use crate::references::{has_class, value, within, Node};
 use crate::styles::Styles;
 use crate::text::*;
 use crate::types::*;
+use crate::wiring::field_labels;
 
 const LINK: &str = "https://lo-tek.sobernetics.no/translation/";
 
@@ -128,14 +129,19 @@ fn subtree(nodes: &[Node], n: usize) -> &[Node] {
 }
 
 pub(crate) fn check_css_texts(
+    source: &[u16],
     nodes: &[Node],
     vocabulary: &Vocabulary,
     styles: &Styles,
 ) -> Vec<Finding> {
+    let labels = field_labels(source, vocabulary, nodes);
     let mut out = Vec::new();
     for class in vocabulary.classes.iter().filter(|c| !c.texts.is_empty()) {
+        let labels = (class.name == "lt-label").then_some(&labels);
         for (n, node) in nodes.iter().enumerate() {
-            if !has_class(node, |c| equals(c, &class.name)) || !plain(node) {
+            let field_optional = labels.and_then(|l| l.get(&n).copied());
+            let marked = has_class(node, |c| equals(c, &class.name)) || field_optional.is_some();
+            if !marked || !plain(node) {
                 continue;
             }
             for text in &class.texts {
@@ -175,7 +181,9 @@ pub(crate) fn check_css_texts(
                     });
                     (!done.is_empty(), set)
                 } else {
-                    (carries(node), false)
+                    let optional =
+                        field_optional == Some(true) && text.attribute == "data-optional";
+                    (carries(node) || optional, false)
                 };
                 let set_inline = set_on_children || within(nodes, n, sets);
                 if !shown || set_inline || text.unless.iter().any(|u| value(node, u).is_some()) {
@@ -303,6 +311,159 @@ mod tests {
         );
         // Without the style sheets the rule cannot tell.
         assert!(rules(diagnose_markup(&html, &vocabulary)).is_empty());
+    }
+
+    #[test]
+    fn the_label_of_an_lt_field_shows_the_stylesheets_texts_as_the_component_marks_it() {
+        // <lt-field> gives its own label, the first <label> that is not in
+        // a nested <lt-field>, the class lt-label, and data-optional when
+        // the field is optional. data-required comes from the markup alone.
+        let vocabulary = manifest::for_tests();
+        let check = |html: &str, css: &str| -> Vec<String> {
+            rules(crate::diagnose::check_styles(
+                &utf16(html),
+                &vocabulary,
+                &read_styles(css),
+            ))
+        };
+        let plain = |html: &str| check(html, ".lt-label { color: red }");
+        let nb = |body: &str| format!(r#"<html lang="nb">{body}</html>"#);
+        let optional =
+            nb(r#"<lt-field optional><label for="a">Navn</label><input id="a"></lt-field>"#);
+
+        let found = plain(&optional);
+        assert_eq!(found.len(), 1, "optional: {found:?}");
+        assert!(found[0].contains("--lt-label-optional-text"), "{found:?}");
+
+        let found = plain(&nb(
+            r#"<lt-field><label for="a" data-required="text">Navn</label><input id="a"></lt-field>"#,
+        ));
+        assert_eq!(found.len(), 1, "required: {found:?}");
+        assert!(found[0].contains("--lt-label-required-text"), "{found:?}");
+
+        // Where each finding starts: the tag name of the element it is on.
+        let starts = |html: &str| -> Vec<usize> {
+            crate::diagnose::check_styles(
+                &utf16(html),
+                &vocabulary,
+                &read_styles(".lt-label { color: red }"),
+            )
+            .into_iter()
+            .filter(|f| f.rule == "untranslated-text")
+            .map(|f| f.start)
+            .collect()
+        };
+        let name_of = |html: &str, tag: &str| html.find(tag).expect("the tag is in the markup") + 1;
+
+        // Only the first label is the field's.
+        let two = nb(r#"<lt-field optional><label>A</label><input><label>B</label></lt-field>"#);
+        assert_eq!(starts(&two), vec![name_of(&two, "<label>A")], "two labels");
+        // Its own label wins over a label for its control outside it.
+        let both = nb(
+            r#"<lt-field optional><label>Own</label><input id="a"></lt-field><label for="a">Other</label>"#,
+        );
+        assert_eq!(
+            starts(&both),
+            vec![name_of(&both, "<label>Own")],
+            "own and outside"
+        );
+        // The browser decodes a character reference in for.
+        let found = plain(&nb(
+            r#"<lt-field optional><input id="a"></lt-field><label for="&#97;">Navn</label>"#,
+        ));
+        assert_eq!(found.len(), 1, "for with a reference: {found:?}");
+        assert!(found[0].contains("--lt-label-optional-text"), "{found:?}");
+
+        // What shows no text, or has it replaced.
+        assert_eq!(
+            check(
+                &optional,
+                r#":root { --lt-label-optional-text: " (valgfritt)"; }"#
+            ),
+            Vec::<String>::new(),
+            "the variable is set"
+        );
+        for html in [
+            r#"<html lang="en"><lt-field optional><label for="a">Navn</label><input id="a"></lt-field></html>"#.to_string(),
+            nb(r#"<lt-field><label for="a">Navn</label><input id="a"></lt-field>"#),
+            // The label is the inner field's, and that field is not optional.
+            nb(r#"<lt-field optional><lt-field><label>Inner</label><input></lt-field></lt-field>"#),
+            nb(r#"<label for="a">Navn</label><input id="a">"#),
+        ] {
+            assert_eq!(plain(&html), Vec::<String>::new(), "{html}");
+        }
+        // A required marker leaves no data-optional.
+        let found = plain(&nb(
+            r#"<lt-field optional><label data-required="symbol">Navn</label><input></lt-field>"#,
+        ));
+        assert!(
+            !found.iter().any(|f| f.contains("--lt-label-optional-text")),
+            "{found:?}"
+        );
+        // A field with no label of its own takes the label for its control,
+        // also outside the field.
+        let found = plain(&nb(
+            r#"<lt-field optional><input id="a"></lt-field><label for="a">Navn</label>"#,
+        ));
+        assert_eq!(found.len(), 1, "label outside: {found:?}");
+        assert!(found[0].contains("--lt-label-optional-text"), "{found:?}");
+        // A field without a control marks no label.
+        assert_eq!(
+            plain(&nb(r#"<lt-field optional><label>Navn</label></lt-field>"#)),
+            Vec::<String>::new(),
+            "no control"
+        );
+        // The content of a <template> is not on the page, so the component
+        // does not find a label there, also not in a shadow root's template.
+        // A whole page is read so: in a piece of markup a framework may
+        // render the template.
+        let on_page = |html: &str| -> Vec<usize> {
+            crate::diagnose_styled(
+                &utf16(html),
+                &vocabulary,
+                &read_styles(".lt-label { color: red }"),
+                true,
+            )
+            .into_iter()
+            .filter(|f| f.rule == "untranslated-text")
+            .map(|f| f.start)
+            .collect()
+        };
+        for html in [
+            nb(
+                r#"<template><label for="a">T</label></template><lt-field optional><input id="a"></lt-field>"#,
+            ),
+            nb(
+                r#"<div><template shadowrootmode="open"><label for="a">S</label></template></div><lt-field optional><input id="a"></lt-field>"#,
+            ),
+        ] {
+            assert_eq!(on_page(&html), Vec::<usize>::new(), "{html}");
+        }
+        let real = nb(
+            r#"<template><label for="a">T</label></template><lt-field optional><input id="a"></lt-field><label for="a">Real</label>"#,
+        );
+        assert_eq!(
+            on_page(&real),
+            vec![name_of(&real, r#"<label for="a">Real"#)],
+            "template and real"
+        );
+        // A bound optional may be false, and the framework then leaves the
+        // attribute out. A plain value, even "false", is the attribute: the
+        // component asks hasAttribute.
+        for html in [
+            nb(
+                r#"<lt-field optional={false}><label htmlFor="a">N</label><input id="a" /></lt-field>"#,
+            ),
+            nb(r#"<lt-field optional={field.optional}><label>N</label><input></lt-field>"#),
+            nb(r#"<lt-field optional="@Model.Optional"><label>N</label><input></lt-field>"#),
+        ] {
+            assert_eq!(plain(&html), Vec::<String>::new(), "{html}");
+        }
+        let found = plain(&nb(
+            r#"<lt-field optional="false"><label>N</label><input></lt-field>"#,
+        ));
+        assert_eq!(found.len(), 1, "optional=\"false\": {found:?}");
+        assert!(found[0].contains("--lt-label-optional-text"), "{found:?}");
     }
 
     #[test]

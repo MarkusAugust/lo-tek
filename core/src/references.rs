@@ -740,20 +740,22 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
         // not wire it either, as a container that data-text fills later.
         let silent = has_class(node, |c| equals(c, "lt-error-text")) && !has_text[n];
         // A text in the first <legend> of a <fieldset> is already read as
-        // the group's name.
-        let names_group = || {
+        // the group's name. A text in a <label> is part of the field's name,
+        // which text-in-label reports.
+        let in_name = || {
             ancestors(&nodes, n).any(|i| {
-                nodes[i].name == "legend"
-                    && nodes[i].parent.is_some_and(|p| {
-                        nodes[p].name == "fieldset"
-                            && !nodes[p + 1..i]
-                                .iter()
-                                .any(|m| m.parent == Some(p) && m.name == "legend")
-                    })
+                nodes[i].name == "label"
+                    || (nodes[i].name == "legend"
+                        && nodes[i].parent.is_some_and(|p| {
+                            nodes[p].name == "fieldset"
+                                && !nodes[p + 1..i]
+                                    .iter()
+                                    .any(|m| m.parent == Some(p) && m.name == "legend")
+                        }))
             })
         };
         if let Some((kind, typescript, kotlin)) = kind {
-            if !live && !silent && !is_hidden(&nodes, n) && !names_group() {
+            if !live && !silent && !is_hidden(&nodes, n) && !in_name() {
                 let id = non_empty(node, "id");
                 if id.is_none_or(|id| !described_by.contains(&decode(id))) {
                     let middle = match id {

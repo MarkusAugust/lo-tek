@@ -1784,6 +1784,40 @@ mod tests {
     }
 
     #[test]
+    fn a_text_in_a_label_is_part_of_the_fields_name() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        let not_wired = |html: &str| -> usize {
+            page(html)
+                .into_iter()
+                .filter(|f| f.rule == "text-not-wired")
+                .count()
+        };
+        // In the <label> the text is read as part of the field's name: there
+        // is nothing to wire, also when it stands deeper in the label.
+        for html in [
+            r#"<label for="x">Name <span class="lt-help-text">As in your passport</span></label><input id="x">"#,
+            r#"<label>Name <span><span class="lt-error-text">Required</span></span><input></label>"#,
+            r#"<label for="x">Name <span class="lt-error-text" data-variant="warning">Check the spelling</span></label><input id="x">"#,
+        ] {
+            assert_eq!(not_wired(html), 0, "{html}");
+        }
+        // Beside the label it is in no name, and is reported.
+        assert_eq!(
+            not_wired(
+                r#"<label for="x">Name</label><span class="lt-help-text">As in your passport</span><input id="x">"#
+            ),
+            1
+        );
+        // The class lt-label does not make an element a label.
+        assert_eq!(
+            not_wired(
+                r#"<span class="lt-label">Name <span class="lt-help-text">As in your passport</span></span><input id="x">"#
+            ),
+            1
+        );
+    }
+
+    #[test]
     fn a_text_gets_the_advice_for_a_field_and_in_a_fieldset_a_word_on_the_group() {
         let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
         // The first text in each, and the message it gets, to the letter.
