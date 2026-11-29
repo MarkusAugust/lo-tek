@@ -571,17 +571,17 @@ const cases: Case[] = [
   },
   {
     name: "label outside, with for",
-    html: `<label for="email">Email</label><lt-field><input id="email"></lt-field>`,
+    html: `<label class="lt-label" for="email">Email</label><lt-field><input id="email"></lt-field>`,
     count: 0,
   },
   {
     name: "label outside, with an unquoted for",
-    html: `<label for=email>Email</label><lt-field><input id="email"></lt-field>`,
+    html: `<label class="lt-label" for=email>Email</label><lt-field><input id="email"></lt-field>`,
     count: 0,
   },
   {
     name: "an id with brackets and parentheses does not throw",
-    html: `<label for="a[0].x(1)">X</label><lt-field><input id="a[0].x(1)"></lt-field>`,
+    html: `<label class="lt-label" for="a[0].x(1)">X</label><lt-field><input id="a[0].x(1)"></lt-field>`,
     count: 0,
   },
   {
