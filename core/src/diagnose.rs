@@ -1069,17 +1069,8 @@ fn wrong_tag(
             .iter()
             .find(|name| attribute(attributes, name).is_none())
     }
-    // A spread can give any attribute, so only the tag is judged: `{...props}`
-    // in JSX and Svelte, `v-bind` in Vue, `x-bind` in Alpine, `@attributes`
-    // in Razor, `th:attr` in Thymeleaf, and `data-attr` with an object in
-    // Datastar.
-    let spread = attributes.iter().any(|a| {
-        a.name.first() == Some(&(b'{' as u16))
-            || ["v-bind", "x-bind", "@attributes", "th:attr", "data-attr"]
-                .iter()
-                .any(|n| equals(&a.name, n))
-    });
-    if spread
+    // A spread can give any attribute, so only the tag is judged.
+    if spread(attributes)
         || same
             .iter()
             .any(|t| unlike(t, attributes).is_none() && missing(t, attributes).is_none())
@@ -1174,6 +1165,19 @@ fn collapse_spaces(t: &[u16]) -> String {
         }
     }
     lossy(&out)
+}
+
+/// Whether the attributes have a spread, which can give any attribute:
+/// `{...props}` in JSX and Svelte, `v-bind` in Vue, `x-bind` in Alpine,
+/// `@attributes` in Razor, `th:attr` in Thymeleaf, and `data-attr` with an
+/// object in Datastar.
+pub(crate) fn spread(attributes: &[ReadAttribute]) -> bool {
+    attributes.iter().any(|a| {
+        a.name.first() == Some(&(b'{' as u16))
+            || ["v-bind", "x-bind", "@attributes", "th:attr", "data-attr"]
+                .iter()
+                .any(|n| equals(&a.name, n))
+    })
 }
 
 /// An attribute by name, also when bound by a framework. `:aria-label`,

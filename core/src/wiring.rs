@@ -23,9 +23,9 @@
 
 use std::collections::HashMap;
 
-use crate::diagnose::{attribute, is_templated, is_templated_value};
+use crate::diagnose::{attribute, is_templated, is_templated_value, spread, tag_end};
 use crate::parts::{host_content, matches, parse, templated_host};
-use crate::references::{decode, fragment, has_class, non_empty, value, within, Node};
+use crate::references::{ancestors, decode, fragment, has_class, non_empty, value, within, Node};
 use crate::text::*;
 use crate::types::*;
 
@@ -175,6 +175,7 @@ fn each_host(
             continue;
         }
         f(&Host {
+            source,
             page,
             element,
             h,
@@ -251,6 +252,7 @@ pub(crate) fn field_labels(
 
 /// One host with its parts, as they are in the manifest.
 struct Host<'a> {
+    source: &'a [u16],
     page: &'a Page<'a>,
     element: &'a Element,
     h: usize,
@@ -605,19 +607,38 @@ impl Host<'_> {
         }
     }
 
-    /// The field: a hidden error text and `aria-invalid="true"` contradict each other.
     /// `disabled-not-on-control`: `disabled` on the field, and not on its
     /// control. The component writes it on the control when it is
     /// registered; until then the field can be used.
     fn disabled_control(&self) -> Option<Finding> {
         let nodes = self.nodes();
         let host = &nodes[self.h];
+        // With a value other than its own name, `boolean-with-value` tells
+        // to remove it. Template syntax in the tag decides it.
         let disabled = value(host, "disabled")?;
-        if disabled.value.as_deref().is_some_and(is_templated_value) {
+        if disabled.value.as_deref().is_some_and(|v| {
+            let v = trimmed(v);
+            !v.is_empty() && !equals(&lowercase(v), "disabled")
+        }) {
             return None;
         }
-        let control = &nodes[self.first("control")?];
-        if has_attribute(control, "disabled") {
+        let end = tag_end(self.source, host.name_end)?;
+        if is_templated(&self.source[host.name_end..end]) {
+            return None;
+        }
+        let c = self.first("control")?;
+        let control = &nodes[c];
+        // Any attribute with disabled in its name, written or bound in any
+        // template's way, and a spread, which can give it. And a disabled
+        // <fieldset>, which disables the control without the script.
+        let decided = control
+            .attributes
+            .iter()
+            .any(|a| lossy(&lowercase(&a.name)).contains("disabled"))
+            || spread(&control.attributes)
+            || ancestors(nodes, c)
+                .any(|i| nodes[i].name == "fieldset" && value(&nodes[i], "disabled").is_some());
+        if decided {
             return None;
         }
         Some(finding(
@@ -625,13 +646,14 @@ impl Host<'_> {
             host,
             self.link(),
             format!(
-                "<lt-field> has disabled, and <{}> does not. The component writes disabled on the control when it is registered, so until the script has run the field can be used. Write disabled on the control as well.",
+                "<lt-field> has disabled, but <{}> does not. The component writes disabled on the control when it is registered, so until the script has run the field can be used. Write disabled on the control as well.",
                 control.name
             ),
             None,
         ))
     }
 
+    /// The field: a hidden error text and `aria-invalid="true"` contradict each other.
     fn field(&self) -> Vec<Finding> {
         let nodes = self.nodes();
         let (Some(e), Some(c)) = (self.first("error"), self.first("control")) else {
