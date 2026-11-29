@@ -1950,6 +1950,33 @@ mod tests {
     }
 
     #[test]
+    fn a_spread_on_the_label_or_the_control_of_a_field_is_its_wiring() {
+        let unwired = |html: &str| -> Vec<String> {
+            diagnose_markup(&utf16(html), &manifest::for_tests())
+                .into_iter()
+                .filter(|f| f.rule == "control-without-wiring")
+                .map(|f| f.message)
+                .collect()
+        };
+        // lt.field() spread in Astro, JSX and Svelte writes for and id.
+        for html in [
+            r#"<lt-field><label for="x">Codename</label><input {...props} /></lt-field>"#,
+            r#"<lt-field><label {...codename.label}>Codename</label><input id="x"></lt-field>"#,
+            r#"<lt-field>
+      <label {...codename.label}>Codename</label>
+      <input {...lt.input({ type: "text" })} {...codename.control} name="codename" required />
+      <p {...lt.errorText()} {...codename.error}>Enter a codename.</p>
+    </lt-field>"#,
+        ] {
+            assert_eq!(unwired(html), Vec::<String>::new(), "{html}");
+        }
+        // A label and a control written out that do not meet are reported.
+        let found =
+            unwired(r#"<lt-field><label for="x">Codename</label><input id="y"></lt-field>"#);
+        assert_eq!(found.len(), 1, "{found:?}");
+    }
+
+    #[test]
     fn a_text_beside_a_button_alone_gets_the_advice_for_the_button() {
         let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
         let not_wired = |html: &str| -> Vec<String> {
