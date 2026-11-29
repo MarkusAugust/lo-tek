@@ -386,7 +386,7 @@ const cases: Case[] = [
   },
   {
     name: 'several boolean attributes with "true" on one element, and on another element',
-    html: `<lt-field optional="true" disabled="true"><label>N <input></label></lt-field><lt-popover open="true"></lt-popover>`,
+    html: `<lt-field optional="true" disabled="true"><label>N <input disabled="true"></label></lt-field><lt-popover open="true"></lt-popover>`,
     count: 0,
   },
   // Every other value still turns it on and reads as if it did not.
