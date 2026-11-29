@@ -224,6 +224,10 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ### Fixed
 
+- **No warning about a copied mark on a tab or a field's control moved to
+  another host.** The mark the first `<lt-tabs>` or `<lt-field>` wrote was
+  taken by the second for one copied into the template. Markup that arrives
+  with `data-lt-written` still warns.
 - **`text-not-wired` gives a help text beside a button the advice for the
   button.** When the text's parent holds one control and it is a
   `<button>`, the message says to write the id in `aria-describedby` on the
