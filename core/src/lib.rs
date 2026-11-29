@@ -1855,6 +1855,13 @@ mod tests {
             // The template decides whether the field is disabled.
             field(" disabled={x}", ""),
             field(r#" :disabled="x""#, ""),
+            // A value boolean-with-value tells to remove: no second finding.
+            field(r#" disabled="false""#, ""),
+            // Template syntax in the host's tag.
+            r#"<lt-field <?= $off ? 'disabled' : '' ?>><label for="a">N</label><input class="lt-input" id="a"></lt-field>"#
+                .to_string(),
+            r#"<lt-field disabled <?= $attrs ?>><label for="a">N</label><input class="lt-input" id="a"></lt-field>"#
+                .to_string(),
             // No control: the component leaves the field alone.
             r#"<lt-field disabled><label>N</label><div contenteditable>Text</div></lt-field>"#
                 .to_string(),

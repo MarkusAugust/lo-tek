@@ -494,7 +494,7 @@ const cases: Case[] = [
   },
   {
     name: "a boolean attribute with its own name or an empty value is fine",
-    html: `<lt-field disabled="disabled" optional=""><label>N <input></label></lt-field>`,
+    html: `<lt-field disabled="disabled" optional=""><label>N <input disabled=""></label></lt-field>`,
     count: 0,
   },
   {
