@@ -23,9 +23,11 @@
 
 use std::collections::HashMap;
 
-use crate::diagnose::{attribute, is_templated, is_templated_value, spread, tag_end};
+use crate::diagnose::{
+    attribute, flag_as_written, is_templated, is_templated_value, spread, tag_end,
+};
 use crate::parts::{host_content, matches, parse, templated_host};
-use crate::references::{ancestors, decode, fragment, has_class, non_empty, value, within, Node};
+use crate::references::{decode, fragment, has_class, non_empty, value, within, Node};
 use crate::text::*;
 use crate::types::*;
 
@@ -613,32 +615,39 @@ impl Host<'_> {
     fn disabled_control(&self) -> Option<Finding> {
         let nodes = self.nodes();
         let host = &nodes[self.h];
-        // With a value other than its own name, `boolean-with-value` tells
-        // to remove it. Template syntax in the tag decides it.
+        // A bound value, or one `boolean-with-value` tells to remove.
         let disabled = value(host, "disabled")?;
-        if disabled.value.as_deref().is_some_and(|v| {
-            let v = trimmed(v);
-            !v.is_empty() && !equals(&lowercase(v), "disabled")
-        }) {
+        if disabled
+            .value
+            .as_deref()
+            .is_some_and(|v| is_templated_value(v) || !flag_as_written(&disabled.name, v))
+        {
             return None;
         }
+        // The template decides it: syntax in the tag, a spread, or a binding
+        // next to the written attribute.
         let end = tag_end(self.source, host.name_end)?;
-        if is_templated(&self.source[host.name_end..end]) {
+        if is_templated(&self.source[host.name_end..end])
+            || spread(&host.attributes)
+            || bound(host, "disabled")
+        {
             return None;
         }
+        // The control has disabled, written or bound, or may get it from a
+        // spread or Blade's `@disabled(…)`. A disabled <fieldset> disables it
+        // without the script.
         let c = self.first("control")?;
         let control = &nodes[c];
-        // Any attribute with disabled in its name, written or bound in any
-        // template's way, and a spread, which can give it. And a disabled
-        // <fieldset>, which disables the control without the script.
-        let decided = control
-            .attributes
-            .iter()
-            .any(|a| lossy(&lowercase(&a.name)).contains("disabled"))
+        if attribute(&control.attributes, "disabled").is_some()
             || spread(&control.attributes)
-            || ancestors(nodes, c)
-                .any(|i| nodes[i].name == "fieldset" && value(&nodes[i], "disabled").is_some());
-        if decided {
+            || control
+                .attributes
+                .iter()
+                .any(|a| starts_at_ci(&a.name, 0, "@disabled"))
+            || within(nodes, c, |m| {
+                m.name == "fieldset" && value(m, "disabled").is_some()
+            })
+        {
             return None;
         }
         Some(finding(

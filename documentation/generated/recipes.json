@@ -2665,7 +2665,7 @@
         "disabled",
         "disabled",
         "disabled",
-        "lt.field({ disabled })",
+        "lt.field({ id, disabled })",
         "optional",
         "data-optional",
         "described-by",

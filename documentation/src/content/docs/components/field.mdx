@@ -301,7 +301,7 @@ Both use the same function underneath, so the contract cannot drift apart. The o
 </lt-field>
 ```
 
-The component sets `lt-label` on a label that lacks it. Until it is registered, `label.css` gives the first `<label>` directly in an `<lt-field>` with a control the same look, writes the marker for `optional`, and dims it when the control has `disabled`, so nothing moves or changes colour when the script arrives. A label that is further in, or outside the element and connected with `for`, gets the look only at registration: write `lt-label` on that one yourself.
+The component sets `lt-label` on a label that lacks it. Until it is registered, `label.css` gives the first `<label>` directly in an `<lt-field>` with a control the same look, writes the marker for `optional`, and dims it when the field's first control, directly in it or in that label, has `disabled`, so nothing moves or changes colour when the script arrives. A label that is further in, or outside the element and connected with `for`, gets the look only at registration: write `lt-label` on that one yourself.
 
 ## Why the wiring is hard
 
@@ -387,7 +387,7 @@ The parts are only those that belong to this field. If one `<lt-field>` is insid
 
 | Attribute | Type | What it does |
 | --- | --- | --- |
-| `disabled` | boolean | Sets `disabled` on the control and dims the label. Write `disabled` on the control as well: until the script runs, the field can be used. `lt.field({ disabled })` writes it on the control |
+| `disabled` | boolean | Sets `disabled` on the control and dims the label. Write `disabled` on the control as well: until the script runs, the field can be used. `lt.field({ id, disabled })` writes it on the control |
 | `optional` | boolean | Sets `data-optional` on the label |
 | `described-by` | string | Adds extra `id`s to `aria-describedby`, in addition to help and error |
 
