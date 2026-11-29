@@ -306,6 +306,68 @@ mod tests {
     }
 
     #[test]
+    fn the_label_of_an_lt_field_shows_the_stylesheets_texts_as_the_component_marks_it() {
+        // <lt-field> gives its own label, the first <label> that is not in
+        // a nested <lt-field>, the class lt-label, and data-optional when
+        // the field is optional. data-required comes from the markup alone.
+        let vocabulary = manifest::for_tests();
+        let check = |html: &str, css: &str| -> Vec<String> {
+            rules(crate::diagnose::check_styles(
+                &utf16(html),
+                &vocabulary,
+                &read_styles(css),
+            ))
+        };
+        let plain = |html: &str| check(html, ".lt-label { color: red }");
+        let nb = |body: &str| format!(r#"<html lang="nb">{body}</html>"#);
+        let optional =
+            nb(r#"<lt-field optional><label for="a">Navn</label><input id="a"></lt-field>"#);
+
+        let found = plain(&optional);
+        assert_eq!(found.len(), 1, "optional: {found:?}");
+        assert!(found[0].contains("--lt-label-optional-text"), "{found:?}");
+
+        let found = plain(&nb(
+            r#"<lt-field><label for="a" data-required="text">Navn</label><input id="a"></lt-field>"#,
+        ));
+        assert_eq!(found.len(), 1, "required: {found:?}");
+        assert!(found[0].contains("--lt-label-required-text"), "{found:?}");
+
+        // Only the first label is the field's.
+        let found = plain(&nb(
+            r#"<lt-field optional><label>A</label><input><label>B</label></lt-field>"#,
+        ));
+        assert_eq!(found.len(), 1, "two labels: {found:?}");
+
+        // What shows no text, or has it replaced.
+        assert_eq!(
+            check(
+                &optional,
+                r#":root { --lt-label-optional-text: " (valgfritt)"; }"#
+            ),
+            Vec::<String>::new(),
+            "the variable is set"
+        );
+        for html in [
+            r#"<html lang="en"><lt-field optional><label for="a">Navn</label><input id="a"></lt-field></html>"#.to_string(),
+            nb(r#"<lt-field><label for="a">Navn</label><input id="a"></lt-field>"#),
+            // The label is the inner field's, and that field is not optional.
+            nb(r#"<lt-field optional><lt-field><label>Inner</label><input></lt-field></lt-field>"#),
+            nb(r#"<label for="a">Navn</label><input id="a">"#),
+        ] {
+            assert_eq!(plain(&html), Vec::<String>::new(), "{html}");
+        }
+        // A required marker leaves no data-optional.
+        let found = plain(&nb(
+            r#"<lt-field optional><label data-required="symbol">Navn</label><input></lt-field>"#,
+        ));
+        assert!(
+            !found.iter().any(|f| f.contains("--lt-label-optional-text")),
+            "{found:?}"
+        );
+    }
+
+    #[test]
     fn warns_about_a_text_shown_on_the_children_before_the_one_with_the_attribute() {
         // The done steps say "Completed ", and they are the steps before the
         // one with `aria-current="step"`.
