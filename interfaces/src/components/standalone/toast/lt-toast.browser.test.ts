@@ -936,6 +936,9 @@ describe("lt-toast and messages from outside, and updates that take messages awa
       await customElements.whenDefined("lt-toast")
       await waitForPaint()
       const toast = document.querySelector("lt-toast") as LtToast
+      // The pointer away from where the message appears: an earlier test
+      // may have left it there, and a message under it is held.
+      await userEvent.hover(document.querySelector("#page p") as HTMLElement)
       // The test's own clock, so the message's timer cannot run out while
       // the morph and the frames after it take their time on a busy machine.
       vi.useFakeTimers({

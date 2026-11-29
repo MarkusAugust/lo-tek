@@ -675,11 +675,15 @@ const toastWithoutRegion: Contract = {
 
 /**
  * A morph that does not know `data-ignore-morph` takes a shown message out
- * of the region, and the component puts it back. The page says it may be
- * announced once more: Chromium says nothing, Firefox announces it again.
+ * of the region, and the component puts it back. As the page says, Firefox
+ * passes it to the screen reader once more, and Chromium does not.
+ *
+ * Chromium and Firefox only: those are the engines measured. Safari is for
+ * the session on real devices.
  */
 const toastPutBack: Contract = {
   ...toast,
+  engines: ["chromium", "firefox"],
   variant: { name: "a message taken out and put back", replace: [] },
   steps: [
     ...toast.steps,
@@ -697,7 +701,7 @@ const toastPutBack: Contract = {
       quiet: true,
     },
     {
-      // And the next message is announced once, in every engine.
+      // And the next message is announced once, in both engines.
       name: "show-after-put-back",
       do: [
         {
@@ -835,10 +839,15 @@ const connectionStatusWithoutRegion: Contract = {
 /**
  * A morph that does not know `data-ignore-morph` takes the bar out during
  * an outage, and the component puts the same bar back without telling the
- * app anything new. Chromium says nothing then, Firefox announces it again.
+ * app anything new. As the page says, Firefox then passes the bar to the
+ * screen reader once more, and Chromium does not.
+ *
+ * Chromium and Firefox only: those are the engines measured. Safari is for
+ * the session on real devices.
  */
 const connectionStatusPutBack: Contract = {
   ...connectionStatus,
+  engines: ["chromium", "firefox"],
   variant: { name: "the bar taken out and put back", replace: [] },
   steps: [
     connectionStatus.steps[0],
@@ -852,7 +861,7 @@ const connectionStatusPutBack: Contract = {
       ],
       // Firefox announces the bar once more: a known deviation in
       // platform.ts. Chromium says nothing. The online step after it is
-      // announced once in every engine.
+      // announced once in both engines.
       quiet: true,
     },
     ...connectionStatus.steps.slice(1),
