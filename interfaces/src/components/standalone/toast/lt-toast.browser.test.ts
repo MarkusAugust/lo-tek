@@ -907,6 +907,64 @@ describe("lt-toast and messages from outside, and updates that take messages awa
     closeOf(oldest).click()
     expect(document.activeElement).toBe(outside)
   })
+  /*
+   * The server's version of the region has a message of its own. idiomorph
+   * matches an element without an id to the first one of the same tag in
+   * the server's version, so the server's message must not land in the
+   * node `show()` made: that one keeps its text and its timer, and the
+   * server's is a node of its own with no timer, there until it is closed
+   * or the server takes it away.
+   */
+  for (const [how, update] of [
+    [
+      "idiomorph morphs the region itself",
+      (html: string) =>
+        morph(document.getElementById("messages") as HTMLElement, html),
+    ],
+    [
+      "idiomorph morphs the page around the region",
+      (html: string) =>
+        morph(
+          document.getElementById("page") as HTMLElement,
+          `<div id="page"><p>Routes</p>${html}</div>`,
+        ),
+    ],
+  ] as const)
+    it(`keeps its own message apart from one the server writes, when ${how}`, async () => {
+      const DURATION = 400
+      mount(PAGE)
+      await customElements.whenDefined("lt-toast")
+      await waitForPaint()
+      const toast = document.querySelector("lt-toast") as LtToast
+      const own = toast.show("Relay 14 is back", { duration: DURATION })
+
+      update(
+        `<lt-toast id="messages" ${attr(ltToast().host)}>${written("Relay 9 refused")}</lt-toast>`,
+      )
+      await settled()
+
+      const theirs = messages(toast).find((message) => message !== own)
+      expect(
+        own.querySelector("span")?.textContent,
+        "the text of show()'s message",
+      ).toBe("Relay 14 is back")
+      expect(
+        theirs?.querySelector("span")?.textContent,
+        "the server's message",
+      ).toBe("Relay 9 refused")
+      expect(messages(toast), "both in the region").toHaveLength(2)
+
+      await new Promise((done) => setTimeout(done, DURATION * 2))
+      await settled()
+      expect(texts(toast), "after the duration of show()'s message").toEqual([
+        "Relay 9 refused",
+      ])
+
+      // The server takes its message away, and it stays away.
+      update(`<lt-toast id="messages" ${attr(ltToast().host)}></lt-toast>`)
+      await settled()
+      expect(texts(toast), "after the server took its message").toEqual([])
+    })
 })
 
 /*
