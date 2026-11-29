@@ -1313,7 +1313,7 @@ describe("lt-toast and the edges of its clock", () => {
     [Number.NaN, false],
     [-300, false],
   ] as const)
-    it(`${goes ? "lets a message go" : "keeps a message"} shown with the duration ${JSON.stringify(duration) ?? String(duration)}`, async () => {
+    it(`${goes ? "lets a message go" : "keeps a message"} shown with the duration ${typeof duration === "string" ? JSON.stringify(duration) : String(duration)}`, async () => {
       mount(`<lt-toast></lt-toast>`)
       const toast = await paint()
       toast.show("Saved", { duration: duration as unknown as number })
