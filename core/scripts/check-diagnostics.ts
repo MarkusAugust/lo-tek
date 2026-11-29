@@ -1598,8 +1598,9 @@ cases.push(
    * A text in a <fieldset> may be about one field in it or about the whole
    * group, and the markup cannot tell which. Such a text gets the advice
    * for a field, as every text does, and one sentence more: where the id
-   * goes when it is about the whole group. Outside a fieldset the sentence
-   * is not there.
+   * goes when it is about the whole group. An element whose first known
+   * role is group or radiogroup is a group too, and its sentence names the
+   * role. Outside any group the sentence is not there.
    */
   {
     name: "page: the flat fieldset with a label, a field and a text for each of two fields gets the advice for a field, and for the group",
@@ -1658,6 +1659,24 @@ cases.push(
     rule: "text-not-wired",
     mentions: [
       "The error text is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the field. Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, warning: true }) or Lt.field(id = ..., warning = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the <fieldset> is where the id goes.",
+    ],
+    link: "https://lo-tek.sobernetics.no/components/field/",
+  },
+  {
+    name: "page: a help text in the first legend of a fieldset is part of the group's name, and not reported",
+    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Contact <span class="lt-help-text">Pick one</span></legend><label><input type="radio" name="c"> Mail</label></fieldset>`,
+    count: 0,
+    page: true,
+  },
+  {
+    name: "page: a help text in a div with role radiogroup gets the advice for a field, and for the group by its role",
+    html: `<div role="radiogroup" aria-label="Contact"><label><input type="radio" name="c"> Mail</label><label><input type="radio" name="c"> Phone</label><p class="lt-help-text">Pick one</p></div>`,
+    count: 1,
+    page: true,
+    severity: "warning",
+    rule: "text-not-wired",
+    mentions: [
+      'The help text is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the field. Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the element with role="radiogroup" is where the id goes.',
     ],
     link: "https://lo-tek.sobernetics.no/components/field/",
   },
