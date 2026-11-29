@@ -235,11 +235,12 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
   bar says itself, and gives a bar written over during an outage a new one,
   leaving the server's node to the server.
 - **`lotek check` gives a text in a group the advice for a group.** A
-  help text, an error text or a warning in a `<fieldset>` that nothing
-  points at was told to use `<lt-field>` or `lt.field()`, which wire a
+  help text, an error text or a warning beside the fields of a
+  `<fieldset>` that nothing points at was told to use `<lt-field>` or `lt.field()`, which wire a
   field and not a group. It is now told to write its id in
   `aria-describedby` on the `<fieldset>`, and the finding links to the
-  fieldset page.
+  fieldset page. A text that stands with its one field in an element
+  inside the group still gets the advice for a field.
 - **Four messages of `lotek check` say what fits what was found.**
   - A help text or an error text counts as wired only when a field names
     it in `aria-describedby`: a control, a button, a fieldset, an
