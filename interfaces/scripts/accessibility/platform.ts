@@ -8,6 +8,8 @@
  * says how to read.
  */
 
+import { DEFAULT_TEXTS } from "../../src/components/default-texts"
+
 /** WAI-ARIA role to the names AT-SPI's `get_role_name()` gives. */
 export const ATSPI_ROLES = {
   // ROLE_PUSH_BUTTON. at-spi2 has called it both "push button" and "button".
@@ -265,6 +267,12 @@ export type Deviation = {
    * node, or with `on: "within"` for the ancestor the step names.
    */
   | { name: string; on?: "within" }
+  /**
+   * Text the engine inserts into a live region once more at a step the
+   * contract has `quiet`: a node the component puts back, which the engine
+   * takes for a new one.
+   */
+  | { extraAnnouncement: string }
 )
 
 /**
@@ -377,5 +385,17 @@ export const KNOWN_DEVIATIONS: Deviation[] = [
     name: "Lease length",
     on: "within",
     seen: 'Safari 27.2 (macOS 27.2.1), 2026-11-16: a <fieldset> takes its name from the legend without the required marker the stylesheet adds with ::after, "Lease length" where AccName 1.2, step 2F, includes CSS generated content and gives "Lease length *". The same as at radio:focus-checked-option',
+  },
+  {
+    engine: "firefox",
+    at: "toast (a message taken out and put back):put-back",
+    extraAnnouncement: "Relay 14 is back×",
+    seen: "Firefox 150, 2026-11-29: a message the component puts back after a morph took it is inserted text in the live region, with the close button's text, and Chromium says nothing. The owner decided to keep the repair and say so on the page",
+  },
+  {
+    engine: "firefox",
+    at: "connection-status (the bar taken out and put back):put-back",
+    extraAnnouncement: DEFAULT_TEXTS.connectionOffline,
+    seen: "Firefox 150, 2026-11-29: the bar the component puts back during an outage is inserted text in the live region, and Chromium says nothing. The owner decided to keep the repair and say so on the page",
   },
 ]

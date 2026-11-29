@@ -675,9 +675,8 @@ const toastWithoutRegion: Contract = {
 
 /**
  * A morph that does not know `data-ignore-morph` takes a shown message out
- * of the region, and the component puts it back. The page says it "may be
- * announced once more"; this counts what a screen reader is told when it
- * is put back.
+ * of the region, and the component puts it back. The page says it may be
+ * announced once more: Chromium says nothing, Firefox announces it again.
  */
 const toastPutBack: Contract = {
   ...toast,
@@ -693,7 +692,20 @@ const toastPutBack: Contract = {
         { pause: 500 },
       ],
       focus: { role: "button", name: "Restart relay 14" },
+      // Firefox announces the message once more: a known deviation in
+      // platform.ts. Chromium says nothing.
       quiet: true,
+    },
+    {
+      // And the next message is announced once, in every engine.
+      name: "show-after-put-back",
+      do: [
+        {
+          run: 'document.getElementById("messages").show("Relay 9 is back", { color: "success" })',
+        },
+      ],
+      focus: { role: "button", name: "Restart relay 14" },
+      announce: { politeness: "polite", text: "Relay 9 is back" },
     },
   ],
   mutations: [],
@@ -823,7 +835,7 @@ const connectionStatusWithoutRegion: Contract = {
 /**
  * A morph that does not know `data-ignore-morph` takes the bar out during
  * an outage, and the component puts the same bar back without telling the
- * app anything new. This counts what a screen reader is told then.
+ * app anything new. Chromium says nothing then, Firefox announces it again.
  */
 const connectionStatusPutBack: Contract = {
   ...connectionStatus,
@@ -838,6 +850,9 @@ const connectionStatusPutBack: Contract = {
         },
         { pause: 500 },
       ],
+      // Firefox announces the bar once more: a known deviation in
+      // platform.ts. Chromium says nothing. The online step after it is
+      // announced once in every engine.
       quiet: true,
     },
     ...connectionStatus.steps.slice(1),

@@ -534,10 +534,24 @@ async function step(
         `announce: "${want.text}" ${times} times in ${want.politeness} regions, not once [${texts.map((t) => JSON.stringify(t)).join(", ")}]`,
       )
   }
-  if (s.quiet && announced.length > 0)
-    problems.push(
-      `quiet: text inserted in a live region [${announced.map((a) => JSON.stringify(a.text)).join(", ")}]`,
+  if (s.quiet) {
+    const extra = KNOWN_DEVIATIONS.find(
+      (d) => d.engine === engine && d.at === at && "extraAnnouncement" in d,
     )
+    const want =
+      extra && "extraAnnouncement" in extra ? [extra.extraAnnouncement] : []
+    const got = announced.map((a) => a.text)
+    if (want.length > 0 && JSON.stringify(got) === JSON.stringify(want)) {
+      // The known deviation, as it was seen.
+    } else if (want.length > 0 && got.length === 0)
+      problems.push(
+        `quiet: nothing inserted in a live region now: the known deviation for ${engine} at ${at} is gone, remove it from platform.ts`,
+      )
+    else if (got.length > 0)
+      problems.push(
+        `quiet: text inserted in a live region [${got.map((t) => JSON.stringify(t)).join(", ")}]${want.length > 0 ? `, where the known deviation is [${JSON.stringify(want[0])}]` : ""}`,
+      )
+  }
   // After the last step, a third marker: what arrives after the contract is
   // over is announced too, and nothing else checks it.
   if (last) {
