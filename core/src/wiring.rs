@@ -615,12 +615,13 @@ impl Host<'_> {
     fn disabled_control(&self) -> Option<Finding> {
         let nodes = self.nodes();
         let host = &nodes[self.h];
-        // A bound value, or one `boolean-with-value` tells to remove.
+        // A value other than none, its name or `true`: bound, or one
+        // `boolean-with-value` tells to remove.
         let disabled = value(host, "disabled")?;
         if disabled
             .value
             .as_deref()
-            .is_some_and(|v| is_templated_value(v) || !flag_as_written(&disabled.name, v))
+            .is_some_and(|v| !flag_as_written(&disabled.name, v))
         {
             return None;
         }
@@ -634,7 +635,7 @@ impl Host<'_> {
             return None;
         }
         // The control has disabled, written or bound, or may get it from a
-        // spread or Blade's `@disabled(…)`. A disabled <fieldset> disables it
+        // shorthand or spread or Blade's `@disabled(…)`. A disabled <fieldset> disables it
         // without the script.
         let c = self.first("control")?;
         let control = &nodes[c];
@@ -643,7 +644,7 @@ impl Host<'_> {
             || control
                 .attributes
                 .iter()
-                .any(|a| starts_at_ci(&a.name, 0, "@disabled"))
+                .any(|a| starts_at(&a.name, 0, "@disabled"))
             || within(nodes, c, |m| {
                 m.name == "fieldset" && value(m, "disabled").is_some()
             })

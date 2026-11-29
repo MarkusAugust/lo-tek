@@ -61,8 +61,8 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
   writes `disabled` on the control when it is registered, so until the
   script has run the field can be used. A control whose `disabled` the
   template binds or spreads, or that is in a disabled `<fieldset>`, is not
-  reported, and neither is a field whose `disabled` the template binds or
-  spreads.
+  reported, and neither is a field whose `disabled` the template binds,
+  spreads or writes with template syntax in the tag.
 - **A warning in a field.** `lt.field({ id, warning: true })` gives a new
   part, `field.warning`, with the id `<id>-warning`, and names that id in
   `aria-describedby` after the help text and the error text. It writes no
@@ -228,7 +228,7 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
   registered.** When the control has `disabled` in the markup, `label.css`
   dims the field's first `<label>` as the component does with
   `aria-disabled`, so its colour does not change when the script arrives.
-  The control must be the field's first, a child of it or inside that
+  The control must be the field's first, a child of it or inside its first
   label.
 - **A toast message goes when the user has let it go, also after an
   update or a shift.** The pause was kept from `mouseenter`, `mouseleave`,

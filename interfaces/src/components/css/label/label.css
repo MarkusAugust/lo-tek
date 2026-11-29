@@ -78,16 +78,20 @@
      on its control, where the component is going to write `aria-disabled`.
      The attribute and not `:disabled`, which the component does not read:
      a control in a disabled `<fieldset>` is `:disabled` too. The control is
-     the first one that is a child of the field or in its label, as the
-     component takes the first: a checkbox in the help text or a second
-     control does not count. A control further in is not seen. */
+     the first one that is a child of the field or in its first label, as
+     the component takes the first: a checkbox in the help text after it or
+     a second control does not count. A control further in, or in a second
+     label, is not seen; nor is a control in the label that a disabled one
+     follows, since `:has()` cannot hold another `:has()`. */
   .lt-label[aria-disabled="true"],
   :where(
       lt-field:not(:defined):has(
         > :is(input:not([type="hidden"]), textarea, select)[disabled]:not(
             :is(input:not([type="hidden"]), textarea, select) ~ *
           ),
-        > label:first-of-type
+        > label:first-of-type:not(
+            :is(input:not([type="hidden"]), textarea, select) ~ *
+          )
           :is(input:not([type="hidden"]), textarea, select)[disabled]:not(
             :is(input:not([type="hidden"]), textarea, select) ~ *
           )
