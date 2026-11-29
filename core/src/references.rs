@@ -765,9 +765,25 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                         ),
                         None => "it has no id, so no aria-describedby can point at it. ".into(),
                     };
+                    // Beside a <button> alone in its parent the advice is for
+                    // the button: <lt-field> and lt.field() wire fields.
+                    let beside_button = node.parent.is_some_and(|p| {
+                        let mut controls = (p + 1..nodes.len())
+                            .take_while(|&m| ancestors(&nodes, m).any(|a| a == p))
+                            .filter(|&m| is_field(&nodes[m]));
+                        controls.next().is_some_and(|c| nodes[c].name == "button")
+                            && controls.next().is_none()
+                    });
+                    let on = if beside_button {
+                        "the <button>"
+                    } else {
+                        "the field"
+                    };
                     let write = match id {
-                        Some(_) => "Write that id in aria-describedby on the field",
-                        None => "Write an id on the text and the same id in aria-describedby on the field",
+                        Some(_) => format!("Write that id in aria-describedby on {on}"),
+                        None => format!(
+                            "Write an id on the text and the same id in aria-describedby on {on}"
+                        ),
                     };
                     // Whether a text in a group is about one of its fields or
                     // about the whole group, the markup does not say, and
@@ -784,7 +800,11 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                         })
                         .map(|on| format!(" If it is about the whole group, aria-describedby on {on} is where the id goes."))
                         .unwrap_or_default();
-                    let message = format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the field. {write}, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({{ id, {typescript} }}) or Lt.field(id = ..., {kotlin}) writes both the id and aria-describedby.{group}");
+                    let message = if beside_button {
+                        format!("{kind} is not wired to the <button>: {middle}A screen reader does not announce it together with the button. {write}.{group}")
+                    } else {
+                        format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the field. {write}, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({{ id, {typescript} }}) or Lt.field(id = ..., {kotlin}) writes both the id and aria-describedby.{group}")
+                    };
                     out.push(findings(
                         "text-not-wired",
                         node.name_start,

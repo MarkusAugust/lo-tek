@@ -224,6 +224,10 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ### Fixed
 
+- **`text-not-wired` gives a help text beside a button the advice for the
+  button.** When the text's parent holds one control and it is a
+  `<button>`, the message says to write the id in `aria-describedby` on the
+  `<button>`, not to use `<lt-field>` or `lt.field()`, which wire fields.
 - **A date or time field has LO-TEK's focus ring in Safari.** WebKit never
   matches `:focus-visible` on such a field, so only the segment with focus
   was marked. The field now takes the ring on `:focus`, also after a click,
