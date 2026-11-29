@@ -179,11 +179,8 @@ export class LtToast extends HostElement {
     // stood after it already back.
     for (let index = this.own.length - 1; index >= 0; index--) {
       const message = this.own[index]
-      if (!message) continue
-      if (message.parentNode !== this)
-        this.insertBefore(message, this.placeFor(message))
-      // Whoever held it when it or the region was taken has let it go.
-      this.resumes.get(message)?.()
+      if (!message || message.parentNode === this) continue
+      this.insertBefore(message, this.placeFor(message))
     }
     this.stood = [...this.children]
   }
@@ -194,9 +191,6 @@ export class LtToast extends HostElement {
    * taken stood.
    */
   private stood: Element[] = []
-
-  /** How each timed message of the component's own starts its timer again. */
-  private resumes = new WeakMap<HTMLElement, () => void>()
 
   /**
    * The node a message that was taken goes back in front of: the nearest
@@ -339,49 +333,26 @@ export class LtToast extends HostElement {
     this.stood = [...this.children]
 
     if (duration > 0) {
-      let timer: number | undefined
-
       /*
-       * The timer stops while the user reads or is on the way to the close
-       * button, and only runs when neither the mouse nor focus is in the
-       * message. Whether they are is asked of the browser, not kept here:
-       * an update that takes the message gives no `mouseleave` or
-       * `focusout` in WebKit, and a pause kept from the events outlived
-       * the user, so the message never went. A message put back gets no
-       * events for the mouse at all, so when its time is out and it is
-       * held, the component looks again until the user lets go, and gives
-       * them the whole time from there.
+       * The time only runs while neither the mouse nor focus is in the
+       * message, so the user can read it and reach the close button, and
+       * the message goes when it has been let go for its whole duration.
+       * Whether it is held is asked of the browser, and not followed from
+       * `mouseenter` and `mouseleave`: WebKit sends none for a message an
+       * update took and the component put back, and sends `mouseleave`
+       * while `:hover` still holds when a message slides from under a
+       * resting pointer.
        */
-      const held = () => toast.matches(":hover, :focus-within")
-      const wait = () => {
-        timer = window.setTimeout(() => (held() ? wait() : start()), 250)
+      const look = Math.min(250, duration)
+      let free = performance.now()
+      const tick = () => {
+        if (!this.own.includes(toast)) return
+        if (toast.matches(":hover, :focus-within")) free = performance.now()
+        else if (performance.now() - free >= duration)
+          return this.dismiss(toast)
+        window.setTimeout(tick, look)
       }
-      const start = () => {
-        timer = window.setTimeout(
-          () => (held() ? wait() : this.dismiss(toast)),
-          duration,
-        )
-      }
-      const pause = () => {
-        window.clearTimeout(timer)
-        timer = undefined
-      }
-      const resume = () => {
-        if (timer !== undefined || held()) return
-        start()
-      }
-      start()
-      this.resumes.set(toast, resume)
-
-      toast.addEventListener("mouseenter", pause)
-      toast.addEventListener("mouseleave", resume)
-      toast.addEventListener("focusin", pause)
-      toast.addEventListener("focusout", (event) => {
-        // Within the message, from the text to the button: still paused.
-        const next = event.relatedTarget
-        if (next instanceof Node && toast.contains(next)) return
-        resume()
-      })
+      window.setTimeout(tick, look)
     }
 
     return toast

@@ -1037,26 +1037,70 @@ describe("lt-toast and a message the user was in when an update took it", () => 
   for (const [how, update] of Object.entries(UPDATES).filter(([how]) =>
     how.startsWith("idiomorph"),
   ))
-    it(`gives the message its whole time after the pointer leaves, when ${how} took it from under the pointer`, async () => {
-      const parts = await served(LONG)
-      await userEvent.hover(parts.message)
-      update()
-      await settled()
-      expect(messages(), "the message is back").toEqual([parts.message])
-      // Resting on it for longer than its time.
-      await wait(LONG * 1.5)
-      expect(messages(), "held under the pointer").toEqual([parts.message])
+    for (const [resting, rest] of [
+      ["longer than its time", 1.5],
+      ["a little less than its time", 0.85],
+    ] as const)
+      it(`gives the message its whole time after the pointer leaves, when ${how} took it from under the pointer, resting ${resting}`, async () => {
+        const parts = await served(LONG)
+        await userEvent.hover(parts.message)
+        update()
+        await settled()
+        expect(messages(), "the message is back").toEqual([parts.message])
+        // Resting on it for a while, without moving.
+        await wait(LONG * rest)
+        expect(messages(), "held under the pointer").toEqual([parts.message])
 
-      await userEvent.hover(parts.elsewhere)
-      await wait(LONG * 0.6)
-      expect(
-        messages(),
-        "the message a little past half its time after the pointer left",
-      ).toEqual([parts.message])
-      await wait(LONG * 0.9)
-      await settled()
-      expect(messages(), "the message after its time").toEqual([])
-    })
+        await userEvent.hover(parts.elsewhere)
+        await wait(LONG * 0.6)
+        expect(
+          messages(),
+          "the message a little past half its time after the pointer left",
+        ).toEqual([parts.message])
+        await wait(LONG * 0.9)
+        await settled()
+        expect(messages(), "the message after its time").toEqual([])
+      })
+
+  /*
+   * A message the pointer rests on, while an older one runs out. The
+   * region stands in the bottom corner with the newest message on top, so
+   * when the older one goes, the one above it moves down from under the
+   * pointer, which has not moved. The message that slid away is no longer
+   * under the pointer, and goes in its time.
+   */
+  it("lets a message go that slid from under a resting pointer when an older one went", async () => {
+    mount(PAGE)
+    await customElements.whenDefined("lt-toast")
+    await waitForPaint()
+    const toast = document.querySelector("lt-toast") as LtToast
+    const older = toast.show("Route saved", { duration: LONG * 0.8 })
+    const newer = toast.show("Runner assigned", { duration: LONG })
+    await settled()
+    const box = newer.getBoundingClientRect()
+    expect(
+      older.getBoundingClientRect().top,
+      "the older message is below the newer one",
+    ).toBeGreaterThan(box.top)
+    await userEvent.hover(newer)
+
+    // The older one runs out, and the newer one moves down.
+    await wait(LONG * 1.2)
+    await settled()
+    expect(messages(), "the newer message, held under the pointer").toEqual([
+      newer,
+    ])
+    const moved = newer.getBoundingClientRect()
+    const pointer = { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+    expect(
+      pointer.y >= moved.top && pointer.y <= moved.bottom,
+      "the newer message is still under where the pointer rests",
+    ).toBe(false)
+
+    await wait(LONG * 2)
+    await settled()
+    expect(messages(), "the message after its time").toEqual([])
+  })
 
   /*
    * The region itself taken out of the page and put back, as a framework

@@ -217,13 +217,15 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ### Fixed
 
-- **A toast message an update took goes when its time is out.** When an
-  update took a message the mouse or the focus was in, and the component
-  put it back, the message never went in WebKit: an update that removes an
-  element gives no `mouseleave` or `focusout` there, and the pause was kept
-  from those events. The component now asks the browser whether the mouse
-  or focus is in the message, and starts the timer of a message it puts
-  back.
+- **A toast message goes when the user has let it go, also after an
+  update or a shift.** The pause was kept from `mouseenter`, `mouseleave`,
+  `focusin` and `focusout`, and WebKit sends none of them for a message an
+  update took and the component put back, and a `mouseleave` while
+  `:hover` still holds for a message that slides from under a resting
+  pointer. In those cases the message never went, or went from under the
+  pointer. The component now asks the browser four times a second whether
+  the mouse or focus is in the message, and the message goes when it has
+  been let go for its whole duration.
 - **The close button of a toast works when an app stops the click.** One
   listener on the region closes the messages, and a `stopPropagation()` on
   a click inside a message left the button dead. The region listens in
