@@ -57,8 +57,9 @@ fn bound(node: &Node, name: &str) -> bool {
 }
 
 fn id_of(node: &Node) -> Id {
-    // `asp-for` in Razor gives both `id` and `name`, without the name saying so.
-    if bound(node, "id") || value(node, "asp-for").is_some() {
+    // `asp-for` in Razor gives both `id` and `name`, without the name saying
+    // so, and a spread such as `{...field.control}` can give the id.
+    if bound(node, "id") || value(node, "asp-for").is_some() || spread(&node.attributes) {
         return Id::Unknown;
     }
     match value(node, "id").and_then(|a| a.value.clone()) {
@@ -358,12 +359,13 @@ impl Host<'_> {
             return None;
         }
         let labels = self.own_named("label");
-        // A label with a bound `for`, like `:for` or `asp-for`, points at
-        // something only the server knows.
-        if labels
-            .iter()
-            .any(|&l| bound(&nodes[l], "for") || value(&nodes[l], "asp-for").is_some())
-        {
+        // A label with a bound `for`, like `:for` or `asp-for`, or a spread,
+        // points at something only the server knows.
+        if labels.iter().any(|&l| {
+            bound(&nodes[l], "for")
+                || value(&nodes[l], "asp-for").is_some()
+                || spread(&nodes[l].attributes)
+        }) {
             return None;
         }
         // Without any label at all, `without-name` reports the control in

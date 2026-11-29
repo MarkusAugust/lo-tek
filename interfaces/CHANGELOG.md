@@ -224,6 +224,10 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ### Fixed
 
+- **`lotek check` takes a spread on a field's label or control as the
+  wiring.** `<label {...field.label}>` and `<input {...field.control}>`, as
+  `lt.field()` is spread in Astro, JSX and Svelte, got `control-without-wiring`
+  inside `<lt-field>`, though the spread writes `for` and `id`.
 - **A toast message keeps its own text when the server writes a message
   into the same region.** idiomorph matched the server's message to the
   message `show()` had made, since neither had an id, so the server's text
