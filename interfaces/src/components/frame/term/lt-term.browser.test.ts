@@ -78,6 +78,21 @@ async function rest(ms = 400) {
 }
 
 /**
+ * Moves the mouse to a corner, away from where the next word is mounted.
+ * A click on the word leaves the mouse over it, and a new word mounted in
+ * the same place then gets `pointerenter` from the browser by itself: the
+ * card opens after the hover delay, while the test measures the closed page.
+ */
+async function parkMouse() {
+  const park = document.createElement("div")
+  park.style.cssText =
+    "position: fixed; inset-block-end: 0; inset-inline-end: 0; inline-size: 8px; block-size: 8px"
+  document.body.append(park)
+  await userEvent.hover(park)
+  park.remove()
+}
+
+/**
  * Gives the test its own clock, for the tests about the hover delays. With
  * the machine's clock, one hover on a busy machine took longer than the 300
  * ms the card waits, and the card was open before the test could see it
@@ -955,6 +970,8 @@ describe("lt-term", () => {
    * the card closes the glossary is what the server wrote, to the letter.
    */
   describe("and the glossary around an open card", () => {
+    beforeEach(parkMouse)
+
     it("closes up where the open entry was, and has it back in its place when the card closes", async () => {
       page1()
       await paint()
@@ -1028,6 +1045,8 @@ describe("lt-term", () => {
    * the reader has in front of them, not by how the page is kept still.
    */
   describe("and glossaries laid out in other ways", () => {
+    beforeEach(parkMouse)
+
     const MORPH = term({ id: "term-morph" })
     const top = (id: string) => Math.round($(id).getBoundingClientRect().top)
     const opened = (...ids: string[]) =>
@@ -1305,6 +1324,8 @@ describe("lt-term", () => {
           [SIGNAL.word, "term-signal"],
           [PATCH.word, "term-patch"],
         ] as const) {
+          // The click before left the mouse where this word is mounted.
+          await parkMouse()
           mount(`
             <style>#glossary { margin: 0; padding: 0; border: 0 } #glossary dd { margin: 0 } #glossary > div { margin-block-end: ${margin}; block-size: ${size}; overflow: hidden }</style>
             <div style="block-size: 150vh"></div>
@@ -1331,7 +1352,9 @@ describe("lt-term", () => {
             )
         }
       expect(left.join("\n"), "lists that are not as written").toBe("")
-    })
+      // Eight times a page, a click, Escape and the frames after each: about
+      // 15 s on a busy machine, the default limit.
+    }, 60_000)
 
     it("leaves the page where it is when the body is what scrolls", async () => {
       const page = document.createElement("style")
