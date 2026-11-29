@@ -373,7 +373,7 @@ None of this applies outside the host. A `.lt-dialog` with `open` and no `<lt-di
 
 A dialog you open yourself with `showModal()` needs `<lt-dialog>` around it when it is in a region the server morphs, with Datastar or with idiomorph, which htmx morphs with.
 
-A morph makes the page say what the server sent. `showModal()` set `open` on the `<dialog>` and the server did not send it, so the morph takes it off. The browser then hides the dialog, but it is still modal: the page behind it stays inert, under a dialog nobody can see. Without the component, Datastar keeps it if the server sends `data-preserve-attr="open"` on the `<dialog>`. `hx-preserve` in htmx is no way out: in Safari the dialog comes back open but no longer modal.
+A morph makes the page say what the server sent. `showModal()` set `open` on the `<dialog>` and the server did not send it, so the morph takes it off. The browser then hides the dialog, but it is still modal: the page behind it stays inert, under a dialog nobody can see. Without the component, Datastar keeps the attribute if the server sends `data-preserve-attr="open"` on the `<dialog>`. `hx-preserve` in htmx is no way out: in Safari the dialog comes back open but no longer modal.
 
 Wrap the dialog, and keep opening it with your own call:
 

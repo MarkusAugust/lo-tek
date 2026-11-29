@@ -146,10 +146,10 @@ export class LtDialog extends HostElement {
    * The dialog the app opened with its own `showModal()`, with no `open` on
    * the host. The host is the server's word, and that dialog is not the
    * component's to close. Before, a change among the host's children closed
-   * it, and so did a move of the host. It is the element and not a flag, so
-   * a dialog the server puts in its place is not taken for the app's, and it
-   * survives a move, which takes the dialog out of the top layer. A change
-   * of `open` or `server-controlled` on the host hands it back to the host.
+   * it, and so did a move of the host, which takes the dialog out of the top
+   * layer. It is the element and not a flag, so a dialog the server puts in
+   * its place is not taken for the app's. A change of `open` or
+   * `server-controlled` on the host hands it back to the host.
    */
   private appOpened?: HTMLDialogElement
 
@@ -330,6 +330,19 @@ export class LtDialog extends HostElement {
   }
 
   /**
+   * A modal dialog the host does not say is open, in a host the server does
+   * not control. Only when `open` on the `<dialog>` changes, as `showModal()`
+   * makes it, and when the component first sees the dialog, which the app may
+   * have opened before: on every `sync()` it would take back a dialog a change
+   * on the host had just handed to the host.
+   */
+  private noteAppOpened(): void {
+    const dialog = this.dialogElement
+    if (dialog?.matches(":modal") && !this.open && !isServerControlled(this))
+      this.appOpened = dialog
+  }
+
+  /**
    * Puts `open` back on a dialog that is still in the top layer.
    *
    * `showModal()` sets the attribute itself, and the server did not send it,
@@ -343,18 +356,6 @@ export class LtDialog extends HostElement {
    * attribute is real. Only a dialog that is still modal without saying so is
    * a dialog someone has taken the attribute from.
    */
-  /**
-   * A modal dialog the host does not say is open, and the component did not
-   * open. Only when `open` on the `<dialog>` changes, as `showModal()` makes
-   * it: in `sync()` it would take back a dialog a change on the host had just
-   * handed to the host.
-   */
-  private noteAppOpened(): void {
-    const dialog = this.dialogElement
-    if (dialog?.matches(":modal") && !this.open && this.lastNotified !== true)
-      this.appOpened = dialog
-  }
-
   private repairOpen(): void {
     const dialog = this.dialogElement
     // The attribute must come back either way: without it `close()` does
@@ -436,6 +437,7 @@ export class LtDialog extends HostElement {
       dialog.addEventListener("close", this.handleClose)
 
       this.openWatch.start(dialog)
+      this.noteAppOpened()
     }
 
     this.repairOpen()
@@ -506,6 +508,10 @@ export class LtDialog extends HostElement {
       }
       return
     }
+
+    // The host took over a dialog that was already open, the app's: it is
+    // the host's word now, and the close is told as for any other.
+    if (this.open && modal && this.lastNotified !== true) this.notify(true)
 
     if (this.open && !modal) {
       /*
