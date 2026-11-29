@@ -179,9 +179,10 @@ export class LtToast extends HostElement {
     // stood after it already back.
     for (let index = this.own.length - 1; index >= 0; index--) {
       const message = this.own[index]
-      if (!message || message.parentNode === this) continue
-      this.insertBefore(message, this.placeFor(message))
-      // Whoever held it when it was taken has let it go.
+      if (!message) continue
+      if (message.parentNode !== this)
+        this.insertBefore(message, this.placeFor(message))
+      // Whoever held it when it or the region was taken has let it go.
       this.resumes.get(message)?.()
     }
     this.stood = [...this.children]
@@ -346,16 +347,20 @@ export class LtToast extends HostElement {
        * message. Whether they are is asked of the browser, not kept here:
        * an update that takes the message gives no `mouseleave` or
        * `focusout` in WebKit, and a pause kept from the events outlived
-       * the user, so the message never went. A message put back is not
-       * `:hover` until the browser has looked again, so the question is
-       * asked once more when the time is out.
+       * the user, so the message never went. A message put back gets no
+       * events for the mouse at all, so when its time is out and it is
+       * held, the component looks again until the user lets go, and gives
+       * them the whole time from there.
        */
       const held = () => toast.matches(":hover, :focus-within")
+      const wait = () => {
+        timer = window.setTimeout(() => (held() ? wait() : start()), 250)
+      }
       const start = () => {
-        timer = window.setTimeout(() => {
-          if (held()) start()
-          else this.dismiss(toast)
-        }, duration)
+        timer = window.setTimeout(
+          () => (held() ? wait() : this.dismiss(toast)),
+          duration,
+        )
       }
       const pause = () => {
         window.clearTimeout(timer)

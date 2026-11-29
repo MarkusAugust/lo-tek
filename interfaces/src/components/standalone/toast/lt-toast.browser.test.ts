@@ -1025,6 +1025,60 @@ describe("lt-toast and a message the user was in when an update took it", () => 
       await settled()
       expect(messages(), "the message after its time").toEqual([])
     })
+
+  /*
+   * The clock only runs again when the user has left the message, and then
+   * from the start: after the pointer leaves, the message stays for its
+   * whole duration, however long the pointer rested on it before. A second
+   * long, so the steps through Playwright are small beside it.
+   */
+  const LONG = 1000
+
+  for (const [how, update] of Object.entries(UPDATES).filter(([how]) =>
+    how.startsWith("idiomorph"),
+  ))
+    it(`gives the message its whole time after the pointer leaves, when ${how} took it from under the pointer`, async () => {
+      const parts = await served(LONG)
+      await userEvent.hover(parts.message)
+      update()
+      await settled()
+      expect(messages(), "the message is back").toEqual([parts.message])
+      // Resting on it for longer than its time.
+      await wait(LONG * 1.5)
+      expect(messages(), "held under the pointer").toEqual([parts.message])
+
+      await userEvent.hover(parts.elsewhere)
+      await wait(LONG * 0.6)
+      expect(
+        messages(),
+        "the message a little past half its time after the pointer left",
+      ).toEqual([parts.message])
+      await wait(LONG * 0.9)
+      await settled()
+      expect(messages(), "the message after its time").toEqual([])
+    })
+
+  /*
+   * The region itself taken out of the page and put back, as a framework
+   * moving it does, with the pointer on a message. The message is the
+   * same, in the same region, and goes once the pointer has left it.
+   */
+  it("lets a message go after the pointer leaves it, when the region was taken out and put back under the pointer", async () => {
+    const parts = await served(LONG)
+    await userEvent.hover(parts.message)
+    const region = parts.toast
+    const place = document.createComment("the region")
+    region.replaceWith(place)
+    await settled()
+    place.replaceWith(region)
+    await settled()
+    expect(messages(), "the message is back").toEqual([parts.message])
+
+    await userEvent.hover(parts.elsewhere)
+    await wait(LONG * 2)
+    await settled()
+    expect(messages(), "the message after its time").toEqual([])
+  })
 })
 
 /*
