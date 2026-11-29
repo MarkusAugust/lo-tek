@@ -1133,23 +1133,45 @@ describe("lt-error-summary when the form fails again while the box is shown", ()
  * of its own, so an element in it is not upgraded until it is inserted.
  * All of it runs in one task, with nothing awaited between the swap and the
  * focus.
+ *
+ * `oob` are the elements of the response with `hx-swap-oob="true"`. `swap()`
+ * swaps them first, each as `outerHTML` of the element with its id
+ * (`findAndSwapOobElements`, then `oobSwap`), and the main swap after them,
+ * still before focus is put back.
  */
 function htmxSwap(
   style: "outerHTML" | "innerHTML",
   target: Element,
   html: string,
+  oob: string[] = [],
 ): void {
   const active = document.activeElement as HTMLInputElement | null
   const selection = {
     start: active?.selectionStart ?? null,
     end: active?.selectionEnd ?? null,
   }
-  const parsed = new DOMParser().parseFromString(
-    `<body><template>${html}</template></body>`,
-    "text/html",
-  )
-  const fragment = (parsed.querySelector("template") as HTMLTemplateElement)
-    .content
+  const parse = (markup: string) =>
+    (
+      new DOMParser()
+        .parseFromString(
+          `<body><template>${markup}</template></body>`,
+          "text/html",
+        )
+        .querySelector("template") as HTMLTemplateElement
+    ).content
+  for (const markup of oob) {
+    const element = parse(markup).firstElementChild as Element
+    // htmx takes the attribute off before it swaps the element in.
+    element.removeAttribute("hx-swap-oob")
+    const replaced = document.getElementById(element.id)
+    if (!replaced)
+      throw new Error(
+        `no element with the id "${element.id}" to swap out of band`,
+      )
+    replaced.parentNode?.insertBefore(element, replaced)
+    replaced.remove()
+  }
+  const fragment = parse(html)
   const into = (parent: Node, before: Node | null) => {
     while (fragment.childNodes.length > 0)
       parent.insertBefore(fragment.firstChild as Node, before)
@@ -1394,4 +1416,59 @@ describe("lt-error-summary when the form is swapped and focus is put back in the
       }
     })
   }
+
+  /*
+   * The field swapped out of band, the box in the main swap. htmx swaps the
+   * field first, so focus has already dropped to the body when the box comes
+   * into the page, and htmx gives it back to the new field after both swaps.
+   * That is still the old place put back, and the form has still failed.
+   */
+  describe("when the field is swapped out of band and the box in the main swap", () => {
+    async function sent() {
+      mount(
+        `<button type="button" id="outside">Help</button>
+        <div id="messages"></div>
+        <form id="order">
+          <label class="lt-label" for="email">Fixer's address</label>
+          <input class="lt-input" id="email" name="email">
+          <button type="submit">Send</button>
+        </form>`,
+      )
+      await settle()
+      const first = page().email
+      first.focus()
+      htmxSwap(
+        "innerHTML",
+        document.getElementById("messages") as Element,
+        boxOf(),
+        [
+          `<input class="lt-input" id="email" name="email" aria-invalid="true" hx-swap-oob="true">`,
+        ],
+      )
+      expect(document.activeElement, "htmx put focus back in the field").toBe(
+        page().email,
+      )
+      expect(page().email, "the field is a new one").not.toBe(first)
+    }
+
+    it("has focus", async () => {
+      await sent()
+      await swapped()
+
+      expect(page().box.hidden).toBe(false)
+      expect(
+        document.activeElement,
+        "the box did not take focus when the form failed",
+      ).toBe(page().box)
+    })
+
+    it("leaves focus where a script moves it in the task of the swap", async () => {
+      // Somewhere else than where it was: the script has decided.
+      await sent()
+      page().outside.focus()
+      await swapped()
+
+      expect(document.activeElement).toBe(page().outside)
+    })
+  })
 })
