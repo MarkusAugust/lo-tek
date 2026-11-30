@@ -1,7 +1,7 @@
 /// <reference path="../../../types/css.d.ts" />
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
-import { server } from "vitest/browser"
+import { server, userEvent } from "vitest/browser"
 import {
   expectNoAccessibilityViolations,
   mount,
@@ -171,11 +171,142 @@ describe("lt-accordion", () => {
       class: "lt-accordion",
       "data-variant": "plain",
     })
+    expect(accordion({ variant: "ghost" })).toEqual({
+      class: "lt-accordion",
+      "data-variant": "ghost",
+    })
     expect(accordion.content).toBe("lt-accordion__content")
   })
 
   it("has no accessibility violations", async () => {
     await waitForPaint()
     await expectNoAccessibilityViolations()
+  })
+})
+
+/*
+ * The ghost variant: one panel inside something else, a card or a form. No
+ * border and no background, so the surface behind shows, and less room at
+ * the sides than the default, the same for the summary and the content, so
+ * they stand on one line with each other.
+ */
+describe("lt-accordion ghost", () => {
+  const CONTAINER = "rgb(10, 120, 60)"
+  function ghost(style = "", dir = "ltr") {
+    mount(`
+      <div dir="${dir}" style="background: ${CONTAINER}; padding: 24px; inline-size: 320px">
+        <details class="lt-accordion" data-variant="ghost" id="ghost" open style="${style}">
+          <summary id="ghost-summary"><span id="ghost-text">Who can take out a runner's policy?</span></summary>
+          <div class="lt-accordion__content" id="ghost-content"><p id="ghost-first">Anyone who jacks in for a living.</p></div>
+        </details>
+      </div>`)
+    const $ = (id: string) => document.getElementById(id) as HTMLElement
+    return {
+      panel: $("ghost"),
+      summary: $("ghost-summary"),
+      text: $("ghost-text"),
+      content: $("ghost-content"),
+      first: $("ghost-first"),
+    }
+  }
+  /** A length token as the browser resolves it. */
+  const length = (token: string) => {
+    const probe = document.createElement("div")
+    probe.style.paddingInlineStart = `var(${token})`
+    document.body.append(probe)
+    const value = getComputedStyle(probe).paddingInlineStart
+    probe.remove()
+    return value
+  }
+
+  it("has no border, no radius and no background of its own", () => {
+    const { panel } = ghost()
+    const style = getComputedStyle(panel)
+
+    expect([
+      style.borderTopWidth,
+      style.borderRightWidth,
+      style.borderBottomWidth,
+      style.borderLeftWidth,
+    ]).toEqual(["0px", "0px", "0px", "0px"])
+    expect(style.borderTopLeftRadius).toBe("0px")
+    expect(style.backgroundColor).toBe("rgba(0, 0, 0, 0)")
+  })
+
+  for (const dir of ["ltr", "rtl"])
+    it(`gives the summary and the content the same smaller room at the sides, and lines them up, ${dir}`, () => {
+      const { summary, content, text, first } = ghost("", dir)
+      const room = length("--lt-spacing-2")
+
+      for (const part of [summary, content]) {
+        const style = getComputedStyle(part)
+        expect(
+          [style.paddingInlineStart, style.paddingInlineEnd],
+          part.id,
+        ).toEqual([room, room])
+      }
+      const edge = (element: HTMLElement) => {
+        const box = element.getBoundingClientRect()
+        return Math.round(dir === "rtl" ? box.right : box.left)
+      }
+      expect(edge(text), "the summary's text and the content's").toBe(
+        edge(first),
+      )
+    })
+
+  it("takes --lt-accordion-padding-inline for both", () => {
+    const { summary, content } = ghost("--lt-accordion-padding-inline: 0px")
+
+    for (const part of [summary, content])
+      expect(getComputedStyle(part).paddingInlineStart, part.id).toBe("0px")
+  })
+
+  it("keeps the hover background and the focus ring within its box", async () => {
+    const { panel, summary } = ghost()
+    const box = panel.getBoundingClientRect()
+    const within = (inner: {
+      left: number
+      right: number
+      top: number
+      bottom: number
+    }) =>
+      inner.left >= box.left - 0.5 &&
+      inner.right <= box.right + 0.5 &&
+      inner.top >= box.top - 0.5 &&
+      inner.bottom <= box.bottom + 0.5
+
+    // The hover background is the summary's own box.
+    await userEvent.hover(summary)
+    expect(getComputedStyle(summary).backgroundColor).not.toBe(
+      "rgba(0, 0, 0, 0)",
+    )
+    expect(
+      within(summary.getBoundingClientRect()),
+      "the hover background",
+    ).toBe(true)
+
+    // The ring, from the keyboard.
+    document.body.insertAdjacentHTML(
+      "afterbegin",
+      '<button id="before" type="button">Before</button>',
+    )
+    ;(document.getElementById("before") as HTMLElement).focus()
+    await userEvent.tab()
+    expect(document.activeElement).toBe(summary)
+    const style = getComputedStyle(summary)
+    const out =
+      Number.parseFloat(style.outlineWidth) +
+      Number.parseFloat(style.outlineOffset)
+    const ring = summary.getBoundingClientRect()
+    expect(
+      within({
+        left: ring.left - out,
+        right: ring.right + out,
+        top: ring.top - out,
+        bottom: ring.bottom + out,
+      }),
+      `the ring, ${out} px outside the summary`,
+    ).toBe(true)
+    document.getElementById("before")?.remove()
   })
 })
