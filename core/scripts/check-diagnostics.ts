@@ -2151,7 +2151,7 @@ cases.push(
   },
   {
     name: "a panel outside the tab list counts",
-    html: `${TABS(LIST, `<section class="lt-tabs__panel" id="claim"><h2>Claim</h2></section>`)}<section class="lt-tabs__panel" id="attachments"><h2>Attachments</h2></section>`,
+    html: `${TABS(LIST, `<section class="lt-tabs__panel" id="claim"><h2>Claim</h2></section>`)}<section class="lt-tabs__panel" id="attachments" hidden><h2>Attachments</h2></section>`,
     count: 0,
   },
   {
