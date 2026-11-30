@@ -1821,6 +1821,108 @@ mod tests {
     }
 
     #[test]
+    fn the_panel_rule_models_the_components_choice_and_tabs_css_exactly() {
+        let found = |html: &str| -> Vec<Finding> {
+            diagnose_markup(&utf16(html), &manifest::for_tests())
+                .into_iter()
+                .filter(|f| f.rule == "panel-shown-before-registration")
+                .collect()
+        };
+        let quiet = |html: &str| {
+            let messages: Vec<String> = found(html).into_iter().map(|f| f.message).collect();
+            assert_eq!(messages, Vec::<String>::new(), "{html}");
+        };
+        // Reported once on each panel named, at its tag name.
+        let on = |html: &str, panels: &[&str]| {
+            let at: Vec<usize> = found(html).iter().map(|f| f.start).collect();
+            let want: Vec<usize> = panels
+                .iter()
+                .map(|id| {
+                    html.find(&format!(r#" id="{id}""#)).expect("the panel") - "<section".len() + 1
+                })
+                .collect();
+            assert_eq!(at, want, "{html}");
+        };
+        // A set with the tabs given, each `(href, attributes)`, and the panels
+        // written out.
+        let set = |host: &str, tabs: &[(&str, &str)], panels: &str| {
+            let tabs: String = tabs
+                .iter()
+                .map(|(href, more)| format!(r##"<li><a href="#{href}"{more}>{href}</a></li>"##))
+                .collect();
+            format!(
+                r#"<lt-tabs{host}><ul class="lt-tabs__list" aria-label="Parts">{tabs}</ul>{panels}</lt-tabs>"#
+            )
+        };
+        let panel = |id: &str, more: &str| {
+            format!(r#"<section id="{id}" class="lt-tabs__panel"{more}><p>{id}</p></section>"#)
+        };
+        let abc = [("a", ""), ("b", ""), ("c", "")];
+
+        // 1. The component skips a tab whose panel is hidden, and selects b,
+        //    the panel tabs.css shows.
+        quiet(&set(
+            "",
+            &abc,
+            &[panel("a", " hidden"), panel("b", ""), panel("c", " hidden")].concat(),
+        ));
+        quiet(&set(
+            "",
+            &abc[..2],
+            &[panel("a", " hidden"), panel("b", "")].concat(),
+        ));
+        quiet(&set(
+            "",
+            &abc,
+            &[
+                panel("a", r#" hidden="until-found""#),
+                panel("b", ""),
+                panel("c", " hidden"),
+            ]
+            .concat(),
+        ));
+
+        // 2. Under server-controlled the component selects a, the first tab
+        //    with a panel that is not hidden, and tabs.css shows b, first.
+        let html = set(
+            " server-controlled",
+            &abc,
+            &[panel("b", ""), panel("a", ""), panel("c", "")].concat(),
+        );
+        on(&html, &["b"]);
+
+        // 3. A tab without a panel is skipped: b is selected and shown.
+        quiet(&set(
+            "",
+            &[("zz", ""), ("b", ""), ("c", "")],
+            &[panel("b", ""), panel("c", "")].concat(),
+        ));
+
+        // 4. tabs.css hides a panel only after an earlier sibling panel that
+        //    is not hidden: panels in their own <div> all show, and so does a
+        //    panel without the class.
+        let wrapped = ["a", "b", "c"]
+            .map(|id| format!("<div>{}</div>", panel(id, "")))
+            .concat();
+        on(&set("", &abc, &wrapped), &["b", "c"]);
+        let bare = [
+            panel("a", ""),
+            r#"<section id="b"><p>b</p></section>"#.to_string(),
+            panel("c", ""),
+        ]
+        .concat();
+        on(&set("", &abc, &bare), &["b"]);
+
+        // 5. Only aria-selected="true" selects: "True" does not, so a is
+        //    selected, and shown.
+        quiet(&set(
+            "",
+            &[("a", ""), ("b", r#" aria-selected="True""#), ("c", "")],
+            &[panel("a", ""), panel("b", " hidden"), panel("c", " hidden")].concat(),
+        ));
+    }
+
+    #[test]
     fn the_panel_rule_follows_what_tabs_css_shows_and_what_the_component_selects() {
         let found = |html: &str| -> Vec<Finding> {
             diagnose_markup(&utf16(html), &manifest::for_tests())
