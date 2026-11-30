@@ -1,0 +1,20 @@
+{
+  "markup": [
+    {
+      "start": 168,
+      "end": 175,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/tabs/",
+      "message": "The panel is not the panel of the tab with aria-selected=\"true\", which tabs.css cannot tell: it shows the first. Until the component is registered it shows beside the selected one, and the content jumps when the script arrives. Write hidden on it."
+    }
+  ],
+  "page": [
+    {
+      "start": 168,
+      "end": 175,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/tabs/",
+      "message": "The panel is not the panel of the tab with aria-selected=\"true\", which tabs.css cannot tell: it shows the first. Until the component is registered it shows beside the selected one, and the content jumps when the script arrives. Write hidden on it."
+    }
+  ]
+}

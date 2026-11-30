@@ -224,6 +224,7 @@ pub const RULES: &[&str] = &[
     "error-text-contradicts",
     "disabled-not-on-control",
     "label-without-class",
+    "panel-shown-before-registration",
     "removed-attribute",
     "id-from-component",
     "without-name",

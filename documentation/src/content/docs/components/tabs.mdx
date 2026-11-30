@@ -311,7 +311,7 @@ The first tab looks selected from the start too when it is the one the component
 
 With JavaScript a panel that is shown is `display: flow-root`: it keeps the margin of its last child inside itself, so the content after the tabs stands the same distance below whichever tab is selected, and before the component is registered. It also means the panel contains a float in it and does not flow round one beside it.
 
-Under `server-controlled` the address does not select, and the first visible panel is shown. The rule only reaches the panels inside `<lt-tabs>`: a panel outside must have `hidden` from the server. And it cannot connect `aria-selected` on a tab to its panel, so markup with `aria-selected`, as from the React entry point, must also have `hidden` on the panels that are not selected. The React entry point writes both.
+Under `server-controlled` the address does not select, and the first visible panel is shown. The rule only reaches the panels inside `<lt-tabs>`: a panel outside must have `hidden` from the server. And it cannot connect `aria-selected` on a tab to its panel, so markup with `aria-selected`, as from the React entry point, must also have `hidden` on the panels that are not selected, and `lotek check` says so when one is missing. The React entry point writes both.
 
 See [Markup and behaviour](/markup-and-behaviour/#before-the-component-is-registered).
 
