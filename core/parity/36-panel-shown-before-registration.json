@@ -5,7 +5,7 @@
       "end": 175,
       "severity": "warning",
       "link": "https://lo-tek.sobernetics.no/components/tabs/",
-      "message": "The panel is not the panel of the tab with aria-selected=\"true\", which tabs.css cannot tell: it shows the first. Until the component is registered it shows beside the selected one, and the content jumps when the script arrives. Write hidden on it."
+      "message": "tabs.css shows this panel until the component is registered, and the component then selects another, so the content jumps when the script arrives. Write hidden on it, as on every panel that is not selected."
     }
   ],
   "page": [
@@ -14,7 +14,7 @@
       "end": 175,
       "severity": "warning",
       "link": "https://lo-tek.sobernetics.no/components/tabs/",
-      "message": "The panel is not the panel of the tab with aria-selected=\"true\", which tabs.css cannot tell: it shows the first. Until the component is registered it shows beside the selected one, and the content jumps when the script arrives. Write hidden on it."
+      "message": "tabs.css shows this panel until the component is registered, and the component then selects another, so the content jumps when the script arrives. Write hidden on it, as on every panel that is not selected."
     }
   ]
 }

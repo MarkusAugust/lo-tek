@@ -539,14 +539,17 @@ impl Host<'_> {
         out
     }
 
-    /// `panel-shown-before-registration`: a panel `tabs.css` cannot hide until
-    /// the component is registered, without `hidden` from the server. The
-    /// stylesheet reaches only the panels inside `<lt-tabs>`, and cannot tie
-    /// `aria-selected` on a tab to its panel: it shows the first.
+    /// `panel-shown-before-registration`: a panel that shows until the
+    /// component is registered, and is not the one it then selects. Before
+    /// that, `tabs.css` shows the first panel in `<lt-tabs>` without `hidden`
+    /// and none outside it; it cannot tie `aria-selected` on a tab to its
+    /// panel, and the panels can stand in another order than the tabs.
     fn panels_shown(&self) -> Vec<Finding> {
         let nodes = self.nodes();
+        let host = &nodes[self.h];
         let tabs = self.part("tab");
-        // The panel each tab points at; the template decides when a tab or
+        // The panel each tab points at, in this host first: another set on
+        // the page can use the same ids. The template decides when a tab or
         // its `href` or `aria-selected` is bound.
         let mut panels = Vec::new();
         for &t in &tabs {
@@ -561,45 +564,69 @@ impl Host<'_> {
                 return Vec::new();
             }
             let target = &href[1..];
-            let panel = self
-                .page
-                .ids
-                .get(&decode(target))
-                .or_else(|| self.page.ids.get(&fragment(target)))
-                .copied();
+            let named = |m: usize| {
+                non_empty(&nodes[m], "id").is_some_and(|id| {
+                    decode(id) == decode(target) || decode(id) == fragment(target)
+                })
+            };
+            let panel = self.own.iter().copied().find(|&m| named(m)).or_else(|| {
+                self.page
+                    .ids
+                    .get(&decode(target))
+                    .or_else(|| self.page.ids.get(&fragment(target)))
+                    .copied()
+                    // Not a panel of another set.
+                    .filter(|&p| {
+                        !within(nodes, p, |m| m.name == "lt-tabs" && !std::ptr::eq(m, host))
+                    })
+            });
             panels.push(panel);
         }
+        // Hidden, or the template or a spread may hide it.
+        let hides = |p: usize| {
+            let node = &nodes[p];
+            has_attribute(node, "hidden") || spread_may_give(node, "hidden") || templated_node(node)
+        };
+        let inside = |p: usize| within(nodes, p, |m| std::ptr::eq(m, host));
+        // What tabs.css shows: the first panel in the host without `hidden`.
+        let shown = panels
+            .iter()
+            .flatten()
+            .copied()
+            .filter(|&p| inside(p) && !hides(p))
+            .min();
+        // What the component selects: the tab with aria-selected, else the
+        // first tab, or under server-controlled the tab of the panel shown.
         let said = tabs.iter().position(|&t| {
             plain_value(&nodes[t], "aria-selected")
                 .is_some_and(|v| equals(&lowercase(trimmed(v)), "true"))
         });
-        let selected = said.unwrap_or(0);
-        let mut out = Vec::new();
-        for (i, panel) in panels.into_iter().enumerate() {
-            let Some(p) = panel else { continue };
-            let node = &nodes[p];
-            let outside = !within(nodes, p, |m| std::ptr::eq(m, &nodes[self.h]));
-            if i == selected
-                || !(said.is_some() || outside)
-                || has_attribute(node, "hidden")
-                || templated_node(node)
-            {
-                continue;
-            }
-            let why = if outside {
-                "stands outside <lt-tabs>, which tabs.css does not reach"
+        let selected = said.or_else(|| {
+            if value(host, "server-controlled").is_some() {
+                panels.iter().position(|&p| p.is_some() && p == shown)
             } else {
-                "is not the panel of the tab with aria-selected=\"true\", which tabs.css cannot tell: it shows the first"
-            };
+                Some(0)
+            }
+        });
+        let selected_panel = selected.and_then(|i| panels.get(i).copied().flatten());
+        let mut out = Vec::new();
+        let mut report = |p: usize, why: &str| {
             out.push(finding(
                 "panel-shown-before-registration",
-                node,
+                &nodes[p],
                 self.link(),
-                format!(
-                    "The panel {why}. Until the component is registered it shows beside the selected one, and the content jumps when the script arrives. Write hidden on it."
-                ),
+                format!("{why} Write hidden on it, as on every panel that is not selected."),
                 None,
-            ));
+            ))
+        };
+        if let Some(p) = shown.filter(|&p| Some(p) != selected_panel) {
+            report(p, "tabs.css shows this panel until the component is registered, and the component then selects another, so the content jumps when the script arrives.");
+        }
+        for (i, panel) in panels.iter().enumerate() {
+            let Some(p) = *panel else { continue };
+            if !inside(p) && Some(i) != selected && !hides(p) {
+                report(p, "The panel stands outside <lt-tabs>, which tabs.css does not reach, so it shows beside the selected one until the component is registered.");
+            }
         }
         out
     }
