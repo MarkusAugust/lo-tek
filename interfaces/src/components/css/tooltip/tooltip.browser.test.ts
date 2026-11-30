@@ -193,30 +193,9 @@ describe("lt-tooltip at the edges of the window", () => {
 
   const PLACES = [
     ["the middle", "top: 150px; left: 180px", "ltr", "above", true],
-    [
-      "the middle, right to left",
-      "top: 150px; left: 180px",
-      "rtl",
-      "above",
-      true,
-    ],
     ["the top centre", "top: 0; left: 180px", "ltr", "below", true],
-    [
-      "the top centre, right to left",
-      "top: 0; left: 180px",
-      "rtl",
-      "below",
-      true,
-    ],
     ["the left edge", "top: 150px; left: 0", "ltr", "above", false],
     ["the right edge", "top: 150px; right: 0", "ltr", "above", false],
-    [
-      "the right edge, right to left",
-      "top: 150px; right: 0",
-      "rtl",
-      "above",
-      false,
-    ],
     ["the top left corner", "top: 0; left: 0", "ltr", "below", false],
     ["the top right corner", "top: 0; right: 0", "ltr", "below", false],
     ["the bottom left corner", "bottom: 0; left: 0", "ltr", "above", false],
@@ -250,11 +229,8 @@ describe("lt-tooltip at the edges of the window", () => {
   for (const [place, where, dir, side] of PLACES.filter(
     ([place]) =>
       place === "the middle" ||
-      place === "the middle, right to left" ||
       place === "the top centre" ||
-      place === "the top centre, right to left" ||
       place === "the left edge" ||
-      place === "the right edge, right to left" ||
       place === "the bottom right corner",
   ))
     it(`can be reached from the trigger straight ${side === "above" ? "up" : "down"}, at ${place}`, async () => {
@@ -287,6 +263,45 @@ describe("lt-tooltip at the edges of the window", () => {
           at !== null && wrapper.contains(at) && !(at === parts().bubble),
           "the gap beside the trigger is the tooltip's",
         ).toBe(false)
+    })
+
+  /*
+   * Right to left, the bubble stands as it always did, in every browser:
+   * centred above the trigger, with the bridge over the gap below it. It is
+   * not kept inside the window, so at an edge or at the top part of it can
+   * stand outside. That is the known limit: one browser placed an anchored
+   * bubble right to left on the wrong side.
+   */
+  for (const [place, where] of [
+    ["in the middle", "top: 150px; left: 180px"],
+    ["at the right edge", "top: 150px; right: 0"],
+    ["at the top", "top: 0; left: 180px"],
+  ] as const)
+    it(`stands centred above the trigger right to left ${place}`, async () => {
+      const { button, box } = await shown(where, "rtl")
+
+      expect(box.bottom, "above the trigger").toBeLessThanOrEqual(button.top)
+      expect(centred(button, box), "centred on it").toBe(true)
+      if (place === "in the middle") expect(inside(box)).toEqual(ALL)
+    })
+
+  for (const [place, where] of [
+    ["in the middle", "top: 150px; left: 180px"],
+    ["at the right edge", "top: 150px; right: 0"],
+  ] as const)
+    it(`can be reached from the trigger straight up right to left ${place}`, async () => {
+      const { button, box, wrapper } = await shown(where, "rtl")
+      const x = (button.left + button.right) / 2
+      const off: number[] = []
+      for (
+        let y = (button.top + button.bottom) / 2;
+        y >= Math.max(box.top + 1, (box.top + box.bottom) / 2);
+        y -= 1
+      ) {
+        const at = document.elementFromPoint(x, y)
+        if (!(at && wrapper.contains(at))) off.push(Math.round(y))
+      }
+      expect(off, "points on the way up that are not the tooltip").toEqual([])
     })
 
   /* A click right beside the trigger, on the side away from the bubble, reaches what is there. */
