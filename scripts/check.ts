@@ -6,8 +6,10 @@
  * server, VS Code, the jar, Rust lint and "Generated files are up to date"
  * were missing, so a push that was green locally could fail in CI on
  * something the local sequence never ran. Now the steps are read from
- * `ci.yml`, and every `run:` is run the way CI runs it: with bash, `-eo
- * pipefail`, in `working-directory`, in the order the jobs and steps appear.
+ * `ci.yml`, and every `run:` is run as CI runs it, in `working-directory`,
+ * in the order the jobs and steps appear, with bash and `-eo pipefail`: what
+ * CI gives a step with `shell: bash`, and stricter than its `bash -e` for a
+ * step without one.
  *
  * What is not run here is in `SKIPPED` with the reason, by job and step. A
  * name there that does not exist in the workflows fails the run, so the list
@@ -257,9 +259,20 @@ function add(
   if (step.uses?.startsWith("./")) {
     const action = Bun.YAML.parse(
       readFileSync(`${ROOT}${step.uses}/action.yml`, "utf8"),
-    ) as { runs?: { steps?: Step[] } }
-    for (const inner of action.runs?.steps ?? [])
-      add(`${jobId}/${step.uses}`, inner, parts, cwd)
+    ) as { runs?: { using?: string; steps?: Step[] } }
+    // Only a composite action is steps; another kind runs code of its own.
+    if (action.runs?.using !== "composite") {
+      unknown.push(`${key}: runs.using ${action.runs?.using}`)
+      return
+    }
+    // A step in it resolves its own directory against the checkout.
+    for (const inner of action.runs.steps ?? [])
+      add(
+        `${jobId}/${step.uses}`,
+        inner,
+        parts,
+        `${ROOT}${inner["working-directory"] ?? ""}`,
+      )
     return
   }
   if (step.run === undefined) {
@@ -284,6 +297,7 @@ function add(
     // substitution after every step before it.
     if (filled.includes("${{"))
       unknown.push(`${key}: ${filled.match(/\$\{\{[^}]*\}\}/)?.[0]}`)
+    if (cwd.includes("${{")) unknown.push(`${key}: working-directory ${cwd}`)
     steps.push({ key: part ? `${key} (${part.name})` : key, run: filled, cwd })
   }
 }

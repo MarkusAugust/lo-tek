@@ -502,7 +502,7 @@ for (const page of recipes.pages) {
     holdNamed("ON_THEIR_OWN", alone, `${page.path}:${own.line}`, what, found)
   }
 
-  // The fences for HTML, read from the page and held to the file one for
+  // The fences for HTML or Astro, read from the page and held to the file one for
   // one: those in the tabs to the file's tabs, those in the text to the
   // blocks it has outside them.
   const { read: onDisk, unread } = fences(text, onPage)
