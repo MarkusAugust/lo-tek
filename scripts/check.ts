@@ -9,9 +9,12 @@
  * `ci.yml`, and every `run:` is run the way CI runs it: with bash, `-eo
  * pipefail`, in `working-directory`, in the order the jobs and steps appear.
  *
- * What is not run here is in `SKIPPED` with the reason. A name there that
- * does not exist in `ci.yml` fails the run, so the list cannot rot: a step
- * that is renamed runs here from then on.
+ * What is not run here is in `SKIPPED` with the reason, by job and step. A
+ * name there that does not exist in the workflows fails the run, so the list
+ * cannot rot: a step that is renamed runs here from then on. A step of a
+ * matrix runs once for each part when it reads `matrix.part`, and once
+ * otherwise; a local action such as `./.github/actions/prepare` runs its own
+ * steps.
  *
  * The workflows with a path filter run too, when the branch touches one of
  * their paths, as on a pull request. `ci-intellij.yml` stood outside, and a
@@ -20,6 +23,7 @@
  * Run with: bun run check
  */
 
+import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url))
@@ -39,27 +43,41 @@ type Job = {
 /** One part of a job CI runs on several runners, as `matrix.part`. */
 type Part = Record<string, string>
 
-/**
- * Jobs, by id, and steps, by name in whichever job they stand, that are not
- * run locally, with the reason.
- */
-const SKIPPED: Record<string, string> = {
-  changes:
-    "decides whether CI may skip the heavy jobs because only the presentation changed, and the model tests because no frame component did. Here every job runs",
-  presentation:
-    "runs the wording and version checks when only the presentation changed. Here `check` runs both in its build",
-  windows:
-    "the job runs on Windows, and the paths and drives it tests do not exist here",
-  "Update npm": "changes the global npm on the machine",
-  "Container tools":
-    "installs what the CI container lacks. Here the browsers are fetched once with `bun --filter @lo-tek/interfaces browsers`",
-  "Trust the checkout":
-    "is only needed where the container runs as another user than the checkout",
-  "Every part passed":
-    "reads the results of the other jobs from CI. Here the run stops at the first step that fails",
-  "Accessibility tools":
-    "installs AT-SPI with apt as root. On macOS `check-accessibility-tree.ts` runs the same script in its own container; on Linux, run `sudo bash interfaces/scripts/accessibility/install.sh` once",
-}
+/** The same step, skipped in each of the jobs named, for the same reason. */
+const inJobs = (jobs: string[], step: string, reason: string) =>
+  Object.fromEntries(jobs.map((job) => [`${job}/${step}`, reason]))
+const CONTAINER_JOBS = ["browsers", "hosts", "docs", "model"]
+
+/** Jobs and steps that are not run locally, with the reason. */
+const SKIPPED = new Map<string, string>(
+  Object.entries({
+    changes:
+      "decides whether CI may skip the heavy jobs because only the presentation changed, and the model tests because no frame component did. Here every job runs",
+    presentation:
+      "runs the wording and version checks when only the presentation changed. Here `check` runs both in its build",
+    windows:
+      "the job runs on Windows, and the paths and drives it tests do not exist here",
+    ...inJobs(
+      ["hosts", "docs"],
+      "Update npm",
+      "changes the global npm on the machine",
+    ),
+    ...inJobs(
+      CONTAINER_JOBS,
+      "Container tools",
+      "installs what the CI container lacks. Here the browsers are fetched once with `bun --filter @lo-tek/interfaces browsers`",
+    ),
+    ...inJobs(
+      CONTAINER_JOBS,
+      "Trust the checkout",
+      "is only needed where the container runs as another user than the checkout",
+    ),
+    "check/Every part passed":
+      "reads the results of the other jobs from CI. Here the run stops at the first step that fails",
+    "hosts/Accessibility tools":
+      "installs AT-SPI with apt as root. On macOS `check-accessibility-tree.ts` runs the same script in its own container; on Linux, run `sudo bash interfaces/scripts/accessibility/install.sh` once",
+  }),
+)
 
 /*
  * What the script understands of a step. Anything else, such as `env`, `if`,
@@ -188,7 +206,7 @@ for (const [file, workflow] of workflows) {
   for (const key of Object.keys(workflow))
     if (!WORKFLOW_KEYS.has(key)) unknown.push(`${file}: ${key}`)
   for (const [jobId, job] of Object.entries(workflow.jobs)) {
-    if (jobId in SKIPPED) {
+    if (SKIPPED.has(jobId)) {
       used.add(jobId)
       // The light job is skipped here, but its condition must stay the
       // mirror of the heavy jobs', or CI would run neither or both.
@@ -209,43 +227,64 @@ for (const [file, workflow] of workflows) {
         !(key === "if" && SKIPPED_BY_CHANGES.test(String(job.if)))
       )
         unknown.push(`${jobId}: ${key}`)
-    for (const step of job.steps) {
-      const key = `${jobId}/${step.name ?? step.uses ?? step.run?.split("\n")[0]}`
-      // Skipped before its keys are read: what it is made of does not run.
-      if (step.name && step.name in SKIPPED) {
-        used.add(step.name)
-        continue
-      }
-      for (const field of Object.keys(step))
-        if (!STEP_KEYS.has(field)) unknown.push(`${key}: ${field}`)
-      // A step with `uses` sets up something the CI machine lacks, such as Java
-      // or a cache. The machine here has it already.
-      if (step.run === undefined) {
-        actions += 1
-        continue
-      }
-      // VS Code needs a display. On Linux without one, as in CI, xvfb-run
-      // provides it. If the machine has its own, on macOS or on Linux with
-      // `DISPLAY` or `WAYLAND_DISPLAY` set, xvfb-run is removed: it used to run
-      // on all Linux, and a machine with a display but without xvfb installed
-      // stopped on "xvfb-run: command not found".
-      const run = HAS_DISPLAY
-        ? step.run.replace(/^xvfb-run -a /gm, "")
-        : step.run
-      for (const part of parts)
-        steps.push({
-          key: part ? `${key} (${part.name})` : key,
-          run: run.replace(
-            /\$\{\{ matrix\.part\.(\w+) \}\}/g,
-            (whole, field: string) => {
-              const value = part?.[field]
-              if (value === undefined) unknown.push(`${key}: ${whole}`)
-              return value ?? whole
-            },
-          ),
-          cwd: `${ROOT}${step["working-directory"] ?? ""}`,
-        })
-    }
+    const cwd = (step: Step) => `${ROOT}${step["working-directory"] ?? ""}`
+    for (const step of job.steps) add(jobId, step, parts, cwd(step))
+  }
+}
+
+/**
+ * One step: skipped, set-up only, a local action whose own steps run, or a
+ * `run`, once or for each part when it reads `matrix.part`.
+ */
+function add(
+  jobId: string,
+  step: Step & { shell?: string },
+  parts: (Part | undefined)[],
+  cwd: string,
+): void {
+  const key = `${jobId}/${step.name ?? step.uses ?? step.run?.split("\n")[0]}`
+  // Skipped before its keys are read: what it is made of does not run.
+  if (SKIPPED.has(key)) {
+    used.add(key)
+    return
+  }
+  for (const field of Object.keys(step))
+    if (!STEP_KEYS.has(field) && !(field === "shell" && step.shell === "bash"))
+      unknown.push(`${key}: ${field}`)
+  // A local action is steps of the repository's own, such as installing the
+  // dependencies, and they run. Another `uses` sets up something the CI
+  // machine lacks, such as Java or a cache, which the machine here has.
+  if (step.uses?.startsWith("./")) {
+    const action = Bun.YAML.parse(
+      readFileSync(`${ROOT}${step.uses}/action.yml`, "utf8"),
+    ) as { runs?: { steps?: Step[] } }
+    for (const inner of action.runs?.steps ?? [])
+      add(`${jobId}/${step.uses}`, inner, parts, cwd)
+    return
+  }
+  if (step.run === undefined) {
+    actions += 1
+    return
+  }
+  // VS Code needs a display. On Linux without one, as in CI, xvfb-run
+  // provides it. If the machine has its own, on macOS or on Linux with
+  // `DISPLAY` or `WAYLAND_DISPLAY` set, xvfb-run is removed: it used to run
+  // on all Linux, and a machine with a display but without xvfb installed
+  // stopped on "xvfb-run: command not found".
+  const run = HAS_DISPLAY ? step.run.replace(/^xvfb-run -a /gm, "") : step.run
+  // A step that does not read the matrix runs once: here every part is on
+  // the same machine.
+  const each = run.includes("matrix.part") ? parts : [undefined]
+  for (const part of each) {
+    const filled = run.replace(
+      /\$\{\{ matrix\.part\.(\w+) \}\}/g,
+      (whole, field: string) => part?.[field] ?? whole,
+    )
+    // Any expression left would reach bash, and stop there as a bad
+    // substitution after every step before it.
+    if (filled.includes("${{"))
+      unknown.push(`${key}: ${filled.match(/\$\{\{[^}]*\}\}/)?.[0]}`)
+    steps.push({ key: part ? `${key} (${part.name})` : key, run: filled, cwd })
   }
 }
 
@@ -256,10 +295,10 @@ if (unknown.length > 0) {
   process.exit(1)
 }
 
-const stale = Object.keys(SKIPPED).filter((key) => !used.has(key))
+const stale = [...SKIPPED.keys()].filter((key) => !used.has(key))
 if (stale.length > 0) {
   console.error(
-    `✗ The exceptions in scripts/check.ts do not exist in ci.yml: ${stale.join(", ")}. Fix the name, or remove the exception.`,
+    `✗ The exceptions in scripts/check.ts do not exist in the workflows: ${stale.join(", ")}. Fix the name, or remove the exception.`,
   )
   process.exit(1)
 }
@@ -303,5 +342,5 @@ for (const step of steps) {
 
 const minutes = ((performance.now() - started) / 60000).toFixed(1)
 console.log(
-  `\n${done} of ${steps.length} steps from ${workflows.map(([file]) => file).join(" and ")} are green, in ${minutes} min. Skipped: ${Object.keys(SKIPPED).join(", ")}, and ${actions} steps that set up the CI machine.`,
+  `\n${done} of ${steps.length} steps from ${workflows.map(([file]) => file).join(" and ")} are green, in ${minutes} min. Skipped: ${[...SKIPPED.keys()].join(", ")}, and ${actions} steps that set up the CI machine.`,
 )
