@@ -2031,6 +2031,41 @@ mod tests {
         let found =
             unwired(r#"<lt-field><label for="x">Codename</label><input id="y"></lt-field>"#);
         assert_eq!(found.len(), 1, "{found:?}");
+        // A literal after a spread wins in JSX, Astro and Svelte, so the id
+        // or for written after it is the one that counts. And a shorthand
+        // or a comment in braces is no spread.
+        for html in [
+            r#"<lt-field><label for="x">Codename</label><input {...rest} id="y"></lt-field>"#,
+            r#"<lt-field><label {...rest} for="x">Codename</label><input id="y"></lt-field>"#,
+            r#"<lt-field><label for="x">Codename</label><input id="y" {value}></lt-field>"#,
+            r#"<lt-field><label for="x">Codename</label><input id="y" {/* note */}></lt-field>"#,
+        ] {
+            assert_eq!(unwired(html).len(), 1, "{html}");
+        }
+        // A spread after the literal may write the attribute over it, and a
+        // Svelte shorthand of the attribute itself gives it.
+        for html in [
+            r#"<lt-field><label for="x">Codename</label><input id="y" {...rest}></lt-field>"#,
+            r#"<lt-field><label for="x">Codename</label><input {id}></lt-field>"#,
+            r#"<lt-field><label {for}>Codename</label><input id="y"></lt-field>"#,
+        ] {
+            assert_eq!(unwired(html), Vec::<String>::new(), "{html}");
+        }
+    }
+
+    #[test]
+    fn a_spread_on_a_popover_panel_may_give_its_id() {
+        let found = diagnose_markup(
+            &utf16(
+                r#"<lt-popover><button class="lt-button" type="button">Menu</button><div class="lt-popover" popover {...rest}>Contents</div></lt-popover>"#,
+            ),
+            &manifest::for_tests(),
+        );
+        assert!(
+            !found.iter().any(|f| f.rule == "panel-without-id"),
+            "{:?}",
+            found.iter().map(|f| f.rule).collect::<Vec<_>>()
+        );
     }
 
     #[test]
