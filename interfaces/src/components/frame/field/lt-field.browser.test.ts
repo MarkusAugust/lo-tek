@@ -1602,7 +1602,7 @@ describe("lt-field and a control moved from another lt-field", () => {
     }
   })
 
-  it("makes a control from a valid field invalid in an invalid one", async () => {
+  it("takes the first field's help text out of aria-describedby when a control moves into an invalid field, and says nothing about a copied mark", async () => {
     try {
       const { control, said } = await moved(
         `<p class="lt-help-text" id="first-help">Who pays.</p>`,

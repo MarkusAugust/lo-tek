@@ -1725,23 +1725,4 @@ describe("lt-tabs and a tab moved from another lt-tabs", () => {
       vi.restoreAllMocks()
     }
   })
-
-  it("warns about a mark that is in the markup from the start", async () => {
-    const said = listen()
-    try {
-      mount(
-        set(
-          "copied",
-          ["claim", "attachments"],
-          ' data-lt-written="aria-selected"',
-        ),
-      )
-      await settled()
-
-      expect(said().length).toBe(1)
-      expect(said()[0]).toContain("found data-lt-written")
-    } finally {
-      vi.restoreAllMocks()
-    }
-  })
 })

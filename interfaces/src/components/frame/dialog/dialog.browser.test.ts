@@ -1849,6 +1849,44 @@ describe("lt-dialog wires from bare structure", () => {
 
     expect(reported).toEqual([])
   })
+
+  /*
+   * A mark the server's markup carries is a mark copied into the template,
+   * also on a dialog the component once named and has let go of since.
+   */
+  it("warns about a copied mark on a dialog it named once and let go of", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    try {
+      const { d, title } = await mountBare(
+        `<lt-dialog><dialog><h2>Title</h2><div class="lt-dialog__body"><p>x</p></div></dialog></lt-dialog>`,
+      )
+      expect(d.getAttribute("data-lt-written"), "the component named it").toBe(
+        "aria-labelledby",
+      )
+      title.remove()
+      await waitForPaint()
+      await waitForPaint()
+      expect(d.hasAttribute("aria-labelledby"), "and let the name go").toBe(
+        false,
+      )
+      const said = () =>
+        warn.mock.calls
+          .map((call) => String(call[0]))
+          .filter((message) => message.includes("data-lt-written"))
+      expect(said()).toEqual([])
+
+      // The server's next version, from a template with the mark copied in.
+      d.insertAdjacentHTML("afterbegin", `<h2 id="srv-t">Title</h2>`)
+      d.setAttribute("aria-labelledby", "srv-t")
+      d.setAttribute("data-lt-written", "aria-labelledby")
+      for (let frame = 0; frame < 3; frame++) await waitForPaint()
+
+      expect(said().length, "warnings about a copied mark").toBe(1)
+      expect(said()[0]).toContain("found data-lt-written")
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
 })
 
 describe("lt-dialog when React writes the property", () => {
