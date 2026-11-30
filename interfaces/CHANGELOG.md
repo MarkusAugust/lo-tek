@@ -233,6 +233,11 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ### Fixed
 
+- **A glossary keeps the style the server writes while a card is open.**
+  When a patch wrote a new `style` on the `<dl>` and removed the
+  `<lt-term>` in the same task, the component took off the server's new
+  `min-block-size` along with its own hold. It now takes off only what still
+  reads as its own.
 - **`text-not-wired` gives a help text beside a button the advice for the
   button.** When the text's parent holds one control and it is a
   `<button>`, or an `<input>` of type `submit`, `button`, `reset` or

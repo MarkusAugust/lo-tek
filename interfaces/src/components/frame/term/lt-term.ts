@@ -146,7 +146,11 @@ function restoreInline(element: HTMLElement): void {
     setAttr(element, "style", record.before)
     return
   }
-  for (const name of record.own.keys()) element.style.removeProperty(name)
+  // A property that no longer reads what the component wrote is the
+  // server's, written by a patch meanwhile, and stays.
+  for (const [name, { reads }] of record.own)
+    if (element.style.getPropertyValue(name) === reads)
+      element.style.removeProperty(name)
   if (record.before === null && element.getAttribute("style") === "")
     setAttr(element, "style", null)
 }
