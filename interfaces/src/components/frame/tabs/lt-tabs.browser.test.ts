@@ -1646,3 +1646,102 @@ describe("lt-tabs through a morph from the server", () => {
     expect(selected()).toEqual([true, false, false])
   })
 })
+
+/*
+ * A tab and its panel that one `<lt-tabs>` wrote on after a click, moved into
+ * another, as an app moves a part from one set to another. What the first
+ * set wrote is the first set's, not the server's word: the second keeps the
+ * tab its own markup selects, and says nothing about a copied mark.
+ */
+describe("lt-tabs and a tab moved from another lt-tabs", () => {
+  beforeAll(() => {
+    defineLtTabs()
+  })
+
+  /** A set of tabs as `tabs()` writes it, with words of its own. */
+  const set = (id: string, keys: string[], extra = "") => {
+    const built = tabs({ id, keys, label: `Parts of ${id}` })
+    return `<lt-tabs id="${id}-tabs">
+      <ul ${attr(built.list)}>${built.tabs
+        .map(
+          (tab, index) =>
+            `<li><a ${attr(tab)}${index === 0 ? extra : ""}>${keys[index]}</a></li>`,
+        )
+        .join("")}</ul>
+      ${built.panels
+        .map(
+          (panel, index) =>
+            `<section ${attr(panel)}><h2>${keys[index]}</h2></section>`,
+        )
+        .join("")}
+    </lt-tabs>`
+  }
+  async function settled() {
+    for (let frame = 0; frame < 3; frame++) await waitForPaint()
+  }
+  /** Every warning about the mark, from now on. */
+  function listen(): () => string[] {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    return () =>
+      warn.mock.calls
+        .map((call) => String(call[0]))
+        .filter((message) => message.includes("data-lt-written"))
+  }
+
+  it("keeps the second set's own selection when a tab the first set selected moves into it", async () => {
+    mount(
+      set("first", ["claim", "attachments"]) + set("second", ["log", "notes"]),
+    )
+    await settled()
+    const first = document.getElementById("first-tabs") as HTMLElement
+    const second = document.getElementById("second-tabs") as HTMLElement
+    const link =
+      first.querySelectorAll<HTMLAnchorElement>(".lt-tabs__list a")[1]
+    link.click()
+    await settled()
+    expect(
+      link.getAttribute("aria-selected"),
+      "the first set selected it",
+    ).toBe("true")
+    const panel = document.getElementById(
+      link.getAttribute("aria-controls") ?? "",
+    ) as HTMLElement
+    const said = listen()
+    try {
+      ;(second.querySelector(".lt-tabs__list") as HTMLElement).append(
+        link.closest("li") as HTMLElement,
+      )
+      second.append(panel)
+      await settled()
+
+      const selected = [
+        ...second.querySelectorAll<HTMLAnchorElement>(".lt-tabs__list a"),
+      ].map((a) => a.getAttribute("aria-selected"))
+      expect(selected, "aria-selected on log, notes and the moved tab").toEqual(
+        ["true", "false", "false"],
+      )
+      expect(said(), "warnings about a copied mark").toEqual([])
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+
+  it("warns about a mark that is in the markup from the start", async () => {
+    const said = listen()
+    try {
+      mount(
+        set(
+          "copied",
+          ["claim", "attachments"],
+          ' data-lt-written="aria-selected"',
+        ),
+      )
+      await settled()
+
+      expect(said().length).toBe(1)
+      expect(said()[0]).toContain("found data-lt-written")
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+})

@@ -1542,3 +1542,120 @@ describe("lt-field with a warning", () => {
       })
   })
 })
+
+/*
+ * A control moved from one `<lt-field>` into another, as an app moves a
+ * control between fields. What the first field wrote on it is the first
+ * field's, not the server's word: the second field writes what it says
+ * itself, and says nothing about a copied mark. A word the server writes on
+ * the control after the move is the server's, and stays.
+ */
+describe("lt-field and a control moved from another lt-field", () => {
+  beforeAll(() => {
+    defineLtField()
+  })
+
+  async function settled() {
+    for (let frame = 0; frame < 3; frame++) await waitForPaint()
+  }
+  /** Every warning about the mark, from now on. */
+  function listen(): () => string[] {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    return () =>
+      warn.mock.calls
+        .map((call) => String(call[0]))
+        .filter((message) => message.includes("data-lt-written"))
+  }
+  /** Two fields, the first with the control, and the control moved into the second. */
+  async function moved(first: string, second: string) {
+    mount(`
+      <lt-field id="first"><label for="moved">Fixer</label><input class="lt-input" id="moved">${first}</lt-field>
+      <div id="region"><lt-field id="second"><label for="moved">Runner</label>${second}</lt-field></div>`)
+    await settled()
+    const control = document.getElementById("moved") as HTMLInputElement
+    expect(
+      control.hasAttribute("data-lt-written"),
+      "the first field marked the control",
+    ).toBe(true)
+    const said = listen()
+    ;(document.getElementById("second") as HTMLElement).append(control)
+    await settled()
+    return { control, said }
+  }
+  const describedBy = (control: Element) =>
+    (control.getAttribute("aria-describedby") ?? "")
+      .split(/\s+/)
+      .filter(Boolean)
+
+  it("takes nothing of an invalid field's writes into a valid one", async () => {
+    try {
+      const { control, said } = await moved(
+        `<p class="lt-help-text" id="first-help">Who pays.</p><p class="lt-error-text" id="first-error">Enter the fixer.</p>`,
+        `<p class="lt-help-text" id="second-help">Who carries it.</p>`,
+      )
+
+      expect(control.hasAttribute("aria-invalid"), "aria-invalid").toBe(false)
+      expect(describedBy(control)).toEqual(["second-help"])
+      expect(said(), "warnings about a copied mark").toEqual([])
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+
+  it("makes a control from a valid field invalid in an invalid one", async () => {
+    try {
+      const { control, said } = await moved(
+        `<p class="lt-help-text" id="first-help">Who pays.</p>`,
+        `<p class="lt-help-text" id="second-help">Who carries it.</p><p class="lt-error-text" id="second-error">Enter the runner.</p>`,
+      )
+
+      expect(control.getAttribute("aria-invalid")).toBe("true")
+      expect(describedBy(control).sort()).toEqual([
+        "second-error",
+        "second-help",
+      ])
+      expect(said(), "warnings about a copied mark").toEqual([])
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+
+  it("keeps aria-invalid the server writes on the moved control afterwards", async () => {
+    try {
+      const { control } = await moved(
+        `<p class="lt-error-text" id="first-error">Enter the fixer.</p>`,
+        `<p class="lt-help-text" id="second-help">Who carries it.</p>`,
+      )
+
+      // The server's version of the region has the control in the second
+      // field, and says it is invalid.
+      replace(
+        "idiomorph",
+        "region",
+        `<div id="region"><lt-field id="second"><label for="moved">Runner</label><p class="lt-help-text" id="second-help">Who carries it.</p><input class="lt-input" id="moved" aria-invalid="true"></lt-field></div>`,
+      )
+      await settled()
+
+      const now = document.getElementById("moved") as HTMLInputElement
+      expect(now, "the control is the element it was").toBe(control)
+      expect(now.getAttribute("aria-invalid")).toBe("true")
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+
+  it("warns about a mark that is on the control from the start", async () => {
+    const said = listen()
+    try {
+      mount(
+        `<lt-field><label for="copied">Fixer</label><input class="lt-input" id="copied" aria-describedby="h" data-lt-written="aria-describedby"><p class="lt-help-text" id="h">Who pays.</p></lt-field>`,
+      )
+      await settled()
+
+      expect(said().length).toBe(1)
+      expect(said()[0]).toContain("found data-lt-written")
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+})
