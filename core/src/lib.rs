@@ -2103,6 +2103,40 @@ mod tests {
             assert!(found[0].contains("<lt-field>"), "{}", found[0]);
             assert!(found[0].contains("lt.field("), "{}", found[0]);
         }
+        // With an id on the text the message says where the id is missing:
+        // on the button, not on "any field".
+        let found = not_wired(
+            r#"<div><button type="button">Send</button><p class="lt-help-text" id="h">We answer within a day.</p></div>"#,
+        );
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].contains(r#"its id "h" is not in aria-describedby on the <button>."#),
+            "{}",
+            found[0]
+        );
+        assert!(!found[0].contains("on any field"), "{}", found[0]);
+        // An <input> that is a button, alone in the parent, gets the advice
+        // for a button, named with its type.
+        for kind in ["submit", "button", "reset"] {
+            let html = format!(
+                r#"<div><input type="{kind}" value="Send"><p class="lt-help-text">We answer within a day.</p></div>"#
+            );
+            let found = not_wired(&html);
+            assert_eq!(found.len(), 1, "{html}: {found:?}");
+            let named = format!(r#"aria-describedby on the <input type="{kind}">"#);
+            assert!(found[0].contains(&named), "{named}: {}", found[0]);
+            assert!(!found[0].contains("<lt-field>"), "{}", found[0]);
+            assert!(!found[0].contains("lt.field("), "{}", found[0]);
+        }
+        let found = not_wired(
+            r#"<div><input type="image" src="send.png" alt="Send"><p class="lt-help-text">We answer within a day.</p></div>"#,
+        );
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].contains(r#"aria-describedby on the <input type="image">"#),
+            "{}",
+            found[0]
+        );
     }
 
     #[test]
