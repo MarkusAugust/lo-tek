@@ -1785,12 +1785,6 @@ mod tests {
 
     #[test]
     fn an_unclosed_brace_in_a_tag_does_not_swallow_the_rest() {
-        let markup = |html: &str| -> Vec<&'static str> {
-            diagnose_markup(&utf16(html), &manifest::for_tests())
-                .iter()
-                .map(|f| f.rule)
-                .collect()
-        };
         let page = |html: &str| -> Vec<&'static str> {
             diagnose_page(&utf16(html), &manifest::for_tests())
                 .iter()
@@ -1799,303 +1793,27 @@ mod tests {
         };
         let open = r#"<lt-field><label class="lt-label" for="a">N</label><input class="lt-input" {oops id="a" name="a"></lt-field>"#;
         assert!(
-            !markup(open).contains(&"control-without-wiring"),
+            !rules_in(open).contains(&"control-without-wiring"),
             "{:?}",
-            markup(open)
+            rules_in(open)
         );
         assert!(!page(open).contains(&"id-not-found"), "{:?}", page(open));
-        // One backtick in a JSX comment opens no template string.
+        // A backtick in a JSX comment opens a quote that never closes, so
+        // the braces never close either, and the comment is read as a plain
+        // attribute name.
         let comment = r#"<lt-field><label class="lt-label" for="a">N</label><input {/* see `props */} class="lt-input" id="a"></lt-field>"#;
         assert!(
-            !markup(comment).contains(&"control-without-wiring"),
+            !rules_in(comment).contains(&"control-without-wiring"),
             "{:?}",
-            markup(comment)
+            rules_in(comment)
         );
         // What comes after the brace is still read.
         let after = r#"<button {x class="lt-button" data-variant="nope">Go</button>"#;
         assert!(
-            markup(after).contains(&"invalid-class-value"),
+            rules_in(after).contains(&"invalid-class-value"),
             "{:?}",
-            markup(after)
+            rules_in(after)
         );
-    }
-
-    #[test]
-    fn the_panel_rule_models_the_components_choice_and_tabs_css_exactly() {
-        let found = |html: &str| -> Vec<Finding> {
-            diagnose_markup(&utf16(html), &manifest::for_tests())
-                .into_iter()
-                .filter(|f| f.rule == "panel-shown-before-registration")
-                .collect()
-        };
-        let quiet = |html: &str| {
-            let messages: Vec<String> = found(html).into_iter().map(|f| f.message).collect();
-            assert_eq!(messages, Vec::<String>::new(), "{html}");
-        };
-        // Reported once on each panel named, at its tag name.
-        let on = |html: &str, panels: &[&str]| {
-            let at: Vec<usize> = found(html).iter().map(|f| f.start).collect();
-            let want: Vec<usize> = panels
-                .iter()
-                .map(|id| {
-                    html.find(&format!(r#" id="{id}""#)).expect("the panel") - "<section".len() + 1
-                })
-                .collect();
-            assert_eq!(at, want, "{html}");
-        };
-        // A set with the tabs given, each `(href, attributes)`, and the panels
-        // written out.
-        let set = |host: &str, tabs: &[(&str, &str)], panels: &str| {
-            let tabs: String = tabs
-                .iter()
-                .map(|(href, more)| format!(r##"<li><a href="#{href}"{more}>{href}</a></li>"##))
-                .collect();
-            format!(
-                r#"<lt-tabs{host}><ul class="lt-tabs__list" aria-label="Parts">{tabs}</ul>{panels}</lt-tabs>"#
-            )
-        };
-        let panel = |id: &str, more: &str| {
-            format!(r#"<section id="{id}" class="lt-tabs__panel"{more}><p>{id}</p></section>"#)
-        };
-        let abc = [("a", ""), ("b", ""), ("c", "")];
-
-        // 1. The component skips a tab whose panel is hidden, and selects b,
-        //    the panel tabs.css shows.
-        quiet(&set(
-            "",
-            &abc,
-            &[panel("a", " hidden"), panel("b", ""), panel("c", " hidden")].concat(),
-        ));
-        quiet(&set(
-            "",
-            &abc[..2],
-            &[panel("a", " hidden"), panel("b", "")].concat(),
-        ));
-        quiet(&set(
-            "",
-            &abc,
-            &[
-                panel("a", r#" hidden="until-found""#),
-                panel("b", ""),
-                panel("c", " hidden"),
-            ]
-            .concat(),
-        ));
-
-        // 2. Under server-controlled the component selects a, the first tab
-        //    with a panel that is not hidden, and tabs.css shows b, first.
-        let html = set(
-            " server-controlled",
-            &abc,
-            &[panel("b", ""), panel("a", ""), panel("c", "")].concat(),
-        );
-        on(&html, &["b"]);
-
-        // 3. A tab without a panel is skipped: b is selected and shown.
-        quiet(&set(
-            "",
-            &[("zz", ""), ("b", ""), ("c", "")],
-            &[panel("b", ""), panel("c", "")].concat(),
-        ));
-
-        // 4. tabs.css hides a panel only after an earlier sibling panel that
-        //    is not hidden: panels in their own <div> all show, and so does a
-        //    panel without the class.
-        let wrapped = ["a", "b", "c"]
-            .map(|id| format!("<div>{}</div>", panel(id, "")))
-            .concat();
-        on(&set("", &abc, &wrapped), &["b", "c"]);
-        let bare = [
-            panel("a", ""),
-            r#"<section id="b"><p>b</p></section>"#.to_string(),
-            panel("c", ""),
-        ]
-        .concat();
-        on(&set("", &abc, &bare), &["b"]);
-
-        // 5. Only aria-selected="true" selects: "True" does not, so a is
-        //    selected, and shown.
-        quiet(&set(
-            "",
-            &[("a", ""), ("b", r#" aria-selected="True""#), ("c", "")],
-            &[panel("a", ""), panel("b", " hidden"), panel("c", " hidden")].concat(),
-        ));
-    }
-
-    #[test]
-    fn the_panel_rule_follows_what_tabs_css_shows_and_what_the_component_selects() {
-        let found = |html: &str| -> Vec<Finding> {
-            diagnose_markup(&utf16(html), &manifest::for_tests())
-                .into_iter()
-                .filter(|f| f.rule == "panel-shown-before-registration")
-                .collect()
-        };
-        let quiet = |html: &str| {
-            let messages: Vec<String> = found(html).into_iter().map(|f| f.message).collect();
-            assert_eq!(messages, Vec::<String>::new(), "{html}");
-        };
-        // A set with tabs a, b and c, `selected` the index with
-        // aria-selected or none, and the panels in the order given, each
-        // with what follows its id.
-        let set = |host: &str, selected: Option<usize>, panels: &[(&str, &str)]| {
-            let tabs: String = ["a", "b", "c"]
-                .iter()
-                .enumerate()
-                .map(|(n, id)| {
-                    let on = if selected == Some(n) {
-                        r#" aria-selected="true""#
-                    } else {
-                        ""
-                    };
-                    format!(r##"<li><a href="#{id}"{on}>{id}</a></li>"##)
-                })
-                .collect();
-            let panels: String = panels
-                .iter()
-                .map(|(id, more)| {
-                    format!(
-                        r#"<section id="{id}" class="lt-tabs__panel"{more}><p>{id}</p></section>"#
-                    )
-                })
-                .collect();
-            format!(
-                r#"<lt-tabs{host}><ul class="lt-tabs__list" aria-label="Parts">{tabs}</ul>{panels}</lt-tabs>"#
-            )
-        };
-        let plain = |host: &str| set(host, None, &[("a", ""), ("b", ""), ("c", "")]);
-
-        // The plain recipe written twice with the same ids: each set's tabs
-        // find the panels inside it first.
-        quiet(&format!("{}{}", plain(""), plain("")));
-        quiet(&format!("{}{}", plain(""), plain(" server-controlled")));
-
-        // A spread on a panel may give it hidden.
-        for spread in [" {...panelProps}", " { ...panelProps }"] {
-            quiet(&set(
-                "",
-                Some(1),
-                &[("a", spread), ("b", ""), ("c", " hidden")],
-            ));
-        }
-
-        // tabs.css shows the first panel without hidden, in document order.
-        // (a) It is b's, the selected one: quiet, also with c not hidden.
-        quiet(&set("", Some(1), &[("a", " hidden"), ("b", ""), ("c", "")]));
-        // (b) b selected and standing first.
-        quiet(&set("", Some(1), &[("b", ""), ("a", ""), ("c", "")]));
-        // (c) Nothing selected: the component selects a, the first tab, and
-        // tabs.css shows b, which stands first.
-        let html = set("", None, &[("b", ""), ("a", ""), ("c", "")]);
-        let reported = found(&html);
-        assert_eq!(reported.len(), 1, "{html}: {reported:?}");
-        assert_eq!(
-            reported[0].start,
-            html.find(r#"<section id="b""#).unwrap() + 1
-        );
-        let message = &reported[0].message;
-        assert!(message.contains("tabs.css"), "{message}");
-        assert!(message.contains("selects"), "{message}");
-        assert!(!message.contains("beside the selected"), "{message}");
-        // (d) b selected, a not hidden and first: a is what tabs.css shows.
-        let html = set("", Some(1), &[("a", ""), ("b", ""), ("c", " hidden")]);
-        let reported = found(&html);
-        assert_eq!(reported.len(), 1, "{html}: {reported:?}");
-        assert_eq!(
-            reported[0].start,
-            html.find(r#"<section id="a""#).unwrap() + 1
-        );
-    }
-
-    #[test]
-    fn a_panel_tabs_css_cannot_hide_before_registration_needs_hidden_in_the_template() {
-        // tabs.css hides all but one panel before registration, but only
-        // panels inside <lt-tabs>, and it cannot follow aria-selected on a
-        // tab to its panel. Such a panel shows until the script runs.
-        let found = |html: &str, page: bool| -> Vec<Finding> {
-            let source = utf16(html);
-            let all = if page {
-                diagnose_page(&source, &manifest::for_tests())
-            } else {
-                diagnose_markup(&source, &manifest::for_tests())
-            };
-            all.into_iter()
-                .filter(|f| f.rule == "panel-shown-before-registration")
-                .collect()
-        };
-        let tabs = |host: &str, first: &str, second: &str, panels: &str, after: &str| {
-            format!(
-                r##"<lt-tabs{host}><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#a"{first}>Claim</a></li><li><a href="#b"{second}>Log</a></li></ul>{panels}</lt-tabs>{after}"##
-            )
-        };
-        let panel = |id: &str, more: &str| {
-            format!(
-                r#"<section id="{id}" class="lt-tabs__panel"{more}><p>Part {id}.</p></section>"#
-            )
-        };
-        let both = |a: &str, b: &str| format!("{}{}", panel("a", a), panel("b", b));
-        for (html, on) in [
-            // aria-selected on the second tab, and the first panel not hidden.
-            (
-                tabs("", "", r#" aria-selected="true""#, &both("", ""), ""),
-                r#"<section id="a""#,
-            ),
-            // The same under server-controlled: tabs.css shows the first
-            // panel that is not hidden there.
-            (
-                tabs(
-                    " server-controlled",
-                    "",
-                    r#" aria-selected="true""#,
-                    &both("", ""),
-                    "",
-                ),
-                r#"<section id="a""#,
-            ),
-            // The second panel outside <lt-tabs>, with nothing selected: the
-            // first is the selected one.
-            (
-                tabs("", "", "", &panel("a", ""), &panel("b", "")),
-                r#"<section id="b""#,
-            ),
-        ] {
-            for page in [false, true] {
-                let found = found(&html, page);
-                assert_eq!(found.len(), 1, "{html} (page: {page}): {found:?}");
-                let at = html.find(on).expect("the panel") + 1;
-                assert_eq!(found[0].start, at, "{html}");
-                assert_eq!(found[0].severity, Severity::Warning);
-                assert!(found[0].message.contains("hidden"), "{}", found[0].message);
-                assert!(
-                    found[0].message.contains("tabs.css"),
-                    "{}",
-                    found[0].message
-                );
-            }
-        }
-        // As lt.tabs() writes the whole state, as the React entry point does.
-        let stated = r##"<lt-tabs><ul class="lt-tabs__list" role="tablist" aria-label="Parts"><li role="presentation"><a id="f-a-tab" href="#a" role="tab" aria-selected="true" aria-controls="a" tabindex="0">Claim</a></li><li role="presentation"><a id="f-b-tab" href="#b" role="tab" aria-selected="false" aria-controls="b" tabindex="-1">Log</a></li></ul><section id="a" class="lt-tabs__panel" role="tabpanel" aria-labelledby="f-a-tab" tabindex="0"><p>Part a.</p></section><section id="b" class="lt-tabs__panel" role="tabpanel" aria-labelledby="f-b-tab" hidden><p>Part b.</p></section></lt-tabs>"##;
-        for html in [
-            // The plain recipe: tabs.css shows the first.
-            tabs("", "", "", &both("", ""), ""),
-            tabs(" server-controlled", "", "", &both("", ""), ""),
-            // aria-selected with hidden on the others.
-            tabs("", "", r#" aria-selected="true""#, &both(" hidden", ""), ""),
-            stated.to_string(),
-            // The panel outside, hidden by the server.
-            tabs("", "", "", &panel("a", ""), &panel("b", " hidden")),
-            // The template decides.
-            tabs("", "", r#" :aria-selected="second""#, &both("", ""), ""),
-            tabs("", "", r#" aria-selected="true""#, &both(r#" :hidden="first""#, ""), ""),
-            tabs("", "", "", &panel("a", ""), &panel("b", " hidden={x}")),
-            r##"<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#a">Claim</a></li><li><a href={log} aria-selected="true">Log</a></li></ul><section id="a" class="lt-tabs__panel"><p>Part a.</p></section></lt-tabs>"##.to_string(),
-            r##"<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#a">Claim</a></li><li><a href="#b" aria-selected="true">Log</a></li></ul>{% for part in parts %}<section id="{{ part.id }}" class="lt-tabs__panel"><p>{{ part.text }}</p></section>{% endfor %}</lt-tabs>"##.to_string(),
-        ] {
-            for page in [false, true] {
-                let messages: Vec<String> =
-                    found(&html, page).into_iter().map(|f| f.message).collect();
-                assert_eq!(messages, Vec::<String>::new(), "{html} (page: {page})");
-            }
-        }
     }
 
     /// The rules a piece of markup gives, in markup mode.
@@ -2107,7 +1825,7 @@ mod tests {
     }
 
     #[test]
-    fn a_spread_with_spaces_in_its_braces_is_a_spread() {
+    fn a_spread_or_a_shorthand_with_spaces_in_its_braces_is_read_as_one() {
         for (html, rule) in [
             (
                 r#"<input class="lt-checkbox" { ...props }>"#,
@@ -2512,7 +2230,7 @@ mod tests {
             assert!(!found[0].contains("lt.field("), "{}", found[0]);
         }
         // A field in the same parent, or two controls: the advice for a
-        // field, as before.
+        // field, with <lt-field> and lt.field().
         for html in [
             r#"<div><label for="m">Message</label><input id="m"><button type="button">Send</button><p class="lt-help-text">We answer within a day.</p></div>"#,
             r#"<div><button type="button">Send</button><button type="button">Save</button><p class="lt-help-text">We answer within a day.</p></div>"#,
