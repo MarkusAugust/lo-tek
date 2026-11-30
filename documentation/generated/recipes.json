@@ -564,7 +564,7 @@
         {
           "section": "One panel inside something else",
           "recipe": true,
-          "code": "\n<div class=\"lt-card\">\n<details class=\"lt-accordion\" data-variant=\"ghost\">\n  <summary>Terms of the policy</summary>\n  <div class=\"lt-accordion__content\">\n    <p>The policy covers the deck and the runner's own chrome, not borrowed gear.</p>\n  </div>\n</details>\n</div>\n",
+          "code": "\n<div class=\"lt-card\">\n<details class=\"lt-accordion\" data-variant=\"ghost\" open>\n  <summary>Terms of the policy</summary>\n  <div class=\"lt-accordion__content\">\n    <p>The policy covers the deck and the runner's own chrome, not borrowed gear.</p>\n  </div>\n</details>\n</div>\n",
           "styles": [
             "accordion",
             "card"
@@ -642,6 +642,8 @@
         "var(--lt-spacing-3) var(--lt-accordion-padding-inline)",
         "--lt-accordion-padding-inline",
         "var(--lt-spacing-4)",
+        "var(--lt-spacing-2)",
+        "data-variant=\"ghost\"",
         "::after",
         "<summary>",
         "content",
@@ -7382,6 +7384,8 @@
         "var(--lt-spacing-3) var(--lt-accordion-padding-inline)",
         "--lt-accordion-padding-inline",
         "var(--lt-spacing-4)",
+        "var(--lt-spacing-2)",
+        "data-variant=\"ghost\"",
         "--lt-dialog-width",
         "min(32rem, 100%, calc(100vw - var(--lt-spacing-8)))",
         "--lt-dialog-padding",

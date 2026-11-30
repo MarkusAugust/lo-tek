@@ -105,9 +105,22 @@
      summary and the content, so they still line up. The hover and the
      focus ring keep that room inside the panel. */
   .lt-accordion[data-variant="ghost"] {
-    --lt-accordion-padding-inline: var(--lt-spacing-2);
     border: 0;
     border-radius: 0;
     background: none;
+  }
+
+  /* The room is the variable's fallback, and not set on the panel, so
+     `--lt-accordion-padding-inline` still reaches it from an ancestor. */
+  .lt-accordion[data-variant="ghost"] summary {
+    padding: var(
+      --lt-accordion-padding,
+      var(--lt-spacing-3)
+        var(--lt-accordion-padding-inline, var(--lt-spacing-2))
+    );
+  }
+
+  .lt-accordion[data-variant="ghost"] .lt-accordion__content {
+    padding-inline: var(--lt-accordion-padding-inline, var(--lt-spacing-2));
   }
 }
