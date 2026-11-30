@@ -234,13 +234,6 @@ export function setAttr(
 export const WRITTEN = "data-lt-written"
 
 /**
- * The elements a component on this page has marked. A mark on one of them
- * is LO-TEK's own, also when another component meets it: a tab or a field's
- * control moved from one host to another carries the first one's mark.
- */
-const markedHere = new WeakSet<Element>()
-
-/**
  * Marks `name` on `element` as the component's when `mine`, that is, when
  * what the component wrote differs from the server's word, and removes the
  * mark otherwise.
@@ -253,10 +246,8 @@ export function markWritten(
   const marked = new Set(
     (element.getAttribute(WRITTEN) ?? "").split(/\s+/).filter(Boolean),
   )
-  if (mine) {
-    marked.add(name)
-    markedHere.add(element)
-  } else marked.delete(name)
+  if (mine) marked.add(name)
+  else marked.delete(name)
   setAttr(
     element,
     WRITTEN,
@@ -273,7 +264,7 @@ export function markWritten(
  * the warning is not checked again when the page has settled.
  */
 export function warnAboutCopiedMark(host: Element, element: Element): void {
-  if (!element.hasAttribute(WRITTEN) || markedHere.has(element)) return
+  if (!element.hasAttribute(WRITTEN)) return
   warnAboutMarkup(
     host,
     `found ${WRITTEN} in the markup it was given. The browser writes the ` +
