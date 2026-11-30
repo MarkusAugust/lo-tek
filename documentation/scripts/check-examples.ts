@@ -217,19 +217,19 @@ const met = new Map<Named, number>()
 const BARE = '<p class="lt-help-text">State the budget in EB.</p>'
 const WIRED =
   '<label class="lt-label" for="budget">Budget</label><input class="lt-input" id="budget" aria-describedby="budget-help" /><p class="lt-help-text" id="budget-help">State the budget in EB.</p>'
-const bare = diagnosePage(BARE).map((finding) => finding.rule)
+const bare = HELD.html(BARE).map((finding) => finding.rule)
 if (JSON.stringify(bare) !== '["text-not-wired"]')
   findings.push(
     `the check itself: a help text no field points at gave ${JSON.stringify(bare)}, where it should give ["text-not-wired"]`,
   )
-const wired = diagnosePage(WIRED).map((finding) => finding.rule)
+const wired = HELD.html(WIRED).map((finding) => finding.rule)
 if (wired.length > 0)
   findings.push(
     `the check itself: a help text its field points at gave ${JSON.stringify(wired)}, where it should give nothing`,
   )
 // As a template, the wiring is the template's, and the misspelt class is not.
 const TEMPLATE = `${BARE}<p class="lt-help-txt" {...props}>State the budget in EB.</p>`
-const template = diagnoseMarkup(TEMPLATE).map((finding) => finding.rule)
+const template = HELD.astro(TEMPLATE).map((finding) => finding.rule)
 if (JSON.stringify(template) !== '["unknown-class"]')
   findings.push(
     `the check itself: a template with a help text no field points at and a misspelt class gave ${JSON.stringify(template)}, where it should give ["unknown-class"]`,
