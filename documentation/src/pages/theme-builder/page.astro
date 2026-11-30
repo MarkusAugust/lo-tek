@@ -13,12 +13,12 @@
  * family is in use somewhere: the accent in the buttons and the controls
  * that are on, danger in the field that failed, the four colours of an
  * alert, and the three brand families in the sectors, which is what they
- * are for. The first brand family is also the band under the menu, with the
- * page's heading, links and two buttons on its surface, to see whether the
- * theme's buttons and links hold on a brand surface. No component reads a brand
- * family by itself, so the band and the sectors have rules of their own
- * below, written with the tokens as a consumer would write them. The page
- * writes no colour of its own.
+ * are for. The first brand family is also the band that opens `<main>`,
+ * under the breadcrumbs, with the page's heading, a link and two buttons on
+ * its surface, to see whether the theme's buttons and links hold on a brand
+ * surface. No component reads a brand family by itself, so the band and
+ * the sectors have rules of their own below, written with the tokens as a
+ * consumer would write them. The page writes no colour of its own.
  *
  * `/theme-builder/` shows the page in a frame and gives it the theme it has
  * built. Opened on its own it shows LO-TEK's own colours.
@@ -76,16 +76,19 @@ import "@lo-tek/interfaces/lotek.css"
 			</div>
 		</header>
 
+		<div class="console-width console-path">
+			<nav aria-label="You are here">
+				<ol class="lt-breadcrumbs">
+					<li><a class="lt-link" href="#">Console</a></li>
+					<li><a class="lt-link" href="#">Jobs</a></li>
+					<li><span aria-current="page">Job 222-0481</span></li>
+				</ol>
+			</nav>
+		</div>
+
 		<main class="console-main" id="main-content" tabindex="-1">
 			<div class="console-band">
 				<div class="console-width console-band__content">
-					<nav aria-label="You are here">
-						<ol class="lt-breadcrumbs">
-							<li><a class="lt-link" href="#">Console</a></li>
-							<li><a class="lt-link" href="#">Jobs</a></li>
-							<li><span aria-current="page">Job 222-0481</span></li>
-						</ol>
-					</nav>
 					<h1 class="lt-heading" data-size="xl">Job 222-0481</h1>
 					<p class="lt-paragraph" data-size="large">
 						Recovery on floor 222 of Saltline Tower. The board writes to the fixer,
@@ -323,9 +326,15 @@ import "@lo-tek/interfaces/lotek.css"
 		padding-block: var(--lt-spacing-6) var(--lt-spacing-12);
 	}
 
-	/* The band under the menu stands on the first brand family's surface, as
-	   a page's top does when it carries the brand. Like the sectors, it is
-	   written with the tokens. Not on the family's fill: the links and
+	/* The breadcrumbs stand outside <main>, as the page skeleton has them,
+	   so the skip link lands on the band and its heading. */
+	.console-path {
+		padding-block: var(--lt-spacing-4);
+	}
+
+	/* The band opens <main> and stands on the first brand family's surface,
+	   as a page's top does when it carries the brand. Like the sectors, it
+	   is written with the tokens. Not on the family's fill: the links and
 	   buttons have no rule of their own here, and on a fill they could not
 	   be read or seen. A surface is what they are made to stand on. */
 	.console-band {
