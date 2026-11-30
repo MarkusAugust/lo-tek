@@ -1784,6 +1784,98 @@ mod tests {
     }
 
     #[test]
+    fn a_panel_tabs_css_cannot_hide_before_registration_needs_hidden_in_the_template() {
+        // tabs.css hides all but one panel before registration, but only
+        // panels inside <lt-tabs>, and it cannot follow aria-selected on a
+        // tab to its panel. Such a panel shows until the script runs.
+        let found = |html: &str, page: bool| -> Vec<Finding> {
+            let source = utf16(html);
+            let all = if page {
+                diagnose_page(&source, &manifest::for_tests())
+            } else {
+                diagnose_markup(&source, &manifest::for_tests())
+            };
+            all.into_iter()
+                .filter(|f| f.rule == "panel-shown-before-registration")
+                .collect()
+        };
+        let tabs = |host: &str, first: &str, second: &str, panels: &str, after: &str| {
+            format!(
+                r##"<lt-tabs{host}><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#a"{first}>Claim</a></li><li><a href="#b"{second}>Log</a></li></ul>{panels}</lt-tabs>{after}"##
+            )
+        };
+        let panel = |id: &str, more: &str| {
+            format!(
+                r#"<section id="{id}" class="lt-tabs__panel"{more}><p>Part {id}.</p></section>"#
+            )
+        };
+        let both = |a: &str, b: &str| format!("{}{}", panel("a", a), panel("b", b));
+        for (html, on) in [
+            // aria-selected on the second tab, and the first panel not hidden.
+            (
+                tabs("", "", r#" aria-selected="true""#, &both("", ""), ""),
+                r#"<section id="a""#,
+            ),
+            // The same under server-controlled: tabs.css shows the first
+            // panel that is not hidden there.
+            (
+                tabs(
+                    " server-controlled",
+                    "",
+                    r#" aria-selected="true""#,
+                    &both("", ""),
+                    "",
+                ),
+                r#"<section id="a""#,
+            ),
+            // The second panel outside <lt-tabs>, with nothing selected: the
+            // first is the selected one.
+            (
+                tabs("", "", "", &panel("a", ""), &panel("b", "")),
+                r#"<section id="b""#,
+            ),
+        ] {
+            for page in [false, true] {
+                let found = found(&html, page);
+                assert_eq!(found.len(), 1, "{html} (page: {page}): {found:?}");
+                let at = html.find(on).expect("the panel") + 1;
+                assert_eq!(found[0].start, at, "{html}");
+                assert_eq!(found[0].severity, Severity::Warning);
+                assert!(found[0].message.contains("hidden"), "{}", found[0].message);
+                assert!(
+                    found[0].message.contains("tabs.css"),
+                    "{}",
+                    found[0].message
+                );
+            }
+        }
+        // As lt.tabs() writes the whole state, as the React entry point does.
+        let stated = r##"<lt-tabs><ul class="lt-tabs__list" role="tablist" aria-label="Parts"><li role="presentation"><a id="f-a-tab" href="#a" role="tab" aria-selected="true" aria-controls="a" tabindex="0">Claim</a></li><li role="presentation"><a id="f-b-tab" href="#b" role="tab" aria-selected="false" aria-controls="b" tabindex="-1">Log</a></li></ul><section id="a" class="lt-tabs__panel" role="tabpanel" aria-labelledby="f-a-tab" tabindex="0"><p>Part a.</p></section><section id="b" class="lt-tabs__panel" role="tabpanel" aria-labelledby="f-b-tab" hidden><p>Part b.</p></section></lt-tabs>"##;
+        for html in [
+            // The plain recipe: tabs.css shows the first.
+            tabs("", "", "", &both("", ""), ""),
+            tabs(" server-controlled", "", "", &both("", ""), ""),
+            // aria-selected with hidden on the others.
+            tabs("", "", r#" aria-selected="true""#, &both(" hidden", ""), ""),
+            stated.to_string(),
+            // The panel outside, hidden by the server.
+            tabs("", "", "", &panel("a", ""), &panel("b", " hidden")),
+            // The template decides.
+            tabs("", "", r#" :aria-selected="second""#, &both("", ""), ""),
+            tabs("", "", r#" aria-selected="true""#, &both(r#" :hidden="first""#, ""), ""),
+            tabs("", "", "", &panel("a", ""), &panel("b", " hidden={x}")),
+            r##"<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#a">Claim</a></li><li><a href={log} aria-selected="true">Log</a></li></ul><section id="a" class="lt-tabs__panel"><p>Part a.</p></section></lt-tabs>"##.to_string(),
+            r##"<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#a">Claim</a></li><li><a href="#b" aria-selected="true">Log</a></li></ul>{% for part in parts %}<section id="{{ part.id }}" class="lt-tabs__panel"><p>{{ part.text }}</p></section>{% endfor %}</lt-tabs>"##.to_string(),
+        ] {
+            for page in [false, true] {
+                let messages: Vec<String> =
+                    found(&html, page).into_iter().map(|f| f.message).collect();
+                assert_eq!(messages, Vec::<String>::new(), "{html} (page: {page})");
+            }
+        }
+    }
+
+    #[test]
     fn a_field_label_label_css_cannot_reach_needs_lt_label_in_the_template() {
         // label.css gives the label its look before registration only when
         // it is the first <label> directly in <lt-field>. Any other label
