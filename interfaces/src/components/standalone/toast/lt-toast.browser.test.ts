@@ -7,6 +7,7 @@ import {
   describe,
   expect,
   it,
+  onTestFinished,
   vi,
 } from "vitest"
 import { userEvent } from "vitest/browser"
@@ -125,11 +126,15 @@ describe("lt-toast keeps the pause and focus", () => {
    * message, and ends only when both have left. The pause was once two
    * independent pairs: the mouse leaving restarted the clock while focus
    * was in the message, and the message disappeared from under the user.
-   * A real pointer and real focus, and a second for the message, so the
-   * steps through Playwright are small beside it.
+   * A real pointer and real focus, on the test's own clock. A second was
+   * not enough on the machine's: with the whole suite running, Playwright
+   * took longer than that to move the pointer, the message timed out on
+   * the way, and the hover waited for an element that was gone.
    */
   const DURATION = 1000
-  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
+  const wait = async (ms: number) => {
+    vi.advanceTimersByTime(ms)
+  }
 
   for (const [order, first, second] of [
     ["the mouse leaves first, while the focus stays", "pointer", "focus"],
@@ -138,6 +143,12 @@ describe("lt-toast keeps the pause and focus", () => {
     it(`keeps the pause until both the mouse and focus have left the message, when ${order}`, async () => {
       mount(`<button id="other">Other</button><lt-toast></lt-toast>`)
       const toast = await paint()
+      vi.useFakeTimers({
+        toFake: ["setTimeout", "clearTimeout", "performance"],
+      })
+      onTestFinished(() => {
+        vi.useRealTimers()
+      })
       const message = toast.show("Saved", { duration: DURATION })
       const close = message.querySelector("button") as HTMLElement
       const other = document.getElementById("other") as HTMLElement
@@ -145,6 +156,7 @@ describe("lt-toast keeps the pause and focus", () => {
       const leave = async (what: "pointer" | "focus") => {
         if (what === "pointer") await userEvent.hover(other)
         else other.focus()
+        await waitForPaint()
       }
 
       await userEvent.hover(message)
@@ -1360,6 +1372,11 @@ describe("lt-toast and the edges of its clock", () => {
       await view.customElements.whenDefined("lt-toast")
       const toast = doc.querySelector("lt-toast") as LtToast
       const message = toast.show("Saved", { duration: DURATION })
+      // Focus holds the message until the pointer is on it. The clock is
+      // the frame's own, which the test cannot fake, and with the whole
+      // suite running Playwright took longer than the second to move the
+      // pointer: the message had gone before the pointer got there.
+      ;(message.querySelector("button") as HTMLElement).focus()
       await waitForPaint()
 
       // The pointer on the frame, where the message stands in it: the
@@ -1368,6 +1385,7 @@ describe("lt-toast and the edges of its clock", () => {
       await userEvent.hover(frame, {
         position: { x: box.left + box.width / 2, y: box.top + box.height / 2 },
       })
+      ;(doc.getElementById("other") as HTMLElement).focus()
       expect(message.matches(":focus-within"), "no focus holds it").toBe(false)
       // The pointer is on it: `:hover` with a class before it is not under
       // the quirk, and matches.
