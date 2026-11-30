@@ -582,51 +582,56 @@ impl Host<'_> {
             });
             panels.push(panel);
         }
-        // Hidden, or the template or a spread may hide it.
-        let hides = |p: usize| {
+        // The template decides when `hidden` on a panel is bound or may come
+        // from a spread.
+        let hidden = |p: usize| value(&nodes[p], "hidden").is_some();
+        let unknown = |p: usize| {
             let node = &nodes[p];
-            has_attribute(node, "hidden") || spread_may_give(node, "hidden") || templated_node(node)
+            bound(node, "hidden") || spread_may_give(node, "hidden") || templated_node(node)
         };
-        let inside = |p: usize| within(nodes, p, |m| std::ptr::eq(m, host));
-        // What tabs.css shows: the first panel in the host without `hidden`.
-        let shown = panels
+        if panels.iter().flatten().any(|&p| unknown(p)) {
+            return Vec::new();
+        }
+        // What the component selects, as `derivedIndex` in lt-tabs.ts: the
+        // tab with `aria-selected="true"`, else the first whose panel exists
+        // without `hidden`, else the first.
+        let selected = tabs
             .iter()
-            .flatten()
-            .copied()
-            .filter(|&p| inside(p) && !hides(p))
-            .min();
-        // What the component selects: the tab with aria-selected, else the
-        // first tab, or under server-controlled the tab of the panel shown.
-        let said = tabs.iter().position(|&t| {
-            plain_value(&nodes[t], "aria-selected")
-                .is_some_and(|v| equals(&lowercase(trimmed(v)), "true"))
-        });
-        let selected = said.or_else(|| {
-            if value(host, "server-controlled").is_some() {
-                panels.iter().position(|&p| p.is_some() && p == shown)
-            } else {
-                Some(0)
-            }
-        });
-        let selected_panel = selected.and_then(|i| panels.get(i).copied().flatten());
+            .position(|&t| {
+                plain_value(&nodes[t], "aria-selected").is_some_and(|v| equals(v, "true"))
+            })
+            .or_else(|| panels.iter().position(|p| p.is_some_and(|p| !hidden(p))))
+            .unwrap_or(0);
+        let selected_panel = panels.get(selected).copied().flatten();
+        // What tabs.css hides before registration: a `.lt-tabs__panel` in the
+        // host after a sibling `.lt-tabs__panel` without `hidden`. Nothing
+        // else, and nothing outside the host.
+        let inside = |p: usize| within(nodes, p, |m| std::ptr::eq(m, host));
+        let is_panel = |m: usize| has_class(&nodes[m], |c| equals(c, "lt-tabs__panel"));
+        let css_hides = |p: usize| {
+            inside(p)
+                && is_panel(p)
+                && (0..p).any(|q| nodes[q].parent == nodes[p].parent && is_panel(q) && !hidden(q))
+        };
         let mut out = Vec::new();
-        let mut report = |p: usize, why: &str| {
+        let mut seen = Vec::new();
+        for &p in panels.iter().flatten() {
+            if seen.contains(&p) || Some(p) == selected_panel || hidden(p) || css_hides(p) {
+                continue;
+            }
+            seen.push(p);
+            let why = if inside(p) {
+                "tabs.css leaves this panel shown until the component is registered, and the component then selects another, so the content jumps when the script arrives."
+            } else {
+                "The panel stands outside <lt-tabs>, which tabs.css does not reach, so it shows beside the selected one until the component is registered."
+            };
             out.push(finding(
                 "panel-shown-before-registration",
                 &nodes[p],
                 self.link(),
                 format!("{why} Write hidden on it, as on every panel that is not selected."),
                 None,
-            ))
-        };
-        if let Some(p) = shown.filter(|&p| Some(p) != selected_panel) {
-            report(p, "tabs.css shows this panel until the component is registered, and the component then selects another, so the content jumps when the script arrives.");
-        }
-        for (i, panel) in panels.iter().enumerate() {
-            let Some(p) = *panel else { continue };
-            if !inside(p) && Some(i) != selected && !hides(p) {
-                report(p, "The panel stands outside <lt-tabs>, which tabs.css does not reach, so it shows beside the selected one until the component is registered.");
-            }
+            ));
         }
         out
     }

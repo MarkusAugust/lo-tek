@@ -5,7 +5,7 @@
       "end": 175,
       "severity": "warning",
       "link": "https://lo-tek.sobernetics.no/components/tabs/",
-      "message": "tabs.css shows this panel until the component is registered, and the component then selects another, so the content jumps when the script arrives. Write hidden on it, as on every panel that is not selected."
+      "message": "tabs.css leaves this panel shown until the component is registered, and the component then selects another, so the content jumps when the script arrives. Write hidden on it, as on every panel that is not selected."
     }
   ],
   "page": [
@@ -14,7 +14,7 @@
       "end": 175,
       "severity": "warning",
       "link": "https://lo-tek.sobernetics.no/components/tabs/",
-      "message": "tabs.css shows this panel until the component is registered, and the component then selects another, so the content jumps when the script arrives. Write hidden on it, as on every panel that is not selected."
+      "message": "tabs.css leaves this panel shown until the component is registered, and the component then selects another, so the content jumps when the script arrives. Write hidden on it, as on every panel that is not selected."
     }
   ]
 }
