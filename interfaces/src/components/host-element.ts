@@ -264,7 +264,8 @@ export function markWritten(
  * the warning is not checked again when the page has settled.
  */
 export function warnAboutCopiedMark(host: Element, element: Element): void {
-  if (!element.hasAttribute(WRITTEN)) return
+  // A component on this page wrote it, and the node has moved here.
+  if (!element.hasAttribute(WRITTEN) || notes.has(element)) return
   warnAboutMarkup(
     host,
     `found ${WRITTEN} in the markup it was given. The browser writes the ` +
@@ -294,6 +295,14 @@ export function stillMarked(element: Element, name: string): boolean {
  * the component wrote and the server's word it wrote it against. A
  * `WeakMap`, so the memory survives the host being moved, and a node that is
  * gone for good takes its memory with it.
+ *
+ * The memory is the page's, one note per node and attribute, and each note
+ * says which host wrote it. Before, each host had its own, and a tab or a
+ * control moved from one host to another carried the first host's writes,
+ * which the second took for the server's word: a control moved out of an
+ * invalid field stayed invalid. A host reads another host's note as its
+ * own; a note its own earlier memory wrote, before it started over, it
+ * leaves, as before.
  */
 export interface Ownership {
   /** Whether the component has written `name` on `element` before. */
@@ -361,21 +370,45 @@ export interface Ownership {
   lost(element: Element, name: string): boolean
 }
 
-export function ownership(): Ownership {
-  const memory = new WeakMap<
-    Element,
-    Map<
-      string,
-      {
-        written: string | null
-        /** `undefined` when the write gave no server's word. */
-        server: string | null | undefined
-        marked: boolean
-        /** Compared by whether it is there, as the write said. */
-        presence: boolean
-      }
-    >
-  >()
+interface Note {
+  written: string | null
+  /** `undefined` when the write gave no server's word. */
+  server: string | null | undefined
+  marked: boolean
+  /** Compared by whether it is there, as the write said. */
+  presence: boolean
+  /** The memory that wrote the note. */
+  by: object
+  /** The host it belongs to, if any. */
+  host: object | undefined
+}
+
+/** What every component on the page wrote, per node and attribute. */
+const notes = new WeakMap<Element, Map<string, Note>>()
+
+/**
+ * `host` is the web component the memory belongs to. A note another host
+ * wrote is then this memory's too. A memory without one, shared by every
+ * instance as term's, reads only its own.
+ */
+export function ownership(host?: object): Ownership {
+  const self = {}
+  /** The note for `name` on `element`, if this memory wrote it or another host did. */
+  const note = (element: Element, name: string) => {
+    const found = notes.get(element)?.get(name)
+    return found &&
+      (found.by === self ||
+        (host !== undefined && found.host !== undefined && found.host !== host))
+      ? found
+      : undefined
+  }
+  /** Forgets the note, and the mark with it. */
+  const drop = (element: Element, name: string) => {
+    const found = note(element, name)
+    if (!found) return
+    if (found.marked) markWritten(element, name, false)
+    notes.get(element)?.delete(name)
+  }
   // By presence, a value is "" when the attribute is there and null when not.
   const byPresence = (value: string | null) => (value === null ? null : "")
   const read = (element: Element, name: string, presence: boolean) =>
@@ -383,9 +416,9 @@ export function ownership(): Ownership {
       ? byPresence(element.getAttribute(name))
       : element.getAttribute(name)
   return {
-    knows: (element, name) => Boolean(memory.get(element)?.has(name)),
+    knows: (element, name) => Boolean(note(element, name)),
     serverWord(element, name, { flag, presence } = {}) {
-      const known = memory.get(element)?.get(name)
+      const known = note(element, name)
       // The comparison the write used, so a read that forgets the option
       // still knows the component's own echo.
       const now = read(
@@ -420,33 +453,29 @@ export function ownership(): Ownership {
       // one there is nothing to mark against.
       if (mark && said !== undefined)
         markWritten(element, name, written !== said)
-      let attributes = memory.get(element)
+      let attributes = notes.get(element)
       if (!attributes) {
         attributes = new Map()
-        memory.set(element, attributes)
+        notes.set(element, attributes)
       }
       attributes.set(name, {
         written,
         server: said,
         marked: Boolean(mark),
         presence: compared,
+        by: self,
+        host,
       })
     },
-    written: (element, name) => memory.get(element)?.get(name)?.written,
-    forget(element, name) {
-      if (memory.get(element)?.get(name)?.marked)
-        markWritten(element, name, false)
-      memory.get(element)?.delete(name)
-    },
+    written: (element, name) => note(element, name)?.written,
+    forget: drop,
     release(element, name, { flag } = {}) {
       if (flag) setFlag(element, name, false)
       else setAttr(element, name, null)
-      if (memory.get(element)?.get(name)?.marked)
-        markWritten(element, name, false)
-      memory.get(element)?.delete(name)
+      drop(element, name)
     },
     lost(element, name) {
-      const known = memory.get(element)?.get(name)
+      const known = note(element, name)
       return Boolean(
         known?.marked &&
           known.server !== undefined &&

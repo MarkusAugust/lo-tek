@@ -222,7 +222,7 @@ export class LtDialog extends HostElement {
    * title, so a patch that replaces the title does not leave the name
    * pointing at an id that is gone.
    */
-  private readonly own = ownership()
+  private readonly own = ownership(this)
 
   /** The wiring alone, for an attribute record. See the observer. */
   private rewire(): void {

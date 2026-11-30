@@ -92,7 +92,7 @@ export class LtErrorSummary extends HostElement {
    * The `aria-labelledby` the component wrote on the box, through
    * `nameFromHeading()`.
    */
-  private readonly own = ownership()
+  private readonly own = ownership(this)
   /**
    * An id only matters on the heading, which the name points at, and a name
    * only on the box. The same attributes on a link or a field inside the box

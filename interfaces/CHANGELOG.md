@@ -228,6 +228,14 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ### Fixed
 
+- **A tab or a field's control moved to another host takes none of the
+  first host's writes along as the server's word.** A control moved out of
+  an invalid `<lt-field>` stayed `aria-invalid` and described by the old
+  field's texts, and a tab the user had selected in one `<lt-tabs>` was
+  taken by the other for the server's choice. What the components wrote is
+  now remembered per node for the page, and the copied-mark warning is no
+  longer given for such a move. Markup that arrives with `data-lt-written`
+  still warns.
 - **`lotek check` reads Svelte's `{name}` as that attribute.** `<lt-field
   {invalid}>` now gets `removed-attribute`, as `invalid` would, and a
   `{disabled}` on a control counts as `disabled`. Only a name in braces is
