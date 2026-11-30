@@ -7056,6 +7056,7 @@
         "--lt-tooltip-radius",
         "var(--lt-spacing-1)",
         "transform",
+        "overflow: hidden",
         "display: none",
         "opacity",
         "aria-describedby"

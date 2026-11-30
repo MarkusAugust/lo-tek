@@ -240,9 +240,10 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 - **The tooltip's bubble keeps inside the window.** At a side edge it is
   moved in, and where there is no room above, as at the top of the window
   or in its top corners, it goes below the trigger, with the bridge over the
-  gap on that side. A browser without anchor positioning (older than
-  Chromium 131, Safari 26 or Firefox 147) keeps it centred above the
-  trigger.
+  gap on that side. It is no longer cut off by `overflow: hidden` or a
+  scrolling box around the trigger. A browser without anchor positioning
+  (older than Chromium 131, Safari 26 or Firefox 147) keeps it centred above
+  the trigger.
 - **A tab or a field's control moved into another `<lt-tabs>` or
   `<lt-field>` takes none of the first one's writes along as the server's
   word.** A control moved out of an invalid field stayed `aria-invalid` and
