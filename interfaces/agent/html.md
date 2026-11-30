@@ -47,7 +47,7 @@ Or from `node_modules`, if you serve the folder:
 <link rel="stylesheet" href="/node_modules/@lo-tek/interfaces/dist/lotek.css">
 ```
 
-`lotek.css` is 117 kB, 15 kB compressed, and has all the components. Choose
+`lotek.css` is 118 kB, 15 kB compressed, and has all the components. Choose
 it. The alternative is one stylesheet per component, and then `tokens.css`
 defines all the variables, and all the other stylesheets build on it. It must
 be loaded, and comes first out of habit: the order between it and the others
@@ -74,7 +74,7 @@ The default variant has no attribute.
 
 | Class | On | Stylesheet | Attributes |
 | --- | --- | --- | --- |
-| `lt-accordion`<br>`lt-accordion__content` | `<details>`<br>`<div>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.48.0/src/components/css/accordion/accordion.css` | `data-variant`: plain |
+| `lt-accordion`<br>`lt-accordion__content` | `<details>`<br>`<div>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.48.0/src/components/css/accordion/accordion.css` | `data-variant`: plain, ghost |
 | `lt-alert`<br>`lt-alert__title` | `<div>`<br>`<p>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.48.0/src/components/css/alert/alert.css` | `data-color`: info, success, warning, danger |
 | `lt-avatar`<br>`lt-avatar-stack` | `<span>`, `<button>`<br>`<ul>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.48.0/src/components/css/avatar/avatar.css` | `data-variant`: square<br>`data-size`: small, large |
 | `lt-badge` | `<span>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.48.0/src/components/css/badge/badge.css` | `data-color`: success, warning, danger, neutral |

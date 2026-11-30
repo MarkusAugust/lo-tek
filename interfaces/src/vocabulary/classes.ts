@@ -28,7 +28,8 @@ export const classes: Classes = {
     "attributes": {
       "data-variant": {
         "values": [
-          "plain"
+          "plain",
+          "ghost"
         ],
         "default": "default"
       }

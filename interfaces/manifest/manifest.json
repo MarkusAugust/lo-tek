@@ -600,10 +600,11 @@
       "attributes": {
         "data-variant": {
           "values": [
-            "plain"
+            "plain",
+            "ghost"
           ],
           "default": "default",
-          "description": "Its own frame, or just a line between the panels. Default: `default`."
+          "description": "Its own frame, just a line between the panels, or neither, for one panel inside something else. Default: `default`."
         }
       }
     },
@@ -2632,10 +2633,11 @@
             "kind": "values",
             "values": [
               "default",
-              "plain"
+              "plain",
+              "ghost"
             ]
           },
-          "description": "Its own frame, or just a line between the panels. Default: `default`.",
+          "description": "Its own frame, just a line between the panels, or neither, for one panel inside something else. Default: `default`.",
           "default": "default"
         }
       ],
@@ -2654,6 +2656,9 @@
                 "default": {},
                 "plain": {
                   "data-variant": "plain"
+                },
+                "ghost": {
+                  "data-variant": "ghost"
                 }
               }
             }

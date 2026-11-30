@@ -61,6 +61,10 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ### Added
 
+- **`data-variant="ghost"` on the accordion**, for one panel inside
+  something else, such as a card or a form: no border and no surface of its
+  own, and less room at the sides, the same for the summary and the
+  content, so they line up. `accordion({ variant: "ghost" })` writes it.
 - **`lotek check` reports a field's label outside `<lt-field>` or further
   in without `lt-label`**, as `label-without-class`. `label.css` gives the
   look before registration only to the first `<label>` directly in the

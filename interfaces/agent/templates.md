@@ -58,7 +58,7 @@ One link in the page template, with all the components:
 ```
 
 Or from your own server, if you copy the file into your static assets.
-`lotek.css` is 117 kB, 15 kB compressed, has everything flattened without
+`lotek.css` is 118 kB, 15 kB compressed, has everything flattened without
 `@import`, and is the fastest option when you link.
 
 If you want only the stylesheets the pages actually use, `tokens.css` defines
@@ -80,7 +80,7 @@ The default variant has no attribute.
 
 | Class | On | Stylesheet | Attributes |
 | --- | --- | --- | --- |
-| `lt-accordion`<br>`lt-accordion__content` | `<details>`<br>`<div>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.48.0/src/components/css/accordion/accordion.css` | `data-variant`: plain |
+| `lt-accordion`<br>`lt-accordion__content` | `<details>`<br>`<div>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.48.0/src/components/css/accordion/accordion.css` | `data-variant`: plain, ghost |
 | `lt-alert`<br>`lt-alert__title` | `<div>`<br>`<p>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.48.0/src/components/css/alert/alert.css` | `data-color`: info, success, warning, danger |
 | `lt-avatar`<br>`lt-avatar-stack` | `<span>`, `<button>`<br>`<ul>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.48.0/src/components/css/avatar/avatar.css` | `data-variant`: square<br>`data-size`: small, large |
 | `lt-badge` | `<span>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.48.0/src/components/css/badge/badge.css` | `data-color`: success, warning, danger, neutral |

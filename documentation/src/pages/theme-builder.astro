@@ -536,7 +536,7 @@ const dot = (color: string) =>
 								</div>
 								{
 									name === "accent" && (
-										<details class="lt-accordion builder__palettes" data-variant="plain" open style="display: none" data-show="$palettes.from !== ''">
+										<details class="lt-accordion builder__palettes" data-variant="ghost" open style="display: none" data-show="$palettes.from !== ''">
 											<!-- The palettes the core suggests, each a strip to press:
 											     its name and its colours as paint. The one in use is
 											     pressed and says so, and LO-TEK's own, last, takes
@@ -1142,17 +1142,10 @@ const dot = (color: string) =>
 	}
 
 	/* The palettes the core suggests, under the accent: a strip each. */
-	/* An accordion of LO-TEK, with the page behind it. Its summary keeps
-	   room at the sides, less than LO-TEK's own: the hover and the focus
-	   ring are drawn to its edge, and with none they lie on the text and
-	   the chevron. The content has none, so the strips are as wide as the
-	   fields around them. */
+	/* The ghost accordion of LO-TEK. Its content has no room at the sides,
+	   so the strips are as wide as the fields around them. */
 	.builder__palettes {
-		--lt-accordion-padding-inline: var(--lt-spacing-2);
 		margin-block-start: var(--lt-spacing-3);
-		/* The family it stands in ends with a rule of its own. */
-		border-block-end: 0;
-		background: none;
 	}
 
 	.builder__palettes > .lt-accordion__content {
