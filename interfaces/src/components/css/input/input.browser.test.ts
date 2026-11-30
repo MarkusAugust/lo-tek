@@ -367,6 +367,51 @@ describe("lt-input with a picker has LO-TEK's ring when the keyboard comes to it
         expect(ringed(field), "a ring of the field's own").toBe(false)
       },
     )
+
+  /*
+   * The ring's rule must not outweigh a state's border or a disabled
+   * field's: a field that is wrong stays red while the keyboard is on it,
+   * and one that is off stays off.
+   */
+  for (const [type, value] of PICKED)
+    for (const [what, set, border] of [
+      ["invalid", { "data-state": "invalid" }, "--lt-color-danger-text"],
+      ["success", { "data-state": "success" }, "--lt-color-success-text"],
+      [
+        "aria-disabled",
+        { "aria-disabled": "true" },
+        "--lt-color-disabled-surface",
+      ],
+    ] as const)
+      it(`keeps the ${what} border of a ${type} field reached with Tab`, async () => {
+        const { first, field } = pickedField(type, value)
+        for (const [name, to] of Object.entries(set))
+          field.setAttribute(name, to)
+        first.focus()
+        await userEvent.tab()
+        await waitForPaint()
+        expect(document.activeElement, "Tab came to the field").toBe(field)
+
+        expect(getComputedStyle(field).borderTopColor).toBe(color(border))
+      })
+
+  /*
+   * The documentation writes a date field without `data-variant` too: the
+   * ring comes by the type.
+   */
+  for (const [type, value] of PICKED)
+    it(`rings a ${type} field without data-variant reached with Tab`, async () => {
+      mount(
+        `<input id="first" class="lt-input" aria-label="Before" /><input id="field" class="lt-input" type="${type}" value="${value}" aria-label="When" />`,
+      )
+      const field = document.getElementById("field") as HTMLInputElement
+      ;(document.getElementById("first") as HTMLInputElement).focus()
+      await userEvent.tab()
+      await waitForPaint()
+      expect(document.activeElement, "Tab came to the field").toBe(field)
+
+      expect(ringed(field), "LO-TEK's ring on the field").toBe(true)
+    })
 })
 
 /*
