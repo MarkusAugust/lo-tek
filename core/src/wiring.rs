@@ -206,6 +206,7 @@ pub(crate) fn check_wiring(
                 "lt-field" => {
                     out.extend(host.field());
                     out.extend(host.disabled_control());
+                    out.extend(host.label_class());
                 }
                 "lt-term" => out.extend(host.term()),
                 _ => {}
@@ -235,13 +236,7 @@ pub(crate) fn field_labels(
     };
     let page = Page::new(nodes);
     each_host(source, &page, element, true, |host| {
-        let Some(c) = host.first("control") else {
-            return;
-        };
-        let label = host.first("label").or_else(|| {
-            let id = non_empty(&nodes[c], "id")?;
-            page.label_for.get(&decode(id)).copied()
-        });
+        let label = host.field_label();
         // A bound value can be false, and Astro, Svelte, JSX and Razor then
         // leave the attribute out.
         let optional = value(&nodes[host.h], "optional")
@@ -609,6 +604,50 @@ impl Host<'_> {
             )],
             _ => Vec::new(),
         }
+    }
+
+    /// The label of an `<lt-field>` with a control, as the component finds it:
+    /// its own label part, or else the first `<label for>` that names the
+    /// control's id.
+    fn field_label(&self) -> Option<usize> {
+        let c = self.first("control")?;
+        self.first("label").or_else(|| {
+            let id = non_empty(&self.nodes()[c], "id")?;
+            self.page.label_for.get(&decode(id)).copied()
+        })
+    }
+
+    /// `label-without-class`: the field's label, without `lt-label`, where
+    /// `label.css` cannot give it the look before the component is
+    /// registered: it styles only the first `<label>` directly in the field.
+    fn label_class(&self) -> Option<Finding> {
+        let nodes = self.nodes();
+        let l = self.field_label()?;
+        let label = &nodes[l];
+        if has_class(label, |c| equals(c, "lt-label"))
+            || bound(label, "class")
+            || spread(&label.attributes)
+            || value(label, "class")
+                .and_then(|a| a.value.as_deref())
+                .is_some_and(is_templated_value)
+        {
+            return None;
+        }
+        let first_child = self
+            .own
+            .iter()
+            .copied()
+            .find(|&m| nodes[m].parent == Some(self.h) && nodes[m].name == "label");
+        if first_child == Some(l) {
+            return None;
+        }
+        Some(finding(
+            "label-without-class",
+            label,
+            self.link(),
+            "The field's <label> gets the look of .lt-label only when <lt-field> is registered. label.css gives it to the first <label> directly in the field before that, and this one is further in or outside it, so the form moves when the script arrives. Write class=\"lt-label\" on it.".to_string(),
+            None,
+        ))
     }
 
     /// `disabled-not-on-control`: `disabled` on the field, and not on its

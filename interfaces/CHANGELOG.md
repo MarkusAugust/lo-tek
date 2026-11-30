@@ -56,6 +56,10 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ### Added
 
+- **`lotek check` reports a field's label outside `<lt-field>` or further
+  in without `lt-label`**, as `label-without-class`. `label.css` gives the
+  look before registration only to the first `<label>` directly in the
+  field, so such a label grows when the script arrives.
 - **`lotek check` reports `<lt-field disabled>` whose control is not
   disabled in the markup**, as `disabled-not-on-control`. The component
   writes `disabled` on the control when it is registered, so until the
