@@ -92,14 +92,16 @@
       margin-block-end: var(--lt-spacing-2);
     }
 
-    /* The bridge stands between the trigger and the bubble whichever side
-       the bubble went to: of the two edges it could start from, the nearer
-       one. It is always there and only shown and hidden: in WebKit a fixed
-       pseudo-element placed against an anchor crashed the page when it was
-       taken away. Its default anchor is named: the initial value of
-       `position-anchor` is none in Chromium, as the specification has it,
-       and a box without a default anchor does not move with scrolling, so
-       on a scrolled page the bridge stood over the trigger. */
+    /* The bridge is placed against the trigger as the bubble is: above it,
+       as wide as it, and below it where the bubble flips. Its margin is the
+       bubble's height, so the two need the same room and flip together. It
+       reads only the bubble's size, not its place: Firefox read the place
+       of a bubble placed by anchor as if the page were not scrolled, and
+       the bridge missed the gap. Its default anchor is named, as the
+       initial value of `position-anchor` is none in Chromium, and a box
+       without one does not move with scrolling. It is always there and only
+       shown and hidden: in WebKit a fixed pseudo-element placed against an
+       anchor crashed the page when it was taken away. */
     .lt-tooltip:dir(ltr)::before {
       content: none;
     }
@@ -108,15 +110,12 @@
       content: "";
       position: fixed;
       position-anchor: --lt-tooltip;
-      inset-inline: anchor(--lt-tooltip start) anchor(--lt-tooltip end);
-      inset-block-start: min(
-        anchor(--lt-tooltip-bubble bottom),
-        anchor(--lt-tooltip bottom)
-      );
-      inset-block-end: min(
-        anchor(--lt-tooltip-bubble top),
-        anchor(--lt-tooltip top)
-      );
+      position-area: block-start center;
+      justify-self: stretch;
+      align-self: end;
+      block-size: var(--lt-spacing-2);
+      margin-block-start: anchor-size(--lt-tooltip-bubble block);
+      position-try-fallbacks: flip-block;
       visibility: hidden;
     }
 
