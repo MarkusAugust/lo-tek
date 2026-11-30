@@ -56,11 +56,13 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ### Added
 
-- **`lotek check` reports a tab panel `tabs.css` cannot hide before
-  registration**, as `panel-shown-before-registration`: a panel outside
-  `<lt-tabs>`, or one beside a tab with `aria-selected="true"`, without
-  `hidden`. Until the component is registered it shows beside the selected
-  one.
+- **`lotek check` reports a tab panel that shows before registration and
+  is not the one the component selects**, as
+  `panel-shown-before-registration`: the first panel in `<lt-tabs>` without
+  `hidden`, which `tabs.css` shows, when the tab with `aria-selected="true"`,
+  or the first tab, points elsewhere; and a panel outside `<lt-tabs>`
+  without `hidden`, which shows beside it. Write `hidden` on the panels that
+  are not selected.
 - **`lotek check` reports a field's label outside `<lt-field>` or further
   in without `lt-label`**, as `label-without-class`. `label.css` gives the
   look before registration only to the first `<label>` directly in the
