@@ -72,7 +72,7 @@ The default variant has no attribute.
 
 | Class | On | Stylesheet | Attributes |
 | --- | --- | --- | --- |
-| `lt-accordion`<br>`lt-accordion__content` | `<details>`<br>`<div>` | `@lo-tek/interfaces/accordion.css` | `data-variant`: plain |
+| `lt-accordion`<br>`lt-accordion__content` | `<details>`<br>`<div>` | `@lo-tek/interfaces/accordion.css` | `data-variant`: plain, ghost |
 | `lt-alert`<br>`lt-alert__title` | `<div>`<br>`<p>` | `@lo-tek/interfaces/alert.css` | `data-color`: info, success, warning, danger |
 | `lt-avatar`<br>`lt-avatar-stack` | `<span>`, `<button>`<br>`<ul>` | `@lo-tek/interfaces/avatar.css` | `data-variant`: square<br>`data-size`: small, large |
 | `lt-badge` | `<span>` | `@lo-tek/interfaces/badge.css` | `data-color`: success, warning, danger, neutral |

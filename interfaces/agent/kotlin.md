@@ -118,7 +118,7 @@ The default variant has no attribute.
 
 | Class | On | Stylesheet | Attributes |
 | --- | --- | --- | --- |
-| `lt-accordion`<br>`lt-accordion__content` | `<details>`<br>`<div>` | `${LotekWebJar.ROOT}/src/components/css/accordion/accordion.css` | `data-variant`: plain |
+| `lt-accordion`<br>`lt-accordion__content` | `<details>`<br>`<div>` | `${LotekWebJar.ROOT}/src/components/css/accordion/accordion.css` | `data-variant`: plain, ghost |
 | `lt-alert`<br>`lt-alert__title` | `<div>`<br>`<p>` | `${LotekWebJar.ROOT}/src/components/css/alert/alert.css` | `data-color`: info, success, warning, danger |
 | `lt-avatar`<br>`lt-avatar-stack` | `<span>`, `<button>`<br>`<ul>` | `${LotekWebJar.ROOT}/src/components/css/avatar/avatar.css` | `data-variant`: square<br>`data-size`: small, large |
 | `lt-badge` | `<span>` | `${LotekWebJar.ROOT}/src/components/css/badge/badge.css` | `data-color`: success, warning, danger, neutral |
@@ -398,7 +398,7 @@ gives writes no attribute.
 
 | Enum | Constants | Used for |
 | --- | --- | --- |
-| `AccordionVariant` | `DEFAULT`, `PLAIN` | `variant` in `Lt.accordion()` |
+| `AccordionVariant` | `DEFAULT`, `PLAIN`, `GHOST` | `variant` in `Lt.accordion()` |
 | `AlertColor` | `INFO`, `SUCCESS`, `WARNING`, `DANGER` | `color` in `Lt.alert()` |
 | `AvatarVariant` | `CIRCLE`, `SQUARE` | `variant` in `Lt.avatar()` |
 | `BadgeColor` | `INFO`, `SUCCESS`, `WARNING`, `DANGER`, `NEUTRAL` | `color` in `Lt.badge()` |

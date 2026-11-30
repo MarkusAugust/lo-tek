@@ -4,13 +4,16 @@ export const ACCORDION_CLASS = "lt-accordion" as const
 /** The content shown when the panel is open. */
 export const ACCORDION_CONTENT_CLASS = "lt-accordion__content" as const
 
-export const accordionVariants = ["default", "plain"] as const
+export const accordionVariants = ["default", "plain", "ghost"] as const
 
 export type AccordionVariant = (typeof accordionVariants)[number]
 export type NonDefaultAccordionVariant = Exclude<AccordionVariant, "default">
 
 export type AccordionOptions = {
-  /** Its own frame, or just a line between the panels. Default: `default`. */
+  /**
+   * Its own frame, just a line between the panels, or neither, for one panel
+   * inside something else. Default: `default`.
+   */
   variant?: AccordionVariant
 }
 

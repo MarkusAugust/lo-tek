@@ -560,6 +560,28 @@
             "register": [],
             "datastar": false
           }
+        },
+        {
+          "section": "One panel inside something else",
+          "recipe": true,
+          "code": "\n<div class=\"lt-card\">\n<details class=\"lt-accordion\" data-variant=\"ghost\">\n  <summary>Terms of the policy</summary>\n  <div class=\"lt-accordion__content\">\n    <p>The policy covers the deck and the runner's own chrome, not borrowed gear.</p>\n  </div>\n</details>\n</div>\n",
+          "styles": [
+            "accordion",
+            "card"
+          ],
+          "layout": "stack",
+          "maxWidth": "34rem",
+          "ts": [],
+          "kotlin": [],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "card.css",
+              "accordion.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
         }
       ],
       "rest": [
@@ -601,6 +623,7 @@
         "Lt",
         "open",
         "data-variant=\"plain\"",
+        "data-variant=\"ghost\"",
         "name",
         "name",
         "open",
@@ -608,6 +631,7 @@
         "data-preserve-attr=\"open\"",
         "<details>",
         "<summary>",
+        "data-variant=\"ghost\"",
         "<summary>",
         ".lt-accordion",
         "data-variant",

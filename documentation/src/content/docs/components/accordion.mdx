@@ -99,6 +99,7 @@ fun FlowContent.questions() {
 | --- | --- |
 | `open` | The panel is open when the page loads |
 | `data-variant="plain"` | Without its own border, for panels stacked directly under each other |
+| `data-variant="ghost"` | Without border or surface and with less room at the sides, for one panel inside something else, such as a card or a form |
 | `name` on several panels | Only one can be open at a time |
 
 `name` is the browser's own way to make an accordion where one panel closes the previous one:
@@ -109,6 +110,22 @@ fun FlowContent.questions() {
 ```
 
 If the server sends the panel again in an update, an open panel closes: `open` is the browser's own attribute, and the server's version does not have it. If it should stay open, the server sends `open` back, in Datastar with `data-preserve-attr="open"` on the panel. And TalkBack in Firefox on Android does not open `<details>` on activation; there the user has to tap the `<summary>` itself.
+
+## One panel inside something else
+
+In a card or a form, a panel with its own frame is a box in a box. `data-variant="ghost"` takes the frame and the surface away, and the summary and the content keep less room at the sides, the same for both, so they line up:
+
+<Example recipe
+  styles={["accordion", "card"]} layout="stack" maxWidth="34rem" code={`
+<div class="lt-card">
+  <details class="lt-accordion" data-variant="ghost">
+    <summary>Terms of the policy</summary>
+    <div class="lt-accordion__content">
+      <p>The policy covers the deck and the runner's own chrome, not borrowed gear.</p>
+    </div>
+  </details>
+</div>
+`} />
 
 ## Heading inside
 
