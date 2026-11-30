@@ -24,7 +24,7 @@
 use std::collections::HashMap;
 
 use crate::diagnose::{
-    attribute, flag_as_written, is_templated, is_templated_value, spread, tag_end,
+    attribute, flag_as_written, is_spread, is_templated, is_templated_value, spread, tag_end,
 };
 use crate::parts::{host_content, matches, parse, templated_host};
 use crate::references::{decode, fragment, has_class, non_empty, value, within, Node};
@@ -50,16 +50,27 @@ fn bound(node: &Node, name: &str) -> bool {
     node.attributes.iter().any(|a| {
         let full = lossy(&lowercase(&a.name));
         let n = full.trim_end_matches(']');
-        n != name
+        (n != name
             && n.strip_suffix(name)
-                .is_some_and(|p| p.ends_with([':', '.', '[']))
+                .is_some_and(|p| p.ends_with([':', '.', '['])))
+            // Svelte's shorthand: `{id}` is `id={id}`.
+            || full.strip_prefix('{').and_then(|n| n.strip_suffix('}')) == Some(name)
     })
+}
+
+/// Whether a spread may give `name`: one that stands after the attribute
+/// written out, or with none written out. In JSX, Astro, Svelte and Vue the
+/// later one wins.
+fn spread_may_give(node: &Node, name: &str) -> bool {
+    let last = node.attributes.iter().rposition(is_spread);
+    let written = node.attributes.iter().rposition(|a| equals(&a.name, name));
+    last.is_some_and(|s| written.is_none_or(|w| s > w))
 }
 
 fn id_of(node: &Node) -> Id {
     // `asp-for` in Razor gives both `id` and `name`, without the name saying
     // so, and a spread such as `{...field.control}` can give the id.
-    if bound(node, "id") || value(node, "asp-for").is_some() || spread(&node.attributes) {
+    if bound(node, "id") || value(node, "asp-for").is_some() || spread_may_give(node, "id") {
         return Id::Unknown;
     }
     match value(node, "id").and_then(|a| a.value.clone()) {
@@ -359,7 +370,7 @@ impl Host<'_> {
         if labels.iter().any(|&l| {
             bound(&nodes[l], "for")
                 || value(&nodes[l], "asp-for").is_some()
-                || spread(&nodes[l].attributes)
+                || spread_may_give(&nodes[l], "for")
         }) {
             return None;
         }

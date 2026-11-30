@@ -1174,17 +1174,21 @@ pub(crate) fn flag_as_written(name: &[u16], value: &[u16]) -> bool {
     value.is_empty() || lowercase(value) == name || equals(value, "true")
 }
 
-/// Whether the attributes have a spread, which can give any attribute:
+/// Whether the attribute is a spread, which can give any attribute:
 /// `{...props}` in JSX and Svelte, `v-bind` in Vue, `x-bind` in Alpine,
 /// `@attributes` in Razor, `th:attr` in Thymeleaf, and `data-attr` with an
-/// object in Datastar.
+/// object in Datastar. Not `{value}`, Svelte's shorthand for one attribute,
+/// nor a JSX comment.
+pub(crate) fn is_spread(a: &ReadAttribute) -> bool {
+    starts_at(&a.name, 0, "{...")
+        || ["v-bind", "x-bind", "@attributes", "th:attr", "data-attr"]
+            .iter()
+            .any(|n| equals(&a.name, n))
+}
+
+/// Whether the attributes have a spread.
 pub(crate) fn spread(attributes: &[ReadAttribute]) -> bool {
-    attributes.iter().any(|a| {
-        a.name.first() == Some(&(b'{' as u16))
-            || ["v-bind", "x-bind", "@attributes", "th:attr", "data-attr"]
-                .iter()
-                .any(|n| equals(&a.name, n))
-    })
+    attributes.iter().any(is_spread)
 }
 
 /// An attribute by name, also when bound by a framework. `:aria-label`,
@@ -1200,6 +1204,8 @@ pub(crate) fn attribute<'a>(
         n == name
             || n.strip_suffix(name)
                 .is_some_and(|p| p.ends_with([':', '.', '[']))
+            // Svelte's shorthand: `{value}` is `value={value}`.
+            || n.strip_prefix('{').and_then(|n| n.strip_suffix('}')) == Some(name)
     })
 }
 

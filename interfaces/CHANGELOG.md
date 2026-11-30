@@ -230,16 +230,20 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 - **`text-not-wired` gives a help text beside a button the advice for the
   button.** When the text's parent holds one control and it is a
-  `<button>`, the message says to write the id in `aria-describedby` on the
-  `<button>`, not to use `<lt-field>` or `lt.field()`, which wire fields.
+  `<button>`, or an `<input>` of type `submit`, `button`, `reset` or
+  `image`, the message says to write the id in `aria-describedby` on it, not
+  to use `<lt-field>` or `lt.field()`, which wire fields.
 - **A date or time field has LO-TEK's focus ring in Safari.** WebKit never
   matches `:focus-visible` on such a field, so only the segment with focus
   was marked. The field now takes the ring on `:focus`, also after a click,
-  as Chromium already gives it.
+  as Chromium already gives it, by its `type` with or without
+  `data-variant`.
 - **`lotek check` takes a spread on a field's label or control as the
   wiring.** `<label {...field.label}>` and `<input {...field.control}>`, as
   `lt.field()` is spread in Astro, JSX and Svelte, got `control-without-wiring`
-  inside `<lt-field>`, though the spread writes `for` and `id`.
+  inside `<lt-field>`, though the spread writes `for` and `id`. An `id` or
+  `for` written after the spread still counts, as it wins there, and so does
+  Svelte's `{id}`.
 - **A toast message keeps its own text when the server writes a message
   into the same region.** idiomorph matched the server's message to the
   message `show()` had made, since neither had an id, so the server's text
