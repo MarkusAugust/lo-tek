@@ -1062,6 +1062,64 @@ describe("lt-term", () => {
 
       expect($("glossary").getAttribute("style")).toBe("min-block-size: 20rem")
     })
+    /*
+     * A patch that takes other entries out of the list, or puts new ones
+     * in, while the card is open: the list is as tall as it would be with
+     * the entries it now has and the open one still in its place. A twin
+     * list beside it, with the same entries and no card, is what that
+     * height is: the same changes are made to it.
+     */
+    const entries = (prefix: string, count: number) =>
+      Array.from(
+        { length: count },
+        (_, n) =>
+          `<div id="${prefix}-${n}"><dt>Entry ${n}</dt><dd>What entry ${n} says about the word.</dd></div>`,
+      ).join("")
+    for (const [what, change] of [
+      [
+        "takes two other entries out",
+        (prefix: string) => {
+          $(`${prefix}-2`).remove()
+          $(`${prefix}-3`).remove()
+        },
+      ],
+      [
+        "puts two new entries in",
+        (prefix: string) =>
+          $(`${prefix}-3`).insertAdjacentHTML(
+            "afterend",
+            `<div id="${prefix}-new-a"><dt>New a</dt><dd>A new entry.</dd></div><div id="${prefix}-new-b"><dt>New b</dt><dd>Another new entry.</dd></div>`,
+          ),
+      ],
+    ] as const)
+      it(`keeps the list as tall as its entries when a patch ${what} while the card is open`, async () => {
+        mount(`
+          <p>Datastar keeps <lt-term><a href="#list-1" id="word">signals</a></lt-term>.</p>
+          <div style="display: flex; gap: 16px; align-items: start">
+            <dl id="list" style="margin: 0; inline-size: 240px">${entries("list", 5)}</dl>
+            <dl id="twin" style="margin: 0; inline-size: 240px">${entries("twin", 5)}</dl>
+          </div>
+        `)
+        await paint()
+        const height = (id: string) => $(id).getBoundingClientRect().height
+        expect(height("list"), "the two lists are alike").toBe(height("twin"))
+        await userEvent.click($("word"))
+        await paint()
+        expect($("list-1").matches(":popover-open")).toBe(true)
+
+        change("list")
+        change("twin")
+        await paint()
+        await waitForPaint()
+
+        expect($("list-1").matches(":popover-open"), "the card is open").toBe(
+          true,
+        )
+        expect(
+          Math.abs(height("list") - height("twin")),
+          `the list is ${height("list")} pixels, and with its entries and the open one in its place ${height("twin")}`,
+        ).toBeLessThan(1)
+      })
   })
 
   /*
