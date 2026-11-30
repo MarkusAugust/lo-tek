@@ -384,6 +384,11 @@ pub fn read_attributes(body: &[u16], offset: usize) -> Vec<ReadAttribute> {
         let space_start = i;
         skip_space(&mut i);
         let name_start = i;
+        // An attribute in braces, such as `{ ...props }` or `{ id }`, is one
+        // attribute to its closing brace, blanks and all.
+        if body.get(i) == Some(&(b'{' as u16)) {
+            i = braces_end(body, i);
+        }
         while i < body.len()
             && !is_space(body[i])
             && !matches!(
@@ -1180,10 +1185,30 @@ pub(crate) fn flag_as_written(name: &[u16], value: &[u16]) -> bool {
 /// object in Datastar. Not `{value}`, Svelte's shorthand for one attribute,
 /// nor a JSX comment.
 pub(crate) fn is_spread(a: &ReadAttribute) -> bool {
-    starts_at(&a.name, 0, "{...")
+    braced(&a.name).is_some_and(|inner| inner.starts_with("..."))
         || ["v-bind", "x-bind", "@attributes", "th:attr", "data-attr"]
             .iter()
             .any(|n| equals(&a.name, n))
+}
+
+/// What an attribute in braces holds, without the braces and the blanks:
+/// `{...props}` and `{ ...props }`, `{id}` and `{ id }` alike.
+fn braced(name: &[u16]) -> Option<String> {
+    let name = lossy(name);
+    let inner = name.strip_prefix('{')?.strip_suffix('}')?;
+    Some(inner.trim().to_string())
+}
+
+/// The attribute Svelte's shorthand `{value}` writes: `value={value}`. Only
+/// a name: `{required-marker}` is no shorthand.
+pub(crate) fn shorthand(a: &ReadAttribute) -> Option<String> {
+    let inner = braced(&a.name)?;
+    let mut chars = inner.chars();
+    let starts = chars
+        .next()
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_' || c == '$');
+    (starts && chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$'))
+        .then(|| inner.to_ascii_lowercase())
 }
 
 /// Whether the attributes have a spread.
@@ -1204,8 +1229,7 @@ pub(crate) fn attribute<'a>(
         n == name
             || n.strip_suffix(name)
                 .is_some_and(|p| p.ends_with([':', '.', '[']))
-            // Svelte's shorthand: `{value}` is `value={value}`.
-            || n.strip_prefix('{').and_then(|n| n.strip_suffix('}')) == Some(name)
+            || shorthand(a).as_deref() == Some(name)
     })
 }
 

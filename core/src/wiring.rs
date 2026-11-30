@@ -24,7 +24,8 @@
 use std::collections::HashMap;
 
 use crate::diagnose::{
-    attribute, flag_as_written, is_spread, is_templated, is_templated_value, spread, tag_end,
+    attribute, flag_as_written, is_spread, is_templated, is_templated_value, shorthand, spread,
+    tag_end,
 };
 use crate::parts::{host_content, matches, parse, templated_host};
 use crate::references::{decode, fragment, has_class, non_empty, value, within, Node};
@@ -53,15 +54,22 @@ fn bound(node: &Node, name: &str) -> bool {
         (n != name
             && n.strip_suffix(name)
                 .is_some_and(|p| p.ends_with([':', '.', '['])))
-            // Svelte's shorthand: `{id}` is `id={id}`.
-            || full.strip_prefix('{').and_then(|n| n.strip_suffix('}')) == Some(name)
+            || shorthand(a).as_deref() == Some(name)
     })
 }
 
 /// Whether a spread may give `name`: one that stands after the attribute
-/// written out, or with none written out. In JSX, Astro, Svelte and Vue the
-/// later one wins.
+/// written out, or with none written out, since in JSX, Astro, Svelte, Vue
+/// and Razor the later one wins. Datastar's `data-attr` and Alpine's
+/// `x-bind` set it once the script runs, wherever they stand.
 fn spread_may_give(node: &Node, name: &str) -> bool {
+    if node
+        .attributes
+        .iter()
+        .any(|a| equals(&a.name, "data-attr") || equals(&a.name, "x-bind"))
+    {
+        return true;
+    }
     let last = node.attributes.iter().rposition(is_spread);
     let written = node.attributes.iter().rposition(|a| equals(&a.name, name));
     last.is_some_and(|s| written.is_none_or(|w| s > w))
@@ -703,7 +711,15 @@ impl Host<'_> {
         let nodes = self.nodes();
         let l = self.field_label()?;
         let label = &nodes[l];
+        // Classes the core does not read, such as JSX's `className`,
+        // Svelte's `class:lt-label`, Astro's `class:list` and Datastar's
+        // `data-class`, may give it: the template decides.
+        let other_class = label.attributes.iter().any(|a| {
+            let n = lossy(&lowercase(&a.name));
+            n == "classname" || n.starts_with("class:") || n.starts_with("data-class")
+        });
         if has_class(label, |c| equals(c, "lt-label"))
+            || other_class
             || bound(label, "class")
             || spread(&label.attributes)
             || value(label, "class")
@@ -712,12 +728,15 @@ impl Host<'_> {
         {
             return None;
         }
-        let first_child = self
-            .own
-            .iter()
-            .copied()
-            .find(|&m| nodes[m].parent == Some(self.h) && nodes[m].name == "label");
-        if first_child == Some(l) {
+        // The first <label> directly in an <lt-field> has the look from
+        // label.css, also when another field finds it by `for`.
+        let first_in_its_field = label.parent.is_some_and(|p| {
+            nodes[p].name == "lt-field"
+                && (p + 1..nodes.len())
+                    .find(|&m| nodes[m].parent == Some(p) && nodes[m].name == "label")
+                    == Some(l)
+        });
+        if first_in_its_field {
             return None;
         }
         Some(finding(
