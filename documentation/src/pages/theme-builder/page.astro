@@ -14,8 +14,8 @@
  * that are on, danger in the field that failed, the four colours of an
  * alert, and the three brand families in the sectors, which is what they
  * are for. The first brand family is also the band under the menu, with the
- * page's heading and two buttons on its fill, to see whether the theme's
- * buttons and links hold on a brand surface. No component reads a brand
+ * page's heading, links and two buttons on its surface, to see whether the
+ * theme's buttons and links hold on a brand surface. No component reads a brand
  * family by itself, so the band and the sectors have rules of their own
  * below, written with the tokens as a consumer would write them. The page
  * writes no colour of its own.
@@ -323,18 +323,19 @@ import "@lo-tek/interfaces/lotek.css"
 		padding-block: var(--lt-spacing-6) var(--lt-spacing-12);
 	}
 
-	/* The band under the menu stands on the first brand family, as a page's
-	   top does when it carries the brand. Like the sectors, it is written
-	   with the tokens. The links and buttons in it have no rule of their own
-	   here: the band shows whether the theme's own hold on it. */
+	/* The band under the menu stands on the first brand family's surface, as
+	   a page's top does when it carries the brand. Like the sectors, it is
+	   written with the tokens. Not on the family's fill: the links and
+	   buttons have no rule of their own here, and on a fill they could not
+	   be read or seen. A surface is what they are made to stand on. */
 	.console-band {
-		color: var(--lt-color-brand1-content);
-		background: var(--lt-color-brand1-fill);
+		color: var(--lt-color-brand1-text-strong);
+		background: var(--lt-color-brand1-surface);
 	}
 
-	/* A heading and a paragraph have the neutral family's text colour, which
-	   is made for the canvas and not for a fill. In the band they take the
-	   band's. */
+	/* A heading and a paragraph set the neutral family's text colour
+	   themselves, so the band's colour does not reach them by itself. In the
+	   band they take the band's text, which is made for its surface. */
 	.console-band :is(.lt-heading, .lt-paragraph) {
 		color: inherit;
 	}
