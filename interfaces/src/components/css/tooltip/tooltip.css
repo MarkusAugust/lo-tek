@@ -35,6 +35,35 @@
     pointer-events: auto;
   }
 
+  /* The bubble stands centred above the trigger, and part of it can end up
+     outside the window at an edge. */
+  .lt-tooltip__bubble {
+    position: absolute;
+    inset-block-end: calc(100% + var(--lt-spacing-2));
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+  }
+
+  /* `inset-inline-start` flips with the direction, `translateX` does not.
+     Without this the bubble sat a whole bubble width to the left of the
+     button. */
+  .lt-tooltip__bubble:dir(rtl) {
+    transform: translateX(50%);
+  }
+
+  /* An invisible bridge over the gap between the button and the bubble, as
+     wide as the button. Without it `:hover` let go on the way up, and the
+     bubble disappeared before the mouse reached it. It is only there while
+     the bubble shows, and no wider than the button, so it does not take
+     clicks from the content next to it. */
+  .lt-tooltip:is(:hover, :focus-within)::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 100%;
+    block-size: var(--lt-spacing-2);
+  }
+
   /* Where the browser can place the bubble against the trigger, it keeps it
      inside the window: centred above the trigger, pushed in from a side
      edge, and below the trigger when there is no room above. `fixed`, so
@@ -42,17 +71,20 @@
      `anchor-scope` gives each wrapper its own anchors. Only sideways is the
      bubble pushed in: `unsafe` keeps it off the trigger when an ancestor
      with `transform` or a filter, which then holds it instead of the
-     window, has no room for it above or below. */
+     window, has no room for it above or below. Left to right only: Firefox
+     150 placed a right-to-left bubble and its bridge on the wrong side. */
   @supports (anchor-scope: all) and (position-try-fallbacks: flip-block) {
-    .lt-tooltip {
+    .lt-tooltip:dir(ltr) {
       anchor-name: --lt-tooltip;
       anchor-scope: --lt-tooltip, --lt-tooltip-bubble;
     }
 
-    .lt-tooltip__bubble {
+    .lt-tooltip:dir(ltr) .lt-tooltip__bubble {
       anchor-name: --lt-tooltip-bubble;
       position: fixed;
       position-anchor: --lt-tooltip;
+      inset: auto;
+      transform: none;
       position-area: block-start;
       align-self: unsafe end;
       justify-self: anchor-center;
@@ -60,19 +92,19 @@
       margin-block-end: var(--lt-spacing-2);
     }
 
-    /* An invisible bridge over the gap, as wide as the trigger, so `:hover`
-       holds on the way to the bubble. It stands between the trigger and the
-       bubble whichever side the bubble went to: of the two edges it could
-       start from, the nearer one. `self-start` and `self-end`, which are
-       read in the bridge's own direction: `start` and `end` are read in the
-       window's, and in right-to-left the bridge had no width. It is always there and only
-       shown and hidden: in WebKit a fixed pseudo-element placed against an
-       anchor crashed the page when it was taken away. */
-    .lt-tooltip::after {
+    /* The bridge stands between the trigger and the bubble whichever side
+       the bubble went to: of the two edges it could start from, the nearer
+       one. It is always there and only shown and hidden: in WebKit a fixed
+       pseudo-element placed against an anchor crashed the page when it was
+       taken away. */
+    .lt-tooltip:dir(ltr)::before {
+      content: none;
+    }
+
+    .lt-tooltip:dir(ltr)::after {
       content: "";
       position: fixed;
-      inset-inline: anchor(--lt-tooltip self-start)
-        anchor(--lt-tooltip self-end);
+      inset-inline: anchor(--lt-tooltip start) anchor(--lt-tooltip end);
       inset-block-start: min(
         anchor(--lt-tooltip-bubble bottom),
         anchor(--lt-tooltip bottom)
@@ -84,39 +116,8 @@
       visibility: hidden;
     }
 
-    .lt-tooltip:is(:hover, :focus-within)::after {
+    .lt-tooltip:dir(ltr):is(:hover, :focus-within)::after {
       visibility: visible;
-    }
-  }
-
-  /* Without anchor positioning the bubble stands centred above the trigger,
-     and part of it can end up outside the window at an edge. */
-  @supports not ((anchor-scope: all) and (position-try-fallbacks: flip-block)) {
-    .lt-tooltip__bubble {
-      position: absolute;
-      inset-block-end: calc(100% + var(--lt-spacing-2));
-      inset-inline-start: 50%;
-      transform: translateX(-50%);
-    }
-
-    /* `inset-inline-start` flips with the direction, `translateX` does not.
-       Without this the bubble sat a whole bubble width to the left of the
-       button. */
-    .lt-tooltip__bubble:dir(rtl) {
-      transform: translateX(50%);
-    }
-
-    /* An invisible bridge over the gap between the button and the bubble,
-       as wide as the button. Without it `:hover` let go on the way up, and
-       the bubble disappeared before the mouse reached it. It is only there
-       while the bubble shows, and no wider than the button, so it does not
-       take clicks from the content next to it. */
-    .lt-tooltip:is(:hover, :focus-within)::before {
-      content: "";
-      position: absolute;
-      inset-inline: 0;
-      inset-block-end: 100%;
-      block-size: var(--lt-spacing-2);
     }
   }
 
