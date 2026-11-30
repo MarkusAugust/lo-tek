@@ -229,7 +229,7 @@ export class LtSessionTimeout extends HostElement {
    * heading, so a patch that replaces the heading does not leave the name
    * pointing at an id that is gone.
    */
-  private readonly own = ownership()
+  private readonly own = ownership(this)
   /**
    * The dialog the component opened, until `close` has arrived.
    *

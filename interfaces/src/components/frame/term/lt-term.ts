@@ -69,14 +69,6 @@ function fragmentsOf(word: Element): string[] {
   }
 }
 
-/**
- * The `aria-details` the component wrote, per link, shared by every term as
- * the link may be. A value that is still there is the component's to change
- * when `href` points elsewhere; any other value is the server's word, and
- * stays.
- */
-const detailsOwn = ownership()
-
 type Shown = "no" | "hover" | "pinned"
 
 /**
@@ -290,6 +282,12 @@ export class LtTerm extends HostElement {
   private entry?: HTMLElement
   private shown: Shown = "no"
   /**
+   * The `aria-details` the component wrote on the link. A value that is
+   * still there is the component's to change when `href` points elsewhere;
+   * any other value is the server's word, and stays.
+   */
+  private readonly detailsOwn = ownership(this)
+  /**
    * The link and the entry it points at. `class` too: the component sets
    * `lt-term` on a link without it, and a morph takes it again.
    */
@@ -466,10 +464,10 @@ export class LtTerm extends HostElement {
     const details = word.getAttribute("aria-details")
     if (
       details === null ||
-      details === detailsOwn.written(word, "aria-details")
+      details === this.detailsOwn.written(word, "aria-details")
     ) {
-      if (entry) detailsOwn.write(word, "aria-details", entry.id)
-      else detailsOwn.release(word, "aria-details")
+      if (entry) this.detailsOwn.write(word, "aria-details", entry.id)
+      else this.detailsOwn.release(word, "aria-details")
     }
 
     if (!entry) {

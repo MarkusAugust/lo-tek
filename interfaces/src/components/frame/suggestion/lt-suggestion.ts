@@ -190,7 +190,7 @@ export class LtSuggestion extends HostElement {
   /** The ids the web component created, per node, so a patch gets the same ones back. */
   private readonly ids = new WeakMap<Element, string>()
   /** The roles the web component set. See `derivedParts`. */
-  private readonly roledByMe = ownership()
+  private readonly roledByMe = ownership(this)
   /** True while the web component dispatches events, so it does not answer itself. */
   private choosing = false
   /**
@@ -222,7 +222,7 @@ export class LtSuggestion extends HostElement {
    * name: `aria-labelledby` pointing to the label, or `aria-label` with its
    * text). Something else there is the server's, and stays.
    */
-  private readonly own = ownership()
+  private readonly own = ownership(this)
   /**
    * Labels where the server wrote a `for` pointing to another id. Reported
    * once; the memory is not reset, since the rewritten `for` cannot be told

@@ -30,15 +30,34 @@ const node = (html: string) => {
 }
 
 describe("ownership", () => {
+  it("reads what another host wrote on a node as its own, and a host that starts over reads none of its earlier writes", () => {
+    const first = {}
+    const second = {}
+    const tab = node(`<a></a>`)
+    ownership(first).write(tab, "aria-selected", "true", {
+      server: "false",
+      mark: true,
+    })
+    // The node moved to the second host: the first host's write is a
+    // component's, and the server's word stands behind it.
+    const moved = ownership(second)
+    expect(moved.knows(tab, "aria-selected")).toBe(true)
+    expect(moved.serverWord(tab, "aria-selected")).toBe("false")
+    // The first host with a new memory, as tabs starts over, has not seen it.
+    const again = ownership(first)
+    expect(again.knows(tab, "aria-selected")).toBe(false)
+    expect(again.serverWord(tab, "aria-selected")).toBe("true")
+  })
+
   it("takes what stands on a node it never wrote as the server's word", () => {
-    const own = ownership()
+    const own = ownership({})
     const control = node(`<input aria-invalid="true">`)
     expect(own.knows(control, "aria-invalid")).toBe(false)
     expect(own.serverWord(control, "aria-invalid")).toBe("true")
   })
 
   it("does not take its own echo for the server's word", () => {
-    const own = ownership()
+    const own = ownership({})
     const control = node(`<input>`)
     own.write(control, "aria-invalid", "true", { server: null, mark: true })
     expect(control.getAttribute("aria-invalid")).toBe("true")
@@ -47,7 +66,7 @@ describe("ownership", () => {
   })
 
   it("without the mark, a value that differs from its own is the server's, and its own is not", () => {
-    const own = ownership()
+    const own = ownership({})
     const entry = node(`<div></div>`)
     own.write(entry, "aria-details", "entry-1", { server: null })
     expect(entry.hasAttribute(WRITTEN)).toBe(false)
@@ -57,7 +76,7 @@ describe("ownership", () => {
   })
 
   it("takes the same value for the server's word once a morph has removed the mark", () => {
-    const own = ownership()
+    const own = ownership({})
     const control = node(`<input>`)
     own.write(control, "aria-invalid", "true", { server: null, mark: true })
     // A morph from the server sends aria-invalid="true" itself, and removes
@@ -67,7 +86,7 @@ describe("ownership", () => {
   })
 
   it('compares a flag by presence, so disabled="disabled" is the same', () => {
-    const own = ownership()
+    const own = ownership({})
     const control = node(`<input>`)
     own.write(control, "disabled", "", {
       server: null,
@@ -79,7 +98,7 @@ describe("ownership", () => {
   })
 
   it("marks nothing when it writes what the server said", () => {
-    const own = ownership()
+    const own = ownership({})
     const control = node(`<input aria-invalid="true">`)
     const records: MutationRecord[] = []
     const observer = new MutationObserver((r) => records.push(...r))
@@ -93,7 +112,7 @@ describe("ownership", () => {
   })
 
   it("can compare by presence and still write the value, as data-optional on a label", () => {
-    const own = ownership()
+    const own = ownership({})
     const label = node(`<label data-optional="true"></label>`)
     const server = own.serverWord(label, "data-optional", { presence: true })
     own.write(label, "data-optional", "", {
@@ -108,7 +127,7 @@ describe("ownership", () => {
   })
 
   it("remembers how an attribute is compared, so a read without the option still knows its own echo", () => {
-    const own = ownership()
+    const own = ownership({})
     const label = node(`<label></label>`)
     own.write(label, "data-optional", "true", {
       server: null,
@@ -119,7 +138,7 @@ describe("ownership", () => {
   })
 
   it('takes the server\'s word for a flag in any form, so disabled="disabled" marks nothing', () => {
-    const own = ownership()
+    const own = ownership({})
     const control = node(`<input disabled="disabled">`)
     own.write(control, "disabled", "", {
       server: control.getAttribute("disabled"),
@@ -131,7 +150,7 @@ describe("ownership", () => {
   })
 
   it("knows an attribute only once it has written that attribute", () => {
-    const own = ownership()
+    const own = ownership({})
     const control = node(`<input>`)
     own.write(control, "data-state", "invalid")
     expect(own.knows(control, "aria-invalid")).toBe(false)
@@ -139,7 +158,7 @@ describe("ownership", () => {
   })
 
   it("keeps no server's word for a write that gave none, so a later read sees what stands there", () => {
-    const own = ownership()
+    const own = ownership({})
     const label = node(`<label></label>`)
     own.write(label, "for", "codename")
     label.setAttribute("for", "codename")
@@ -148,14 +167,14 @@ describe("ownership", () => {
   })
 
   it("marks only against a server's word, since the mark says the value differs from it", () => {
-    const own = ownership()
+    const own = ownership({})
     const control = node(`<input>`)
     own.write(control, "aria-invalid", "true", { mark: true })
     expect(control.hasAttribute(WRITTEN)).toBe(false)
   })
 
   it("forgets what it wrote when told, so the same value later is no longer its own", () => {
-    const own = ownership()
+    const own = ownership({})
     const box = node(`<div></div>`)
     own.write(box, "aria-labelledby", "errors-title")
     own.forget(box, "aria-labelledby")
@@ -164,7 +183,7 @@ describe("ownership", () => {
   })
 
   it("removes an attribute and forgets it in one step with release()", () => {
-    const own = ownership()
+    const own = ownership({})
     const panel = node(`<div></div>`)
     own.write(panel, "aria-label", "Claims")
     own.release(panel, "aria-label")
@@ -181,7 +200,7 @@ describe("ownership", () => {
   })
 
   it("takes its mark away when it forgets a marked attribute someone else changed", () => {
-    const own = ownership()
+    const own = ownership({})
     const box = node(`<div></div>`)
     own.write(box, "aria-labelledby", "t1", { server: null, mark: true })
     // A script, not a morph: the value changes and the mark stays.
@@ -191,7 +210,7 @@ describe("ownership", () => {
   })
 
   it("takes its mark away too when it releases a marked attribute", () => {
-    const own = ownership()
+    const own = ownership({})
     const tab = node(`<a></a>`)
     own.write(tab, "aria-selected", "true", { server: "false", mark: true })
     own.release(tab, "aria-selected")
@@ -199,7 +218,7 @@ describe("ownership", () => {
   })
 
   it("says a mark is lost only for a value it marked against the server's word", () => {
-    const own = ownership()
+    const own = ownership({})
     const tab = node(`<a></a>`)
     const other = node(`<a></a>`)
     own.write(tab, "aria-selected", "true", { server: "false", mark: true })
@@ -335,10 +354,16 @@ describe("derivedParts", () => {
     host.innerHTML = `<li class="x">a</li><li class="x" role="option">b</li>`
     document.body.append(host)
     const second = host.querySelectorAll("li")[1]
-    const own = ownership()
+    const own = ownership(host)
     own.write(second, "role", "option")
     const ours = derivedParts(host, ".x", "option", own).length
-    const theServers = derivedParts(host, ".x", "option", ownership()).length
+    // A memory the host starts over with has not seen the write.
+    const theServers = derivedParts(
+      host,
+      ".x",
+      "option",
+      ownership(host),
+    ).length
     host.remove()
     expect([ours, theServers]).toEqual([2, 1])
   })
@@ -346,7 +371,7 @@ describe("derivedParts", () => {
 
 describe("nameFromHeading", () => {
   it("names from the heading, follows it, and gives way to the server's words", () => {
-    const own = ownership()
+    const own = ownership({})
     const box = node(`<div></div>`)
     const said: string[] = []
     said.push(nameFromHeading(own, box, box, () => "t1"))
@@ -370,7 +395,7 @@ describe("nameFromHeading", () => {
   })
 
   it("takes a blank name for none, and lets go of its own when no heading is left", () => {
-    const own = ownership()
+    const own = ownership({})
     const box = node(`<div aria-labelledby="" aria-label=" "></div>`)
     const said = [nameFromHeading(own, box, box, () => "t1")]
     const named = box.getAttribute("aria-labelledby")
@@ -383,7 +408,7 @@ describe("nameFromHeading", () => {
   })
 
   it("never asks for the heading when the server named the element", () => {
-    const own = ownership()
+    const own = ownership({})
     let asked = 0
     const heading = () => {
       asked++
@@ -479,7 +504,7 @@ describe("READS", () => {
   const calls: Record<keyof typeof READS, () => void> = {
     hasName: () => hasName(node(`<div></div>`)),
     nameFromHeading: () =>
-      nameFromHeading(ownership(), host, node(`<div></div>`), () => null),
+      nameFromHeading(ownership(host), host, node(`<div></div>`), () => null),
     isServerControlled: () => isServerControlled(node(`<lt-x></lt-x>`)),
     restoreModalOpen: () => {
       const d = dialog()
@@ -489,7 +514,7 @@ describe("READS", () => {
       d.close()
       d.remove()
     },
-    derivedParts: () => derivedParts(host, "li", "tab", ownership()),
+    derivedParts: () => derivedParts(host, "li", "tab", ownership(host)),
     rememberedId: () =>
       rememberedId(new WeakMap(), node(`<div></div>`), "lt-x"),
     stillMarked: () => stillMarked(node(`<div></div>`), "aria-label"),

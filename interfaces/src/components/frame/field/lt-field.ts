@@ -152,7 +152,7 @@ export class LtField extends HostElement {
    * `data-required` and `data-optional` on the label too, and without the
    * memory `optional` and the required marker could not be turned off.
    */
-  private readonly own = ownership()
+  private readonly own = ownership(this)
   /**
    * Labels where the server wrote a `for` pointing to a different id than
    * the control's. The component rewrites it, but without JavaScript the
