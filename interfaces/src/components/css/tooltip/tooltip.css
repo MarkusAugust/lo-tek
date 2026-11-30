@@ -63,16 +63,16 @@
     /* An invisible bridge over the gap, as wide as the trigger, so `:hover`
        holds on the way to the bubble. It stands between the trigger and the
        bubble whichever side the bubble went to: of the two edges it could
-       start from, the nearer one. Physical sides, as the anchors are read
-       against the window: in right-to-left the inline sides turned the
-       other way, and the bridge had no width. It is always there and only
+       start from, the nearer one. `self-start` and `self-end`, which are
+       read in the bridge's own direction: `start` and `end` are read in the
+       window's, and in right-to-left the bridge had no width. It is always there and only
        shown and hidden: in WebKit a fixed pseudo-element placed against an
        anchor crashed the page when it was taken away. */
     .lt-tooltip::after {
       content: "";
       position: fixed;
-      left: anchor(--lt-tooltip left);
-      right: anchor(--lt-tooltip right);
+      inset-inline: anchor(--lt-tooltip self-start)
+        anchor(--lt-tooltip self-end);
       inset-block-start: min(
         anchor(--lt-tooltip-bubble bottom),
         anchor(--lt-tooltip bottom)
