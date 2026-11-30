@@ -1784,6 +1784,127 @@ mod tests {
     }
 
     #[test]
+    fn an_unclosed_brace_in_a_tag_does_not_swallow_the_rest() {
+        let markup = |html: &str| -> Vec<&'static str> {
+            diagnose_markup(&utf16(html), &manifest::for_tests())
+                .iter()
+                .map(|f| f.rule)
+                .collect()
+        };
+        let page = |html: &str| -> Vec<&'static str> {
+            diagnose_page(&utf16(html), &manifest::for_tests())
+                .iter()
+                .map(|f| f.rule)
+                .collect()
+        };
+        let open = r#"<lt-field><label class="lt-label" for="a">N</label><input class="lt-input" {oops id="a" name="a"></lt-field>"#;
+        assert!(
+            !markup(open).contains(&"control-without-wiring"),
+            "{:?}",
+            markup(open)
+        );
+        assert!(!page(open).contains(&"id-not-found"), "{:?}", page(open));
+        // One backtick in a JSX comment opens no template string.
+        let comment = r#"<lt-field><label class="lt-label" for="a">N</label><input {/* see `props */} class="lt-input" id="a"></lt-field>"#;
+        assert!(
+            !markup(comment).contains(&"control-without-wiring"),
+            "{:?}",
+            markup(comment)
+        );
+        // What comes after the brace is still read.
+        let after = r#"<button {x class="lt-button" data-variant="nope">Go</button>"#;
+        assert!(
+            markup(after).contains(&"invalid-class-value"),
+            "{:?}",
+            markup(after)
+        );
+    }
+
+    #[test]
+    fn the_panel_rule_follows_what_tabs_css_shows_and_what_the_component_selects() {
+        let found = |html: &str| -> Vec<Finding> {
+            diagnose_markup(&utf16(html), &manifest::for_tests())
+                .into_iter()
+                .filter(|f| f.rule == "panel-shown-before-registration")
+                .collect()
+        };
+        let quiet = |html: &str| {
+            let messages: Vec<String> = found(html).into_iter().map(|f| f.message).collect();
+            assert_eq!(messages, Vec::<String>::new(), "{html}");
+        };
+        /// A set with tabs a, b and c, `selected` the index with
+        /// aria-selected or none, and the panels in the order given, each
+        /// with what follows its id.
+        let set = |host: &str, selected: Option<usize>, panels: &[(&str, &str)]| {
+            let tabs: String = ["a", "b", "c"]
+                .iter()
+                .enumerate()
+                .map(|(n, id)| {
+                    let on = if selected == Some(n) {
+                        r#" aria-selected="true""#
+                    } else {
+                        ""
+                    };
+                    format!(r##"<li><a href="#{id}"{on}>{id}</a></li>"##)
+                })
+                .collect();
+            let panels: String = panels
+                .iter()
+                .map(|(id, more)| {
+                    format!(
+                        r#"<section id="{id}" class="lt-tabs__panel"{more}><p>{id}</p></section>"#
+                    )
+                })
+                .collect();
+            format!(
+                r#"<lt-tabs{host}><ul class="lt-tabs__list" aria-label="Parts">{tabs}</ul>{panels}</lt-tabs>"#
+            )
+        };
+        let plain = |host: &str| set(host, None, &[("a", ""), ("b", ""), ("c", "")]);
+
+        // The plain recipe written twice with the same ids: each set's tabs
+        // find the panels inside it first.
+        quiet(&format!("{}{}", plain(""), plain("")));
+        quiet(&format!("{}{}", plain(""), plain(" server-controlled")));
+
+        // A spread on a panel may give it hidden.
+        for spread in [" {...panelProps}", " { ...panelProps }"] {
+            quiet(&set(
+                "",
+                Some(1),
+                &[("a", spread), ("b", ""), ("c", " hidden")],
+            ));
+        }
+
+        // tabs.css shows the first panel without hidden, in document order.
+        // (a) It is b's, the selected one: quiet, also with c not hidden.
+        quiet(&set("", Some(1), &[("a", " hidden"), ("b", ""), ("c", "")]));
+        // (b) b selected and standing first.
+        quiet(&set("", Some(1), &[("b", ""), ("a", ""), ("c", "")]));
+        // (c) Nothing selected: the component selects a, the first tab, and
+        // tabs.css shows b, which stands first.
+        let html = set("", None, &[("b", ""), ("a", ""), ("c", "")]);
+        let reported = found(&html);
+        assert_eq!(reported.len(), 1, "{html}: {reported:?}");
+        assert_eq!(
+            reported[0].start,
+            html.find(r#"<section id="b""#).unwrap() + 1
+        );
+        let message = &reported[0].message;
+        assert!(message.contains("tabs.css"), "{message}");
+        assert!(message.contains("selects"), "{message}");
+        assert!(!message.contains("beside the selected"), "{message}");
+        // (d) b selected, a not hidden and first: a is what tabs.css shows.
+        let html = set("", Some(1), &[("a", ""), ("b", ""), ("c", " hidden")]);
+        let reported = found(&html);
+        assert_eq!(reported.len(), 1, "{html}: {reported:?}");
+        assert_eq!(
+            reported[0].start,
+            html.find(r#"<section id="a""#).unwrap() + 1
+        );
+    }
+
+    #[test]
     fn a_panel_tabs_css_cannot_hide_before_registration_needs_hidden_in_the_template() {
         // tabs.css hides all but one panel before registration, but only
         // panels inside <lt-tabs>, and it cannot follow aria-selected on a

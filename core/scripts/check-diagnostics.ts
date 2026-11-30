@@ -2018,6 +2018,16 @@ cases.push(
     count: 0,
   },
   {
+    name: "a panel tabs.css shows first before registration, though the component selects the first tab's",
+    html: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#claim">Claim</a></li><li><a href="#log">Log</a></li></ul><section id="log" class="lt-tabs__panel"><p>The log.</p></section><section id="claim" class="lt-tabs__panel"><p>The claim.</p></section></lt-tabs>`,
+    count: 1,
+    rule: "panel-shown-before-registration",
+    severity: "warning",
+    covers: "section",
+    coversAt: 126,
+    mentions: ["tabs.css"],
+  },
+  {
     name: "a panel tabs.css cannot hide before registration, beside a tab with aria-selected",
     html: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#claim">Claim</a></li><li><a href="#log" aria-selected="true">Log</a></li></ul><section id="claim" class="lt-tabs__panel"><p>The claim.</p></section><section id="log" class="lt-tabs__panel"><p>The log.</p></section></lt-tabs>`,
     count: 1,
