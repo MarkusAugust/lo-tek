@@ -192,9 +192,9 @@ describe("lt-accordion", () => {
  */
 describe("lt-accordion ghost", () => {
   const CONTAINER = "rgb(10, 120, 60)"
-  function ghost(style = "", dir = "ltr") {
+  function ghost(style = "", dir = "ltr", around = "") {
     mount(`
-      <div dir="${dir}" style="background: ${CONTAINER}; padding: 24px; inline-size: 320px">
+      <div dir="${dir}" style="background: ${CONTAINER}; padding: 24px; inline-size: 320px; ${around}">
         <details class="lt-accordion" data-variant="ghost" id="ghost" open style="${style}">
           <summary id="ghost-summary"><span id="ghost-text">Who can take out a runner's policy?</span></summary>
           <div class="lt-accordion__content" id="ghost-content"><p id="ghost-first">Anyone who jacks in for a living.</p></div>
@@ -259,6 +259,22 @@ describe("lt-accordion ghost", () => {
 
     for (const part of [summary, content])
       expect(getComputedStyle(part).paddingInlineStart, part.id).toBe("0px")
+  })
+
+  it("takes --lt-accordion-padding-inline from an ancestor for both", () => {
+    const { summary, content } = ghost(
+      "",
+      "ltr",
+      "--lt-accordion-padding-inline: 0px",
+    )
+
+    for (const part of [summary, content]) {
+      const style = getComputedStyle(part)
+      expect(
+        [style.paddingInlineStart, style.paddingInlineEnd],
+        part.id,
+      ).toEqual(["0px", "0px"])
+    }
   })
 
   it("keeps the hover background and the focus ring within its box", async () => {
