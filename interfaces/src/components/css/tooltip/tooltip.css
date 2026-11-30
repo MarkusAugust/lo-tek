@@ -96,7 +96,10 @@
        the bubble went to: of the two edges it could start from, the nearer
        one. It is always there and only shown and hidden: in WebKit a fixed
        pseudo-element placed against an anchor crashed the page when it was
-       taken away. */
+       taken away. Its default anchor is named: the initial value of
+       `position-anchor` is none in Chromium, as the specification has it,
+       and a box without a default anchor does not move with scrolling, so
+       on a scrolled page the bridge stood over the trigger. */
     .lt-tooltip:dir(ltr)::before {
       content: none;
     }
@@ -104,6 +107,7 @@
     .lt-tooltip:dir(ltr)::after {
       content: "";
       position: fixed;
+      position-anchor: --lt-tooltip;
       inset-inline: anchor(--lt-tooltip start) anchor(--lt-tooltip end);
       inset-block-start: min(
         anchor(--lt-tooltip-bubble bottom),
