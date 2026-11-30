@@ -30,13 +30,11 @@
      `:focus`, as it does in Chromium when a segment has focus, where it also
      matches `:focus-visible`. Not `:focus-within`: in Chromium the field
      matches that while focus is on the picker's button, which has a ring of
-     its own. */
+     its own. By `type`, with or without `data-variant`, and in `:where()`,
+     so the rule weighs what `:focus-visible` weighs and a state's or
+     disabled's border still wins after it. */
   .lt-input:focus-visible,
-  .lt-input:is(
-    [data-variant="date"],
-    [data-variant="time"],
-    [data-variant="datetime-local"]
-  ):focus {
+  .lt-input:where([type="date"], [type="time"], [type="datetime-local"]):focus {
     outline: var(--lt-focus-ring);
     outline-offset: 2px;
     border-color: var(--lt-color-accent-border);
@@ -71,9 +69,7 @@
 
   .lt-input[data-state="invalid"]:is(
     :focus-visible,
-    [data-variant="date"]:focus,
-    [data-variant="time"]:focus,
-    [data-variant="datetime-local"]:focus
+    :where([type="date"], [type="time"], [type="datetime-local"]):focus
   ) {
     outline-color: var(--lt-color-danger-text);
   }
@@ -85,9 +81,7 @@
 
   .lt-input[data-state="success"]:is(
     :focus-visible,
-    [data-variant="date"]:focus,
-    [data-variant="time"]:focus,
-    [data-variant="datetime-local"]:focus
+    :where([type="date"], [type="time"], [type="datetime-local"]):focus
   ) {
     outline-color: var(--lt-color-success-text);
   }
