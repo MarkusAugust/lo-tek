@@ -193,7 +193,21 @@ describe("lt-tooltip at the edges of the window", () => {
 
   const PLACES = [
     ["the middle", "top: 150px; left: 180px", "ltr", "above", true],
+    [
+      "the middle, right to left",
+      "top: 150px; left: 180px",
+      "rtl",
+      "above",
+      true,
+    ],
     ["the top centre", "top: 0; left: 180px", "ltr", "below", true],
+    [
+      "the top centre, right to left",
+      "top: 0; left: 180px",
+      "rtl",
+      "below",
+      true,
+    ],
     ["the left edge", "top: 150px; left: 0", "ltr", "above", false],
     ["the right edge", "top: 150px; right: 0", "ltr", "above", false],
     [
@@ -236,8 +250,11 @@ describe("lt-tooltip at the edges of the window", () => {
   for (const [place, where, dir, side] of PLACES.filter(
     ([place]) =>
       place === "the middle" ||
+      place === "the middle, right to left" ||
       place === "the top centre" ||
+      place === "the top centre, right to left" ||
       place === "the left edge" ||
+      place === "the right edge, right to left" ||
       place === "the bottom right corner",
   ))
     it(`can be reached from the trigger straight ${side === "above" ? "up" : "down"}, at ${place}`, async () => {
