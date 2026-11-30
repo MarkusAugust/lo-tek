@@ -7029,12 +7029,6 @@
           "meta": null,
           "code": "<span class=\"lt-tooltip\">\n  <button class=\"lt-button\" data-variant=\"ghost\" type=\"button\"\n    aria-label=\"Close the recovery order\" aria-describedby=\"close-hint\">\n    <svg aria-hidden=\"true\" width=\"20\" height=\"20\">…</svg>\n  </button>\n  <span class=\"lt-tooltip__bubble\" role=\"tooltip\" id=\"close-hint\">\n    A closed order can be reopened within 30 days\n  </span>\n</span>",
           "section": "Icon button with a name"
-        },
-        {
-          "lang": "css",
-          "meta": null,
-          "code": ".lt-tooltip__bubble {\n\tinset-block-end: auto;\n\tinset-block-start: calc(100% + var(--lt-spacing-2));\n}\n\n/* The bridge across the gap must move down too, otherwise the bubble disappears on the way to it. */\n.lt-tooltip:is(:hover, :focus-within)::before {\n\tinset-block-end: auto;\n\tinset-block-start: 100%;\n}",
-          "section": "Classes you can style"
         }
       ],
       "inline": [
@@ -7061,6 +7055,8 @@
         "var(--lt-spacing-1) var(--lt-spacing-2)",
         "--lt-tooltip-radius",
         "var(--lt-spacing-1)",
+        "transform",
+        "overflow: hidden",
         "display: none",
         "opacity",
         "aria-describedby"

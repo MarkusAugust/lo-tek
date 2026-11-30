@@ -1,8 +1,16 @@
 /// <reference path="../../../types/css.d.ts" />
 /// <reference types="@vitest/browser-playwright" />
 
-import { beforeEach, describe, expect, it } from "vitest"
-import { cdp, server } from "vitest/browser"
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest"
+import { cdp, page, server, userEvent } from "vitest/browser"
 
 import {
   expectNoAccessibilityViolations,
@@ -53,35 +61,6 @@ describe("lt-tooltip", () => {
         "aria-describedby",
       ),
     ).toBe("hint")
-  })
-
-  it("covers the gap between the button and the bubble across the button's full width", async () => {
-    // There was a gap, and `:hover` was lost on the way up. The bridge is
-    // there while the bubble shows, also on focus, and the test uses focus:
-    // the browser page has one mouse, and another test file moving it at the
-    // same time gave random failures in Firefox.
-    const trigger = document.getElementById("trigger") as HTMLElement
-    const wrapper = trigger.closest(".lt-tooltip") as HTMLElement
-    const bubble = document.getElementById("hint") as HTMLElement
-    trigger.focus()
-    await waitForPaint()
-
-    const button = trigger.getBoundingClientRect()
-    const height = (bubble.getBoundingClientRect().bottom + button.top) / 2
-    for (const x of [
-      button.left + 2,
-      button.left + button.width / 2,
-      button.right - 2,
-    ]) {
-      expect(
-        wrapper.contains(document.elementFromPoint(x, height)),
-        `x=${x}`,
-      ).toBe(true)
-    }
-    // No wider than the button: beside it is whatever was there.
-    expect(
-      wrapper.contains(document.elementFromPoint(button.right + 4, height)),
-    ).toBe(false)
   })
 
   it.skipIf(server.browser !== "chromium")(
@@ -148,5 +127,358 @@ describe("lt-tooltip", () => {
   it("has no accessibility violations", async () => {
     await waitForPaint()
     await expectNoAccessibilityViolations()
+  })
+})
+
+/*
+ * The bubble keeps inside the window at every edge and corner: centred
+ * above the trigger with a gap, below it where there is no room above, and
+ * pushed in at a side edge, still over the trigger. The pointer can move
+ * from the trigger into it (WCAG 1.4.13), over the gap the wrapper bridges,
+ * and nothing beside that takes a click. The window is set here, since the
+ * edge is the window's and not a box's.
+ */
+describe("lt-tooltip at the edges of the window", () => {
+  beforeAll(async () => {
+    await page.viewport(400, 300)
+  })
+  afterAll(async () => {
+    await page.viewport(414, 896)
+  })
+
+  const LONG =
+    "All chrome is appraised at street value, and the fixer takes her cut"
+  const TOOLTIP = (style = "") => `
+    <span class="lt-tooltip" style="${style}">
+      <button class="lt-button" type="button" aria-describedby="hint" id="trigger">i</button>
+      <span class="lt-tooltip__bubble" role="tooltip" id="hint">${LONG}</span>
+    </span>`
+  /** A trigger placed in the page by `where`, absolutely, so the page scrolls with what sticks out. */
+  function placed(where: string, dir = "ltr") {
+    mount(`<div dir="${dir}">${TOOLTIP(`position: absolute; ${where}`)}</div>`)
+    return parts()
+  }
+  function parts() {
+    const trigger = document.getElementById("trigger") as HTMLElement
+    return {
+      trigger,
+      wrapper: trigger.closest(".lt-tooltip") as HTMLElement,
+      bubble: document.getElementById("hint") as HTMLElement,
+    }
+  }
+  /** Shown by focus, with where the trigger and the bubble stand. */
+  async function shown(where: string, dir = "ltr") {
+    const found = placed(where, dir)
+    found.trigger.focus()
+    await waitForPaint()
+    return {
+      ...found,
+      button: found.trigger.getBoundingClientRect(),
+      box: found.bubble.getBoundingClientRect(),
+    }
+  }
+  const rendered = (element: Element) =>
+    getComputedStyle(element).display !== "none"
+  const inside = (box: DOMRect) => ({
+    left: box.left >= 0,
+    right: box.right <= document.documentElement.clientWidth,
+    top: box.top >= 0,
+    bottom: box.bottom <= document.documentElement.clientHeight,
+  })
+  const ALL = { left: true, right: true, top: true, bottom: true }
+  const overlaps = (button: DOMRect, box: DOMRect) =>
+    Math.min(button.right, box.right) > Math.max(button.left, box.left)
+  const centred = (button: DOMRect, box: DOMRect) =>
+    Math.abs((box.left + box.right) / 2 - (button.left + button.right) / 2) < 1
+
+  const PLACES = [
+    ["the middle", "top: 150px; left: 180px", "ltr", "above", true],
+    ["the top centre", "top: 0; left: 180px", "ltr", "below", true],
+    ["the left edge", "top: 150px; left: 0", "ltr", "above", false],
+    ["the right edge", "top: 150px; right: 0", "ltr", "above", false],
+    ["the top left corner", "top: 0; left: 0", "ltr", "below", false],
+    ["the top right corner", "top: 0; right: 0", "ltr", "below", false],
+    ["the bottom left corner", "bottom: 0; left: 0", "ltr", "above", false],
+    ["the bottom right corner", "bottom: 0; right: 0", "ltr", "above", false],
+  ] as const
+
+  for (const [place, where, dir, side, middle] of PLACES)
+    it(`stands inside the window ${side} the trigger at ${place}`, async () => {
+      const { button, box } = await shown(where, dir)
+
+      if (side === "above")
+        expect(box.bottom, "above the trigger").toBeLessThanOrEqual(button.top)
+      else
+        expect(box.top, "below the trigger").toBeGreaterThanOrEqual(
+          button.bottom,
+        )
+      expect(inside(box)).toEqual(ALL)
+      expect(overlaps(button, box), "over the trigger").toBe(true)
+      if (middle) expect(centred(button, box), "centred on it").toBe(true)
+    })
+
+  /*
+   * Every point on a straight line from the trigger's centre across to the
+   * bubble is the trigger, the bridge over the gap, which is the wrapper's,
+   * or the bubble: the pointer can go there as slowly as it likes. The line
+   * runs straight up or down, where the trigger and the bubble both stand:
+   * the bridge is as wide as the trigger, and a slanted line to a bubble
+   * pushed in from an edge leaves it. Beside the trigger, in the gap,
+   * nothing of the tooltip takes the pointer.
+   */
+  for (const [place, where, dir, side] of PLACES.filter(
+    ([place]) =>
+      place === "the middle" ||
+      place === "the top centre" ||
+      place === "the left edge" ||
+      place === "the bottom right corner",
+  ))
+    it(`can be reached from the trigger straight ${side === "above" ? "up" : "down"}, at ${place}`, async () => {
+      const { button, box, wrapper } = await shown(where, dir)
+      const x = Math.min(
+        Math.max((button.left + button.right) / 2, box.left + 1),
+        box.right - 1,
+      )
+      const from = { x, y: (button.top + button.bottom) / 2 }
+      const to = { x, y: (box.top + box.bottom) / 2 }
+      const steps = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y))
+      const off: string[] = []
+      for (let step = 0; step <= steps; step++) {
+        const x = from.x + ((to.x - from.x) * step) / steps
+        const y = from.y + ((to.y - from.y) * step) / steps
+        const at = document.elementFromPoint(x, y)
+        if (!(at && wrapper.contains(at)))
+          off.push(`${Math.round(x)},${Math.round(y)}`)
+      }
+      expect(off, "points on the way that are not the tooltip").toEqual([])
+
+      const gap =
+        side === "above"
+          ? (box.bottom + button.top) / 2
+          : (button.bottom + box.top) / 2
+      const beside = button.right + 4
+      const at = document.elementFromPoint(beside, gap)
+      if (beside < document.documentElement.clientWidth)
+        expect(
+          at !== null && wrapper.contains(at) && !(at === parts().bubble),
+          "the gap beside the trigger is the tooltip's",
+        ).toBe(false)
+    })
+
+  /*
+   * Right to left, the bubble stands as it always did, in every browser:
+   * centred above the trigger, with the bridge over the gap below it. It is
+   * not kept inside the window, so at an edge or at the top part of it can
+   * stand outside. That is the known limit: one browser placed an anchored
+   * bubble right to left on the wrong side.
+   */
+  for (const [place, where] of [
+    ["in the middle", "top: 150px; left: 180px"],
+    ["at the right edge", "top: 150px; right: 0"],
+    ["at the top", "top: 0; left: 180px"],
+  ] as const)
+    it(`stands centred above the trigger right to left ${place}`, async () => {
+      const { button, box } = await shown(where, "rtl")
+
+      expect(box.bottom, "above the trigger").toBeLessThanOrEqual(button.top)
+      expect(centred(button, box), "centred on it").toBe(true)
+      if (place === "in the middle") expect(inside(box)).toEqual(ALL)
+    })
+
+  for (const [place, where] of [
+    ["in the middle", "top: 150px; left: 180px"],
+    ["at the right edge", "top: 150px; right: 0"],
+  ] as const)
+    it(`can be reached from the trigger straight up right to left ${place}`, async () => {
+      const { button, box, wrapper } = await shown(where, "rtl")
+      const x = (button.left + button.right) / 2
+      const off: number[] = []
+      for (
+        let y = (button.top + button.bottom) / 2;
+        y >= Math.max(box.top + 1, (box.top + box.bottom) / 2);
+        y -= 1
+      ) {
+        const at = document.elementFromPoint(x, y)
+        if (!(at && wrapper.contains(at))) off.push(Math.round(y))
+      }
+      expect(off, "points on the way up that are not the tooltip").toEqual([])
+    })
+
+  /* A click right beside the trigger, on the side away from the bubble, reaches what is there. */
+  for (const [place, layout, side] of [
+    ["under a trigger whose bubble is above", "column", "above"],
+    ["above a trigger whose bubble went below", "column-reverse", "below"],
+  ] as const)
+    it(`lets a click through to a link right ${place}`, async () => {
+      // The trigger near the top, so a bubble above it would not fit: it
+      // goes below, and the link stands over the trigger.
+      const top = side === "above" ? "150px" : "0"
+      mount(`
+        <div style="position: absolute; top: ${top}; left: 180px; display: flex; flex-direction: ${layout}; align-items: flex-start">
+          ${TOOLTIP()}
+          <a href="#next" id="next">The link beside it</a>
+        </div>`)
+      const { trigger, bubble } = parts()
+      const link = document.getElementById("next") as HTMLAnchorElement
+      let followed = false
+      link.addEventListener("click", (event) => {
+        event.preventDefault()
+        followed = true
+      })
+      trigger.focus()
+      await waitForPaint()
+      const button = trigger.getBoundingClientRect()
+      const box = bubble.getBoundingClientRect()
+      const near = link.getBoundingClientRect()
+      expect(
+        side === "above" ? box.bottom <= button.top : box.top >= button.bottom,
+        `the bubble is ${side} the trigger`,
+      ).toBe(true)
+      const y = side === "above" ? button.bottom + 4 : button.top - 4
+      expect(
+        y >= near.top && y <= near.bottom,
+        "the link is 4 px from the trigger",
+      ).toBe(true)
+
+      await userEvent.click(link, {
+        position: {
+          x: Math.min(button.width, near.width) / 2,
+          y: y - near.top,
+        },
+        force: true,
+      })
+
+      expect(followed, "the click reached the link").toBe(true)
+    })
+
+  /*
+   * An ancestor that is the containing block of a fixed element, and too
+   * small for the bubble above or below: the bubble must not be pushed
+   * over its own trigger, where it would take the trigger's clicks.
+   */
+  for (const ancestor of [
+    "transform: translateX(0)",
+    "backdrop-filter: blur(1px)",
+  ])
+    it(`does not cover its trigger in a small box with ${ancestor}`, async () => {
+      mount(`
+        <div style="position: absolute; top: 150px; left: 180px; inline-size: 40px; block-size: 40px; ${ancestor}">
+          ${TOOLTIP()}
+        </div>`)
+      const { trigger } = parts()
+      trigger.focus()
+      await waitForPaint()
+      const button = trigger.getBoundingClientRect()
+      const at = document.elementFromPoint(
+        (button.left + button.right) / 2,
+        (button.top + button.bottom) / 2,
+      )
+
+      expect(
+        at !== null && trigger.contains(at),
+        `the trigger's centre is ${at?.outerHTML.slice(0, 60)}`,
+      ).toBe(true)
+    })
+
+  /* Hidden, it takes no space: the window does not scroll at any edge. */
+  for (const [place, where, dir, around] of [
+    ["the top", "top: 0; left: 180px", "ltr", ""],
+    ["the left edge", "top: 150px; left: 0", "ltr", ""],
+    ["the right edge", "top: 150px; right: 0", "ltr", ""],
+    ["the right edge, right to left", "top: 150px; right: 0", "rtl", ""],
+    [
+      "the right edge, in a box with a transform",
+      "top: 150px; right: 0",
+      "ltr",
+      "transform: translateX(0)",
+    ],
+    ["the bottom right corner", "bottom: 0; right: 0", "ltr", ""],
+  ] as const)
+    it(`takes no space while hidden at ${place}, so the window does not scroll`, async () => {
+      mount(`
+        <div dir="${dir}" style="position: absolute; inset: 0; ${around}">
+          ${TOOLTIP(`position: absolute; ${where}`)}
+        </div>`)
+      await waitForPaint()
+      const root = document.scrollingElement as HTMLElement
+
+      expect([root.scrollWidth, root.scrollHeight]).toEqual([
+        root.clientWidth,
+        root.clientHeight,
+      ])
+    })
+
+  /* Two tooltips side by side: the one the pointer left is gone. */
+  it("closes the tooltip the pointer left for its neighbour, which it does not cover", async () => {
+    mount(`
+      <div style="position: absolute; top: 150px; left: 150px; display: flex; gap: 4px">
+        <span class="lt-tooltip"><button class="lt-button" type="button" aria-describedby="a-hint" id="a">A</button><span class="lt-tooltip__bubble" role="tooltip" id="a-hint">${LONG}</span></span>
+        <span class="lt-tooltip"><button class="lt-button" type="button" aria-describedby="b-hint" id="b">B</button><span class="lt-tooltip__bubble" role="tooltip" id="b-hint">The second one</span></span>
+      </div>`)
+    const [a, b, aHint, bHint] = ["a", "b", "a-hint", "b-hint"].map(
+      (id) => document.getElementById(id) as HTMLElement,
+    )
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await userEvent.hover(a)
+    await userEvent.hover(b)
+    for (let frame = 0; frame < 60 && rendered(aHint); frame++)
+      await waitForPaint()
+
+    expect(rendered(aHint), "the first one").toBe(false)
+    expect(rendered(bHint), "the second one").toBe(true)
+    const box = bHint.getBoundingClientRect()
+    const at = document.elementFromPoint(
+      (box.left + box.right) / 2,
+      (box.top + box.bottom) / 2,
+    )
+    expect(
+      at !== null && bHint.contains(at),
+      "the second bubble is on top",
+    ).toBe(true)
+    const button = b.getBoundingClientRect()
+    const onB = document.elementFromPoint(
+      (button.left + button.right) / 2,
+      (button.top + button.bottom) / 2,
+    )
+    expect(onB !== null && b.contains(onB), "the second trigger").toBe(true)
+  })
+
+  /*
+   * In WebKit a fixed, anchored pseudo-element that is taken away crashed
+   * the page's process. Showing, leaving and showing again must leave a
+   * page that still answers: a crash fails the test where it is asked.
+   */
+  it("still answers after the pointer shows, leaves and shows the bubble again", async () => {
+    const { trigger, bubble } = placed("top: 150px; left: 180px")
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await userEvent.hover(trigger)
+    await waitForPaint()
+    await userEvent.hover(document.documentElement, {
+      position: { x: 2, y: 2 },
+      force: true,
+    })
+    await waitForPaint()
+    await userEvent.hover(trigger)
+    for (let frame = 0; frame < 60 && !rendered(bubble); frame++)
+      await waitForPaint()
+
+    expect(rendered(bubble)).toBe(true)
+  })
+
+  describe.skipIf(server.browser !== "chromium")("with reduced motion", () => {
+    afterEach(async () => {
+      await cdp().send("Emulation.setEmulatedMedia", { features: [] })
+      await waitForPaint()
+    })
+
+    it("shows the bubble at once", async () => {
+      await cdp().send("Emulation.setEmulatedMedia", {
+        features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+      })
+      const { trigger, bubble } = placed("top: 150px; left: 180px")
+      trigger.focus()
+
+      expect(getComputedStyle(bubble).opacity).toBe("1")
+    })
   })
 })
