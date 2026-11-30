@@ -1832,9 +1832,9 @@ mod tests {
             let messages: Vec<String> = found(html).into_iter().map(|f| f.message).collect();
             assert_eq!(messages, Vec::<String>::new(), "{html}");
         };
-        /// A set with tabs a, b and c, `selected` the index with
-        /// aria-selected or none, and the panels in the order given, each
-        /// with what follows its id.
+        // A set with tabs a, b and c, `selected` the index with
+        // aria-selected or none, and the panels in the order given, each
+        // with what follows its id.
         let set = |host: &str, selected: Option<usize>, panels: &[(&str, &str)]| {
             let tabs: String = ["a", "b", "c"]
                 .iter()
