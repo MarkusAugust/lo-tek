@@ -1,6 +1,14 @@
 /// <reference path="../../../types/css.d.ts" />
 
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
 import { userEvent } from "vitest/browser"
 
 import {
@@ -687,23 +695,33 @@ describe("lt-toast and messages from outside, and updates that take messages awa
 
   it("lets a message that was taken and put back go when its time is out, once", async () => {
     const { toast, told } = await region()
-    const timed = toast.show("Goes", { duration: 250 })
-    const kept = toast.show("Stays", { duration: 0 })
+    // The test's own clock: on the machine's, the 250 ms could run out in
+    // the frames before the first look, on a busy machine.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] })
+    try {
+      const timed = toast.show("Goes", { duration: 250 })
+      const kept = toast.show("Stays", { duration: 0 })
 
-    toast.replaceChildren()
-    await settled()
-    expect(messages(toast), "the messages in the region").toEqual([kept, timed])
+      toast.replaceChildren()
+      await settled()
+      expect(messages(toast), "the messages in the region").toEqual([
+        kept,
+        timed,
+      ])
 
-    await new Promise((done) => setTimeout(done, 400))
-    await settled()
-    expect(messages(toast), "the messages after the time of one").toEqual([
-      kept,
-    ])
-    expect(told.dismissed, "toast-dismiss events").toBe(1)
+      vi.advanceTimersByTime(400)
+      await settled()
+      expect(messages(toast), "the messages after the time of one").toEqual([
+        kept,
+      ])
+      expect(told.dismissed, "toast-dismiss events").toBe(1)
 
-    // And the one that stays, stays.
-    await new Promise((done) => setTimeout(done, 300))
-    expect(messages(toast)).toEqual([kept])
+      // And the one that stays, stays.
+      vi.advanceTimersByTime(300)
+      expect(messages(toast)).toEqual([kept])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("has its messages back when it was emptied out of the document, once it is in again", async () => {
@@ -907,6 +925,78 @@ describe("lt-toast and messages from outside, and updates that take messages awa
     closeOf(oldest).click()
     expect(document.activeElement).toBe(outside)
   })
+  /*
+   * The server's version of the region has a message of its own. idiomorph
+   * matches an element without an id to the first one of the same tag in
+   * the server's version, so the server's message must not land in the
+   * node `show()` made: that one keeps its text and its timer, and the
+   * server's is a node of its own with no timer, there until it is closed
+   * or the server takes it away.
+   */
+  for (const [how, update] of [
+    [
+      "idiomorph morphs the region itself",
+      (html: string) =>
+        morph(document.getElementById("messages") as HTMLElement, html),
+    ],
+    [
+      "idiomorph morphs the page around the region",
+      (html: string) =>
+        morph(
+          document.getElementById("page") as HTMLElement,
+          `<div id="page"><p>Routes</p>${html}</div>`,
+        ),
+    ],
+  ] as const)
+    it(`keeps its own message apart from one the server writes, when ${how}`, async () => {
+      const DURATION = 400
+      mount(PAGE)
+      await customElements.whenDefined("lt-toast")
+      await waitForPaint()
+      const toast = document.querySelector("lt-toast") as LtToast
+      // The pointer away from where the message appears: an earlier test
+      // may have left it there, and a message under it is held.
+      await userEvent.hover(document.querySelector("#page p") as HTMLElement)
+      // The test's own clock, so the message's timer cannot run out while
+      // the morph and the frames after it take their time on a busy machine.
+      vi.useFakeTimers({
+        toFake: ["setTimeout", "clearTimeout", "performance"],
+      })
+      try {
+        const own = toast.show("Relay 14 is back", { duration: DURATION })
+
+        update(
+          `<lt-toast id="messages" ${attr(ltToast().host)}>${written("Relay 9 refused")}</lt-toast>`,
+        )
+        await settled()
+
+        const theirs = messages(toast).find((message) => message !== own)
+        expect(
+          own.querySelector("span")?.textContent,
+          "the text of show()'s message",
+        ).toBe("Relay 14 is back")
+        expect(
+          theirs?.querySelector("span")?.textContent,
+          "the server's message",
+        ).toBe("Relay 9 refused")
+        expect(messages(toast), "both in the region").toHaveLength(2)
+
+        vi.advanceTimersByTime(DURATION * 2)
+        await settled()
+        expect(texts(toast), "after the duration of show()'s message").toEqual([
+          "Relay 9 refused",
+        ])
+
+        // The server takes its message away, and it stays away.
+        update(`<lt-toast id="messages" ${attr(ltToast().host)}></lt-toast>`)
+        await settled()
+        vi.advanceTimersByTime(DURATION * 2)
+        await settled()
+        expect(texts(toast), "after the server took its message").toEqual([])
+      } finally {
+        vi.useRealTimers()
+      }
+    })
 })
 
 /*
@@ -926,7 +1016,22 @@ describe("lt-toast and a message the user was in when an update took it", () => 
   const PAGE = `<div id="page"><p>Routes</p>${SERVED}<button id="elsewhere" type="button">Elsewhere</button></div>`
   const DURATION = 300
   const messages = () => [...document.querySelectorAll(".lt-toast__message")]
-  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
+  /*
+   * The test's own clock for the message's timer, which polls with
+   * `setTimeout` and measures with `performance.now()`. On the machine's
+   * clock a busy machine let the timer run on through a step through
+   * Playwright or a late frame, or held a timeout back past the wait. The
+   * frames are the browser's own, and so are the pointer and the focus.
+   */
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+  const wait = async (ms: number) => {
+    vi.advanceTimersByTime(ms)
+  }
   async function settled() {
     for (let frame = 0; frame < 3; frame++) await waitForPaint()
   }
@@ -1123,6 +1228,15 @@ describe("lt-toast and a message the user was in when an update took it", () => 
     expect(
       pointer.y >= moved.top && pointer.y <= moved.bottom,
       "the newer message is still under where the pointer rests",
+    ).toBe(false)
+    // The browser takes `:hover` off the message that moved in frames of
+    // its own: WebKit some frames later than Chromium. The clock is the
+    // test's, so it waits for them on the browser's.
+    for (let frame = 0; frame < 120 && newer.matches(":hover"); frame++)
+      await waitForPaint()
+    expect(
+      newer.matches(":hover"),
+      "the browser sees the pointer is not on it",
     ).toBe(false)
 
     await wait(LONG * 2)

@@ -2,6 +2,7 @@ import { DEFAULT_TEXTS } from "../../default-texts.js"
 import {
   defineElement,
   HostElement,
+  uniqueId,
   warnAboutMarkup,
   whenUpgraded,
 } from "../../host-element.js"
@@ -51,7 +52,8 @@ export type ShowOptions = {
  * `data-ignore-morph`. Without it the Datastar morph takes the messages out
  * at the next patch, because the server's version of the region is empty.
  * The component puts them back (see `restoreMessages`), but that is a
- * repair: a message put back may be announced again and has lost focus.
+ * repair: Firefox passes a message put back to the screen reader again,
+ * and it has lost focus.
  *
  * The container is a `role="status"` region, not `role="alert"`. A message
  * that appears in the corner should not interrupt what the screen reader is
@@ -309,6 +311,15 @@ export class LtToast extends HostElement {
 
     const toast = document.createElement("div")
     toast.className = TOAST_MESSAGE_CLASS
+    /*
+     * An id of its own, which the server never sends. idiomorph matches a
+     * node without an id to one of the same tag. Before, a message the
+     * server wrote into the region was morphed into this one: its text went
+     * out on this message's timer and came back when the server removed it.
+     * With an id idiomorph leaves this node alone, and the component puts it
+     * back if the morph took it.
+     */
+    toast.id = uniqueId("lt-toast-message")
     // An unknown colour gives no border, instead of a `data-color` without a rule.
     if (isToastColor(color) && color !== "neutral") toast.dataset.color = color
 

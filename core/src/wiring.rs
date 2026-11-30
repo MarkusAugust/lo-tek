@@ -24,7 +24,8 @@
 use std::collections::HashMap;
 
 use crate::diagnose::{
-    attribute, flag_as_written, is_templated, is_templated_value, spread, tag_end,
+    attribute, flag_as_written, is_spread, is_templated, is_templated_value, shorthand, spread,
+    tag_end,
 };
 use crate::parts::{host_content, matches, parse, templated_host};
 use crate::references::{decode, fragment, has_class, non_empty, value, within, Node};
@@ -50,15 +51,34 @@ fn bound(node: &Node, name: &str) -> bool {
     node.attributes.iter().any(|a| {
         let full = lossy(&lowercase(&a.name));
         let n = full.trim_end_matches(']');
-        n != name
+        (n != name
             && n.strip_suffix(name)
-                .is_some_and(|p| p.ends_with([':', '.', '[']))
+                .is_some_and(|p| p.ends_with([':', '.', '['])))
+            || shorthand(a).as_deref() == Some(name)
     })
 }
 
+/// Whether a spread may give `name`: one that stands after the attribute
+/// written out, or with none written out, since in JSX, Astro, Svelte, Vue
+/// and Razor the later one wins. Datastar's `data-attr` and Alpine's
+/// `x-bind` set it once the script runs, wherever they stand.
+fn spread_may_give(node: &Node, name: &str) -> bool {
+    if node
+        .attributes
+        .iter()
+        .any(|a| equals(&a.name, "data-attr") || equals(&a.name, "x-bind"))
+    {
+        return true;
+    }
+    let last = node.attributes.iter().rposition(is_spread);
+    let written = node.attributes.iter().rposition(|a| equals(&a.name, name));
+    last.is_some_and(|s| written.is_none_or(|w| s > w))
+}
+
 fn id_of(node: &Node) -> Id {
-    // `asp-for` in Razor gives both `id` and `name`, without the name saying so.
-    if bound(node, "id") || value(node, "asp-for").is_some() {
+    // `asp-for` in Razor gives both `id` and `name`, without the name saying
+    // so, and a spread such as `{...field.control}` can give the id.
+    if bound(node, "id") || value(node, "asp-for").is_some() || spread_may_give(node, "id") {
         return Id::Unknown;
     }
     match value(node, "id").and_then(|a| a.value.clone()) {
@@ -205,6 +225,7 @@ pub(crate) fn check_wiring(
                 "lt-field" => {
                     out.extend(host.field());
                     out.extend(host.disabled_control());
+                    out.extend(host.label_class());
                 }
                 "lt-term" => out.extend(host.term()),
                 _ => {}
@@ -234,13 +255,7 @@ pub(crate) fn field_labels(
     };
     let page = Page::new(nodes);
     each_host(source, &page, element, true, |host| {
-        let Some(c) = host.first("control") else {
-            return;
-        };
-        let label = host.first("label").or_else(|| {
-            let id = non_empty(&nodes[c], "id")?;
-            page.label_for.get(&decode(id)).copied()
-        });
+        let label = host.field_label();
         // A bound value can be false, and Astro, Svelte, JSX and Razor then
         // leave the attribute out.
         let optional = value(&nodes[host.h], "optional")
@@ -358,12 +373,13 @@ impl Host<'_> {
             return None;
         }
         let labels = self.own_named("label");
-        // A label with a bound `for`, like `:for` or `asp-for`, points at
-        // something only the server knows.
-        if labels
-            .iter()
-            .any(|&l| bound(&nodes[l], "for") || value(&nodes[l], "asp-for").is_some())
-        {
+        // A label with a bound `for`, like `:for` or `asp-for`, or a spread,
+        // points at something only the server knows.
+        if labels.iter().any(|&l| {
+            bound(&nodes[l], "for")
+                || value(&nodes[l], "asp-for").is_some()
+                || spread_may_give(&nodes[l], "for")
+        }) {
             return None;
         }
         // Without any label at all, `without-name` reports the control in
@@ -607,6 +623,61 @@ impl Host<'_> {
             )],
             _ => Vec::new(),
         }
+    }
+
+    /// The label of an `<lt-field>` with a control, as the component finds it:
+    /// its own label part, or else the first `<label for>` that names the
+    /// control's id.
+    fn field_label(&self) -> Option<usize> {
+        let c = self.first("control")?;
+        self.first("label").or_else(|| {
+            let id = non_empty(&self.nodes()[c], "id")?;
+            self.page.label_for.get(&decode(id)).copied()
+        })
+    }
+
+    /// `label-without-class`: the field's label, without `lt-label`, where
+    /// `label.css` cannot give it the look before the component is
+    /// registered: it styles only the first `<label>` directly in the field.
+    fn label_class(&self) -> Option<Finding> {
+        let nodes = self.nodes();
+        let l = self.field_label()?;
+        let label = &nodes[l];
+        // Classes the core does not read, such as JSX's `className`,
+        // Svelte's `class:lt-label`, Astro's `class:list` and Datastar's
+        // `data-class`, may give it: the template decides.
+        let other_class = label.attributes.iter().any(|a| {
+            let n = lossy(&lowercase(&a.name));
+            n == "classname" || n.starts_with("class:") || n.starts_with("data-class")
+        });
+        if has_class(label, |c| equals(c, "lt-label"))
+            || other_class
+            || bound(label, "class")
+            || spread(&label.attributes)
+            || value(label, "class")
+                .and_then(|a| a.value.as_deref())
+                .is_some_and(is_templated_value)
+        {
+            return None;
+        }
+        // The first <label> directly in an <lt-field> has the look from
+        // label.css, also when another field finds it by `for`.
+        let first_in_its_field = label.parent.is_some_and(|p| {
+            nodes[p].name == "lt-field"
+                && (p + 1..nodes.len())
+                    .find(|&m| nodes[m].parent == Some(p) && nodes[m].name == "label")
+                    == Some(l)
+        });
+        if first_in_its_field {
+            return None;
+        }
+        Some(finding(
+            "label-without-class",
+            label,
+            self.link(),
+            "The field's <label> gets the look of .lt-label only when <lt-field> is registered. label.css gives it to the first <label> directly in the field before that, and this one is further in or outside it, so the form moves when the script arrives. Write class=\"lt-label\" on it.".to_string(),
+            None,
+        ))
     }
 
     /// `disabled-not-on-control`: `disabled` on the field, and not on its

@@ -466,7 +466,10 @@
       },
       "events": {
         "toast-dismiss": {}
-      }
+      },
+      "generatedIds": [
+        "lt-toast-message"
+      ]
     },
     "lt-session-timeout": {
       "link": "https://lo-tek.sobernetics.no/components/session-timeout/",

@@ -320,6 +320,101 @@ describe("lt-input with a picker shows where the keyboard is at every stop", () 
 })
 
 /*
+ * LO-TEK's ring on a field with a picker the keyboard has come to, in every
+ * browser. WebKit never matches `:focus-visible` on a date or time field,
+ * also when Tab brought focus there, so the field showed only the browser's
+ * mark on the part of the value, and no ring. Where the browser gives the
+ * picker's button a stop of its own, the field has no ring of its own while
+ * focus is on the button: the button's ring is there, and one is enough.
+ */
+describe("lt-input with a picker has LO-TEK's ring when the keyboard comes to it", () => {
+  const ringed = (field: HTMLElement) => {
+    const style = getComputedStyle(field)
+    return (
+      style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) > 0
+    )
+  }
+
+  for (const [type, value] of PICKED)
+    it(`rings a ${type} field reached with Tab`, async () => {
+      const { first, field } = pickedField(type, value)
+      first.focus()
+      await userEvent.tab()
+      await waitForPaint()
+      expect(document.activeElement, "Tab came to the field").toBe(field)
+
+      expect(ringed(field), "LO-TEK's ring on the field").toBe(true)
+    })
+
+  for (const [type, value] of PICKED)
+    it.skipIf(server.browser !== "chromium")(
+      `gives a ${type} field no second ring while focus is on its picker's button`,
+      async () => {
+        const { first, field } = pickedField(type, value)
+        first.focus()
+        await userEvent.tab()
+        let stops = 0
+        while (field.matches(":focus") && stops < 12) {
+          await userEvent.tab()
+          stops += 1
+        }
+        await waitForPaint()
+        expect(
+          field.matches(":focus-within") && !field.matches(":focus"),
+          "focus is on the picker's button, in the field",
+        ).toBe(true)
+
+        expect(ringed(field), "a ring of the field's own").toBe(false)
+      },
+    )
+
+  /*
+   * The ring's rule must not outweigh a state's border or a disabled
+   * field's: a field that is wrong stays red while the keyboard is on it,
+   * and one that is off stays off.
+   */
+  for (const [type, value] of PICKED)
+    for (const [what, set, border] of [
+      ["invalid", { "data-state": "invalid" }, "--lt-color-danger-text"],
+      ["success", { "data-state": "success" }, "--lt-color-success-text"],
+      [
+        "aria-disabled",
+        { "aria-disabled": "true" },
+        "--lt-color-disabled-surface",
+      ],
+    ] as const)
+      it(`keeps the ${what} border of a ${type} field reached with Tab`, async () => {
+        const { first, field } = pickedField(type, value)
+        for (const [name, to] of Object.entries(set))
+          field.setAttribute(name, to)
+        first.focus()
+        await userEvent.tab()
+        await waitForPaint()
+        expect(document.activeElement, "Tab came to the field").toBe(field)
+
+        expect(getComputedStyle(field).borderTopColor).toBe(color(border))
+      })
+
+  /*
+   * The documentation writes a date field without `data-variant` too: the
+   * ring comes by the type.
+   */
+  for (const [type, value] of PICKED)
+    it(`rings a ${type} field without data-variant reached with Tab`, async () => {
+      mount(
+        `<input id="first" class="lt-input" aria-label="Before" /><input id="field" class="lt-input" type="${type}" value="${value}" aria-label="When" />`,
+      )
+      const field = document.getElementById("field") as HTMLInputElement
+      ;(document.getElementById("first") as HTMLInputElement).focus()
+      await userEvent.tab()
+      await waitForPaint()
+      expect(document.activeElement, "Tab came to the field").toBe(field)
+
+      expect(ringed(field), "LO-TEK's ring on the field").toBe(true)
+    })
+})
+
+/*
  * Where the picker's stop shows. LO-TEK's icon is painted at the end of the
  * field, the left end when the field is written from right to left, and the
  * browser's button has to stand on it: there the ring goes round the icon,

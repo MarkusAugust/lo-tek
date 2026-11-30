@@ -674,6 +674,48 @@ const toastWithoutRegion: Contract = {
 }
 
 /**
+ * A morph that does not know `data-ignore-morph` takes a shown message out
+ * of the region, and the component puts it back. As the page says, Firefox
+ * passes it to the screen reader once more, and Chromium does not.
+ *
+ * Chromium and Firefox only: those are the engines measured. Safari is for
+ * the session on real devices.
+ */
+const toastPutBack: Contract = {
+  ...toast,
+  engines: ["chromium", "firefox"],
+  variant: { name: "a message taken out and put back", replace: [] },
+  steps: [
+    ...toast.steps,
+    {
+      name: "put-back",
+      do: [
+        {
+          run: 'document.querySelector("#messages .lt-toast__message").remove()',
+        },
+        { pause: 500 },
+      ],
+      focus: { role: "button", name: "Restart relay 14" },
+      // Firefox announces the message once more: a known deviation in
+      // platform.ts. Chromium says nothing.
+      quiet: true,
+    },
+    {
+      // And the next message is announced once, in both engines.
+      name: "show-after-put-back",
+      do: [
+        {
+          run: 'document.getElementById("messages").show("Relay 9 is back", { color: "success" })',
+        },
+      ],
+      focus: { role: "button", name: "Restart relay 14" },
+      announce: { politeness: "polite", text: "Relay 9 is back" },
+    },
+  ],
+  mutations: [],
+}
+
+/**
  * Keeps `role` and `aria-live` off the bar of `<lt-connection-status>`, from
  * the page: the fix switched off, for the mutations below.
  */
@@ -792,6 +834,39 @@ const connectionStatusWithoutRegion: Contract = {
       engines: ["safari"],
     },
   ],
+}
+
+/**
+ * A morph that does not know `data-ignore-morph` takes the bar out during
+ * an outage, and the component puts the same bar back without telling the
+ * app anything new. As the page says, Firefox then passes the bar to the
+ * screen reader once more, and Chromium does not.
+ *
+ * Chromium and Firefox only: those are the engines measured. Safari is for
+ * the session on real devices.
+ */
+const connectionStatusPutBack: Contract = {
+  ...connectionStatus,
+  engines: ["chromium", "firefox"],
+  variant: { name: "the bar taken out and put back", replace: [] },
+  steps: [
+    connectionStatus.steps[0],
+    {
+      name: "put-back",
+      do: [
+        {
+          run: 'document.querySelector("lt-connection-status .lt-connection-status__bar").remove()',
+        },
+        { pause: 500 },
+      ],
+      // Firefox announces the bar once more: a known deviation in
+      // platform.ts. Chromium says nothing. The online step after it is
+      // announced once in both engines.
+      quiet: true,
+    },
+    ...connectionStatus.steps.slice(1),
+  ],
+  mutations: [],
 }
 
 /**
@@ -1192,10 +1267,12 @@ export const CONTRACTS: Contract[] = [
   term,
   toast,
   toastWithoutRegion,
+  toastPutBack,
   sessionTimeout,
   connectionStatus,
   connectionStatusWithoutRegion,
   connectionStatusMorphed,
+  connectionStatusPutBack,
   input,
   textarea,
   select,

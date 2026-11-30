@@ -301,7 +301,7 @@ Both use the same function underneath, so the contract cannot drift apart. The o
 </lt-field>
 ```
 
-The component sets `lt-label` on a label that lacks it. Until it is registered, `label.css` gives the first `<label>` directly in an `<lt-field>` with a control the same look, writes the marker for `optional`, and dims it when the field's first control, directly in it or in that label, has `disabled`, so nothing moves or changes colour when the script arrives. A label that is further in, or outside the element and connected with `for`, gets the look only at registration: write `lt-label` on that one yourself.
+The component sets `lt-label` on a label that lacks it. Until it is registered, `label.css` gives the first `<label>` directly in an `<lt-field>` with a control the same look, writes the marker for `optional`, and dims it when the field's first control, directly in it or in that label, has `disabled`, so nothing moves or changes colour when the script arrives. A label that is further in, or outside the element and connected with `for`, gets the look only at registration: write `lt-label` on that one yourself, as `lotek check` tells you.
 
 ## Why the wiring is hard
 

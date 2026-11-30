@@ -1032,6 +1032,105 @@ describe("lt-term", () => {
           expect($("glossary").outerHTML).toBe(written)
         }
       })
+    /*
+     * A patch that writes the list's style anew and takes the word away, in
+     * one task, while the card is open: the list then has what the server
+     * wrote last, and nothing of the height the component held.
+     */
+    it("leaves the list with the server's new style when a patch rewrites it and removes the word in the same task", async () => {
+      mount(`
+        <p>Datastar keeps <lt-term id="host"><a ${attr(SIGNAL.word)} id="word">signals</a></lt-term>.</p>
+        <dl id="glossary" style="min-block-size: 12rem">
+          <div ${attr(SIGNAL.entry)}><dt>Signal</dt><dd>A value Datastar keeps in the browser.</dd></div>
+          <div ${attr(PATCH.entry)}><dt>Patch</dt><dd>The markup the server sends back.</dd></div>
+        </dl>
+      `)
+      await paint()
+      await userEvent.click($("word"))
+      await paint()
+      expect($("term-signal").matches(":popover-open")).toBe(true)
+      expect(
+        $("glossary").getAttribute("style"),
+        "the component holds the list's height",
+      ).not.toBe("min-block-size: 12rem")
+
+      // One task, as a patch: the style first, then the word.
+      $("glossary").setAttribute("style", "min-block-size: 20rem")
+      $("host").remove()
+      await paint()
+      await waitForPaint()
+
+      expect($("glossary").getAttribute("style")).toBe("min-block-size: 20rem")
+    })
+    /*
+     * A patch that takes other entries out of the list, or puts new ones
+     * in, while the card is open: the list is as tall as it would be with
+     * the entries it now has and the open one still in its place. A twin
+     * list beside it, with the same entries and no card, is what that
+     * height is: the same changes are made to it.
+     *
+     * The known limit. The hold is the list's height, taken once when the
+     * card opens, so the list stays too tall when entries go and too short
+     * by the open entry when entries come. The tests set the page up as
+     * usual, and only the height is held to fail, wrapped so: when the hold
+     * follows the list, the wrapping comes off.
+     */
+    const entries = (prefix: string, count: number) =>
+      Array.from(
+        { length: count },
+        (_, n) =>
+          `<div id="${prefix}-${n}"><dt>Entry ${n}</dt><dd>What entry ${n} says about the word.</dd></div>`,
+      ).join("")
+    for (const [what, change] of [
+      [
+        "takes two other entries out",
+        (prefix: string) => {
+          $(`${prefix}-2`).remove()
+          $(`${prefix}-3`).remove()
+        },
+      ],
+      [
+        "puts two new entries in",
+        (prefix: string) =>
+          $(`${prefix}-3`).insertAdjacentHTML(
+            "afterend",
+            `<div id="${prefix}-new-a"><dt>New a</dt><dd>A new entry.</dd></div><div id="${prefix}-new-b"><dt>New b</dt><dd>Another new entry.</dd></div>`,
+          ),
+      ],
+    ] as const)
+      it(`keeps the list as tall as its entries when a patch ${what} while the card is open`, async () => {
+        mount(`
+          <p>Datastar keeps <lt-term><a href="#list-1" id="word">signals</a></lt-term>.</p>
+          <div style="display: flex; gap: 16px; align-items: start">
+            <dl id="list" style="margin: 0; inline-size: 240px">${entries("list", 5)}</dl>
+            <dl id="twin" style="margin: 0; inline-size: 240px">${entries("twin", 5)}</dl>
+          </div>
+        `)
+        await paint()
+        const height = (id: string) => $(id).getBoundingClientRect().height
+        expect(height("list"), "the two lists are alike").toBe(height("twin"))
+        await userEvent.click($("word"))
+        await paint()
+        expect($("list-1").matches(":popover-open"), "the card opened").toBe(
+          true,
+        )
+
+        change("list")
+        change("twin")
+        await paint()
+        await waitForPaint()
+
+        expect($("list-1").matches(":popover-open"), "the card is open").toBe(
+          true,
+        )
+        // The known limit, which fails today.
+        expect(() =>
+          expect(
+            Math.abs(height("list") - height("twin")),
+            `the list is ${height("list")} pixels, and with its entries and the open one in its place ${height("twin")}`,
+          ).toBeLessThan(1),
+        ).toThrow()
+      })
   })
 
   /*

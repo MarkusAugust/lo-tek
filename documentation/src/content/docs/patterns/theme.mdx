@@ -76,7 +76,7 @@ GET /jobs           Cookie: theme=dark
 → <html data-theme="dark">
 ```
 
-The server reads the header and writes the attribute. In Astro:
+The server reads the header and writes the attribute. A page whose theme comes from the cookie must not be cached without the cookie: if the server sends `Cache-Control` with a `max-age`, add `Vary: Cookie`, or Chromium serves other pages in the old theme from its cache, and under a client router also the page straight after the `303`. In Astro:
 
 ```astro
 ---

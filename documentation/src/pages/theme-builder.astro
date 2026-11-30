@@ -1879,6 +1879,23 @@ const dot = (color: string) =>
 		// Nothing remembered: the dark one is shown.
 	}
 
+	// Whether "Palette" was folded, kept by itself as the appearances are.
+	// The section is plain markup that no patch touches.
+	const FOLDED = "lotek-theme-builder-palette-folded"
+	const palette = document.querySelector<HTMLDetailsElement>(".builder__palettes")
+	try {
+		if (palette && localStorage.getItem(FOLDED) === "true") palette.open = false
+	} catch {
+		// Nothing remembered: it is open.
+	}
+	palette?.addEventListener("toggle", () => {
+		try {
+			localStorage.setItem(FOLDED, String(!palette.open))
+		} catch {
+			// As for the recipe: the page works without remembering.
+		}
+	})
+
 	// Last, so every action is there when Datastar is told whether the core
 	// came: then what is shown is first remembered, with or without it.
 	mergePatch(loaded ? { ready: true } : { failed: true })

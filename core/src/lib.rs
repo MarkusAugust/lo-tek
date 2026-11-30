@@ -1784,6 +1784,200 @@ mod tests {
     }
 
     #[test]
+    fn an_unclosed_brace_in_a_tag_does_not_swallow_the_rest() {
+        let page = |html: &str| -> Vec<&'static str> {
+            diagnose_page(&utf16(html), &manifest::for_tests())
+                .iter()
+                .map(|f| f.rule)
+                .collect()
+        };
+        let open = r#"<lt-field><label class="lt-label" for="a">N</label><input class="lt-input" {oops id="a" name="a"></lt-field>"#;
+        assert!(
+            !rules_in(open).contains(&"control-without-wiring"),
+            "{:?}",
+            rules_in(open)
+        );
+        assert!(!page(open).contains(&"id-not-found"), "{:?}", page(open));
+        // A backtick in a JSX comment opens a quote that never closes, so
+        // the braces never close either, and the comment is read as a plain
+        // attribute name.
+        let comment = r#"<lt-field><label class="lt-label" for="a">N</label><input {/* see `props */} class="lt-input" id="a"></lt-field>"#;
+        assert!(
+            !rules_in(comment).contains(&"control-without-wiring"),
+            "{:?}",
+            rules_in(comment)
+        );
+        // What comes after the brace is still read.
+        let after = r#"<button {x class="lt-button" data-variant="nope">Go</button>"#;
+        assert!(
+            rules_in(after).contains(&"invalid-class-value"),
+            "{:?}",
+            rules_in(after)
+        );
+    }
+
+    /// The rules a piece of markup gives, in markup mode.
+    fn rules_in(html: &str) -> Vec<&'static str> {
+        diagnose_markup(&utf16(html), &manifest::for_tests())
+            .iter()
+            .map(|f| f.rule)
+            .collect()
+    }
+
+    #[test]
+    fn a_spread_or_a_shorthand_with_spaces_in_its_braces_is_read_as_one() {
+        for (html, rule) in [
+            (
+                r#"<input class="lt-checkbox" { ...props }>"#,
+                "class-on-wrong-tag",
+            ),
+            (
+                r#"<lt-field disabled><label for="a">N</label><input class="lt-input" id="a" { ...rest }></lt-field>"#,
+                "disabled-not-on-control",
+            ),
+            (
+                r#"<lt-field><label className="lt-label" { ...field.label }>N</label><input className="lt-input" { ...field.control } /></lt-field>"#,
+                "control-without-wiring",
+            ),
+            // Svelte's shorthand with spaces is the attribute itself.
+            (
+                r#"<lt-field><label for="x">N</label><input class="lt-input" { id }></lt-field>"#,
+                "control-without-wiring",
+            ),
+        ] {
+            assert!(
+                !rules_in(html).contains(&rule),
+                "{rule}: {html}: {:?}",
+                rules_in(html)
+            );
+        }
+    }
+
+    #[test]
+    fn a_name_in_braces_that_is_no_identifier_is_no_shorthand() {
+        // `{invalid}` is Svelte's `invalid={invalid}`, an attribute lt-field
+        // no longer has; `{required-marker}` cannot be one.
+        assert!(rules_in(
+            r#"<lt-field {invalid}><label for="a">N</label><input id="a"></lt-field>"#
+        )
+        .contains(&"removed-attribute"));
+        let rules = rules_in(
+            r#"<lt-field {required-marker}><label for="a">N</label><input id="a"></lt-field>"#,
+        );
+        assert!(!rules.contains(&"removed-attribute"), "{rules:?}");
+    }
+
+    #[test]
+    fn a_class_the_core_cannot_read_on_a_field_label_is_left_to_the_template() {
+        let quiet = |attributes: &str| {
+            for html in [
+                format!(
+                    r#"<label {attributes} for="a">N</label><lt-field><input id="a"></lt-field>"#
+                ),
+                format!(
+                    r#"<lt-field><div><label {attributes} for="a">N</label></div><input id="a"></lt-field>"#
+                ),
+            ] {
+                let rules = rules_in(&html);
+                assert!(!rules.contains(&"label-without-class"), "{html}: {rules:?}");
+            }
+        };
+        for attributes in [
+            r#"className="lt-label""#,
+            r#"className={cx("lt-label")}"#,
+            r#"class:lt-label={true}"#,
+            r#"class:list={["lt-label"]}"#,
+            r#"data-class:lt-label="true""#,
+        ] {
+            quiet(attributes);
+        }
+        // A label that is the first direct <label> of some <lt-field> is
+        // reached by label.css, also when a later field finds it through
+        // for, as with ids written twice.
+        let rules = rules_in(
+            r#"<lt-field><label for="a">N</label><input id="a"></lt-field><lt-field><input id="a"></lt-field>"#,
+        );
+        assert!(!rules.contains(&"label-without-class"), "{rules:?}");
+    }
+
+    #[test]
+    fn an_id_from_a_binding_before_a_literal_id_still_wins() {
+        // Datastar and Alpine write their attributes once the script runs,
+        // over a literal written after them.
+        for html in [
+            r#"<lt-field><label for="x">N</label><input data-attr="{id: $fid}" id="b"></lt-field>"#,
+            r#"<lt-field><label for="x">N</label><input x-bind="attrs" id="b"></lt-field>"#,
+        ] {
+            let rules = rules_in(html);
+            assert!(
+                !rules.contains(&"control-without-wiring"),
+                "{html}: {rules:?}"
+            );
+        }
+        // A spread does not: the literal after it is what stands.
+        let rules =
+            rules_in(r#"<lt-field><label for="x">N</label><input {...p} id="b"></lt-field>"#);
+        assert!(rules.contains(&"control-without-wiring"), "{rules:?}");
+    }
+
+    #[test]
+    fn a_field_label_label_css_cannot_reach_needs_lt_label_in_the_template() {
+        // label.css gives the label its look before registration only when
+        // it is the first <label> directly in <lt-field>. Any other label
+        // the component takes gets the class at registration, and the form
+        // moves when the script arrives.
+        let found = |html: &str, page: bool| -> Vec<Finding> {
+            let source = utf16(html);
+            let all = if page {
+                diagnose_page(&source, &manifest::for_tests())
+            } else {
+                diagnose_markup(&source, &manifest::for_tests())
+            };
+            all.into_iter()
+                .filter(|f| f.rule == "label-without-class")
+                .collect()
+        };
+        for html in [
+            r#"<label for="a">N</label><lt-field><input id="a"></lt-field>"#,
+            r#"<lt-field><div><label for="a">N</label></div><input id="a"></lt-field>"#,
+        ] {
+            for page in [false, true] {
+                let found = found(html, page);
+                assert_eq!(found.len(), 1, "{html} (page: {page}): {found:?}");
+                // On the label.
+                let at = html.find("<label").expect("a label") + 1;
+                assert_eq!(found[0].start, at, "{html}");
+                assert_eq!(found[0].severity, Severity::Warning);
+                let message = &found[0].message;
+                assert!(message.contains("lt-label"), "{message}");
+                assert!(message.contains("registered"), "{message}");
+                assert!(message.contains(r#"class="lt-label""#), "{message}");
+            }
+        }
+        for html in [
+            // label.css covers the first label directly in the field.
+            r#"<lt-field><label for="a">N</label><input id="a"></lt-field>"#,
+            // The class written by the template.
+            r#"<label class="lt-label" for="a">N</label><lt-field><input id="a"></lt-field>"#,
+            r#"<lt-field><div><label class="lt-label" for="a">N</label></div><input id="a"></lt-field>"#,
+            // A class the template decides.
+            r#"<label :class="c" for="a">N</label><lt-field><input id="a"></lt-field>"#,
+            r#"<label class={c} for="a">N</label><lt-field><input id="a"></lt-field>"#,
+            r#"<lt-field><div><label {...props}>N</label></div><input id="a"></lt-field>"#,
+            // No control: the component leaves the field alone.
+            r#"<lt-field><div><label>N</label></div><div contenteditable>Text</div></lt-field>"#,
+            // The template decides the host's content.
+            r#"<lt-field>{% if a %}<div><label for="a">N</label></div>{% endif %}<input id="a"></lt-field>"#,
+        ] {
+            for page in [false, true] {
+                let messages: Vec<String> =
+                    found(html, page).into_iter().map(|f| f.message).collect();
+                assert_eq!(messages, Vec::<String>::new(), "{html} (page: {page})");
+            }
+        }
+    }
+
+    #[test]
     fn a_disabled_field_writes_disabled_on_its_control_in_the_template() {
         // Before the script runs, disabled on <lt-field> disables nothing.
         // The component writes it on the control at registration, so the
@@ -1946,6 +2140,139 @@ mod tests {
                 r#"<span class="lt-label">Name <span class="lt-help-text">As in your passport</span></span><input id="x">"#
             ),
             1
+        );
+    }
+
+    #[test]
+    fn a_spread_on_the_label_or_the_control_of_a_field_is_its_wiring() {
+        let unwired = |html: &str| -> Vec<String> {
+            diagnose_markup(&utf16(html), &manifest::for_tests())
+                .into_iter()
+                .filter(|f| f.rule == "control-without-wiring")
+                .map(|f| f.message)
+                .collect()
+        };
+        // lt.field() spread in Astro, JSX and Svelte writes for and id.
+        for html in [
+            r#"<lt-field><label for="x">Codename</label><input {...props} /></lt-field>"#,
+            r#"<lt-field><label {...codename.label}>Codename</label><input id="x"></lt-field>"#,
+            r#"<lt-field>
+      <label {...codename.label}>Codename</label>
+      <input {...lt.input({ type: "text" })} {...codename.control} name="codename" required />
+      <p {...lt.errorText()} {...codename.error}>Enter a codename.</p>
+    </lt-field>"#,
+        ] {
+            assert_eq!(unwired(html), Vec::<String>::new(), "{html}");
+        }
+        // A label and a control written out that do not meet are reported.
+        let found =
+            unwired(r#"<lt-field><label for="x">Codename</label><input id="y"></lt-field>"#);
+        assert_eq!(found.len(), 1, "{found:?}");
+        // A literal after a spread wins in JSX, Astro and Svelte, so the id
+        // or for written after it is the one that counts. And a shorthand
+        // or a comment in braces is no spread.
+        for html in [
+            r#"<lt-field><label for="x">Codename</label><input {...rest} id="y"></lt-field>"#,
+            r#"<lt-field><label {...rest} for="x">Codename</label><input id="y"></lt-field>"#,
+            r#"<lt-field><label for="x">Codename</label><input id="y" {value}></lt-field>"#,
+            r#"<lt-field><label for="x">Codename</label><input id="y" {/* note */}></lt-field>"#,
+        ] {
+            assert_eq!(unwired(html).len(), 1, "{html}");
+        }
+        // A spread after the literal may write the attribute over it, and a
+        // Svelte shorthand of the attribute itself gives it.
+        for html in [
+            r#"<lt-field><label for="x">Codename</label><input id="y" {...rest}></lt-field>"#,
+            r#"<lt-field><label for="x">Codename</label><input {id}></lt-field>"#,
+            r#"<lt-field><label {for}>Codename</label><input id="y"></lt-field>"#,
+        ] {
+            assert_eq!(unwired(html), Vec::<String>::new(), "{html}");
+        }
+    }
+
+    #[test]
+    fn a_spread_on_a_popover_panel_may_give_its_id() {
+        let found = diagnose_markup(
+            &utf16(
+                r#"<lt-popover><button class="lt-button" type="button">Menu</button><div class="lt-popover" popover {...rest}>Contents</div></lt-popover>"#,
+            ),
+            &manifest::for_tests(),
+        );
+        assert!(
+            !found.iter().any(|f| f.rule == "panel-without-id"),
+            "{:?}",
+            found.iter().map(|f| f.rule).collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn a_text_beside_a_button_alone_gets_the_advice_for_the_button() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        let not_wired = |html: &str| -> Vec<String> {
+            page(html)
+                .into_iter()
+                .filter(|f| f.rule == "text-not-wired")
+                .map(|f| f.message)
+                .collect()
+        };
+        // The text's parent holds one control, and it is a <button>.
+        // <lt-field> and lt.field() wire fields, not buttons, so the advice
+        // is aria-describedby on the button.
+        for html in [
+            r#"<div><button type="button">Send</button><p class="lt-help-text">We answer within a day.</p></div>"#,
+            r#"<div><button type="button">Send</button><p class="lt-error-text">The message did not go.</p></div>"#,
+        ] {
+            let found = not_wired(html);
+            assert_eq!(found.len(), 1, "{html}: {found:?}");
+            assert!(found[0].contains("aria-describedby"), "{}", found[0]);
+            assert!(found[0].contains("<button>"), "{}", found[0]);
+            assert!(!found[0].contains("<lt-field>"), "{}", found[0]);
+            assert!(!found[0].contains("lt.field("), "{}", found[0]);
+        }
+        // A field in the same parent, or two controls: the advice for a
+        // field, with <lt-field> and lt.field().
+        for html in [
+            r#"<div><label for="m">Message</label><input id="m"><button type="button">Send</button><p class="lt-help-text">We answer within a day.</p></div>"#,
+            r#"<div><button type="button">Send</button><button type="button">Save</button><p class="lt-help-text">We answer within a day.</p></div>"#,
+        ] {
+            let found = not_wired(html);
+            assert_eq!(found.len(), 1, "{html}: {found:?}");
+            assert!(found[0].contains("<lt-field>"), "{}", found[0]);
+            assert!(found[0].contains("lt.field("), "{}", found[0]);
+        }
+        // With an id on the text the message says where the id is missing:
+        // on the button, not on "any field".
+        let found = not_wired(
+            r#"<div><button type="button">Send</button><p class="lt-help-text" id="h">We answer within a day.</p></div>"#,
+        );
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].contains(r#"its id "h" is not in aria-describedby on the <button>."#),
+            "{}",
+            found[0]
+        );
+        assert!(!found[0].contains("on any field"), "{}", found[0]);
+        // An <input> that is a button, alone in the parent, gets the advice
+        // for a button, named with its type.
+        for kind in ["submit", "button", "reset"] {
+            let html = format!(
+                r#"<div><input type="{kind}" value="Send"><p class="lt-help-text">We answer within a day.</p></div>"#
+            );
+            let found = not_wired(&html);
+            assert_eq!(found.len(), 1, "{html}: {found:?}");
+            let named = format!(r#"aria-describedby on the <input type="{kind}">"#);
+            assert!(found[0].contains(&named), "{named}: {}", found[0]);
+            assert!(!found[0].contains("<lt-field>"), "{}", found[0]);
+            assert!(!found[0].contains("lt.field("), "{}", found[0]);
+        }
+        let found = not_wired(
+            r#"<div><input type="image" src="send.png" alt="Send"><p class="lt-help-text">We answer within a day.</p></div>"#,
+        );
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].contains(r#"aria-describedby on the <input type="image">"#),
+            "{}",
+            found[0]
         );
     }
 

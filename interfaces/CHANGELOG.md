@@ -56,6 +56,10 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ### Added
 
+- **`lotek check` reports a field's label outside `<lt-field>` or further
+  in without `lt-label`**, as `label-without-class`. `label.css` gives the
+  look before registration only to the first `<label>` directly in the
+  field, so such a label grows when the script arrives.
 - **`lotek check` reports `<lt-field disabled>` whose control is not
   disabled in the markup**, as `disabled-not-on-control`. The component
   writes `disabled` on the control when it is registered, so until the
@@ -224,6 +228,38 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ### Fixed
 
+- **`lotek check` reads Svelte's `{name}` as that attribute.** `<lt-field
+  {invalid}>` now gets `removed-attribute`, as `invalid` would, and a
+  `{disabled}` on a control counts as `disabled`. Only a name in braces is
+  read so: `{required-marker}` is not.
+- **A glossary keeps the style the server writes while a card is open.**
+  When a patch wrote a new `style` on the `<dl>` and removed the
+  `<lt-term>` in the same task, the component took off the server's new
+  `min-block-size` along with its own hold. It now takes off only what still
+  reads as its own.
+- **`text-not-wired` gives a help text beside a button the advice for the
+  button.** When the text's parent holds one control and it is a
+  `<button>`, or an `<input>` of type `submit`, `button`, `reset` or
+  `image`, the message says to write the id in `aria-describedby` on it, not
+  to use `<lt-field>` or `lt.field()`, which wire fields.
+- **A date or time field has LO-TEK's focus ring in Safari.** WebKit never
+  matches `:focus-visible` on such a field, so only the segment with focus
+  was marked. The field now takes the ring on `:focus`, also after a click,
+  as Chromium already gives it, by its `type` with or without
+  `data-variant`.
+- **`lotek check` takes a spread on a field's label or control as the
+  wiring.** `<label {...field.label}>` and `<input {...field.control}>`, as
+  `lt.field()` is spread in Astro, JSX and Svelte, got `control-without-wiring`
+  inside `<lt-field>`, though the spread writes `for` and `id`. An `id` or
+  `for` written after the spread still counts, as it wins there, and so does
+  Svelte's `{id}`. A spread may have blanks inside its braces (`{ ...props }`),
+  and Datastar's `data-attr` and Alpine's `x-bind` give the `id` or `for`
+  wherever they stand.
+- **A toast message keeps its own text when the server writes a message
+  into the same region.** idiomorph matched the server's message to the
+  message `show()` had made, since neither had an id, so the server's text
+  went out on that message's timer and came back when the server took it
+  away. `show()` now gives its message an id of its own.
 - **The error summary keeps focus when htmx swaps the field out of band
   first.** The field left the page before the box came in, so focus was on
   `<body>` when the box took it, and htmx then gave it to the new field. The

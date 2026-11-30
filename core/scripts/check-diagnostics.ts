@@ -571,17 +571,17 @@ const cases: Case[] = [
   },
   {
     name: "label outside, with for",
-    html: `<label for="email">Email</label><lt-field><input id="email"></lt-field>`,
+    html: `<label class="lt-label" for="email">Email</label><lt-field><input id="email"></lt-field>`,
     count: 0,
   },
   {
     name: "label outside, with an unquoted for",
-    html: `<label for=email>Email</label><lt-field><input id="email"></lt-field>`,
+    html: `<label class="lt-label" for=email>Email</label><lt-field><input id="email"></lt-field>`,
     count: 0,
   },
   {
     name: "an id with brackets and parentheses does not throw",
-    html: `<label for="a[0].x(1)">X</label><lt-field><input id="a[0].x(1)"></lt-field>`,
+    html: `<label class="lt-label" for="a[0].x(1)">X</label><lt-field><input id="a[0].x(1)"></lt-field>`,
     count: 0,
   },
   {
@@ -1689,6 +1689,16 @@ cases.push(
     link: "https://lo-tek.sobernetics.no/components/field/",
   },
   {
+    name: "page: a help text whose parent holds one control, a button, gets the advice for the button and not lt-field",
+    html: `<div><button type="button">Send</button><p class="lt-help-text">We answer within a day.</p></div>`,
+    count: 1,
+    page: true,
+    severity: "warning",
+    rule: "text-not-wired",
+    mentions: ["aria-describedby", "<button>"],
+    notMentions: ["<lt-field>", "lt.field("],
+  },
+  {
     name: "page: a help text beside a field and a submit button in a form, with no fieldset, gets the advice for a field alone",
     html: `<form><label for="a">A</label><input id="a"><p class="lt-help-text" id="h">Help.</p><button>Go</button></form>`,
     count: 1,
@@ -2008,6 +2018,15 @@ cases.push(
     count: 0,
   },
   {
+    name: "a field's label further in than label.css reaches, without lt-label",
+    html: `<lt-field><div><label for="target">Target</label></div><input class="lt-input" id="target" name="target"></lt-field>`,
+    count: 1,
+    rule: "label-without-class",
+    severity: "warning",
+    covers: "label",
+    mentions: ['class="lt-label"'],
+  },
+  {
     name: "a disabled field whose control the template does not disable",
     html: `<lt-field disabled><label class="lt-label" for="target">Target</label><input class="lt-input" id="target" name="target"></lt-field>`,
     count: 1,
@@ -2123,7 +2142,7 @@ cases.push(
   },
   {
     name: "a panel outside the tab list counts",
-    html: `${TABS(LIST, `<section class="lt-tabs__panel" id="claim"><h2>Claim</h2></section>`)}<section class="lt-tabs__panel" id="attachments"><h2>Attachments</h2></section>`,
+    html: `${TABS(LIST, `<section class="lt-tabs__panel" id="claim"><h2>Claim</h2></section>`)}<section class="lt-tabs__panel" id="attachments" hidden><h2>Attachments</h2></section>`,
     count: 0,
   },
   {
