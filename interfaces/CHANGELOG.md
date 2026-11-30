@@ -60,7 +60,8 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
   is not the one the component selects**, as
   `panel-shown-before-registration`: a panel without `hidden` that
   `tabs.css` leaves shown, while the component selects another (the tab
-  with `aria-selected="true"`, else the first whose panel has no `hidden`),
+  with `aria-selected="true"`, else the first whose panel has no `hidden`,
+  else the first tab),
   also one outside `<lt-tabs>` or one without `lt-tabs__panel`. Write
   `hidden` on the panels that are not selected.
 - **`lotek check` reports a field's label outside `<lt-field>` or further
@@ -235,6 +236,10 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ### Fixed
 
+- **`lotek check` reads Svelte's `{name}` as that attribute.** `<lt-field
+  {invalid}>` now gets `removed-attribute`, as `invalid` would, and a
+  `{disabled}` on a control counts as `disabled`. Only a name in braces is
+  read so: `{required-marker}` is not.
 - **A glossary keeps the style the server writes while a card is open.**
   When a patch wrote a new `style` on the `<dl>` and removed the
   `<lt-term>` in the same task, the component took off the server's new
@@ -255,7 +260,9 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
   `lt.field()` is spread in Astro, JSX and Svelte, got `control-without-wiring`
   inside `<lt-field>`, though the spread writes `for` and `id`. An `id` or
   `for` written after the spread still counts, as it wins there, and so does
-  Svelte's `{id}`.
+  Svelte's `{id}`. A spread may have blanks inside its braces (`{ ...props }`),
+  and Datastar's `data-attr` and Alpine's `x-bind` give the `id` or `for`
+  wherever they stand.
 - **A toast message keeps its own text when the server writes a message
   into the same region.** idiomorph matched the server's message to the
   message `show()` had made, since neither had an id, so the server's text

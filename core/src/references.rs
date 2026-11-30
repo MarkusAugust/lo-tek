@@ -784,16 +784,13 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                             .is_none()
                             .then(|| button_name(&nodes[only]))?
                     });
-                    let on = button
-                        .as_deref()
-                        .map_or("the field".into(), |b| format!("the {b}"));
+                    let the_button = button.as_deref().map(|b| format!("the {b}"));
+                    let on = the_button.clone().unwrap_or_else(|| "the field".into());
                     let middle = match id {
                         Some(id) => format!(
                             "its id \"{}\" is not in aria-describedby on {}. ",
                             lossy(id),
-                            button
-                                .as_deref()
-                                .map_or("any field".into(), |b| format!("the {b}"))
+                            the_button.unwrap_or_else(|| "any field".into())
                         ),
                         None => "it has no id, so no aria-describedby can point at it. ".into(),
                     };

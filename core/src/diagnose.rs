@@ -386,8 +386,8 @@ pub fn read_attributes(body: &[u16], offset: usize) -> Vec<ReadAttribute> {
         let name_start = i;
         // An attribute in braces, such as `{ ...props }` or `{ id }`, is one
         // attribute to its closing brace, blanks and all. A brace that does
-        // not close in the tag, as while it is being typed, is read as
-        // before, so it does not swallow the attributes after it.
+        // not close in the tag, as while it is being typed, is read as a
+        // plain name, so it does not swallow the attributes after it.
         if body.get(i) == Some(&(b'{' as u16)) {
             if let Some(end) = braces_close(body, i) {
                 i = end;

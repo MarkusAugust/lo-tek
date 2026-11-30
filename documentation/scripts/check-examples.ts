@@ -119,8 +119,10 @@ type Lang = keyof typeof HELD
 /** The language a block or fence is held as, if it is held. */
 const heldAs = (lang: string | null | undefined): Lang | undefined => {
   const name = (lang ?? "").toLowerCase()
-  return name === "html" || name === "astro" ? name : undefined
+  return Object.keys(HELD).includes(name) ? (name as Lang) : undefined
 }
+/** The languages as an alternation, for the fences read from the pages. */
+const LANGS = Object.keys(HELD).join("|")
 
 const findings: string[] = []
 
@@ -336,13 +338,14 @@ function fences(
       examples.map((each) => [each.from, each.to] as const),
       at,
     )
-  const html = (info: string) => /^(html|astro)/i.test(info.trim())
+  const held = (info: string) =>
+    new RegExp(`^(${LANGS})`, "i").test(info.trim())
 
   let tabs = 0
   for (let at = 0; at < lines.length; at++) {
     const line = lines[at]
     if (/^[ \t]*>[ \t]*(`{3,}|~{3,})/.test(line)) {
-      if (html(line.replace(/^[ \t]*>[ \t]*[`~]+/, "")))
+      if (held(line.replace(/^[ \t]*>[ \t]*[`~]+/, "")))
         unread.push({ line: at + 1, form: "it is in a blockquote" })
       continue
     }
@@ -358,10 +361,12 @@ function fences(
     while (end < lines.length && !closes.test(lines[end])) end += 1
     const inside = lines.slice(at + 1, end)
     const word = info.trim().split(/\s+/)[0] ?? ""
-    if (!html(info)) {
+    if (!held(info)) {
       // Another language. A fence for HTML or Astro in it is text in that block.
       for (const [index, each] of inside.entries())
-        if (/^[ \t]*(`{3,}|~{3,})[ \t]*(html|astro)/i.test(each))
+        if (
+          new RegExp(`^[ \\t]*(\`{3,}|~{3,})[ \\t]*(${LANGS})`, "i").test(each)
+        )
           unread.push({
             line: at + 2 + index,
             form: "it is inside another fence",

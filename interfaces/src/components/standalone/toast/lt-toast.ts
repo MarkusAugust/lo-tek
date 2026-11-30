@@ -313,8 +313,8 @@ export class LtToast extends HostElement {
     toast.className = TOAST_MESSAGE_CLASS
     /*
      * An id of its own, which the server never sends. idiomorph matches a
-     * node without an id to one of the same tag, so a message the server
-     * wrote into the region was morphed into this one: its text then went
+     * node without an id to one of the same tag. Before, a message the
+     * server wrote into the region was morphed into this one: its text went
      * out on this message's timer and came back when the server removed it.
      * With an id idiomorph leaves this node alone, and the component puts it
      * back if the morph took it.

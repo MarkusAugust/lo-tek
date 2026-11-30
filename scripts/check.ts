@@ -111,7 +111,7 @@ const JOB_KEYS = new Set([
  * The conditions on a job the script accepts: CI skips the heavy jobs when
  * only the presentation changed, and the model tests when no frame component
  * did, and the `changes` job decides both. Here every job runs, which is more
- * than CI, never less. Any other `if` on a job stops the script as before.
+ * than CI, never less. Any other `if` on a job stops the script.
  */
 const PRESENTATION_ONLY = "needs.changes.outputs.only-presentation == 'true'"
 const SKIPPED_BY_CHANGES =
@@ -229,8 +229,7 @@ for (const [file, workflow] of workflows) {
         !(key === "if" && SKIPPED_BY_CHANGES.test(String(job.if)))
       )
         unknown.push(`${jobId}: ${key}`)
-    const cwd = (step: Step) => `${ROOT}${step["working-directory"] ?? ""}`
-    for (const step of job.steps) add(jobId, step, parts, cwd(step))
+    for (const step of job.steps) add(jobId, step, parts)
   }
 }
 
@@ -242,8 +241,9 @@ function add(
   jobId: string,
   step: Step & { shell?: string },
   parts: (Part | undefined)[],
-  cwd: string,
 ): void {
+  // Against the checkout, also for a step in a local action.
+  const cwd = `${ROOT}${step["working-directory"] ?? ""}`
   const key = `${jobId}/${step.name ?? step.uses ?? step.run?.split("\n")[0]}`
   // Skipped before its keys are read: what it is made of does not run.
   if (SKIPPED.has(key)) {
@@ -265,20 +265,15 @@ function add(
       unknown.push(`${key}: runs.using ${action.runs?.using}`)
       return
     }
-    // A step in it resolves its own directory against the checkout.
     for (const inner of action.runs.steps ?? [])
-      add(
-        `${jobId}/${step.uses}`,
-        inner,
-        parts,
-        `${ROOT}${inner["working-directory"] ?? ""}`,
-      )
+      add(`${jobId}/${step.uses}`, inner, parts)
     return
   }
   if (step.run === undefined) {
     actions += 1
     return
   }
+  if (cwd.includes("${{")) unknown.push(`${key}: working-directory ${cwd}`)
   // VS Code needs a display. On Linux without one, as in CI, xvfb-run
   // provides it. If the machine has its own, on macOS or on Linux with
   // `DISPLAY` or `WAYLAND_DISPLAY` set, xvfb-run is removed: it used to run
@@ -297,7 +292,6 @@ function add(
     // substitution after every step before it.
     if (filled.includes("${{"))
       unknown.push(`${key}: ${filled.match(/\$\{\{[^}]*\}\}/)?.[0]}`)
-    if (cwd.includes("${{")) unknown.push(`${key}: working-directory ${cwd}`)
     steps.push({ key: part ? `${key} (${part.name})` : key, run: filled, cwd })
   }
 }

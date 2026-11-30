@@ -540,10 +540,11 @@ impl Host<'_> {
     }
 
     /// `panel-shown-before-registration`: a panel that shows until the
-    /// component is registered, and is not the one it then selects. Before
-    /// that, `tabs.css` shows the first panel in `<lt-tabs>` without `hidden`
-    /// and none outside it; it cannot tie `aria-selected` on a tab to its
-    /// panel, and the panels can stand in another order than the tabs.
+    /// component is registered, and is not the one it then selects. Until
+    /// then `tabs.css` hides a `.lt-tabs__panel` in the host after a sibling
+    /// panel without `hidden`, and reaches nothing outside the host; it
+    /// cannot tie `aria-selected` on a tab to its panel, and the panels can
+    /// stand in another order than the tabs.
     fn panels_shown(&self) -> Vec<Finding> {
         let nodes = self.nodes();
         let host = &nodes[self.h];
