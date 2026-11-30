@@ -26,6 +26,11 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ### Breaking
 
+- **`ownership()` in `@lo-tek/interfaces/host-element` takes the host it
+  belongs to**, as `ownership(this)`. What the components wrote is
+  remembered per node for the page, and a memory reads another host's notes
+  as its own. A copy from `lotek takeover` that calls `ownership()` passes
+  `this`.
 - **Each row of `brands` has two more fields, `summary` and `reasons`.**
   They are required in `Brand` in TypeScript and in `ThemeBrand` in Kotlin,
   where they come after `dark`. Code that only reads a theme is unaffected.
@@ -228,14 +233,13 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ### Fixed
 
-- **A tab or a field's control moved to another host takes none of the
-  first host's writes along as the server's word.** A control moved out of
-  an invalid `<lt-field>` stayed `aria-invalid` and described by the old
-  field's texts, and a tab the user had selected in one `<lt-tabs>` was
-  taken by the other for the server's choice. What the components wrote is
-  now remembered per node for the page, and the copied-mark warning is no
-  longer given for such a move. Markup that arrives with `data-lt-written`
-  still warns.
+- **A tab or a field's control moved into another `<lt-tabs>` or
+  `<lt-field>` takes none of the first one's writes along as the server's
+  word.** A control moved out of an invalid field stayed `aria-invalid` and
+  described by the old field's texts, and a tab the user had selected in one
+  set was taken by the other for the server's choice. Such a move no longer
+  gives the copied-mark warning; markup that arrives with `data-lt-written`
+  still does.
 - **`lotek check` reads Svelte's `{name}` as that attribute.** `<lt-field
   {invalid}>` now gets `removed-attribute`, as `invalid` would, and a
   `{disabled}` on a control counts as `disabled`. Only a name in braces is
