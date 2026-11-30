@@ -256,20 +256,24 @@ export function markWritten(
 }
 
 /**
- * Warns when `element` carries the mark before the component has written on
- * it: the mark is in the markup it was given, copied into a template from
+ * Warns when `element` carries a mark no component on the page wrote: the
+ * mark is in the markup it was given, copied into a template from
  * the browser's developer tools. A morph then never removes it, and the
  * component takes the server's word for its own echo again. Called where the
  * component meets the element for the first time; the check cannot wait, so
  * the warning is not checked again when the page has settled.
  */
 export function warnAboutCopiedMark(host: Element, element: Element): void {
-  const marked = (element.getAttribute(WRITTEN) ?? "")
-    .split(/\s+/)
-    .filter(Boolean)
+  const mark = element.getAttribute(WRITTEN)
+  if (mark === null) return
   // A component on this page wrote every attribute the mark names, so the
-  // mark is not copied from a template.
-  if (marked.every((name) => notes.get(element)?.has(name))) return
+  // mark is not copied from a template. A component never writes it empty.
+  const marked = mark.split(/\s+/).filter(Boolean)
+  if (
+    marked.length > 0 &&
+    marked.every((name) => notes.get(element)?.has(name))
+  )
+    return
   warnAboutMarkup(
     host,
     `found ${WRITTEN} in the markup it was given. The browser writes the ` +
@@ -310,7 +314,7 @@ export function stillMarked(element: Element, name: string): boolean {
  * on the same node share its note, and the last write stands.
  */
 export interface Ownership {
-  /** Whether the component has written `name` on `element` before. */
+  /** Whether the component, or another host, has written `name` on `element` before. */
   knows(element: Element, name: string): boolean
   /**
    * The server's word for `name` on `element`: what stands there when the
@@ -350,7 +354,10 @@ export interface Ownership {
       presence?: boolean
     },
   ): void
-  /** What the component last wrote for `name` on `element`, or `undefined`. */
+  /**
+   * What the component, or another host, last wrote for `name` on
+   * `element`, or `undefined`.
+   */
   written(element: Element, name: string): string | null | undefined
   /**
    * Forgets what the component wrote for `name` on `element`: the server has

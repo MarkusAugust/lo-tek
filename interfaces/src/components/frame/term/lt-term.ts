@@ -282,15 +282,15 @@ export class LtTerm extends HostElement {
   private entry?: HTMLElement
   private shown: Shown = "no"
   /**
-   * The link and the entry it points at. `class` too: the component sets
-   * `lt-term` on a link without it, and a morph takes it again.
-   */
-  /**
    * The `aria-details` the component wrote on the link. A value that is
    * still there is the component's to change when `href` points elsewhere;
    * any other value is the server's word, and stays.
    */
   private readonly detailsOwn = ownership(this)
+  /**
+   * The link and the entry it points at. `class` too: the component sets
+   * `lt-term` on a link without it, and a morph takes it again.
+   */
   private readonly observe = watcher(() => this.sync(), {
     childList: true,
     subtree: true,
