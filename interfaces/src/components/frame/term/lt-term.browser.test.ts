@@ -1071,8 +1071,9 @@ describe("lt-term", () => {
      *
      * The known limit. The hold is the list's height, taken once when the
      * card opens, so the list stays too tall when entries go and too short
-     * by the open entry when entries come. The tests say what should hold,
-     * and fail; when the hold follows the list, `fails` comes off.
+     * by the open entry when entries come. The tests set the page up as
+     * usual, and only the height is held to fail, wrapped so: when the hold
+     * follows the list, the wrapping comes off.
      */
     const entries = (prefix: string, count: number) =>
       Array.from(
@@ -1097,7 +1098,7 @@ describe("lt-term", () => {
           ),
       ],
     ] as const)
-      it.fails(`keeps the list as tall as its entries when a patch ${what} while the card is open`, async () => {
+      it(`keeps the list as tall as its entries when a patch ${what} while the card is open`, async () => {
         mount(`
           <p>Datastar keeps <lt-term><a href="#list-1" id="word">signals</a></lt-term>.</p>
           <div style="display: flex; gap: 16px; align-items: start">
@@ -1110,7 +1111,9 @@ describe("lt-term", () => {
         expect(height("list"), "the two lists are alike").toBe(height("twin"))
         await userEvent.click($("word"))
         await paint()
-        expect($("list-1").matches(":popover-open")).toBe(true)
+        expect($("list-1").matches(":popover-open"), "the card opened").toBe(
+          true,
+        )
 
         change("list")
         change("twin")
@@ -1120,10 +1123,13 @@ describe("lt-term", () => {
         expect($("list-1").matches(":popover-open"), "the card is open").toBe(
           true,
         )
-        expect(
-          Math.abs(height("list") - height("twin")),
-          `the list is ${height("list")} pixels, and with its entries and the open one in its place ${height("twin")}`,
-        ).toBeLessThan(1)
+        // The known limit, which fails today.
+        expect(() =>
+          expect(
+            Math.abs(height("list") - height("twin")),
+            `the list is ${height("list")} pixels, and with its entries and the open one in its place ${height("twin")}`,
+          ).toBeLessThan(1),
+        ).toThrow()
       })
   })
 
