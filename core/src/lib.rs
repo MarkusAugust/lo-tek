@@ -1875,6 +1875,110 @@ mod tests {
         }
     }
 
+    /// The rules a piece of markup gives, in markup mode.
+    fn rules_in(html: &str) -> Vec<&'static str> {
+        diagnose_markup(&utf16(html), &manifest::for_tests())
+            .iter()
+            .map(|f| f.rule)
+            .collect()
+    }
+
+    #[test]
+    fn a_spread_with_spaces_in_its_braces_is_a_spread() {
+        for (html, rule) in [
+            (
+                r#"<input class="lt-checkbox" { ...props }>"#,
+                "class-on-wrong-tag",
+            ),
+            (
+                r#"<lt-field disabled><label for="a">N</label><input class="lt-input" id="a" { ...rest }></lt-field>"#,
+                "disabled-not-on-control",
+            ),
+            (
+                r#"<lt-field><label className="lt-label" { ...field.label }>N</label><input className="lt-input" { ...field.control } /></lt-field>"#,
+                "control-without-wiring",
+            ),
+            // Svelte's shorthand with spaces is the attribute itself.
+            (
+                r#"<lt-field><label for="x">N</label><input class="lt-input" { id }></lt-field>"#,
+                "control-without-wiring",
+            ),
+        ] {
+            assert!(
+                !rules_in(html).contains(&rule),
+                "{rule}: {html}: {:?}",
+                rules_in(html)
+            );
+        }
+    }
+
+    #[test]
+    fn a_name_in_braces_that_is_no_identifier_is_no_shorthand() {
+        // `{invalid}` is Svelte's `invalid={invalid}`, an attribute lt-field
+        // no longer has; `{required-marker}` cannot be one.
+        assert!(rules_in(
+            r#"<lt-field {invalid}><label for="a">N</label><input id="a"></lt-field>"#
+        )
+        .contains(&"removed-attribute"));
+        let rules = rules_in(
+            r#"<lt-field {required-marker}><label for="a">N</label><input id="a"></lt-field>"#,
+        );
+        assert!(!rules.contains(&"removed-attribute"), "{rules:?}");
+    }
+
+    #[test]
+    fn a_class_the_core_cannot_read_on_a_field_label_is_left_to_the_template() {
+        let quiet = |attributes: &str| {
+            for html in [
+                format!(
+                    r#"<label {attributes} for="a">N</label><lt-field><input id="a"></lt-field>"#
+                ),
+                format!(
+                    r#"<lt-field><div><label {attributes} for="a">N</label></div><input id="a"></lt-field>"#
+                ),
+            ] {
+                let rules = rules_in(&html);
+                assert!(!rules.contains(&"label-without-class"), "{html}: {rules:?}");
+            }
+        };
+        for attributes in [
+            r#"className="lt-label""#,
+            r#"className={cx("lt-label")}"#,
+            r#"class:lt-label={true}"#,
+            r#"class:list={["lt-label"]}"#,
+            r#"data-class:lt-label="true""#,
+        ] {
+            quiet(attributes);
+        }
+        // A label that is the first direct <label> of some <lt-field> is
+        // reached by label.css, also when a later field finds it through
+        // for, as with ids written twice.
+        let rules = rules_in(
+            r#"<lt-field><label for="a">N</label><input id="a"></lt-field><lt-field><input id="a"></lt-field>"#,
+        );
+        assert!(!rules.contains(&"label-without-class"), "{rules:?}");
+    }
+
+    #[test]
+    fn an_id_from_a_binding_before_a_literal_id_still_wins() {
+        // Datastar and Alpine write their attributes once the script runs,
+        // over a literal written after them.
+        for html in [
+            r#"<lt-field><label for="x">N</label><input data-attr="{id: $fid}" id="b"></lt-field>"#,
+            r#"<lt-field><label for="x">N</label><input x-bind="attrs" id="b"></lt-field>"#,
+        ] {
+            let rules = rules_in(html);
+            assert!(
+                !rules.contains(&"control-without-wiring"),
+                "{html}: {rules:?}"
+            );
+        }
+        // A spread does not: the literal after it is what stands.
+        let rules =
+            rules_in(r#"<lt-field><label for="x">N</label><input {...p} id="b"></lt-field>"#);
+        assert!(rules.contains(&"control-without-wiring"), "{rules:?}");
+    }
+
     #[test]
     fn a_field_label_label_css_cannot_reach_needs_lt_label_in_the_template() {
         // label.css gives the label its look before registration only when
