@@ -14,12 +14,16 @@
  * is held is that the component at the top before is at the top after, in
  * every frame that is shown.
  *
+ * Whether "Palette" is folded is the visitor's in the same way: the browser
+ * remembers it over a reload, and the page works with storage refused.
+ *
  * Run with: bun documentation/scripts/check-theme-appearances.ts
  * Requires `documentation/dist` to be built.
  */
 
 import { existsSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
+import type { Page } from "playwright"
 import { site } from "./site"
 import {
   fieldOn,
@@ -231,6 +235,41 @@ async function frameOn(path: string) {
 
 let widths = 0
 let crossed = 0
+
+/*
+ * Whether "Palette" is folded is remembered the same way: folded, it is
+ * folded after a reload, and open, it is open after one. With storage
+ * refused the page works, and "Palette" opens as on a first visit.
+ */
+let folds = 0
+const foldExpect = (claim: boolean, description: string) => {
+  folds += 1
+  expect(claim, description)
+}
+const SECTION = "details.builder__palettes"
+/** Whether "Palette" is open, or null when the page has no such section. */
+const paletteOpen = (on: Page) =>
+  on.evaluate(
+    (selector) =>
+      document.querySelector<HTMLDetailsElement>(selector)?.open ?? null,
+    SECTION,
+  )
+/**
+ * What "Palette" settles on: the page folds it from what it remembers when
+ * its script has run, so a section still open is looked at again for a
+ * while before it counts.
+ */
+async function paletteSettles(on: Page, expected: boolean) {
+  let state = await paletteOpen(on)
+  for (let attempt = 0; attempt < 20 && state !== expected; attempt++) {
+    await on.waitForTimeout(100)
+    state = await paletteOpen(on)
+  }
+  // And it stays so: nothing later in the page's script changes it back.
+  await on.waitForTimeout(300)
+  return paletteOpen(on)
+}
+const togglePalette = (on: Page) => on.locator(`${SECTION} > summary`).click()
 
 const code = await s.run(async () => {
   // As it is served, before any script has run: the frame the page does
@@ -654,15 +693,91 @@ const code = await s.run(async () => {
   } finally {
     await context.close()
   }
+
+  await s.open("/theme-builder/")
+  foldExpect(
+    (await paletteOpen(page)) === true,
+    `before it is folded "Palette" is ${JSON.stringify(await paletteOpen(page))}, not open`,
+  )
+
+  // Folded, and the page loaded again.
+  await togglePalette(page)
+  foldExpect(
+    (await paletteSettles(page, false)) === false,
+    'a click on "Palette" did not fold it',
+  )
+  await s.open("/theme-builder/")
+  foldExpect(
+    (await paletteSettles(page, false)) === false,
+    `after a reload "Palette" is open again, though it was folded`,
+  )
+
+  // Unfolded, and the page loaded again.
+  await togglePalette(page)
+  foldExpect(
+    (await paletteSettles(page, true)) === true,
+    'a click on the folded "Palette" did not open it',
+  )
+  await s.open("/theme-builder/")
+  foldExpect(
+    (await paletteSettles(page, true)) === true,
+    `after a reload "Palette" is folded, though it was open`,
+  )
+
+  /*
+   * Storage that refuses, as in a private window with site data blocked:
+   * reading `localStorage` throws. The page still works, "Palette" is open
+   * as on a first visit, and it folds and opens on a click.
+   */
+  const refusing = await browser.newContext()
+  try {
+    await refusing.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", {
+        get() {
+          throw new DOMException("The storage is refused.", "SecurityError")
+        },
+      })
+    })
+    const refused = await refusing.newPage()
+    const faults: string[] = []
+    refused.on("pageerror", (error) => faults.push(error.message))
+    await refused.goto(`${origin}/theme-builder/`, { waitUntil: "networkidle" })
+    foldExpect(
+      (await paletteSettles(refused, true)) === true,
+      `with storage refused "Palette" is ${JSON.stringify(await paletteOpen(refused))}, not open`,
+    )
+    await togglePalette(refused)
+    foldExpect(
+      (await paletteSettles(refused, false)) === false,
+      'with storage refused a click on "Palette" did not fold it',
+    )
+    await togglePalette(refused)
+    foldExpect(
+      (await paletteSettles(refused, true)) === true,
+      'with storage refused a click on the folded "Palette" did not open it',
+    )
+    foldExpect(
+      faults.length === 0,
+      `with storage refused the page threw: ${faults.join("; ")}`,
+    )
+  } finally {
+    await refusing.close()
+  }
 })
 
 if (code !== 0) process.exit(code)
-if (places !== 8 || widths !== 2 || crossed !== 12 || points < 150) {
+if (
+  places !== 8 ||
+  widths !== 2 ||
+  crossed !== 12 ||
+  folds !== 9 ||
+  points < 150
+) {
   console.error(
-    `✗ The check held the place in ${places} of 8 frames, at ${widths} of 2 widths and across ${crossed} of 12 changes of view, and ${points} points. It has not looked at what it should.`,
+    `✗ The check held the place in ${places} of 8 frames, at ${widths} of 2 widths and across ${crossed} of 12 changes of view, made ${folds} of 9 points about Palette, and ${points} points. It has not looked at what it should.`,
   )
   process.exit(1)
 }
 console.log(
-  `✓ The theme builder opens on the dark frame alone, shows the dark, both or the light as chosen with the dark one first, remembers the choice over a reload and through "Start again" and "Undo", believes nothing else that is remembered, and keeps the place in the sheet through ${places} changes of what is shown.`,
+  `✓ The theme builder opens on the dark frame alone, shows the dark, both or the light as chosen with the dark one first, remembers the choice over a reload and through "Start again" and "Undo", believes nothing else that is remembered, keeps the place in the sheet through ${places} changes of what is shown, and remembers whether Palette is folded, also with storage refused.`,
 )
