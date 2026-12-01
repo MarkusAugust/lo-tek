@@ -209,8 +209,10 @@ pub(crate) fn check_names(
         if !name_required(role) {
             continue;
         }
-        // Empty: filled later, by the server or a script.
-        if names.empty(i) {
+        // Empty: filled later, by the server or a script. Only where the
+        // content can give the name: a <progress> is always empty, and its
+        // name never comes from content.
+        if names.empty(i) && MarkupNames::from_content(role) {
             continue;
         }
         if names.name(i) != Name::Missing {

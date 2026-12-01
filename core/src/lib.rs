@@ -2585,6 +2585,36 @@ mod tests {
     }
 
     #[test]
+    fn a_progress_bar_needs_a_name() {
+        // WAI-ARIA 1.2: progressbar has "Accessible Name Required: True",
+        // and its name never comes from its content, so a <progress>
+        // without content is not one waiting to be filled.
+        let rules = |html: &str| -> Vec<&str> {
+            diagnose_markup(&utf16(html), &manifest::for_tests())
+                .iter()
+                .map(|f| f.rule)
+                .filter(|r| *r == "without-name")
+                .collect()
+        };
+        for html in [
+            r#"<progress class="lt-progress" value="72" max="100"></progress>"#,
+            r#"<progress class="lt-progress"></progress>"#,
+            r#"<progress class="lt-progress" value="3" max="10" aria-label="  "></progress>"#,
+        ] {
+            assert_eq!(rules(html), ["without-name"], "{html}");
+        }
+        for html in [
+            r#"<progress class="lt-progress" value="72" max="100" aria-label="Installing the ICE update"></progress>"#,
+            r#"<h2 id="t">Scanning</h2><progress class="lt-progress" aria-labelledby="t"></progress>"#,
+            r#"<label for="p">Upload</label><progress class="lt-progress" id="p"></progress>"#,
+            r#"<progress class="lt-progress" :aria-label="t('scan')"></progress>"#,
+            r#"<progress value="3" max="10"></progress>"#,
+        ] {
+            assert!(rules(html).is_empty(), "{html}: {:?}", rules(html));
+        }
+    }
+
+    #[test]
     fn an_icon_alone_needs_a_name() {
         let rules = |html: &str| -> Vec<&str> {
             diagnose_markup(&utf16(html), &manifest::for_tests())

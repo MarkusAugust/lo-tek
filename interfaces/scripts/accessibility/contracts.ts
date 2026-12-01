@@ -2225,12 +2225,7 @@ const progress: Contract = {
       name: "the bar without a name",
       replace: ['\n        aria-label="Renewal paid"', ""],
       failsAt: "read-the-bars",
-      // WAI-ARIA 1.2 requires a name on progressbar, and the page asks for
-      // one, but lotek check reports none missing here (2026-12-01): a gap
-      // in the core, written down rather than demanded.
-      lotekCheck: {
-        not: "lotek check does not report a <progress> without a name (2026-12-01)",
-      },
+      lotekCheck: "without-name",
     },
     {
       name: "the percentage in place of the days",
