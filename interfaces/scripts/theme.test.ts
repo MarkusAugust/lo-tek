@@ -21,10 +21,10 @@ import {
   suggestPalettes,
   type ThemeBrand,
   type ThemeBrandFill,
-  type ThemeInput,
   type ThemePalette,
   type ThemePaletteColor,
   type ThemePalettes,
+  type ThemeRecipe,
 } from "../src/tokens/theme.js"
 import { checkTheme, type ThemeReport } from "../src/tokens/theme-check.js"
 
@@ -95,7 +95,7 @@ test("a theme without colours has no rows, and still has the field", () => {
 // The types refuse these, but a recipe read from a file has no types, and a
 // typo that is dropped looks like a recipe that worked.
 test("a key the recipe does not have is refused, and named", () => {
-  expect(() => buildTheme({ acent: "#7c3aed" } as ThemeInput)).toThrow(
+  expect(() => buildTheme({ acent: "#7c3aed" } as ThemeRecipe)).toThrow(
     new Error("Unknown key in the recipe: acent"),
   )
   expect(() =>
@@ -103,7 +103,7 @@ test("a key the recipe does not have is refused, and named", () => {
       accent: "#7c3aed",
       shape: { radius: "0" },
       typography: { weights: { blod: 700 } },
-    } as ThemeInput),
+    } as ThemeRecipe),
   ).toThrow(
     new Error(
       "Unknown key in the recipe: typography.weights.blod, shape.radius",
@@ -134,7 +134,7 @@ test("checkRecipe says what is wrong, problem by problem, in the core's words", 
   })
   const alone = (recipe: unknown) => {
     try {
-      buildTheme(recipe as ThemeInput)
+      buildTheme(recipe as ThemeRecipe)
     } catch (error) {
       return (error as Error).message
     }

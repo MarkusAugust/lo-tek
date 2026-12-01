@@ -96,6 +96,9 @@ them under "Brytende".
   and `Lt.switch.row`. The builder is `switchControl` in the manifest too,
   in `builders` and in the anatomy. The classes are the same, `lt-switch`
   and `lt-switch-row`, and so is the entry point, `@lo-tek/interfaces/switch`.
+- **`ThemeInput` is `ThemeRecipe`,** the word the documentation, the schema
+  and `checkRecipe` use for what `buildTheme` takes. Rename the type where
+  you name it; the keys are the same.
 
 ## 0.49.0 (2026-12-01)
 

@@ -98,7 +98,12 @@ export type ThemeShape = {
  */
 export type ThemeColors = Partial<Record<Family, string>>
 
-export type ThemeInput = ThemeColors & {
+/**
+ * A theme recipe, the shape of `lotek.theme.json` and of
+ * `@lo-tek/interfaces/theme.schema.json`: the brand colours, and
+ * typography and shape.
+ */
+export type ThemeRecipe = ThemeColors & {
   /** Type and line height. Left out, LO-TEK's default typography stays. */
   typography?: ThemeTypography
   /** Corners and borders. Left out, LO-TEK's default shape stays. */
@@ -114,8 +119,8 @@ export type ThemeInput = ThemeColors & {
  * `4px; } html {`, an unclosed parenthesis or `</style>`, is rejected with an
  * explanation that names the field in the recipe.
  */
-export function buildTheme(input: ThemeInput): Theme {
-  return defaultCore().buildTheme(input)
+export function buildTheme(recipe: ThemeRecipe): Theme {
+  return defaultCore().buildTheme(recipe)
 }
 
 /**
@@ -133,8 +138,8 @@ export function buildTheme(input: ThemeInput): Theme {
  * cannot read as JSON at all: a value that cannot be written as JSON, such
  * as `undefined`, and one nested deeper than the core reads.
  */
-export function checkRecipe(input: unknown): RecipeProblem[] {
-  return defaultCore().checkRecipe(input)
+export function checkRecipe(recipe: unknown): RecipeProblem[] {
+  return defaultCore().checkRecipe(recipe)
 }
 
 /**
@@ -151,8 +156,8 @@ export function checkRecipe(input: unknown): RecipeProblem[] {
  * A form over the recipe is filled from this, so it has no reading of its
  * own that could disagree with the core's about what counts as given.
  */
-export function recipeValues(input: unknown): RecipeValue[] {
-  return defaultCore().recipeValues(input)
+export function recipeValues(recipe: unknown): RecipeValue[] {
+  return defaultCore().recipeValues(recipe)
 }
 
 /**
@@ -166,8 +171,8 @@ export function recipeValues(input: unknown): RecipeValue[] {
  * colour, as they would be without the values the core refuses. For a recipe
  * `buildTheme` takes, it is `buildTheme(recipe).brands`.
  */
-export function recipeBrands(input: unknown): ThemeBrand[] {
-  return defaultCore().recipeBrands(input)
+export function recipeBrands(recipe: unknown): ThemeBrand[] {
+  return defaultCore().recipeBrands(recipe)
 }
 
 /**
@@ -184,6 +189,6 @@ export function recipeBrands(input: unknown): ThemeBrand[] {
  * `null` when the recipe is not an object, and when its accent is not a
  * colour.
  */
-export function suggestPalettes(input: unknown): ThemePalettes | null {
-  return defaultCore().suggestPalettes(input)
+export function suggestPalettes(recipe: unknown): ThemePalettes | null {
+  return defaultCore().suggestPalettes(recipe)
 }
