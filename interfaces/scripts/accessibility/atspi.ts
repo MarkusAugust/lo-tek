@@ -63,6 +63,31 @@ type Event = {
   node: Node | null
   ancestors: Node[]
 }
+/**
+ * The object attributes that tell roles apart where AT-SPI's role does not:
+ * Core-AAM 1.2 gives every landmark ROLE_LANDMARK, with xml-roles naming
+ * which (navigation, search, main), and a searchbox ROLE_ENTRY with
+ * xml-roles:searchbox and text-input-type:search.
+ */
+const ROLE_ATTRIBUTES = ["xml-roles", "text-input-type"]
+
+/**
+ * The role as `platform.ts` names it: "landmark navigation" for a landmark
+ * with xml-roles:navigation, "entry searchbox" for an entry that is a
+ * searchbox; other roles as AT-SPI gives them.
+ */
+function refined(node: Node): Node {
+  const xml = node.attributes["xml-roles"]?.split(/\s+/)[0]
+  if (node.role === "landmark" && xml)
+    return { ...node, role: `landmark ${xml}` }
+  if (
+    node.role === "entry" &&
+    (xml === "searchbox" || node.attributes["text-input-type"] === "search")
+  )
+    return { ...node, role: "entry searchbox" }
+  return node
+}
+
 type Answer =
   | (Focused & { kind: "focused"; tag: string })
   | (Found & { kind: "node"; tag: string })
@@ -193,6 +218,7 @@ export function recorder(): Recorder & {
       ...new Set(Object.values(ATSPI_STATES).map((t) => tokenEvent(t).state)),
       "--attributes",
       ...Object.values(ATSPI_PROPERTIES),
+      ...ROLE_ATTRIBUTES,
     ],
     {
       stdin: "pipe",
@@ -215,6 +241,8 @@ export function recorder(): Recorder & {
   })
   lines.on("line", (line: string) => {
     const message = JSON.parse(line)
+    if (message.node) message.node = refined(message.node)
+    if (message.ancestors) message.ancestors = message.ancestors.map(refined)
     if (message.kind === "ready") ready = true
     else if (message.kind === "event") events.push(message)
     else if (message.kind === "focused" || message.kind === "node")

@@ -62,14 +62,15 @@ export const ATSPI_ROLES = {
   // ROLE_SEPARATOR. HTML-AAM maps <hr> to separator.
   separator: ["separator"],
   // ROLE_LANDMARK, with xml-roles:navigation, xml-roles:search and
-  // xml-roles:main. The role name alone does not tell them apart, so the
-  // contracts also name the landmark they expect.
-  navigation: ["landmark"],
-  search: ["landmark"],
-  main: ["landmark"],
-  // ROLE_ENTRY, with xml-roles:searchbox. HTML-AAM: <input type="search">
+  // xml-roles:main. The role alone does not tell them apart, so atspi.ts
+  // names a landmark with its xml-roles: "landmark navigation".
+  navigation: ["landmark navigation"],
+  search: ["landmark search"],
+  main: ["landmark main"],
+  // ROLE_ENTRY, with xml-roles:searchbox and text-input-type:search, which
+  // atspi.ts reads as "entry searchbox". HTML-AAM: <input type="search">
   // without list is a searchbox.
-  searchbox: ["entry"],
+  searchbox: ["entry searchbox"],
   // ROLE_TABLE
   table: ["table"],
   // ROLE_COLUMN_HEADER
@@ -215,6 +216,14 @@ export const AX_ROLES: Record<Role, readonly string[]> = {
   main: ["AXGroup/AXLandmarkMain"],
   searchbox: ["AXTextField/AXSearchField"],
   table: ["AXTable"],
+  /*
+   * A limit, not a check: Core-AAM gives columnheader, rowheader and cell
+   * the same AXCell, and listitem, paragraph and generic the same AXGroup
+   * with no subrole, so on AX the role does not tell them apart, and a
+   * contract that expects one of them passes on any of the others. What
+   * Safari puts in AXRoleDescription for them has not been read (no Safari
+   * run yet); reading it would be the way to tell them apart.
+   */
   columnheader: ["AXCell"],
   rowheader: ["AXCell"],
   cell: ["AXCell"],
