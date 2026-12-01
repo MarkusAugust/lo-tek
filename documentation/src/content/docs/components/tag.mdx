@@ -4,6 +4,7 @@ description: A tag for topics and filters. A CSS component with one class and no
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 A tag labels content: topics on an article, chosen filters above a list. If the tag says what state something is in, such as "Approved" or "Overdue", [Badge](../badge/) is the right choice instead.
 
@@ -111,6 +112,8 @@ Three filters above the catalogue. "Cutter" is selected, the other two are not, 
 See [Customising](../../customising/) for how the variables and the layer work.
 
 ## Accessibility
+
+<ScreenReaderContract component="tag" />
 
 - A tag that cannot be pressed should not look as if it can. Use `data-selectable` only on real buttons.
 - If you have many filters, put them in a list with a heading that says what they filter.

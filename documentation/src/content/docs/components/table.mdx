@@ -5,6 +5,7 @@ description: A table for data in rows and columns. CSS component with two classe
 
 import Epigraph from "../../../components/Epigraph.astro"
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 <Epigraph source="Lastrite, appraisal">
   “Recovery reference LR-2079-0112. Next of kin: not found.”
@@ -266,6 +267,8 @@ If you need more rows on screen, it is the space in the cells that should go dow
 Leave the font size alone. `--lt-font-size-m` in the table is the same as the body text, and numbers become harder to read down a column when they shrink. If you still want smaller text, it is an ordinary rule in your own CSS, not a variable, since it is not meant to be changed.
 
 ## Accessibility
+
+<ScreenReaderContract component="table" />
 
 - Every column header should be `<th scope="col">`, and the row's own key `<th scope="row">`. Then the screen reader knows which column and row a cell belongs to.
 - Give the table a `<caption>`. It says what the table contains, and is the first thing announced.

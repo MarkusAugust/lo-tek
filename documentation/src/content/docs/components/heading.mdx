@@ -4,6 +4,7 @@ description: Headings in six sizes, independent of level. A CSS component with o
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 Size and level are two different things. The level is `<h1>` to `<h6>` and decides the structure screen readers navigate by. `data-size` only decides how large the text looks.
 
@@ -104,6 +105,8 @@ The headings use `text-wrap: balance`, so a heading over two lines does not end 
 See [Customising](../../customising/) for how the layer works.
 
 ## Accessibility
+
+<ScreenReaderContract component="heading" />
 
 - Screen readers can list every heading and jump between them. That is the most common way to find your way around a long page.
 - Do not use a heading to make text large. Use [Paragraph](../paragraph/) with `data-size="large"`.

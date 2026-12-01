@@ -4,6 +4,7 @@ description: Profile picture or initials. A CSS component with two classes and n
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 A round surface with a picture or initials. The component says nothing about who the person is: the text next to it does that, or a text you give the picture.
 
@@ -129,6 +130,8 @@ The order is reversed in CSS: the first element in the markup sits furthest to t
 `--lt-avatar-radius` applies only to the square variant. The round one is always round. See [Customising](../../customising/).
 
 ## Accessibility
+
+<ScreenReaderContract component="avatar" />
 
 - Initials are not identification. Two people can have the same ones, so the name has to be somewhere.
 - An `<img>` without `alt` is read out as the file name. If the picture is decoration, write `alt=""`.

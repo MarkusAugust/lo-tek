@@ -4,6 +4,7 @@ description: A breadcrumb trail that shows where on the site the user is. A CSS 
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 The path from the front page to where the user is now. The class goes on an `<ol>` inside a `<nav>`: the order matters, so the list has to be numbered even though the numbers are not shown.
 
@@ -111,6 +112,8 @@ The separator comes from `::before` on every step after the first, and can be re
 See [Customising](../../customising/) for how the variables and the layer work.
 
 ## Accessibility
+
+<ScreenReaderContract component="breadcrumbs" />
 
 - The last step should be where the user is now, not somewhere to go. Either as a link with `aria-current="page"`, or as plain text.
 - Do not shorten the steps to "..." on a small screen unless they can be expanded. The user then loses exactly the overview the trail is for.

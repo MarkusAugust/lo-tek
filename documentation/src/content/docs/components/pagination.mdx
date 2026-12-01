@@ -4,6 +4,7 @@ description: Page navigation for long lists. A CSS component with two classes an
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 Navigation between pages of a long list. Each page is a link with its own address, not a button: the user can then open page three in a new tab, copy the address, and come back with the back button.
 
@@ -106,6 +107,8 @@ If the user is on the first page, "Previous" should not be a link. Replace it wi
 See [Customising](../../customising/) for how the variables and the layer work.
 
 ## Accessibility
+
+<ScreenReaderContract component="pagination" />
 
 - Say where the user is, also outside the pagination itself: "Showing 21 to 40 of 184 recovery orders" above the list helps more than the row of numbers alone.
 - After a new page has loaded, move focus to the top of the list. Otherwise focus stays on a number that now means something else.

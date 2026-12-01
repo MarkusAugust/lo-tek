@@ -8,6 +8,7 @@
  */
 import {
   type Action,
+  type Contract,
   deviationAt,
   type Expected,
   type Named,
@@ -23,11 +24,35 @@ import {
 
 type Props = { component: string }
 const { component } = Astro.props
-const contract = CONTRACTS.find((c) => c.component === component && !c.variant)
-if (!contract)
+// The contracts on the page's own markup, each of its examples that has
+// one; a component whose every contract changes the markup first, as the
+// alert that appears later, shows those.
+const all = CONTRACTS.filter((c) => c.component === component)
+const own = all.filter((c) => !c.variant)
+const shown = own.length > 0 ? own : all
+if (shown.length === 0)
   throw new Error(
     `<ScreenReaderContract>: no accessibility contract for "${component}"`,
   )
+
+const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth"]
+
+/** Which markup a contract is on, when the page shows more than one. */
+function which(c: Contract): string {
+  if (c.variant)
+    return `${c.variant.name.charAt(0).toUpperCase()}${c.variant.name.slice(1)}`
+  if (c.example === undefined) return "The recipe"
+  return `The ${ORDINALS[c.example] ?? `${c.example + 1}th`} example`
+}
+
+/** The engines a contract runs in, when not all. */
+function only(c: Contract): string {
+  if (!c.engines) return ""
+  const names = new Intl.ListFormat("en", { type: "conjunction" }).format(
+    c.engines.map((e) => ENGINE_NAMES[e]),
+  )
+  return ` Checked in ${names} only.`
+}
 
 function duration(ms: number): string {
   const seconds = Math.round(ms / 1000)
@@ -94,7 +119,7 @@ function escapeHtml(text: string): string {
 }
 
 // The variants count: they are the same component's promise.
-const contracts = CONTRACTS.filter((c) => c.component === component)
+const contracts = all
 const steps = new Set(
   contracts.flatMap((c) => c.steps.map((s) => deviationAt(c, s.name))),
 )
@@ -121,14 +146,21 @@ const engines = new Intl.ListFormat("en", { type: "conjunction" }).format(
 ---
 
 <p>
-  What a screen reader is given when the recipe above is used, step by step. It is checked through AT-SPI, the
+  What a screen reader is given when the {shown.length > 1 ? "markup" : "recipe"} above is used, step by step. It is checked through AT-SPI, the
   interface Orca reads, in {engines}, on every change, by <code>check-accessibility-tree.ts</code>, and
   through AX, the interface VoiceOver reads, in {ENGINE_NAMES.safari} on a Mac before every release, by
   <code>check-accessibility-safari.ts</code>. Every change the checks list as a mutation must make them fail.
 </p>
-<ol>
-  {contract.steps.map((s) => <li><Fragment set:html={`${s.do.length === 0 ? "On the page as it loaded" : s.do.map(action).join(", then ")}: ${outcome(s)}.`} /></li>)}
-</ol>
+{
+  shown.map((contract) => (
+    <>
+      {(shown.length > 1 || contract.engines) && <p>{shown.length > 1 ? `${which(contract)}:` : ""}{only(contract)}</p>}
+      <ol>
+        {contract.steps.map((s) => <li><Fragment set:html={`${s.do.length === 0 ? "On the page as it loaded" : s.do.map(action).join(", then ")}: ${outcome(s)}.`} /></li>)}
+      </ol>
+    </>
+  ))
+}
 {
   deviations.length > 0 && (
     <>

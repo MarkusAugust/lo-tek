@@ -4,6 +4,7 @@ description: A link that skips past the menu to the main content. A CSS componen
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 Otherwise someone navigating by keyboard has to go through the whole menu on every single page. The link sits off screen until it gets focus, and is usually the first element in `<body>`.
 
@@ -103,6 +104,8 @@ It appears on `:focus`, not `:focus-visible`. Focus set from code after a mouse 
 See [Customising](../../customising/) for how the variables and the layer work.
 
 ## Accessibility
+
+<ScreenReaderContract component="skip-link" />
 
 - The link should be the first element on the page to get focus. If it comes after the menu, it helps nobody.
 - The text should say where you end up. "Skip to main content", not "Skip".

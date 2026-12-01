@@ -4,6 +4,7 @@ description: Link style for navigation in running text. A CSS component with one
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 A link style with a clear underline, hover and a focus indicator. If the link should look like a button, use [Button](../button/) on the `<a>` element instead.
 
@@ -90,6 +91,8 @@ Without `href` an `<a>` is not a link to the screen reader, and it is not in the
 See [Customising](../../customising/) for how the layer works.
 
 ## Accessibility
+
+<ScreenReaderContract component="link" />
 
 - The link text should make sense read on its own. Screen readers can list every link on the page, and there "Read the terms of the policy" helps where "Click here" says nothing.
 - Do not remove `outline` on `:focus-visible`. It is the only thing keyboard users navigate by.

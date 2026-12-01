@@ -4,6 +4,7 @@ description: A small help text shown on hover and focus. CSS component with two 
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 A bubble with an addition to something that is already on the screen. It must never carry information the user needs: on a touch screen there is neither hover nor focus until something is tapped.
 
@@ -141,6 +142,8 @@ The bubble is `display: none` when hidden, so it takes no space, and fades in wi
 See [Customising](../../customising/) for how the variables and the layer work.
 
 ## Accessibility
+
+<ScreenReaderContract component="tooltip" />
 
 - Nothing that exists only in the bubble can be necessary. Assume half the users never see it.
 - Keep the text short. The bubble cannot scroll. The mouse can move from the button onto the bubble without it disappearing, but it closes when the mouse leaves both.

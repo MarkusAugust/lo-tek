@@ -4,6 +4,7 @@ description: A button for actions. CSS component with one class and no JavaScrip
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 The class goes on an ordinary `<button>`. No JavaScript is loaded, and it works the same in every framework.
 
@@ -181,6 +182,8 @@ The class `row-button` is yours. The system does not know it, and it works becau
 The default value follows the `--lt-spacing-*` scale, so the button stays in step with the rest when you rewrite the scale, step by step. See [Customising](../../customising/).
 
 ## Accessibility
+
+<ScreenReaderContract component="button" />
 
 - `<button>` performs an action, `<a>` takes you somewhere else. Choose by what happens, not by how it looks.
 - Inside a `<form>`, `type="submit"` is the default. If the button should not submit the form, write `type="button"`.

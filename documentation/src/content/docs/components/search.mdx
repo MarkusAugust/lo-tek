@@ -4,6 +4,7 @@ description: A search field with a magnifying glass. A CSS component with two cl
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 An `lt-input` with room for a magnifying glass. Both classes are set, so every state and variable from [Input](../input/) applies here too.
 
@@ -120,6 +121,8 @@ The 300 millisecond delay is not only for the server. Without it the number of m
 The icon comes from `--lt-icon-search` and follows the theme. See [Customising](../../customising/).
 
 ## Accessibility
+
+<ScreenReaderContract component="search" />
 
 - Announce the number of matches in an element with `role="status"`. Without it, someone listening to the page does not know whether the search found anything.
 - Do not remove the browser's cross without offering something else. Clearing the field by hand is awkward on a phone.
