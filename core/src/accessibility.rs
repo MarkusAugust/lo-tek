@@ -864,9 +864,16 @@ impl Facts for Markup {
 
     /// In a piece of a page, a field's label can be in another piece: one
     /// with `for` pointing at its id, or one around the template that
-    /// includes it. A button's name is its content, which is here.
+    /// includes it. A button's name is its content, which is here. A
+    /// `<progress>` is labelable too (HTML), but has no content to name it:
+    /// with an id, a `<label for>` elsewhere can; without one, nothing can.
+    /// (`<meter>` is the same, but the core maps no role to the element yet.)
     fn unlabelled(&self, dom: &Dom, n: usize) -> Result<(), String> {
-        let field = matches!(dom.name(n), Some("input" | "select" | "textarea"));
+        let field = matches!(dom.name(n), Some("input" | "select" | "textarea"))
+            || (dom.name(n) == Some("progress")
+                && dom
+                    .attribute(n, "id")
+                    .is_some_and(|id| !id.trim().is_empty()));
         if !self.page && field {
             return Err(format!(
                 "<{}> can have its label in another part of the page",
