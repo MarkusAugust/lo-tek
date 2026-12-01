@@ -13,10 +13,14 @@ From 1.0.0, these change only in a new major version:
 - what a builder function writes, `aria-*` included. It ends up in the
   consumer's markup, where it can be styled and tested against. What a web
   component sets in the browser is behaviour, and is fixed as behaviour,
-- the builder functions, `lt` in TypeScript and `Lt` in Kotlin, and `Core`,
-  the operations on the core in `@lo-tek/interfaces/diagnostics` and on
-  `Lotek` in Kotlin, with the types they take and give,
-- the entries in `exports` in `package.json`,
+- every entry in `exports` in `package.json`, and every named export of
+  each, functions and types alike: `lt` and the builder functions,
+  `buildTheme` and `checkTheme`, `Core` and `diagnosePage`,
+  `renderAnatomy`, `setAttributes`, the `Lt*` types for JSX, and the rest,
+- in Kotlin, every public declaration in the packages `no.lotek` and
+  `no.lotek.html`: `Lotek` and its operations on the core, the generated
+  `Lt` with its nested types and enums, `Tag.lt` for kotlinx.html,
+  `assertLotek`, `Anatomies` and the types they take and give,
 - the file formats: the manifest and the theme recipe, as their schemas
   describe them,
 - the command line: the commands and their flags,
@@ -115,13 +119,17 @@ them under "Brytende".
   or copy `src/components/host-element.ts` from the package into the folder
   above the copy, change `./events.js` in it to `@lo-tek/interfaces`, and
   import `../host-element.js` in the copy. A fix in
-  `host-element.ts` reaches a copy only when it is taken over again.
+  `host-element.ts` reaches a copy only when it is taken over again. The
+  copy has its own module, so it does not share with the package's
+  components the memory of who wrote an attribute: a node moved between a
+  copy and a component from the package does not bring it along.
 - **`lt.switch` is `lt.switchControl`, the name the function already had
   as an import.** One function had two names, since `switch` is a reserved
   word in JavaScript and cannot be imported by its name. Write
   `lt.switchControl()` and `lt.switchControl.row`, and in Kotlin
   `Lt.switchControl()` and `Lt.switchControl.row` for `` Lt.`switch`() ``
-  and `Lt.switch.row`. The builder is `switchControl` in the manifest too,
+  and `Lt.switch.row`, and `Lt.SwitchControlClasses` for the type
+  `Lt.SwitchClasses`. The builder is `switchControl` in the manifest too,
   in `builders` and in the anatomy. The classes are the same, `lt-switch`
   and `lt-switch-row`, and so is the entry point, `@lo-tek/interfaces/switch`.
 - **`ThemeInput` is `ThemeRecipe`,** the word the documentation, the schema
