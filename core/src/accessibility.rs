@@ -952,6 +952,13 @@ fn role_of(dom: &Dom, n: usize) -> Result<&'static str, String> {
         "search" => "search",
         "output" => "status",
         "details" => "group",
+        // HTML-AAM 3.5.124: <summary> has no WAI-ARIA role; ATK gives
+        // ROLE_TOGGLE_BUTTON and AX AXDisclosureTriangle, which platform.ts
+        // reads as a button. Only the first <summary> child of a <details>:
+        // any other is generic. Documented: w3c.github.io/html-aam/, read
+        // 2026-12-01.
+        "summary" if summary_of(dom, n).is_some() => "button",
+        "summary" => "generic",
         "thead" | "tbody" | "tfoot" => "rowgroup",
         "th" => match dom.attribute(n, "scope").map(|v| v.to_ascii_lowercase()) {
             Some(v) if v == "row" || v == "rowgroup" => "rowheader",
@@ -981,6 +988,13 @@ fn role_of(dom: &Dom, n: usize) -> Result<&'static str, String> {
             "checkbox" => "checkbox",
             "radio" => "radio",
             "button" | "submit" | "reset" | "image" => "button",
+            // HTML-AAM 3.5.64, the File Upload state: no WAI-ARIA role; AX
+            // gives AXButton with the subrole AXFileUploadButton, and ATK
+            // ATK_ROLE_STATIC with a push button inside. Chromium and
+            // Firefox give the field itself ROLE_PUSH_BUTTON (seen
+            // 2026-12-01). Pressed to choose files, it is a button, never a
+            // text box. Documented: w3c.github.io/html-aam/, read 2026-12-01.
+            "file" => "button",
             "range" => "slider",
             "number" => "spinbutton",
             "search" if !dom.has(n, "list") => "searchbox",
@@ -997,6 +1011,21 @@ fn role_of(dom: &Dom, n: usize) -> Result<&'static str, String> {
             ))
         }
     })
+}
+
+/// The <details> a <summary> is the summary of: its parent, when it is the
+/// parent's first <summary> child (HTML: the details element's summary).
+fn summary_of(dom: &Dom, n: usize) -> Option<usize> {
+    let parent = dom.nodes[n].parent?;
+    if dom.name(parent) != Some("details") {
+        return None;
+    }
+    let first = dom.nodes[parent]
+        .children
+        .iter()
+        .copied()
+        .find(|&c| dom.name(c) == Some("summary"))?;
+    (first == n).then_some(parent)
 }
 
 /// Elements HTML-AAM maps to `generic` or to no role, and the document's
@@ -1629,6 +1658,17 @@ fn states(dom: &Dom, n: usize, role: &str, focus: Option<usize>) -> Vec<&'static
         if v == "true" {
             out.push("expanded");
         }
+    } else if let Some(details) = (dom.name(n) == Some("summary"))
+        .then(|| summary_of(dom, n))
+        .flatten()
+    {
+        // HTML-AAM 3.6.101: `open` on the <details> is aria-expanded on its
+        // <summary>, true or false. Core-AAM: aria-expanded="false" is
+        // STATE_EXPANDABLE without STATE_EXPANDED.
+        out.push("expandable");
+        if dom.has(details, "open") {
+            out.push("expanded");
+        }
     } else if role == "combobox" && dom.name(n) == Some("select") {
         // HTML-AAM: a `<select>` shown as a combo box has a popup, and so
         // can be expanded. Whether it is open now is the browser's, and not
@@ -2244,6 +2284,37 @@ mod tests {
         // button takes no focus, so it is presentational.
         assert!(tree.iter().any(|n| n.role == "listitem"));
         assert!(!tree.iter().any(|n| n.role == "button"));
+    }
+
+    #[test]
+    fn a_summary_is_a_button_its_details_expands() {
+        // HTML-AAM 3.5.124: the first <summary> child of a <details>; any
+        // other is generic. 3.6.101: `open` on the <details> is
+        // aria-expanded on the <summary>.
+        let tree = tree(
+            r##"<details><summary>Closed</summary><p>x</p></details><details open><summary>Open</summary><p>y</p></details><details><summary>First</summary><summary>Second</summary></details><summary>Alone</summary>"##,
+        );
+        let buttons: Vec<(&str, &Vec<&str>)> = tree
+            .iter()
+            .filter(|n| n.role == "button")
+            .map(|n| (n.name.as_str(), &n.states))
+            .collect();
+        assert_eq!(
+            buttons,
+            vec![
+                ("Closed", &vec!["expandable"]),
+                ("Open", &vec!["expandable", "expanded"]),
+                ("First", &vec!["expandable"]),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_file_field_is_a_button_named_by_its_label() {
+        // HTML-AAM 3.5.64: no WAI-ARIA role; AX gives AXButton.
+        let tree = tree(r##"<label for="f">Upload firmware</label><input type="file" id="f">"##);
+        assert!(!tree.iter().any(|n| n.role == "textbox"), "{tree:#?}");
+        assert_eq!(node(&tree, "button").name, "Upload firmware");
     }
 
     #[test]
