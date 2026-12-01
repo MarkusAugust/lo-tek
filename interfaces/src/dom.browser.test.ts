@@ -413,7 +413,7 @@ describe("setAttributes leaves alone what the builder function does not manage",
     const date = document.createElement("input")
     lt.setAttributes(date, lt.input({ type: "date", state: "success" }))
     lt.setAttributes(date, lt.field({ id: "d", help: true }).help)
-    expect(date.getAttribute("data-variant")).toBe("date")
+    expect(date.getAttribute("type")).toBe("date")
     expect(date.getAttribute("data-state")).toBe("success")
   })
 
