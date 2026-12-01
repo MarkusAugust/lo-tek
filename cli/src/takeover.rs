@@ -345,18 +345,19 @@ pub fn plan_takeover(files: &[SourceFile], entries: &[(String, String)]) -> Plan
 }
 
 pub fn run(arguments: &[String]) {
-    let parsed = Arguments::read(arguments);
+    let mut parsed = Arguments::read(arguments);
+    let overwrite = parsed.switch("overwrite");
     // As in `agent`: `--out src/ui` without an equals sign was read as two
     // file names, and the copy quietly ended up in the default folder.
     refuse_without_value(&parsed);
-    refuse_unknown_flags(&parsed, &["out", "overwrite"]);
+    refuse_unknown_flags(&parsed, &["out"]);
 
     let name = parsed.files.first().map(String::as_str);
     let all_components = components();
     let Some(component) = name.and_then(|n| all_components.iter().find(|c| c.name == n)) else {
         let all: Vec<&str> = all_components.iter().map(|c| c.name.as_str()).collect();
         fail(&format!(
-            "{}Usage: lotek takeover <component> [--out=<folder>] [--overwrite=yes]\nFull overview: lotek --help\n\nComponents:\n  {}\n",
+            "{}Usage: lotek takeover <component> [--out=<folder>] [--overwrite]\nFull overview: lotek --help\n\nComponents:\n  {}\n",
             name.map_or(String::new(), |n| format!("No component is called \"{n}\".\n\n")),
             all.join(", ")
         ));
@@ -365,9 +366,9 @@ pub fn run(arguments: &[String]) {
     let base = parsed.flag("out").unwrap_or("src/lotek");
     let target = std::path::Path::new(base).join(&component.name);
     let shown = shown(&target.display().to_string());
-    if target.exists() && parsed.flag("overwrite") != Some("yes") {
+    if target.exists() && !overwrite {
         fail(&format!(
-            "{shown} already exists.\n\nIf you have changed the copy, the changes will be lost. Run with --overwrite=yes if it should be replaced.\n"
+            "{shown} already exists.\n\nIf you have changed the copy, the changes will be lost. Run with --overwrite if it should be replaced.\n"
         ));
     }
 

@@ -550,6 +550,23 @@ const SHAPE_KEYS: [&str; 5] = [
     "buttonBorderWidth",
     "buttonFontWeight",
 ];
+/// The keys of `typography` that are blocks of their own.
+const TYPOGRAPHY_BLOCKS: [&str; 2] = ["weights", "lineHeights"];
+
+/// The keys in `typography` and `shape` that hold one value, as the block
+/// and the key, in the order of the keys: `fontFamily`, and the five of
+/// `shape`. The weights and the line heights are blocks of their own.
+///
+/// The command line has a flag for each, named after the key, so a key the
+/// core gains gets its flag here.
+pub fn block_value_keys() -> Vec<(&'static str, &'static str)> {
+    TYPOGRAPHY_KEYS
+        .into_iter()
+        .filter(|key| !TYPOGRAPHY_BLOCKS.contains(key))
+        .map(|key| ("typography", key))
+        .chain(SHAPE_KEYS.into_iter().map(|key| ("shape", key)))
+        .collect()
+}
 
 /// The keys in the recipe the theme does not have, each as the segments of
 /// its path: those at the top in the order they stand, then those in each

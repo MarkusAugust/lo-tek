@@ -335,7 +335,7 @@ times, once for each copy.
 | Flag | Meaning |
 | --- | --- |
 | `--out=<folder>` | where the copy goes. Default: `src/lotek` |
-| `--overwrite=yes` | overwrite a copy that already exists |
+| `--overwrite` | overwrite a copy that already exists |
 
 Without a name, the command lists the components. When you should take over a component, and
 what you should try first, is described on [Customising](../customising/#when-css-is-not-enough).
@@ -373,9 +373,9 @@ npx @lo-tek/interfaces theme lotek.theme.json --out=theme.css
 | --- | --- |
 | `--accent`, `--danger`, `--success`, `--warning`, `--neutral`, `--visited` | the colours for the roles, in hexadecimal |
 | `--brand1`, `--brand2`, `--brand3` | brand colours for surfaces and categories |
-| `--font` | the font stack the theme uses |
+| `--font-family` | the font stack the theme uses |
 | `--button-radius`, `--field-radius`, `--surface-radius` | the corners of buttons, fields and surfaces |
-| `--button-border`, `--button-weight` | the border width and the weight of the button text |
+| `--button-border-width`, `--button-font-weight` | the border width and the weight of the button text |
 | `--out=<file>` | write to a file instead of to standard output |
 
 For every colour you give, the command says on standard error which fill it

@@ -54,6 +54,23 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
   `checkTheme`, and in Kotlin `Lotek.checkTheme`. Code that implements
   `Core` itself renames the operation. The core module's export is
   `check_theme_raw`, for a host that calls the WebAssembly module itself.
+- **A flag of `lotek theme` is its key in the recipe, written with
+  hyphens.** Three flags change name:
+
+  | Before | Now | The key |
+  | --- | --- | --- |
+  | `--font` | `--font-family` | `typography.fontFamily` |
+  | `--button-border` | `--button-border-width` | `shape.buttonBorderWidth` |
+  | `--button-weight` | `--button-font-weight` | `shape.buttonFontWeight` |
+
+  The old names stop the run as unknown flags. The command takes its flags
+  from the keys the core knows, so a key that holds one value gets its flag
+  by the same rule. The weights and the line heights are still set only
+  from a file.
+- **`lotek takeover --overwrite` takes no value.** Write `--overwrite`
+  where you wrote `--overwrite=yes`. A flag that is on or off is written
+  without a value, like `--rendered` on `lotek check`, and one with a value
+  is refused, so `--overwrite=no` cannot overwrite.
 
 ## 0.49.0 (2026-12-01)
 

@@ -192,7 +192,7 @@ Colours are the hardest part to get right, which is why the generator started th
 }
 ```
 
-Six of the values also exist as flags: `--font`, `--button-radius`, `--field-radius`, `--surface-radius`, `--button-border` and `--button-weight`. The weights and line heights are set only from a file. A command line with eight typography numbers is unreadable, and typography is something you decide once and keep, which is exactly what a file in the repository is for.
+Six of the values also exist as flags, each named after its key written with hyphens: `--font-family`, `--button-radius`, `--field-radius`, `--surface-radius`, `--button-border-width` and `--button-font-weight`. The weights and line heights are set only from a file. A command line with eight typography numbers is unreadable, and typography is something you decide once and keep, which is exactly what a file in the repository is for.
 
 A flag that does not exist stops the run rather than being ignored, so a typo is reported. The same goes for a key in the recipe file. The exception is `$schema`, which editors insert by themselves and which says nothing about the theme.
 
@@ -231,7 +231,7 @@ If your organisation already uses LO-TEK's hues, it is the typeface and the corn
 
 ```bash
 npx @lo-tek/interfaces theme \
-  --font="Helvetica, Arial, sans-serif" \
+  --font-family="Helvetica, Arial, sans-serif" \
   --button-radius=2.75rem \
   --out=theme.css
 ```

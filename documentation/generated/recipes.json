@@ -491,7 +491,7 @@
         "--manifest",
         "--out=<folder>",
         "src/lotek",
-        "--overwrite=yes",
+        "--overwrite",
         "check",
         "takeover",
         "--manifest=<file>",
@@ -508,12 +508,12 @@
         "--brand1",
         "--brand2",
         "--brand3",
-        "--font",
+        "--font-family",
         "--button-radius",
         "--field-radius",
         "--surface-radius",
-        "--button-border",
-        "--button-weight",
+        "--button-border-width",
+        "--button-font-weight",
         "--out=<file>",
         "--lt-color-*",
         "theme",
@@ -7562,7 +7562,7 @@
         "check",
         "--manifest",
         "npx @lo-tek/interfaces takeover",
-        "--overwrite=yes"
+        "--overwrite"
       ]
     },
     {
@@ -9886,7 +9886,7 @@
         {
           "lang": "bash",
           "meta": null,
-          "code": "npx @lo-tek/interfaces theme \\\n  --font=\"Helvetica, Arial, sans-serif\" \\\n  --button-radius=2.75rem \\\n  --out=theme.css",
+          "code": "npx @lo-tek/interfaces theme \\\n  --font-family=\"Helvetica, Arial, sans-serif\" \\\n  --button-radius=2.75rem \\\n  --out=theme.css",
           "section": "Typography and shape"
         },
         {
@@ -9980,12 +9980,12 @@
         "fill",
         "lotek check-theme",
         "tokens.css",
-        "--font",
+        "--font-family",
         "--button-radius",
         "--field-radius",
         "--surface-radius",
-        "--button-border",
-        "--button-weight",
+        "--button-border-width",
+        "--button-font-weight",
         "$schema",
         "@lo-tek/interfaces/theme.schema.json",
         "lotek.theme.json",

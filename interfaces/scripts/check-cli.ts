@@ -266,7 +266,7 @@ block(async () => {
   const colourless = join(folder, "colourless.css")
   const built = await run([
     "theme",
-    "--font=Helvetica, Arial, sans-serif",
+    "--font-family=Helvetica, Arial, sans-serif",
     "--button-radius=2.75rem",
     `--out=${colourless}`,
   ])
@@ -544,12 +544,12 @@ block(async () => {
 block(async () => {
   const { code, out } = await run([
     "theme",
-    "--font=Helvetica, Arial, sans-serif",
+    "--font-family=Helvetica, Arial, sans-serif",
     "--button-radius=2.75rem",
     "--field-radius=0.25rem",
     "--surface-radius=0.25rem",
-    "--button-border=3px",
-    "--button-weight=700",
+    "--button-border-width=3px",
+    "--button-font-weight=700",
   ])
 
   expect(code === 0, `theme without colours exited with code ${code}`)
@@ -770,10 +770,14 @@ block(async () => {
   // The same for the font, which is in the other block.
   for (const typography of [false, "", null]) {
     await writeFile(path, JSON.stringify({ typography }))
-    const { code, out } = await run(["theme", path, "--font=Georgia, serif"])
+    const { code, out } = await run([
+      "theme",
+      path,
+      "--font-family=Georgia, serif",
+    ])
     expect(
       code === 0 && out.includes("--lt-font-family-base: Georgia, serif;"),
-      `--font with ${JSON.stringify({ typography })} in the file gave code ${code}, or is not in the theme`,
+      `--font-family with ${JSON.stringify({ typography })} in the file gave code ${code}, or is not in the theme`,
     )
   }
 
@@ -897,7 +901,7 @@ block(async () => {
   expect(code === 1, `an unknown flag gave code ${code}`)
   expect(
     err ===
-      "Unknown flag: --button-radii\n\nKnown flags: --accent, --danger, --success, --warning, --neutral, --visited, --brand1, --brand2, --brand3, --font, --button-radius, --field-radius, --surface-radius, --button-border, --button-weight, --out\n\nFull overview: lotek --help\n\n",
+      "Unknown flag: --button-radii\n\nKnown flags: --accent, --danger, --success, --warning, --neutral, --visited, --brand1, --brand2, --brand3, --font-family, --button-radius, --field-radius, --surface-radius, --button-border-width, --button-font-weight, --out\n\nFull overview: lotek --help\n\n",
     `the answer to an unknown flag has changed: ${JSON.stringify(err)}`,
   )
 })
@@ -1034,7 +1038,7 @@ block(async () => {
   // without the radius and without a word.
   const { code, err } = await run([
     "theme",
-    "--font=Helvetica",
+    "--font-family=Helvetica",
     "--button-radii=2rem",
   ])
 
@@ -1320,14 +1324,26 @@ block(async () => {
     "takeover",
     "button",
     `--out=${join(folder, "ui")}`,
-    "--overwrite=yes",
+    "--overwrite",
   ])
   const replaced = await readFile(join(folder, "ui/button/button.ts"), "utf8")
 
-  expect(forced.code === 0, "--overwrite=yes did not work")
+  expect(forced.code === 0, "--overwrite did not work")
   expect(
     replaced.includes("BUTTON_CLASS"),
-    "the copy was not replaced with --overwrite=yes",
+    "the copy was not replaced with --overwrite",
+  )
+
+  // A switch takes no value: `--overwrite=no` must not overwrite.
+  const valued = await run([
+    "takeover",
+    "button",
+    `--out=${join(folder, "ui")}`,
+    "--overwrite=no",
+  ])
+  expect(
+    valued.code !== 0 && valued.err.includes("--overwrite takes no value"),
+    `--overwrite=no gave code ${valued.code}: ${JSON.stringify(valued.err)}`,
   )
 
   await rm(folder, { recursive: true, force: true })
