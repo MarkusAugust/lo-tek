@@ -268,8 +268,8 @@ object Lotek {
      * say how much was actually read, so an empty result cannot be mistaken
      * for a theme without tokens.
      */
-    fun checkTheme(css: String): ThemeReport {
-        val answer = askTheme(CHECK_THEME, css)
+    fun inspectTheme(css: String): ThemeReport {
+        val answer = askTheme(INSPECT_THEME, css)
         val report = Json.parse(answer) as Map<*, *>
         return ThemeReport(
             problems =
@@ -287,6 +287,12 @@ object Lotek {
                 },
         )
     }
+
+    /**
+     * Only the problems of [inspectTheme], for anyone who does not need the
+     * counts, as `checkTheme` in TypeScript. Empty when every promise holds.
+     */
+    fun checkTheme(css: String): List<ThemeProblem> = inspectTheme(css).problems
 
     /**
      * The classes and attribute values a style sheet styles, and the URLs it
@@ -440,7 +446,7 @@ object Lotek {
     private const val RECIPE_VALUES = "recipe_values_raw"
     private const val RECIPE_BRANDS = "recipe_brands_raw"
     private const val SUGGEST_PALETTES = "suggest_palettes_raw"
-    private const val CHECK_THEME = "check_theme_raw"
+    private const val INSPECT_THEME = "inspect_theme_raw"
     private const val INSPECT_STYLES = "inspect_styles_raw"
     private const val COMPLETE = "complete_raw"
     private const val HOVER = "hover_raw"
@@ -664,7 +670,7 @@ data class ThemeViolation(
     val required: Double,
 )
 
-/** What [Lotek.checkTheme] found, the same fields as `ThemeReport` in TypeScript. */
+/** What [Lotek.inspectTheme] found, the same fields as `ThemeReport` in TypeScript. */
 data class ThemeReport(
     val problems: List<ThemeProblem>,
     /** Blocks that were actually read. */

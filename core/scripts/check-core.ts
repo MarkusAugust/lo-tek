@@ -19,7 +19,7 @@
  *    and removed, with a fixed seed, so a finding can be reproduced.
  *
  * The theme has its own expected results in `theme/`: recipes for
- * `buildTheme`, and themes written as CSS for `checkTheme`, with the answer
+ * `buildTheme`, and themes written as CSS for `inspectTheme`, with the answer
  * next to them.
  *
  * In addition the templates in `templates/`, one per template language:
@@ -544,7 +544,7 @@ const reports: Record<string, unknown> = JSON.parse(
 )
 for (const [name, expected] of Object.entries(reports)) {
   count += 1
-  const answer = core.checkTheme(
+  const answer = core.inspectTheme(
     readFileSync(join(THEME, `${name}.css`), "utf8"),
   )
   if (sorted(answer) !== sorted(expected))
@@ -599,10 +599,10 @@ for (let n = 0; n < BROKEN_THEMES; n++) {
   }
   count += 1
   try {
-    core.checkTheme(css)
+    core.inspectTheme(css)
   } catch (e) {
     failures.push(
-      `checkTheme crashed on ${JSON.stringify(css).slice(0, 300)}: ${e}`,
+      `inspectTheme crashed on ${JSON.stringify(css).slice(0, 300)}: ${e}`,
     )
   }
   // The same broken CSS through the selector reader, and as a stylesheet for

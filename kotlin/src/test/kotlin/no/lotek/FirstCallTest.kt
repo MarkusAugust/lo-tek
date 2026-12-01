@@ -24,7 +24,7 @@ import org.junit.jupiter.params.provider.ValueSource
  */
 class FirstCallTest {
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = ["checkRecipe", "recipeValues", "recipeBrands", "suggestPalettes", "buildTheme", "checkTheme", "inspectStyles", "diagnoseMarkup", "diagnosePage", "diagnoseRendered", "complete", "hover"])
+    @ValueSource(strings = ["checkRecipe", "recipeValues", "recipeBrands", "suggestPalettes", "buildTheme", "inspectTheme", "checkTheme", "inspectStyles", "diagnoseMarkup", "diagnosePage", "diagnoseRendered", "complete", "hover"])
     fun `answers as the first call in a JVM of its own`(operation: String) {
         val java = File(System.getProperty("java.home"), "bin/java").path
         val process =
@@ -51,7 +51,8 @@ object FirstCall {
                 "recipeBrands" -> Lotek.recipeBrands("""{"accent": "#7c3aed", "danger": "purple"}""").map { it.family } == listOf("accent")
                 "suggestPalettes" -> Lotek.suggestPalettes("""{"accent": "#7c3aed"}""")?.let { it.from == "#7c3aed" && it.palettes.size == 5 } == true
                 "buildTheme" -> Lotek.buildTheme("""{"accent": "#7c3aed"}""").css.contains("lotek-theme")
-                "checkTheme" -> Lotek.checkTheme(":root { --lt-color-accent-text: #ffffff; }").let { it.blocks == 1 && it.verdict.kind == "broken" }
+                "inspectTheme" -> Lotek.inspectTheme(":root { --lt-color-accent-text: #ffffff; }").let { it.blocks == 1 && it.verdict.kind == "broken" }
+                "checkTheme" -> Lotek.checkTheme(":root { --lt-color-accent-text: #ffffff; }").isNotEmpty()
                 "inspectStyles" -> Lotek.inspectStyles(".lt-card { }").classes == listOf("lt-card")
                 "diagnoseMarkup" -> Lotek.diagnoseMarkup("""<button class="lt-buton">Send</button>""").size == 1
                 "diagnosePage" -> Lotek.diagnosePage(PAGE).isNotEmpty()

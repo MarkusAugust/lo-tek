@@ -53,7 +53,7 @@ around 40 lines.
 as CSS. The colour contract, meaning the lightness per role, the requirements and the promises, is data in
 `interfaces/src/tokens/color-contract.json`, which the host gives the core.
 `build_theme_raw(pointer, length)` takes the recipe as JSON and answers 0 with the theme
-or 1 with `{"error": …}`. `check_theme_raw(pointer, length)` takes the CSS and
+or 1 with `{"error": …}`. `inspect_theme_raw(pointer, length)` takes the CSS and
 answers with the findings and what was checked.
 
 The CSS is read with `cssparser`, the tokenizer from Servo that Firefox uses, following

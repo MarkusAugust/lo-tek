@@ -236,7 +236,8 @@ const FIRST_CALLS: Record<string, Record<string, string>> = {
     checkRecipe: `const w = m.checkRecipe({ accent: "purple" }); if (w.length !== 1 || w[0].kind !== "refused") throw new Error("the refused colour was not found")`,
   },
   "./theme-check": {
-    checkTheme: `const r = m.checkTheme(":root { --lt-color-accent-text: #ffffff; }"); if (r.blocks !== 1) throw new Error("no block read"); if (r.problems.length === 0) throw new Error("no problem found"); if (r.verdict.kind !== "broken") throw new Error("no verdict")`,
+    checkTheme: `const p = m.checkTheme(":root { --lt-color-accent-text: #ffffff; }"); if (!Array.isArray(p) || p.length === 0) throw new Error("no problem found")`,
+    inspectTheme: `const r = m.inspectTheme(":root { --lt-color-accent-text: #ffffff; }"); if (r.blocks !== 1) throw new Error("no block read"); if (r.problems.length === 0) throw new Error("no problem found"); if (r.verdict.kind !== "broken") throw new Error("no verdict")`,
   },
   "./diagnostics": {
     diagnoseMarkup: `const f = m.diagnoseMarkup('<button class="lt-buton">Send</button>'); if (f.length !== 1) throw new Error("findings: " + f.length)`,

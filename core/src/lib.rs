@@ -579,11 +579,11 @@ pub unsafe extern "C" fn suggest_palettes_raw(ptr: *mut u8, length: usize) -> u3
 /// # Safety
 /// `ptr` and `length` must come from `alloc(length)`, filled with UTF-8.
 #[no_mangle]
-pub unsafe extern "C" fn check_theme_raw(ptr: *mut u8, length: usize) -> u32 {
+pub unsafe extern "C" fn inspect_theme_raw(ptr: *mut u8, length: usize) -> u32 {
     if !theme::contract::loaded() {
         return refuse(NO_CONTRACT);
     }
-    let report = theme::check::check_theme(&read_input(ptr, length));
+    let report = theme::check::inspect_theme(&read_input(ptr, length));
     let problems: Vec<String> = report
         .problems
         .iter()

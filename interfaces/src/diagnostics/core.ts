@@ -207,7 +207,7 @@ export type ThemeVerdict = {
   message: string
 }
 
-/** What `checkTheme` found in a theme the consumer has written by hand. */
+/** What `inspectTheme` found in a theme the consumer has written by hand. */
 export type ThemeReport = {
   problems: ThemeProblem[]
   /** Blocks that were actually read. */
@@ -310,7 +310,7 @@ export type Core = {
    */
   suggestPalettes(recipe: unknown): ThemePalettes | null
   /** Checks every promise in a theme written as CSS. Throws without a colour contract. */
-  checkTheme(css: string): ThemeReport
+  inspectTheme(css: string): ThemeReport
   /** The classes and attribute values a stylesheet styles, read with the core's CSS reader. */
   inspectStyles(css: string): StylesReport
   /**
@@ -347,7 +347,7 @@ type Exports = {
   recipe_values_raw(pointer: number, length: number): number
   recipe_brands_raw(pointer: number, length: number): number
   suggest_palettes_raw(pointer: number, length: number): number
-  check_theme_raw(pointer: number, length: number): number
+  inspect_theme_raw(pointer: number, length: number): number
   inspect_styles_raw(pointer: number, length: number): void
   diagnose_styled_raw(pointer: number, length: number): number
   complete_raw(pointer: number, length: number): number
@@ -426,7 +426,7 @@ export function loadCore(source: BufferSource | WebAssembly.Module): Core {
       answer(e.recipe_brands_raw(...write(JSON.stringify(recipe)))),
     suggestPalettes: (recipe) =>
       answer(e.suggest_palettes_raw(...write(JSON.stringify(recipe)))),
-    checkTheme: (css) => answer(e.check_theme_raw(...write(css))),
+    inspectTheme: (css) => answer(e.inspect_theme_raw(...write(css))),
     inspectStyles: (css) => {
       e.inspect_styles_raw(...write(css))
       return read()

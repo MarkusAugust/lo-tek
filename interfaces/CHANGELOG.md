@@ -15,7 +15,7 @@ From 1.0.0, these change only in a new major version:
   component sets in the browser is behaviour, and is fixed as behaviour,
 - every entry in `exports` in `package.json`, and every named export of
   each, functions and types alike: `lt` and the builder functions,
-  `buildTheme` and `checkTheme`, `Core` and `diagnosePage`,
+  `buildTheme`, `checkTheme` and `inspectTheme`, `Core` and `diagnosePage`,
   `renderAnatomy`, `setAttributes`, the `Lt*` types for JSX, and the rest,
 - in Kotlin, every public declaration in the packages `no.lotek` and
   `no.lotek.html`: `Lotek` and its operations on the core, the generated
@@ -84,13 +84,6 @@ them under "Brytende".
 
   `RecipeProblem`, `RecipeValue`, `ThemeProblem` and `Edit` are now
   exported from `./diagnostics` too.
-- **`inspectTheme` is `checkTheme`, like `lotek check-theme`.** It answers
-  with the whole report, as `inspectTheme` did. The old `checkTheme` from
-  `@lo-tek/interfaces/theme-check`, which answered with the problems alone,
-  is gone: write `checkTheme(css).problems`. The operation on `Core` is
-  `checkTheme`, and in Kotlin `Lotek.checkTheme`. Code that implements
-  `Core` itself renames the operation. The core module's export is
-  `check_theme_raw`, for a host that calls the WebAssembly module itself.
 - **A flag of `lotek theme` is its key in the recipe, written with
   hyphens.** Three flags change name:
 
@@ -194,6 +187,9 @@ them under "Brytende".
   chroma of a role, from `./contract`, and the manifest's types from
   `./anatomy` as from `./diagnostics`. The package's build holds every
   entry point to this.
+- **`Lotek.checkTheme(css)` in Kotlin**, which TypeScript had: only the
+  problems of `Lotek.inspectTheme(css)`, a list that is empty when every
+  promise holds.
 - **`Lotek.inspectStyles(css)` in Kotlin**, which TypeScript had: the
   classes, the attributes and their values, and the imports a style sheet
   has, read with the core's CSS reader. The answer is a `StylesReport`, with

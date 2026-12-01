@@ -59,7 +59,7 @@ idle instances as the machine has processors.
 
 `Lotek.buildTheme(recipe)` builds the colour theme from the JSON text of a
 recipe, with the keys `lotek theme` reads, and
-`Lotek.checkTheme(css)` checks a hand-written theme. The answers,
+`Lotek.inspectTheme(css)` checks a hand-written theme. The answers,
 `Theme` and `ThemeReport`, have the same names and fields as in
 TypeScript. The colour contract is in the jar like
 the manifest, and `ThemeParityTest` requires the same answer as the expected results in

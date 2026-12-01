@@ -26,6 +26,15 @@ export type { ThemeProblem, ThemeReport, ThemeVerdict }
  * list of problems cannot be mistaken for a file without a theme in it. The
  * check is the core, written in Rust, the same one `lotek check-theme` uses.
  */
-export function checkTheme(css: string): ThemeReport {
-  return defaultCore().checkTheme(css)
+export function inspectTheme(css: string): ThemeReport {
+  return defaultCore().inspectTheme(css)
+}
+
+/**
+ * Only the problems, for anyone who does not need the counts. Empty when
+ * every promise holds, so `if (checkTheme(css).length)` stops on a broken
+ * theme.
+ */
+export function checkTheme(css: string): ThemeProblem[] {
+  return inspectTheme(css).problems
 }

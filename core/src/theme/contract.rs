@@ -111,7 +111,7 @@ pub fn load(source: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Whether the host has given a contract. `build_theme` and `check_theme`
+/// Whether the host has given a contract. `build_theme` and `inspect_theme`
 /// ask first, so `contract()` is never called without one.
 pub fn loaded() -> bool {
     #[cfg(test)]

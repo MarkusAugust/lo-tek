@@ -26,7 +26,12 @@ import {
   type ThemePalettes,
   type ThemeRecipe,
 } from "../src/tokens/theme.js"
-import { checkTheme, type ThemeReport } from "../src/tokens/theme-check.js"
+import {
+  checkTheme,
+  inspectTheme,
+  type ThemeProblem,
+  type ThemeReport,
+} from "../src/tokens/theme-check.js"
 
 test("a light brand colour comes back with what became of it", () => {
   const brands: ThemeBrand[] = buildTheme({ brand1: "#F7DF1E" }).brands
@@ -242,11 +247,31 @@ test("recipeBrands is the rows of the colours the core takes, whatever else is w
 })
 
 /**
+ * The two functions keep their shapes from 0.49. A script in plain
+ * JavaScript that writes `if (checkTheme(css).length) process.exit(1)`
+ * must still stop on a broken theme: given the report, `.length` would be
+ * undefined, and the broken theme would pass without a word.
+ */
+test("checkTheme gives the problems as a list, and inspectTheme the whole report", () => {
+  const css = ":root { color-scheme: light; --lt-color-danger-text: #ff9999; }"
+  const problems: ThemeProblem[] = checkTheme(css)
+  expect(Array.isArray(problems)).toBe(true)
+  expect(problems.length).toBe(5)
+  const report: ThemeReport = inspectTheme(css)
+  expect(Array.isArray(report)).toBe(false)
+  expect(report.problems).toEqual(problems)
+  expect(report.verdict.kind).toBe("broken")
+  expect(checkTheme(":root { color-scheme: light; }")).toEqual(
+    inspectTheme(":root { color-scheme: light; }").problems,
+  )
+})
+
+/**
  * The verdict on a theme is the core's: which of the four it is, and the
  * sentence. A host shows the sentence and acts on the kind.
  */
-test("checkTheme gives the verdict, and the tokens without a contrast promise", () => {
-  const weak: ThemeReport = checkTheme(
+test("inspectTheme gives the verdict, and the tokens without a contrast promise", () => {
+  const weak: ThemeReport = inspectTheme(
     ":root { color-scheme: light; --lt-color-danger-text: #ff9999; }",
   )
   const kind: "kept" | "broken" | "withoutColours" = weak.verdict.kind
@@ -254,7 +279,7 @@ test("checkTheme gives the verdict, and the tokens without a contrast promise", 
   expect(weak.verdict.message).toBe(
     "5 problems. Checked 1 value in 1 block, against 153 promises, in 1 file.",
   )
-  const colourless = checkTheme(":root { --lt-radius-button: 2.75rem; }")
+  const colourless = inspectTheme(":root { --lt-radius-button: 2.75rem; }")
   const others: number = colourless.others
   expect(others).toBe(1)
   expect(colourless.verdict).toEqual({

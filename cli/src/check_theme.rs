@@ -11,7 +11,7 @@
 use std::io::ErrorKind;
 
 use crate::output::{error, fail, log, shown};
-use lotek_core::theme::check::{check_theme, verdict, VerdictKind};
+use lotek_core::theme::check::{inspect_theme, verdict, VerdictKind};
 
 pub fn run(arguments: &[String]) {
     // An unknown flag stops the run instead of disappearing: a typo in a flag
@@ -62,7 +62,7 @@ pub fn run(arguments: &[String]) {
     crate::package::load_contract();
     let mut reports = Vec::new();
     for (path, css) in &sources {
-        let report = check_theme(css);
+        let report = inspect_theme(css);
         for problem in &report.problems {
             error(&format!(
                 "{}  {}\n  {}",

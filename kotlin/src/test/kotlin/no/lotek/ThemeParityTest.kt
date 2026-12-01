@@ -14,7 +14,7 @@ import org.junit.jupiter.params.provider.MethodSource
  * The expected results in `core/theme/` are the same ones
  * `core/scripts/check-core.ts` requires of the module in Bun: `recipes.json`
  * has every recipe with the theme `buildTheme` must give, or the error it
- * must reject with, and `reports.json` has the result `checkTheme` must
+ * must reject with, and `reports.json` has the result `inspectTheme` must
  * give for every theme written as CSS next to it. What is tested here is
  * what surrounds the module: the translation of the recipe, the JSON and the
  * fields of [Theme] and [ThemeReport].
@@ -179,12 +179,23 @@ class ThemeParityTest {
         assertTrue(held > 40, "only $held recipes")
     }
 
+    /** As in TypeScript: `checkTheme` gives the problems as a list, and `inspectTheme` the whole report. */
+    @Test
+    fun `checkTheme gives the problems as a list, and inspectTheme the whole report`() {
+        val css = ":root { color-scheme: light; --lt-color-danger-text: #ff9999; }"
+        val problems: List<ThemeProblem> = Lotek.checkTheme(css)
+        assertEquals(5, problems.size)
+        val report: ThemeReport = Lotek.inspectTheme(css)
+        assertEquals(problems, report.problems)
+        assertEquals("broken", report.verdict.kind)
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("themes")
-    fun `checkTheme answers the same as TypeScript`(name: String) {
+    fun `inspectTheme answers the same as TypeScript`(name: String) {
         val expected = REPORTS.getValue(name) as Map<*, *>
         assertEquals(setOf("problems", "blocks", "declarations", "promises", "others", "verdict"), expected.keys, "the expected results have a field the reader does not compare")
-        val report = Lotek.checkTheme(File(DIR, "$name.css").readText())
+        val report = Lotek.inspectTheme(File(DIR, "$name.css").readText())
         assertEquals(
             expected["problems"],
             report.problems.map { mapOf("selector" to it.selector, "message" to it.message) },
