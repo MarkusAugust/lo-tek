@@ -6,7 +6,8 @@ Started by `check-accessibility-tree.ts`. Prints one JSON object per line:
   {"kind": "event", "type": ..., "detail1": ..., "text": ..., "node": {...},
    "ancestors": [...]}
 
-`node` and each ancestor are {role, name, description, states, attributes}.
+`node` and each ancestor are {role, name, description, states, attributes},
+and an answer's node also has its `text`.
 `text` is what was inserted, for `object:text-changed:insert`. `ancestors` is
 the chain from the parent up to the document, given for focus events and
 text insertions, since that is where a screen reader looks to say which
@@ -26,10 +27,11 @@ gi.require_version("Atspi", "2.0")
 from gi.repository import Atspi, GLib  # noqa: E402
 
 # The object attributes a contract reads. The rest are left out of the record.
-ATTRIBUTES = ("id", "tag", "live", "container-live", "atomic", "container-atomic", "relevant")
+# The properties' attributes come from the conductor, after "--attributes".
+ATTRIBUTES = ["id", "tag", "live", "container-live", "atomic", "container-atomic", "relevant"]
 
 
-def describe(acc):
+def describe(acc, with_text=False):
     if acc is None:
         return None
     try:
@@ -46,13 +48,16 @@ def describe(acc):
         states = sorted(Atspi.StateType(s).value_nick for s in acc.get_state_set().get_states())
     except GLib.Error:
         states = []
-    return {
+    described = {
         "role": role,
         "name": name,
         "description": description,
         "states": states,
         "attributes": {k: raw[k] for k in ATTRIBUTES if k in raw},
     }
+    if with_text:
+        described["text"] = flatten(acc)
+    return described
 
 
 def ancestors(acc):
@@ -130,9 +135,16 @@ def expand(acc, text, offset, depth):
 
 
 focused = {"acc": None}
+# The documents by title, from document:load-complete.
+documents = {}
 
 
 def on_event(event):
+    if event.type.startswith("document:load-complete"):
+        try:
+            documents[event.source.get_name() or ""] = event.source
+        except GLib.Error:
+            pass
     if event.type.startswith("object:state-changed:focused") and event.detail1 == 1:
         focused["acc"] = event.source
     text = None
@@ -172,7 +184,10 @@ def on_stdin(source, condition):
 
     "focused <tag>": the node that last got focus, as it is now: name,
     description and states read again, since a field can turn invalid while
-    the focus stays on it. Answered after every event before the command."""
+    the focus stays on it. Answered after every event before the command.
+
+    "node <tag> <title> <id>": the node of the element with the id, as a
+    screen reader reading the page finds it, and the document's text."""
     line = sys.stdin.readline()
     if not line:
         Atspi.event_quit()
@@ -194,17 +209,79 @@ def on_stdin(source, condition):
         emit({
             "kind": "focused",
             "tag": parts[1] if len(parts) > 1 else "",
-            "node": describe(acc),
+            "node": describe(acc, with_text=True),
             "ancestors": ancestors(acc) if acc is not None else [],
         })
+    elif parts[0] == "node":
+        # "node <tag> <title> <id>": the node whose id attribute is <id> in
+        # the document titled <title>, and that document's text.
+        tag, title, wanted = (parts[1].split(" ", 2) + ["", "", ""])[:3]
+        document = find_document(title)
+        found = None
+        text = ""
+        if document is not None:
+            try:
+                document.clear_cache()
+            except GLib.Error:
+                pass
+            found = find_id(document, wanted)
+            text = flatten(document)
+        emit({
+            "kind": "node",
+            "tag": tag,
+            "node": describe(found, with_text=True) if found is not None else None,
+            "document": text,
+        })
     return True
+
+
+def children(acc):
+    try:
+        count = acc.get_child_count()
+    except GLib.Error:
+        return []
+    out = []
+    for i in range(count):
+        try:
+            child = acc.get_child_at_index(i)
+        except GLib.Error:
+            child = None
+        if child is not None:
+            out.append(child)
+    return out
+
+
+def find_document(title):
+    """The document with the title: the one whose tree the browser last said
+    was complete. Searching from the desktop went through the whole browser
+    window, and found nothing once it had grown over a run."""
+    return documents.get(title)
+
+
+def find_id(acc, wanted, depth=0):
+    if depth > 60:
+        return None
+    for child in children(acc):
+        try:
+            attributes = child.get_attributes() or {}
+        except GLib.Error:
+            attributes = {}
+        if attributes.get("id") == wanted:
+            return child
+        hit = find_id(child, wanted, depth + 1)
+        if hit is not None:
+            return hit
+    return None
 
 
 Atspi.init()
 listener = Atspi.EventListener.new(on_event)
 # The AT-SPI states the contracts can name come from the conductor, which
 # reads them from ATSPI_STATES in platform.ts.
-STATES = sys.argv[1:]
+ARGS = sys.argv[1:]
+SPLIT = ARGS.index("--attributes") if "--attributes" in ARGS else len(ARGS)
+STATES = ARGS[:SPLIT]
+ATTRIBUTES.extend(ARGS[SPLIT + 1:])
 if not STATES:
     sys.exit("recorder.py: no states given")
 for event_type in (

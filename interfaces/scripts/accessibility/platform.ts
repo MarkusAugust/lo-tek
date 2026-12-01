@@ -13,7 +13,10 @@ import { DEFAULT_TEXTS } from "../../src/components/default-texts"
 /** WAI-ARIA role to the names AT-SPI's `get_role_name()` gives. */
 export const ATSPI_ROLES = {
   // ROLE_PUSH_BUTTON. at-spi2 has called it both "push button" and "button".
-  button: ["push button", "button"],
+  // ROLE_TOGGLE_BUTTON for a button with aria-pressed (Core-AAM), and for
+  // <summary>, which HTML-AAM maps to ROLE_TOGGLE_BUTTON with no
+  // corresponding WAI-ARIA role.
+  button: ["push button", "button", "toggle button"],
   // ROLE_DIALOG
   dialog: ["dialog"],
   // ROLE_ALERT
@@ -56,6 +59,33 @@ export const ATSPI_ROLES = {
   listitem: ["list item"],
   // ROLE_PROGRESS_BAR
   progressbar: ["progress bar"],
+  // ROLE_SEPARATOR. HTML-AAM maps <hr> to separator.
+  separator: ["separator"],
+  // ROLE_LANDMARK, with xml-roles:navigation, xml-roles:search and
+  // xml-roles:main. The role name alone does not tell them apart, so the
+  // contracts also name the landmark they expect.
+  navigation: ["landmark"],
+  search: ["landmark"],
+  main: ["landmark"],
+  // ROLE_ENTRY, with xml-roles:searchbox. HTML-AAM: <input type="search">
+  // without list is a searchbox.
+  searchbox: ["entry"],
+  // ROLE_TABLE
+  table: ["table"],
+  // ROLE_COLUMN_HEADER
+  columnheader: ["column header"],
+  // ROLE_ROW_HEADER
+  rowheader: ["row header"],
+  // ROLE_TABLE_CELL
+  cell: ["table cell"],
+  // ROLE_PARAGRAPH
+  paragraph: ["paragraph"],
+  // ROLE_TOOL_TIP
+  tooltip: ["tool tip"],
+  // ROLE_IMAGE
+  img: ["image"],
+  // ROLE_SECTION
+  generic: ["section"],
 } as const
 
 export type Role = keyof typeof ATSPI_ROLES
@@ -66,6 +96,10 @@ export type Role = keyof typeof ATSPI_ROLES
  * STATE_SELECTED, aria-checked → STATE_CHECKED, aria-invalid →
  * STATE_INVALID_ENTRY, aria-required → STATE_REQUIRED, aria-busy →
  * STATE_BUSY, aria-pressed → STATE_PRESSED; focus → STATE_FOCUSED.
+ *
+ * A token that starts with "not " is a state that must be missing:
+ * aria-disabled="true" → "STATE_ENABLED not exposed" (Core-AAM 1.2, read
+ * 2026-12-01), and HTML-AAM maps the disabled attribute to aria-disabled.
  */
 export const ATSPI_STATES = {
   modal: "modal",
@@ -82,19 +116,56 @@ export const ATSPI_STATES = {
   // STATE_INDETERMINATE.
   readonly: "read-only",
   mixed: "indeterminate",
+  disabled: "not enabled",
 } as const
 
 export type State = keyof typeof ATSPI_STATES
 
+/** Whether a node's platform states have the token: "not enabled" is enabled missing. */
+export const hasToken = (states: readonly string[], token: string) =>
+  token.startsWith("not ")
+    ? !states.includes(token.slice("not ".length))
+    : states.includes(token)
+
+/** The platform state an event is sent for, and whether the token means it turned on or off. */
+export const tokenEvent = (token: string) =>
+  token.startsWith("not ")
+    ? { state: token.slice("not ".length), on: false }
+    : { state: token, on: true }
+
 /**
  * States the core gives that the comparison with AT-SPI cannot check, and
  * why. Every state the core can give is in `ATSPI_STATES` or here
- * (`check-accessibility-sources.ts`).
+ * (`check-accessibility-sources.ts`). Empty since disabled is compared as
+ * STATE_ENABLED missing.
  */
-export const UNCOMPARED_STATES: Record<string, string> = {
-  disabled:
-    "AT-SPI has no disabled state: Core-AAM leaves out STATE_ENABLED and STATE_SENSITIVE, and the comparison checks states that are there",
-}
+export const UNCOMPARED_STATES: Record<string, string> = {}
+
+/**
+ * What a screen reader reads with the role besides the name and the states:
+ * WAI-ARIA properties that Core-AAM maps to object attributes, by their
+ * WAI-ARIA name. Documented: Core-AAM 1.2, read 2026-12-01: aria-level on
+ * heading → "level:<value>", aria-current → "current:<value>", aria-sort →
+ * "sort:ascending" and "sort:descending", aria-valuetext →
+ * "valuetext:<value>". HTML-AAM gives h1 to h6 aria-level from the tag name.
+ */
+export const ATSPI_PROPERTIES = {
+  level: "level",
+  current: "current",
+  sort: "sort",
+  valuetext: "valuetext",
+} as const
+
+export type Property = keyof typeof ATSPI_PROPERTIES
+
+/**
+ * A property on a platform: the attribute the recorder reads, and the value
+ * the contract's value is there. `null`: the platform cannot show it.
+ */
+export type PlatformProperty = {
+  attribute: string
+  value: (contract: string) => string
+} | null
 
 /** aria-live to the object attribute on the region and inside it. */
 export const ATSPI_LIVE = {
@@ -112,7 +183,9 @@ export type Politeness = keyof typeof ATSPI_LIVE
  * the subrole as <nil>.
  */
 export const AX_ROLES: Record<Role, readonly string[]> = {
-  button: ["AXButton"],
+  // A button with aria-pressed is a toggle: Core-AAM gives AXCheckBox with
+  // the subrole AXToggle. HTML-AAM maps <summary> to AXDisclosureTriangle.
+  button: ["AXButton", "AXCheckBox/AXToggle", "AXDisclosureTriangle"],
   dialog: ["AXGroup/AXApplicationDialog"],
   alertdialog: ["AXGroup/AXApplicationAlertDialog"],
   // aria-multiline false and true.
@@ -136,6 +209,19 @@ export const AX_ROLES: Record<Role, readonly string[]> = {
   list: ["AXList/AXContentList"],
   listitem: ["AXGroup"],
   progressbar: ["AXProgressIndicator"],
+  separator: ["AXSplitter"],
+  navigation: ["AXGroup/AXLandmarkNavigation"],
+  search: ["AXGroup/AXLandmarkSearch"],
+  main: ["AXGroup/AXLandmarkMain"],
+  searchbox: ["AXTextField/AXSearchField"],
+  table: ["AXTable"],
+  columnheader: ["AXCell"],
+  rowheader: ["AXCell"],
+  cell: ["AXCell"],
+  paragraph: ["AXGroup"],
+  tooltip: ["AXGroup/AXUserInterfaceTooltip"],
+  img: ["AXImage"],
+  generic: ["AXGroup"],
 }
 
 /**
@@ -150,7 +236,8 @@ export const AX_ROLES: Record<Role, readonly string[]> = {
  * AXUIElementIsAttributeSettable(AXValue) is NO. aria-modal="true": "No
  * specific property is set … Only the tree whose root is that modal
  * accessible object is exposed", which the recorder reads as the dialog
- * being the only child of every element up to the web area.
+ * being the only child of every element up to the web area. aria-disabled →
+ * AXEnabled NO, which the recorder writes as "AXEnabled=NO".
  */
 export const AX_STATES: Record<State, string | null> = {
   modal: "background pruned",
@@ -165,6 +252,7 @@ export const AX_STATES: Record<State, string | null> = {
   focused: "AXFocused",
   readonly: "AXValue not settable",
   mixed: "AXValue=2",
+  disabled: "AXEnabled=NO",
 }
 
 /** Why a state is not compared on AX. */
@@ -194,6 +282,29 @@ export const AX_CHANGES: Record<State | "description", string | null> = {
   expanded: "AXExpandedChanged",
   modal: null,
   expandable: null,
+  // Not looked up: no contract requires an event for it.
+  disabled: null,
+}
+
+/**
+ * The properties on AX. Documented: Core-AAM 1.2, read 2026-12-01: aria-level
+ * on heading → AXValue, aria-current → AXARIACurrent, aria-sort →
+ * AXSortDirection, AXAscendingSortDirection or AXDescendingSortDirection,
+ * aria-valuetext → AXValueDescription. The recorder writes each as a string.
+ */
+export const AX_PROPERTIES: Record<Property, PlatformProperty> = {
+  level: { attribute: "AXValue", value: (v) => v },
+  current: { attribute: "AXARIACurrent", value: (v) => v },
+  sort: {
+    attribute: "AXSortDirection",
+    value: (v) =>
+      v === "ascending"
+        ? "AXAscendingSortDirection"
+        : v === "descending"
+          ? "AXDescendingSortDirection"
+          : v,
+  },
+  valuetext: { attribute: "AXValueDescription", value: (v) => v },
 }
 
 /**
@@ -264,9 +375,10 @@ export type Deviation = {
   | { missingChange: State | "description" }
   /**
    * A name the engine computes differently from AccName: for the focused
-   * node, or with `on: "within"` for the ancestor the step names.
+   * node, with `on: "within"` for the ancestor the step names, or with the
+   * selector of an element the step names (`nodes`).
    */
-  | { name: string; on?: "within" }
+  | { name: string; on?: string }
   /**
    * Text the engine inserts into a live region once more at a step the
    * contract has `quiet`: a node the component puts back, which the engine

@@ -10,6 +10,7 @@ import {
   type Action,
   deviationAt,
   type Expected,
+  type Named,
   type Step,
 } from "../../../interfaces/scripts/accessibility/contract"
 import { CONTRACTS } from "../../../interfaces/scripts/accessibility/contracts"
@@ -56,13 +57,25 @@ function node(n: Expected): string {
     n.description === undefined
       ? ""
       : `, described as "${escapeHtml(n.description)}"`
-  return `the <code>${n.role}</code> "${escapeHtml(n.name)}"${description}${states.length ? `, ${states.join(", ")}` : ""}`
+  const properties = Object.entries(n.properties ?? {}).map(
+    ([p, v]) => `${p} ${escapeHtml(v)}`,
+  )
+  const text = n.text === undefined ? "" : `, reading "${escapeHtml(n.text)}"`
+  const name = n.name === "" ? "" : ` "${escapeHtml(n.name)}"`
+  return `the <code>${n.role}</code>${name}${description}${[...states, ...properties].length ? `, ${[...states, ...properties].join(", ")}` : ""}${text}`
+}
+
+function named(n: Named): string {
+  return n.ignored
+    ? `<code>${escapeHtml(n.element)}</code> not read at all`
+    : `<code>${escapeHtml(n.element)}</code> read as ${node(n.is)}`
 }
 
 function outcome(s: Step): string {
   const parts: string[] = []
   if (s.focus) parts.push(`focus on ${node(s.focus)}`)
   if (s.within) parts.push(`inside ${node(s.within)}`)
+  for (const n of s.nodes ?? []) parts.push(named(n))
   if (s.changes?.states?.length)
     parts.push(
       `the change to ${s.changes.states.join(" and ")} sent as an event`,
@@ -93,7 +106,11 @@ const deviations = [
   ...KNOWN_ROLE_DEVIATIONS.filter((d) =>
     contracts
       .flatMap((c) => c.steps)
-      .some((s) => [s.focus, s.within].some((n) => n?.role === d.role)),
+      .some((s) =>
+        [s.focus, s.within, ...(s.nodes ?? []).map((n) => n.is)].some(
+          (n) => n?.role === d.role,
+        ),
+      ),
   ).map((d) => ({ engine: d.engine, seen: d.seen })),
 ]
 const engines = new Intl.ListFormat("en", { type: "conjunction" }).format(
@@ -110,7 +127,7 @@ const engines = new Intl.ListFormat("en", { type: "conjunction" }).format(
   <code>check-accessibility-safari.ts</code>. Every change the checks list as a mutation must make them fail.
 </p>
 <ol>
-  {contract.steps.map((s) => <li><Fragment set:html={`${s.do.map(action).join(", then ")}: ${outcome(s)}.`} /></li>)}
+  {contract.steps.map((s) => <li><Fragment set:html={`${s.do.length === 0 ? "On the page as it loaded" : s.do.map(action).join(", then ")}: ${outcome(s)}.`} /></li>)}
 </ol>
 {
   deviations.length > 0 && (

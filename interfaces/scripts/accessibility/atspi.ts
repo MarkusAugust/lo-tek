@@ -9,15 +9,18 @@ import { type BrowserType, chromium, firefox, type Page } from "playwright"
 import { PACKAGE } from "./fixture"
 import {
   ATSPI_LIVE,
+  ATSPI_PROPERTIES,
   ATSPI_ROLES,
   ATSPI_STATES,
   type Engine,
   type Politeness,
+  tokenEvent,
 } from "./platform"
 import {
   type Announcement,
   type BrowserHandle,
   type Focused,
+  type Found,
   type PageHandle,
   type Platform,
   type Recorder,
@@ -28,10 +31,17 @@ export const ATSPI: Platform = {
   name: "AT-SPI",
   roles: ATSPI_ROLES,
   states: ATSPI_STATES,
+  // The object attribute has the property's value as WAI-ARIA writes it.
+  properties: Object.fromEntries(
+    Object.entries(ATSPI_PROPERTIES).map(([property, attribute]) => [
+      property,
+      { attribute, value: (v: string) => v },
+    ]),
+  ) as Platform["properties"],
   changeEvent: (change) =>
     change === "description"
       ? "object:property-change:accessible-description"
-      : `object:state-changed:${ATSPI_STATES[change]}`,
+      : `object:state-changed:${tokenEvent(ATSPI_STATES[change]).state}`,
   // "document web", and "document frame" in Firefox.
   isDocument: (role) => role.startsWith("document"),
 }
@@ -53,7 +63,9 @@ type Event = {
   node: Node | null
   ancestors: Node[]
 }
-type Answer = Focused & { kind: "focused"; tag: string }
+type Answer =
+  | (Focused & { kind: "focused"; tag: string })
+  | (Found & { kind: "node"; tag: string })
 
 const isBarrier = (event: Event) =>
   event.node?.attributes.id === "lotek-barrier" ||
@@ -176,8 +188,11 @@ export function recorder(): Recorder & {
     [
       "python3",
       join(PACKAGE, "scripts/accessibility/recorder.py"),
-      // The states it listens for are the states the contracts can name.
-      ...Object.values(ATSPI_STATES),
+      // The states it listens for are the states the contracts can name,
+      // and the object attributes it reads are the properties'.
+      ...new Set(Object.values(ATSPI_STATES).map((t) => tokenEvent(t).state)),
+      "--attributes",
+      ...Object.values(ATSPI_PROPERTIES),
     ],
     {
       stdin: "pipe",
@@ -202,7 +217,8 @@ export function recorder(): Recorder & {
     const message = JSON.parse(line)
     if (message.kind === "ready") ready = true
     else if (message.kind === "event") events.push(message)
-    else if (message.kind === "focused") answers.push(message)
+    else if (message.kind === "focused" || message.kind === "node")
+      answers.push(message)
     for (const w of [...waiting]) w()
   })
   const until = <T>(
@@ -239,9 +255,27 @@ export function recorder(): Recorder & {
       child.stdin.write(`focused ${tag}\n`)
       child.stdin.flush()
       return until(
-        () => answers.find((a) => a.tag === tag),
+        () =>
+          answers.find(
+            (a): a is Extract<Answer, { kind: "focused" }> =>
+              a.kind === "focused" && a.tag === tag,
+          ),
         step,
         "the-focused-node",
+      )
+    },
+    node: async (step, page, id) => {
+      const tag = `q${++asked}`
+      child.stdin.write(`node ${tag} ${page} ${id}\n`)
+      child.stdin.flush()
+      return until(
+        () =>
+          answers.find(
+            (a): a is Extract<Answer, { kind: "node" }> =>
+              a.kind === "node" && a.tag === tag,
+          ),
+        step,
+        "the-node",
       )
     },
     // The node that last got focus belongs to the page that had it. Without
@@ -285,13 +319,16 @@ export function recorder(): Recorder & {
       })),
     changed: (from, to, change, isFocused) => {
       const type = ATSPI.changeEvent(change)
-      // A state must turn on; a description change has no detail.
+      // A state must turn on, or off for a "not" token; a description
+      // change has no detail.
+      const on = change === "description" || tokenEvent(ATSPI_STATES[change]).on
       return events
         .slice(from, to)
         .some(
           (e) =>
             e.type === type &&
-            (!type.startsWith("object:state-changed:") || e.detail1 === 1) &&
+            (!type.startsWith("object:state-changed:") ||
+              e.detail1 === (on ? 1 : 0)) &&
             e.node !== null &&
             isFocused(e.node),
         )

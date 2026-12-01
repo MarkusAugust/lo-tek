@@ -18,14 +18,18 @@ import {
   type Expected,
   label,
   type Mutation,
+  type Named,
   type Step,
 } from "./contract"
 import { PACKAGE, type serve } from "./fixture"
 import {
   type Engine,
+  hasToken,
   KNOWN_DEVIATIONS,
   KNOWN_ROLE_DEVIATIONS,
+  type PlatformProperty,
   type Politeness,
+  type Property,
   type Role,
   type State,
 } from "./platform"
@@ -38,7 +42,14 @@ export type PlatformNode = {
   name: string
   description: string
   states: string[]
+  /** The attributes the platform's properties name, as strings. */
+  attributes?: Record<string, string>
+  /** The text inside the node as a screen reader reads it, when the recorder was asked for it. */
+  text?: string
 }
+
+/** A node found by its element's id, and the text of the whole document, as a screen reader reads it. */
+export type Found = { node: PlatformNode | null; document: string }
 
 export type Focused = { node: PlatformNode | null; ancestors: PlatformNode[] }
 
@@ -55,6 +66,8 @@ export type Platform = {
   roles: Record<Role, readonly string[]>
   /** `null`: the platform cannot show the state, and it is counted, not compared. */
   states: Record<State, string | null>
+  /** Where the platform puts a property, and how it writes the value. */
+  properties: Record<Property, PlatformProperty>
   /** The event that carries the change, in messages. */
   changeEvent: (change: Change) => string
   /** Whether the role is the document's: with nothing focused, the document has the focus. */
@@ -71,6 +84,12 @@ export interface Recorder {
   cursor(): number
   /** The focused node and its ancestors, asked after everything so far. */
   focused(step: string): Promise<Focused>
+  /**
+   * The node of the element with the id, in the document titled `page`,
+   * with its text, and the text of that whole document; `node` is null when
+   * no node has the id.
+   */
+  node(step: string, page: string, id: string): Promise<Found>
   /** The node that last got focus belongs to the page that had it. */
   forget(): void
   /** Waits for the event that carries the marker, after `from`; its position. */
@@ -180,7 +199,7 @@ function roleProblem(
  * often: never compared, so the report says so.
  */
 const uncompared = new Map<string, number>()
-function leftOut(platform: Platform, state: State) {
+function leftOut(platform: Platform, state: State | Property) {
   const key = `${state} (${platform.name})`
   uncompared.set(key, (uncompared.get(key) ?? 0) + 1)
 }
@@ -197,12 +216,15 @@ function compare(
   const problems: string[] = []
   const wrongRole = roleProblem(platform, engine, at, expected, node)
   if (wrongRole) problems.push(wrongRole)
+  // Which node a name deviation is for: the focus (and the core's view of
+  // it) has none, the ancestor "within", a named element its selector.
+  const on = what.startsWith("within")
+    ? "within"
+    : what.startsWith("node ")
+      ? what.slice("node ".length, -":".length)
+      : undefined
   const wrongName = KNOWN_DEVIATIONS.find(
-    (d) =>
-      d.engine === engine &&
-      d.at === at &&
-      "name" in d &&
-      (d.on === "within") === what.startsWith("within"),
+    (d) => d.engine === engine && d.at === at && "name" in d && d.on === on,
   )
   const actual = node.name.trim()
   if (wrongName && "name" in wrongName) {
@@ -234,7 +256,7 @@ function compare(
       leftOut(platform, state)
       continue
     }
-    const has = node.states.includes(token)
+    const has = hasToken(node.states, token)
     if (
       deviations.some((d) => "missingState" in d && d.missingState === state)
     ) {
@@ -247,12 +269,95 @@ function compare(
       leftOut(platform, state)
       continue
     }
-    const has = node.states.includes(token)
+    const has = hasToken(node.states, token)
     if (deviations.some((d) => "extraState" in d && d.extraState === state)) {
       if (!has) problems.push(gone(`not ${state}`))
     } else if (has) problems.push(`${state}, which it must not be`)
   }
+  for (const [property, value] of Object.entries(expected.properties ?? {}) as [
+    Property,
+    string,
+  ][]) {
+    const where = platform.properties[property]
+    if (where === null) {
+      leftOut(platform, property)
+      continue
+    }
+    const actual = node.attributes?.[where.attribute]
+    if (actual !== where.value(value))
+      problems.push(
+        `${property} ${actual === undefined ? "missing" : JSON.stringify(actual)} (${where.attribute}), not ${JSON.stringify(where.value(value))}`,
+      )
+  }
+  if (expected.text !== undefined) {
+    const actual = readText(node.text ?? "")
+    if (actual !== expected.text)
+      problems.push(`text "${actual}", not "${expected.text}"`)
+  }
   return problems.map((p) => `${what} ${p}`)
+}
+
+/** Text as a screen reader reads it: runs of white space are one space. */
+const readText = (text: string) => text.replace(/\s+/g, " ").trim()
+
+/**
+ * The elements a step names, as a screen reader reading the page finds
+ * them: each by the id the fixture gave it, compared with what the step
+ * expects, or required to be absent, with its text nowhere in the document.
+ */
+async function named(
+  platform: Platform,
+  engine: Engine,
+  page: PageHandle,
+  rec: Recorder,
+  contract: Contract,
+  at: string,
+  step: string,
+  nodes: Named[],
+): Promise<{ problems: string[]; emptyName: boolean }> {
+  const problems: string[] = []
+  let emptyName = false
+  for (const n of nodes) {
+    const what = `node ${n.element}:`
+    const element = await waiting(
+      `the element ${n.element} at ${step}`,
+      page.evaluate((selector) => {
+        const e = document.querySelector(selector)
+        return e ? { id: e.id, text: e.textContent ?? "" } : null
+      }, n.element),
+    )
+    if (!element) {
+      problems.push(`${what} no element matches`)
+      continue
+    }
+    if (!element.id) {
+      problems.push(
+        `${what} the element has no id: it came after the page was parsed, and the fixture could not give it one`,
+      )
+      continue
+    }
+    const found = await waiting(
+      `${platform.name} to find #${element.id} at ${step}`,
+      rec.node(step, contract.component, element.id),
+    )
+    if (n.ignored) {
+      if (found.node)
+        problems.push(
+          `${what} in the tree as ${found.node.role} "${found.node.name}", where it must be ignored`,
+        )
+      const text = readText(element.text)
+      // The barrier's markers are in the document's text too.
+      const readOut = readText(found.document.replace(/lotek-\S+/g, ""))
+      if (text !== "" && readOut.includes(text))
+        problems.push(
+          `${what} its text "${text}" is read in the document, where it must be ignored`,
+        )
+    } else {
+      problems.push(...compare(platform, engine, at, what, n.is, found.node))
+      emptyName ||= emptied(n.is, found.node)
+    }
+  }
+  return { problems, emptyName }
 }
 
 /**
@@ -493,6 +598,20 @@ async function step(
         emptyName ||= emptied(want, ancestor)
       }
     }
+  }
+  if (s.nodes) {
+    const found = await named(
+      platform,
+      engine,
+      page,
+      rec,
+      contract,
+      at,
+      s.name,
+      s.nodes,
+    )
+    problems.push(...found.problems)
+    emptyName ||= found.emptyName
   }
   if (s.changes) {
     const want = s.focus
