@@ -237,6 +237,12 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ### Fixed
 
+- **A radio button and a toggle-group option show their focus ring in
+  Safari after an arrow key.** Safari stopped matching `:focus-visible` when
+  an arrow key moved the selection, so the button that had focus had no
+  ring (confirmed in Safari on macOS). In WebKit only, the ring is now also
+  drawn on `:focus`: Safari gives a radio button no focus on a mouse click.
+  Chromium and Firefox are unchanged.
 - **The tooltip's bubble keeps inside the window.** At a side edge it is
   moved in, and where there is no room above, as at the top of the window
   or in its top corners, it goes below the trigger, with the bridge over the

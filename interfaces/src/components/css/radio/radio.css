@@ -91,4 +91,21 @@
       background-image: none;
     }
   }
+
+  /* Safari stops matching `:focus-visible` when an arrow key moves the
+     selection to another radio button, and the button that now has focus
+     had no ring; another key brought it back. Safari gives a radio button no
+     focus on a mouse click, so `:focus` there comes from the keyboard. The
+     feature query is one only WebKit has: in Chromium and Firefox a click
+     focuses the button, and the ring stays on `:focus-visible` there. */
+  @supports (hanging-punctuation: first) {
+    .lt-radio:focus {
+      outline: var(--lt-focus-ring);
+      outline-offset: 2px;
+    }
+
+    .lt-radio[data-state="invalid"]:focus {
+      outline-color: var(--lt-color-danger-text);
+    }
+  }
 }
