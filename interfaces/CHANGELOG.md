@@ -1,26 +1,43 @@
 # Changes in @lo-tek/interfaces
 
-Version numbers follow [semantic versioning](https://semver.org/). The
-public API is larger than the functions the package exports, so these count
-as breaking changes and require a new major version:
+Version numbers follow [semantic versioning](https://semver.org/). This is
+the one place that says what a version promises: the READMEs, the
+documentation and the licence point here.
 
-- a class name, a `data-*` attribute or an allowed value that disappears or
-  changes meaning,
-- any other attribute a builder function writes, `aria-*` included, that
-  disappears or changes meaning. What the builder functions write ends up in
-  the consumer's markup, where it can be styled and tested against. What a
-  web component sets in the browser is not API in the same way: it is
-  behaviour, and is fixed as behaviour,
-- a `part` name in a component with shadow DOM,
-- a token name or an `--lt-*` variable,
-- a function or a type in `lt`,
-- an entry in `exports` in `package.json`.
+From 1.0.0, these change only in a new major version:
 
-New components, new optional attributes, new attributes a builder function
-adds, and fixes that do not change markup come in a new minor version.
-Before 1.0 a minor version can also contain breaking changes, and they are
-listed under a heading of their own, "Breaking". Versions up to and
-including 0.36.0 were written in Norwegian, and list them under "Brytende".
+- the markup and the CSS: the `lt-*` tag names, the attributes and events
+  of the elements, the class names, the `data-*` attributes and their
+  values, the `part` names, the token names and `--lt-*` variables, and the
+  names of the cascade layers,
+- what a builder function writes, `aria-*` included. It ends up in the
+  consumer's markup, where it can be styled and tested against. What a web
+  component sets in the browser is behaviour, and is fixed as behaviour,
+- the builder functions, `lt` in TypeScript and `Lt` in Kotlin, and `Core`,
+  the operations on the core in `@lo-tek/interfaces/diagnostics` and on
+  `Lotek` in Kotlin, with the types they take and give,
+- the entries in `exports` in `package.json`,
+- the file formats: the manifest and the theme recipe, as their schemas
+  describe them,
+- the command line: the commands and their flags,
+- the Gradle plugin: its id, its tasks and its extension.
+
+Taking one of these away, renaming it or changing what it means is
+breaking. Adding is not: a new component, attribute, value, option, flag,
+operation on `Core` or field in a result comes in a minor version, as do
+fixes that do not change the markup. So code that implements `Core` itself
+must expect a new operation in a minor version, and code that reads a
+result must accept a field it does not know. A result is for reading: a new
+field changes the constructor of its class in Kotlin.
+
+Not covered: the rule ids of `lotek check` and what each rule reports,
+since a check gets better by finding more, and the wording of a message,
+which is for a person and not for code to decide on.
+
+Before 1.0 a minor version can also contain breaking changes. They are
+listed under a heading of their own, "Breaking", with what a consumer must
+do. Versions up to and including 0.36.0 were written in Norwegian, and list
+them under "Brytende".
 
 ## Unreleased
 

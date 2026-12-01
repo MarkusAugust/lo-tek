@@ -177,9 +177,7 @@ Each CSS component also exists as its own entry point (`@lo-tek/interfaces/butto
 
 ## Understand versioning
 
-The package follows [semantic versioning](https://semver.org/). The public API is larger than the functions: the class names, the attributes the builder functions write (`data-*` and `aria-*` included), the token names, the `--lt-*` variables and the entries in `exports` are all things you can build on.
-
-Before 1.0, a new minor version, such as a move from 0.x to 0.(x+1), can have breaking changes. They are then listed under the heading "Breaking" in the changelog, with what you need to change. From 1.0, none of these change without a new major version.
+The package follows [semantic versioning](https://semver.org/). The top of the [changelog](/changelog/) says what a version promises, what counts as a breaking change, and how breaking changes are listed before 1.0.
 
 `npm install` writes the version with `^` in front. Below 1.0, `^` only accepts new patches within the same minor version, so you get a new minor version only when you ask for it, by writing the new number in `package.json` or installing the package again.
 
