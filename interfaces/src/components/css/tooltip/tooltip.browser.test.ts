@@ -711,3 +711,134 @@ describe("lt-tooltip at the edges of the window", () => {
     })
   })
 })
+
+/*
+ * The wrapper is stretched wider than its trigger by the layout around it,
+ * as in a flex column, as a block, or in a grid cell. The bubble belongs to
+ * the trigger: it stands centred over it and can be reached from it, not
+ * over the middle of the wrapper.
+ */
+describe("lt-tooltip in a wrapper wider than its trigger", () => {
+  beforeAll(async () => {
+    await page.viewport(800, 400)
+  })
+  afterAll(async () => {
+    await page.viewport(414, 896)
+  })
+
+  const TEXT = "The fixer appraises the chrome before she names her cut"
+  const tip = (wrapperStyle = "", buttonStyle = "") => `
+    <span class="lt-tooltip" style="${wrapperStyle}">
+      <button class="lt-button" type="button" aria-describedby="hint" id="trigger" style="${buttonStyle}">Appraise</button>
+      <span class="lt-tooltip__bubble" role="tooltip" id="hint">${TEXT}</span>
+    </span>`
+  /** The box the wrapper stands in: 480px wide, with room on every side. */
+  const box = (top: string, style: string, inner: string) =>
+    `<div style="position: absolute; top: ${top}; left: 150px; inline-size: 480px; ${style}">${inner}</div>`
+  const LAYOUTS = [
+    [
+      "a flex column that stretches",
+      (top: string) =>
+        box(
+          top,
+          "display: flex; flex-direction: column; align-items: stretch",
+          tip(),
+        ),
+    ],
+    [
+      "a block container, as a block",
+      (top: string) => box(top, "", tip("display: block")),
+    ],
+    [
+      "a grid cell",
+      (top: string) =>
+        box(top, "display: grid; grid-template-columns: 1fr", tip()),
+    ],
+  ] as const
+
+  async function shown(html: string) {
+    mount(html)
+    const trigger = document.getElementById("trigger") as HTMLElement
+    const wrapper = trigger.closest(".lt-tooltip") as HTMLElement
+    const bubble = document.getElementById("hint") as HTMLElement
+    trigger.focus()
+    await waitForPaint()
+    return {
+      wrapper,
+      button: trigger.getBoundingClientRect(),
+      bubble: bubble.getBoundingClientRect(),
+    }
+  }
+  const middle = (r: DOMRect) => (r.left + r.right) / 2
+  /** The points on the straight line from the trigger's centre to the bubble's middle row that are not the tooltip. */
+  function offTheWay(button: DOMRect, bubble: DOMRect, wrapper: Element) {
+    const x = middle(button)
+    const from = (button.top + button.bottom) / 2
+    const to = (bubble.top + bubble.bottom) / 2
+    const off: number[] = []
+    for (let step = 0; step <= Math.abs(to - from); step++) {
+      const y = from + Math.sign(to - from) * step
+      const at = document.elementFromPoint(x, y)
+      if (!(at && wrapper.contains(at))) off.push(Math.round(y))
+    }
+    return off
+  }
+
+  for (const [layout, html] of LAYOUTS)
+    for (const [where, top, side] of [
+      ["with room around", "180px", "above"],
+      ["at the top of the window", "0", "below"],
+    ] as const)
+      it(`stands centred ${side} the trigger, not the wrapper, in ${layout} ${where}`, async () => {
+        const { wrapper, button, bubble } = await shown(html(top))
+        const wide = wrapper.getBoundingClientRect()
+        expect(
+          wide.width - button.width,
+          "the wrapper is wider",
+        ).toBeGreaterThan(300)
+
+        if (side === "above")
+          expect(bubble.bottom, "above").toBeLessThanOrEqual(button.top)
+        else expect(bubble.top, "below").toBeGreaterThanOrEqual(button.bottom)
+        expect(
+          Math.abs(middle(bubble) - middle(button)),
+          "off the trigger's centre",
+        ).toBeLessThanOrEqual(1)
+        expect(
+          Math.min(button.right, bubble.right) >
+            Math.max(button.left, bubble.left),
+          "over the trigger",
+        ).toBe(true)
+        expect(
+          offTheWay(button, bubble, wrapper),
+          `points on the way ${side === "above" ? "up" : "down"} that are not the tooltip`,
+        ).toEqual([])
+      })
+
+  for (const [where, top, side] of [
+    ["with room around", "180px", "above"],
+    ["at the top of the window", "0", "below"],
+  ] as const)
+    it(`stands centred ${side} a trigger as wide as its stretched wrapper ${where}`, async () => {
+      const { wrapper, button, bubble } = await shown(
+        box(
+          top,
+          "display: flex; flex-direction: column; align-items: stretch",
+          tip("", "inline-size: 100%"),
+        ),
+      )
+      expect(button.width, "the trigger is full width").toBeGreaterThan(470)
+
+      if (side === "above")
+        expect(bubble.bottom, "above").toBeLessThanOrEqual(button.top)
+      else expect(bubble.top, "below").toBeGreaterThanOrEqual(button.bottom)
+      expect(
+        Math.abs(middle(bubble) - middle(button)),
+        "off the trigger's centre",
+      ).toBeLessThanOrEqual(1)
+      expect(
+        offTheWay(button, bubble, wrapper),
+        "points on the way that are not the tooltip",
+      ).toEqual([])
+    })
+})
