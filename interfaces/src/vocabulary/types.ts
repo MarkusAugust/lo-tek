@@ -13,39 +13,39 @@
  * differs is written here: a flag on a class.
  */
 
-import type { Element, ManifestClass } from "./manifest.js"
+import type { ManifestClass, ManifestElement } from "./manifest.js"
 
 export type {
-  Anatomy,
-  AnatomyChild,
-  AnatomyChoice,
-  AnatomyForbidden,
-  AnatomyHole,
-  AnatomyHoleDeclaration,
-  AnatomyNode,
-  AnatomyOption,
-  Attribute,
-  Builder,
-  BuilderOptionType,
-  BuilderReturns,
-  CssText,
-  DefaultText,
-  Element,
-  ElementEvent,
   Manifest,
+  ManifestAnatomy,
+  ManifestAnatomyChild,
+  ManifestAnatomyChoice,
+  ManifestAnatomyForbidden,
+  ManifestAnatomyHole,
+  ManifestAnatomyHoleDeclaration,
+  ManifestAnatomyNode,
+  ManifestAnatomyOption,
+  ManifestAttribute,
+  ManifestBuilder,
+  ManifestBuilderOptionType,
+  ManifestBuilderReturns,
   ManifestClass,
   ManifestClassAttribute,
+  ManifestCssText,
+  ManifestDefaultText,
+  ManifestElement,
+  ManifestElementEvent,
+  ManifestName,
+  ManifestPart,
+  ManifestTable,
+  ManifestTableAttributes,
+  ManifestTables,
+  ManifestTag,
   ManifestTokens,
-  Name,
-  Part,
-  Table,
-  TableAttributes,
-  Tables,
-  Tag,
 } from "./manifest.js"
 
 /** The content of `elements.ts`: tag to element. */
-export type Elements = Record<string, Element>
+export type Elements = Record<string, ManifestElement>
 
 /**
  * An attribute a class takes, as `classes.ts` has it, such as `data-variant`

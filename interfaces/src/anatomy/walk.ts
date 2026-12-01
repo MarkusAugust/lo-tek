@@ -13,18 +13,18 @@
  */
 
 import type {
-  Anatomy,
-  AnatomyChild,
-  AnatomyChoice,
-  AnatomyHole,
-  AnatomyNode,
+  ManifestAnatomy,
+  ManifestAnatomyChild,
+  ManifestAnatomyChoice,
+  ManifestAnatomyHole,
+  ManifestAnatomyNode,
 } from "../vocabulary/types.js"
 
 /** A node where it stands in the tree. */
 export type NodePlace = {
-  node: AnatomyNode
+  node: ManifestAnatomyNode
   /** The choice the node is an alternative of, and which one. */
-  choice?: AnatomyChoice
+  choice?: ManifestAnatomyChoice
   alternative?: string
   /** The node around it. Left out at the root. */
   parent?: NodePlace
@@ -32,22 +32,24 @@ export type NodePlace = {
 
 /** A hole among the children of a node, where it stands in the tree. */
 export type HolePlace = {
-  hole: AnatomyHole
+  hole: ManifestAnatomyHole
   /** The node around it. Left out when the hole is the root. */
   parent?: NodePlace
 }
 
-export const isHole = (child: AnatomyChild): child is AnatomyHole =>
-  "hole" in child
-export const isChoice = (child: AnatomyChild): child is AnatomyChoice =>
-  "oneOf" in child
+export const isHole = (
+  child: ManifestAnatomyChild,
+): child is ManifestAnatomyHole => "hole" in child
+export const isChoice = (
+  child: ManifestAnatomyChild,
+): child is ManifestAnatomyChoice => "oneOf" in child
 
 /** The tags a node can be, the first being the one to write. */
-export const tagsOf = (node: AnatomyNode): readonly string[] =>
+export const tagsOf = (node: ManifestAnatomyNode): readonly string[] =>
   typeof node.tag === "string" ? [node.tag] : node.tag
 
 function* places(
-  children: readonly AnatomyChild[],
+  children: readonly ManifestAnatomyChild[],
   parent: NodePlace | undefined,
 ): Generator<NodePlace | HolePlace> {
   for (const child of children) {
@@ -76,7 +78,7 @@ function* places(
  * written.
  */
 export function* nodesOf(
-  anatomy: Pick<Anatomy, "nodes">,
+  anatomy: Pick<ManifestAnatomy, "nodes">,
 ): Generator<NodePlace> {
   for (const place of places(anatomy.nodes, undefined))
     if ("node" in place) yield place
@@ -87,7 +89,7 @@ export function* nodesOf(
  * stands. A hole in an attribute is on its node, in `attributes`.
  */
 export function* holesOf(
-  anatomy: Pick<Anatomy, "nodes">,
+  anatomy: Pick<ManifestAnatomy, "nodes">,
 ): Generator<HolePlace> {
   for (const place of places(anatomy.nodes, undefined))
     if ("hole" in place) yield place
@@ -102,6 +104,6 @@ export function pathTo(place: NodePlace): NodePlace[] {
 }
 
 /** The nodes around a place, outermost first. */
-export function aroundOf(place: NodePlace | HolePlace): AnatomyNode[] {
+export function aroundOf(place: NodePlace | HolePlace): ManifestAnatomyNode[] {
   return place.parent ? pathTo(place.parent).map((at) => at.node) : []
 }

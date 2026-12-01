@@ -4,7 +4,7 @@ import manifest from "../../manifest/manifest.json"
 import { defineLt } from "../register"
 import { waitForPaint } from "../testing/a11y"
 import { type Replacement, replace } from "../testing/update"
-import type { Anatomy, Manifest } from "../vocabulary/types"
+import type { Manifest, ManifestAnatomy } from "../vocabulary/types"
 import {
   type AnatomyInstance,
   createdInstance,
@@ -97,7 +97,7 @@ async function replaced(
 }
 
 /** The component as created, with an item in each group that may have none. */
-function created(anatomy: Anatomy): AnatomyInstance {
+function created(anatomy: ManifestAnatomy): AnatomyInstance {
   let instance = createdInstance(anatomy, "c1")
   for (const [group, { min }] of Object.entries(anatomy.repeats ?? {}))
     if (min === 0) instance = withItem(anatomy, instance, group, `${group}1`)
@@ -110,7 +110,7 @@ function created(anatomy: Anatomy): AnatomyInstance {
  * rewritten, for one item when it is per item. An id the designer sets is
  * left out: it is the element's identity, and a new one is a new element.
  */
-function changes(anatomy: Anatomy): [string, AnatomyInstance][] {
+function changes(anatomy: ManifestAnatomy): [string, AnatomyInstance][] {
   const base = created(anatomy)
   const out: [string, AnatomyInstance][] = variantsOf(anatomy)
     .slice(1)
@@ -164,7 +164,7 @@ describe("a Datastar patch of every component", () => {
 
   for (const b of builders)
     it(`${b.name}: every change keeps the elements that did not change`, async () => {
-      const anatomy = b.anatomy as Anatomy
+      const anatomy = b.anatomy as ManifestAnatomy
       const before = rendered(b.name, created(anatomy))
       for (const way of WAYS)
         for (const [what, instance] of changes(anatomy)) {

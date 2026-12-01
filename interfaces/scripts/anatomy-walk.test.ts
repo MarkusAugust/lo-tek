@@ -8,13 +8,13 @@
 
 import { expect, test } from "bun:test"
 import { aroundOf, holesOf, nodesOf, pathTo } from "../src/anatomy/walk.js"
-import type { Anatomy } from "../src/vocabulary/types.js"
+import type { ManifestAnatomy } from "../src/vocabulary/types.js"
 
 const tagOf = (tag: string | readonly string[]) =>
   typeof tag === "string" ? tag : tag.join("|")
 
 /** A table with a choice of heading, a hole in each alternative and one beside them. */
-const table: Pick<Anatomy, "nodes"> = {
+const table: Pick<ManifestAnatomy, "nodes"> = {
   nodes: [
     {
       tag: "table",

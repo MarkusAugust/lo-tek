@@ -16,9 +16,7 @@
  * The entry points read are those with builder functions, `.` and
  * `./react`, and those with the core and the theme, `./diagnostics`,
  * `./theme` and `./theme-check`: `Core` answers with the theme's types, so
- * `./diagnostics` must export them as well as `./theme` does. The types of
- * the manifest are not followed from `./diagnostics`: which of them the
- * package names is a question of its own.
+ * `./diagnostics` must export them as well as `./theme` does.
  *
  * Run by `bun run build`.
  */
@@ -35,11 +33,6 @@ const ENTRIES = [
   "src/tokens/theme.ts",
   "src/tokens/theme-check.ts",
 ]
-
-/** Exports whose types are not followed, by entry point. */
-const UNFOLLOWED: Record<string, string[]> = {
-  "src/diagnostics/index.ts": ["Manifest"],
-}
 
 const config = ts.readConfigFile(`${root}tsconfig.json`, ts.sys.readFile)
 const { options } = ts.parseJsonConfigFileContent(config.config, ts.sys, root)
@@ -122,9 +115,7 @@ for (const entry of ENTRIES) {
     for (const declaration of declarations) follow(declaration)
   }
 
-  const unfollowed = UNFOLLOWED[entry] ?? []
-  for (const symbol of exports)
-    if (!unfollowed.includes(symbol.name)) visit(target(symbol))
+  for (const symbol of exports) visit(target(symbol))
 
   for (const [name, file] of missing) {
     errors.push(

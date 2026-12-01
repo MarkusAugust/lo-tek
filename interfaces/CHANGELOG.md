@@ -104,6 +104,17 @@ them under "Brytende".
   `attributes` has a type of its own, `StylesAttribute`. Both are exported
   from `@lo-tek/interfaces/diagnostics`. Rename the type where you name it;
   the fields are the same.
+- **Every type of the manifest is named with `Manifest` in front, and is
+  exported from `@lo-tek/interfaces/diagnostics`** next to `Manifest`.
+  None of them was exported before, so only code that reached into the
+  package's files names them; rename there: `Element` is `ManifestElement`,
+  `Attribute` is `ManifestAttribute`, `Builder` is `ManifestBuilder`,
+  `Anatomy` is `ManifestAnatomy`, and so on for `Part`, `Name`, `Tag`,
+  `Table`, `Tables`, `TableAttributes`, `CssText`, `DefaultText`,
+  `ElementEvent`, `BuilderOptionType`, `BuilderReturns` and the
+  `Anatomy…` types. `ManifestClass`, `ManifestClassAttribute` and
+  `ManifestTokens` keep their names. The schema and its `$defs` are
+  unchanged.
 
 ### Added
 

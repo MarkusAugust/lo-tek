@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url"
 import { lt } from "../src/index.js"
 import { classes } from "../src/vocabulary/classes.js"
 import { elements } from "../src/vocabulary/elements.js"
-import type { Tag } from "../src/vocabulary/types.js"
+import type { ManifestTag } from "../src/vocabulary/types.js"
 import { readBuilderFunctions } from "./builder-functions.js"
 import { FAMILIES, ROLES, roleToCss } from "./color-contract.js"
 import { buildBundledCss, bundledSize } from "./css-bundle.js"
@@ -128,7 +128,7 @@ type ClassRow = {
  * The tags a class can be on, as `lotek check` writes them in a message:
  * `<input type="checkbox">`, `<a href>`. `*` is any tag.
  */
-export function tagsLabel(tags: readonly Tag[] | undefined): string {
+export function tagsLabel(tags: readonly ManifestTag[] | undefined): string {
   return (tags ?? [])
     .map((t) => {
       if (t.tag === "*") return "any tag"

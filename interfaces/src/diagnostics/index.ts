@@ -22,7 +22,34 @@
 
 import type { Finding } from "./core.js"
 
-export type { Manifest } from "../vocabulary/types.js"
+export type {
+  Manifest,
+  ManifestAnatomy,
+  ManifestAnatomyChild,
+  ManifestAnatomyChoice,
+  ManifestAnatomyForbidden,
+  ManifestAnatomyHole,
+  ManifestAnatomyHoleDeclaration,
+  ManifestAnatomyNode,
+  ManifestAnatomyOption,
+  ManifestAttribute,
+  ManifestBuilder,
+  ManifestBuilderOptionType,
+  ManifestBuilderReturns,
+  ManifestClass,
+  ManifestClassAttribute,
+  ManifestCssText,
+  ManifestDefaultText,
+  ManifestElement,
+  ManifestElementEvent,
+  ManifestName,
+  ManifestPart,
+  ManifestTable,
+  ManifestTableAttributes,
+  ManifestTables,
+  ManifestTag,
+  ManifestTokens,
+} from "../vocabulary/types.js"
 
 import { defaultCore } from "./default-core.js"
 

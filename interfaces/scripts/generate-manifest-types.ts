@@ -7,7 +7,7 @@
  * `textLanguage` and `table`, and the generator cast the manifest it built
  * to the type. Now `src/vocabulary/manifest.ts` is written from the schema:
  * every definition in `$defs` becomes a type by the same name with a capital
- * letter, and the schema itself becomes `Manifest`. A `description` becomes
+ * letter and `Manifest` in front, and the schema itself becomes `Manifest`. A `description` becomes
  * the comment on the type or the field.
  *
  * It knows the keywords the schema uses, and stops on any other, and on one
@@ -59,8 +59,16 @@ const SCHEMA_ONLY = [
 ]
 const KNOWN = new Set([...SHAPING, ...SCHEMA_ONLY])
 
-const typeName = (definition: string) =>
-  definition[0].toUpperCase() + definition.slice(1)
+/**
+ * `element` is `ManifestElement`: every type starts with `Manifest`, so the
+ * package never names a type `Element`, `Tag` or `Name`, which would read
+ * as the DOM's or anyone's. A definition that already starts with
+ * `manifest`, as `manifestClass`, is not given it twice.
+ */
+const typeName = (definition: string) => {
+  const capital = definition[0].toUpperCase() + definition.slice(1)
+  return capital.startsWith("Manifest") ? capital : `Manifest${capital}`
+}
 
 const WIDTH = 78
 
