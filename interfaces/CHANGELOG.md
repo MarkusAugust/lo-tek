@@ -104,6 +104,18 @@ them under "Brytende".
   where you wrote `--overwrite=yes`. A flag that is on or off is written
   without a value, like `--rendered` on `lotek check`, and one with a value
   is refused, so `--overwrite=no` cannot overwrite.
+- **`@lo-tek/interfaces/host-element` is gone from `exports`, and a copy
+  from `lotek takeover` has its own `host-element.ts`.** What the web
+  components are built on is now internal. The command writes it once into
+  the folder in `--out`, next to the copies, which import it as
+  `../host-element.js`. The copies in one folder share it, and one that
+  differs is replaced only with `--overwrite`. A copy taken over earlier
+  imports `@lo-tek/interfaces/host-element`, which no longer resolves: take
+  it over again with `--overwrite`, which writes over your changes to it,
+  or copy `src/components/host-element.ts` from the package into the folder
+  above the copy, change `./events.js` in it to `@lo-tek/interfaces`, and
+  import `../host-element.js` in the copy. A fix in
+  `host-element.ts` reaches a copy only when it is taken over again.
 - **`lt.switch` is `lt.switchControl`, the name the function already had
   as an import.** One function had two names, since `switch` is a reserved
   word in JavaScript and cannot be imported by its name. Write

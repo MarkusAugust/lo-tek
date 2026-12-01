@@ -235,10 +235,6 @@
       "types": "./dist/dom.d.ts",
       "import": "./dist/dom.js"
     },
-    "./host-element": {
-      "types": "./dist/components/host-element.d.ts",
-      "import": "./dist/components/host-element.js"
-    },
     "./default-texts": {
       "types": "./dist/components/default-texts.d.ts",
       "import": "./dist/components/default-texts.js"

@@ -317,6 +317,11 @@ three things so that it can be:
   as before.
 - **The references out of the component are rewritten** to the package, so the rest of
   the system still comes from `@lo-tek/interfaces` and can be upgraded.
+- **A copy of a web component gets its own `host-element.ts`**, what the web
+  components are built on, in the folder in `--out`, and imports it from there. The
+  copies in one folder share it. One that is already there is left as it is, and one
+  that differs, because you changed it or it came with another version, is replaced
+  only with `--overwrite`.
 - **A fragment of the manifest is written next to it**, `lotek-manifest.json`,
   with the classes, elements and values of the copy under the new name. With
   it, `check` checks the markup for the copy too:
@@ -332,10 +337,17 @@ the rest of the project's classes. If you change the copy, for example with a ne
 variant, you write it into the fragment too. `--manifest` can be given several
 times, once for each copy.
 
+What the copy still takes from the package are entry points in `exports`, which
+LO-TEK keeps until the next major version, so an upgrade within it does not break
+the copy. A fix in `host-element.ts` reaches the copy only when you take it over
+again. The copy and the package's components each remember in their own
+`host-element.ts` who wrote an attribute, so a node moved between a copy and a
+component from the package does not bring that memory along.
+
 | Flag | Meaning |
 | --- | --- |
 | `--out=<folder>` | where the copy goes. Default: `src/lotek` |
-| `--overwrite` | overwrite a copy that already exists |
+| `--overwrite` | overwrite a copy that already exists, and a `host-element.ts` that differs |
 
 Without a name, the command lists the components. When you should take over a component, and
 what you should try first, is described on [Customising](../customising/#when-css-is-not-enough).

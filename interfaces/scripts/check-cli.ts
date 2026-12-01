@@ -1114,6 +1114,10 @@ block(async () => {
  *
  * Here every component the tool itself lists is taken over, and every
  * reference out of the folder is checked against `exports` in the package.
+ * The one exception is `../host-element.js`: a copy has its own
+ * `host-element.ts` next to it, since `./host-element` is not exported. At
+ * the end every copy is compiled with `tsc` against the package, the way a
+ * consumer's build would.
  */
 block(async () => {
   const exported = new Set(
@@ -1170,9 +1174,23 @@ block(async () => {
       )) {
         const path = match[1] as string
 
+        if (path === "../host-element.js") {
+          expect(
+            await readFile(join(folder, name, "host-element.ts"), "utf8").then(
+              () => true,
+              () => false,
+            ),
+            `${name}/${file} imports ../host-element.js, and takeover did not write host-element.ts next to the copy`,
+          )
+          continue
+        }
         expect(
           !path.startsWith("../"),
           `${name}/${file} points out of the folder with "${path}", which does not exist for the consumer`,
+        )
+        expect(
+          !path.includes("host-element"),
+          `${name}/${file} imports "${path}", and a copy has its own host-element.ts`,
         )
 
         if (!path.startsWith("@lo-tek/interfaces")) continue
@@ -1185,6 +1203,45 @@ block(async () => {
       }
     }
   }
+
+  // Every copy compiles where it is, against the package as a consumer
+  // installs it: `@lo-tek/interfaces` from node_modules, through exports.
+  await writeFile(join(folder, "package.json"), '{ "type": "module" }\n')
+  await mkdir(join(folder, "node_modules/@lo-tek"), { recursive: true })
+  await symlink(
+    packageDir,
+    join(folder, "node_modules/@lo-tek/interfaces"),
+    "dir",
+  )
+  await writeFile(
+    join(folder, "tsconfig.json"),
+    JSON.stringify({
+      compilerOptions: {
+        strict: true,
+        noEmit: true,
+        module: "nodenext",
+        moduleResolution: "nodenext",
+        target: "es2022",
+        lib: ["es2023", "dom", "dom.iterable"],
+        skipLibCheck: true,
+        types: [],
+      },
+      include: ["*/*.ts", "*/*/*.ts"],
+    }),
+  )
+  const tsc = Bun.spawnSync(
+    [
+      process.execPath,
+      join(packageDir, "../node_modules/typescript/bin/tsc"),
+      "-p",
+      folder,
+    ],
+    { cwd: folder },
+  )
+  expect(
+    tsc.exitCode === 0,
+    `the copies do not compile:\n${tsc.stdout.toString().slice(0, 3000)}`,
+  )
 
   await rm(folder, { recursive: true, force: true })
 })
@@ -1344,6 +1401,74 @@ block(async () => {
   expect(
     valued.code !== 0 && valued.err.includes("--overwrite takes no value"),
     `--overwrite=no gave code ${valued.code}: ${JSON.stringify(valued.err)}`,
+  )
+
+  await rm(folder, { recursive: true, force: true })
+})
+
+/*
+ * A copy of a web component gets its own host-element.ts, next to it in the
+ * folder in --out, and imports it from there. The copies in one folder share
+ * it: a second copy leaves the one that is there, and one that has been
+ * changed is kept unless --overwrite is given.
+ */
+block(async () => {
+  const folder = await mkdtemp(join(tmpdir(), "lotek-host-"))
+  const out = `--out=${join(folder, "ui")}`
+  const shared = join(folder, "ui/host-element.ts")
+  const read = (path: string) => readFile(path, "utf8").catch(() => "")
+
+  const first = await run(["takeover", "dialog", out])
+  const written = await read(shared)
+  const dialog = await read(join(folder, "ui/dialog/lt-dialog.ts"))
+  expect(
+    first.code === 0 && written.includes("export const HostElement"),
+    `takeover dialog did not write ui/host-element.ts: ${first.err.slice(0, 300)}`,
+  )
+  expect(
+    dialog.includes('from "../host-element.js"') &&
+      !dialog.includes("@lo-tek/interfaces/host-element"),
+    "the copy of the dialog does not import its own host-element.ts",
+  )
+  expect(
+    !written.includes('from "./events.js"'),
+    "the copy of host-element.ts points to events.js, which is not in the folder",
+  )
+
+  const second = await run(["takeover", "popover", out])
+  expect(
+    second.code === 0 && (await read(shared)) === written,
+    "a second copy in the folder did not leave host-element.ts as it was",
+  )
+
+  await writeFile(shared, `${written}// mine\n`)
+  const changed = await run(["takeover", "connection-status", out])
+  expect(
+    changed.code === 0 && (await read(shared)).endsWith("// mine\n"),
+    "a host-element.ts that had been changed was overwritten without --overwrite",
+  )
+  expect(
+    changed.err.includes("host-element.ts") &&
+      changed.err.includes("--overwrite"),
+    `the output does not say that host-element.ts was left as it was: ${changed.err.slice(0, 400)}`,
+  )
+  const forced = await run([
+    "takeover",
+    "connection-status",
+    out,
+    "--overwrite",
+  ])
+  expect(
+    forced.code === 0 && (await read(shared)) === written,
+    "--overwrite did not replace a host-element.ts that had been changed",
+  )
+
+  // A component without a web component needs none.
+  const plain = join(folder, "plain")
+  await run(["takeover", "button", `--out=${plain}`])
+  expect(
+    (await read(join(plain, "host-element.ts"))) === "",
+    "takeover button wrote a host-element.ts it does not use",
   )
 
   await rm(folder, { recursive: true, force: true })
