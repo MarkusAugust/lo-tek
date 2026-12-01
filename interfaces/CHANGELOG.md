@@ -22,6 +22,22 @@ From 1.0.0, these change only in a new major version:
 - the command line: the commands and their flags,
 - the Gradle plugin: its id, its tasks and its extension.
 
+The names of the elements' attributes follow one rule, and new ones follow
+it too. An attribute that ends in `-label` is the accessible name of a
+control, as `close-label` on `lt-toast`. One that ends in `-text` is a
+message the element shows or announces, as `offline-text` and
+`online-text` on `lt-connection-status`. The `count-*` attributes on
+`lt-suggestion` are the plural forms of one message, named after the
+plural categories. `data-autofocus` on `lt-error-summary` is a `data-*`
+attribute on purpose: `autofocus` is a boolean property of every element,
+React 19 sets it as the property rather than the attribute, and
+`autofocus="false"` could then not turn the focus off.
+
+The events are named after the element and what happened, as
+`toast-dismiss` and `tab-select`, without `lt-` in front. A browser's own
+events never have a hyphen in their name, so a name with one cannot be
+taken by a future event of the platform.
+
 Taking one of these away, renaming it or changing what it means is
 breaking. Adding is not: a new component, attribute, value, option, flag,
 operation on `Core` or field in a result comes in a minor version, as do
