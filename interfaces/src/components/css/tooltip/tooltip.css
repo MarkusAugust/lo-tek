@@ -74,9 +74,15 @@
      window, has no room for it above or below. Left to right only: Firefox
      150 placed a right-to-left bubble and its bridge on the wrong side. */
   @supports (anchor-scope: all) and (position-try-fallbacks: flip-block) {
+    /* The anchor is the trigger, not the wrapper: a wrapper stretched by
+       the layout around it, as in a flex column, put the bubble over its
+       middle, beside the trigger and out of reach. */
     .lt-tooltip {
-      anchor-name: --lt-tooltip;
       anchor-scope: --lt-tooltip, --lt-tooltip-bubble;
+    }
+
+    .lt-tooltip > :not(.lt-tooltip__bubble) {
+      anchor-name: --lt-tooltip;
     }
 
     .lt-tooltip:dir(ltr) .lt-tooltip__bubble {

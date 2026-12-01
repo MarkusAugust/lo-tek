@@ -243,6 +243,11 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
   ring (confirmed in Safari on macOS). In WebKit only, the ring is now also
   drawn on `:focus`: Safari gives a radio button no focus on a mouse click.
   Chromium and Firefox are unchanged.
+- **The tooltip's bubble stands centred over its trigger also when the
+  wrapper is wider than the trigger,** as in a flex column that stretches
+  its items. It was centred over the wrapper, beside the trigger and out of
+  reach of the pointer. Where the browser has anchor positioning, the bubble
+  and its bridge are now placed against the trigger.
 - **The tooltip's bubble keeps inside the window.** At a side edge it is
   moved in, and where there is no room above, as at the top of the window
   or in its top corners, it goes below the trigger, with the bridge over the
