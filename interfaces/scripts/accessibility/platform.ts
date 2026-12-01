@@ -435,7 +435,63 @@ export const KNOWN_ROLE_DEVIATIONS: RoleDeviation[] = [
   },
 ]
 
+/** Firefox's name for a list item, from its content. */
+const LISTITEM_NAMED =
+  'WAI-ARIA 1.2 gives listitem "Name From: author", so a list item without aria-label has no name, and Firefox names it from its content'
+
 export const KNOWN_DEVIATIONS: Deviation[] = [
+  {
+    engine: "firefox",
+    at: "badge:read-the-list",
+    on: "li:nth-child(1)",
+    name: "Premium for February Paid",
+    seen: `Firefox 150, 2026-12-01: ${LISTITEM_NAMED}`,
+  },
+  {
+    engine: "firefox",
+    at: "badge:read-the-list",
+    on: "li:nth-child(2)",
+    name: "Premium for March Overdue",
+    seen: `Firefox 150, 2026-12-01: ${LISTITEM_NAMED}`,
+  },
+  {
+    engine: "firefox",
+    at: "breadcrumbs:focus-current-page",
+    on: "li:nth-child(2)",
+    name: "My claims",
+    seen: `Firefox 150, 2026-12-01: ${LISTITEM_NAMED}`,
+  },
+  {
+    engine: "firefox",
+    at: "list:read-the-lists",
+    on: ":nth-child(2 of .lt-list) > li:nth-child(2)",
+    name: "2. Set the budget",
+    seen: `Firefox 150, 2026-12-01: ${LISTITEM_NAMED}, the number from the marker with it`,
+  },
+  {
+    engine: "firefox",
+    at: "label:focus-required-symbol",
+    extraState: "invalid",
+    seen: 'Firefox 150, 2026-12-01: an empty required input has STATE_INVALID_ENTRY before anyone has touched it, as at field:focus-field. HTML-AAM, the required attribute: "If an element is required, user agents MUST NOT expose the element with an initial invalid state"',
+  },
+  {
+    engine: "firefox",
+    at: "label:focus-required-text",
+    extraState: "invalid",
+    seen: "Firefox 150, 2026-12-01: an empty required input has STATE_INVALID_ENTRY before anyone has touched it, as at label:focus-required-symbol",
+  },
+  {
+    engine: "chromium",
+    at: "file-upload:focus-field",
+    name: "Upload firmware: No file chosen",
+    seen: 'Chromium (Playwright 1.60), 2026-12-01: <input type="file"> is named "Upload firmware: No file chosen", with the chosen files after the label. HTML-AAM 4.1.7, "Other Form Elements Accessible Name Computation", gives the name from the <label> alone',
+  },
+  {
+    engine: "firefox",
+    at: "file-upload:focus-field",
+    name: "Upload firmware Browse… No files selected.",
+    seen: 'Firefox 150, 2026-12-01: <input type="file"> is named "Upload firmware Browse… No files selected.", the label with the button\'s text and the chosen files. HTML-AAM 4.1.7, "Other Form Elements Accessible Name Computation", gives the name from the <label> alone',
+  },
   {
     engine: "firefox",
     at: "tabs (aria-labelledby inside aria-labelledby):select-the-second-tab",

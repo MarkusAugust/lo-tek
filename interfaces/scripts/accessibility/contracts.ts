@@ -6,6 +6,7 @@
  */
 import { DEFAULT_TEXTS } from "../../src/components/default-texts"
 import type { Contract, Step } from "./contract"
+import type { Engine } from "./platform"
 
 /**
  * Why a field without its label still has a name to `lotek check`: the
@@ -1255,6 +1256,1357 @@ const steps: Contract = {
   ],
 }
 
+/*
+ * The CSS components. Their markup is an example on each page; most of what
+ * they give a screen reader is read where the focus is not, so the steps
+ * name the elements (`nodes`). The roles are HTML-AAM's for the elements
+ * (Editor's Draft, read 2026-12-01), and `platform.ts` has the platforms'
+ * names for them.
+ */
+
+/** Why WAI-ARIA asks no name of what a mutation leaves without one. */
+const NO_NAME_REQUIRED = (role: string) =>
+  `WAI-ARIA requires no name on ${role}, so the markup is valid without one, and only the page asks for it`
+
+const ACCORDION_QUESTION = "Who can take out a runner's policy?"
+
+/*
+ * <summary> has no WAI-ARIA role. HTML-AAM maps it to ROLE_TOGGLE_BUTTON and
+ * AXDisclosureTriangle, which platform.ts reads as a button, and the open
+ * attribute of its <details> is what the page promises is announced as
+ * "expanded" or "collapsed". The content of a closed panel is not rendered,
+ * so it is not in the tree either.
+ */
+const accordion: Contract = {
+  component: "accordion",
+  example: 0,
+  steps: [
+    {
+      name: "focus-closed-question",
+      do: [{ focus: "details:first-of-type > :first-child" }],
+      focus: {
+        role: "button",
+        name: ACCORDION_QUESTION,
+        states: ["expandable"],
+        notStates: ["expanded"],
+      },
+      nodes: [{ element: "details:first-of-type p", ignored: true }],
+    },
+    {
+      // The focus stays on the question, so the state change is what is heard.
+      name: "open",
+      do: [{ press: "Enter" }],
+      focus: { role: "button", name: ACCORDION_QUESTION, states: ["expanded"] },
+      changes: { states: ["expanded"] },
+      nodes: [
+        {
+          element: "details:first-of-type p",
+          is: {
+            role: "paragraph",
+            name: "",
+            text: "Anyone who jacks in for a living can apply, once our medical has cleared them. You must be over 18, and the deck must be registered in your own name.",
+          },
+        },
+      ],
+    },
+    {
+      name: "focus-open-question",
+      do: [{ focus: "details:last-of-type > :first-child" }],
+      focus: {
+        role: "button",
+        name: "How long does a claim take?",
+        states: ["expanded"],
+      },
+    },
+  ],
+  mutations: [
+    {
+      // What the page warns about: the panel built again from something that
+      // is not a <summary>, here a focusable <div>, which says nothing about
+      // opening.
+      name: "a div in place of the summary",
+      replace: [
+        `<summary>${ACCORDION_QUESTION}</summary>`,
+        `<div tabindex="0">${ACCORDION_QUESTION}</div>`,
+      ],
+      failsAt: "focus-closed-question",
+      lotekCheck: { not: NO_NAME_REQUIRED("a <div>, which is generic") },
+    },
+    {
+      // The panel the page opens from the start, closed: the state comes
+      // from `open` on the <details>, and nothing else.
+      name: "the second panel not open",
+      replace: [
+        '<details class="lt-accordion" open>',
+        '<details class="lt-accordion">',
+      ],
+      failsAt: "focus-open-question",
+    },
+  ],
+}
+
+/*
+ * A box in the markup when the page loads has no role. One that appears
+ * later is a live region, empty in the page beforehand and filled when the
+ * message comes, as the page says: role="alert" when the user must stop,
+ * role="status" otherwise. The variants make the last box of the example
+ * that region, with the message from the page's own code block.
+ */
+const ALERT_BOX =
+  '<div class="lt-alert" data-color="danger">\n<p class="lt-alert__title">Sector 9 is dark</p>\n<p>Crews are on the way.</p>\n</div>'
+const ALERT_FILL =
+  'document.getElementById("routes").innerHTML = \'<p class="lt-alert__title">Your routes were not saved</p><p>The wire did not respond. Try again in a moment.</p>\''
+
+const alertLater = (role: "alert" | "status"): Contract => ({
+  component: "alert",
+  example: 0,
+  /*
+   * role="alert" not in Firefox, for a reason in the check, as with the
+   * error summary without autofocus: Firefox 150 inserts the text into the
+   * alert (ROLE_ALERT), but gives it no `live` object attribute, and the
+   * AT-SPI adapter only counts text inserted in a region that has one
+   * (seen 2026-12-01). A gap in `atspi.ts`, not one shown in Firefox.
+   */
+  ...(role === "alert"
+    ? { engines: ["chromium", "safari"] satisfies Engine[] }
+    : {}),
+  variant: {
+    name: `a message that appears later, role=${role}`,
+    replace: [
+      [
+        ALERT_BOX,
+        `<div class="lt-alert" data-color="danger" role="${role}" id="routes"></div>`,
+      ],
+    ],
+  },
+  steps: [
+    {
+      name: "message-appears",
+      do: [{ run: ALERT_FILL }],
+      announce: {
+        politeness: role === "alert" ? "assertive" : "polite",
+        text: "Your routes were not saved",
+      },
+    },
+  ],
+  mutations: [
+    {
+      name: "the role left out",
+      replace: [` role="${role}" id="routes"`, ' id="routes"'],
+      failsAt: "message-appears",
+    },
+  ],
+})
+
+/*
+ * Initials beside the name are decoration: aria-hidden keeps them from being
+ * read as "D P" before the name. Neither the element nor its text may be in
+ * the tree.
+ */
+const avatar: Contract = {
+  component: "avatar",
+  example: 1,
+  steps: [
+    {
+      name: "read-the-page",
+      do: [],
+      nodes: [{ element: ".lt-avatar", ignored: true }],
+    },
+  ],
+  mutations: [
+    {
+      name: "the initials not hidden",
+      replace: [' aria-hidden="true">DP', ">DP"],
+      failsAt: "read-the-page",
+    },
+  ],
+}
+
+/** The stack: the pictures are hidden, and the names are in the text below. */
+const avatarStack: Contract = {
+  component: "avatar",
+  example: 2,
+  steps: [
+    {
+      name: "read-the-page",
+      do: [],
+      nodes: [
+        { element: "li:nth-child(1) .lt-avatar", ignored: true },
+        { element: "li:nth-child(2) .lt-avatar", ignored: true },
+        { element: "li:nth-child(3) .lt-avatar", ignored: true },
+        {
+          element: "p",
+          is: {
+            role: "paragraph",
+            name: "",
+            text: "Dead Pixel, Nine Volt and Cold Kettle have decks in the queue",
+          },
+        },
+      ],
+    },
+  ],
+  mutations: [
+    {
+      name: "the initials of the second not hidden",
+      replace: [' aria-hidden="true">NV', ">NV"],
+      failsAt: "read-the-page",
+    },
+  ],
+}
+
+/*
+ * A badge is text, and its colour says nothing to a screen reader, so the
+ * word must be read with the item it stands in.
+ */
+const badge: Contract = {
+  component: "badge",
+  example: 1,
+  steps: [
+    {
+      name: "read-the-list",
+      do: [],
+      nodes: [
+        {
+          element: "li:nth-child(1)",
+          is: { role: "listitem", name: "", text: "Premium for February Paid" },
+        },
+        {
+          element: "li:nth-child(2)",
+          is: { role: "listitem", name: "", text: "Premium for March Overdue" },
+        },
+      ],
+    },
+  ],
+  mutations: [
+    {
+      name: "the state only in colour",
+      replace: [
+        '<span class="lt-badge" data-color="danger">Overdue</span>',
+        '<span class="lt-badge" data-color="danger"></span>',
+      ],
+      failsAt: "read-the-list",
+    },
+  ],
+}
+
+/*
+ * The trail is a named navigation region, the page the user is on has
+ * aria-current="page", and the separator from `::before` has an empty
+ * alternative text, so it is not read between the steps.
+ */
+const breadcrumbs: Contract = {
+  component: "breadcrumbs",
+  example: 0,
+  steps: [
+    {
+      name: "focus-current-page",
+      do: [{ focus: "li:nth-child(3) > a" }],
+      focus: {
+        role: "link",
+        name: "Claim AV-2079-0481",
+        properties: { current: "page" },
+      },
+      within: { role: "navigation", name: "You are here" },
+      nodes: [
+        {
+          element: "li:nth-child(2)",
+          is: { role: "listitem", name: "", text: "My claims" },
+        },
+      ],
+    },
+  ],
+  mutations: [
+    {
+      name: "the navigation without a name",
+      replace: [' aria-label="You are here"', ""],
+      failsAt: "focus-current-page",
+      lotekCheck: { not: NO_NAME_REQUIRED("navigation") },
+    },
+    {
+      name: "the current page not marked",
+      replace: [' aria-current="page"', ""],
+      failsAt: "focus-current-page",
+    },
+    {
+      // What the page warns about: a separator without the empty
+      // alternative text is read between every step.
+      name: "the separator without its empty alternative text",
+      replace: [
+        '<nav aria-label="You are here">',
+        '<style>.lt-breadcrumbs li + li::before { content: "/" }</style><nav aria-label="You are here">',
+      ],
+      failsAt: "focus-current-page",
+    },
+  ],
+}
+
+const button: Contract = {
+  component: "button",
+  example: 0,
+  steps: [
+    {
+      name: "focus-button",
+      do: [{ focus: ".lt-button" }],
+      focus: { role: "button", name: "Order the job", notStates: ["disabled"] },
+    },
+  ],
+  mutations: [
+    {
+      // A <div> made to look like the button, as the page warns about for
+      // a card: it can be focused, but it is no button.
+      name: "a div in place of the button",
+      replace: [
+        '<button class="lt-button">Order the job</button>',
+        '<div class="lt-button" tabindex="0">Order the job</div>',
+      ],
+      failsAt: "focus-button",
+      lotekCheck: { not: NO_NAME_REQUIRED("a <div>, which is generic") },
+    },
+  ],
+}
+
+/*
+ * A disabled <button> is out of the tab order and still read as a button
+ * that is unavailable; a link without href takes role="link" and
+ * tabindex="0", so screen readers still find it and say that it is
+ * unavailable, as the page says.
+ */
+const buttonDisabled: Contract = {
+  component: "button",
+  example: 1,
+  steps: [
+    {
+      name: "read-disabled-button",
+      do: [],
+      nodes: [
+        {
+          element: "button:nth-of-type(1)",
+          is: { role: "button", name: "Order the job", states: ["disabled"] },
+        },
+      ],
+    },
+    {
+      name: "focus-disabled-link",
+      do: [{ focus: "a.lt-button" }],
+      focus: {
+        role: "link",
+        name: "Back to open jobs",
+        states: ["disabled"],
+      },
+    },
+  ],
+  mutations: [
+    {
+      name: "the button disabled only in looks",
+      replace: [
+        '<button class="lt-button" disabled>Order the job</button>',
+        '<button class="lt-button">Order the job</button>',
+      ],
+      failsAt: "read-disabled-button",
+    },
+    {
+      name: "the link without role",
+      replace: [' role="link" tabindex="0"', ' tabindex="0"'],
+      failsAt: "focus-disabled-link",
+      lotekCheck: {
+        not: NO_NAME_REQUIRED("an <a> without href, which is generic"),
+      },
+    },
+  ],
+}
+
+/** The title in a card is a real heading, at the level the page needs. */
+const card: Contract = {
+  component: "card",
+  example: 0,
+  steps: [
+    {
+      name: "read-the-card",
+      do: [],
+      nodes: [
+        {
+          element: ".lt-card__title",
+          is: {
+            role: "heading",
+            name: "Runner's policy AV-2079-0233",
+            properties: { level: "3" },
+          },
+        },
+      ],
+    },
+  ],
+  mutations: [
+    {
+      name: "the title not a heading",
+      replace: [
+        '<h3 class="lt-card__title">Runner\'s policy AV-2079-0233</h3>',
+        '<p class="lt-card__title">Runner\'s policy AV-2079-0233</p>',
+      ],
+      failsAt: "read-the-card",
+      lotekCheck: { not: NO_NAME_REQUIRED("a paragraph") },
+    },
+  ],
+}
+
+/*
+ * A card that can be pressed is a link, reached with the keyboard and named
+ * by its content. A <div> with data-interactive is neither.
+ */
+const cardInteractive: Contract = {
+  component: "card",
+  example: 1,
+  steps: [
+    {
+      name: "focus-card",
+      do: [{ focus: ".lt-card" }],
+      focus: {
+        role: "link",
+        name: "See the whole claim All attachments, messages and the small print in one place.",
+      },
+    },
+  ],
+  mutations: [
+    {
+      name: "a div in place of the link",
+      replace: [
+        '<a class="lt-card" data-interactive href="#">',
+        '<div class="lt-card" data-interactive>',
+      ],
+      failsAt: "focus-card",
+    },
+  ],
+}
+
+/** <hr> is a separator, a break in the content that a screen reader announces. */
+const divider: Contract = {
+  component: "divider",
+  example: 0,
+  steps: [
+    {
+      name: "read-the-page",
+      do: [],
+      nodes: [{ element: ".lt-divider", is: { role: "separator", name: "" } }],
+    },
+  ],
+  mutations: [
+    {
+      name: "the line drawn with a div",
+      replace: ['<hr class="lt-divider" />', '<div class="lt-divider"></div>'],
+      failsAt: "read-the-page",
+    },
+  ],
+}
+
+/** A line that is only decoration, with aria-hidden from the page, is not read at all. */
+const dividerDecoration: Contract = {
+  component: "divider",
+  example: 0,
+  variant: {
+    name: "decoration",
+    replace: [
+      [
+        '<hr class="lt-divider" data-variant="subtle" />',
+        '<hr class="lt-divider" data-variant="subtle" aria-hidden="true" />',
+      ],
+    ],
+  },
+  steps: [
+    {
+      name: "read-the-page",
+      do: [],
+      nodes: [
+        { element: '.lt-divider[data-variant="subtle"]', ignored: true },
+        { element: ".lt-divider", is: { role: "separator", name: "" } },
+      ],
+    },
+  ],
+  mutations: [
+    {
+      name: "the decoration not hidden",
+      replace: [
+        'data-variant="subtle" aria-hidden="true" />',
+        'data-variant="subtle" />',
+      ],
+      failsAt: "read-the-page",
+    },
+  ],
+}
+
+/** The error text is the field's description, and the field is invalid. */
+const errorText: Contract = {
+  component: "error-text",
+  example: 0,
+  steps: [
+    {
+      name: "focus-field",
+      do: [{ focus: "#fixer" }],
+      focus: {
+        role: "textbox",
+        name: "Fixer's address",
+        description:
+          "Enter the fixer's address with an at sign, for example fixer@relay.example.",
+        states: ["invalid"],
+      },
+    },
+  ],
+  mutations: [
+    {
+      name: "the message not wired to the field",
+      replace: ['aria-describedby="fixer-error"', ""],
+      failsAt: "focus-field",
+    },
+  ],
+}
+
+/*
+ * The legend names the group and is announced before each option, and the
+ * group's help and error texts are its description, through
+ * aria-describedby on the <fieldset>, not on each button.
+ */
+const fieldset: Contract = {
+  component: "fieldset",
+  example: 1,
+  steps: [
+    {
+      name: "focus-option",
+      do: [{ focus: "#delivery-drop" }],
+      focus: { role: "radio", name: "Dead drop", states: ["invalid"] },
+      within: {
+        role: "group",
+        name: "Delivery method *",
+        description:
+          "The board does not meet crews. Choose how the delivery reaches floor 222.",
+      },
+    },
+  ],
+  mutations: [
+    {
+      name: "the texts not wired to the group",
+      replace: [' aria-describedby="delivery-help delivery-error"', ""],
+      failsAt: "focus-option",
+    },
+    {
+      name: "the group without a legend",
+      replace: [
+        '<legend class="lt-legend" data-required="symbol">Delivery method</legend>',
+        "",
+      ],
+      failsAt: "focus-option",
+      lotekCheck: "without-name",
+    },
+  ],
+}
+
+/*
+ * HTML-AAM gives <input type="file"> no WAI-ARIA role (ATK_ROLE_STATIC, and
+ * AXButton). Read here as the button it is pressed as, named by its label
+ * and described by the help text.
+ */
+const fileUpload: Contract = {
+  component: "file-upload",
+  example: 0,
+  steps: [
+    {
+      name: "focus-field",
+      do: [{ focus: "#firmware" }],
+      focus: {
+        role: "button",
+        name: "Upload firmware",
+        description:
+          "Deck firmware (.bin, up to 64 MB). Dump it before I open anything.",
+      },
+    },
+  ],
+  mutations: [
+    {
+      name: "the label not pointing at the field",
+      replace: [' for="firmware"', ""],
+      failsAt: "focus-field",
+      lotekCheck: "without-name",
+    },
+    {
+      name: "the help text not wired to the field",
+      replace: [' aria-describedby="firmware-help"', ""],
+      failsAt: "focus-field",
+    },
+  ],
+}
+
+/** Each file in the list has a remove button that says which file it removes. */
+const fileUploadList: Contract = {
+  component: "file-upload",
+  example: 1,
+  steps: [
+    {
+      name: "focus-remove",
+      do: [{ focus: "li:nth-child(1) button" }],
+      focus: { role: "button", name: "Remove firmware-0331.bin" },
+    },
+  ],
+  mutations: [
+    {
+      name: "the button says only Remove",
+      replace: [">Remove firmware-0331.bin</button>", ">Remove</button>"],
+      failsAt: "focus-remove",
+    },
+  ],
+}
+
+/** The level comes from the tag, whatever the size; the size never changes it. */
+const heading: Contract = {
+  component: "heading",
+  example: 0,
+  steps: [
+    {
+      name: "read-the-headings",
+      do: [],
+      nodes: (
+        [
+          ["Runner's policy terms", 1],
+          ["About the policyholder", 2],
+          ["What we cover", 2],
+          ["Exclusions", 3],
+          ["Acts of God", 4],
+          ["Last changed", 5],
+        ] as const
+      ).map(([name, level], i) => ({
+        element: `:nth-child(${i + 1} of .lt-heading)`,
+        is: { role: "heading", name, properties: { level: `${level}` } },
+      })),
+    },
+  ],
+  mutations: [
+    {
+      name: "a level skipped to make the text smaller",
+      replace: [
+        '<h2 class="lt-heading">What we cover</h2>',
+        '<h4 class="lt-heading">What we cover</h4>',
+      ],
+      failsAt: "read-the-headings",
+    },
+    {
+      name: "a size without a heading",
+      replace: [
+        '<h4 class="lt-heading" data-size="s">Acts of God</h4>',
+        '<p class="lt-heading" data-size="s">Acts of God</p>',
+      ],
+      failsAt: "read-the-headings",
+      lotekCheck: { not: NO_NAME_REQUIRED("a paragraph") },
+    },
+  ],
+}
+
+/** The help text is the field's description, read after the label. */
+const helpText: Contract = {
+  component: "help-text",
+  example: 0,
+  steps: [
+    {
+      name: "focus-field",
+      do: [{ focus: "#budget" }],
+      focus: {
+        role: "textbox",
+        name: "Budget",
+        description: "State the budget in EB. The crew sees the number.",
+      },
+    },
+  ],
+  mutations: [
+    {
+      name: "the text not wired to the field",
+      replace: [' aria-describedby="budget-help"', ""],
+      failsAt: "focus-field",
+    },
+  ],
+}
+
+/*
+ * The marker from `::after` is part of the name (AccName 2F), and it is
+ * `required` on the field that says it must be filled in. The marker's
+ * texts are the stylesheet's defaults.
+ */
+const label: Contract = {
+  component: "label",
+  example: 0,
+  steps: [
+    {
+      name: "focus-plain",
+      do: [{ focus: "#codename" }],
+      focus: { role: "textbox", name: "Codename", notStates: ["required"] },
+    },
+    {
+      name: "focus-required-symbol",
+      do: [{ focus: "#fixer" }],
+      focus: {
+        role: "textbox",
+        name: "Fixer's address *",
+        states: ["required"],
+      },
+    },
+    {
+      name: "focus-required-text",
+      do: [{ focus: "#budget" }],
+      focus: {
+        role: "textbox",
+        name: "Budget (required)",
+        states: ["required"],
+      },
+    },
+    {
+      name: "focus-optional",
+      do: [{ focus: "#entry" }],
+      focus: {
+        role: "textbox",
+        name: "Entry point (optional)",
+        notStates: ["required"],
+      },
+    },
+    {
+      name: "read-disabled",
+      do: [],
+      nodes: [
+        {
+          element: "#reference",
+          is: { role: "textbox", name: "Reference", states: ["disabled"] },
+        },
+      ],
+    },
+  ],
+  mutations: [
+    {
+      name: "the label not pointing at the field",
+      replace: [' for="codename"', ""],
+      failsAt: "focus-plain",
+      lotekCheck: "without-name",
+    },
+    {
+      // What the page warns about: data-required is only what is seen.
+      name: "required only on the label",
+      replace: [
+        'id="fixer" type="email" required />',
+        'id="fixer" type="email" />',
+      ],
+      failsAt: "focus-required-symbol",
+    },
+  ],
+}
+
+/*
+ * A link without href is no link to a screen reader; role="link" and
+ * tabindex="0" give it back, and aria-disabled says it is unavailable.
+ */
+const link: Contract = {
+  component: "link",
+  example: 1,
+  steps: [
+    {
+      name: "focus-link",
+      do: [{ focus: "a:nth-of-type(1)" }],
+      focus: {
+        role: "link",
+        name: "Read the small print",
+        notStates: ["disabled"],
+      },
+    },
+    {
+      name: "focus-disabled-link",
+      do: [{ focus: "a:nth-of-type(2)" }],
+      focus: {
+        role: "link",
+        name: "See payout statement",
+        states: ["disabled"],
+      },
+    },
+  ],
+  mutations: [
+    {
+      name: "the disabled link without role",
+      replace: [' role="link" tabindex="0"', ' tabindex="0"'],
+      failsAt: "focus-disabled-link",
+      lotekCheck: {
+        not: NO_NAME_REQUIRED("an <a> without href, which is generic"),
+      },
+    },
+    {
+      name: "unavailable only in looks",
+      replace: [
+        ' aria-disabled="true">See payout statement',
+        ">See payout statement",
+      ],
+      failsAt: "focus-disabled-link",
+    },
+  ],
+}
+
+/*
+ * A list is read as a list, with how many items it has, also when the
+ * style takes the markers away, as the divided and plain variants do.
+ */
+const list: Contract = {
+  component: "list",
+  example: 0,
+  steps: [
+    {
+      name: "read-the-lists",
+      do: [],
+      nodes: [
+        {
+          element: ":nth-child(1 of .lt-list)",
+          is: { role: "list", name: "" },
+        },
+        {
+          element: ":nth-child(2 of .lt-list)",
+          is: { role: "list", name: "" },
+        },
+        {
+          element: ":nth-child(3 of .lt-list)",
+          is: { role: "list", name: "" },
+        },
+        {
+          // In an <ol> the number is read with the item: the order is
+          // why the page says to use one.
+          element: ":nth-child(2 of .lt-list) > li:nth-child(2)",
+          is: { role: "listitem", name: "", text: "2. Set the budget" },
+        },
+      ],
+    },
+  ],
+  mutations: [
+    {
+      name: "the divided list made of a div",
+      replace: [
+        '<ul class="lt-list" data-variant="divided">',
+        '<div class="lt-list" data-variant="divided">',
+      ],
+      failsAt: "read-the-lists",
+    },
+  ],
+}
+
+const listOfCards: Contract = {
+  component: "list",
+  example: 1,
+  steps: [
+    {
+      name: "read-the-list",
+      do: [],
+      nodes: [
+        { element: ".lt-list", is: { role: "list", name: "" } },
+        {
+          element: "li:nth-child(1) .lt-card__title",
+          is: {
+            role: "heading",
+            name: "Job 222-0481",
+            properties: { level: "3" },
+          },
+        },
+      ],
+    },
+  ],
+  mutations: [
+    {
+      name: "the plain list made of a div",
+      replace: [
+        '<ul class="lt-list" data-variant="plain">',
+        '<div class="lt-list" data-variant="plain">',
+      ],
+      failsAt: "read-the-list",
+    },
+  ],
+}
+
+/*
+ * A number alone says little: aria-label names the link "Page 2", and
+ * aria-current="page" says which page the user is on.
+ */
+const pagination: Contract = {
+  component: "pagination",
+  example: 0,
+  steps: [
+    {
+      name: "focus-current-page",
+      do: [{ focus: "li:nth-child(3) > a" }],
+      focus: {
+        role: "link",
+        name: "Page 2",
+        properties: { current: "page" },
+      },
+      within: { role: "navigation", name: "Pagination" },
+    },
+  ],
+  mutations: [
+    {
+      name: "the number alone",
+      replace: [' aria-label="Page 2"', ""],
+      failsAt: "focus-current-page",
+    },
+    {
+      name: "the current page not marked",
+      replace: [' aria-current="page"', ""],
+      failsAt: "focus-current-page",
+    },
+  ],
+}
+
+/** A paragraph is one, which screen readers can jump between. */
+const paragraph: Contract = {
+  component: "paragraph",
+  example: 0,
+  steps: [
+    {
+      name: "read-the-paragraphs",
+      do: [],
+      nodes: [
+        {
+          element: ":nth-child(1 of .lt-paragraph)",
+          is: {
+            role: "paragraph",
+            name: "",
+            text: "Everything a runner's policy covers, and everything it does not.",
+          },
+        },
+        {
+          element: ":nth-child(3 of .lt-paragraph)",
+          is: {
+            role: "paragraph",
+            name: "",
+            text: "Last updated 4 March 2079.",
+          },
+        },
+      ],
+    },
+  ],
+  mutations: [
+    {
+      // What the page warns about: <br> where a new paragraph belongs.
+      name: "paragraphs made with br",
+      replace: [
+        'does not.\n</p>\n\n<p class="lt-paragraph">',
+        "does not.\n<br><br>",
+      ],
+      failsAt: "read-the-paragraphs",
+    },
+  ],
+}
+
+/*
+ * <progress> is a progressbar (HTML-AAM), named with aria-label, and
+ * aria-valuetext is read in place of the percentage.
+ */
+const progress: Contract = {
+  component: "progress",
+  example: 0,
+  steps: [
+    {
+      name: "read-the-bars",
+      do: [],
+      nodes: [
+        {
+          element: "progress:nth-of-type(1)",
+          is: {
+            role: "progressbar",
+            name: "Subscription CM-2079-0090",
+            properties: { valuetext: "Your walls expire in 3 days." },
+          },
+        },
+        {
+          element: "progress:nth-of-type(2)",
+          is: { role: "progressbar", name: "Renewal paid" },
+        },
+        {
+          element: "progress:nth-of-type(3)",
+          is: { role: "progressbar", name: "Checking your walls" },
+        },
+      ],
+    },
+  ],
+  mutations: [
+    {
+      name: "the bar without a name",
+      replace: ['\n        aria-label="Renewal paid"', ""],
+      failsAt: "read-the-bars",
+      // WAI-ARIA 1.2 requires a name on progressbar, and the page asks for
+      // one, but lotek check reports none missing here (2026-12-01): a gap
+      // in the core, written down rather than demanded.
+      lotekCheck: {
+        not: "lotek check does not report a <progress> without a name (2026-12-01)",
+      },
+    },
+    {
+      name: "the percentage in place of the days",
+      replace: [' aria-valuetext="Your walls expire in 3 days."', ""],
+      failsAt: "read-the-bars",
+    },
+  ],
+}
+
+/*
+ * role="search" makes the form a search landmark a screen reader can jump
+ * to, and the label hidden with .lt-sr-only still names the field.
+ */
+const search: Contract = {
+  component: "search",
+  example: 0,
+  steps: [
+    {
+      name: "focus-field",
+      do: [{ focus: "#search" }],
+      focus: { role: "searchbox", name: "Search breakers" },
+      within: { role: "search", name: "" },
+    },
+    {
+      name: "tab-to-the-button",
+      do: [{ press: "Tab" }],
+      focus: { role: "button", name: "Search" },
+      within: { role: "search", name: "" },
+    },
+  ],
+  mutations: [
+    {
+      name: "the form not a search landmark",
+      replace: [' role="search"', ""],
+      failsAt: "focus-field",
+    },
+  ],
+}
+
+/** The shapes are always hidden from screen readers. */
+const skeleton: Contract = {
+  component: "skeleton",
+  example: 0,
+  steps: [
+    {
+      name: "read-the-page",
+      do: [],
+      nodes: [1, 2, 3, 4].map((n) => ({
+        element: `:nth-child(${n} of .lt-skeleton)`,
+        ignored: true as const,
+      })),
+    },
+  ],
+  mutations: [
+    {
+      name: "a shape not hidden",
+      replace: [
+        '<div class="lt-skeleton sector-map" aria-hidden="true"></div>',
+        '<div class="lt-skeleton sector-map"></div>',
+      ],
+      failsAt: "read-the-page",
+      // Only Chromium shows it: Firefox 150 leaves an empty <div> out of the
+      // tree whether it is hidden or not (2026-12-01), so there a shape
+      // without aria-hidden is silent too. Safari not measured yet.
+      engines: ["chromium"],
+    },
+  ],
+}
+
+/*
+ * The link is the first thing Tab reaches, and the target has tabindex="-1",
+ * so following the link moves the focus there and the screen reader is
+ * told. The example is only the link; the variant adds the target as the
+ * page's own code block shows it.
+ */
+const skipLink: Contract = {
+  component: "skip-link",
+  example: 0,
+  variant: {
+    name: "with its target",
+    replace: [
+      [
+        '<a class="lt-skip-link" href="#main-content">Skip to main content</a>',
+        '<a class="lt-skip-link" href="#main-content">Skip to main content</a>\n<header><a href="#">Recovery desk</a></header>\n<main id="main-content" tabindex="-1"><h1>Recovery orders</h1></main>',
+      ],
+    ],
+  },
+  steps: [
+    {
+      name: "first-tab",
+      do: [{ press: "Tab" }],
+      focus: { role: "link", name: "Skip to main content" },
+    },
+    {
+      name: "follow",
+      do: [{ press: "Enter" }],
+      focus: { role: "main", name: "" },
+    },
+  ],
+  mutations: [
+    {
+      name: "the target cannot take focus",
+      replace: [' tabindex="-1"', ""],
+      failsAt: "follow",
+    },
+  ],
+}
+
+/*
+ * The ring beside visible text is hidden, so the wait is not announced
+ * twice; the text in the status element says what is loading.
+ */
+const spinner: Contract = {
+  component: "spinner",
+  example: 1,
+  steps: [
+    {
+      name: "read-the-status",
+      do: [],
+      nodes: [
+        { element: ".lt-spinner", ignored: true },
+        {
+          element: "p",
+          is: {
+            role: "status",
+            name: "",
+            text: "Tracing the fault in sector 9",
+          },
+        },
+      ],
+    },
+  ],
+  mutations: [
+    {
+      // A name by hand on a ring that is shown, which the page warns about.
+      name: "the ring named and shown",
+      replace: [
+        ' aria-hidden="true"></span>',
+        ' role="img" aria-label="Loading"></span>',
+      ],
+      failsAt: "read-the-status",
+    },
+  ],
+}
+
+/*
+ * As the page says: the status element is empty in the page beforehand, and
+ * the ring and the text are written into it when the wait begins, so the
+ * text is announced, once.
+ */
+const spinnerWait: Contract = {
+  component: "spinner",
+  example: 1,
+  variant: {
+    name: "the wait written into the status",
+    replace: [
+      ["</p>", "</template>"],
+      [
+        '<p role="status">',
+        '<p role="status" id="wait-status"></p>\n<template id="wait">',
+      ],
+    ],
+  },
+  steps: [
+    {
+      name: "the-wait-begins",
+      do: [
+        {
+          run: 'document.getElementById("wait-status").append(document.getElementById("wait").content.cloneNode(true))',
+        },
+      ],
+      announce: { politeness: "polite", text: "Tracing the fault in sector 9" },
+    },
+  ],
+  mutations: [
+    {
+      name: "the paragraph not a status",
+      replace: [' role="status" id="wait-status"', ' id="wait-status"'],
+      failsAt: "the-wait-begins",
+    },
+  ],
+}
+
+/** Text with .lt-sr-only is read with the button's own: its name says what is deleted. */
+const srOnly: Contract = {
+  component: "sr-only",
+  example: 0,
+  steps: [
+    {
+      name: "focus-button",
+      do: [{ focus: "button" }],
+      focus: { role: "button", name: "Delete the report from 4 March" },
+    },
+  ],
+  mutations: [
+    {
+      // What the page warns about: display: none hides it from screen
+      // readers too.
+      name: "the text hidden with display: none",
+      replace: ['<span class="lt-sr-only">', '<span style="display: none">'],
+      failsAt: "focus-button",
+    },
+  ],
+}
+
+/*
+ * The caption names the table, <th scope="col"> is a column header and
+ * <th scope="row"> a row header, so a screen reader can say which column
+ * and row a cell belongs to.
+ */
+const table: Contract = {
+  component: "table",
+  example: 0,
+  steps: [
+    {
+      name: "read-the-table",
+      do: [],
+      nodes: [
+        {
+          element: "table",
+          is: { role: "table", name: "Appraisal LR-2079-0112" },
+        },
+        {
+          element: "thead th:nth-child(3)",
+          is: { role: "columnheader", name: "Offer" },
+        },
+        {
+          element: "tbody tr:nth-child(1) > :nth-child(1)",
+          is: { role: "rowheader", name: "Smartgun link, left eye" },
+        },
+        {
+          element: "tbody tr:nth-child(1) > :nth-child(3)",
+          is: { role: "cell", name: "EB 1,800" },
+        },
+      ],
+    },
+  ],
+  mutations: [
+    {
+      name: "the table without a caption",
+      replace: ["<caption>Appraisal LR-2079-0112</caption>", ""],
+      failsAt: "read-the-table",
+      lotekCheck: "without-name",
+    },
+    {
+      name: "the column header a plain cell",
+      replace: [
+        '<th scope="col" data-align="end">Offer</th>',
+        '<td data-align="end">Offer</td>',
+      ],
+      failsAt: "read-the-table",
+    },
+  ],
+}
+
+/*
+ * A column that can be sorted has a button in its header, and the direction
+ * is aria-sort on the <th>, so the screen reader hears it with the header.
+ * The caption says that the columns can be sorted.
+ */
+const tableSortable: Contract = {
+  component: "table",
+  example: 1,
+  steps: [
+    {
+      name: "focus-sorted-column",
+      do: [{ focus: "th:nth-child(2) button" }],
+      focus: { role: "button", name: "Recovered" },
+      within: {
+        role: "columnheader",
+        name: "Recovered",
+        properties: { sort: "descending" },
+      },
+      nodes: [
+        {
+          element: "table",
+          is: {
+            role: "table",
+            name: "Recovery orders, columns with a button can be sorted",
+          },
+        },
+      ],
+    },
+  ],
+  mutations: [
+    {
+      name: "the sorted column without aria-sort",
+      replace: [' aria-sort="descending"', ""],
+      failsAt: "focus-sorted-column",
+    },
+    {
+      name: "the caption without the hint",
+      replace: [
+        '<span class="lt-sr-only">, columns with a button can be sorted</span>',
+        "",
+      ],
+      failsAt: "focus-sorted-column",
+    },
+  ],
+}
+
+/** A tag that can be chosen is a button, and aria-pressed says whether it is. */
+const tag: Contract = {
+  component: "tag",
+  example: 1,
+  steps: [
+    {
+      name: "focus-pressed-tag",
+      do: [{ focus: "button:nth-of-type(1)" }],
+      focus: { role: "button", name: "Cutter", states: ["pressed"] },
+      within: { role: "group", name: "Show breakers of kind" },
+    },
+    {
+      name: "tab-to-next-tag",
+      do: [{ press: "Tab" }],
+      focus: { role: "button", name: "Worm", notStates: ["pressed"] },
+      within: { role: "group", name: "Show breakers of kind" },
+    },
+  ],
+  mutations: [
+    {
+      name: "pressed only in looks",
+      replace: [' aria-pressed="true"', ""],
+      failsAt: "focus-pressed-tag",
+    },
+    {
+      name: "the group without a name",
+      replace: [' aria-labelledby="filters"', ""],
+      failsAt: "focus-pressed-tag",
+      lotekCheck: { not: NO_NAME_REQUIRED("group") },
+    },
+  ],
+}
+
+/*
+ * The bubble is the trigger's description, through aria-describedby, which
+ * reads the text while the bubble is hidden. The hidden bubble is out of the
+ * tree; with the focus on the trigger it is shown, as a tooltip.
+ */
+const tooltip: Contract = {
+  component: "tooltip",
+  example: 0,
+  steps: [
+    {
+      name: "before-focus",
+      do: [],
+      nodes: [{ element: ".lt-tooltip__bubble", ignored: true }],
+    },
+    {
+      name: "tab-to-trigger",
+      do: [{ press: "Tab" }],
+      focus: {
+        role: "button",
+        name: "Appraise",
+        description: "All chrome is appraised at street value",
+      },
+      nodes: [
+        {
+          element: ".lt-tooltip__bubble",
+          is: {
+            role: "tooltip",
+            name: "All chrome is appraised at street value",
+          },
+        },
+      ],
+    },
+  ],
+  mutations: [
+    {
+      name: "the bubble not wired to the trigger",
+      replace: [' aria-describedby="appraise-hint"', ""],
+      failsAt: "tab-to-trigger",
+    },
+  ],
+}
+
 export const CONTRACTS: Contract[] = [
   dialog,
   field,
@@ -1283,4 +2635,40 @@ export const CONTRACTS: Contract[] = [
   icon,
   iconWithTitle,
   steps,
+  accordion,
+  alertLater("alert"),
+  alertLater("status"),
+  avatar,
+  avatarStack,
+  badge,
+  breadcrumbs,
+  button,
+  buttonDisabled,
+  card,
+  cardInteractive,
+  divider,
+  dividerDecoration,
+  errorText,
+  fieldset,
+  fileUpload,
+  fileUploadList,
+  heading,
+  helpText,
+  label,
+  link,
+  list,
+  listOfCards,
+  pagination,
+  paragraph,
+  progress,
+  search,
+  skeleton,
+  skipLink,
+  spinner,
+  spinnerWait,
+  srOnly,
+  table,
+  tableSortable,
+  tag,
+  tooltip,
 ]
