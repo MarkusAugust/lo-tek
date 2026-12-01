@@ -2504,7 +2504,7 @@ const tableSortable: Contract = {
           element: "table",
           is: {
             role: "table",
-            name: "Recovery orders, columns with a button can be sorted",
+            name: "Recovery orders (columns with a button can be sorted)",
           },
         },
       ],
@@ -2519,8 +2519,18 @@ const tableSortable: Contract = {
     {
       name: "the caption without the hint",
       replace: [
-        '<span class="lt-sr-only">, columns with a button can be sorted</span>',
+        '<span class="lt-sr-only">(columns with a button can be sorted)</span>',
         "",
+      ],
+      failsAt: "focus-sorted-column",
+    },
+    {
+      // As the page had it until 2026-12-01: the hidden text out of the
+      // line is read with a space in front, "Recovery orders , columns".
+      name: "the hint starting with a comma",
+      replace: [
+        'Recovery orders <span class="lt-sr-only">(columns with a button can be sorted)</span>',
+        'Recovery orders<span class="lt-sr-only">, columns with a button can be sorted</span>',
       ],
       failsAt: "focus-sorted-column",
     },

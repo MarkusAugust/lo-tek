@@ -5823,7 +5823,7 @@
         {
           "section": "Sortable columns",
           "recipe": false,
-          "code": "\n<table class=\"lt-table\">\n<caption>Recovery orders<span class=\"lt-sr-only\">, columns with a button can be sorted</span></caption>\n<thead>\n  <tr>\n    <th scope=\"col\">\n      <button type=\"button\" class=\"lt-table__sort\">Reference</button>\n    </th>\n    <th scope=\"col\" aria-sort=\"descending\">\n      <button type=\"button\" class=\"lt-table__sort\">Recovered</button>\n    </th>\n    <th scope=\"col\" data-align=\"end\">Offer</th>\n  </tr>\n</thead>\n<tbody>\n  <tr>\n    <th scope=\"row\">LR-2079-0113</th>\n    <td>4 April</td>\n    <td data-align=\"end\">EB 2,750</td>\n  </tr>\n  <tr>\n    <th scope=\"row\">LR-2079-0112</th>\n    <td>4 March</td>\n    <td data-align=\"end\">EB 7,150</td>\n  </tr>\n</tbody>\n</table>\n",
+          "code": "\n<table class=\"lt-table\">\n<caption>Recovery orders <span class=\"lt-sr-only\">(columns with a button can be sorted)</span></caption>\n<thead>\n  <tr>\n    <th scope=\"col\">\n      <button type=\"button\" class=\"lt-table__sort\">Reference</button>\n    </th>\n    <th scope=\"col\" aria-sort=\"descending\">\n      <button type=\"button\" class=\"lt-table__sort\">Recovered</button>\n    </th>\n    <th scope=\"col\" data-align=\"end\">Offer</th>\n  </tr>\n</thead>\n<tbody>\n  <tr>\n    <th scope=\"row\">LR-2079-0113</th>\n    <td>4 April</td>\n    <td data-align=\"end\">EB 2,750</td>\n  </tr>\n  <tr>\n    <th scope=\"row\">LR-2079-0112</th>\n    <td>4 March</td>\n    <td data-align=\"end\">EB 7,150</td>\n  </tr>\n</tbody>\n</table>\n",
           "styles": [
             "table",
             "sr-only"

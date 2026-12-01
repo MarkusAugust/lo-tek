@@ -135,7 +135,7 @@ A column that can be sorted has a button in its header, and the direction it is 
 
 <Example styles={["table", "sr-only"]} layout="stack" maxWidth="30rem" code={`
 <table class="lt-table">
-  <caption>Recovery orders<span class="lt-sr-only">, columns with a button can be sorted</span></caption>
+  <caption>Recovery orders <span class="lt-sr-only">(columns with a button can be sorted)</span></caption>
   <thead>
     <tr>
       <th scope="col">
@@ -272,5 +272,5 @@ Leave the font size alone. `--lt-font-size-m` in the table is the same as the bo
 - Never merge cells to make a layout look right. Merged cells make navigation unpredictable.
 - If rows should be clickable, put the link in a cell. A whole row that is clickable cannot be reached by keyboard.
 - `aria-sort` goes on the `<th>`, not on the button, and only on the column the table is sorted by. Columns that are not sorted do not have the attribute.
-- Say in the `<caption>` that the columns can be sorted, for example with `.lt-sr-only`. The screen reader reads the caption when the user reaches the table, and otherwise the buttons in the header are the only hint.
+- Say in the `<caption>` that the columns can be sorted, for example with `.lt-sr-only`. The screen reader reads the caption when the user reaches the table, and otherwise the buttons in the header are the only hint. Let the hidden text start with a word of its own, after a space, not with a comma: the class takes the text out of the line, browsers then read it with a space in front, and ", columns" becomes "Recovery orders , columns".
 - Screen readers announce a change in `aria-sort` differently, and some not at all. If the change should be spoken, write it in an element with `role="status"`.
