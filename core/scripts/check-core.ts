@@ -281,6 +281,264 @@ for (const [name, { recipe, theme, error: expectedError }] of Object.entries(
       `theme/recipes.json, ${name}\n  Expected: ${sorted(expected).slice(0, 400)}\n  Core:     ${sorted(answer).slice(0, 400)}`,
     )
 }
+/*
+ * `checkRecipe`: what is wrong with a recipe, problem by problem and all at
+ * once. Each problem has the path of its key as a list of parts, its kind,
+ * and the sentence, and the order is part of the answer. The expected
+ * answers are in a file of their own, since these recipes are there for
+ * what is wrong with them, several things at a time, and some are not
+ * objects at all; `recipes.json` is what `buildTheme` gives, and is read as
+ * such by more than this check. Each case also has the one sentence
+ * `buildTheme` refuses the same recipe with, or `null` when it takes it.
+ *
+ * And the tie between the two, over both files and both ways: `checkRecipe`
+ * finds nothing exactly when `buildTheme` takes the recipe.
+ */
+const recipeChecks: Record<
+  string,
+  {
+    recipe: unknown
+    problems: unknown
+    refusal: string | null
+    values: unknown
+    brands: string[]
+  }
+> = JSON.parse(readFileSync(join(THEME, "recipe-checks.json"), "utf8"))
+/** What `buildTheme` refuses a recipe with, or `null` when it takes it. */
+const refusalOf = (recipe: unknown): string | null => {
+  try {
+    core.buildTheme(recipe)
+    return null
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e)
+  }
+}
+for (const [
+  name,
+  { recipe, problems, refusal, values, brands },
+] of Object.entries(recipeChecks)) {
+  count += 1
+  let answer: unknown
+  try {
+    answer = core.checkRecipe(recipe)
+  } catch (e) {
+    answer = `threw: ${e instanceof Error ? e.message : e}`
+  }
+  if (sorted(answer) !== sorted(problems))
+    failures.push(
+      `theme/recipe-checks.json, ${name}\n  Expected: ${sorted(problems).slice(0, 400)}\n  Core:     ${sorted(answer).slice(0, 400)}`,
+    )
+  if (refusalOf(recipe) !== refusal)
+    failures.push(
+      `theme/recipe-checks.json, ${name}: buildTheme answers ${JSON.stringify(refusalOf(recipe))}, expected ${JSON.stringify(refusal)}`,
+    )
+  // What the recipe gives, as the core reads it: the path and the text of
+  // each value, for a host that puts a recipe into a form.
+  let gives: unknown
+  try {
+    gives = core.recipeValues(recipe)
+  } catch (e) {
+    gives = `threw: ${e instanceof Error ? e.message : e}`
+  }
+  if (sorted(gives) !== sorted(values))
+    failures.push(
+      `theme/recipe-checks.json, ${name}, recipeValues\n  Expected: ${sorted(values).slice(0, 400)}\n  Core:     ${sorted(gives).slice(0, 400)}`,
+    )
+  // What became of each colour the core takes, whatever else is wrong with
+  // the recipe: a row for those families, and for a recipe that builds, the
+  // rows of the theme.
+  let rows: string
+  let ofTheTheme: string | null = null
+  try {
+    const answer = core.recipeBrands(recipe)
+    rows = answer.map((brand) => brand.family).join(", ")
+    if (refusal === null) {
+      ofTheTheme = sorted(core.buildTheme(recipe).brands)
+      if (sorted(answer) !== ofTheTheme)
+        failures.push(
+          `theme/recipe-checks.json, ${name}: recipeBrands is not the brands of the theme\n  Theme: ${ofTheTheme.slice(0, 400)}\n  Core:  ${sorted(answer).slice(0, 400)}`,
+        )
+    }
+  } catch (e) {
+    rows = `threw: ${e instanceof Error ? e.message : e}`
+  }
+  if (rows !== brands.join(", "))
+    failures.push(
+      `theme/recipe-checks.json, ${name}: recipeBrands has rows for "${rows}", expected "${brands.join(", ")}"`,
+    )
+}
+for (const [file, cases] of [
+  ["recipes.json", recipes],
+  ["recipe-checks.json", recipeChecks],
+] as const)
+  for (const [name, { recipe }] of Object.entries(cases)) {
+    count += 1
+    const refuses = refusalOf(recipe) !== null
+    let found = -1
+    try {
+      found = core.checkRecipe(recipe).length
+    } catch {}
+    if (found < 0 || found > 0 !== refuses)
+      failures.push(
+        `theme/${file}, ${name}: buildTheme ${refuses ? "refuses" : "takes"} the recipe, and checkRecipe ${found < 0 ? "threw" : `finds ${found} problems`}`,
+      )
+  }
+
+/*
+ * What an editor is told while a template is written: `complete` and
+ * `hover`, against `core/editing/cases.json`, which Kotlin is held to as
+ * well. The file says how each `expect` is read.
+ */
+type Suggested = {
+  label: string
+  kind: string
+  detail?: string
+  documentation?: string
+  start: number
+  end: number
+}
+type EditingCase = {
+  name: string
+  text: string
+} & (
+  | {
+      call: "complete"
+      html: boolean
+      expect: {
+        count: number
+        kinds?: string[]
+        range?: { start: number; end: number }
+        labels?: string[]
+        first?: string
+        last?: string
+        has?: Partial<Suggested>[]
+      }
+    }
+  | {
+      call: "hover"
+      expect: { text: string; start: number; end: number } | null
+    }
+)
+const editing: { cases: EditingCase[] } = JSON.parse(
+  readFileSync(join(ROOT, "core/editing/cases.json"), "utf8"),
+)
+/** Which of `detail` and `documentation` a suggestion of each kind has. */
+const SAYS: Record<string, string[]> = {
+  class: ["detail", "documentation"],
+  value: ["detail"],
+  element: ["documentation"],
+  attribute: ["detail"],
+}
+let editingCases = 0
+for (const entry of editing.cases) {
+  count += 1
+  editingCases += 1
+  const at = `editing/cases.json, ${entry.name}`
+  const offset = entry.text.indexOf("|")
+  const text = entry.text.replace("|", "")
+  if (offset < 0 || text.includes("|")) {
+    failures.push(`${at}: the text has not exactly one cursor`)
+    continue
+  }
+  try {
+    if (entry.call === "hover") {
+      const answer = core.hover(text, offset)
+      if (sorted(answer) !== sorted(entry.expect))
+        failures.push(
+          `${at}\n  Expected: ${sorted(entry.expect).slice(0, 400)}\n  Core:     ${sorted(answer).slice(0, 400)}`,
+        )
+      continue
+    }
+    const found: Suggested[] = core.complete(text, offset, entry.html)
+    const { expect: wanted } = entry
+    const wrong: string[] = []
+    if (found.length !== wanted.count)
+      wrong.push(`${found.length} suggestions, expected ${wanted.count}`)
+    const kinds = [...new Set(found.map((s) => s.kind))].sort()
+    if (wanted.kinds && sorted(kinds) !== sorted([...wanted.kinds].sort()))
+      wrong.push(`the kinds are ${kinds.join(", ")}`)
+    const { range } = wanted
+    if (range) {
+      const elsewhere = found.find(
+        (s) => s.start !== range.start || s.end !== range.end,
+      )
+      if (elsewhere)
+        wrong.push(
+          `${elsewhere.label} replaces ${elsewhere.start} to ${elsewhere.end}, expected ${range.start} to ${range.end}`,
+        )
+    }
+    const labels = found.map((s) => s.label)
+    if (wanted.labels && sorted(labels) !== sorted(wanted.labels))
+      wrong.push(`the labels are ${labels.join(", ")}`)
+    if (wanted.first !== undefined && labels[0] !== wanted.first)
+      wrong.push(`the first is ${labels[0]}, expected ${wanted.first}`)
+    const last = labels[labels.length - 1]
+    if (wanted.last !== undefined && last !== wanted.last)
+      wrong.push(`the last is ${last}, expected ${wanted.last}`)
+    for (const one of wanted.has ?? []) {
+      const same = found.find((s) => s.label === one.label)
+      const differs = Object.entries(one).filter(
+        ([key, value]) => same?.[key as keyof Suggested] !== value,
+      )
+      if (!same || differs.length > 0)
+        wrong.push(
+          same
+            ? `${one.label} has ${differs.map(([key]) => `${key} ${JSON.stringify(same[key as keyof Suggested])}`).join(", ")}, expected ${differs.map(([key, value]) => `${key} ${JSON.stringify(value)}`).join(", ")}`
+            : `${one.label} is not suggested`,
+        )
+    }
+    // A field with nothing in it is left out, never `null` or empty.
+    for (const s of found) {
+      const says = Object.keys(s)
+        .filter((key) => key === "detail" || key === "documentation")
+        .sort()
+      if (
+        sorted(says) !== sorted(SAYS[s.kind] ?? ["an unknown kind"]) ||
+        says.some((key) => typeof s[key as keyof Suggested] !== "string")
+      ) {
+        wrong.push(
+          `${s.label}, a ${s.kind}, has ${says.join(" and ") || "neither detail nor documentation"}`,
+        )
+        break
+      }
+    }
+    if (wrong.length > 0) failures.push(`${at}: ${wrong.join("; ")}`)
+  } catch (e) {
+    failures.push(`${at}: threw ${e instanceof Error ? e.message : e}`)
+  }
+}
+if (editingCases < 20)
+  failures.push(`editing/cases.json has ${editingCases} cases: it was not read`)
+
+/*
+ * The palettes a recipe is suggested, against `core/theme/palettes.json`,
+ * which Kotlin is held to as well, to the letter: what they are built on,
+ * the five names and what each says it is, and every row with its colour.
+ * The arithmetic behind a suggested colour is held in the core's own tests;
+ * here it is that the answer is the same through the port.
+ */
+const palettes: Record<string, { recipe: unknown; expect: unknown }> =
+  JSON.parse(readFileSync(join(THEME, "palettes.json"), "utf8"))
+let palettesAnswered = 0
+for (const [name, { recipe, expect }] of Object.entries(palettes)) {
+  count += 1
+  let answer: unknown
+  try {
+    answer = core.suggestPalettes(recipe)
+  } catch (e) {
+    answer = `threw: ${e instanceof Error ? e.message : e}`
+  }
+  if (expect !== null) palettesAnswered += 1
+  if (sorted(answer) !== sorted(expect))
+    failures.push(
+      `theme/palettes.json, ${name}\n  Expected: ${sorted(expect).slice(0, 600)}\n  Core:     ${sorted(answer).slice(0, 600)}`,
+    )
+}
+if (palettesAnswered < 10)
+  failures.push(
+    `theme/palettes.json: ${palettesAnswered} cases with an answer, so the file was not read`,
+  )
+
 const reports: Record<string, unknown> = JSON.parse(
   readFileSync(join(THEME, "reports.json"), "utf8"),
 )

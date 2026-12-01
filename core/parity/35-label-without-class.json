@@ -1,0 +1,20 @@
+{
+  "markup": [
+    {
+      "start": 1,
+      "end": 6,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/field/",
+      "message": "The field's <label> gets the look of .lt-label only when <lt-field> is registered. label.css gives it to the first <label> directly in the field before that, and this one is further in or outside it, so the form moves when the script arrives. Write class=\"lt-label\" on it."
+    }
+  ],
+  "page": [
+    {
+      "start": 1,
+      "end": 6,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/field/",
+      "message": "The field's <label> gets the look of .lt-label only when <lt-field> is registered. label.css gives it to the first <label> directly in the field before that, and this one is further in or outside it, so the form moves when the script arrives. Write class=\"lt-label\" on it."
+    }
+  ]
+}

@@ -21,13 +21,11 @@ use std::collections::HashSet;
 
 use crate::accessibility::{name_required, Markup, MarkupNames, Name};
 use crate::parts::{host_content, matches, parse, templated_host};
-use crate::references::{has_class, value, Node};
+use crate::references::{has_class, value, Node, HOW};
 use crate::text::*;
 use crate::types::*;
 
 const ICON_LINK: &str = "https://lo-tek.sobernetics.no/components/icon/";
-
-const HOW: &str = "Write for on the label and id on the field in the template, or put the label around the field. If the code that renders the markup can call a builder function, lt.field({ id }) or Lt.field(id = ...) does it.";
 
 /// The roles of the fields: their name is a label.
 const FIELDS: &[&str] = &[
@@ -619,12 +617,44 @@ mod tests {
 
     #[test]
     fn a_long_form_is_read_in_time() {
-        let rows: String = (0..2000)
-            .map(|i| format!(r#"<tr><td><label class="lt-label">Status {i}</label></td><td><button class="lt-button">Edit</button></td></tr>"#))
-            .collect();
-        let started = std::time::Instant::now();
-        page(&format!("<table><caption>Cases</caption>{rows}</table>"));
-        assert!(started.elapsed().as_secs() < 5, "{:?}", started.elapsed());
+        // The search for a name was once cubic in the rows of a long form.
+        // An absolute limit fails on a loaded machine, so the same form is
+        // read at two sizes, eight times apart, and the time may grow with
+        // the rows but not much faster. Linear work grew 7 to 10.5 times,
+        // alone and in the whole suite. A cubic regression fails the limit
+        // of 20 once its extra time is 3 % of the small form's; a quadratic
+        // one only once it is half of it, and at a quarter it passed two
+        // times of three. So the test holds the cubic search off for
+        // certain, and a quadratic one only when it is large.
+        let form = |n: usize| {
+            let rows: String = (0..n)
+                .map(|i| format!(r#"<tr><td><label class="lt-label">Status {i}</label></td><td><button class="lt-button">Edit</button></td></tr>"#))
+                .collect();
+            utf16(&format!("<table><caption>Cases</caption>{rows}</table>"))
+        };
+        // Only the check is timed: the manifest and the text are read once.
+        let vocabulary = manifest::for_tests();
+        let time = |source: &[u16]| {
+            let started = std::time::Instant::now();
+            diagnose_page(source, &vocabulary);
+            started.elapsed()
+        };
+        let (small, large) = (form(200), form(1600));
+        // The runs take turns, so a spike of load lands on both sizes alike,
+        // and the fastest of each counts. A slow small run lowers the ratio
+        // and can only hide a regression, so the small form, which is cheap,
+        // is read more often, and its fastest run is the more accurate.
+        let (mut once, mut eight_times) = (std::time::Duration::MAX, std::time::Duration::MAX);
+        for _ in 0..2 {
+            once = once.min(time(&small)).min(time(&small));
+            eight_times = eight_times.min(time(&large));
+        }
+        once = once.min(time(&small));
+        let growth = eight_times.as_secs_f64() / once.as_secs_f64();
+        assert!(
+            growth < 20.0,
+            "eight times the rows took {growth:.1} times as long: {once:?} and {eight_times:?}"
+        );
     }
 
     #[test]

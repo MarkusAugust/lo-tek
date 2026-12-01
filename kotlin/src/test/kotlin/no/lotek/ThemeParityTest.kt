@@ -44,7 +44,17 @@ class ThemeParityTest {
         assertAnswer(expected["violations"], theme.violations.map { violation(it) }, "violations")
         assertAnswer(
             expected["brands"],
-            theme.brands.map { mapOf("family" to it.family, "given" to it.given, "light" to side(it.light), "dark" to side(it.dark)) },
+            theme.brands.map {
+                mapOf(
+                    "family" to it.family,
+                    "given" to it.given,
+                    // The sentences are the core's own, and reach Kotlin as it wrote them.
+                    "summary" to it.summary,
+                    "reasons" to it.reasons,
+                    "light" to side(it.light),
+                    "dark" to side(it.dark),
+                )
+            },
             "brands",
         )
         assertEquals(expected["css"], theme.css, "css")
@@ -79,11 +89,101 @@ class ThemeParityTest {
         }
     }
 
+    /**
+     * `checkRecipe` says what is wrong with a recipe, problem by problem and
+     * all at once: the path of the key as its parts, the kind, and the
+     * sentence, in the core's order. It never refuses a recipe itself: also a
+     * text or a list, which is no recipe, is answered by the core and passed
+     * on as it is. And `buildTheme` refuses the same recipe with the one
+     * sentence the expected results give, or takes it.
+     */
+    /**
+     * The palettes a recipe is suggested, to the letter: what they are built
+     * on, the five names and what each says it is, and every row with its
+     * colour. The arithmetic behind a suggested colour is held in the core.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("palettes")
+    fun `suggestPalettes answers the same as TypeScript`(name: String) {
+        val case = PALETTES.getValue(name) as Map<*, *>
+        assertEquals(setOf("recipe", "expect"), case.keys, "the expected results have a field the reader does not compare")
+        val answer =
+            Lotek.suggestPalettes(Json.write(case["recipe"]))?.let { found ->
+                mapOf(
+                    "from" to found.from,
+                    "palettes" to
+                        found.palettes.map { palette ->
+                            mapOf(
+                                "name" to palette.name,
+                                "description" to palette.description,
+                                "colors" to palette.colors.map { mapOf("family" to it.family, "color" to it.color, "kept" to it.kept) },
+                            )
+                        },
+                )
+            }
+        assertEquals(case["expect"], answer, name)
+    }
+
+    @Test
+    fun `only a text that is not JSON cannot be asked about palettes`() {
+        assertFailsWith<Exception> { Lotek.suggestPalettes("{ not json") }
+        assertEquals(null, Lotek.suggestPalettes("[]"))
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("recipeChecks")
+    fun `checkRecipe answers the same as TypeScript`(name: String) {
+        val case = RECIPE_CHECKS.getValue(name) as Map<*, *>
+        assertEquals(setOf("recipe", "problems", "refusal", "values", "brands"), case.keys, "the expected results have a field the reader does not compare")
+        val recipe = Json.write(case["recipe"])
+        assertEquals(
+            case["problems"],
+            Lotek.checkRecipe(recipe).map { mapOf("path" to it.path, "kind" to it.kind, "message" to it.message) },
+            name,
+        )
+        assertEquals(case["refusal"], refusal(recipe), "$name: what buildTheme says")
+        // What the recipe gives, as the core reads it, for a host that puts a recipe into a form.
+        assertEquals(
+            case["values"],
+            Lotek.recipeValues(recipe).map { mapOf("path" to it.path, "text" to it.text) },
+            "$name: what the recipe gives",
+        )
+        // What became of each colour the core takes, whatever else is wrong: for a recipe that
+        // builds, the rows of the theme.
+        val rows = Lotek.recipeBrands(recipe)
+        assertEquals(case["brands"], rows.map { it.family }, "$name: the families with a row")
+        if (case["refusal"] == null) assertEquals(Lotek.buildTheme(recipe).brands, rows, "$name: the rows of the theme")
+    }
+
+    /** What `buildTheme` refuses a recipe with, or nothing when it takes it. */
+    private fun refusal(recipe: String): String? =
+        try {
+            Lotek.buildTheme(recipe)
+            null
+        } catch (refused: IllegalArgumentException) {
+            refused.message
+        }
+
+    @Test
+    fun `checkRecipe finds nothing exactly when buildTheme takes the recipe`() {
+        // Both ways, over every recipe of the expected results, those that
+        // are no recipe at all included.
+        var held = 0
+        for ((file, cases) in listOf("recipes.json" to RECIPES, "recipe-checks.json" to RECIPE_CHECKS)) {
+            for ((name, case) in cases) {
+                val recipe = Json.write((case as Map<*, *>)["recipe"])
+                assertEquals(refusal(recipe) == null, Lotek.checkRecipe(recipe).isEmpty(), "$file, $name")
+                held += 1
+            }
+        }
+        assertTrue(held > 40, "only $held recipes")
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("themes")
     fun `inspectTheme answers the same as TypeScript`(name: String) {
         val expected = REPORTS.getValue(name) as Map<*, *>
-        assertEquals(setOf("problems", "blocks", "declarations", "promises"), expected.keys, "the expected results have a field the reader does not compare")
+        assertEquals(setOf("problems", "blocks", "declarations", "promises", "others", "verdict"), expected.keys, "the expected results have a field the reader does not compare")
         val report = Lotek.inspectTheme(File(DIR, "$name.css").readText())
         assertEquals(
             expected["problems"],
@@ -91,9 +191,14 @@ class ThemeParityTest {
             "problems",
         )
         assertEquals(
-            listOf(expected["blocks"], expected["declarations"], expected["promises"]),
-            listOf(report.blocks, report.declarations, report.promises).map { it.toDouble() },
+            listOf(expected["blocks"], expected["declarations"], expected["promises"], expected["others"]),
+            listOf(report.blocks, report.declarations, report.promises, report.others).map { it.toDouble() },
             "the counts",
+        )
+        assertEquals(
+            expected["verdict"],
+            mapOf("kind" to report.verdict.kind, "message" to report.verdict.message),
+            "the verdict",
         )
     }
 
@@ -107,11 +212,11 @@ class ThemeParityTest {
     fun `a recipe with an unknown key is refused, with the path to the key`() {
         val error = assertFailsWith<IllegalArgumentException> { Lotek.buildTheme("""{"accent": "#7c3aed", "acent": "#000", "shape": {"radius": "0"}}""") }
         assertEquals("Unknown key in the recipe: acent, shape.radius", error.message)
-        // A string or list where an object should have been, as `lotek theme` reports it.
+        // A text or a list where an object should have been is refused where it stands.
         val text = assertFailsWith<IllegalArgumentException> { Lotek.buildTheme("""{"accent": "#7c3aed", "typography": "Inter"}""") }
-        assertEquals("Unknown key in the recipe: typography.0, typography.1, typography.2, typography.3, typography.4", text.message)
+        assertEquals("""typography is not an object with its keys in it. Got: "Inter"""", text.message)
         val list = assertFailsWith<IllegalArgumentException> { Lotek.buildTheme("""{"typography": {"weights": [400]}}""") }
-        assertEquals("Unknown key in the recipe: typography.weights.0", list.message)
+        assertEquals("typography.weights is not an object with its keys in it. Got: [400]", list.message)
     }
 
     @Test
@@ -125,17 +230,16 @@ class ThemeParityTest {
     }
 
     @Test
-    fun `a recipe that is not an object is refused before the core sees it`() {
-        // The answer is about the text that was given, and is this package's
-        // own: the core is only ever given an object.
-        for (recipe in listOf("[]", "12", "\"#7c3aed\"", "null")) {
-            val error = assertFailsWith<IllegalArgumentException> { Lotek.buildTheme(recipe) }
-            assertEquals("The recipe is valid JSON, but not an object with the colours in it.", error.message, recipe)
-        }
+    fun `only a text that is not JSON cannot be asked about`() {
+        // What is JSON and no recipe is answered by the core, and held by the expected results.
+        assertFailsWith<Exception> { Lotek.checkRecipe("{") }
     }
 
     companion object {
         private val DIR = File(System.getProperty("theme"))
+
+        @Suppress("UNCHECKED_CAST")
+        private val RECIPE_CHECKS = Json.parse(File(DIR, "recipe-checks.json").readText()) as Map<String, Any?>
         private const val FLOAT = 1e-6
 
         @Suppress("UNCHECKED_CAST")
@@ -148,6 +252,21 @@ class ThemeParityTest {
         fun recipes(): List<String> {
             assertTrue(RECIPES.isNotEmpty() && RECIPES.values.any { (it as Map<*, *>).containsKey("error") }, "The expected results must have recipes, and at least one that is rejected")
             return RECIPES.keys.sorted()
+        }
+
+        @Suppress("UNCHECKED_CAST")
+        private val PALETTES = Json.parse(File(DIR, "palettes.json").readText()) as Map<String, Any?>
+
+        @JvmStatic
+        fun palettes(): List<String> {
+            assertTrue(PALETTES.size > 20 && PALETTES.values.any { (it as Map<*, *>)["expect"] == null }, "The expected results for suggestPalettes must have cases, and at least one without an answer")
+            return PALETTES.keys.sorted()
+        }
+
+        @JvmStatic
+        fun recipeChecks(): List<String> {
+            assertTrue(RECIPE_CHECKS.size > 10, "The expected results for checkRecipe must have cases")
+            return RECIPE_CHECKS.keys.sorted()
         }
 
         @JvmStatic

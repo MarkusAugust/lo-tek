@@ -215,6 +215,39 @@ const cases: Case[] = [
     mentions: ['"help"'],
     coversAt: 90,
   },
+  /*
+   * An error text and a warning are two parts of a field, told apart by
+   * `data-variant`. One of each is a field as it should be. Two of the
+   * same is one too many: the component uses the first.
+   */
+  {
+    name: "a field with an error text and a warning has one of each part",
+    html: `<lt-field><label for="a">A</label><input id="a"><p class="lt-error-text" hidden>Wrong</p><p class="lt-error-text" data-variant="warning">Much</p></lt-field>`,
+    count: 0,
+  },
+  {
+    name: "a field with a warning before its error text has one of each part",
+    html: `<lt-field><label for="a">A</label><input id="a"><p class="lt-error-text" data-variant="warning">Much</p><p class="lt-error-text" hidden>Wrong</p></lt-field>`,
+    count: 0,
+  },
+  {
+    name: "a field with two warnings",
+    html: `<lt-field><label for="a">A</label><input id="a"><p class="lt-error-text" data-variant="warning">Much</p><p class="lt-error-text" data-variant="warning">Very much</p></lt-field>`,
+    count: 1,
+    rule: "part-repeated",
+    mentions: ['<lt-field> has the part "warning" more than once'],
+    notMentions: ['the part "error"'],
+    severity: "warning",
+  },
+  {
+    name: "a field with two error texts, and a warning beside them",
+    html: `<lt-field><label for="a">A</label><input id="a"><p class="lt-error-text" hidden>Wrong</p><p class="lt-error-text" hidden>Also wrong</p><p class="lt-error-text" data-variant="warning">Much</p></lt-field>`,
+    count: 1,
+    rule: "part-repeated",
+    mentions: ['<lt-field> has the part "error" more than once'],
+    notMentions: ['the part "warning"'],
+    severity: "warning",
+  },
   {
     name: "a class with two of a part that must appear once",
     html: `<table class="lt-table"><caption>A</caption><caption>B</caption><thead></thead><tbody></tbody></table>`,
@@ -338,9 +371,130 @@ const cases: Case[] = [
     mentions: ["boolean", 'disabled="false" means the same as disabled'],
     severity: "warning",
   },
+  /*
+   * `="true"` on a boolean attribute of a LO-TEK element is the attribute
+   * turned on, and says what it does. A framework writes it so: Astro
+   * renders `optional={true}` on a custom element as `optional="true"`.
+   * In small letters only, which is what it writes. `True` is how a
+   * template in the Python family prints a boolean, and there the value is
+   * written as text and will be `False` the next time.
+   */
+  {
+    name: 'a boolean attribute of an element written optional="true" is on, and fine',
+    html: `<lt-field optional="true"><label>N <input></label></lt-field>`,
+    count: 0,
+  },
+  {
+    name: 'several boolean attributes with "true" on one element, and on another element',
+    html: `<lt-field optional="true" disabled="true"><label>N <input disabled="true"></label></lt-field><lt-popover open="true"></lt-popover>`,
+    count: 0,
+  },
+  // Every other value still turns it on and reads as if it did not.
+  ...[
+    "false",
+    "FALSE",
+    "True",
+    "TRUE",
+    "tRue",
+    " true",
+    "true ",
+    "truee",
+    "1",
+    "0",
+    "yes",
+    "no",
+    "on",
+  ].map(
+    (value): Case => ({
+      name: `a boolean attribute of an element with "${value}" is still reported`,
+      html: `<lt-field optional="${value}"><label>N <input></label></lt-field>`,
+      count: 1,
+      rule: "boolean-with-value",
+      severity: "warning",
+      mentions: [
+        "optional is a boolean attribute",
+        `optional="${value}" means the same as optional`,
+      ],
+      fixed: `<lt-field><label>N <input></label></lt-field>`,
+      fixTitle: "Remove optional",
+    }),
+  ),
+  /*
+   * A flag on a class takes the same: `="true"` in small letters is the
+   * flag turned on, and nothing else is. `data-optional={true}` written by
+   * hand in Astro comes out as `data-optional="true"`; the builder
+   * functions write an empty value, which comes out bare. Every other
+   * value still turns the flag on and reads as if it did not.
+   */
+  ...[
+    ['<label class="lt-label" data-optional="true">N</label>', "label"],
+    [
+      '<article class="lt-card" data-interactive="true">Claim</article>',
+      "card",
+    ],
+    [
+      '<table class="lt-table" data-hoverable="true"><caption>Jobs</caption><tbody><tr><td>1</td></tr></tbody></table>',
+      "table",
+    ],
+  ].map(
+    ([html, on]): Case => ({
+      name: `a flag on a class written "true" is on, and fine, on ${on}`,
+      html,
+      count: 0,
+    }),
+  ),
+  ...[
+    "false",
+    "FALSE",
+    "True",
+    "TRUE",
+    "tRue",
+    " true",
+    "true ",
+    "truee",
+    "1",
+    "yes",
+  ].map(
+    (value): Case => ({
+      name: `a flag on a class with "${value}" is still reported`,
+      html: `<label class="lt-label" data-optional="${value}">N</label>`,
+      count: 1,
+      rule: "boolean-with-value",
+      severity: "warning",
+      mentions: [
+        "data-optional is a flag on label",
+        `data-optional="${value}" means the same as data-optional`,
+      ],
+      fixed: `<label class="lt-label">N</label>`,
+      fixTitle: "Remove data-optional",
+    }),
+  ),
+  {
+    name: 'a flag on another class with "false" is still reported',
+    html: `<article class="lt-card" data-interactive="false">Claim</article>`,
+    count: 1,
+    rule: "boolean-with-value",
+    mentions: ["data-interactive is a flag on card"],
+    fixed: `<article class="lt-card">Claim</article>`,
+  },
+  {
+    name: "a text template that writes the value of a flag on a class is still reported",
+    html: `<label class="lt-label" data-optional="{{ .Optional }}">N</label>`,
+    count: 1,
+    rule: "boolean-with-value",
+    mentions: ["flag on label"],
+  },
+  {
+    name: "a text template that writes the value of a boolean attribute is still reported",
+    html: `<lt-popover open="{{ .Open }}"></lt-popover>`,
+    count: 1,
+    rule: "boolean-with-value",
+    mentions: ["the template writes the value as text"],
+    noFix: true,
+  },
   {
     name: "a boolean attribute with its own name or an empty value is fine",
-    html: `<lt-field disabled="disabled" optional=""><label>N <input></label></lt-field>`,
+    html: `<lt-field disabled="disabled" optional=""><label>N <input disabled=""></label></lt-field>`,
     count: 0,
   },
   {
@@ -417,17 +571,17 @@ const cases: Case[] = [
   },
   {
     name: "label outside, with for",
-    html: `<label for="email">Email</label><lt-field><input id="email"></lt-field>`,
+    html: `<label class="lt-label" for="email">Email</label><lt-field><input id="email"></lt-field>`,
     count: 0,
   },
   {
     name: "label outside, with an unquoted for",
-    html: `<label for=email>Email</label><lt-field><input id="email"></lt-field>`,
+    html: `<label class="lt-label" for=email>Email</label><lt-field><input id="email"></lt-field>`,
     count: 0,
   },
   {
     name: "an id with brackets and parentheses does not throw",
-    html: `<label for="a[0].x(1)">X</label><lt-field><input id="a[0].x(1)"></lt-field>`,
+    html: `<label class="lt-label" for="a[0].x(1)">X</label><lt-field><input id="a[0].x(1)"></lt-field>`,
     count: 0,
   },
   {
@@ -897,8 +1051,29 @@ cases.push(
     count: 2,
     page: true,
     severity: "error",
-    mentions: ["for=", '"e-mail"', "the label", "lt.field({ id })"],
+    mentions: [
+      "for=",
+      '"e-mail"',
+      "the label",
+      "Write for on the label and id on the field",
+      "lt.field({ id })",
+    ],
+    // The advice for a label, not the one for a text nothing points at.
+    notMentions: ["aria-describedby on the field"],
     covers: "e-mail",
+  },
+  {
+    name: "page: for points at a text, and the advice is the one for a label",
+    html: `<label class="lt-label" for="a-help">A</label><input class="lt-input" id="a" aria-label="A" aria-describedby="a-help"><p class="lt-help-text" id="a-help">Help</p>`,
+    count: 1,
+    page: true,
+    severity: "error",
+    mentions: [
+      "points at a <p>",
+      "Write for on the label and id on the field",
+      "lt.field({ id })",
+    ],
+    notMentions: ["help: true"],
   },
   {
     name: "page: one of several ids in aria-describedby does not exist",
@@ -909,15 +1084,40 @@ cases.push(
     count: 1,
     page: true,
     severity: "error",
-    mentions: ['"email-error"', "the description"],
+    // Not the advice for a label: the id is one a text should have.
+    mentions: [
+      '"email-error"',
+      "The screen reader loses the description.",
+      "Write that id on the text that describes this element, or take it out of aria-describedby.",
+    ],
+    notMentions: ["for on the label", "lt.field(", "describes the field"],
     covers: "email-error",
+  },
+  {
+    name: "page: aria-describedby on something that is no field points at an id that does not exist",
+    html: `<table class="lt-table" aria-describedby="note"><caption>Jobs</caption><tbody><tr><td>222-0479</td></tr></tbody></table>`,
+    count: 1,
+    page: true,
+    severity: "error",
+    rule: "id-not-found",
+    mentions: [
+      '"note"',
+      "The screen reader loses the description.",
+      "Write that id on the text that describes this element, or take it out of aria-describedby.",
+    ],
+    notMentions: ["for on the label", "lt.field(", "the field"],
   },
   {
     name: "page: aria-labelledby points at an id that does not exist",
     html: `<input class="lt-input" id="sok" aria-labelledby="sok-tittel">`,
     count: 1,
     page: true,
-    mentions: ["aria-labelledby", "the name"],
+    mentions: [
+      "aria-labelledby",
+      "The screen reader loses the name.",
+      "Write that id on the element that names this one, or take it out of aria-labelledby.",
+    ],
+    notMentions: ["for on the label", "lt.field("],
   },
   {
     name: "page: aria-controls gets no recipe about the field",
@@ -925,7 +1125,112 @@ cases.push(
     count: 1,
     page: true,
     mentions: ["aria-controls", '"menu"'],
-    notMentions: ["lt.field("],
+    notMentions: ["lt.field(", "for on the label", "Write that id"],
+  },
+  /*
+   * `for` on an `<output>` names the fields its result is worked out from.
+   * It is not a label, and the advice for one is not for it.
+   */
+  {
+    name: "page: for on an output points at an id that does not exist",
+    html: `<output for="a b">1</output>`,
+    count: 2,
+    page: true,
+    severity: "error",
+    rule: "id-not-found",
+    mentions: [
+      'for="a b" points at the id "a", which does not exist on the page. The <output> is then not tied to the field it shows the result of. Write that id on the field, or take it out of for.',
+    ],
+    notMentions: ["label", "lt.field(", "Lt.field(", "screen reader loses"],
+  },
+  {
+    name: "page: for on an output at fields that are there is fine",
+    html: `<input class="lt-input" id="a" aria-label="A"><input class="lt-input" id="b" aria-label="B"><output for="a b">1</output>`,
+    count: 0,
+    page: true,
+  },
+  /*
+   * An id twice on a page: what points at it reaches the first. The message
+   * says what on this page does, and links to the field only when what
+   * points at it is the wiring of a field.
+   */
+  {
+    name: "page: an id twice that aria-describedby points at",
+    html: `${LABELLED}<p id="email-help">Again</p>`,
+    count: 1,
+    page: true,
+    rule: "duplicate-id",
+    mentions: [
+      'id="email-help" appears more than once on the page. On this page, aria-describedby points at the first of them. Every id must be unique.',
+    ],
+    link: "https://lo-tek.sobernetics.no/components/field/",
+  },
+  {
+    name: "page: an id twice that nothing points at",
+    html: `<div id="dup"></div><span id="dup"></span>`,
+    count: 1,
+    page: true,
+    severity: "error",
+    rule: "duplicate-id",
+    mentions: [
+      'id="dup" appears more than once on the page. Anything that points at it reaches the first one. Every id must be unique.',
+    ],
+    notMentions: ["for and aria-describedby", "wiring", "points at the first"],
+    link: "https://lo-tek.sobernetics.no/markup-and-behaviour/",
+  },
+  {
+    name: "page: an id twice that aria-labelledby points at",
+    html: `<h2 id="t">Jobs</h2><section aria-labelledby="t"><p>Open jobs.</p></section><h2 id="t">Again</h2>`,
+    count: 1,
+    page: true,
+    rule: "duplicate-id",
+    mentions: [
+      'id="t" appears more than once on the page. On this page, aria-labelledby points at the first of them. Every id must be unique.',
+    ],
+    link: "https://lo-tek.sobernetics.no/markup-and-behaviour/",
+  },
+  {
+    name: "page: an id twice that aria-controls and a link point at",
+    html: `<button class="lt-button" aria-controls="menu">Menu</button><ul id="menu"><li>One</li></ul><a href="#menu">To the menu</a><div id="menu"></div>`,
+    count: 1,
+    page: true,
+    rule: "duplicate-id",
+    mentions: [
+      'id="menu" appears more than once on the page. On this page, aria-controls and a link to "#menu" point at the first of them. Every id must be unique.',
+    ],
+    link: "https://lo-tek.sobernetics.no/markup-and-behaviour/",
+  },
+  {
+    name: "page: an id twice that for, aria-describedby and a link point at",
+    html: `<label class="lt-label" for="a">A</label><input class="lt-input" id="a" aria-describedby="a-help"><p class="lt-help-text" id="a-help">Help</p><a href="#a-help">The help</a><output for="a-help">1</output><span id="a-help"></span>`,
+    count: 1,
+    page: true,
+    rule: "duplicate-id",
+    mentions: [
+      'id="a-help" appears more than once on the page. On this page, for, aria-describedby and a link to "#a-help" point at the first of them. Every id must be unique.',
+    ],
+    link: "https://lo-tek.sobernetics.no/components/field/",
+  },
+  {
+    name: "page: an id twice in an SVG sprite that use points at is no link",
+    html: `<svg aria-hidden="true"><symbol id="i"><path d="M0 0"/></symbol><symbol id="i"><path d="M1 1"/></symbol><use href="#i"/></svg>`,
+    count: 1,
+    page: true,
+    rule: "duplicate-id",
+    mentions: [
+      'id="i" appears more than once on the page. Anything that points at it reaches the first one. Every id must be unique.',
+    ],
+    notMentions: ["a link"],
+  },
+  {
+    name: "page: an id twice that an area of an image map points at",
+    html: `<img src="map.png" alt="Map" usemap="#m"><map name="m"><area href="#zone" alt="Zone" shape="rect" coords="0,0,1,1"></map><div id="zone"></div><div id="zone"></div>`,
+    count: 1,
+    page: true,
+    rule: "duplicate-id",
+    mentions: [
+      'id="zone" appears more than once on the page. On this page, a link to "#zone" points at the first of them. Every id must be unique.',
+    ],
   },
   {
     name: "page: an id that appears twice",
@@ -933,7 +1238,12 @@ cases.push(
     count: 1,
     page: true,
     severity: "error",
-    mentions: ['id="email"', "more than once"],
+    rule: "duplicate-id",
+    mentions: [
+      'id="email" appears more than once on the page. On this page, for points at the first of them. Every id must be unique.',
+    ],
+    notMentions: ["aria-describedby", "wiring"],
+    link: "https://lo-tek.sobernetics.no/components/field/",
     covers: "email",
   },
   {
@@ -976,20 +1286,465 @@ cases.push(
     page: true,
     mentions: ['"x"'],
   },
+  /*
+   * A text no field points at. The advice is for a text and its field, and
+   * not the advice for a label. It says what is true for the text it is on:
+   *
+   *   - a text without an id is told to write one, and a text that has one
+   *     is told where to write it;
+   *   - the builder function is said to write the id and `aria-describedby`,
+   *     and for an error text that is with `invalid`, since the builder
+   *     hides an error text and leaves it out of `aria-describedby` until
+   *     the field is invalid;
+   *   - a warning is not an error on the field, and has an option of its
+   *     own: `warning`, which names it whenever it is there and says nothing
+   *     of the field being invalid. `<lt-field>` wires it the same way.
+   */
   {
     name: "page: a help text without an id",
-    html: `<label class="lt-label" for="a">A</label><input class="lt-input" id="a"><p class="lt-help-text">Help</p>`,
+    html: `<label class="lt-label" for="a">A</label><input class="lt-input" id="a"><p class="lt-help-text">Text</p>`,
     count: 1,
     page: true,
     severity: "warning",
-    mentions: ["The help text", "has no id"],
+    rule: "text-not-wired",
+    mentions: [
+      "The help text is not wired to any field",
+      "has no id",
+      "Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby.",
+    ],
+    notMentions: [
+      "for on the label",
+      "error: true",
+      "error = true",
+      "does it",
+      "describedBy",
+      "Write that id",
+    ],
   },
   {
-    name: "page: a visible error text nothing points at",
-    html: `<label class="lt-label" for="a">A</label><input class="lt-input" id="a"><p class="lt-error-text" id="a-error">Error</p>`,
+    name: "page: a help text with an id nothing points at",
+    html: `<label class="lt-label" for="a">A</label><input class="lt-input" id="a"><p class="lt-help-text" id="a-text">Text</p>`,
     count: 1,
     page: true,
-    mentions: ["The error text", '"a-error"'],
+    severity: "warning",
+    rule: "text-not-wired",
+    mentions: [
+      "The help text is not wired to any field",
+      '"a-text"',
+      "Write that id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby.",
+    ],
+    notMentions: [
+      "for on the label",
+      "error: true",
+      "error = true",
+      "does it",
+      "describedBy",
+      "Write an id on the text",
+    ],
+  },
+  {
+    name: "page: an error text without an id",
+    html: `<label class="lt-label" for="a">A</label><input class="lt-input" id="a"><p class="lt-error-text">Text</p>`,
+    count: 1,
+    page: true,
+    severity: "warning",
+    rule: "text-not-wired",
+    mentions: [
+      "The error text is not wired to any field",
+      "has no id",
+      "Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, error: true, invalid: true }) or Lt.field(id = ..., error = true, invalid = true) writes both the id and aria-describedby.",
+    ],
+    notMentions: [
+      "for on the label",
+      "help: true",
+      "help = true",
+      "does it",
+      "describedBy",
+      "lt.field({ id, error: true })",
+      "Write that id",
+    ],
+  },
+  {
+    name: "page: an error text with an id nothing points at",
+    html: `<label class="lt-label" for="a">A</label><input class="lt-input" id="a"><p class="lt-error-text" id="a-text">Text</p>`,
+    count: 1,
+    page: true,
+    severity: "warning",
+    rule: "text-not-wired",
+    mentions: [
+      "The error text is not wired to any field",
+      '"a-text"',
+      "Write that id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, error: true, invalid: true }) or Lt.field(id = ..., error = true, invalid = true) writes both the id and aria-describedby.",
+    ],
+    notMentions: [
+      "for on the label",
+      "help: true",
+      "help = true",
+      "does it",
+      "describedBy",
+      "lt.field({ id, error: true })",
+      "Write an id on the text",
+    ],
+  },
+  {
+    name: "page: a warning without an id",
+    html: `<label class="lt-label" for="a">A</label><input class="lt-input" id="a"><p class="lt-error-text" data-variant="warning">Text</p>`,
+    count: 1,
+    page: true,
+    severity: "warning",
+    rule: "text-not-wired",
+    mentions: [
+      "The error text is not wired to any field",
+      "has no id",
+      "Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, warning: true }) or Lt.field(id = ..., warning = true) writes both the id and aria-describedby.",
+    ],
+    notMentions: [
+      "for on the label",
+      "describedBy",
+      "error: true",
+      "error = true",
+      "invalid",
+      "help: true",
+      "does it",
+      "Write that id",
+    ],
+  },
+  {
+    name: "page: a warning with an id nothing points at",
+    html: `<label class="lt-label" for="a">A</label><input class="lt-input" id="a"><p class="lt-error-text" data-variant="warning" id="a-text">Text</p>`,
+    count: 1,
+    page: true,
+    severity: "warning",
+    rule: "text-not-wired",
+    mentions: [
+      "The error text is not wired to any field",
+      '"a-text"',
+      "Write that id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, warning: true }) or Lt.field(id = ..., warning = true) writes both the id and aria-describedby.",
+    ],
+    notMentions: [
+      "for on the label",
+      "describedBy",
+      "error: true",
+      "error = true",
+      "invalid",
+      "help: true",
+      "does it",
+      "Write an id on the text",
+    ],
+  },
+  /*
+   * A text counts as wired when aria-describedby on a field names it: an
+   * element a value is written in or chosen with, a button, or a group of
+   * them. A table or a section that names it does not tie it to a field.
+   */
+  ...[
+    [
+      "a table",
+      `<table class="lt-table" aria-describedby="note"><caption>Jobs</caption><tbody><tr><td>1</td></tr></tbody></table>`,
+    ],
+    ["a div", `<div aria-describedby="note">Jobs</div>`],
+    [
+      "an input of type hidden",
+      `<input type="hidden" name="n" aria-describedby="note">`,
+    ],
+  ].map(
+    ([what, html]): Case => ({
+      name: `page: a help text only ${what} names is not wired`,
+      html: `<p class="lt-help-text" id="note">Prices in EB.</p>${html}`,
+      count: 1,
+      page: true,
+      rule: "text-not-wired",
+      mentions: ['its id "note" is not in aria-describedby on any field'],
+    }),
+  ),
+  ...[
+    [
+      "an input",
+      `<input class="lt-input" aria-label="A" aria-describedby="note">`,
+    ],
+    [
+      "a select",
+      `<select aria-label="A" aria-describedby="note"><option>One</option></select>`,
+    ],
+    [
+      "a textarea",
+      `<textarea aria-label="A" aria-describedby="note"></textarea>`,
+    ],
+    [
+      "a button",
+      `<button class="lt-button" aria-describedby="note">Save</button>`,
+    ],
+    [
+      "a fieldset",
+      `<fieldset class="lt-fieldset" aria-describedby="note"><legend class="lt-legend">Delivery</legend></fieldset>`,
+    ],
+    ...[
+      "combobox",
+      "textbox",
+      "searchbox",
+      "spinbutton",
+      "slider",
+      "listbox",
+      "radiogroup",
+      "checkbox",
+      "switch",
+      "radio",
+      "group",
+    ].map((role) => [
+      `an element with role="${role}"`,
+      `<div role="${role}" aria-label="A" aria-describedby="note"></div>`,
+    ]),
+  ].map(
+    ([what, html]): Case => ({
+      name: `page: a help text ${what} names is wired`,
+      html: `<p class="lt-help-text" id="note">Prices in EB.</p>${html}`,
+      count: 0,
+      page: true,
+      rule: "text-not-wired",
+    }),
+  ),
+  // What else is a field: a widget a value is written in, or one pressed.
+  ...[
+    [
+      "a div with role=button",
+      `<div role="button" tabindex="0" aria-describedby="note">Save</div>`,
+    ],
+    [
+      "a contenteditable div",
+      `<div contenteditable aria-label="A" aria-describedby="note"></div>`,
+    ],
+    [
+      'a div with contenteditable="true"',
+      `<div contenteditable="true" aria-label="A" aria-describedby="note"></div>`,
+    ],
+    [
+      "a menu item with a check",
+      `<div role="menuitemcheckbox" aria-checked="false" aria-describedby="note">Bold</div>`,
+    ],
+    [
+      "a menu item with a radio",
+      `<div role="menuitemradio" aria-checked="false" aria-describedby="note">Large</div>`,
+    ],
+  ].map(
+    ([what, html]): Case => ({
+      name: `page: a help text ${what} names is wired`,
+      html: `<p class="lt-help-text" id="note">Prices in EB.</p>${html}`,
+      count: 0,
+      page: true,
+    }),
+  ),
+  ...[
+    [
+      "a form",
+      `<form aria-describedby="note"><input class="lt-input" aria-label="A"></form>`,
+    ],
+    [
+      'a div with contenteditable="false"',
+      `<div contenteditable="false" aria-describedby="note">Jobs</div>`,
+    ],
+  ].map(
+    ([what, html]): Case => ({
+      name: `page: a help text only ${what} names is not wired`,
+      html: `<p class="lt-help-text" id="note">Prices in EB.</p>${html}`,
+      count: 1,
+      page: true,
+      rule: "text-not-wired",
+      mentions: ['its id "note" is not in aria-describedby on any field'],
+    }),
+  ),
+  /*
+   * An error text with no text is not shown as one: `<lt-field>` passes
+   * over it, and so does the check. A help text with no text is still a
+   * help text nothing names.
+   */
+  ...[
+    ["an error text", `<p class="lt-error-text"></p>`],
+    ["an error text of blanks", `<p class="lt-error-text">  \n </p>`],
+    ["a warning", `<p class="lt-error-text" data-variant="warning"></p>`],
+    // Blanks written as character references are blanks too.
+    ...["&nbsp;", "&#160;", "&#x20;", "&#32;", "&nbsp; &#xA0;"].map((blank) => [
+      `an error text of ${blank}`,
+      `<p class="lt-error-text">${blank}</p>`,
+    ]),
+    [
+      "an error text of a literal no-break space",
+      `<p class="lt-error-text">\u00a0</p>`,
+    ],
+  ].map(
+    ([what, html]): Case => ({
+      name: `page: ${what} without text is not reported`,
+      html: `<label class="lt-label" for="a">A</label><input class="lt-input" id="a">${html}`,
+      count: 0,
+      page: true,
+    }),
+  ),
+  {
+    name: "page: an error text of &amp; alone is text, and still reported",
+    html: `<label class="lt-label" for="a">A</label><input class="lt-input" id="a"><p class="lt-error-text">&amp;</p>`,
+    count: 1,
+    page: true,
+    rule: "text-not-wired",
+    mentions: ["The error text is not wired"],
+  },
+  {
+    name: "page: a help text without text is still reported",
+    html: `<label class="lt-label" for="a">A</label><input class="lt-input" id="a"><p class="lt-help-text"></p>`,
+    count: 1,
+    page: true,
+    rule: "text-not-wired",
+    mentions: ["The help text is not wired"],
+  },
+  /*
+   * A text in a <fieldset> may be about one field in it or about the whole
+   * group, and the markup cannot tell which. Such a text gets the advice
+   * for a field, as every text does, and one sentence more: where the id
+   * goes when it is about the whole group. An element whose first known
+   * role is group or radiogroup is a group too, and its sentence names the
+   * role. Outside any group the sentence is not there.
+   */
+  {
+    name: "page: the flat fieldset with a label, a field and a text for each of two fields gets the advice for a field, and for the group",
+    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Crew</legend><label for="a">Runner</label><input id="a" name="a"><p class="lt-help-text" id="h">The one who carries it.</p><label for="b">Fixer</label><input id="b" name="b"><p class="lt-help-text">The one who pays.</p></fieldset>`,
+    count: 2,
+    page: true,
+    severity: "warning",
+    rule: "text-not-wired",
+    mentions: [
+      'The help text is not wired to any field: its id "h" is not in aria-describedby on any field. A screen reader does not announce it together with the field. Write that id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the <fieldset> is where the id goes.',
+    ],
+    link: "https://lo-tek.sobernetics.no/components/field/",
+  },
+  {
+    name: "page: an error text beside two radio buttons in a div in a fieldset gets the advice for a field, and for the group",
+    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><div><label><input type="radio" name="d"> Drone</label><label><input type="radio" name="d"> Van</label><p class="lt-error-text">Choose one.</p></div></fieldset>`,
+    count: 1,
+    page: true,
+    severity: "warning",
+    rule: "text-not-wired",
+    mentions: [
+      "The error text is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the field. Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, error: true, invalid: true }) or Lt.field(id = ..., error = true, invalid = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the <fieldset> is where the id goes.",
+    ],
+    link: "https://lo-tek.sobernetics.no/components/field/",
+  },
+  {
+    name: "page: a help text in a fieldset with no field at all gets the advice for a field, and for the group",
+    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><p class="lt-help-text">Choose how it comes.</p></fieldset>`,
+    count: 1,
+    page: true,
+    severity: "warning",
+    rule: "text-not-wired",
+    mentions: [
+      "The help text is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the field. Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the <fieldset> is where the id goes.",
+    ],
+    link: "https://lo-tek.sobernetics.no/components/field/",
+  },
+  {
+    name: "page: a help text beside a field and a Clear button in a div in a fieldset gets the advice for a field, and for the group",
+    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Who</legend><div><label for="q">Name</label><input id="q"><button type="button">Clear</button><p class="lt-help-text" id="h">Full name.</p></div></fieldset>`,
+    count: 1,
+    page: true,
+    severity: "warning",
+    rule: "text-not-wired",
+    mentions: [
+      'The help text is not wired to any field: its id "h" is not in aria-describedby on any field. A screen reader does not announce it together with the field. Write that id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the <fieldset> is where the id goes.',
+    ],
+    link: "https://lo-tek.sobernetics.no/components/field/",
+  },
+  {
+    name: "page: a warning in a fieldset gets the advice for a field, and for the group",
+    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Budget</legend><label for="b">Budget</label><input id="b" name="b"><p class="lt-error-text" data-variant="warning">More than the crew has taken before.</p></fieldset>`,
+    count: 1,
+    page: true,
+    severity: "warning",
+    rule: "text-not-wired",
+    mentions: [
+      "The error text is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the field. Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, warning: true }) or Lt.field(id = ..., warning = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the <fieldset> is where the id goes.",
+    ],
+    link: "https://lo-tek.sobernetics.no/components/field/",
+  },
+  {
+    name: "page: a help text in the first legend of a fieldset is part of the group's name, and not reported",
+    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Contact <span class="lt-help-text">Pick one</span></legend><label><input type="radio" name="c"> Mail</label></fieldset>`,
+    count: 0,
+    page: true,
+  },
+  {
+    name: "page: a help text in a label is reported once, as in the label, and not as not wired",
+    html: `<label class="lt-label" for="x">Name <span class="lt-help-text">As in your passport</span></label><input class="lt-input" id="x">`,
+    count: 1,
+    page: true,
+    rule: "text-in-label",
+    mentions: ["The help text is inside <label>"],
+  },
+  {
+    name: "page: a help text in a div with role radiogroup gets the advice for a field, and for the group by its role",
+    html: `<div role="radiogroup" aria-label="Contact"><label><input type="radio" name="c"> Mail</label><label><input type="radio" name="c"> Phone</label><p class="lt-help-text">Pick one</p></div>`,
+    count: 1,
+    page: true,
+    severity: "warning",
+    rule: "text-not-wired",
+    mentions: [
+      'The help text is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the field. Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the element with role="radiogroup" is where the id goes.',
+    ],
+    link: "https://lo-tek.sobernetics.no/components/field/",
+  },
+  {
+    name: "page: a help text whose parent holds one control, a button, gets the advice for the button and not lt-field",
+    html: `<div><button type="button">Send</button><p class="lt-help-text">We answer within a day.</p></div>`,
+    count: 1,
+    page: true,
+    severity: "warning",
+    rule: "text-not-wired",
+    mentions: ["aria-describedby", "<button>"],
+    notMentions: ["<lt-field>", "lt.field("],
+  },
+  {
+    name: "page: a help text beside a field and a submit button in a form, with no fieldset, gets the advice for a field alone",
+    html: `<form><label for="a">A</label><input id="a"><p class="lt-help-text" id="h">Help.</p><button>Go</button></form>`,
+    count: 1,
+    page: true,
+    rule: "text-not-wired",
+    mentions: [
+      'The help text is not wired to any field: its id "h" is not in aria-describedby on any field. A screen reader does not announce it together with the field. Write that id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby.',
+    ],
+    notMentions: ["the whole group", "<fieldset>"],
+    link: "https://lo-tek.sobernetics.no/components/field/",
+  },
+  {
+    name: "page: a text after a fieldset, not in it, gets the advice for a field alone",
+    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label></fieldset><p class="lt-error-text">Choose how it comes.</p>`,
+    count: 1,
+    page: true,
+    rule: "text-not-wired",
+    mentions: [
+      "The error text is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the field. Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, error: true, invalid: true }) or Lt.field(id = ..., error = true, invalid = true) writes both the id and aria-describedby.",
+    ],
+    notMentions: ["the whole group", "<fieldset>"],
+    link: "https://lo-tek.sobernetics.no/components/field/",
+  },
+  {
+    name: "page: an error text the fieldset names is wired",
+    html: `<fieldset class="lt-fieldset" aria-describedby="delivery-error"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label><p class="lt-error-text" id="delivery-error">Choose how it comes.</p></fieldset>`,
+    count: 0,
+    page: true,
+  },
+  {
+    name: "page: a text in an lt-field in a fieldset is the component's to wire",
+    html: `<fieldset class="lt-fieldset"><legend class="lt-legend">Address</legend><lt-field><label for="g">Street</label><input id="g" name="g"><p class="lt-help-text">With the number</p><p class="lt-error-text">Enter the street.</p></lt-field></fieldset>`,
+    count: 0,
+    page: true,
+  },
+  {
+    name: "page: two thousand texts nothing points at, beside their fields in a table, are checked in time",
+    html: `<table><tbody>${Array.from(
+      { length: 2000 },
+      (_, n) =>
+        `<tr><td><input aria-label="Row ${n}" name="r${n}"><p class="lt-help-text">Note ${n}</p></td></tr>`,
+    ).join("")}</tbody></table>`,
+    count: 2000,
+    page: true,
+    rule: "text-not-wired",
+    maxMs: 1000,
   },
   {
     name: "page: a hidden error text needs no wiring",
@@ -1263,6 +2018,30 @@ cases.push(
     count: 0,
   },
   {
+    name: "a field's label further in than label.css reaches, without lt-label",
+    html: `<lt-field><div><label for="target">Target</label></div><input class="lt-input" id="target" name="target"></lt-field>`,
+    count: 1,
+    rule: "label-without-class",
+    severity: "warning",
+    covers: "label",
+    mentions: ['class="lt-label"'],
+  },
+  {
+    name: "a disabled field whose control the template does not disable",
+    html: `<lt-field disabled><label class="lt-label" for="target">Target</label><input class="lt-input" id="target" name="target"></lt-field>`,
+    count: 1,
+    rule: "disabled-not-on-control",
+    severity: "warning",
+    covers: "lt-field",
+    coversAt: 1,
+    mentions: ["disabled"],
+  },
+  {
+    name: "a disabled field whose control the template disables",
+    html: `<lt-field disabled><label class="lt-label" for="target">Target</label><input class="lt-input" id="target" name="target" disabled></lt-field>`,
+    count: 0,
+  },
+  {
     name: "asp-for gives an id in Razor",
     html: `<lt-field><label class="lt-label" asp-for="Target">Target</label><input class="lt-input" asp-for="Target"></lt-field>`,
     count: 0,
@@ -1280,6 +2059,11 @@ cases.push(
     count: 1,
     mentions: ["no label wired to it"],
     noFix: true,
+  },
+  {
+    name: "the suggestion field whose label for is in a template a framework renders",
+    html: `<template x-if="a"><label class="lt-label" for="breaker">Breaker</label></template><lt-suggestion><input class="lt-input" id="breaker" name="breaker"><ul class="lt-suggestion__list"><li>Crowbar</li></ul><span class="lt-sr-only" role="status"></span></lt-suggestion>`,
+    count: 0,
   },
   {
     name: "a panel in the popover without an id",
@@ -1358,7 +2142,7 @@ cases.push(
   },
   {
     name: "a panel outside the tab list counts",
-    html: `${TABS(LIST, `<section class="lt-tabs__panel" id="claim"><h2>Claim</h2></section>`)}<section class="lt-tabs__panel" id="attachments"><h2>Attachments</h2></section>`,
+    html: `${TABS(LIST, `<section class="lt-tabs__panel" id="claim"><h2>Claim</h2></section>`)}<section class="lt-tabs__panel" id="attachments" hidden><h2>Attachments</h2></section>`,
     count: 0,
   },
   {

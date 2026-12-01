@@ -1,11 +1,10 @@
 #
 # The IntelliJ plugin is built on its own, not in the main sequence.
 #
-# `bun run check` runs before every push, and reads the steps in ci.yml. A
-# Gradle build downloads a whole IDE to compile against, around a gigabyte,
-# and would make that promise impossible to keep. Hence a separate workflow
-# with `paths`, which only runs when the plugin or the data it reads has
-# actually changed.
+# A Gradle build downloads a whole IDE to compile against, around a
+# gigabyte, so it is a separate workflow with `paths`, which only runs when
+# the plugin or the data it reads has actually changed. `bun run check` runs
+# it too when the branch touches one of those paths, as on a pull request.
 #
 # The classes are read from the project's manifest, with the manifest in
 # `../kotlin` as the fallback, and the diagnostics come from the Rust core

@@ -121,13 +121,13 @@ export type Element = {
    */
   events?: Record<string, ElementEvent>
   /**
-   * The ids the element creates itself in the browser, when the markup had
-   * none, by what each begins with: lt-dialog-title is the start of
-   * lt-dialog-title-k2x9qa1, a hyphen and seven characters after it. Such an
-   * id is new on every page load, so lotek check reports one written in a
-   * template. The id a field gives a control without one, lt-field-3-k2x9qa,
-   * has another form and is not listed. Absent when the element creates none
-   * of the listed kind.
+   * The ids the element creates itself in the browser, where the markup had
+   * none or on what it makes itself, by what each begins with:
+   * lt-dialog-title is the start of lt-dialog-title-k2x9qa1, a hyphen and
+   * seven characters after it. Such an id is new on every page load, so lotek
+   * check reports one written in a template. The id a field gives a control
+   * without one, lt-field-3-k2x9qa, has another form and is not listed.
+   * Absent when the element creates none of the listed kind.
    */
   generatedIds?: readonly string[]
   /**
@@ -372,6 +372,11 @@ export type Builder = {
      * the same.
      */
     default?: string
+    /**
+     * The option is an id, or a list of keys ids are made from, that must be
+     * the same on every render. From schemaVersion 2.
+     */
+    stableId?: true
   })[]
   returns: BuilderReturns
   /**
@@ -602,9 +607,11 @@ export type Manifest = {
   "$schema"?: string
   /**
    * The shape of the file. Raised only when a reader has to change to
-   * understand it.
+   * understand it. Version 2 added `rulebooks` and `stableId` on the options
+   * of a builder function and took nothing away, so a reader of version 2
+   * reads version 1 too.
    */
-  schemaVersion: 1
+  schemaVersion: 1 | 2
   /** The version of @lo-tek/interfaces the manifest was written from. */
   version: string
   /**
@@ -613,6 +620,24 @@ export type Manifest = {
    * language.
    */
   textLanguage?: string
+  /**
+   * Which rulebook for coding agents a project gets, as lotek agent reads it.
+   * From schemaVersion 2.
+   */
+  rulebooks?: {
+    /**
+     * The dependency in package.json that decides the environment. The rows
+     * are read in order, and the first dependency the project has decides.
+     */
+    dependencies: readonly ({
+      /** The name of a package in dependencies or devDependencies. */
+      dependency: string
+      /** The name of a rulebook in agent/, without the file ending. */
+      rulebook: string
+    })[]
+    /** Other names --framework takes, each with the rulebook it gives. */
+    aliases: Record<string, string>
+  }
   /** Every <lt-…> element, with the attributes the component reads. */
   elements: Record<string, Element>
   /**

@@ -176,5 +176,8 @@ describe("a Datastar patch of every component", () => {
           )
           expect(lost, `${b.name}, ${what}, through ${way}`).toEqual([])
         }
-    })
+      // Each change waits for two frames after the mount and two after the
+      // update, through both ways: the table's 25 updates took 1.7 s in
+      // WebKit on a quiet machine, and frames come far later on a busy one.
+    }, 60_000)
 })

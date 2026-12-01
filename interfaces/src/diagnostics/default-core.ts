@@ -75,6 +75,10 @@ export function defaultCore(): Core {
       withManifest().diagnoseStyled(html, css, page),
     version: () => withManifest().version(),
     buildTheme: (recipe) => withContract().buildTheme(recipe),
+    checkRecipe: (recipe) => withContract().checkRecipe(recipe),
+    recipeValues: (recipe) => withContract().recipeValues(recipe),
+    recipeBrands: (recipe) => withContract().recipeBrands(recipe),
+    suggestPalettes: (recipe) => withContract().suggestPalettes(recipe),
     inspectTheme: (css) => withContract().inspectTheme(css),
   }
   return core

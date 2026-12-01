@@ -99,6 +99,32 @@ export type BrandFill = {
 }
 
 /**
+ * The colour of one family in a palette. `kept` is true when the colour is
+ * the recipe's own, and not a suggestion.
+ */
+export type PaletteColor = {
+  family: string
+  color: string
+  kept: boolean
+}
+
+/** One palette: its name, what it is in a sentence, and its colours. */
+export type Palette = {
+  name: string
+  description: string
+  colors: PaletteColor[]
+}
+
+/**
+ * The palettes for a recipe. `from` is the accent they are built on, as
+ * `#rrggbb`: the recipe's, or LO-TEK's own when the recipe gives none.
+ */
+export type Palettes = {
+  from: string
+  palettes: Palette[]
+}
+
+/**
  * What became of one brand colour. The lightness is the role's, so a light
  * brand colour comes out much darker as a fill.
  */
@@ -108,6 +134,42 @@ export type Brand = {
   given: string
   light: BrandFill
   dark: BrandFill
+  /** What became of the colour, in one sentence: the first line `lotek theme` writes about it. */
+  summary: string
+  /**
+   * Why, in the core's own sentences: where the colour could not be the fill
+   * as it is, and where the fill has less chroma. Show them as they are.
+   */
+  reasons: string[]
+}
+
+/**
+ * One thing that is wrong with a recipe.
+ *
+ * `kind` says what sort of problem it is, and is what code decides on:
+ * `unknown` is a key the recipe does not have, `refused` a value the core
+ * does not take, and `empty` and `notARecipe` are about the recipe as a
+ * whole. `message` is the sentence for a person, and is not to be read by
+ * code: its wording may change.
+ */
+export type RecipeProblem = {
+  /**
+   * The key it is about, as the segments of its path: `["shape",
+   * "buttonRadius"]`. Empty for `empty` and `notARecipe`. A key may have a
+   * dot in its name, which is why the path is not one text.
+   */
+  path: string[]
+  kind: "unknown" | "refused" | "empty" | "notARecipe"
+  message: string
+}
+
+/**
+ * One value a recipe gives, as the core reads it: the key, as the segments
+ * of its path, and the value as text. A number is its text.
+ */
+export type RecipeValue = {
+  path: string[]
+  text: string
 }
 
 /** The theme `buildTheme` returns: the tokens per appearance, the promises that break, what became of the brand colours, and the CSS. */
@@ -130,6 +192,24 @@ export type CoreThemeReport = {
   declarations: number
   /** Promises that were actually checked. */
   promises: number
+  /**
+   * Other `--lt-*` tokens the file sets, without a contrast promise: the
+   * font, the shape and the system colours.
+   */
+  others: number
+  /**
+   * What the check came to. Decide on `kind`, and show `message` as it is:
+   * `kept` when every promise holds, `broken` with a problem, and
+   * `withoutColours` for a theme of only font and shape. A file with no
+   * value in it is `broken`: that nothing was found is one of the problems.
+   *
+   * The message is the one `lotek check-theme` writes for one file, and says
+   * so: "Checked 83 values in 1 block, against 153 promises, in 1 file."
+   */
+  verdict: {
+    kind: "kept" | "broken" | "withoutColours"
+    message: string
+  }
 }
 
 /** What `inspectStyles` found in a stylesheet. */
@@ -140,6 +220,32 @@ export type CoreStyles = {
   attributes: { class: string; attribute: string; value?: string }[]
   /** The URLs in `@import`. */
   imports: string[]
+}
+
+/** What a suggestion is, so an editor can show the kind. */
+export type SuggestionKind = "class" | "value" | "element" | "attribute"
+
+/**
+ * Something to write where the cursor is. `start` and `end` are the word it
+ * replaces, as UTF-16 indices, the ones a JavaScript string counts in. They
+ * are the same when there is no word.
+ */
+export type Suggestion = {
+  label: string
+  kind: SuggestionKind
+  /** A few words beside the label. */
+  detail?: string
+  /** More, as Markdown. */
+  documentation?: string
+  start: number
+  end: number
+}
+
+/** What an editor shows about the word under the pointer, as Markdown, and the word it is about. */
+export type Hover = {
+  text: string
+  start: number
+  end: number
 }
 
 export type Core = {
@@ -154,6 +260,29 @@ export type Core = {
   version(): CoreVersion
   /** Builds a theme from the recipe. Throws without a colour contract, or when the recipe cannot be used. */
   buildTheme(recipe: unknown): CoreTheme
+  /**
+   * What is wrong with a recipe, all at once. Empty exactly when `buildTheme`
+   * takes the recipe. Throws without a colour contract, and for a value that
+   * cannot be written as JSON.
+   */
+  checkRecipe(recipe: unknown): RecipeProblem[]
+  /**
+   * What a recipe gives, as the core reads it: each key that has a value,
+   * with the value as text. Throws as `checkRecipe` does.
+   */
+  recipeValues(recipe: unknown): RecipeValue[]
+  /**
+   * What became of each colour the core takes in a recipe, whatever else in
+   * it is wrong: the rows `buildTheme` gives as `brands`. Throws as
+   * `checkRecipe` does.
+   */
+  recipeBrands(recipe: unknown): Brand[]
+  /**
+   * Palettes to go with the accent of a recipe. `null` when the recipe is
+   * not an object, and when its accent is not a colour. Throws as
+   * `checkRecipe` does.
+   */
+  suggestPalettes(recipe: unknown): Palettes | null
   /** Checks every promise in a theme written as CSS. Throws without a colour contract. */
   inspectTheme(css: string): CoreThemeReport
   /** The classes and attribute values a stylesheet styles, read with the core's CSS reader. */
@@ -164,6 +293,19 @@ export type Core = {
    * `diagnoseMarkup`. Throws without a manifest.
    */
   diagnoseStyled(html: string, css: string[], page: boolean): Finding[]
+  /**
+   * What there is to write at `offset` in a template: the classes inside a
+   * class attribute, the values of an attribute, and the `<lt-…>` elements
+   * and their attributes. `html` says the editor has a service of its own
+   * for the elements and their attributes, and leaves them out. Throws
+   * without a manifest.
+   */
+  complete(text: string, offset: number, html: boolean): Suggestion[]
+  /**
+   * What there is to say about the word at `offset`: an `lt-` class in a
+   * class attribute, or `null`. Throws without a manifest.
+   */
+  hover(text: string, offset: number): Hover | null
 }
 
 type Exports = {
@@ -175,9 +317,15 @@ type Exports = {
   load_contract_raw(pointer: number, length: number): number
   version_raw(): void
   build_theme_raw(pointer: number, length: number): number
+  check_recipe_raw(pointer: number, length: number): number
+  recipe_values_raw(pointer: number, length: number): number
+  recipe_brands_raw(pointer: number, length: number): number
+  suggest_palettes_raw(pointer: number, length: number): number
   inspect_theme_raw(pointer: number, length: number): number
   inspect_styles_raw(pointer: number, length: number): void
   diagnose_styled_raw(pointer: number, length: number): number
+  complete_raw(pointer: number, length: number): number
+  hover_raw(pointer: number, length: number): number
   accessibility_tree_raw(pointer: number, length: number): number
   accessibility_facts_raw(): void
   accessibility_roles_raw(): void
@@ -244,6 +392,14 @@ export function loadCore(source: BufferSource | WebAssembly.Module): Core {
     },
     buildTheme: (recipe) =>
       answer(e.build_theme_raw(...write(JSON.stringify(recipe)))),
+    checkRecipe: (recipe) =>
+      answer(e.check_recipe_raw(...write(JSON.stringify(recipe)))),
+    recipeValues: (recipe) =>
+      answer(e.recipe_values_raw(...write(JSON.stringify(recipe)))),
+    recipeBrands: (recipe) =>
+      answer(e.recipe_brands_raw(...write(JSON.stringify(recipe)))),
+    suggestPalettes: (recipe) =>
+      answer(e.suggest_palettes_raw(...write(JSON.stringify(recipe)))),
     inspectTheme: (css) => answer(e.inspect_theme_raw(...write(css))),
     inspectStyles: (css) => {
       e.inspect_styles_raw(...write(css))
@@ -253,5 +409,9 @@ export function loadCore(source: BufferSource | WebAssembly.Module): Core {
       answer(
         e.diagnose_styled_raw(...write(JSON.stringify({ html, css, page }))),
       ),
+    complete: (text, offset, html) =>
+      answer(e.complete_raw(...write(JSON.stringify({ text, offset, html })))),
+    hover: (text, offset) =>
+      answer(e.hover_raw(...write(JSON.stringify({ text, offset })))),
   }
 }

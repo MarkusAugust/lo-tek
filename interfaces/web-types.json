@@ -1,14 +1,14 @@
 {
   "$schema": "https://raw.githubusercontent.com/JetBrains/web-types/master/schema/web-types.json",
   "name": "@lo-tek/interfaces",
-  "version": "0.48.0",
+  "version": "0.49.0",
   "description-markup": "markdown",
   "contributions": {
     "html": {
       "elements": [
         {
           "name": "lt-field",
-          "description": "Wires label, field, help text and error text together: sets `aria-describedby` and `aria-invalid` on the control and an id on the help text and the error text. Never writes an id on the control: the template writes `for` and `id`, or wraps the field in the label. The field is invalid when the error text is there without `hidden`. Exists for markup from code that cannot call a builder function. When it can, in TypeScript, Kotlin or Java, use `lt.field()` or `Lt.field()` instead.",
+          "description": "Wires label, field, help text and error text together: sets `aria-describedby` and `aria-invalid` on the control and an id on the help text and the error text. Never writes an id on the control: the template writes `for` and `id`, or wraps the field in the label. The field is invalid when the error text is there without `hidden`; a warning, an error text with the variant `warning`, is wired too and does not make it invalid. Exists for markup from code that cannot call a builder function. When it can, in TypeScript, Kotlin or Java, use `lt.field()` or `Lt.field()` instead.",
           "doc-url": "https://lo-tek.sobernetics.no/components/field/",
           "attributes": [
             {
@@ -743,17 +743,17 @@
           "doc-url": "https://lo-tek.sobernetics.no/components/suggestion/"
         },
         {
+          "name": "lt-suggestion__empty",
+          "description": "**Suggestion**\n\nField with a suggestion list that narrows as the user types. Frame component.",
+          "doc-url": "https://lo-tek.sobernetics.no/components/suggestion/"
+        },
+        {
           "name": "lt-suggestion__option",
           "description": "**Suggestion**\n\nField with a suggestion list that narrows as the user types. Frame component.",
           "doc-url": "https://lo-tek.sobernetics.no/components/suggestion/"
         },
         {
           "name": "lt-suggestion__value",
-          "description": "**Suggestion**\n\nField with a suggestion list that narrows as the user types. Frame component.",
-          "doc-url": "https://lo-tek.sobernetics.no/components/suggestion/"
-        },
-        {
-          "name": "lt-suggestion__empty",
           "description": "**Suggestion**\n\nField with a suggestion list that narrows as the user types. Frame component.",
           "doc-url": "https://lo-tek.sobernetics.no/components/suggestion/"
         },

@@ -21,17 +21,13 @@
  * Requires `documentation/dist` to be built.
  */
 
-import {
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs"
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { site } from "./site"
+import { ownOn } from "./theme-page"
+import { FAMILIES } from "./theme-recipe"
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url))
 
@@ -50,9 +46,6 @@ const { buildTheme } = (await import(
     brands: { family: string; given: string; light: Fill; dark: Fill }[]
   }
 }
-const contract = JSON.parse(
-  readFileSync(`${ROOT}interfaces/src/tokens/color-contract.json`, "utf8"),
-) as { families: string[] }
 
 const folder = mkdtempSync(join(tmpdir(), "lotek-report-"))
 process.on("exit", () => rmSync(folder, { recursive: true, force: true }))
@@ -137,7 +130,11 @@ function report({
 }) {
   const collapsed = (text: string) => text.replace(/\s+/g, " ").trim()
   const seen = [
-    ...document.querySelectorAll<HTMLElement>("[data-family]"),
+    ...document.querySelectorAll<HTMLElement>(
+      // The rows of the report: the suggestions under the accent have a
+      // place for each family too, and are another matter.
+      "[data-family]:not([data-palettes] *)",
+    ),
   ].filter((row) => row.getClientRects().length > 0)
   const wrong: string[] = []
   const families = seen.map((row) => row.dataset.family ?? "")
@@ -197,6 +194,17 @@ function report({
       if (!opened) continue
       // Opened: the command's sentences, word for word, and no other.
       const said = collapsed(d.innerText)
+      // Each once, in the order the command gives them, and nothing more:
+      // what is left of the reasons when the summary is taken away is the
+      // sentences, one after the other.
+      const summary = collapsed(d.querySelector("summary")?.innerText ?? "")
+      const under = collapsed(
+        said.startsWith(summary) ? said.slice(summary.length) : said,
+      )
+      if (under !== sentences.map(collapsed).join(" "))
+        wrong.push(
+          `${family}: the reasons are not the command's sentences, each once and in its order: "${under}"`,
+        )
       for (const sentence of sentences)
         if (!said.includes(collapsed(sentence)))
           wrong.push(`${family}: the reasons do not say "${sentence}"`)
@@ -259,11 +267,10 @@ const told: Record<string, string> = {}
 
 const code = await s.run(async () => {
   await s.open("/theme-builder/")
-  const own = (family: string) =>
-    page.locator(`input[role="switch"][name="own.${family}"]`)
+  const own = ownOn(page)
 
   const holds = async (name: string, recipe: Record<string, string>) => {
-    for (const family of contract.families) {
+    for (const family of FAMILIES) {
       if (family in recipe) {
         await own(family).check()
         await page.locator(`[name="${family}"]`).fill(recipe[family])
@@ -286,7 +293,9 @@ const code = await s.run(async () => {
     // The reasons, asked for as a reader asks, by the summary, where they
     // are not open already.
     for (const { family, sentences } of rows) {
-      const details = page.locator(`[data-family="${family}"] details`)
+      const details = page.locator(
+        `[data-family="${family}"]:not([data-palettes] *) details`,
+      )
       if (sentences.length === 0 || (await details.count()) !== 1) continue
       if (!(await details.evaluate((d) => (d as HTMLDetailsElement).open)))
         await details.locator("summary").click()

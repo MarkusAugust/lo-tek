@@ -5,7 +5,7 @@
  * `className` in a project with Go templates is an agent that writes
  * `className` in a Go template, and noise from a framework you do not use is
  * exactly what makes it guess. Duplication between the files costs nothing,
- * since all six are written from here.
+ * since all of them are written from here.
  *
  * The order in each file follows the mistakes agents actually make, most
  * expensive first: a forgotten stylesheet, invented components and variants,
@@ -395,7 +395,8 @@ const ruleThree = (recipe: Recipe) =>
    never writes an id on the control: an id the server did not send makes an
    update from the server replace the field, with the focus and what the user
    has typed. The field is invalid when the error text is there without
-   \`hidden\`.`
+   \`hidden\`. A warning, an error text with \`data-variant="warning"\`, is wired
+   too, and the field is not invalid because of it.`
     : `**You write the markup, the component adds the behaviour.** \`<lt-field>\`
    does not create your label or your control. You write \`${recipe.name === "react" ? "htmlFor" : "for"}\` on the label
    and \`id\` on the control, or wrap the control in a \`<label>\`, so the field
@@ -406,7 +407,8 @@ const ruleThree = (recipe: Recipe) =>
        ? ", so the id is yours, from `useId()`"
        : ": an id the server did not send makes an update from the server replace the field, with the focus and what the user has typed"
 }. The field is invalid when the error text is there without
-   \`hidden\`.`
+   \`hidden\`. A warning, an error text with \`data-variant="warning"\`, is wired
+   too, and the field is not invalid because of it.`
 
 const webComponents = (recipe: Recipe) => `## 4. Web components
 
@@ -446,7 +448,9 @@ lightness of every colour is the role's, so a brand colour is moved, and a
 light one far: a yellow gives an olive fill. The command says what each colour
 became, and why. Do not put the brand colour back by overriding
 \`--lt-color-<family>-fill\`: the fill alone carries the state of a checkbox,
-a radio button and a switch, and has to stand out from the page. The recipe
+a radio button and a switch, and has to stand out from the page. With only
+an accent, \`suggestPalettes(recipe)\` from \`@lo-tek/interfaces/theme\`
+suggests colours for visited, the three brand families and neutral. The recipe
 has the hue and chroma of each family, the font, the weights, the line heights, three
 kinds of corners, and the border and the weight of the button. It has no
 scale for spacing or type size and no roles of its own. The theme is in a
@@ -472,7 +476,7 @@ const NO_DEFINE: [string, string] = [
 ]
 const FOREIGN_TEXT: [string, string] = [
   "A component speaks English on a page in another language",
-  "The text in the markup comes from you, and is written with the app's own translation setup. The few default texts the package has are replaced with `close-label` on `<lt-toast>`, `offline-text` and `online-text` on `<lt-connection-status>`, `count-none`, `count-one` and `count-other` on `<lt-suggestion>`, and `--lt-label-required-text`, `--lt-label-optional-text` and `--lt-label-required-symbol` in CSS. Numbers and durations follow the nearest `lang`, usually the one on `<html>`. See https://lo-tek.sobernetics.no/translation/",
+  "The text in the markup comes from you, and is written with the app's own translation setup. The few default texts the package has are replaced with `close-label` on `<lt-toast>`, `offline-text` and `online-text` on `<lt-connection-status>`, `count-none`, `count-one` and `count-other` on `<lt-suggestion>`, and `--lt-label-required-text`, `--lt-label-optional-text`, `--lt-label-required-symbol` and `--lt-steps-done-text` in CSS. Numbers and durations follow the nearest `lang`, usually the one on `<html>`. See https://lo-tek.sobernetics.no/translation/",
 ]
 const NEVER_INVALID: [string, string] = [
   "The error text never shows, and the field counts as valid",
@@ -486,6 +490,24 @@ const TYPESCRIPT_IN_SCRIPT: [string, string] = [
   "`SyntaxError` in the browser",
   'TypeScript syntax in a `<script type="module">` without a build step',
 ]
+
+/** The end of item 1: what a page without the styles looks like, and the only answer to it. */
+const unstyled = (what: "it" | "them", remedy: "link" | "import") =>
+  `Without ${what}, the components look unstyled. The answer is then to add the
+   ${remedy}, never to write your own CSS to make them look right.`
+
+/** What the components say when a patch from the server replaces what the user touches. */
+const PATCH_WARNINGS = `\`<lt-field>\` and \`<lt-suggestion>\` warn in the console when a patch
+replaces the field with one that has another id, the same \`name\` and another
+value, and \`<lt-popover>\` when a patch replaces the open panel with one that
+has another id. \`<lt-tabs>\` repairs the selection without a word.`
+
+const SERVER_CONTROLLED = `The attribute exists on \`<lt-tabs>\`, \`<lt-popover>\`, \`<lt-dialog>\` and
+\`<lt-suggestion>\`. Without it the server and the component would fight over
+the same state.`
+
+const SET_BEFORE_REGISTRATION = `A property set before the registration, such as \`open\`, is written
+through the setter once the element is upgraded.`
 
 const TOKENS_FIRST = `\`tokens.css\` defines all the variables, and all the other
 stylesheets build on it. It must be loaded, and comes first out of habit: the
@@ -519,8 +541,7 @@ hand-written HTML, where the browser loads the files directly. If you use a
 bundler, React, Astro or Datastar, or the server produces the markup, another
 file in this folder applies.`,
     stylesheetRule: `**One \`<link>\` to \`lotek.css\`, before everything else.**
-   Without it, the components look unstyled. The answer is then to add the
-   link, never to write your own CSS to make them look right.`,
+   ${unstyled("it", "link")}`,
     pointFour: `**Web components are registered once with \`defineLt*()\`** in a
    \`<script type="module">\`, and a boolean attribute is true as long as it is
    there: \`hidden="false"\` still hides the error text.`,
@@ -638,8 +659,7 @@ stops \`data-variant="outlined"\`.
 That is why item 5 applies more strictly here than anywhere else: the check is
 the only thing that reads your markup.`,
     stylesheetRule: `**One \`<link>\` to \`lotek.css\` in the page template,** once
-   for the whole app. Without it, the components look unstyled. The answer is
-   then to add the link, never to write your own CSS to make them look right.`,
+   for the whole app. ${unstyled("it", "link")}`,
     pointFour: `**Web components are registered once with \`defineLt*()\`** in
    the page template, and a boolean attribute is true as long as it is there.
    In a template that means a condition around the whole attribute,
@@ -732,10 +752,7 @@ to, the same on every render. The panel in \`<lt-popover>\` needs an id in the
 same way, for \`aria-controls\` on the button; the component creates none. The
 list and the options in \`<lt-suggestion>\` can be replaced; the component
 wires them again and finds the highlighted option again by its text.
-\`<lt-field>\` and \`<lt-suggestion>\` warn in the console when a patch
-replaces the field with one that has another id, the same \`name\` and another
-value, and \`<lt-popover>\` when a patch replaces the open panel with one that
-has another id. \`<lt-tabs>\` repairs the selection without a word.
+${PATCH_WARNINGS}
 
 If the server should be able to move the state, as in "go on to step 2", say
 so with \`server-controlled\`. Then every patch decides, and the component
@@ -752,9 +769,7 @@ stops putting the user's choice back:
 </lt-tabs>
 \`\`\`
 
-The attribute exists on \`<lt-tabs>\`, \`<lt-popover>\`, \`<lt-dialog>\` and
-\`<lt-suggestion>\`. Without it the server and the component would fight over
-the same state. Note that the state is always in the markup the server sent:
+${SERVER_CONTROLLED} Note that the state is always in the markup the server sent:
 \`aria-selected\` on the tab and \`hidden\` on the panel in \`<lt-tabs>\`,
 \`open\` on \`<lt-popover>\` and \`<lt-dialog>\`, and \`hidden\` on the list and
 \`aria-expanded\` on the field in \`<lt-suggestion>\`.
@@ -818,8 +833,7 @@ the attribute names differ and \`react.md\` applies instead. If you write
 Astro, the stylesheets are imported in the frontmatter and \`astro.md\`
 applies.`,
     stylesheetRule: `**Import the stylesheets in the entry module**, \`tokens.css\`
-   first. Without them, the components look unstyled. The answer is then to
-   add the import, never to write your own CSS to make them look right.`,
+   first. ${unstyled("them", "import")}`,
     pointFour: `**\`defineLt*()\` runs at the top of \`main.ts\`,** not in a
    lifecycle hook, and a boolean attribute is true as long as it is there.
    Check that what ends up in the DOM is not \`hidden="false"\`: the attribute
@@ -861,9 +875,7 @@ defineLtField()
 The call is in the module, not in \`mounted\`, \`onMount\` or an effect. A hook
 runs after the first paint, so the elements in the markup are plain
 \`HTMLElement\`s when the framework renders them, and a call to \`show()\` or
-\`reportFailure()\` before the hook fails with "is not a function". A property
-set before the registration, such as \`open\`, is written through the setter
-once the element is upgraded.
+\`reportFailure()\` before the hook fails with "is not a function". ${SET_BEFORE_REGISTRATION}
 
 The markup is ordinary HTML, in whatever template your framework uses:
 
@@ -953,8 +965,7 @@ enough to have its own file: React rewrites the attribute names. \`class\` is
 from the main entry, React prints "Invalid DOM property" in the console, once
 for each attribute name. That is why the package has a React entry of its own.`,
     stylesheetRule: `**Import the stylesheets in \`main.tsx\`**, \`tokens.css\`
-   first. Without them, the components look unstyled. The answer is then to
-   add the import, never to write your own CSS to make them look right.`,
+   first. ${unstyled("them", "import")}`,
     pointFour: `**\`defineLt*()\` runs at the top of \`main.tsx\`,** not in a
    \`useEffect\`, and a boolean attribute on a web component is set as
    \`open={isOpen || undefined}\`. The two other ways of writing it are each
@@ -1000,8 +1011,7 @@ defineLt()
 The call is at the top of the module, not in a \`useEffect\`. An effect runs
 after the first paint, so the elements are plain \`HTMLElement\`s when React
 renders them, and a call to \`show()\` or \`reportFailure()\` before the effect
-fails with "is not a function". A property set before the registration, such
-as \`open\`, is written through the setter once the element is upgraded. The
+fails with "is not a function". ${SET_BEFORE_REGISTRATION} The
 function does nothing on a server, so it
 can sit in a root module that runs in both places. If you use only one
 component, it has its own function, such as \`defineLtTabs()\` in
@@ -1132,8 +1142,7 @@ this runs at build time: out comes plain HTML, and \`lt\` is gone once the
 page is built. The only JavaScript the browser gets from the package is the
 registration of the web components you use, in a \`<script>\`.`,
     stylesheetRule: `**Import the stylesheets in the frontmatter**, \`tokens.css\`
-   first. Without them, the components look unstyled. The answer is then to
-   add the import, never to write your own CSS to make them look right.`,
+   first. ${unstyled("them", "import")}`,
     pointFour: `**\`defineLt*()\` belongs in a \`<script>\` in the template, never
    in the frontmatter:** the frontmatter runs at build time, or on the server
    when a page is rendered on demand, and \`customElements\` exists in
@@ -1235,7 +1244,18 @@ import "@lo-tek/interfaces/field.css"
 \`customElements\` exists only in the browser, so the registration cannot be
 in the frontmatter. A \`<script>\` in the template is all it takes: the
 components are ordinary web components, and need neither an Astro
-integration nor a \`client:\` directive.`,
+integration nor a \`client:\` directive.
+
+On a web component, Astro writes a boolean attribute with a value.
+\`optional\` and \`optional={true}\` both become \`optional="true"\`, which
+turns it on. \`optional={false}\` becomes \`optional="false"\`, which turns
+it on too. Write \`optional={isOptional || undefined}\`: Astro leaves out an
+attribute that is \`undefined\`. On the rendered page, \`lotek check\` accepts
+\`="true"\` and warns about \`="false"\`. In the \`.astro\` file it does not
+read what an expression gives. A flag on a class is written the same way:
+\`data-optional={true}\` on a label becomes \`data-optional="true"\`, and the
+check takes it the same. The builder functions write the flag so that it
+comes out bare.`,
     pitfalls: [
       STYLES_MISSING,
       NO_DEFINE,
@@ -1260,8 +1280,7 @@ without a bundler does not resolve a package name, and the state is
 controlled with attributes, which is exactly what the \`frame\` components
 expect.`,
     stylesheetRule: `**One \`<link>\` to \`lotek.css\`, before everything else.**
-   Without it, the components look unstyled. The answer is then to add the
-   link, never to write your own CSS to make them look right.`,
+   ${unstyled("it", "link")}`,
     pointFour: `**\`defineLt*()\` runs once in a \`<script type="module">\` with
    the full URL,** and the state is set with \`data-attr:\`, which adds and
    removes the attribute. \`hidden="false"\` would hide the error text all
@@ -1364,11 +1383,7 @@ panel in \`<lt-popover>\` needs an id in the same way; the component creates
 none. The control in \`<lt-field>\` and the field in \`<lt-suggestion>\` never
 get an id from the component: the template writes \`for\` and \`id\`, which
 HTML requires for the field to have a name without JavaScript, or the label
-wraps the field and no id is needed. \`<lt-field>\` and \`<lt-suggestion>\`
-warn in the console when a patch replaces the field with one that has another
-id, the same \`name\` and another value, and \`<lt-popover>\` when a patch
-replaces the open panel with one that has another id. \`<lt-tabs>\` repairs
-the selection without a word. If the server
+wraps the field and no id is needed. ${PATCH_WARNINGS} If the server
 should be able to move the tab, say so with \`server-controlled\`:
 
 \`\`\`html
@@ -1382,9 +1397,7 @@ should be able to move the tab, say so with \`server-controlled\`:
 </lt-tabs>
 \`\`\`
 
-The attribute exists on \`<lt-tabs>\`, \`<lt-popover>\`, \`<lt-dialog>\` and
-\`<lt-suggestion>\`. Without it the server and the component would fight over
-the same state.
+${SERVER_CONTROLLED}
 
 \`lt\`, or \`Lt\` on a Kotlin or Java server, can be used on the server or in
 a build step. Datastar does not need it in the browser.`,
@@ -1420,8 +1433,7 @@ does not see markup written by hand next to them, or the wiring across a
 whole page. That is what \`assertLotek\` reads.`,
     stylesheetRule: `**One \`<link>\` to \`LotekWebJar.CSS\` in the page
    template,** once for the whole app, with the WebJar served under
-   \`/webjars\`. Without it, the components look unstyled. The answer is then
-   to add the link, never to write your own CSS to make them look right.`,
+   \`/webjars\`. ${unstyled("it", "link")}`,
     pointFour: `**Web components are registered once with \`defineLt()\` from
    \`LotekWebJar.REGISTER\`** in the page template, and a boolean attribute is
    true as long as it is there. In kotlinx.html a flag property set to
@@ -1684,7 +1696,9 @@ In IntelliJ the plugin "LO-TEK Interfaces" from JetBrains Marketplace runs
 the same check while you type, also in HTML in a Kotlin string marked with
 \`@Language("HTML")\` or \`// language=HTML\`. In Kotlin it warns about a set
 on an element its part cannot be, such as \`label { lt(field.control) }\`,
-about \`of(…)!!\`, and about an id from the loop index.`,
+about \`of(…)!!\`, about an id from the loop index, and about
+\`Lt.field(error = true)\` without \`field.error\` and \`warning = true\`
+without \`field.warning\`.`,
     closing: `## When CSS is not enough
 
 The components are customised with tokens and \`--lt-\` variables. A complete
@@ -1696,6 +1710,8 @@ light one far: a yellow gives an olive fill. \`Theme.brands\` and the task's
 output say what each colour became, and why. Do not put the brand colour back
 by overriding \`--lt-color-<family>-fill\`: the fill alone carries the state
 of a checkbox, a radio button and a switch, and has to stand out from the page.
+With only an accent, \`Lotek.suggestPalettes(recipe)\` suggests colours for
+visited, the three brand families and neutral.
 The recipe has the hue and chroma of each family, the font, the weights, the line
 heights, three kinds of corners, and the border and the weight of the button.
 It has no scale for spacing or type size and no roles of its own. The theme is

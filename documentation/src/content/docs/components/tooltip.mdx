@@ -134,20 +134,7 @@ A button with only an icon needs a name, not a help bubble. The two are differen
 | `--lt-tooltip-padding` | `var(--lt-spacing-1) var(--lt-spacing-2)` |
 | `--lt-tooltip-radius` | `var(--lt-spacing-1)` |
 
-The bubble sits above the trigger. If the trigger is at the very top of the page, you have to move the bubble down yourself:
-
-```css
-.lt-tooltip__bubble {
-	inset-block-end: auto;
-	inset-block-start: calc(100% + var(--lt-spacing-2));
-}
-
-/* The bridge across the gap must move down too, otherwise the bubble disappears on the way to it. */
-.lt-tooltip:is(:hover, :focus-within)::before {
-	inset-block-end: auto;
-	inset-block-start: 100%;
-}
-```
+The bubble sits centred above the trigger, and keeps inside the window: at a side edge it is moved in, and where there is no room above, as at the top of the window, it goes below the trigger. An invisible bridge as wide as the trigger covers the gap on the side the bubble went to, so the mouse can move onto it. That uses anchor positioning in CSS, in left-to-right text. In right-to-left text, and in a browser without it, older than Chromium 131, Safari 26 or Firefox 147, the bubble stays centred above, and part of it can end up outside the window at an edge: Firefox placed a right-to-left bubble on the wrong side. Inside an element with `transform` or a filter, the bubble keeps inside that element instead, and stays above the trigger if there is no room. It is not cut off by `overflow: hidden` or a scrolling box around the trigger. In vertical writing it is not kept inside the window. The bubble is not in the top layer: where the trigger sits in a stacking context, as a main area with `isolation: isolate` beside a sidebar, what stands outside it can cover the bubble.
 
 The bubble is `display: none` when hidden, so it takes no space, and fades in with `opacity`. A hidden bubble is out of the accessibility tree, but `aria-describedby` reads the text it points to even when it is hidden, so the description follows the button before the bubble is shown.
 
@@ -156,8 +143,7 @@ See [Customising](../../customising/) for how the variables and the layer work.
 ## Accessibility
 
 - Nothing that exists only in the bubble can be necessary. Assume half the users never see it.
-- Keep the text short. The bubble cannot scroll. The mouse can move from the button up onto the bubble without it disappearing, but it closes when the mouse leaves both.
+- Keep the text short. The bubble cannot scroll. The mouse can move from the button onto the bubble without it disappearing, but it closes when the mouse leaves both.
 - Do not put links or buttons inside. The bubble is a description, not a panel.
 - **The bubble cannot be dismissed with Escape.** WCAG 1.4.13 requires that content appearing on hover and focus can be dismissed without moving the mouse or focus. That requires JavaScript, and Tooltip is only CSS. So use it only where the bubble does not cover anything the user needs to see, or use [Popover](../popover/), which closes with Escape.
-- **The bubble is not moved in from the edge of the screen.** It sits centred above the button. If the button is right at the left or right edge on a narrow screen, part of the bubble ends up outside. Moving it requires anchor positioning in CSS, which is not in all browsers yet, or JavaScript. So do not put a button with a bubble right at the edge.
 - A bubble on a field that already has help text is doubling up. Choose one.

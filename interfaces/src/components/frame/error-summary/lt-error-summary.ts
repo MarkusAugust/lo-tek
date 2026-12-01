@@ -84,13 +84,15 @@ export class LtErrorSummary extends HostElement {
    * live validation patched the list.
    */
   private focusAttempted = false
-  /** Where focus was when `hidden` last changed, until the deferred round has run. */
+  /** Where focus was when `hidden` first changed in this turn, until the deferred round has run. */
   private focusBefore: Element | null | undefined
+  /** Whether the deferred round of this turn is waiting to run. */
+  private roundPending = false
   /**
    * The `aria-labelledby` the component wrote on the box, through
    * `nameFromHeading()`.
    */
-  private readonly own = ownership()
+  private readonly own = ownership(this)
   /**
    * An id only matters on the heading, which the name points at, and a name
    * only on the box. The same attributes on a link or a field inside the box
@@ -156,8 +158,30 @@ export class LtErrorSummary extends HostElement {
     this.focusBefore ??= document.activeElement
     // Hidden: let go of focus now, in the morph's attribute pass, so the
     // morph still updates the content (see `sync()`).
-    if (this.hidden) this.blurInside()
+    //
+    //
+    // And that submission is over. Without this reset the box only took
+    // focus the first time: the pattern in a Datastar app is that the list
+    // keeps the same links throughout and only `hidden` is toggled, so "have
+    // I moved focus here before" does not answer whether this is a new
+    // submission. It is noted now and not in the deferred round: a script
+    // that sets `hidden` and removes it again in the same turn, as the
+    // recipe for a form that fails again does, and two patches in one
+    // response, have shown the box again before that round runs, and it
+    // never saw the box hidden. Focus then stayed where the user had put
+    // it, or was dropped to the page when it was still in the box.
+    if (this.hidden) {
+      this.blurInside()
+      this.hasFocused = false
+      this.focusAttempted = false
+    }
+    // One round for a turn, however many times `hidden` changed in it. With
+    // a round for each change the first one forgot where focus had been,
+    // and the next took focus from the field a script had just moved it to.
+    if (this.roundPending) return
+    this.roundPending = true
     queueMicrotask(() => {
+      this.roundPending = false
       if (this.isConnected) this.sync()
       this.focusBefore = undefined
     })
@@ -236,17 +260,10 @@ export class LtErrorSummary extends HostElement {
       ...this.querySelectorAll<HTMLAnchorElement>(LT_ERROR_SUMMARY_PARTS.link),
     ]
 
-    // If the server hides the box again, that submission is over. Without
-    // this reset the box only took focus the first time: the pattern in a
-    // Datastar app is that the list keeps the same links throughout and only
-    // `hidden` is toggled, so "have I moved focus here before" does not
-    // answer whether this is a new submission. It comes before the return
-    // for an empty list: React removes the items before it sets `hidden` on
-    // the host, so the list is already empty in the round where the box is
-    // hidden.
+    // That a hidden box ends the submission is noted as `hidden` is set, in
+    // `attributeChangedCallback`, which every way of becoming hidden goes
+    // through.
     if (this.hidden) {
-      this.hasFocused = false
-      this.focusAttempted = false
       /*
        * A hidden box gives up focus. HTML's focus fixup rule moves focus
        * off an element that is no longer rendered; Chromium does it at
@@ -259,7 +276,7 @@ export class LtErrorSummary extends HostElement {
     }
 
     if (links.length === 0) {
-      // The flags are not reset by an empty list, only by `hidden` above. A
+      // The flags are not reset by an empty list, only by `hidden`. A
       // visible list that is emptied and filled while the user corrects
       // would otherwise pull focus out of the field they were in.
       warnAboutMarkup(
@@ -320,17 +337,20 @@ export class LtErrorSummary extends HostElement {
         !nobodyTyping
       if (movedByScript) return
       const root = this.getRootNode() as Document | ShadowRoot
+      // Where focus was: the focused element, or, with focus on `<body>`, the
+      // last focused one if it has left the page. Read before the box takes
+      // focus, which makes the box the last focused.
+      const before = nobodyTyping
+        ? lastFocused?.isConnected === false
+          ? lastFocused
+          : null
+        : active
 
       this.focusAttempted = true
       this.focus()
       this.hasFocused = root.activeElement === this
-      if (
-        this.hasFocused &&
-        root === document &&
-        active &&
-        active !== document.body
-      )
-        this.reclaimFocusFrom(active)
+      if (this.hasFocused && root === document && before)
+        this.reclaimFocusFrom(before)
     }
   }
 
@@ -352,15 +372,25 @@ export class LtErrorSummary extends HostElement {
    * focus from a field in the same root. The condition is deliberately
    * coarse: a box portalled into a shadow root from a React app in plain DOM
    * does not take focus back.
+   *
+   * htmx does the same after a swap with `outerHTML` or `innerHTML`, but the
+   * field it gives focus to is a new element. It puts the new nodes in
+   * before it removes the old ones, so the field that had focus is still
+   * there when the box is connected, and is gone a moment later; htmx then
+   * gives focus to the element with the same id. That is how it is
+   * recognised. When htmx swaps the field out of band before the box, focus
+   * is on `<body>` when the box takes it, and `lastFocused` says where it was. A script that moves focus to any other element has decided,
+   * as above.
    */
   private reclaimFocusFrom(previous: Element): void {
     queueMicrotask(() => {
-      if (
-        this.isConnected &&
-        !this.hidden &&
-        document.activeElement === previous
-      )
-        this.focus()
+      if (!this.isConnected || this.hidden) return
+      const now = document.activeElement
+      if (!now || now === this) return
+      const givenBack = now === previous
+      const givenToItsReplacement =
+        !previous.isConnected && previous.id !== "" && now.id === previous.id
+      if (givenBack || givenToItsReplacement) this.focus()
     })
   }
 
@@ -438,8 +468,28 @@ function isFocusable(element: Element): boolean {
   )
 }
 
+/**
+ * The element that last had focus on the page. htmx can swap the focused
+ * field out of band before it swaps in the box: focus is then on `<body>`
+ * when the box takes it, and htmx gives it to the field's replacement after.
+ * That the field has left the page is how the box knows where focus was.
+ */
+let lastFocused: Element | null = null
+let trackingFocus = false
+
 export function defineLtErrorSummary(
   tagName: string = LT_ERROR_SUMMARY_TAG,
 ): void {
+  // On a server there is no document, and `defineElement` does nothing.
+  if (!trackingFocus && typeof document !== "undefined") {
+    trackingFocus = true
+    document.addEventListener(
+      "focusin",
+      (event) => {
+        lastFocused = event.target as Element
+      },
+      true,
+    )
+  }
   defineElement(tagName, LtErrorSummary)
 }

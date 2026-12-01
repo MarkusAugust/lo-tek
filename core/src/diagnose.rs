@@ -384,6 +384,15 @@ pub fn read_attributes(body: &[u16], offset: usize) -> Vec<ReadAttribute> {
         let space_start = i;
         skip_space(&mut i);
         let name_start = i;
+        // An attribute in braces, such as `{ ...props }` or `{ id }`, is one
+        // attribute to its closing brace, blanks and all. A brace that does
+        // not close in the tag, as while it is being typed, is read as a
+        // plain name, so it does not swallow the attributes after it.
+        if body.get(i) == Some(&(b'{' as u16)) {
+            if let Some(end) = braces_close(body, i) {
+                i = end;
+            }
+        }
         while i < body.len()
             && !is_space(body[i])
             && !matches!(
@@ -447,6 +456,11 @@ pub fn read_attributes(body: &[u16], offset: usize) -> Vec<ReadAttribute> {
 }
 
 fn braces_end(t: &[u16], from: usize) -> usize {
+    braces_close(t, from).unwrap_or(t.len())
+}
+
+/// Just after the brace that closes the one at `from`, if one does.
+fn braces_close(t: &[u16], from: usize) -> Option<usize> {
     let mut depth = 0i32;
     let mut quote: Option<u16> = None;
     for (i, &c) in t.iter().enumerate().skip(from) {
@@ -463,11 +477,11 @@ fn braces_end(t: &[u16], from: usize) -> usize {
         } else if c == b'}' as u16 {
             depth -= 1;
             if depth == 0 {
-                return i + 1;
+                return Some(i + 1);
             }
         }
     }
-    t.len()
+    None
 }
 
 fn list<'a>(names: impl IntoIterator<Item = &'a str>) -> String {
@@ -603,7 +617,11 @@ fn check_attribute(
             if name == "hidden" && equals(value, "until-found") {
                 return None;
             }
-            if !value.is_empty() && lowercase(value) != a.name {
+            // `true`, in lowercase and nothing else, is what Astro writes for
+            // `optional={true}` on a custom element, and it turns the
+            // attribute on, as meant. `True` is how a Python template prints a
+            // boolean it writes as text, and stays a finding.
+            if !flag_as_written(&a.name, value) {
                 let v = lossy(value);
                 return Some(findings(
                     "boolean-with-value",
@@ -751,16 +769,6 @@ fn check_session_timeout(
     }]
 }
 
-/// The name of the block a class belongs to: `app-button` for `app-button--primary`.
-fn block(name: &str) -> &str {
-    let end = [name.find("__"), name.find("--")]
-        .into_iter()
-        .flatten()
-        .min()
-        .unwrap_or(name.len());
-    &name[..end]
-}
-
 /// Whether a class should be checked against the vocabulary.
 ///
 /// Everything that starts with `lt-` is LO-TEK's. A taken-over component has
@@ -781,7 +789,7 @@ fn checked_class(vocabulary: &Vocabulary, token: &[u16]) -> bool {
         .iter()
         .filter(|c| !c.name.starts_with("lt-"))
         .any(|c| {
-            let block = block(&c.name);
+            let block = crate::takeover::block(&c.name);
             starts_at(token, 0, block)
                 && (token.len() == block.encode_utf16().count()
                     || starts_at(token, block.encode_utf16().count(), "--")
@@ -918,8 +926,9 @@ fn check_classes(
             if takes.flag {
                 // The style sheet only asks whether the flag is there, so
                 // `="false"` turns it on. The same as for a boolean attribute
-                // on an element.
-                if lowercase(value) != a.name {
+                // on an element, `true` in lowercase included: Astro writes
+                // `data-optional={true}` that way.
+                if !flag_as_written(&a.name, value) {
                     let name = lossy(&a.name);
                     let v = lossy(value);
                     findings.push(Finding {
@@ -1074,17 +1083,8 @@ fn wrong_tag(
             .iter()
             .find(|name| attribute(attributes, name).is_none())
     }
-    // A spread can give any attribute, so only the tag is judged: `{...props}`
-    // in JSX and Svelte, `v-bind` in Vue, `x-bind` in Alpine, `@attributes`
-    // in Razor, `th:attr` in Thymeleaf, and `data-attr` with an object in
-    // Datastar.
-    let spread = attributes.iter().any(|a| {
-        a.name.first() == Some(&(b'{' as u16))
-            || ["v-bind", "x-bind", "@attributes", "th:attr", "data-attr"]
-                .iter()
-                .any(|n| equals(&a.name, n))
-    });
-    if spread
+    // A spread can give any attribute, so only the tag is judged.
+    if spread(attributes)
         || same
             .iter()
             .any(|t| unlike(t, attributes).is_none() && missing(t, attributes).is_none())
@@ -1181,6 +1181,50 @@ fn collapse_spaces(t: &[u16]) -> String {
     lossy(&out)
 }
 
+/// Whether a boolean attribute's value is one `boolean-with-value` leaves
+/// alone: none, its own name, or `true` in lowercase, which Astro writes for
+/// `={true}` on a custom element.
+pub(crate) fn flag_as_written(name: &[u16], value: &[u16]) -> bool {
+    value.is_empty() || lowercase(value) == name || equals(value, "true")
+}
+
+/// Whether the attribute is a spread, which can give any attribute:
+/// `{...props}` in JSX and Svelte, `v-bind` in Vue, `x-bind` in Alpine,
+/// `@attributes` in Razor, `th:attr` in Thymeleaf, and `data-attr` with an
+/// object in Datastar. Not `{value}`, Svelte's shorthand for one attribute,
+/// nor a JSX comment.
+pub(crate) fn is_spread(a: &ReadAttribute) -> bool {
+    braced(&a.name).is_some_and(|inner| inner.starts_with("..."))
+        || ["v-bind", "x-bind", "@attributes", "th:attr", "data-attr"]
+            .iter()
+            .any(|n| equals(&a.name, n))
+}
+
+/// What an attribute in braces holds, without the braces and the blanks:
+/// `{...props}` and `{ ...props }`, `{id}` and `{ id }` alike.
+fn braced(name: &[u16]) -> Option<String> {
+    let name = lossy(name);
+    let inner = name.strip_prefix('{')?.strip_suffix('}')?;
+    Some(inner.trim().to_string())
+}
+
+/// The attribute Svelte's shorthand `{value}` writes: `value={value}`. Only
+/// a name: `{required-marker}` is no shorthand.
+pub(crate) fn shorthand(a: &ReadAttribute) -> Option<String> {
+    let inner = braced(&a.name)?;
+    let mut chars = inner.chars();
+    let starts = chars
+        .next()
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_' || c == '$');
+    (starts && chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$'))
+        .then(|| inner.to_ascii_lowercase())
+}
+
+/// Whether the attributes have a spread.
+pub(crate) fn spread(attributes: &[ReadAttribute]) -> bool {
+    attributes.iter().any(is_spread)
+}
+
 /// An attribute by name, also when bound by a framework. `:aria-label`,
 /// `x-bind:aria-label`, `data-attr:aria-label`, `[attr.aria-label]` and
 /// `th:title` become the same attribute on the page, and case is ignored.
@@ -1194,6 +1238,7 @@ pub(crate) fn attribute<'a>(
         n == name
             || n.strip_suffix(name)
                 .is_some_and(|p| p.ends_with([':', '.', '[']))
+            || shorthand(a).as_deref() == Some(name)
     })
 }
 
@@ -1545,7 +1590,9 @@ pub fn check_styles_visible(
     }
     if contains_str(source, "lt-") {
         let nodes = crate::references::tree(source);
-        findings.extend(crate::texts::check_css_texts(&nodes, vocabulary, styles));
+        findings.extend(crate::texts::check_css_texts(
+            source, &nodes, vocabulary, styles,
+        ));
     }
     findings
 }

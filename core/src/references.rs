@@ -8,14 +8,91 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::accessibility::is_known_role;
 use crate::diagnose::{followed_by_end, read_attributes, tag_end, ReadAttribute};
 use crate::text::*;
 use crate::types::*;
 
 const LINK: &str = "https://lo-tek.sobernetics.no/components/field/";
 const SUMMARY_LINK: &str = "https://lo-tek.sobernetics.no/components/error-summary/";
+const IDS_LINK: &str = "https://lo-tek.sobernetics.no/markup-and-behaviour/";
 
-const HOW: &str = "Write for on the label and id on the field in the template, or put the label around the field. If the code that renders the markup can call a builder function, lt.field({ id }) or Lt.field(id = ...) does it.";
+/// What can point at an id, in the order a message names them. A link is
+/// `href="#…"`, and the last.
+const POINTERS: [&str; 5] = [
+    "for",
+    "aria-describedby",
+    "aria-labelledby",
+    "aria-controls",
+    "href",
+];
+
+/// The roles of a field, a button or a group of them, which a help text or an
+/// error text can describe.
+const FIELD_ROLES: &[&str] = &[
+    "combobox",
+    "textbox",
+    "searchbox",
+    "spinbutton",
+    "slider",
+    "listbox",
+    "radiogroup",
+    "checkbox",
+    "switch",
+    "radio",
+    "menuitemcheckbox",
+    "menuitemradio",
+    "button",
+    "group",
+];
+
+/// Whether the element is a field a help text or an error text can describe:
+/// a control, a button, a fieldset, an editable element, or an element with
+/// the role of a field, a button or a group of them.
+fn is_field(node: &Node) -> bool {
+    match node.name.as_str() {
+        "input" => !value(node, "type")
+            .and_then(|a| a.value.as_deref())
+            .is_some_and(|t| equals(&lowercase(t), "hidden")),
+        "select" | "textarea" | "button" | "fieldset" => true,
+        // An editable element is a text field, with or without a role.
+        _ if value(node, "contenteditable").is_some_and(|a| {
+            !a.value
+                .as_deref()
+                .is_some_and(|v| equals(&lowercase(v), "false"))
+        }) =>
+        {
+            true
+        }
+        _ => role_of(node).is_some_and(|r| FIELD_ROLES.contains(&r.as_str())),
+    }
+}
+
+/// How a message names a button: `<button>`, or an `<input>` that is one by
+/// its type. `None` for anything else.
+fn button_name(node: &Node) -> Option<String> {
+    if node.name == "button" {
+        return Some("<button>".into());
+    }
+    let kind = lowercase(value(node, "type")?.value.as_deref()?);
+    (node.name == "input"
+        && ["submit", "button", "reset", "image"]
+            .iter()
+            .any(|t| equals(&kind, t)))
+    .then(|| format!("<input type=\"{}\">", lossy(&kind)))
+}
+
+/// The element's role from `role`: its first token the core knows.
+fn role_of(node: &Node) -> Option<String> {
+    words(value(node, "role")?.value.as_deref()?)
+        .into_iter()
+        .map(|(_, r)| lossy(&lowercase(r)))
+        .find(|r| is_known_role(r))
+}
+
+/// How to give a field its label, which the rules about a field's name and
+/// its wiring both end with.
+pub(crate) const HOW: &str = "Write for on the label and id on the field in the template, or put the label around the field. If the code that renders the markup can call a builder function, lt.field({ id }) or Lt.field(id = ...) does it.";
 
 /// The attributes that point at ids, and what the screen reader loses when they miss.
 const REFERENCES: &[(&str, &str)] = &[
@@ -58,16 +135,14 @@ pub(crate) fn has_class(node: &Node, test: impl Fn(&[u16]) -> bool) -> bool {
         .is_some_and(|v| words(v).iter().any(|(_, t)| test(t)))
 }
 
+/// The node itself and its ancestors, nearest first.
+pub(crate) fn ancestors(nodes: &[Node], node: usize) -> impl Iterator<Item = usize> + '_ {
+    std::iter::successors(Some(node), |&i| nodes[i].parent)
+}
+
 /// The node itself or an ancestor that meets the condition.
 pub(crate) fn within(nodes: &[Node], node: usize, test: impl Fn(&Node) -> bool) -> bool {
-    let mut n = Some(node);
-    while let Some(i) = n {
-        if test(&nodes[i]) {
-            return true;
-        }
-        n = nodes[i].parent;
-    }
-    false
+    ancestors(nodes, node).any(|i| test(&nodes[i]))
 }
 
 /// Whether the browser hides the node, itself or through an ancestor.
@@ -455,10 +530,38 @@ fn findings(
 /// `page` is the page as [`page_source`] reads it. `diagnose_page` already
 /// has it, and does not make it again for every call.
 pub fn check_references(page: &[u16]) -> Vec<Finding> {
-    let nodes = tree(page);
+    let (nodes, items) = walk(page);
     let mut out = Vec::new();
     let mut ids: HashMap<Utf16, usize> = HashMap::new();
+    // The ids a field names in aria-describedby. Only a field: a help text a
+    // table points at is read with the table, not with any field.
     let mut described_by: HashSet<Utf16> = HashSet::new();
+    // What on the page points at each id, in the order of POINTERS.
+    let mut pointed: HashMap<Utf16, [bool; 5]> = HashMap::new();
+    // The ids that stand on more than one element: where the value starts,
+    // and the id as written.
+    let mut doubles: Vec<(usize, Utf16)> = Vec::new();
+    // Whether an element has text of its own or in its children.
+    let mut has_text = vec![false; nodes.len()];
+    for item in &items {
+        if let Item::Text { parent, start, end } = *item {
+            // Read as the browser reads it: `&nbsp;` is a space, as
+            // `textContent.trim()` in <lt-field> sees it.
+            let blank = decode(&page[start..end])
+                .iter()
+                .all(|&c| char::from_u32(u32::from(c)).is_some_and(char::is_whitespace));
+            if !blank {
+                let mut at = parent;
+                while let Some(p) = at {
+                    if has_text[p] {
+                        break;
+                    }
+                    has_text[p] = true;
+                    at = nodes[p].parent;
+                }
+            }
+        }
+    }
 
     for (n, node) in nodes.iter().enumerate() {
         if let Some(id) = value(node, "id").filter(|a| a.non_empty_value().is_some()) {
@@ -467,24 +570,67 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
             if let std::collections::hash_map::Entry::Vacant(ledig) = ids.entry(decoded) {
                 ledig.insert(n);
             } else {
-                out.push(findings(
-                    "duplicate-id",
-                    id.value_start,
-                    id.value_start + v.len(),
-                    Severity::Error,
-                    LINK,
-                    format!(
-                        "id=\"{}\" appears more than once on the page. for and aria-describedby then point at the first element, and the wiring to this one is broken. Every id must be unique.",
-                        lossy(v)
-                    ),
-                ));
+                doubles.push((id.value_start, v.clone()));
             }
         }
-        if let Some(v) = value(node, "aria-describedby").and_then(|a| a.value.as_deref()) {
-            for (_, part) in words(&decode(v)) {
-                described_by.insert(part.to_vec());
+        for (kind, name) in POINTERS.iter().enumerate().take(4) {
+            if let Some(v) = value(node, name).and_then(|a| a.value.as_deref()) {
+                for (_, part) in words(&decode(v)) {
+                    pointed.entry(part.to_vec()).or_default()[kind] = true;
+                    if *name == "aria-describedby" && is_field(node) {
+                        described_by.insert(part.to_vec());
+                    }
+                }
             }
         }
+        // A link is an <a> or an <area>. <use href> in SVG is not one.
+        let link = node.name == "a" || node.name == "area";
+        if let Some(v) = value(node, "href")
+            .and_then(|a| a.value.as_deref())
+            .filter(|_| link)
+        {
+            if starts_at(v, 0, "#") && v.len() > 1 {
+                pointed.entry(fragment(&v[1..])).or_default()[4] = true;
+            }
+        }
+    }
+
+    for (start, v) in doubles {
+        let id = lossy(&v);
+        let by = pointed.get(&decode(&v)).copied().unwrap_or_default();
+        let names: Vec<String> = POINTERS
+            .iter()
+            .zip(by)
+            .filter(|(_, on)| *on)
+            .map(|(name, _)| {
+                if *name == "href" {
+                    format!("a link to \"#{id}\"")
+                } else {
+                    (*name).to_string()
+                }
+            })
+            .collect();
+        let middle = match names.len() {
+            0 => "Anything that points at it reaches the first one.".to_string(),
+            1 => format!("On this page, {} points at the first of them.", names[0]),
+            n => format!(
+                "On this page, {} and {} point at the first of them.",
+                names[..n - 1].join(", "),
+                names[n - 1]
+            ),
+        };
+        // The field page only when it is a field's wiring that is broken.
+        let link = if by[0] || by[1] { LINK } else { IDS_LINK };
+        out.push(findings(
+            "duplicate-id",
+            start,
+            start + v.len(),
+            Severity::Error,
+            link,
+            format!(
+                "id=\"{id}\" appears more than once on the page. {middle} Every id must be unique."
+            ),
+        ));
     }
 
     for (n, node) in nodes.iter().enumerate() {
@@ -503,13 +649,27 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                         Severity::Error,
                         LINK,
                         format!(
-                            "{name}=\"{}\" points at the id \"{}\", which does not exist on the page. The screen reader loses {loses}.{}",
+                            "{name}=\"{}\" points at the id \"{}\", which does not exist on the page. {}.{}",
                             lossy(v),
                             lossy(target),
-                            // The advice is about a field, not what
-                            // aria-controls controls, and the space only
-                            // comes with it.
-                            if *name == "aria-controls" { String::new() } else { format!(" {HOW}") }
+                            // for on an <output> names what its result is
+                            // worked out from; there is no label to lose.
+                            if *name == "for" && node.name == "output" {
+                                "The <output> is then not tied to the field it shows the result of".to_string()
+                            } else {
+                                format!("The screen reader loses {loses}")
+                            },
+                            // The advice follows the attribute: only for
+                            // is about a label, and what aria-controls
+                            // controls is not a field. The space only
+                            // comes with the advice.
+                            match *name {
+                                "for" if node.name == "output" => " Write that id on the field, or take it out of for.".into(),
+                                "for" => format!(" {HOW}"),
+                                "aria-describedby" => " Write that id on the text that describes this element, or take it out of aria-describedby.".into(),
+                                "aria-labelledby" => " Write that id on the element that names this one, or take it out of aria-labelledby.".into(),
+                                _ => String::new(),
+                            }
                         ),
                     )),
                     Some(&found) => {
@@ -564,10 +724,24 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
             continue;
         }
 
+        // The name of the text, and what the builder takes to wire it. An
+        // error text is only wired when the field is invalid. A warning is an
+        // error text of its own variant, wired while it shows.
+        let variant = value(node, "data-variant")
+            .and_then(|a| a.value.as_deref())
+            .unwrap_or(&[]);
         let kind = if has_class(node, |c| equals(c, "lt-error-text")) {
-            Some("The error text")
+            if equals(variant, "warning") {
+                Some(("The error text", "warning: true", "warning = true"))
+            } else {
+                Some((
+                    "The error text",
+                    "error: true, invalid: true",
+                    "error = true, invalid = true",
+                ))
+            }
         } else if has_class(node, |c| equals(c, "lt-help-text")) {
-            Some("The help text")
+            Some(("The help text", "help: true", "help = true"))
         } else {
             None
         };
@@ -576,24 +750,83 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
             .unwrap_or(&[]);
         let live =
             equals(role, "status") || equals(role, "alert") || value(node, "aria-live").is_some();
-        if let Some(kind) = kind {
-            if !live && !is_hidden(&nodes, n) {
+        // An error text without text says nothing yet, and <lt-field> does
+        // not wire it either, as a container that data-text fills later.
+        let silent = has_class(node, |c| equals(c, "lt-error-text")) && !has_text[n];
+        // A text in the first <legend> of a <fieldset> is already read as
+        // the group's name. A text in a <label> is part of the field's name,
+        // which text-in-label reports.
+        let in_name = || {
+            ancestors(&nodes, n).any(|i| {
+                nodes[i].name == "label"
+                    || (nodes[i].name == "legend"
+                        && nodes[i].parent.is_some_and(|p| {
+                            nodes[p].name == "fieldset"
+                                && !nodes[p + 1..i]
+                                    .iter()
+                                    .any(|m| m.parent == Some(p) && m.name == "legend")
+                        }))
+            })
+        };
+        if let Some((kind, typescript, kotlin)) = kind {
+            if !live && !silent && !is_hidden(&nodes, n) && !in_name() {
                 let id = non_empty(node, "id");
                 if id.is_none_or(|id| !described_by.contains(&decode(id))) {
+                    // Beside a button alone in its parent the advice is for
+                    // the button: <lt-field> and lt.field() wire fields.
+                    let button = node.parent.and_then(|p| {
+                        let mut controls = (p + 1..nodes.len())
+                            .take_while(|&m| ancestors(&nodes, m).any(|a| a == p))
+                            .filter(|&m| is_field(&nodes[m]));
+                        let only = controls.next()?;
+                        controls
+                            .next()
+                            .is_none()
+                            .then(|| button_name(&nodes[only]))?
+                    });
+                    let the_button = button.as_deref().map(|b| format!("the {b}"));
+                    let on = the_button.clone().unwrap_or_else(|| "the field".into());
                     let middle = match id {
                         Some(id) => format!(
-                            "its id \"{}\" is not in aria-describedby on any field. ",
-                            lossy(id)
+                            "its id \"{}\" is not in aria-describedby on {}. ",
+                            lossy(id),
+                            the_button.unwrap_or_else(|| "any field".into())
                         ),
                         None => "it has no id, so no aria-describedby can point at it. ".into(),
                     };
+                    let write = match id {
+                        Some(_) => format!("Write that id in aria-describedby on {on}"),
+                        None => format!(
+                            "Write an id on the text and the same id in aria-describedby on {on}"
+                        ),
+                    };
+                    // Whether a text in a group is about one of its fields or
+                    // about the whole group, the markup does not say, and
+                    // only aria-describedby on the group wires the group: the
+                    // nearest <fieldset> or element with a group's role.
+                    let group = ancestors(&nodes, n)
+                        .find_map(|i| {
+                            if nodes[i].name == "fieldset" {
+                                return Some("the <fieldset>".to_string());
+                            }
+                            let role = role_of(&nodes[i])?;
+                            matches!(role.as_str(), "group" | "radiogroup")
+                                .then(|| format!("the element with role=\"{role}\""))
+                        })
+                        .map(|on| format!(" If it is about the whole group, aria-describedby on {on} is where the id goes."))
+                        .unwrap_or_default();
+                    let message = if let Some(button) = &button {
+                        format!("{kind} is not wired to the {button}: {middle}A screen reader does not announce it together with the button. {write}.{group}")
+                    } else {
+                        format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the field. {write}, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({{ id, {typescript} }}) or Lt.field(id = ..., {kotlin}) writes both the id and aria-describedby.{group}")
+                    };
                     out.push(findings(
-                    "text-not-wired",
+                        "text-not-wired",
                         node.name_start,
                         node.name_end,
                         Severity::Warning,
                         LINK,
-                        format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the field. {HOW}"),
+                        message,
                     ));
                 }
             }

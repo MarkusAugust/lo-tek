@@ -239,7 +239,7 @@
           "lang": "bash",
           "meta": null,
           "code": "npx @lo-tek/interfaces <command>",
-          "section": "title: Command line\ndescription: The commands in @lo-tek/interfaces, with flags, output and exit codes. Check markup and whole pages, get the rulebook for coding agents, take over a component and make a theme."
+          "section": null
         },
         {
           "lang": "bash",
@@ -392,6 +392,10 @@
         "--rendered",
         "--css=<file>",
         "--manifest=<file>",
+        "build/lotek/manifest.json",
+        "node_modules",
+        "--manifest",
+        "Checked against build/lotek/manifest.json.",
         "{{ }}",
         "{% %}",
         "<?= ?>",
@@ -556,6 +560,28 @@
             "register": [],
             "datastar": false
           }
+        },
+        {
+          "section": "One panel inside something else",
+          "recipe": true,
+          "code": "\n<div class=\"lt-card\">\n<details class=\"lt-accordion\" data-variant=\"ghost\" open>\n  <summary>Terms of the policy</summary>\n  <div class=\"lt-accordion__content\">\n    <p>The policy covers the deck and the runner's own chrome, not borrowed gear.</p>\n  </div>\n</details>\n</div>\n",
+          "styles": [
+            "accordion",
+            "card"
+          ],
+          "layout": "stack",
+          "maxWidth": "34rem",
+          "ts": [],
+          "kotlin": [],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "card.css",
+              "accordion.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
         }
       ],
       "rest": [
@@ -597,6 +623,7 @@
         "Lt",
         "open",
         "data-variant=\"plain\"",
+        "data-variant=\"ghost\"",
         "name",
         "name",
         "open",
@@ -604,6 +631,7 @@
         "data-preserve-attr=\"open\"",
         "<details>",
         "<summary>",
+        "data-variant=\"ghost\"",
         "<summary>",
         ".lt-accordion",
         "data-variant",
@@ -614,6 +642,8 @@
         "var(--lt-spacing-3) var(--lt-accordion-padding-inline)",
         "--lt-accordion-padding-inline",
         "var(--lt-spacing-4)",
+        "var(--lt-spacing-2)",
+        "data-variant=\"ghost\"",
         "::after",
         "<summary>",
         "content",
@@ -1526,7 +1556,7 @@
           "lang": "ts",
           "meta": null,
           "code": "// main.ts, runs once when the app starts\nimport { defineLtConnectionStatus } from \"@lo-tek/interfaces/connection-status\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/connection-status.css\"\n\ndefineLtConnectionStatus()",
-          "section": "title: Connection Status\ndescription: Tells the user when the connection to the server is gone. Standalone component."
+          "section": null
         },
         {
           "lang": "ts",
@@ -1553,6 +1583,7 @@
         "data-ignore-morph",
         "data-on",
         "data-ignore-morph",
+        "connection-lost",
         "navigator.onLine",
         "reportFailure()",
         "reportSuccess()",
@@ -1646,7 +1677,7 @@
             {
               "lang": "astro",
               "meta": null,
-              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\n\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/dialog.css\"\nimport \"@lo-tek/interfaces/button.css\"\n\nconst box = lt.dialog({ titleId: \"confirm-title\" })\n---\n\n<button {...lt.button({ variant: \"danger\" })} type=\"button\" id=\"open-confirm\">\n  Cancel the job\n</button>\n\n<dialog {...box.dialog} id=\"confirm\">\n  <h2 {...box.title}>Cancel job 222-0481?</h2>\n  <div {...box.body}>\n    <p>The crew keeps the advance. This cannot be undone.</p>\n  </div>\n  <form method=\"dialog\" {...box.footer}>\n    <button {...lt.button({ variant: \"secondary\" })} value=\"keep\">Keep the job</button>\n    <button {...lt.button({ variant: \"danger\" })} formmethod=\"post\" formaction=\"/jobs/222-0481/cancel\">Cancel the job</button>\n  </form>\n</dialog>\n\n<script>\n  const dialog = document.getElementById(\"confirm\") as HTMLDialogElement\n\n  // showModal() and not commandfor, which does nothing in a browser from\n  // before December 2025. This is the one script the recipe needs.\n  document.getElementById(\"open-confirm\")?.addEventListener(\"click\", () => {\n    dialog.showModal()\n  })\n</script>"
+              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\n\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/dialog.css\"\nimport \"@lo-tek/interfaces/button.css\"\n\nconst box = lt.dialog({ titleId: \"confirm-title\" })\n---\n\n<button {...lt.button({ variant: \"danger\" })} type=\"button\" id=\"open-confirm\">\n  Cancel the job\n</button>\n\n<dialog {...box.dialog} id=\"confirm\">\n  <h2 {...box.title}>Cancel job 222-0481?</h2>\n  <div {...box.body}>\n    <p>The crew keeps the advance. This cannot be undone.</p>\n  </div>\n  <form method=\"dialog\" {...box.footer}>\n    <button {...lt.button({ variant: \"secondary\" })} value=\"keep\">Keep the job</button>\n    <button {...lt.button({ variant: \"danger\" })} formmethod=\"post\" formaction=\"/jobs/222-0481/cancel\">Cancel the job</button>\n  </form>\n</dialog>\n\n<script>\n  // showModal() and not commandfor, which does nothing in a browser from\n  // before December 2025. This is the one script the recipe needs.\n  document.addEventListener(\"click\", (event) => {\n    if (!(event.target instanceof Element)) return\n    if (!event.target.closest(\"#open-confirm\")) return\n    document.querySelector<HTMLDialogElement>(\"#confirm\")?.showModal()\n  })\n</script>"
             }
           ],
           "setup": {
@@ -1731,7 +1762,7 @@
           "lang": "js",
           "meta": null,
           "code": "import \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/dialog.css\"",
-          "section": "title: Dialog\ndescription: Modal dialog built on the native dialog element. Six classes and no JavaScript, with an optional component for when the server decides that the dialog is open."
+          "section": null
         },
         {
           "lang": "js",
@@ -1744,6 +1775,18 @@
           "meta": null,
           "code": "<lt-dialog open>\n  <dialog class=\"lt-dialog\" open>\n    <h2>The order is placed</h2>\n    <div class=\"lt-dialog__body\">\n      <p>Job 222-0481 is open to crews.</p>\n    </div>\n    <form method=\"dialog\" class=\"lt-dialog__footer\">\n      <button class=\"lt-button\" value=\"close\">Close</button>\n    </form>\n  </dialog>\n</lt-dialog>",
           "section": "When the server opens the dialog"
+        },
+        {
+          "lang": "html",
+          "meta": null,
+          "code": "<div id=\"jobs\">\n  <button class=\"lt-button\" type=\"button\" id=\"cancel\">Cancel the job</button>\n\n  <lt-dialog>\n    <dialog class=\"lt-dialog\" id=\"confirm\">\n      <h2>Cancel job 222-0481?</h2>\n      <div class=\"lt-dialog__body\">\n        <p>The crew is told at once.</p>\n      </div>\n      <form method=\"dialog\" class=\"lt-dialog__footer\">\n        <button class=\"lt-button\" data-variant=\"secondary\" value=\"keep\">Keep the job</button>\n        <button class=\"lt-button\" data-variant=\"danger\" value=\"cancel\">Cancel the job</button>\n      </form>\n    </dialog>\n  </lt-dialog>\n</div>",
+          "section": "A dialog in a region the server morphs"
+        },
+        {
+          "lang": "js",
+          "meta": null,
+          "code": "import { defineLtDialog } from \"@lo-tek/interfaces/dialog\"\n\ndefineLtDialog()\n\n// Listen on the document: a morph may replace the button.\ndocument.addEventListener(\"click\", (event) => {\n  if (event.target.closest(\"#cancel\")) {\n    document.getElementById(\"confirm\").showModal()\n  }\n})",
+          "section": "A dialog in a region the server morphs"
         },
         {
           "lang": "ts",
@@ -1784,6 +1827,7 @@
         "lt.field()",
         "showModal()",
         "<lt-dialog>",
+        "<ClientRouter />",
         "cancel",
         "dialog-toggle",
         "returnValue",
@@ -1801,12 +1845,13 @@
         "showModal()",
         "<dialog open>",
         "<lt-dialog>",
+        "open",
         "<lt-dialog>",
         "open",
-        "showModal()",
         "open",
         "server-controlled",
         "open",
+        "server-controlled",
         "<form method=\"dialog\">",
         "value",
         "dialog.returnValue",
@@ -1860,6 +1905,24 @@
         ".lt-dialog",
         "open",
         "<lt-dialog>",
+        "showModal()",
+        "<lt-dialog>",
+        "showModal()",
+        "open",
+        "<dialog>",
+        "data-preserve-attr=\"open\"",
+        "<dialog>",
+        "open",
+        "open",
+        "<dialog>",
+        "open",
+        "server-controlled",
+        "dialog-toggle",
+        "close",
+        "<dialog>",
+        "returnValue",
+        "open",
+        "dialog-toggle",
         "/react",
         "className",
         "htmlFor",
@@ -1936,6 +1999,7 @@
         "aria-labelledby",
         "<lt-dialog>",
         "aria-label",
+        "<lt-dialog>",
         "<lt-dialog>",
         "show()",
         ":modal"
@@ -2090,7 +2154,7 @@
             {
               "lang": "astro",
               "meta": null,
-              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\n\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/error-summary.css\"\n\nconst { errors } = Astro.props\nconst box = lt.errorSummary({ count: errors.length, id: \"errors\" })\n---\n\n<lt-error-summary {...box.host}>\n  <h2 {...box.title}>The form has {errors.length} errors</h2>\n  <ul {...lt.list()}>\n    {errors.map((e) => <li><a href={`#${e.id}`}>{e.message}</a></li>)}\n  </ul>\n</lt-error-summary>\n\n<script>\n  import { defineLtErrorSummary } from \"@lo-tek/interfaces/error-summary\"\n  defineLtErrorSummary()\n</script>"
+              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\n\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/error-summary.css\"\n\ninterface Props {\n  errors: { id: string; message: string }[]\n}\n\nconst { errors } = Astro.props\nconst box = lt.errorSummary({ count: errors.length, id: \"errors\" })\n---\n\n<lt-error-summary {...box.host}>\n  <h2 {...box.title}>The form has {errors.length} errors</h2>\n  <ul {...lt.list()}>\n    {errors.map((e) => <li><a href={`#${e.id}`}>{e.message}</a></li>)}\n  </ul>\n</lt-error-summary>\n\n<script>\n  import { defineLtErrorSummary } from \"@lo-tek/interfaces/error-summary\"\n  defineLtErrorSummary()\n</script>"
             }
           ],
           "setup": {
@@ -2156,7 +2220,7 @@
           "lang": "ts",
           "meta": null,
           "code": "// main.ts, runs once when the app starts\nimport { defineLtErrorSummary } from \"@lo-tek/interfaces/error-summary\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/error-summary.css\"\n\ndefineLtErrorSummary()",
-          "section": "title: Error Summary\ndescription: Collects the errors in a form and takes the user to the field that failed. Frame component."
+          "section": null
         },
         {
           "lang": "ts",
@@ -2229,6 +2293,10 @@
         "focus()",
         "tabindex",
         "ignoreActiveValue",
+        "outerHTML",
+        "innerHTML",
+        "autoFocus",
+        "data-autofocus=\"false\"",
         "document.activeElement",
         "<body>",
         "tabindex=\"-1\""
@@ -2241,9 +2309,11 @@
         {
           "section": "How to use it",
           "recipe": true,
-          "code": "\n<p class=\"lt-error-text\">Enter the fixer's address with an at sign, for example fixer&#64;relay.example.</p>\n<p class=\"lt-error-text\" data-variant=\"warning\">No fixer on file has this address. Check it before the board writes.</p>\n",
+          "code": "\n<label class=\"lt-label\" for=\"fixer\">Fixer's address</label>\n<input\nclass=\"lt-input\"\nid=\"fixer\"\ntype=\"email\"\ndata-state=\"invalid\"\naria-invalid=\"true\"\naria-describedby=\"fixer-error\"\nvalue=\"fixer.relay.example\"\n/>\n<p class=\"lt-error-text\" id=\"fixer-error\">Enter the fixer's address with an at sign, for example fixer&#64;relay.example.</p>\n",
           "styles": [
-            "error-text"
+            "error-text",
+            "label",
+            "input"
           ],
           "layout": "stack",
           "maxWidth": "30rem",
@@ -2251,7 +2321,7 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<p {...lt.errorText()}>Enter a codename.</p>"
+              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\nconst field = lt.field({ id: \"fixer\", error: true, invalid })\n\n<label {...field.label}>Fixer's address</label>\n<input {...lt.input({ type: \"email\" })} {...field.control} />\n<p {...lt.errorText()} {...field.error}>Enter the fixer's address with an at sign, for example fixer@relay.example.</p>"
             },
             {
               "lang": "ts",
@@ -2263,31 +2333,9 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.errors() {\n    p { lt(Lt.errorText()); +\"Enter the fixer's address with an at sign, for example fixer@relay.example.\" }\n    p { lt(Lt.errorText(variant = ErrorTextVariant.WARNING)); +\"No fixer on file has this address. Check it before the board writes.\" }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.InputType\nimport no.lotek.html.lt\n\nfun FlowContent.fixerField(address: String = \"fixer.relay.example\", invalid: Boolean = true) {\n    val field = Lt.field(id = \"fixer\", error = true, invalid = invalid)\n    label { lt(field.label); +\"Fixer's address\" }\n    input { lt(Lt.input(type = InputType.EMAIL), field.control); value = address }\n    p { lt(Lt.errorText(), field.error); +\"Enter the fixer's address with an at sign, for example fixer@relay.example.\" }\n}"
             }
           ],
-          "setup": {
-            "stylesheets": [
-              "tokens.css",
-              "error-text.css"
-            ],
-            "register": [],
-            "datastar": false
-          }
-        },
-        {
-          "section": "Wired to the field",
-          "recipe": false,
-          "code": "\n<label class=\"lt-label\" for=\"fixer\">Fixer's address</label>\n<input\nclass=\"lt-input\"\nid=\"fixer\"\ntype=\"email\"\ndata-state=\"invalid\"\naria-invalid=\"true\"\naria-describedby=\"fixer-error\"\nvalue=\"fixer.relay.example\"\n/>\n<p class=\"lt-error-text\" id=\"fixer-error\">Enter the fixer's address with an at sign.</p>\n",
-          "styles": [
-            "error-text",
-            "label",
-            "input"
-          ],
-          "layout": "stack",
-          "maxWidth": "30rem",
-          "ts": [],
-          "kotlin": [],
           "setup": {
             "stylesheets": [
               "tokens.css",
@@ -2298,10 +2346,34 @@
             "register": [],
             "datastar": false
           }
+        },
+        {
+          "section": "The variants",
+          "recipe": false,
+          "code": "\n<p class=\"lt-error-text\" data-variant=\"warning\">No fixer on file has this address. Check it before the board writes.</p>\n",
+          "styles": [
+            "error-text"
+          ],
+          "layout": "stack",
+          "maxWidth": "30rem",
+          "ts": [],
+          "kotlin": [],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "error-text.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
         }
       ],
       "rest": [],
       "inline": [
+        "data-state",
+        "aria-invalid",
+        "aria-describedby",
+        "invalid",
         "lt",
         "/react",
         "className",
@@ -2318,12 +2390,13 @@
         "aria-describedby",
         "lo-tek-kotlinx-html",
         "Lt",
+        "Lt.field()",
+        "aria-describedby",
+        "warning: true",
+        "lt.field()",
+        "<lt-field>",
         "data-variant",
         "warning",
-        "data-state",
-        "aria-invalid",
-        "aria-describedby",
-        "invalid",
         ".lt-error-text",
         "data-variant",
         "role=\"alert\"",
@@ -2489,6 +2562,12 @@
           "meta": null,
           "code": "const field = lt.field({ id: \"fixer\", required: \"symbol\", help: true, error: true, invalid })\n\n<label {...field.label}>Fixer's address</label>\n<input {...lt.input({ type: \"email\" })} {...field.control} />\n<p {...lt.helpText()} {...field.help}>The board writes to the fixer, never to the crew.</p>\n<p {...lt.errorText()} {...field.error}>Enter the fixer's address, for example fixer@relay.example.</p>",
           "section": "As a function"
+        },
+        {
+          "lang": "tsx",
+          "meta": null,
+          "code": "const field = lt.field({ id: \"budget\", warning: true })\n\n<label {...field.label}>Budget</label>\n<input {...lt.input()} {...field.control} />\n<p {...lt.errorText({ variant: \"warning\" })} {...field.warning}>Above what this fixer usually takes.</p>",
+          "section": "As a function"
         }
       ],
       "inline": [
@@ -2543,6 +2622,15 @@
         "optional",
         "<lt-field>",
         "optional",
+        "lt-label",
+        "label.css",
+        "<label>",
+        "<lt-field>",
+        "optional",
+        "disabled",
+        "for",
+        "lt-label",
+        "lotek check",
         "id",
         "aria-describedby",
         "aria-invalid",
@@ -2558,6 +2646,12 @@
         "@lo-tek/interfaces/react",
         "for",
         "aria-describedby",
+        "warning",
+        "warning: true",
+        "aria-describedby",
+        "warning",
+        "<lt-field>",
+        "Lt.field(id = \"budget\", warning = true)",
         "<lt-field>",
         "for",
         "id",
@@ -2581,6 +2675,7 @@
         "display: none",
         "data-show",
         "data-text",
+        "data-variant=\"warning\"",
         "data-optional",
         "<lt-field>",
         "optional",
@@ -2588,6 +2683,8 @@
         "hidden",
         "lt-help-text",
         "lt-error-text",
+        "lt-error-text",
+        "data-variant=\"warning\"",
         "<input>",
         "<textarea>",
         "<select>",
@@ -2602,6 +2699,8 @@
         "<lt-field>",
         "disabled",
         "disabled",
+        "disabled",
+        "lt.field({ id, disabled })",
         "optional",
         "data-optional",
         "described-by",
@@ -2970,9 +3069,11 @@
         {
           "section": "How to use it",
           "recipe": true,
-          "code": "\n<p class=\"lt-help-text\">State the budget in EB. The crew sees the number.</p>\n<p class=\"lt-help-text\" data-variant=\"strong\">The order is binding once a crew takes it.</p>\n<p class=\"lt-help-text\" data-variant=\"success\">The floor plans have been uploaded.</p>\n<p class=\"lt-help-text\" data-variant=\"warning\">The window closes in three days.</p>\n",
+          "code": "\n<label class=\"lt-label\" for=\"budget\">Budget</label>\n<input class=\"lt-input\" id=\"budget\" type=\"text\" inputmode=\"numeric\" aria-describedby=\"budget-help\" />\n<p class=\"lt-help-text\" id=\"budget-help\">State the budget in EB. The crew sees the number.</p>\n",
           "styles": [
-            "help-text"
+            "help-text",
+            "label",
+            "input"
           ],
           "layout": "stack",
           "maxWidth": "30rem",
@@ -2980,12 +3081,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<p {...lt.helpText()}>State the budget in EB. The crew sees the number.</p>"
+              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\nconst field = lt.field({ id: \"budget\", help: true })\n\n<label {...field.label}>Budget</label>\n<input {...lt.input()} {...field.control} inputMode=\"numeric\" />\n<p {...lt.helpText()} {...field.help}>State the budget in EB. The crew sees the number.</p>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst label = document.querySelector<HTMLLabelElement>(\"#budget-label\")\nconst input = document.querySelector<HTMLInputElement>(\"#budget\")\nconst helpText = document.querySelector<HTMLElement>(\"#budget-help\")\n\nconst field = lt.field({ id: \"budget\", help: true })\n\nlt.setAttributes(label, field.label)\nlt.setAttributes(input, lt.input(), field.control)\nlt.setAttributes(helpText, lt.helpText(), field.help)"
+              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst label = document.querySelector<HTMLLabelElement>('label[for=\"budget\"]')\nconst input = document.querySelector<HTMLInputElement>(\"#budget\")\nconst helpText = document.querySelector<HTMLElement>(\"#budget-help\")\n\nconst field = lt.field({ id: \"budget\", help: true })\n\nlt.setAttributes(label, field.label)\nlt.setAttributes(input, lt.input(), field.control)\nlt.setAttributes(helpText, lt.helpText(), field.help)"
             },
             {
               "lang": "ts",
@@ -2997,31 +3098,9 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.hints() {\n    p { lt(Lt.helpText()); +\"State the budget in EB. The crew sees the number.\" }\n    p { lt(Lt.helpText(variant = HelpTextVariant.STRONG)); +\"The order is binding once a crew takes it.\" }\n    p { lt(Lt.helpText(variant = HelpTextVariant.SUCCESS)); +\"The floor plans have been uploaded.\" }\n    p { lt(Lt.helpText(variant = HelpTextVariant.WARNING)); +\"The window closes in three days.\" }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.InputType\nimport no.lotek.html.lt\n\nfun FlowContent.budgetField() {\n    val field = Lt.field(id = \"budget\", help = true)\n    label { lt(field.label); +\"Budget\" }\n    input { lt(Lt.input(type = InputType.TEXT), field.control); attributes[\"inputmode\"] = \"numeric\" }\n    p { lt(Lt.helpText(), field.help); +\"State the budget in EB. The crew sees the number.\" }\n}"
             }
           ],
-          "setup": {
-            "stylesheets": [
-              "tokens.css",
-              "help-text.css"
-            ],
-            "register": [],
-            "datastar": false
-          }
-        },
-        {
-          "section": "Wired to the field",
-          "recipe": false,
-          "code": "\n<label class=\"lt-label\" for=\"budget\">Budget</label>\n<input class=\"lt-input\" id=\"budget\" inputmode=\"numeric\" aria-describedby=\"budget-help\" />\n<p class=\"lt-help-text\" id=\"budget-help\">In EB, without the code. The crew sees it.</p>\n",
-          "styles": [
-            "help-text",
-            "label",
-            "input"
-          ],
-          "layout": "stack",
-          "maxWidth": "30rem",
-          "ts": [],
-          "kotlin": [],
           "setup": {
             "stylesheets": [
               "tokens.css",
@@ -3032,10 +3111,31 @@
             "register": [],
             "datastar": false
           }
+        },
+        {
+          "section": "The variants",
+          "recipe": false,
+          "code": "\n<p class=\"lt-help-text\" data-variant=\"strong\">The order is binding once a crew takes it.</p>\n<p class=\"lt-help-text\" data-variant=\"success\">The floor plans have been uploaded.</p>\n<p class=\"lt-help-text\" data-variant=\"warning\">The window closes in three days.</p>\n",
+          "styles": [
+            "help-text"
+          ],
+          "layout": "stack",
+          "maxWidth": "30rem",
+          "ts": [],
+          "kotlin": [],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "help-text.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
         }
       ],
       "rest": [],
       "inline": [
+        "aria-describedby",
         "lt",
         "/react",
         "className",
@@ -3048,13 +3148,14 @@
         "aria-describedby",
         "lo-tek-kotlinx-html",
         "Lt",
+        "Lt.field()",
+        "id",
+        "aria-describedby",
+        "Lt.helpText(variant = HelpTextVariant.WARNING)",
         "data-variant",
         "strong",
         "success",
         "warning",
-        "aria-describedby",
-        "id",
-        "aria-describedby",
         ".lt-help-text",
         "data-variant",
         "aria-describedby",
@@ -3928,7 +4029,7 @@
           "lang": "ts",
           "meta": null,
           "code": "// main.ts, runs once when the app starts\nimport { defineLtPopover } from \"@lo-tek/interfaces/popover\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/popover.css\"\n\ndefineLtPopover()",
-          "section": "title: Popover\ndescription: Panel that hangs below a button and closes itself. Frame component."
+          "section": null
         },
         {
           "lang": "ts",
@@ -4631,7 +4732,7 @@
           "lang": "ts",
           "meta": null,
           "code": "// main.ts, runs once when the app starts\nimport { defineLtSessionTimeout } from \"@lo-tek/interfaces/session-timeout\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/session-timeout.css\"\n\ndefineLtSessionTimeout()",
-          "section": "title: Session Timeout\ndescription: Warns before a logged-in session expires, and counts down. You write the dialog, the component keeps the time."
+          "section": null
         },
         {
           "lang": "js",
@@ -5325,7 +5426,7 @@
           "lang": "ts",
           "meta": null,
           "code": "// main.ts, runs once when the app starts\nimport { defineLtSuggestion } from \"@lo-tek/interfaces/suggestion\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/suggestion.css\"\n\ndefineLtSuggestion()",
-          "section": "title: Suggestion\ndescription: Field with a suggestion list that narrows as the user types. Frame component."
+          "section": null
         },
         {
           "lang": "ts",
@@ -5336,7 +5437,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<lt-suggestion>\n  <label class=\"lt-label\" for=\"breaker\" id=\"breaker-label\">Breaker</label>\n  <input class=\"lt-input\" id=\"breaker\" name=\"breaker\" type=\"text\" role=\"combobox\"\n         autocomplete=\"off\" aria-expanded=\"false\" aria-controls=\"breaker-list\"\n         aria-autocomplete=\"list\" aria-describedby=\"breaker-help breaker-status\">\n\n  <ul class=\"lt-suggestion__list\" id=\"breaker-list\" role=\"listbox\"\n      aria-labelledby=\"breaker-label\" popover=\"manual\" hidden>\n    <li class=\"lt-suggestion__option\" id=\"breaker-option-LDG-117\" role=\"option\"\n        aria-selected=\"false\">Crowbar</li>\n    <li class=\"lt-suggestion__option\" id=\"breaker-option-LDG-042\" role=\"option\"\n        aria-selected=\"false\">Needle</li>\n  </ul>\n\n  <p class=\"lt-suggestion__empty\" hidden>No matches</p>\n  <span class=\"lt-sr-only\" id=\"breaker-status\" role=\"status\"></span>\n  <p class=\"lt-help-text\" id=\"breaker-help\">Type the name or the catalogue number.</p>\n  <p class=\"lt-error-text\" id=\"breaker-error\" hidden>Choose a breaker from the list.</p>\n</lt-suggestion>",
+          "code": "<lt-suggestion>\n  <label class=\"lt-label\" for=\"breaker\" id=\"breaker-label\">Breaker</label>\n  <input class=\"lt-input\" id=\"breaker\" name=\"breaker\" type=\"text\" role=\"combobox\"\n         autocomplete=\"off\" aria-expanded=\"false\" aria-controls=\"breaker-list\"\n         aria-autocomplete=\"list\" aria-describedby=\"breaker-help breaker-status\">\n\n  <ul class=\"lt-suggestion__list\" id=\"breaker-list\" role=\"listbox\" tabindex=\"-1\"\n      aria-labelledby=\"breaker-label\" popover=\"manual\" hidden>\n    <li class=\"lt-suggestion__option\" id=\"breaker-option-LDG-117\" role=\"option\"\n        aria-selected=\"false\">Crowbar</li>\n    <li class=\"lt-suggestion__option\" id=\"breaker-option-LDG-042\" role=\"option\"\n        aria-selected=\"false\">Needle</li>\n  </ul>\n\n  <p class=\"lt-suggestion__empty\" popover=\"manual\" hidden>No matches</p>\n  <span class=\"lt-sr-only\" id=\"breaker-status\" role=\"status\"></span>\n  <p class=\"lt-help-text\" id=\"breaker-help\">Type the name or the catalogue number.</p>\n  <p class=\"lt-error-text\" id=\"breaker-error\" hidden>Choose a breaker from the list.</p>\n</lt-suggestion>",
           "section": "The markup"
         },
         {
@@ -5419,7 +5520,6 @@
         "prefiltered",
         "lt.suggestion({ id, keys, pending })",
         "hidden",
-        "hidden",
         "pending: true",
         "hidden",
         "[role=\"status\"]",
@@ -5464,6 +5564,7 @@
         ".lt-suggestion__option",
         "aria-selected=\"true\"",
         ".lt-suggestion__empty",
+        "popover=\"manual\"",
         ".lt-suggestion__value",
         "--lt-suggestion-max-height",
         "calc(var(--lt-spacing-10) * 4)",
@@ -5485,6 +5586,7 @@
         "aria-busy=\"true\"",
         "lt.suggestion({ id, pending: true })",
         "aria-activedescendant",
+        "tabindex=\"-1\"",
         "aria-disabled=\"true\"",
         "readonly",
         "disabled",
@@ -5792,7 +5894,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<div class=\"lt-table-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"Appraisal\">\n  <table class=\"lt-table\">…</table>\n</div>",
+          "code": "<div class=\"lt-table-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"Appraisal\">\n  <table class=\"lt-table\">\n    <caption>Appraisal LR-2079-0112</caption>\n    …\n  </table>\n</div>",
           "section": "Wide tables"
         }
       ],
@@ -6042,6 +6144,10 @@
         "hidden",
         "hidden=\"until-found\"",
         "hidden",
+        "role=\"tab\"",
+        "role=\"tab\"",
+        "hidden",
+        "hidden",
         "lt.tabs()",
         "selected",
         "hidden",
@@ -6072,6 +6178,12 @@
         "hidden",
         "tabs.css",
         "hidden",
+        "<lt-tabs>",
+        "hidden",
+        "aria-selected",
+        "server-controlled",
+        "aria-selected=\"true\"",
+        "display: flow-root",
         "server-controlled",
         "<lt-tabs>",
         "hidden",
@@ -6248,7 +6360,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- The word links to the entry. The web component sets the class,\n     aria-details and aria-expanded on the link. -->\n<p>\n  A claim is paid out unless the death was an\n  <lt-term><a href=\"#term-act-of-god\">act of God</a></lt-term>.\n</p>\n\n<!-- The entry is a <div> in a <dl>, with the id the link points to. -->\n<h2>Glossary</h2>\n<dl>\n  <div id=\"term-act-of-god\">\n    <dt>Act of God</dt>\n    <dd>A cause of death the policy does not cover. The insurer can add to the list without notice.</dd>\n  </div>\n</dl>\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtTerm } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/term/lt-term.js\"\n\n  defineLtTerm()\n</script>"
+              "code": "<!-- The word links to the entry. The web component sets the class,\n     aria-details and aria-expanded on the link. -->\n<p>\n  A claim is paid out unless the death was an <lt-term><a href=\"#term-act-of-god\">act of God</a></lt-term>.\n</p>\n\n<!-- The entry is a <div> in a <dl>, with the id the link points to. -->\n<h2>Glossary</h2>\n<dl>\n  <div id=\"term-act-of-god\">\n    <dt>Act of God</dt>\n    <dd>A cause of death the policy does not cover. The insurer can add to the list without notice.</dd>\n  </div>\n</dl>\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtTerm } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/term/lt-term.js\"\n\n  defineLtTerm()\n</script>"
             }
           ],
           "setup": {
@@ -6302,7 +6414,7 @@
             {
               "lang": "astro",
               "meta": null,
-              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/term.css\"\n\nconst actOfGod = lt.term({ id: \"term-act-of-god\" })\n---\n\n<p>\n  A claim is paid out unless the death was an\n  <lt-term><a {...actOfGod.word}>act of God</a></lt-term>.\n</p>\n\n<h2>Glossary</h2>\n<dl>\n  <div {...actOfGod.entry}>\n    <dt>Act of God</dt>\n    <dd>A cause of death the policy does not cover. The insurer can add to the list without notice.</dd>\n  </div>\n</dl>\n\n<script>\n  import { defineLtTerm } from \"@lo-tek/interfaces/term\"\n  defineLtTerm()\n</script>"
+              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/term.css\"\n\nconst actOfGod = lt.term({ id: \"term-act-of-god\" })\n---\n\n<p>\n  A claim is paid out unless the death was an <lt-term><a {...actOfGod.word}>act of God</a></lt-term>.\n</p>\n\n<h2>Glossary</h2>\n<dl>\n  <div {...actOfGod.entry}>\n    <dt>Act of God</dt>\n    <dd>A cause of death the policy does not cover. The insurer can add to the list without notice.</dd>\n  </div>\n</dl>\n\n<script>\n  import { defineLtTerm } from \"@lo-tek/interfaces/term\"\n  defineLtTerm()\n</script>"
             }
           ],
           "setup": {
@@ -6324,7 +6436,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/term/term.css\">\n\n<article id=\"policy\">\n  <p>\n    A claim is paid out unless the death was an\n    <lt-term><a class=\"lt-term\" href=\"#term-act-of-god\" aria-details=\"term-act-of-god\">act of God</a></lt-term>.\n  </p>\n\n  <h2>Glossary</h2>\n  <dl>\n    <div class=\"lt-term__entry\" id=\"term-act-of-god\">\n      <dt>Act of God</dt>\n      <dd>A cause of death the policy does not cover. The insurer can add to the list without notice.</dd>\n    </div>\n  </dl>\n</article>\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtTerm } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/term/lt-term.js\"\n\n  defineLtTerm()\n</script>\n\n<!-- Datastar itself, after the registration: module scripts run in the\n     order they stand, so no request goes out before the web components\n     exist. Without it the `data-` attributes below do nothing. -->\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>"
+              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/term/term.css\">\n\n<article id=\"policy\">\n  <p>\n    A claim is paid out unless the death was an <lt-term><a class=\"lt-term\" href=\"#term-act-of-god\" aria-details=\"term-act-of-god\">act of God</a></lt-term>.\n  </p>\n\n  <h2>Glossary</h2>\n  <dl>\n    <div class=\"lt-term__entry\" id=\"term-act-of-god\">\n      <dt>Act of God</dt>\n      <dd>A cause of death the policy does not cover. The insurer can add to the list without notice.</dd>\n    </div>\n  </dl>\n</article>\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtTerm } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/term/lt-term.js\"\n\n  defineLtTerm()\n</script>\n\n<!-- Datastar itself, after the registration: module scripts run in the\n     order they stand, so no request goes out before the web components\n     exist. Without it the `data-` attributes below do nothing. -->\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>"
             }
           ],
           "setup": {
@@ -6363,7 +6475,7 @@
           "lang": "ts",
           "meta": null,
           "code": "// main.ts, runs once when the app starts\nimport { defineLtTerm } from \"@lo-tek/interfaces/term\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/term.css\"\n\ndefineLtTerm()",
-          "section": "title: Term\ndescription: A word in the text that shows its entry from a glossary on the same page, in a card by the word. Frame component."
+          "section": null
         },
         {
           "lang": "ts",
@@ -6410,6 +6522,10 @@
         "term-without-entry",
         "lotek check --rendered",
         "sm",
+        "min-block-size",
+        "<dl>",
+        "align-content: start",
+        "align-content",
         ".lt-term",
         ".lt-term__entry",
         "--lt-term-width",
@@ -6434,6 +6550,8 @@
         "--lt-term-left",
         "--lt-term-top",
         "--lt-term-left",
+        "style",
+        "<dl>",
         "aria-details",
         "aria-expanded",
         "aria-details"
@@ -6609,7 +6727,7 @@
             {
               "lang": "astro",
               "meta": null,
-              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/toast.css\"\n\n// Put the container in the page layout, so it exists on every page\n\nconst toasts = lt.toast()\n\n---\n\n<slot />\n\n<lt-toast id=\"messages\" {...toasts.host}></lt-toast>\n\n<script>\n  import { defineLtToast } from \"@lo-tek/interfaces/toast\"\n  defineLtToast()\n\n  // Make the queue available to the islands on the page\n  window.notify = (text, options) =>\n    document.getElementById(\"messages\").show(text, options)\n</script>"
+              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/toast.css\"\n\n// Put the container in the page layout, so it exists on every page\n\nconst toasts = lt.toast()\n\n---\n\n<slot />\n\n<lt-toast id=\"messages\" {...toasts.host}></lt-toast>\n\n<script>\n  import {\n    defineLtToast,\n    type LtToast,\n    type ShowOptions,\n  } from \"@lo-tek/interfaces/toast\"\n  defineLtToast()\n\n  declare global {\n    interface Window {\n      notify: (text: string, options?: ShowOptions) => void\n    }\n  }\n\n  // Make the queue available to the islands on the page\n  window.notify = (text, options) => {\n    document.querySelector<LtToast>(\"#messages\")?.show(text, options)\n  }\n</script>"
             }
           ],
           "setup": {
@@ -6676,7 +6794,7 @@
           "lang": "ts",
           "meta": null,
           "code": "// main.ts, runs once when the app starts\nimport { defineLtToast } from \"@lo-tek/interfaces/toast\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/toast.css\"\n\ndefineLtToast()",
-          "section": "title: Toast\ndescription: A queue of short messages in the corner of the screen. Standalone component."
+          "section": null
         },
         {
           "lang": "ts",
@@ -6704,6 +6822,12 @@
         "duration: 0",
         "showToast()",
         "defineLtToast()",
+        "astro check",
+        "window.notify",
+        "tsc",
+        "declare global",
+        "src/env.d.ts",
+        "ShowOptions",
         "@post",
         "content-type: text/javascript",
         "duration: 0",
@@ -6731,8 +6855,13 @@
         "data-ignore-morph",
         "lt-toast__message",
         "lt-toast__close",
+        "toast-dismiss",
         "data-ignore-morph",
         "data-ignore-morph",
+        "show()",
+        "dismiss()",
+        "clear()",
+        "remove()",
         "duration",
         "0",
         "close-label",
@@ -6786,8 +6915,6 @@
             "toggle-group",
             "sr-only"
           ],
-          "layout": "stack",
-          "maxWidth": "30rem",
           "ts": [
             {
               "lang": "tsx",
@@ -6903,12 +7030,6 @@
           "meta": null,
           "code": "<span class=\"lt-tooltip\">\n  <button class=\"lt-button\" data-variant=\"ghost\" type=\"button\"\n    aria-label=\"Close the recovery order\" aria-describedby=\"close-hint\">\n    <svg aria-hidden=\"true\" width=\"20\" height=\"20\">…</svg>\n  </button>\n  <span class=\"lt-tooltip__bubble\" role=\"tooltip\" id=\"close-hint\">\n    A closed order can be reopened within 30 days\n  </span>\n</span>",
           "section": "Icon button with a name"
-        },
-        {
-          "lang": "css",
-          "meta": null,
-          "code": ".lt-tooltip__bubble {\n\tinset-block-end: auto;\n\tinset-block-start: calc(100% + var(--lt-spacing-2));\n}\n\n/* The bridge across the gap must move down too, otherwise the bubble disappears on the way to it. */\n.lt-tooltip:is(:hover, :focus-within)::before {\n\tinset-block-end: auto;\n\tinset-block-start: 100%;\n}",
-          "section": "Classes you can style"
         }
       ],
       "inline": [
@@ -6935,6 +7056,9 @@
         "var(--lt-spacing-1) var(--lt-spacing-2)",
         "--lt-tooltip-radius",
         "var(--lt-spacing-1)",
+        "transform",
+        "overflow: hidden",
+        "isolation: isolate",
         "display: none",
         "opacity",
         "aria-describedby"
@@ -7258,6 +7382,8 @@
         "var(--lt-spacing-3) var(--lt-accordion-padding-inline)",
         "--lt-accordion-padding-inline",
         "var(--lt-spacing-4)",
+        "var(--lt-spacing-2)",
+        "data-variant=\"ghost\"",
         "--lt-dialog-width",
         "min(32rem, 100%, calc(100vw - var(--lt-spacing-8)))",
         "--lt-dialog-padding",
@@ -7448,13 +7574,13 @@
           "lang": "js",
           "meta": null,
           "code": "import \"@lo-tek/interfaces/tokens.css\"",
-          "section": "title: Design tokens\ndescription: Colours, sizes and typography as CSS variables, TypeScript constants and a Tailwind theme."
+          "section": null
         },
         {
           "lang": "css",
           "meta": null,
           "code": ".my-component {\n\tcolor: var(--lt-color-accent-fill);\n\tpadding: var(--lt-spacing-4);\n\tfont-size: var(--lt-font-size-m);\n}",
-          "section": "title: Design tokens\ndescription: Colours, sizes and typography as CSS variables, TypeScript constants and a Tailwind theme."
+          "section": null
         },
         {
           "lang": "ts",
@@ -7801,6 +7927,19 @@
         "customElements",
         "<script>",
         "client:",
+        "optional",
+        "optional={true}",
+        "optional=\"true\"",
+        "optional={false}",
+        "optional=\"false\"",
+        "optional={isOptional || undefined}",
+        "undefined",
+        "lotek check",
+        "=\"true\"",
+        "=\"false\"",
+        ".astro",
+        "data-optional={true}",
+        "data-optional=\"true\"",
         "data-*",
         "data-signals",
         "data-computed:invalid",
@@ -8168,7 +8307,7 @@
           "lang": "kotlin",
           "meta": null,
           "code": "// build.gradle.kts\ndependencies {\n    implementation(\"io.github.markusaugust:lo-tek-interfaces:VERSION\")\n}",
-          "section": "title: Kotlin and Java\ndescription: The builder functions with enums, and LO-TEK's check in ordinary tests, on the JVM without Node and without JavaScript."
+          "section": null
         },
         {
           "lang": "kotlin",
@@ -8210,6 +8349,12 @@
           "lang": "java",
           "meta": null,
           "code": "import no.lotek.*;\n\nAttributes save = Lt.button(ButtonVariant.SECONDARY);\nFieldParts field = Lt.field(\"fixer\");\nButtonVariant variant = ButtonVariant.of(request.getParameter(\"variant\"));",
+          "section": "The builder functions"
+        },
+        {
+          "lang": "kotlin",
+          "meta": null,
+          "code": "val text = \"\"\"<hr class=\"lt-divider\" data-variant=\"\">\"\"\"\nLotek.complete(text, offset = 37, html = true).map { it.label } // [subtle, strong, default]\nLotek.hover(text, offset = 14)?.text // **Divider** · A line between parts of the content. …",
           "section": "The builder functions"
         },
         {
@@ -8281,6 +8426,12 @@
         {
           "lang": "kotlin",
           "meta": null,
+          "code": "val near = Lotek.suggestPalettes(\"\"\"{\"accent\": \"#7c3aed\"}\"\"\")?.palettes?.first()\nnear?.colors?.map { it.family to it.color } // [(visited, #7b53b2), (brand1, #a909bb), …]",
+          "section": "The theme"
+        },
+        {
+          "lang": "kotlin",
+          "meta": null,
           "code": "// build.gradle.kts\nplugins {\n    id(\"io.github.markusaugust.lo-tek\") version \"VERSION\"\n}\n\nlotek {\n    templates.from(fileTree(\"src/main/jte\"))\n    themeRecipe = file(\"lotek.theme.json\")\n}",
           "section": "The Gradle plugin"
         },
@@ -8330,6 +8481,17 @@
         "null",
         "JavaCallTest",
         "Lt.button(…)",
+        "Lotek.complete(text, offset)",
+        "<lt-…>",
+        "Lotek.hover(text, offset)",
+        "null",
+        "complete()",
+        "hover()",
+        "loadCore()",
+        "@lo-tek/interfaces/diagnostics",
+        "start",
+        "end",
+        "html = true",
         "Anatomies.render",
         "renderAnatomy()",
         "@lo-tek/interfaces/anatomy",
@@ -8406,6 +8568,17 @@
         "violations",
         "css",
         "brands",
+        "summary",
+        "reasons",
+        "Lotek.checkRecipe(recipe)",
+        "RecipeProblem",
+        "path",
+        "kind",
+        "message",
+        "buildTheme",
+        "Lotek.recipeValues(recipe)",
+        "Lotek.recipeBrands(recipe)",
+        "brands",
         "violations",
         "lotek theme",
         "buildTheme",
@@ -8415,7 +8588,24 @@
         "blocks",
         "declarations",
         "promises",
+        "others",
+        "verdict",
+        "lotek check-theme",
+        "kind",
+        "kept",
+        "broken",
+        "withoutColours",
+        "message",
         "lotek theme",
+        "Lotek.suggestPalettes(recipe)",
+        "name",
+        "description",
+        "colors",
+        "ThemePaletteColor",
+        "family",
+        "color",
+        "kept",
+        "null",
         "lotek check",
         "lotek theme",
         "lotekCheck",
@@ -8450,6 +8640,8 @@
         "ButtonVariant.of(value)!!",
         "Lt.field(error = true)",
         "field.error",
+        "warning = true",
+        "field.warning",
         "ltfield",
         "lttabs"
       ]
@@ -8654,6 +8846,12 @@
         "data-preserve-attr",
         "data-preserve-attr",
         "data-*",
+        "for",
+        "aria-describedby",
+        "aria-labelledby",
+        "aria-controls",
+        "#…",
+        "lotek check",
         "update.browser.test.ts",
         "<lt-field>",
         "<lt-suggestion>",
@@ -8702,6 +8900,14 @@
         "aria-selected",
         "aria-selected",
         "hidden",
+        "tabs.css",
+        "label.css",
+        "<label>",
+        "<lt-field>",
+        ".lt-label",
+        "optional",
+        "disabled",
+        "aria-disabled",
         ":not(:defined)",
         "<lt-connection-status>",
         "<lt-toast>",
@@ -8864,7 +9070,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<div class=\"lt-table-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"Free floors\">\n  <table class=\"lt-table\" data-variant=\"striped\">…</table>\n</div>",
+          "code": "<div class=\"lt-table-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"Free floors\">\n  <table class=\"lt-table\" data-variant=\"striped\">\n    <caption class=\"lt-sr-only\">Free floors that match the search</caption>\n    …\n  </table>\n</div>",
           "section": "The table"
         },
         {
@@ -8978,13 +9184,25 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<!-- In <head>, without defer, before the page is drawn -->\n<script>\n  const stored = localStorage.getItem(\"theme\")\n  if (stored === \"light\" || stored === \"dark\") {\n    document.documentElement.dataset.theme = stored\n  }\n</script>",
+          "code": "<script>\n  {\n    const showStored = () => {\n      const stored = document.cookie.match(/(?:^|; )theme=([^;]*)/)?.[1]\n      const theme = stored === \"light\" || stored === \"dark\" ? stored : undefined\n      if (theme) document.documentElement.dataset.theme = theme\n      else delete document.documentElement.dataset.theme\n      for (const button of document.querySelectorAll(\".lt-theme-control\")) {\n        button.checked = button.value === (theme ?? \"auto\")\n      }\n    }\n    // Only Back and Forward can bring a page with the old choice. On any\n    // other load the server has written the stored one.\n    const [navigation] = performance.getEntriesByType(\"navigation\")\n    const back = navigation?.type === \"back_forward\"\n    if (back) {\n      showStored()\n      // Chrome sets the buttons back after DOMContentLoaded. This comes\n      // before the next frame is drawn.\n      document.addEventListener(\"DOMContentLoaded\", () => {\n        requestAnimationFrame(showStored)\n      })\n    }\n    // After the load, which Chrome can also wait for before it sets the\n    // buttons back; and the page as the user left it, brought back without\n    // a load\n    window.addEventListener(\"pageshow\", (event) => {\n      if (back || event.persisted) showStored()\n    })\n  }\n</script>",
           "section": "Making it last"
         },
         {
           "lang": "html",
           "meta": null,
-          "code": "<script type=\"module\">\n  const stored = localStorage.getItem(\"theme\")\n  const chosen = stored === \"light\" || stored === \"dark\" ? stored : \"auto\"\n\n  for (const button of document.querySelectorAll(\".lt-theme-control\")) {\n    button.checked = button.value === chosen\n\n    button.addEventListener(\"change\", () => {\n      localStorage.setItem(\"theme\", button.value)\n      // The attribute from the script in <head> has to go, or it stands in\n      // front of \"Follow the system\", which has no theme block to win with.\n      delete document.documentElement.dataset.theme\n    })\n  }\n</script>",
+          "code": "<!-- In <head>, without defer, before the page is drawn -->\n<script>\n  const applyTheme = () => {\n    const stored = localStorage.getItem(\"theme\")\n    if (stored === \"light\" || stored === \"dark\") {\n      document.documentElement.dataset.theme = stored\n    } else {\n      delete document.documentElement.dataset.theme\n    }\n  }\n  applyTheme()\n  // Back can bring the page as it was left, with the old choice\n  window.addEventListener(\"pageshow\", applyTheme)\n</script>",
+          "section": "Making it last"
+        },
+        {
+          "lang": "html",
+          "meta": null,
+          "code": "<script type=\"module\">\n  const buttons = document.querySelectorAll(\".lt-theme-control\")\n\n  const showChoice = () => {\n    const stored = localStorage.getItem(\"theme\")\n    const chosen = stored === \"light\" || stored === \"dark\" ? stored : \"auto\"\n    for (const button of buttons) {\n      button.checked = button.value === chosen\n    }\n  }\n  showChoice()\n  // Back can bring the buttons as they were left, with the old choice\n  window.addEventListener(\"pageshow\", showChoice)\n  // When it loads the page again, Chrome sets the buttons back after\n  // DOMContentLoaded. This comes before the next frame is drawn.\n  document.addEventListener(\"DOMContentLoaded\", () => {\n    requestAnimationFrame(showChoice)\n  })\n\n  for (const button of buttons) {\n    button.addEventListener(\"change\", () => {\n      localStorage.setItem(\"theme\", button.value)\n      // The attribute from the script in <head> has to go, or it stands in\n      // front of \"Follow the system\", which has no theme block to win with.\n      delete document.documentElement.dataset.theme\n    })\n  }\n</script>",
+          "section": "Making it last"
+        },
+        {
+          "lang": "astro",
+          "meta": null,
+          "code": "<!-- In <head> -->\n<script is:inline>\n  {\n    const applyTheme = () => {\n      const stored = localStorage.getItem(\"theme\")\n      if (stored === \"light\" || stored === \"dark\") {\n        document.documentElement.dataset.theme = stored\n      } else {\n        delete document.documentElement.dataset.theme\n      }\n    }\n    applyTheme()\n    // The router gives <html> the attributes of the new page\n    document.addEventListener(\"astro:after-swap\", applyTheme)\n    // Back can bring the page as it was left, with the old choice\n    window.addEventListener(\"pageshow\", applyTheme)\n  }\n</script>\n\n<!-- Anywhere after the group -->\n<script>\n  const showChoice = () => {\n    const stored = localStorage.getItem(\"theme\")\n    const chosen = stored === \"light\" || stored === \"dark\" ? stored : \"auto\"\n    for (const button of document.querySelectorAll<HTMLInputElement>(\n      \".lt-theme-control\",\n    )) {\n      button.checked = button.value === chosen\n    }\n  }\n  showChoice()\n  // The buttons of the new page come as the server wrote them\n  document.addEventListener(\"astro:after-swap\", showChoice)\n  // Back can bring the buttons as they were left, with the old choice\n  window.addEventListener(\"pageshow\", showChoice)\n  // When it loads the page again, Chrome sets the buttons back after\n  // DOMContentLoaded. This comes before the next frame is drawn.\n  document.addEventListener(\"DOMContentLoaded\", () => {\n    requestAnimationFrame(showChoice)\n  })\n\n  // On the document, so it also reaches the buttons of the next page\n  document.addEventListener(\"change\", (event) => {\n    if (!(event.target instanceof HTMLInputElement)) return\n    if (!event.target.matches(\".lt-theme-control\")) return\n    localStorage.setItem(\"theme\", event.target.value)\n    // The attribute has to go, or it stands in front of \"Follow the\n    // system\", which has no theme block to win with.\n    delete document.documentElement.dataset.theme\n  })\n</script>",
           "section": "Making it last"
         }
       ],
@@ -9019,12 +9237,17 @@
         "dark",
         "color-scheme",
         "localStorage",
+        "Cache-Control",
+        "max-age",
+        "Vary: Cookie",
+        "303",
         "<html>",
         "data-theme",
         "auto",
         "data-theme",
         "data-theme=\"auto\"",
         "checked",
+        "HttpOnly",
         "localStorage",
         "<head>",
         "auto",
@@ -9033,6 +9256,20 @@
         "data-theme",
         "<body>",
         "defer",
+        "pageshow",
+        "DOMContentLoaded",
+        "pageshow",
+        "DOMContentLoaded",
+        "pageshow",
+        "<ClientRouter />",
+        "<ClientRouter />",
+        "<head>",
+        "<html>",
+        "localStorage",
+        "astro:after-swap",
+        "is:inline",
+        "applyTheme",
+        "astro:after-swap",
         "localStorage",
         ":has()",
         "<html>",
@@ -9244,6 +9481,9 @@
         "data-value",
         ".lt-suggestion__value",
         "aria-invalid=\"true\"",
+        "disabled",
+        "<lt-field>",
+        "lt-label",
         "invalid",
         "required-marker",
         "control-id",
@@ -9268,6 +9508,7 @@
         "web-types.json",
         "lt-",
         "class=\"…\"",
+        "data-variant",
         "// language=HTML",
         "@Language(\"HTML\")",
         "lt-field",
@@ -9300,6 +9541,8 @@
         "class=\"…\"",
         "lt-",
         "data-variant",
+        ":class=\"…\"",
+        "lt-b",
         "<lt-…>",
         "lt-",
         "web-types.json",
@@ -9395,7 +9638,7 @@
           "lang": "html",
           "meta": null,
           "code": "<button class=\"lt-button\" data-variant=\"secundary\">Save draft</button>",
-          "section": "title: Type-safe use\ndescription: One namespace, one shape. Autocompletion for the whole system, without tying you to a framework."
+          "section": null
         },
         {
           "lang": "ts",
@@ -9673,6 +9916,24 @@
         {
           "lang": "ts",
           "meta": null,
+          "code": "import { checkRecipe } from \"@lo-tek/interfaces/theme\"\n\ncheckRecipe({ accent: \"purple\", shape: { buttonRadius: \"1px (\" }, colour: \"#000\" })\n// [\n//   { path: [\"colour\"], kind: \"unknown\", message: \"Unknown key in the recipe: colour\" },\n//   { path: [\"accent\"], kind: \"refused\", message: \"\\\"purple\\\" is not a valid hexadecimal colour. Colours are written as hexadecimal values, for example #7c3aed.\" },\n//   { path: [\"shape\", \"buttonRadius\"], kind: \"refused\", message: \"The value of buttonRadius has an unbalanced parenthesis, bracket or quote. …\" }\n// ]",
+          "section": "Programmatic use"
+        },
+        {
+          "lang": "ts",
+          "meta": null,
+          "code": "import { recipeValues } from \"@lo-tek/interfaces/theme\"\n\nrecipeValues({ accent: \"#7c3aed\", danger: null, shape: { fieldRadius: 0 } })\n// [\n//   { path: [\"accent\"], text: \"#7c3aed\" },\n//   { path: [\"shape\", \"fieldRadius\"], text: \"0\" }\n// ]",
+          "section": "Programmatic use"
+        },
+        {
+          "lang": "ts",
+          "meta": null,
+          "code": "import { suggestPalettes } from \"@lo-tek/interfaces/theme\"\n\nsuggestPalettes({ accent: \"#7c3aed\", brand2: \"#0d7a5f\" })\n// {\n//   from: \"#7c3aed\",\n//   palettes: [\n//     {\n//       name: \"Near\",\n//       description: \"The hues beside the accent on the colour wheel.\",\n//       colors: [\n//         { family: \"visited\", color: \"#7b53b2\", kept: false },\n//         { family: \"brand1\", color: \"#a909bb\", kept: false },\n//         { family: \"brand2\", color: \"#0d7a5f\", kept: true },\n//         { family: \"brand3\", color: \"#c00077\", kept: false },\n//         { family: \"neutral\", color: \"#6c6a74\", kept: false }\n//       ]\n//     },\n//     … Opposite, Three ways, One hue, Quiet\n//   ]\n// }",
+          "section": "Programmatic use"
+        },
+        {
+          "lang": "ts",
+          "meta": null,
           "code": "import { loadCore } from \"@lo-tek/interfaces/diagnostics\"\nimport wasmUrl from \"@lo-tek/interfaces/core.wasm?url\"\nimport contract from \"@lo-tek/interfaces/color-contract.json?raw\"\n\nconst core = loadCore(await WebAssembly.compileStreaming(fetch(wasmUrl)))\ncore.loadContract(contract)\nconst theme = core.buildTheme({ accent: \"#7c3aed\" })",
           "section": "Programmatic use"
         }
@@ -9710,6 +9971,12 @@
         "hsl(60 100% 50%)",
         "hsl(240 100% 50%)",
         "fill",
+        "visited",
+        "neutral",
+        "danger",
+        "warning",
+        "success",
+        "suggestPalettes",
         "fill",
         "lotek check-theme",
         "tokens.css",
@@ -9767,6 +10034,37 @@
         "chromaKept",
         "breaks",
         "violations",
+        "summary",
+        "lotek theme",
+        "reasons",
+        "checkRecipe",
+        "buildTheme",
+        "path",
+        "kind",
+        "message",
+        "unknown",
+        "refused",
+        "empty",
+        "notARecipe",
+        "kind",
+        "message",
+        "buildTheme",
+        "recipeValues",
+        "path",
+        "text",
+        "#7C3AED",
+        "#7c3aed",
+        "brands",
+        "given",
+        "0",
+        "recipeBrands",
+        "buildTheme",
+        "brands",
+        "suggestPalettes",
+        "from",
+        "kept: true",
+        "kept: false",
+        "null",
         "accent",
         "visited",
         "brand1",
@@ -9782,12 +10080,9 @@
         "?raw",
         "lotek-core.wasm",
         "color-contract.json",
-        "@lo-tek/interfaces/color",
-        "parseHex",
-        "toHex",
-        "rgbToOklch",
-        "oklchToRgb",
-        "contrastRatio",
+        "checkTheme",
+        "@lo-tek/interfaces/theme-check",
+        "lotek check-theme",
         "@lo-tek/interfaces/contract",
         "@lo-tek/interfaces/matrix",
         "lotek check-theme theme.css"

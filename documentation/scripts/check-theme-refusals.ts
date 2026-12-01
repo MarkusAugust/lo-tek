@@ -22,9 +22,11 @@
  * Requires `documentation/dist` to be built.
  */
 
-import { existsSync, readFileSync } from "node:fs"
+import { existsSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { site } from "./site"
+import { fieldOn, nested, ownOn, themesInFrames, untilOn } from "./theme-page"
+import { FAMILIES } from "./theme-recipe"
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url))
 
@@ -35,12 +37,20 @@ if (!existsSync(`${ROOT}documentation/dist/theme-builder/index.html`)) {
   process.exit(1)
 }
 
-const { buildTheme } = (await import(
+const { buildTheme, checkRecipe } = (await import(
   `${ROOT}interfaces/dist/tokens/theme.js`
-)) as { buildTheme(recipe: unknown): { css: string } }
-const contract = JSON.parse(
-  readFileSync(`${ROOT}interfaces/src/tokens/color-contract.json`, "utf8"),
-) as { families: string[] }
+)) as {
+  buildTheme(recipe: unknown): { css: string }
+  checkRecipe(
+    recipe: unknown,
+  ): { path: string[]; kind: string; message: string }[]
+}
+if (typeof checkRecipe !== "function") {
+  console.error(
+    "✗ The package has no checkRecipe. Is interfaces/dist built from this commit?",
+  )
+  process.exit(1)
+}
 
 /** The recipe with one key in it, nested as the recipe nests it. */
 function only(key: string, value: string): Record<string, unknown> {
@@ -91,9 +101,8 @@ const expect = (claim: boolean, description: string) => {
   if (!claim) s.fail(description)
 }
 
-const field = (name: string) => page.locator(`[name="${name}"]`)
-const own = (family: string) =>
-  page.locator(`input[role="switch"][name="own.${family}"]`)
+const field = fieldOn(page)
+const own = ownOn(page)
 
 /** Runs in the builder. The fields that are marked, and what each is told. */
 function marks() {
@@ -126,33 +135,10 @@ function marks() {
   }
 }
 
-/** The theme each frame holds: the text of its styles with the generator's layer in them. */
-async function themes(): Promise<string[][]> {
-  return Promise.all(
-    ["light", "dark"].map(async (appearance) => {
-      const handle = await page
-        .locator(`iframe[data-appearance="${appearance}"]`)
-        .elementHandle()
-      const frame = await handle?.contentFrame()
-      if (!frame) return ["(no document)"]
-      return frame.evaluate(() =>
-        [...document.querySelectorAll("style")]
-          .map((style) => style.textContent ?? "")
-          .filter((text) => text.includes("lotek-theme")),
-      )
-    }),
-  )
-}
+const themes = () => themesInFrames(page)
 
-/** Waits for a state of the page, and gives the state it came to. */
-async function until<T>(read: () => Promise<T>, done: (state: T) => boolean) {
-  let state = await read()
-  for (let attempt = 0; attempt < 50 && !done(state); attempt++) {
-    await page.waitForTimeout(100)
-    state = await read()
-  }
-  return state
-}
+const until = <T>(read: () => Promise<T>, done: (state: T) => boolean) =>
+  untilOn(page, read, done)
 
 const both = (css: string | null) => (held: string[][]) =>
   held.every((frame) =>
@@ -165,9 +151,9 @@ const code = await s.run(async () => {
   await s.open("/theme-builder/")
 
   // From nothing, whatever the page remembers.
-  for (const family of contract.families) await own(family).uncheck()
+  for (const family of FAMILIES) await own(family).uncheck()
   for (const [, key] of REFUSED)
-    if (!contract.families.includes(key)) await field(key).fill("")
+    if (!FAMILIES.includes(key)) await field(key).fill("")
 
   // An empty recipe is not a mistake.
   const atStart = await until(
@@ -191,7 +177,7 @@ const code = await s.run(async () => {
 
   for (const [name, key, value] of REFUSED) {
     const message = refusal(key, value) ?? ""
-    if (contract.families.includes(key)) await own(key).check()
+    if (FAMILIES.includes(key)) await own(key).check()
     await field(key).fill(value)
 
     const now = await until(
@@ -220,7 +206,7 @@ const code = await s.run(async () => {
     )
 
     // Corrected by taking the value out again: the field is as it was.
-    if (contract.families.includes(key)) {
+    if (FAMILIES.includes(key)) {
       // A family that is switched off is never marked, whatever its field holds.
       await own(key).uncheck()
     } else await field(key).fill("")
@@ -263,6 +249,80 @@ const code = await s.run(async () => {
     }
     cases += 1
   }
+
+  /*
+   * Several things wrong at once: each field is told its own, and at the
+   * same time. The core says what is wrong with a recipe in one answer,
+   * `checkRecipe`, problem by problem, and the page shows the sentence of
+   * each refused value under the field of its key. The expected texts are the package's, for the recipe
+   * that is on the page.
+   */
+  const several: Record<string, string> = {
+    accent: "purple",
+    "typography.fontFamily": "Arial (",
+    "shape.buttonRadius": "4px; } html { display: none",
+    "typography.weights.bold": "a;b",
+  }
+  for (const [key, value] of Object.entries(several)) {
+    if (FAMILIES.includes(key)) await own(key).check()
+    await field(key).fill(value)
+  }
+  const recipe = { ...built, ...nested(several) }
+  // The refused values of the recipe, by the name of the field each is
+  // under: a field is named by the parts of its key's path, with dots.
+  const problems = checkRecipe(recipe)
+  expect(
+    Array.isArray(problems) && problems.every((p) => p.kind === "refused"),
+    `the package's checkRecipe answers ${JSON.stringify(problems).slice(0, 200)} for values that are refused`,
+  )
+  const wrong: Record<string, string> = Object.fromEntries(
+    (Array.isArray(problems) ? problems : []).map((p) => [
+      p.path.join("."),
+      p.message,
+    ]),
+  )
+  expect(
+    JSON.stringify(Object.keys(wrong).sort()) ===
+      JSON.stringify(Object.keys(several).sort()),
+    `the package's checkRecipe finds ${Object.keys(wrong).join(", ") || "nothing"} wrong, and the check typed ${Object.keys(several).join(", ")}: the check is older than the core`,
+  )
+  const all = await until(
+    () => page.evaluate(marks),
+    (state) =>
+      Object.entries(wrong).every(([key, message]) =>
+        (state.marked[key] ?? "").includes(message.replace(/\s+/g, " ")),
+      ) && Object.keys(state.marked).length === Object.keys(wrong).length,
+  )
+  for (const [key, message] of Object.entries(wrong))
+    expect(
+      (all.marked[key] ?? "").includes(message.replace(/\s+/g, " ")),
+      `with several things wrong, ${key} is told ${JSON.stringify(all.marked[key] ?? "nothing")}, and the core says ${JSON.stringify(message)}`,
+    )
+  const strangers = Object.keys(all.marked).filter((key) => !(key in wrong))
+  expect(
+    strangers.length === 0,
+    `with several things wrong, fields the core says nothing about are marked: ${strangers.join(", ")}`,
+  )
+  expect(
+    !all.offered,
+    "the page offers a theme.css while several values are refused",
+  )
+  // Put right one at a time, the others stay told.
+  await field("typography.fontFamily").fill("")
+  const fewer = await until(
+    () => page.evaluate(marks),
+    (state) => !("typography.fontFamily" in state.marked),
+  )
+  expect(
+    JSON.stringify(Object.keys(fewer.marked).sort()) ===
+      JSON.stringify(
+        Object.keys(wrong)
+          .filter((key) => key !== "typography.fontFamily")
+          .sort(),
+      ),
+    `with one of four put right, the fields marked are ${Object.keys(fewer.marked).join(", ") || "none"}`,
+  )
+  cases += 1
 })
 
 if (code !== 0) {
@@ -273,9 +333,9 @@ if (code !== 0) {
 }
 
 // The guard comes last.
-if (cases !== REFUSED.length + 4) {
+if (cases !== REFUSED.length + 5) {
   console.error(
-    `✗ The check went through ${cases} cases where it has ${REFUSED.length + 4}. It has not looked at everything.`,
+    `✗ The check went through ${cases} cases where it has ${REFUSED.length + 5}. It has not looked at everything.`,
   )
   process.exit(1)
 }

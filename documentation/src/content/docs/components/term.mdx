@@ -43,8 +43,7 @@ defineLtTerm()
     <!-- The word links to the entry. The web component sets the class,
          aria-details and aria-expanded on the link. -->
     <p>
-      A claim is paid out unless the death was an
-      <lt-term><a href="#term-act-of-god">act of God</a></lt-term>.
+      A claim is paid out unless the death was an <lt-term><a href="#term-act-of-god">act of God</a></lt-term>.
     </p>
 
     <!-- The entry is a <div> in a <dl>, with the id the link points to. -->
@@ -118,8 +117,7 @@ defineLtTerm()
     ---
 
     <p>
-      A claim is paid out unless the death was an
-      <lt-term><a {...actOfGod.word}>act of God</a></lt-term>.
+      A claim is paid out unless the death was an <lt-term><a {...actOfGod.word}>act of God</a></lt-term>.
     </p>
 
     <h2>Glossary</h2>
@@ -143,8 +141,7 @@ defineLtTerm()
 
     <article id="policy">
       <p>
-        A claim is paid out unless the death was an
-        <lt-term><a class="lt-term" href="#term-act-of-god" aria-details="term-act-of-god">act of God</a></lt-term>.
+        A claim is paid out unless the death was an <lt-term><a class="lt-term" href="#term-act-of-god" aria-details="term-act-of-god">act of God</a></lt-term>.
       </p>
 
       <h2>Glossary</h2>
@@ -242,7 +239,7 @@ Several words can point at the same entry. Only one card can be open, so the wor
 | A click, a tap or Enter | The card opens and is pinned. Leaving with the mouse does not close it |
 | A click on the word when the card is pinned | The card closes |
 | A click with Cmd, Ctrl, Shift or Alt | Left to the browser: a new tab or window to the glossary |
-| Escape | The card closes, and focus goes back to the word |
+| Escape | The card closes. Focus goes back to the word when it was on the word, in the card or nowhere. When it is on something else on the page, such as a field or a button, it stays there. In a modal dialog opened over the card, Escape closes the dialog and not the card |
 | A click outside | The card closes |
 | The word scrolls out of view | The card closes. Scrolling a little moves the card with the word |
 
@@ -254,7 +251,7 @@ Below 640 pixels, the `sm` breakpoint, the card is a sheet across the width of t
 
 The sheet is at most 60 % of the window high, and a longer explanation scrolls inside it. A tap outside or on the word closes it. The width is fixed in the stylesheet, since a media query cannot read a variable.
 
-While the card is open, the entry is not in its place in the glossary. Put the glossary after the text that uses it: then nothing above the word moves when the card opens. A glossary that stands in view next to the word closes up where the entry was for as long as the card is open.
+While the card is open, the entry is not in its place in the glossary. The glossary keeps its height meanwhile: the web component sets `min-block-size` on the `<dl>`, and `align-content: start` on a grid or a flex container whose `align-content` the page has not set, and takes them off again when the card closes, so the page stays as long as it was and does not scroll, also when it is scrolled to its end. Inside the glossary the entries after the open one close up where it was, and the room is left at the end of the list. Put the glossary after the text that uses it: then nothing above the word moves when the card opens.
 
 ## Classes you can style
 
@@ -277,7 +274,7 @@ While the card is open, the entry is not in its place in the glossary. Put the g
 | `--lt-term-top` | set by the web component |
 | `--lt-term-left` | set by the web component |
 
-The position is set as `--lt-term-top` and `--lt-term-left` on the entry while the card is open, and removed when it closes.
+The position is set as `--lt-term-top` and `--lt-term-left` on the entry while the card is open, and removed when it closes. A `style` attribute the server wrote on the entry or on the `<dl>` is back as it was written, unless something else changed it while the card was open.
 
 See [Customising](../../customising/) for how the variables and the layer work.
 
@@ -287,5 +284,5 @@ See [Customising](../../customising/) for how the variables and the layer work.
 
 - The word stays a link, so it is announced as one, and it can still be opened in a new tab. `aria-details` points at the entry, and screen readers that support it say the link has details. `aria-expanded` says whether the card is open.
 - The entry is in the glossary whether the card is open or not, so `aria-details` never points at something empty, and the explanation can be read there too.
-- The card does not take focus, and a keyboard user reaches the links in it in the glossary. Escape closes it from anywhere on the page.
+- The card does not take focus, and a keyboard user reaches the links in it in the glossary. Escape closes it from anywhere on the page, except in a modal dialog opened over it, which the press closes first.
 - Content that appears on hover can be dismissed with Escape, stays while the pointer is over it, and stays until the reader moves on, as WCAG 1.4.13 requires.

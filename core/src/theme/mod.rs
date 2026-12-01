@@ -8,10 +8,13 @@
 //! lightness of the role, and `Theme::brands` says how far.
 
 pub mod check;
-pub mod color;
+mod color;
 pub mod contract;
+mod palettes;
 #[cfg(test)]
 mod tests;
+
+pub use palettes::{suggest_palettes, Palette, PaletteColor, Palettes};
 
 use crate::json::Json;
 use color::{parse_hex, to_hex};
@@ -45,7 +48,7 @@ pub fn is_js_space(c: char) -> bool {
 /// The rules are Number::toString in ECMA-262: the shortest digits that read
 /// back to the same number, which Rust also finds, with an exponent when the
 /// number is below 1e-6 or at least 1e21.
-pub fn js_number(n: f64) -> String {
+pub(crate) fn js_number(n: f64) -> String {
     if n.is_nan() {
         return "NaN".into();
     }
@@ -88,7 +91,7 @@ pub fn js_number(n: f64) -> String {
 }
 
 /// `number.toFixed(2)` in JavaScript: a tie rounds up, not to even.
-pub fn to_fixed2(n: f64) -> String {
+pub(crate) fn to_fixed2(n: f64) -> String {
     let scaled = n * 100.0;
     let floor = scaled.floor();
     if scaled - floor == 0.5 {
@@ -215,17 +218,30 @@ fn checked(name: &str, value: &str) -> Result<String, String> {
     Ok(value.to_string())
 }
 
-/// The value as text, as `String(value)` gives it, or nothing when it is not
-/// given. `0` counts as given.
-fn given(value: Option<&Json>) -> Option<String> {
-    match value? {
-        Json::String(s) if s.is_empty() => None,
-        Json::String(s) => Some(s.clone()),
-        Json::Number(n) => Some(js_number(*n)),
-        Json::Bool(b) => Some(b.to_string()),
-        Json::Null => Some("null".into()),
-        _ => None,
+/// What a recipe has at a key that takes one value: the value as text, as
+/// `String(value)` gives it, nothing when it is not given, or an error when
+/// it is something a value cannot be.
+///
+/// Not given is a key that is absent, `null`, an empty text or `false`. A
+/// family is also not given by `0`, where a key of typography or shape takes
+/// `0` as a value: `fieldRadius: 0` is a corner, and no colour is `0`. `true`,
+/// a list and an object are not values. Every reading of a leaf goes through
+/// here, so the theme and the check of a recipe cannot disagree on it.
+fn leaf(value: Option<&Json>, zero_is_a_value: bool) -> Result<Option<String>, ()> {
+    match value {
+        None | Some(Json::Null) | Some(Json::Bool(false)) => Ok(None),
+        Some(Json::String(s)) if s.is_empty() => Ok(None),
+        Some(Json::String(s)) => Ok(Some(s.clone())),
+        Some(Json::Number(n)) if !zero_is_a_value && (*n == 0.0 || n.is_nan()) => Ok(None),
+        Some(Json::Number(n)) => Ok(Some(js_number(*n))),
+        Some(Json::Bool(true)) | Some(Json::Array(_)) | Some(Json::Object(_)) => Err(()),
     }
+}
+
+/// The value of a key of typography or shape, as text, when it is given.
+/// What cannot be a value has been refused before a theme is built.
+fn given(value: Option<&Json>) -> Option<String> {
+    leaf(value, true).ok().flatten()
 }
 
 type Declarations = Vec<(String, String)>;
@@ -385,15 +401,7 @@ fn to_css(
     let became = if brands.is_empty() {
         String::new()
     } else {
-        let rows: Vec<String> = brands
-            .iter()
-            .map(|b| {
-                format!(
-                    " * {}: {} gives the fill {} in the light theme and {} in the dark theme.",
-                    b.family, b.given, b.light.fill, b.dark.fill
-                )
-            })
-            .collect();
+        let rows: Vec<String> = brands.iter().map(|b| format!(" * {}", b.summary)).collect();
         format!("/*\n{}\n */\n\n", rows.join("\n"))
     };
 
@@ -431,6 +439,71 @@ pub struct Brand {
     pub given: String,
     pub light: BrandFill,
     pub dark: BrandFill,
+    /// What became of the colour, in one sentence: the line the run writes
+    /// first, and the row of the comment in the generated file.
+    pub summary: String,
+    /// Why, in sentences: for each appearance where the colour could not be
+    /// the fill as it is, which promises it would break, and then for each
+    /// where the fill has less chroma, how much it kept. The numbers are
+    /// those of `light` and `dark`. A host shows these, and writes none.
+    pub reasons: Vec<String>,
+}
+
+/// A promise about the fill, as what it is measured against. The contract
+/// names its promises for the matrix, `fill on raised`, and a reader of the
+/// theme has not read the contract. A promise that is not known here is said
+/// by its name.
+fn plainly(promise: &str) -> &str {
+    match promise {
+        "fill on canvas" => "against the page it",
+        "fill on raised" => "against a raised surface it",
+        "content on top of fill" => "text on it",
+        other => other,
+    }
+}
+
+/// What the theme says about one brand colour: the summary and the reasons.
+///
+/// The lightness is the role's, so the colour is moved, and a light one is
+/// moved far. The theme says so, with the reason in plain words, rather than
+/// answering only that every promise holds.
+fn says(family: &str, given: &str, light: &BrandFill, dark: &BrandFill) -> (String, Vec<String>) {
+    let summary = format!(
+        "{family}: {given} gives the fill {} in the light theme and {} in the dark theme.",
+        light.fill, dark.fill
+    );
+    let appearances = [("light", light), ("dark", dark)];
+    let mut reasons = Vec::new();
+    for (appearance, fill) in appearances {
+        if fill.breaks.is_empty() {
+            continue;
+        }
+        let breaks: Vec<String> = fill
+            .breaks
+            .iter()
+            .map(|v| {
+                format!(
+                    "{} would have a contrast of {}:1, and {}:1 is required",
+                    plainly(&v.promise),
+                    to_fixed2(v.ratio),
+                    js_number(v.required)
+                )
+            })
+            .collect();
+        reasons.push(format!(
+            "In the {appearance} theme {given} cannot be the fill as it is: {}.",
+            breaks.join("; ")
+        ));
+    }
+    for (appearance, fill) in appearances {
+        let percent = (fill.chroma_kept * 100.0).round();
+        if percent < 100.0 {
+            reasons.push(format!(
+                "In the {appearance} theme the fill is less saturated than {given}, with {percent}% of its chroma: a screen cannot show more at that lightness."
+            ));
+        }
+    }
+    (summary, reasons)
 }
 
 /// The fill a brand colour got in one appearance.
@@ -478,59 +551,278 @@ const SHAPE_KEYS: [&str; 5] = [
     "buttonFontWeight",
 ];
 
-/// The keys of a value, as `{ ...value }` gives them in JavaScript: a list
-/// has its indices and a string one key per UTF-16 code unit. That way
-/// `"typography": "Inter"` is reported as unknown keys rather than vanishing.
-fn spread_keys(value: Option<&Json>) -> Vec<String> {
-    match value {
-        Some(Json::Object(entries)) => entries.iter().map(|(key, _)| key.clone()).collect(),
-        Some(Json::Array(items)) => (0..items.len()).map(|i| i.to_string()).collect(),
-        Some(Json::String(text)) => (0..text.encode_utf16().count())
-            .map(|i| i.to_string())
-            .collect(),
-        _ => Vec::new(),
-    }
-}
-
-/// The keys in the recipe the theme does not have: those at the top in the
-/// order they stand, then those in each block, with the path in front.
+/// The keys in the recipe the theme does not have, each as the segments of
+/// its path: those at the top in the order they stand, then those in each
+/// block. A block that is not an object has no keys, and is refused as a
+/// value instead.
 ///
 /// Every host builds its theme here, so this is where a key is known or not.
-fn unknown_keys(input: &Json, families: &[String]) -> Vec<String> {
-    let mut unknown: Vec<String> = spread_keys(Some(input))
+fn unknown_paths(input: &Json, families: &[String]) -> Vec<Vec<String>> {
+    let keys = |value: Option<&Json>| -> Vec<String> {
+        match value {
+            Some(Json::Object(entries)) => entries.iter().map(|(key, _)| key.clone()).collect(),
+            _ => Vec::new(),
+        }
+    };
+    let mut unknown: Vec<Vec<String>> = keys(Some(input))
         .into_iter()
         .filter(|key| !families.contains(key) && !BLOCKS.contains(&key.as_str()))
+        .map(|key| vec![key])
         .collect();
     let typography = input.get("typography");
     for (at, value, allowed) in [
-        ("typography", typography, &TYPOGRAPHY_KEYS[..]),
+        (&["typography"][..], typography, &TYPOGRAPHY_KEYS[..]),
         (
-            "typography.weights",
+            &["typography", "weights"][..],
             path(typography, "weights"),
             &WEIGHT_KEYS[..],
         ),
         (
-            "typography.lineHeights",
+            &["typography", "lineHeights"][..],
             path(typography, "lineHeights"),
             &LINE_KEYS[..],
         ),
-        ("shape", input.get("shape"), &SHAPE_KEYS[..]),
+        (&["shape"][..], input.get("shape"), &SHAPE_KEYS[..]),
     ] {
         unknown.extend(
-            spread_keys(value)
+            keys(value)
                 .into_iter()
                 .filter(|key| !allowed.contains(&key.as_str()))
-                .map(|key| format!("{at}.{key}")),
+                .map(|key| at.iter().map(|s| s.to_string()).chain([key]).collect()),
         );
     }
     unknown
 }
 
-/// The keys in a recipe the theme does not have, for a host that has more
-/// to refuse before it builds: the command line reports a mistake in the
-/// recipe file before an unknown flag. `build_theme` refuses the same keys.
-pub fn unknown_recipe_keys(input: &Json) -> Vec<String> {
-    unknown_keys(input, &contract().families)
+/// What kind of problem a recipe has. A host that treats them differently
+/// reads this, and never the message.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum RecipeKind {
+    /// A key the recipe does not have.
+    Unknown,
+    /// A value the core does not take.
+    Refused,
+    /// The recipe gives nothing. About the recipe as a whole.
+    Empty,
+    /// The input is not an object. About the recipe as a whole.
+    NotARecipe,
+}
+
+impl RecipeKind {
+    /// The kind as the hosts are given it.
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            RecipeKind::Unknown => "unknown",
+            RecipeKind::Refused => "refused",
+            RecipeKind::Empty => "empty",
+            RecipeKind::NotARecipe => "notARecipe",
+        }
+    }
+}
+
+/// One thing that is wrong with a recipe.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RecipeProblem {
+    /// The key it is about, as the segments of its path: `shape`,
+    /// `buttonRadius`. Empty when it is about the recipe as a whole. A key
+    /// may have a dot in its name, so the path is never one text.
+    pub path: Vec<String>,
+    pub kind: RecipeKind,
+    /// The sentence for a person.
+    pub message: String,
+}
+
+const EMPTY: &str = "The theme is empty. Give either brand colours, or typography and shape.";
+/// What a colour is, said after a colour that is not one. A value of
+/// typography or shape that is refused says what is wrong with it itself.
+const COLOUR_HINT: &str = "Colours are written as hexadecimal values, for example #7c3aed.";
+const NOT_A_RECIPE: &str = "The recipe is not an object. Write it as an object with the colours in it, for example {\"accent\": \"#7c3aed\"}.";
+
+/// The variable a key of typography or shape is written to, the first of
+/// them where it is written to several. `checked` names the key from it.
+fn variable(block: &str, key: &str) -> String {
+    match (block, key) {
+        ("typography", "fontFamily") => "--lt-font-family-base".into(),
+        ("weights", key) => format!("--lt-font-weight-{key}"),
+        ("lineHeights", key) => format!("--lt-line-height-{key}"),
+        ("shape", "buttonRadius") => format!("--lt-{}-radius", BUTTONS[0]),
+        ("shape", "fieldRadius") => format!("--lt-{}-radius", FIELDS[0]),
+        ("shape", "surfaceRadius") => format!("--lt-{}-radius", SURFACES[0]),
+        ("shape", "buttonBorderWidth") => "--lt-button-border-width".into(),
+        (_, _) => "--lt-button-font-weight".into(),
+    }
+}
+
+/// What is wrong with a recipe, all at once and in a fixed order: what is
+/// wrong with the recipe as a whole, then the keys the theme does not have,
+/// then the values it refuses, in the order of the keys. Empty exactly when
+/// `build_theme` takes the recipe, which is no coincidence: `build_theme`
+/// asks here first, and builds only what this has nothing to say about.
+///
+/// `build_theme` answers with one sentence, which is right for a run and
+/// wrong for a form with a field per key. A host with such a form asks here,
+/// and gets every reason with the key it belongs to.
+pub fn check_recipe(input: &Json) -> Vec<RecipeProblem> {
+    read(input).1
+}
+
+/// One value a recipe gives: the key, as the segments of its path, and the
+/// value as the text the core makes of it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RecipeValue {
+    pub path: Vec<String>,
+    pub text: String,
+}
+
+/// What a recipe gives, as the core reads it: each key that has a value, in
+/// the order of the keys, with the value as text. A number is its text, and
+/// a key that is not given is not there.
+///
+/// A text the core then refuses is here, with a problem beside it in
+/// `check_recipe`: it is a value, only not one the theme takes. What cannot
+/// be a value, `true`, a list or an object, is not, and neither is a key the
+/// theme does not have. A host that shows a recipe in a form fills the form
+/// from this, and has no reading of its own to disagree with the core's.
+pub fn recipe_values(input: &Json) -> Vec<RecipeValue> {
+    read(input).0
+}
+
+/// The one reading of a recipe: what it gives, and what is wrong with it.
+fn read(input: &Json) -> (Vec<RecipeValue>, Vec<RecipeProblem>) {
+    let contract = contract();
+    let mut values: Vec<RecipeValue> = Vec::new();
+    let gives = |path: &[&str], text: &str| RecipeValue {
+        path: path.iter().map(|s| s.to_string()).collect(),
+        text: text.to_string(),
+    };
+    let whole = |kind, message: &str| {
+        vec![RecipeProblem {
+            path: Vec::new(),
+            kind,
+            message: message.into(),
+        }]
+    };
+    if !matches!(input, Json::Object(_)) {
+        return (values, whole(RecipeKind::NotARecipe, NOT_A_RECIPE));
+    }
+    let mut problems: Vec<RecipeProblem> = unknown_paths(input, &contract.families)
+        .into_iter()
+        .map(|path| RecipeProblem {
+            message: format!("Unknown key in the recipe: {}", path.join(".")),
+            kind: RecipeKind::Unknown,
+            path,
+        })
+        .collect();
+    let refused = |path: &[&str], message: String| RecipeProblem {
+        path: path.iter().map(|s| s.to_string()).collect(),
+        kind: RecipeKind::Refused,
+        message,
+    };
+    // The key is named as in every other sentence about a value: a family
+    // by its name, a key of typography or shape as `checked` names it.
+    let not_a_value = |name: &str, value: Option<&Json>| {
+        format!(
+            "The value of {name} must be text or a number. Got: {}",
+            value.map(Json::to_compact).unwrap_or_default()
+        )
+    };
+
+    for name in &contract.families {
+        let at = [name.as_str()];
+        let value = input.get(name);
+        match leaf(value, false) {
+            Err(()) => problems.push(refused(&at, not_a_value(name, value))),
+            Ok(None) => {}
+            Ok(Some(text)) => {
+                values.push(gives(&at, &text));
+                if let Err(message) = parse_hex(&text) {
+                    problems.push(refused(&at, format!("{message}. {COLOUR_HINT}")));
+                }
+            }
+        }
+    }
+
+    // A block is an object with its keys in it, or it is not given. Its
+    // keys are looked at only when it is an object.
+    let mut blocks: Vec<(Vec<&str>, Option<&Json>, &[&str])> = Vec::new();
+    let typography = input.get("typography");
+    blocks.push((vec!["typography"], typography, &["fontFamily"][..]));
+    blocks.push((
+        vec!["typography", "weights"],
+        path(
+            typography.filter(|t| matches!(t, Json::Object(_))),
+            "weights",
+        ),
+        &WEIGHT_KEYS[..],
+    ));
+    blocks.push((
+        vec!["typography", "lineHeights"],
+        path(
+            typography.filter(|t| matches!(t, Json::Object(_))),
+            "lineHeights",
+        ),
+        &LINE_KEYS[..],
+    ));
+    blocks.push((vec!["shape"], input.get("shape"), &SHAPE_KEYS[..]));
+    for (at, block, keys) in blocks {
+        match block {
+            // Not given, as for a value: absent, `null`, `false` or an
+            // empty text.
+            None | Some(Json::Null) | Some(Json::Bool(false)) => continue,
+            Some(Json::String(text)) if text.is_empty() => continue,
+            Some(Json::Object(_)) => {}
+            Some(other) => {
+                problems.push(refused(
+                    &at,
+                    format!(
+                        "{} is not an object with its keys in it. Got: {}",
+                        at.join("."),
+                        other.to_compact()
+                    ),
+                ));
+                continue;
+            }
+        }
+        for key in keys {
+            let mut here = at.clone();
+            here.push(key);
+            let value = path(block, key);
+            let variable = variable(at[at.len() - 1], key);
+            match leaf(value, true) {
+                Err(()) => {
+                    problems.push(refused(&here, not_a_value(&recipe_name(&variable), value)))
+                }
+                Ok(None) => {}
+                Ok(Some(text)) => {
+                    values.push(gives(&here, &text));
+                    if let Err(message) = checked(&variable, &text) {
+                        problems.push(refused(&here, message));
+                    }
+                }
+            }
+        }
+    }
+
+    if problems.is_empty() && values.is_empty() {
+        return (values, whole(RecipeKind::Empty, EMPTY));
+    }
+    (values, problems)
+}
+
+/// The one sentence `build_theme` refuses a recipe with: every key it does
+/// not have, when there are any, since a typo is the most likely reason for
+/// whatever else is wrong, and otherwise the first problem.
+fn refusal(problems: &[RecipeProblem]) -> String {
+    let unknown: Vec<String> = problems
+        .iter()
+        .filter(|p| p.kind == RecipeKind::Unknown)
+        .map(|p| p.path.join("."))
+        .collect();
+    if unknown.is_empty() {
+        problems[0].message.clone()
+    } else {
+        format!("Unknown key in the recipe: {}", unknown.join(", "))
+    }
 }
 
 /// Builds the theme, and checks every promise while it is built.
@@ -542,33 +834,20 @@ pub fn build_theme(input: &Json) -> Result<Theme, String> {
         return Err(contract::NOT_LOADED.into());
     }
     let contract = contract();
-    // Before anything else: a typo must not look like a recipe that worked,
-    // and it is the most likely reason for whatever else is wrong.
-    let unknown = unknown_keys(input, &contract.families);
-    if !unknown.is_empty() {
-        return Err(format!("Unknown key in the recipe: {}", unknown.join(", ")));
+    // Before anything else: what is wrong with the recipe, if anything is.
+    // What follows builds a recipe that has nothing wrong with it.
+    let problems = check_recipe(input);
+    if !problems.is_empty() {
+        return Err(refusal(&problems));
     }
     let given_families: Vec<(&str, String)> = contract
         .families
         .iter()
-        .filter_map(|name| match input.get(name) {
-            Some(Json::String(s)) if !s.is_empty() => Some((name.as_str(), s.clone())),
-            Some(Json::Number(n)) if *n != 0.0 && !n.is_nan() => {
-                Some((name.as_str(), js_number(*n)))
-            }
-            Some(Json::Bool(true)) => Some((name.as_str(), "true".into())),
-            Some(Json::Array(_)) | Some(Json::Object(_)) => Some((name.as_str(), String::new())),
-            _ => None,
-        })
+        .filter_map(|name| Some((name.as_str(), leaf(input.get(name), false).ok()??)))
         .collect();
     let typography = given_block(input.get("typography"));
     let shape = given_block(input.get("shape"));
 
-    if given_families.is_empty() && typography.is_none() && shape.is_none() {
-        return Err(
-            "The theme is empty. Give either brand colours, or typography and shape.".into(),
-        );
-    }
     // A theme without colours is not a curiosity: when the organisation
     // already uses LO-TEK's colours, the font and the corners are what set it apart.
     if given_families.is_empty() {
@@ -581,26 +860,7 @@ pub fn build_theme(input: &Json) -> Result<Theme, String> {
         });
     }
 
-    let mut brands = contract.brands.clone();
-    for (name, value) in &given_families {
-        if let Some(entry) = brands.iter_mut().find(|(n, _)| n == name) {
-            entry.1 = value.clone();
-        }
-    }
-    let light = build_matrix(&brands, Appearance::Light)?;
-    let dark = build_matrix(&brands, Appearance::Dark)?;
-    let given = given_families
-        .iter()
-        .map(|(name, value)| {
-            let given = to_hex(parse_hex(value)?);
-            Ok(Brand {
-                family: name.to_string(),
-                light: brand_fill(&light, Appearance::Light, name, &given)?,
-                dark: brand_fill(&dark, Appearance::Dark, name, &given)?,
-                given,
-            })
-        })
-        .collect::<Result<Vec<_>, String>>()?;
+    let (light, dark, given) = brands_of(&given_families)?;
     let css = to_css(&light.tokens, &dark.tokens, typography, shape, &given)?;
     Ok(Theme {
         brands: given,
@@ -615,11 +875,73 @@ pub fn build_theme(input: &Json) -> Result<Theme, String> {
     })
 }
 
-/// A block of the recipe, when it has at least one key. An empty object, a
-/// number, a boolean and `null` have none, and are as if the block were not
-/// in the recipe: the hosts left them out before the core checked the keys.
+/// The two matrices of a theme with these colours, and what became of each
+/// colour. A family that is not given has LO-TEK's own.
+///
+/// What a colour becomes is not its own business alone: the neutral family
+/// sets the page and the raised surface every fill is measured against.
+fn brands_of(given_families: &[(&str, String)]) -> Result<(Matrix, Matrix, Vec<Brand>), String> {
+    let mut brands = contract().brands.clone();
+    for (name, value) in given_families {
+        if let Some(entry) = brands.iter_mut().find(|(n, _)| n == name) {
+            entry.1 = value.clone();
+        }
+    }
+    let light = build_matrix(&brands, Appearance::Light)?;
+    let dark = build_matrix(&brands, Appearance::Dark)?;
+    let given = given_families
+        .iter()
+        .map(|(name, value)| {
+            let given = to_hex(parse_hex(value)?);
+            let in_light = brand_fill(&light, Appearance::Light, name, &given)?;
+            let in_dark = brand_fill(&dark, Appearance::Dark, name, &given)?;
+            let (summary, reasons) = says(name, &given, &in_light, &in_dark);
+            Ok(Brand {
+                family: name.to_string(),
+                light: in_light,
+                dark: in_dark,
+                given,
+                summary,
+                reasons,
+            })
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    Ok((light, dark, given))
+}
+
+/// What became of each colour the core takes, whatever else in the recipe is
+/// wrong: the rows `build_theme` gives as `brands`, for every family whose
+/// own value is a colour. A family whose value is refused has no row, and
+/// the others are as they would be without it.
+///
+/// `build_theme` answers nothing for a recipe with one thing wrong. A form
+/// that shows what each colour becomes wants the rows of the colours that
+/// are right while another field is still being written, and would
+/// otherwise have to take the recipe apart and ask again.
+pub fn recipe_brands(input: &Json) -> Vec<Brand> {
+    let (values, problems) = read(input);
+    let families = &contract().families;
+    let taken: Vec<(&str, String)> = values
+        .iter()
+        .filter(|value| value.path.len() == 1 && families.contains(&value.path[0]))
+        .filter(|value| !problems.iter().any(|problem| problem.path == value.path))
+        .map(|value| (value.path[0].as_str(), value.text.clone()))
+        .collect();
+    // No colour, no rows, and no matrices built to find that out: a form
+    // asks at every change.
+    if taken.is_empty() {
+        return Vec::new();
+    }
+    brands_of(&taken)
+        .map(|(_, _, rows)| rows)
+        .unwrap_or_default()
+}
+
+/// A block of the recipe, when it has at least one key. An empty object and
+/// a block that is not given have none. What is neither an object nor "not
+/// given" has been refused before this is asked.
 fn given_block(value: Option<&Json>) -> Option<&Json> {
-    value.filter(|v| !spread_keys(Some(v)).is_empty())
+    value.filter(|v| matches!(v, Json::Object(entries) if !entries.is_empty()))
 }
 
 #[cfg(test)]
@@ -656,10 +978,8 @@ mod recipe_tests {
 
     #[test]
     fn a_square_bracket_that_is_not_closed_is_refused_like_a_parenthesis() {
-        // Seen in a browser: `Inter [` as the font opens a block that
-        // swallows what follows it in the rule, as an unclosed `(` does, and
-        // the radius declared after it came out empty. The theme built, and
-        // looked right in the file.
+        // In a browser `Inter [` as the font opens a block that swallows
+        // what follows it in the rule, as an unclosed `(` does.
         for value in ["Inter [", "Inter ]", "Inter [a", "a]b[", "calc(1px [) ]"] {
             let recipe = format!(r#"{{"typography": {{"fontFamily": "{value}"}}}}"#);
             assert_eq!(
@@ -824,33 +1144,23 @@ mod recipe_tests {
     }
 
     #[test]
-    fn a_string_or_a_list_where_an_object_should_be_is_unknown_keys() {
-        // The keys are the ones `{ ...value }` gives in JavaScript, so
-        // `"typography": "Inter"` is reported rather than vanishing: one key
-        // per UTF-16 code unit of a string, and the indices of a list.
-        let error = theme(r##"{"accent": "#7c3aed", "typography": "Inter"}"##)
-            .err()
-            .unwrap();
-        assert_eq!(
-            error,
-            "Unknown key in the recipe: typography.0, typography.1, typography.2, typography.3, typography.4"
-        );
-        let error = theme(r#"{"typography": {"weights": [400]}}"#)
-            .err()
-            .unwrap();
-        assert_eq!(error, "Unknown key in the recipe: typography.weights.0");
-        let error = theme(r##"{"accent": "#7c3aed", "shape": "😀"}"##)
-            .err()
-            .unwrap();
-        assert_eq!(error, "Unknown key in the recipe: shape.0, shape.1");
-    }
-
-    #[test]
-    fn a_number_a_boolean_and_null_have_no_keys_to_refuse() {
+    fn what_counts_as_not_given() {
+        // Absent, `null`, an empty text and `false`, for every value. `0` is
+        // not a colour, and so not given for a family; for a corner or a
+        // line height it is a value, and is written.
+        let alone = theme(r##"{"accent": "#7c3aed"}"##).unwrap().css;
         let t = theme(
-            r##"{"accent": "#7c3aed", "typography": {"weights": 400, "lineHeights": true}, "shape": null}"##,
-        );
-        assert!(t.is_ok(), "{:?}", t.err());
+            r##"{"accent": "#7c3aed", "danger": null, "success": "", "warning": false, "visited": 0, "typography": {"fontFamily": "", "weights": {"bold": null}, "lineHeights": {"article": false}}, "shape": {"buttonRadius": null, "fieldRadius": false, "surfaceRadius": ""}}"##,
+        )
+        .unwrap_or_else(|error| panic!("{error}"));
+        assert_eq!(t.css, alone);
+        let css = theme(
+            r#"{"shape": {"fieldRadius": 0}, "typography": {"lineHeights": {"default": 0}}}"#,
+        )
+        .unwrap()
+        .css;
+        assert!(css.contains("--lt-input-radius: 0;"), "{css}");
+        assert!(css.contains("--lt-line-height-default: 0;"), "{css}");
     }
 
     #[test]
@@ -885,10 +1195,12 @@ mod recipe_tests {
     #[test]
     fn the_schema_of_the_recipe_has_the_keys_the_core_knows() {
         // The schema is what an editor completes and checks the recipe file
-        // with, and it is written by hand. A key the core knows and the
-        // schema lacks is underlined in a recipe that works, and one the
-        // schema has and the core lacks is suggested and then refused. Both
-        // ways, in every place the core reads keys.
+        // with. It is written by `interfaces/scripts/generate-theme-schema.ts`
+        // from `interfaces/src/tokens/theme-keys.ts`, which is where a key
+        // the core gains is added. A key the core knows and the schema lacks
+        // is underlined in a recipe that works, and one the schema has and
+        // the core lacks is suggested and then refused. Both ways, in every
+        // place the core reads keys.
         let schema = parse(&crate::package_file("src/tokens/theme.schema.json")).unwrap();
         let families = contract().families.clone();
         let top: Vec<&str> = families.iter().map(String::as_str).chain(BLOCKS).collect();
@@ -915,7 +1227,10 @@ mod recipe_tests {
                 .collect();
             described.sort_unstable();
             known.sort_unstable();
-            assert_eq!(described, known, "{place:?}");
+            assert_eq!(
+                described, known,
+                "{place:?}: the schema and the core do not have the same keys. The schema's are written from interfaces/src/tokens/theme-keys.ts; run bun run generate in interfaces/ after changing it"
+            );
             // Without this the schema lets through the key the core refuses.
             assert!(
                 matches!(object.get("additionalProperties"), Some(Json::Bool(false))),
@@ -926,8 +1241,7 @@ mod recipe_tests {
 
     #[test]
     fn the_radius_of_the_surfaces_reaches_the_panel_of_a_term() {
-        // The panel is a surface like the popover, and was left behind when
-        // the component came: a theme with square surfaces had one round one.
+        // The panel is a surface like the popover.
         let css = theme(r#"{"shape": {"surfaceRadius": "4px"}}"#).unwrap().css;
         assert!(
             css.contains("    --lt-tooltip-radius: 4px;\n    --lt-term-radius: 4px;\n"),
@@ -1001,8 +1315,7 @@ mod recipe_tests {
     fn every_corner_in_the_stylesheets_is_set_by_the_recipe_or_left_out_on_purpose() {
         // A component with a corner of its own is either reached by one of
         // the three keys or named among those left out, and someone has to
-        // decide which: the panel of a term was neither for nine versions,
-        // and nothing said so. Both ways, so a list cannot keep a name the
+        // decide which. Both ways, so a list cannot keep a name the
         // stylesheets no longer read, and no name is in two lists.
         let hooks = radius_hooks();
         assert!(hooks.len() > 20, "found only {hooks:?}");
@@ -1032,6 +1345,1419 @@ mod recipe_tests {
         );
     }
 
+    /// A problem as the expected results write one: the path, the kind and
+    /// the message.
+    fn written(problem: &RecipeProblem) -> (Vec<String>, String, String) {
+        (
+            problem.path.clone(),
+            problem.kind.as_str().to_string(),
+            problem.message.clone(),
+        )
+    }
+
+    /// A file of expected results in `core/theme/`, as its cases by name.
+    fn expected(file: &str) -> Vec<(String, Json)> {
+        let path = format!("{}/theme/{file}", env!("CARGO_MANIFEST_DIR"));
+        let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
+        parse(&text).unwrap().as_object().unwrap().to_vec()
+    }
+
+    /// What `build_theme` must say of a recipe with these problems: every
+    /// unknown key in one sentence, or else the first problem, or nothing.
+    fn refusal(problems: &[RecipeProblem]) -> Option<String> {
+        let unknown: Vec<String> = problems
+            .iter()
+            .filter(|p| p.kind.as_str() == "unknown")
+            .map(|p| p.path.join("."))
+            .collect();
+        if !unknown.is_empty() {
+            return Some(format!("Unknown key in the recipe: {}", unknown.join(", ")));
+        }
+        problems.first().map(|p| p.message.clone())
+    }
+
+    #[test]
+    fn check_recipe_and_build_theme_answer_as_the_expected_results_say() {
+        // The same file the package and Kotlin are held to: the problems, in
+        // their order, and the one sentence `build_theme` makes of them.
+        let cases = expected("recipe-checks.json");
+        assert!(cases.len() > 18, "only {} cases", cases.len());
+        for (name, case) in &cases {
+            let wanted: Vec<(Vec<String>, String, String)> = case
+                .get("problems")
+                .and_then(Json::as_array)
+                .unwrap()
+                .iter()
+                .map(|problem| {
+                    let text = |key: &str| problem.get(key).unwrap().as_str().unwrap().to_string();
+                    let path = problem.get("path").and_then(Json::as_array).unwrap();
+                    (
+                        path.iter()
+                            .map(|part| part.as_str().unwrap().to_string())
+                            .collect(),
+                        text("kind"),
+                        text("message"),
+                    )
+                })
+                .collect();
+            let recipe = case.get("recipe").unwrap();
+            let found: Vec<_> = check_recipe(recipe).iter().map(written).collect();
+            assert_eq!(found, wanted, "{name}");
+            assert_eq!(
+                build_theme(recipe).err(),
+                case.get("refusal")
+                    .and_then(Json::as_str)
+                    .map(str::to_string),
+                "{name}"
+            );
+            // And what the recipe gives: the path and the text of each value.
+            let values: Vec<(Vec<String>, String)> = case
+                .get("values")
+                .and_then(Json::as_array)
+                .unwrap()
+                .iter()
+                .map(|value| {
+                    let path = value.get("path").and_then(Json::as_array).unwrap();
+                    (
+                        path.iter()
+                            .map(|part| part.as_str().unwrap().to_string())
+                            .collect(),
+                        value.get("text").unwrap().as_str().unwrap().to_string(),
+                    )
+                })
+                .collect();
+            let given: Vec<(Vec<String>, String)> = recipe_values(recipe)
+                .into_iter()
+                .map(|value| (value.path, value.text))
+                .collect();
+            assert_eq!(given, values, "{name}");
+        }
+    }
+
+    /// A row of `brands`, written out so that two answers can be compared.
+    fn row(brand: &Brand) -> String {
+        let fill = |fill: &BrandFill| {
+            let breaks: Vec<String> = fill
+                .breaks
+                .iter()
+                .map(|v| format!("{} {} {} {}", v.family, v.promise, v.ratio, v.required))
+                .collect();
+            format!("{} {} {:?}", fill.fill, fill.chroma_kept, breaks)
+        };
+        format!(
+            "{} {} | {} | {:?} | {} | {}",
+            brand.family,
+            brand.given,
+            brand.summary,
+            brand.reasons,
+            fill(&brand.light),
+            fill(&brand.dark)
+        )
+    }
+
+    #[test]
+    fn recipe_brands_has_a_row_for_the_families_the_expected_results_say() {
+        // The same file the package and Kotlin are held to. `brands` there is
+        // the families with a row, worked out by hand from each case: the
+        // families the recipe gives a value the core does not refuse.
+        let cases = expected("recipe-checks.json");
+        let mut rows = 0;
+        for (name, case) in &cases {
+            let wanted: Vec<String> = case
+                .get("brands")
+                .and_then(Json::as_array)
+                .unwrap_or_else(|| panic!("{name} does not say which families have a row"))
+                .iter()
+                .map(|family| family.as_str().unwrap().to_string())
+                .collect();
+            let found: Vec<String> = recipe_brands(case.get("recipe").unwrap())
+                .into_iter()
+                .map(|brand| brand.family)
+                .collect();
+            assert_eq!(found, wanted, "{name}");
+            rows += found.len();
+        }
+        assert!(rows > 0, "no case has a row");
+    }
+
+    #[test]
+    fn recipe_brands_is_what_became_of_each_colour_the_core_takes() {
+        // Over the expected results and six thousand recipes with something
+        // odd at every place:
+        // - a family has a row exactly when the recipe gives it a value and
+        //   `check_recipe` does not refuse that value, and the rows are in
+        //   the order of the families;
+        // - a row is the row the theme of that colour and the neutral one
+        //   alone has: nothing else in the recipe, right or wrong, changes
+        //   it;
+        // - for a recipe `build_theme` takes, the rows are its `brands`.
+        let families = &contract().families;
+        let mut recipes: Vec<Json> = ["recipes.json", "recipe-checks.json"]
+            .iter()
+            .flat_map(|file| expected(file))
+            .map(|(_, case)| case.get("recipe").unwrap().clone())
+            .collect();
+        let mut seed = 20261124;
+        for _ in 0..6000 {
+            recipes.push(odd_recipe(&mut seed));
+        }
+        let (mut built, mut beside_something_wrong, mut without_a_row, mut beside_neutral) =
+            (0, 0, 0, 0);
+        for recipe in &recipes {
+            let rows = recipe_brands(recipe);
+            let problems = check_recipe(recipe);
+            let wanted: Vec<RecipeValue> = recipe_values(recipe)
+                .into_iter()
+                .filter(|value| value.path.len() == 1 && families.contains(&value.path[0]))
+                .filter(|value| {
+                    !problems
+                        .iter()
+                        .any(|p| p.kind.as_str() == "refused" && p.path == value.path)
+                })
+                .collect();
+            assert_eq!(
+                rows.iter().map(|brand| &brand.family).collect::<Vec<_>>(),
+                wanted
+                    .iter()
+                    .map(|value| &value.path[0])
+                    .collect::<Vec<_>>(),
+                "{}",
+                recipe.to_compact()
+            );
+            // The page and the raised surface a fill is measured against
+            // are the neutral family's, so a row is told by its own colour
+            // and the neutral one, when the core takes that.
+            let neutral = wanted.iter().find(|value| value.path[0] == "neutral");
+            for (brand, value) in rows.iter().zip(&wanted) {
+                let alone = Json::Object(
+                    [Some(value), neutral.filter(|n| n.path != value.path)]
+                        .into_iter()
+                        .flatten()
+                        .map(|value| (value.path[0].clone(), Json::String(value.text.clone())))
+                        .collect(),
+                );
+                let theme = build_theme(&alone)
+                    .unwrap_or_else(|e| panic!("{} alone: {e}", alone.to_compact()));
+                let same = theme
+                    .brands
+                    .iter()
+                    .find(|other| other.family == brand.family)
+                    .unwrap_or_else(|| panic!("{} has no {}", alone.to_compact(), brand.family));
+                assert_eq!(
+                    row(brand),
+                    row(same),
+                    "{} of {}",
+                    value.path[0],
+                    recipe.to_compact()
+                );
+                if neutral.is_some() && value.path[0] != "neutral" {
+                    beside_neutral += 1;
+                }
+            }
+            match build_theme(recipe) {
+                Ok(theme) => {
+                    assert_eq!(
+                        rows.iter().map(row).collect::<Vec<_>>(),
+                        theme.brands.iter().map(row).collect::<Vec<_>>(),
+                        "{}",
+                        recipe.to_compact()
+                    );
+                    built += 1;
+                }
+                Err(_) if !rows.is_empty() => beside_something_wrong += 1,
+                Err(_) => without_a_row += 1,
+            }
+        }
+        assert!(
+            built > 0 && beside_something_wrong > 0 && without_a_row > 0 && beside_neutral > 0,
+            "{built} recipes built, {beside_something_wrong} refused with a row, {without_a_row} refused without one, {beside_neutral} rows beside a neutral colour"
+        );
+    }
+
+    #[test]
+    fn what_is_no_recipe_has_no_rows() {
+        for text in [
+            "{}",
+            "[]",
+            "[\"#7c3aed\"]",
+            "\"#7c3aed\"",
+            "null",
+            "7",
+            "true",
+        ] {
+            assert!(recipe_brands(&parse(text).unwrap()).is_empty(), "{text}");
+        }
+    }
+
+    /// The families a palette has a colour for, in the order of its rows.
+    const SUGGESTED: [&str; 5] = ["visited", "brand1", "brand2", "brand3", "neutral"];
+    const PALETTES: [&str; 5] = ["Near", "Opposite", "Three ways", "One hue", "Quiet"];
+
+    /// The recipe with these keys, each a text.
+    fn recipe_of(entries: &[(&str, &str)]) -> Json {
+        Json::Object(
+            entries
+                .iter()
+                .map(|(key, value)| (key.to_string(), Json::String(value.to_string())))
+                .collect(),
+        )
+    }
+
+    fn lch(hex: &str) -> color::Oklch {
+        color::rgb_to_oklch(parse_hex(hex).unwrap_or_else(|e| panic!("{hex}: {e}")))
+    }
+
+    /// How far apart two hues are, in degrees.
+    fn apart(a: f64, b: f64) -> f64 {
+        let d = (a - b).rem_euclid(360.0);
+        d.min(360.0 - d)
+    }
+
+    /// LO-TEK's own colour for a family, from the contract.
+    fn own(family: &str) -> String {
+        let brands = &contract().brands;
+        brands.iter().find(|(f, _)| f == family).unwrap().1.clone()
+    }
+
+    /// Accents all the way round, with a red, a yellow and a green one
+    /// beside LO-TEK's danger, warning and success, and those three
+    /// themselves.
+    fn accents() -> Vec<String> {
+        let mut accents: Vec<String> = [
+            "#d32f2f", "#a82e39", "#f7df1e", "#896508", "#2e7d32", "#316f2a", "#7c3aed", "#1362ae",
+            "#0000ff", "#00ffff", "#ff00aa",
+        ]
+        .iter()
+        .map(|a| a.to_string())
+        .collect();
+        for step in 0..24 {
+            accents.push(to_hex(color::oklch_to_rgb(color::Oklch {
+                l: 0.6,
+                c: 0.11,
+                h: f64::from(step) * 15.0 + 7.0,
+            })));
+        }
+        accents
+    }
+
+    /// An answer as the port writes it, for comparing with the expected results.
+    fn palettes_json(found: Option<&Palettes>) -> Json {
+        let text = |text: &str| Json::String(text.to_string());
+        let Some(found) = found else {
+            return Json::Null;
+        };
+        let palettes = found.palettes.iter().map(|palette| {
+            let colors = palette.colors.iter().map(|color| {
+                Json::Object(vec![
+                    ("family".to_string(), text(&color.family)),
+                    ("color".to_string(), text(&color.color)),
+                    ("kept".to_string(), Json::Bool(color.kept)),
+                ])
+            });
+            Json::Object(vec![
+                ("name".to_string(), text(&palette.name)),
+                ("description".to_string(), text(&palette.description)),
+                ("colors".to_string(), Json::Array(colors.collect())),
+            ])
+        });
+        Json::Object(vec![
+            ("from".to_string(), text(&found.from)),
+            ("palettes".to_string(), Json::Array(palettes.collect())),
+        ])
+    }
+
+    #[test]
+    fn suggest_palettes_answers_as_the_expected_results_say() {
+        // The same file the package and Kotlin are held to, to the letter:
+        // what the palettes are built on, their names and what they say
+        // they are, and every row with its colour. The suggested colours in
+        // the file are the core's own, recorded once the properties below
+        // held them; what they must be is said there, and here that they
+        // stay as they are and are the same in every host.
+        let cases = expected("palettes.json");
+        assert!(cases.len() > 20, "only {} cases", cases.len());
+        let (mut answered, mut nothing) = (0, 0);
+        for (name, case) in &cases {
+            let found = suggest_palettes(case.get("recipe").unwrap());
+            let wanted = case.get("expect").unwrap();
+            assert_eq!(
+                palettes_json(found.as_ref()).to_compact(),
+                wanted.to_compact(),
+                "{name}"
+            );
+            if found.is_some() {
+                answered += 1;
+            } else {
+                nothing += 1;
+            }
+        }
+        assert!(
+            answered > 10 && nothing > 5,
+            "{answered} answers and {nothing} without one"
+        );
+    }
+
+    #[test]
+    fn a_palette_is_the_same_whatever_the_recipe_keeps_or_gets_refused() {
+        // The hues are placed before the rows are made: a brand the recipe
+        // has set, or one the core refuses, takes its row and moves nothing
+        // else. So the suggested rows of a recipe are those of the same
+        // recipe without that brand.
+        for accent in ["#d32f2f", "#f7df1e", "#2e7d32", "#7c3aed", "#1362ae"] {
+            let alone = suggest_palettes(&recipe_of(&[("accent", accent)])).expect("an answer");
+            for brand in ["brand1", "brand2", "brand3", "visited", "neutral"] {
+                for value in ["#0d7a5f", "purple"] {
+                    let beside =
+                        suggest_palettes(&recipe_of(&[("accent", accent), (brand, value)]))
+                            .expect("an answer");
+                    for (with, without) in beside.palettes.iter().zip(&alone.palettes) {
+                        let suggested = |palette: &Palette| {
+                            palette
+                                .colors
+                                .iter()
+                                .filter(|color| color.family != brand)
+                                .map(|color| {
+                                    (color.family.clone(), color.color.clone(), color.kept)
+                                })
+                                .collect::<Vec<_>>()
+                        };
+                        assert_eq!(
+                            suggested(with),
+                            suggested(without),
+                            "{} of {accent} beside {brand} {value}",
+                            with.name
+                        );
+                        // What a palette says of itself is about the
+                        // brands it suggests, so only visited and neutral,
+                        // which are never moved, leave it as it was. The
+                        // rest is held where the sentence is.
+                        if !brand.starts_with("brand") {
+                            assert_eq!(with.description, without.description);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn suggest_palettes_has_five_palettes_of_the_same_rows_whatever_else_the_recipe_has() {
+        // Over the expected results and six thousand recipes with something
+        // odd at every place:
+        // - there is an answer exactly when the recipe is an object and
+        //   the core does not refuse its accent;
+        // - it is built on the accent the recipe gives, or LO-TEK's own;
+        // - the five palettes are named, in order, and say what they are;
+        // - each has a row for the five families, in order, less those the
+        //   core refuses, and never one for danger, warning or success;
+        // - a family the recipe gives is kept, as the colour `recipe_brands`
+        //   says was given, and one it does not give is suggested;
+        // - visited and neutral are the same in all five;
+        // - every colour is written as `#rrggbb`.
+        let mut recipes: Vec<Json> = ["recipes.json", "recipe-checks.json", "palettes.json"]
+            .iter()
+            .flat_map(|file| expected(file))
+            .map(|(_, case)| case.get("recipe").unwrap().clone())
+            .collect();
+        let mut seed = 20261123;
+        for _ in 0..6000 {
+            recipes.push(odd_recipe(&mut seed));
+        }
+        let (mut answered, mut nothing, mut kept_rows, mut suggested_rows, mut without_a_row) =
+            (0, 0, 0, 0, 0);
+        for recipe in &recipes {
+            let at = recipe.to_compact();
+            let problems = check_recipe(recipe);
+            let refused = |family: &str| problems.iter().any(|p| p.path == [family.to_string()]);
+            let found = suggest_palettes(recipe);
+            let answers = matches!(recipe, Json::Object(_)) && !refused("accent");
+            assert_eq!(found.is_some(), answers, "{at}");
+            let Some(found) = found else {
+                nothing += 1;
+                continue;
+            };
+            answered += 1;
+            let given = recipe_brands(recipe);
+            let given = |family: &str| {
+                given
+                    .iter()
+                    .find(|b| b.family == family)
+                    .map(|b| b.given.clone())
+            };
+            assert_eq!(
+                found.from,
+                given("accent").unwrap_or_else(|| own("accent")),
+                "{at}"
+            );
+            assert_eq!(
+                found
+                    .palettes
+                    .iter()
+                    .map(|p| p.name.as_str())
+                    .collect::<Vec<_>>(),
+                PALETTES,
+                "{at}"
+            );
+            let rows: Vec<&str> = SUGGESTED
+                .into_iter()
+                .filter(|family| !refused(family))
+                .collect();
+            without_a_row += SUGGESTED.len() - rows.len();
+            for palette in &found.palettes {
+                assert!(
+                    !palette.description.trim().is_empty(),
+                    "{}: {at}",
+                    palette.name
+                );
+                assert_eq!(
+                    palette
+                        .colors
+                        .iter()
+                        .map(|c| c.family.as_str())
+                        .collect::<Vec<_>>(),
+                    rows,
+                    "{}: {at}",
+                    palette.name
+                );
+                for color in &palette.colors {
+                    assert_eq!(
+                        color.kept,
+                        given(&color.family).is_some(),
+                        "{} {}: {at}",
+                        palette.name,
+                        color.family
+                    );
+                    if color.kept {
+                        assert_eq!(
+                            Some(color.color.clone()),
+                            given(&color.family),
+                            "{} {}: {at}",
+                            palette.name,
+                            color.family
+                        );
+                        kept_rows += 1;
+                    } else {
+                        suggested_rows += 1;
+                    }
+                    let digits = color.color.strip_prefix('#').unwrap_or("");
+                    assert!(
+                        digits.len() == 6
+                            && digits
+                                .bytes()
+                                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
+                        "{} {} is {:?}: {at}",
+                        palette.name,
+                        color.family,
+                        color.color
+                    );
+                }
+                for family in ["visited", "neutral"] {
+                    let of = |p: &Palette| {
+                        p.colors
+                            .iter()
+                            .find(|c| c.family == family)
+                            .map(|c| c.color.clone())
+                    };
+                    assert_eq!(
+                        of(palette),
+                        of(&found.palettes[0]),
+                        "{family} in {}: {at}",
+                        palette.name
+                    );
+                }
+            }
+        }
+        assert!(
+            answered > 0 && nothing > 0 && kept_rows > 0 && suggested_rows > 0 && without_a_row > 0,
+            "{answered} answers, {nothing} without, {kept_rows} kept rows, {suggested_rows} suggested, {without_a_row} families without a row"
+        );
+    }
+
+    #[test]
+    fn only_the_colours_of_the_recipe_decide_the_palettes() {
+        // Typography, shape, a key the core does not know and `$schema` say
+        // nothing of colours: the answer is the one the colours give alone.
+        let colours = [
+            ("accent", "#7c3aed"),
+            ("brand2", "#0d7a5f"),
+            ("danger", "#c2185b"),
+        ];
+        let alone = suggest_palettes(&recipe_of(&colours)).expect("an answer");
+        let Json::Object(mut entries) = recipe_of(&colours) else {
+            unreachable!()
+        };
+        entries.insert(
+            0,
+            (
+                "$schema".to_string(),
+                Json::String("./theme.schema.json".to_string()),
+            ),
+        );
+        entries.push((
+            "typography".to_string(),
+            parse(r#"{"fontFamily": "Arial (", "weights": {"bold": 700}}"#).unwrap(),
+        ));
+        entries.push((
+            "shape".to_string(),
+            parse(r#"{"buttonRadius": true}"#).unwrap(),
+        ));
+        entries.push(("acent".to_string(), Json::String("#000".to_string())));
+        entries.reverse();
+        let beside =
+            suggest_palettes(&Json::Object(entries)).expect("an answer beside what is wrong");
+        let written = |palettes: &Palettes| {
+            palettes
+                .palettes
+                .iter()
+                .map(|p| {
+                    format!(
+                        "{} {} {:?}",
+                        p.name,
+                        p.description,
+                        p.colors
+                            .iter()
+                            .map(|c| (&c.family, &c.color, c.kept))
+                            .collect::<Vec<_>>()
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(beside.from, alone.from);
+        assert_eq!(written(&beside), written(&alone));
+        // A status the core refuses is as one that is not given.
+        let refused = suggest_palettes(&recipe_of(&[("accent", "#7c3aed"), ("warning", "yellow")]))
+            .expect("an answer");
+        let not_given = suggest_palettes(&recipe_of(&[("accent", "#7c3aed")])).expect("an answer");
+        assert_eq!(written(&refused), written(&not_given));
+    }
+
+    #[test]
+    fn a_suggested_colour_is_the_fill_the_theme_gives_it() {
+        // The colour shown is the colour got: a theme built from a
+        // suggestion has it as the fill in the light theme, and has nothing
+        // to say about why it could not be.
+        let mut recipes: Vec<Json> = accents()
+            .iter()
+            .map(|accent| recipe_of(&[("accent", accent)]))
+            .collect();
+        recipes.push(recipe_of(&[]));
+        recipes.push(recipe_of(&[("accent", "#808080")]));
+        recipes.push(recipe_of(&[("accent", "#000000")]));
+        recipes.push(recipe_of(&[("accent", "#ffffff")]));
+        let mut held = 0;
+        for recipe in &recipes {
+            let found =
+                suggest_palettes(recipe).unwrap_or_else(|| panic!("{}", recipe.to_compact()));
+            let mut seen: Vec<(String, String)> = Vec::new();
+            for palette in &found.palettes {
+                for color in palette.colors.iter().filter(|c| !c.kept) {
+                    let pair = (color.family.clone(), color.color.clone());
+                    if seen.contains(&pair) {
+                        continue;
+                    }
+                    let theme = build_theme(&recipe_of(&[(&color.family, &color.color)])).unwrap();
+                    let brand = &theme.brands[0];
+                    let at = format!(
+                        "{} in {} of {}",
+                        color.family,
+                        palette.name,
+                        recipe.to_compact()
+                    );
+                    assert_eq!(brand.light.fill, color.color, "{at}");
+                    assert!(
+                        brand
+                            .reasons
+                            .iter()
+                            .all(|reason| !reason.starts_with("In the light theme")),
+                        "{at}: {:?}",
+                        brand.reasons
+                    );
+                    seen.push(pair);
+                    held += 1;
+                }
+            }
+        }
+        assert!(held > 300, "only {held} suggestions were built");
+    }
+
+    /// The hues brand1, brand2 and brand3 were meant to have, and the hues
+    /// they get. They are placed in order. A hue is free when it is at
+    /// least 25 degrees from each status, at least 15 from where every
+    /// earlier brand meant for another hue ended, and at least 15 from the
+    /// accent unless the brand was meant for the accent's own hue. A brand
+    /// stands where it was meant to when that is free, and otherwise at the
+    /// nearest free hue, a degree at a time and upwards first.
+    fn placed(intended: [f64; 3], accent: f64, statuses: &[f64]) -> [f64; 3] {
+        let mut out = intended;
+        for i in 0..3 {
+            let free = |hue: f64, placed: &[f64; 3]| {
+                statuses.iter().all(|status| apart(hue, *status) >= 25.0)
+                    && (0..i).all(|j| {
+                        apart(intended[j], intended[i]) < 0.001 || apart(hue, placed[j]) >= 15.0
+                    })
+                    && (apart(intended[i], accent) < 0.001 || apart(hue, accent) >= 15.0)
+            };
+            if free(intended[i], &out) {
+                continue;
+            }
+            out[i] = (1..=180)
+                .flat_map(|d| [intended[i] + f64::from(d), intended[i] - f64::from(d)])
+                .find(|hue| free(*hue, &out))
+                .expect("a free hue");
+        }
+        out
+    }
+
+    /// How each palette turns from the accent, and how much of its chroma
+    /// each brand has.
+    const TURNS: [[f64; 3]; 5] = [
+        [30.0, -30.0, 60.0],
+        [180.0, 150.0, 210.0],
+        [90.0, 180.0, 270.0],
+        [0.0, 0.0, 0.0],
+        // Quiet has Near's hues, with less than half the chroma.
+        [30.0, -30.0, 60.0],
+    ];
+
+    #[test]
+    fn no_two_brands_of_a_palette_meant_to_differ_end_up_alike() {
+        // From outside, in the colours as they are given: two brands meant
+        // for different hues are not side by side on the wheel, and none
+        // meant for another hue than the accent's is beside the accent. A
+        // brand moved clear of a status must not land on its neighbour.
+        // Fifteen degrees is the rule; hex costs a little, and a faint
+        // colour has no hue to speak of.
+        let mut accents = accents();
+        accents.extend(["#0000ff", "#005544", "#ff0000", "#00aa00", "#ffaa00"].map(str::to_string));
+        let (mut pairs, mut beside_accent) = (0, 0);
+        let mut alike: Vec<String> = Vec::new();
+        for accent in &accents {
+            let found = suggest_palettes(&recipe_of(&[("accent", accent)])).expect("an answer");
+            let from = lch(&found.from);
+            if from.c < 0.08 {
+                continue;
+            }
+            for (index, palette) in found.palettes.iter().enumerate() {
+                let brands: Vec<(usize, &PaletteColor)> = ["brand1", "brand2", "brand3"]
+                    .iter()
+                    .map(|family| palette.colors.iter().find(|c| c.family == *family).unwrap())
+                    .enumerate()
+                    .filter(|(_, color)| lch(&color.color).c >= 0.08)
+                    .collect();
+                for (i, color) in &brands {
+                    if TURNS[index][*i] != 0.0 {
+                        beside_accent += 1;
+                        let between = apart(lch(&color.color).h, from.h);
+                        if between < 12.0 {
+                            alike.push(format!(
+                                "{} of {accent}: {} is {} and {between:.1} degrees from the accent",
+                                palette.name, color.family, color.color
+                            ));
+                        }
+                    }
+                    for (j, other) in &brands {
+                        if j <= i || TURNS[index][*i] == TURNS[index][*j] {
+                            continue;
+                        }
+                        pairs += 1;
+                        let between = apart(lch(&color.color).h, lch(&other.color).h);
+                        if between < 12.0 {
+                            alike.push(format!(
+                                "{} of {accent}: {} is {} and {} is {}, {between:.1} degrees apart",
+                                palette.name, color.family, color.color, other.family, other.color
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(
+            pairs > 200 && beside_accent > 200,
+            "only {pairs} pairs and {beside_accent} brands beside an accent were looked at"
+        );
+        assert!(
+            alike.is_empty(),
+            "{} alike:\n{}",
+            alike.len(),
+            alike.join("\n")
+        );
+    }
+
+    #[test]
+    fn a_palette_says_so_when_a_hue_was_moved() {
+        // What a palette says it is, and a second sentence when a brand
+        // could not stand where the first one says: "the hue of the accent"
+        // is untrue of a red accent, where all three are moved clear of
+        // danger.
+        const SAYS: [&str; 5] = [
+            "The hues beside the accent on the colour wheel.",
+            "The hues across the colour wheel from the accent.",
+            "Three hues that share the colour wheel evenly with the accent.",
+            "The hue of the accent, in three saturations.",
+            "The hues beside the accent, with less than half its saturation.",
+        ];
+        const MOVED: &str =
+            "Some hues are moved clear of danger, warning and success, or of each other.";
+        let statuses: Vec<f64> = ["danger", "warning", "success"]
+            .iter()
+            .map(|s| lch(&own(s)).h)
+            .collect();
+        let mut accents = accents();
+        accents.extend(["#0000ff", "#005544", "#808080", "#000000"].map(str::to_string));
+        // Beside the accent alone: a brand the recipe has set, one the core
+        // refuses, and all of them set. A hue moved behind a row that is
+        // the recipe's own, or behind no row, is nothing the palette
+        // suggests, and nothing to tell of.
+        let beside: [&[(&str, &str)]; 9] = [
+            &[],
+            &[("brand1", "#0d7a5f")],
+            &[("brand2", "#0d7a5f")],
+            &[("brand3", "#0d7a5f")],
+            &[("brand1", "purple")],
+            &[("brand2", "purple"), ("brand3", "purple")],
+            &[
+                ("brand1", "#0d7a5f"),
+                ("brand2", "#5b3fa0"),
+                ("brand3", "#b04c5c"),
+            ],
+            &[("visited", "#5a77a8"), ("neutral", "#24272b")],
+            &[
+                ("visited", "#5a77a8"),
+                ("brand1", "#0d7a5f"),
+                ("brand2", "#5b3fa0"),
+                ("brand3", "#b04c5c"),
+                ("neutral", "#24272b"),
+            ],
+        ];
+        let (mut with, mut without, mut behind) = (0, 0, 0);
+        for accent in accents.iter().map(String::as_str).chain([""]) {
+            for others in beside {
+                let mut entries: Vec<(&str, &str)> = others.to_vec();
+                if !accent.is_empty() {
+                    entries.insert(0, ("accent", accent));
+                }
+                let recipe = recipe_of(&entries);
+                let found = suggest_palettes(&recipe).expect("an answer");
+                let from = lch(&found.from);
+                for (index, palette) in found.palettes.iter().enumerate() {
+                    let intended = TURNS[index].map(|turn| from.h + turn);
+                    // A grey accent is placed nowhere, so nothing is moved.
+                    let hues = if from.c >= 0.02 {
+                        placed(intended, from.h, &statuses)
+                    } else {
+                        intended
+                    };
+                    let is_moved = |i: usize| apart(hues[i], intended[i]) > 0.001;
+                    let suggested = |i: usize| {
+                        let family = ["brand1", "brand2", "brand3"][i];
+                        palette.colors.iter().any(|c| c.family == family && !c.kept)
+                    };
+                    let moved = (0..3).any(|i| is_moved(i) && suggested(i));
+                    if !moved && (0..3).any(is_moved) {
+                        behind += 1;
+                    }
+                    let wanted = if moved {
+                        format!("{} {MOVED}", SAYS[index])
+                    } else {
+                        SAYS[index].to_string()
+                    };
+                    assert_eq!(
+                        palette.description,
+                        wanted,
+                        "{} of {}",
+                        palette.name,
+                        recipe.to_compact()
+                    );
+                    if moved {
+                        with += 1;
+                    } else {
+                        without += 1;
+                    }
+                }
+            }
+        }
+        assert!(
+            with > 20 && without > 20 && behind > 20,
+            "{with} palettes with a suggested hue moved, {without} without, {behind} of those with a hue moved behind a row that suggests nothing"
+        );
+        // The two the decision names.
+        let one_hue = |recipe: &Json| {
+            suggest_palettes(recipe).unwrap().palettes[3]
+                .description
+                .clone()
+        };
+        assert_eq!(
+            one_hue(&recipe_of(&[("accent", "#d32f2f")])),
+            format!("{} {MOVED}", SAYS[3])
+        );
+        assert_eq!(one_hue(&recipe_of(&[])), SAYS[3]);
+    }
+
+    #[test]
+    fn the_palettes_are_the_hues_and_the_chroma_the_decision_gives_them() {
+        // In OKLCH, with the lightness of the accent left out: brand1 to 3
+        // at the accent's chroma and these hues from it, or at its hue with
+        // less chroma, moved clear of danger, warning and success, of each
+        // other and of the accent; visited
+        // and neutral as LO-TEK's own stand to LO-TEK's accent. The colours
+        // are fitted to what a screen shows and rounded to hex, so the hue
+        // is held within a couple of degrees, more for a faint colour.
+        // The chroma has more room: where a screen can only just show the
+        // colour, the fill of a fill is not the fill, and the colour that is
+        // its own fill lies a little off.
+        const SHARES: [[f64; 3]; 5] = [[1.0; 3], [1.0; 3], [1.0; 3], [0.75, 0.5, 0.25], [0.45; 3]];
+        let statuses = ["danger", "warning", "success"];
+        let mut recipes: Vec<Vec<(String, String)>> = accents()
+            .into_iter()
+            .map(|accent| vec![("accent".to_string(), accent)])
+            .collect();
+        recipes.push(Vec::new());
+        // Statuses of the recipe's own, elsewhere on the wheel.
+        for accent in ["#7c3aed", "#d32f2f", "#00796b"] {
+            recipes.push(
+                [
+                    ("accent", accent),
+                    ("danger", "#c2185b"),
+                    ("warning", "#a15c00"),
+                    ("success", "#00796b"),
+                ]
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
+            );
+        }
+        let (mut moved, mut unmoved, mut past_an_earlier) = (0, 0, 0);
+        for entries in &recipes {
+            let recipe = recipe_of(
+                &entries
+                    .iter()
+                    .map(|(k, v)| (k.as_str(), v.as_str()))
+                    .collect::<Vec<_>>(),
+            );
+            let at = recipe.to_compact();
+            let found = suggest_palettes(&recipe).unwrap_or_else(|| panic!("{at}"));
+            let given = |family: &str| {
+                entries
+                    .iter()
+                    .find(|(f, _)| f == family)
+                    .map_or_else(|| own(family), |(_, v)| v.clone())
+            };
+            let accent = lch(&found.from);
+            assert_eq!(found.from, given("accent"), "{at}");
+            let status_hues: Vec<f64> = statuses.iter().map(|s| lch(&given(s)).h).collect();
+            // What a colour meant for this hue and chroma must be, once
+            // fitted: the hue, and the chroma a screen can show there.
+            let check = |color: &PaletteColor, hue: f64, chroma: f64, what: &str| {
+                let got = lch(&color.color);
+                let shown = chroma
+                    * color::chroma_kept(color::Oklch {
+                        l: got.l,
+                        c: chroma,
+                        h: hue.rem_euclid(360.0),
+                    });
+                assert!(
+                    (got.c - shown).abs() < 0.012,
+                    "{what}: chroma {:.4}, expected {shown:.4}: {at}",
+                    got.c
+                );
+                if shown > 0.02 {
+                    let within = 2.0 + (0.004 / shown).to_degrees();
+                    assert!(
+                        apart(got.h, hue) < within,
+                        "{what}: hue {:.1}, expected {:.1} within {within:.1}: {at}",
+                        got.h,
+                        hue.rem_euclid(360.0)
+                    );
+                }
+            };
+            for (index, palette) in found.palettes.iter().enumerate() {
+                let color =
+                    |family: &str| palette.colors.iter().find(|c| c.family == family).unwrap();
+                let intended = TURNS[index].map(|turn| accent.h + turn);
+                // A grey has no hue to keep clear of anything.
+                let hues = if accent.c < 0.02 {
+                    intended
+                } else {
+                    placed(intended, accent.h, &status_hues)
+                };
+                for (i, family) in ["brand1", "brand2", "brand3"].into_iter().enumerate() {
+                    let what = format!("{family} in {}", palette.name);
+                    check(color(family), hues[i], accent.c * SHARES[index][i], &what);
+                    if accent.c < 0.02 {
+                        continue;
+                    }
+                    if apart(hues[i], intended[i]) < 0.001 {
+                        unmoved += 1;
+                    } else {
+                        moved += 1;
+                        let nearest = (1..=180)
+                            .flat_map(|d| [intended[i] + f64::from(d), intended[i] - f64::from(d)])
+                            .find(|hue| status_hues.iter().all(|s| apart(*hue, *s) >= 25.0))
+                            .unwrap();
+                        if apart(nearest, hues[i]) > 0.001 {
+                            past_an_earlier += 1;
+                        }
+                    }
+                    // Whatever the search, a suggestion with colour in it
+                    // is not beside a status.
+                    let got = lch(&color(family).color);
+                    if got.c > 0.04 {
+                        for (status, hue) in statuses.iter().zip(&status_hues) {
+                            assert!(
+                                apart(got.h, *hue) > 21.0,
+                                "{what} is {:.1} degrees from {status}: {at}",
+                                apart(got.h, *hue)
+                            );
+                        }
+                    }
+                }
+                for family in ["visited", "neutral"] {
+                    let (ours, our_accent) = (lch(&own(family)), lch(&own("accent")));
+                    check(
+                        color(family),
+                        accent.h + (ours.h - our_accent.h),
+                        accent.c * ours.c / our_accent.c,
+                        &format!("{family} in {}", palette.name),
+                    );
+                }
+            }
+        }
+        assert!(
+            moved > 20 && unmoved > 100 && past_an_earlier > 0,
+            "{moved} suggestions moved, {unmoved} not, {past_an_earlier} moved further than the nearest hue clear of a status"
+        );
+    }
+
+    #[test]
+    fn a_theme_of_an_accent_and_a_palette_keeps_every_promise() {
+        // What the suggestions are for: someone with only an accent takes a
+        // palette and has a theme. Built from the accent and the rows of
+        // any of the five, it breaks no promise.
+        let mut recipes: Vec<Vec<(String, String)>> = accents()
+            .into_iter()
+            .chain(["#808080", "#000000", "#ffffff"].map(str::to_string))
+            .map(|accent| vec![("accent".to_string(), accent)])
+            .collect();
+        recipes.push(Vec::new());
+        let mut broken: Vec<String> = Vec::new();
+        let mut built = 0;
+        for entries in &recipes {
+            let recipe = recipe_of(
+                &entries
+                    .iter()
+                    .map(|(k, v)| (k.as_str(), v.as_str()))
+                    .collect::<Vec<_>>(),
+            );
+            let found =
+                suggest_palettes(&recipe).unwrap_or_else(|| panic!("{}", recipe.to_compact()));
+            for palette in &found.palettes {
+                let mut whole = entries.clone();
+                whole.extend(
+                    palette
+                        .colors
+                        .iter()
+                        .map(|color| (color.family.clone(), color.color.clone())),
+                );
+                let whole = recipe_of(
+                    &whole
+                        .iter()
+                        .map(|(k, v)| (k.as_str(), v.as_str()))
+                        .collect::<Vec<_>>(),
+                );
+                let theme =
+                    build_theme(&whole).unwrap_or_else(|e| panic!("{}: {e}", whole.to_compact()));
+                built += 1;
+                for violation in &theme.violations {
+                    broken.push(format!(
+                        "{} of {}: {} {} is {:.2}, and {} is required",
+                        palette.name,
+                        recipe.to_compact(),
+                        violation.family,
+                        violation.promise,
+                        violation.ratio,
+                        violation.required
+                    ));
+                }
+            }
+        }
+        assert!(built > 150, "only {built} themes were built");
+        assert!(
+            broken.is_empty(),
+            "{} promises broken:\n{}",
+            broken.len(),
+            broken.join("\n")
+        );
+    }
+
+    #[test]
+    fn a_grey_accent_gives_greys() {
+        for accent in ["#808080", "#000000", "#ffffff", "#2b2b2b"] {
+            let found = suggest_palettes(&recipe_of(&[("accent", accent)])).expect("an answer");
+            for palette in &found.palettes {
+                for color in &palette.colors {
+                    assert!(
+                        lch(&color.color).c < 0.02,
+                        "{} in {} of {accent} is {}",
+                        color.family,
+                        palette.name,
+                        color.color
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn without_an_accent_visited_and_neutral_are_near_loteks_own() {
+        // As the relation is between LO-TEK's own: built on LO-TEK's
+        // accent, the two come out as the fills LO-TEK's own give.
+        let found = suggest_palettes(&recipe_of(&[])).expect("an answer");
+        assert_eq!(found.from, own("accent"));
+        for family in ["visited", "neutral"] {
+            let ours = build_theme(&recipe_of(&[(family, &own(family))]))
+                .unwrap()
+                .brands[0]
+                .light
+                .fill
+                .clone();
+            let suggested = &found.palettes[0]
+                .colors
+                .iter()
+                .find(|c| c.family == family)
+                .unwrap()
+                .color;
+            let (a, b) = (parse_hex(suggested).unwrap(), parse_hex(&ours).unwrap());
+            let far = [(a.r - b.r).abs(), (a.g - b.g).abs(), (a.b - b.b).abs()]
+                .into_iter()
+                .fold(0.0, f64::max);
+            assert!(
+                far < 0.03,
+                "{family}: suggested {suggested}, and LO-TEK's own gives {ours}"
+            );
+        }
+    }
+
+    /// Every key that takes a value, as the parts of its path, in the order
+    /// of the schema: the families, then typography, then shape.
+    fn leaves() -> Vec<Vec<String>> {
+        let block = |names: &[&str], keys: &[&str]| -> Vec<Vec<String>> {
+            keys.iter()
+                .map(|key| {
+                    names
+                        .iter()
+                        .chain([key])
+                        .map(|part| part.to_string())
+                        .collect()
+                })
+                .collect()
+        };
+        contract()
+            .families
+            .iter()
+            .map(|family| vec![family.clone()])
+            .chain(block(&["typography"], &["fontFamily"]))
+            .chain(block(&["typography", "weights"], &WEIGHT_KEYS))
+            .chain(block(&["typography", "lineHeights"], &LINE_KEYS))
+            .chain(block(&["shape"], &SHAPE_KEYS))
+            .collect()
+    }
+
+    #[test]
+    fn recipe_values_and_check_recipe_read_the_recipe_alike() {
+        // Over the expected results and six thousand recipes with something
+        // odd at every place:
+        // - what a recipe gives is at keys that take a value, each once, in
+        //   the order of the schema, and never an empty text;
+        // - a value that is refused is among them exactly when it is text or
+        //   a number: `true`, a list and an object are refused and given by
+        //   nothing;
+        // - a recipe nothing is wrong with is the recipe made of what it
+        //   gives: both build the same file.
+        let leaves = leaves();
+        let mut recipes: Vec<Json> = ["recipes.json", "recipe-checks.json"]
+            .iter()
+            .flat_map(|file| expected(file))
+            .map(|(_, case)| case.get("recipe").unwrap().clone())
+            .collect();
+        let mut seed = 20261125;
+        for _ in 0..6000 {
+            recipes.push(odd_recipe(&mut seed));
+        }
+        let (mut rebuilt, mut in_values, mut not_in_values) = (0, 0, 0);
+        for recipe in &recipes {
+            let values = recipe_values(recipe);
+            let positions: Vec<usize> = values
+                .iter()
+                .map(|value| {
+                    leaves
+                        .iter()
+                        .position(|leaf| *leaf == value.path)
+                        .unwrap_or_else(|| {
+                            panic!("{:?} takes no value: {}", value.path, recipe.to_compact())
+                        })
+                })
+                .collect();
+            assert!(
+                positions.windows(2).all(|pair| pair[0] < pair[1]),
+                "{}",
+                recipe.to_compact()
+            );
+            assert!(
+                values.iter().all(|value| !value.text.is_empty()),
+                "{}",
+                recipe.to_compact()
+            );
+
+            let problems = check_recipe(recipe);
+            for problem in problems.iter().filter(|p| p.kind.as_str() == "refused") {
+                if !leaves.contains(&problem.path) {
+                    continue;
+                }
+                let value = problem
+                    .path
+                    .iter()
+                    .try_fold(recipe, |at, part| at.get(part))
+                    .unwrap();
+                let given = values.iter().any(|value| value.path == problem.path);
+                assert_eq!(
+                    given,
+                    matches!(value, Json::String(_) | Json::Number(_)),
+                    "{:?} of {}",
+                    problem.path,
+                    recipe.to_compact()
+                );
+                if given {
+                    in_values += 1;
+                } else {
+                    not_in_values += 1;
+                }
+            }
+
+            if problems.is_empty() {
+                let mut made = Json::Object(vec![]);
+                for value in &values {
+                    let mut at = &mut made;
+                    for part in &value.path[..value.path.len() - 1] {
+                        let Json::Object(entries) = at else {
+                            unreachable!()
+                        };
+                        if !entries.iter().any(|(key, _)| key == part) {
+                            entries.push((part.clone(), Json::Object(vec![])));
+                        }
+                        at = &mut entries.iter_mut().find(|(key, _)| key == part).unwrap().1;
+                    }
+                    let Json::Object(entries) = at else {
+                        unreachable!()
+                    };
+                    entries.push((
+                        value.path.last().unwrap().clone(),
+                        Json::String(value.text.clone()),
+                    ));
+                }
+                assert_eq!(
+                    build_theme(&made).map(|t| t.css).ok(),
+                    build_theme(recipe).map(|t| t.css).ok(),
+                    "{} and what it gives, {}",
+                    recipe.to_compact(),
+                    made.to_compact()
+                );
+                rebuilt += 1;
+            }
+        }
+        assert!(
+            rebuilt > 200 && in_values > 500 && not_in_values > 500,
+            "{rebuilt} rebuilt, {in_values} refused texts, {not_in_values} refused values that are not text"
+        );
+    }
+
+    /// A recipe with something odd at every place, from a seed. The values
+    /// are the ones a file can hold where a value belongs: text the core
+    /// takes and text it refuses, numbers, the booleans, `null`, lists and
+    /// objects, and the keys are known ones, misspelt ones and ones with a
+    /// dot in them.
+    fn odd_recipe(seed: &mut u64) -> Json {
+        /// The next number below `n`.
+        fn roll(seed: &mut u64, n: u64) -> u64 {
+            *seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (*seed >> 33) % n
+        }
+        /// Something that can stand where a value belongs. For a colour or
+        /// a key of a block, half the time a text the core takes there, so
+        /// that recipes which build are not a rarity; `None` is where a
+        /// block belongs, and nothing there is right but an object.
+        fn value(seed: &mut u64, good: Option<&str>) -> Json {
+            let text = |s: &str| Json::String(s.to_string());
+            match roll(seed, if good.is_some() { 24 } else { 12 }) {
+                0 => Json::Null,
+                1 => Json::Bool(true),
+                2 => Json::Bool(false),
+                3 => Json::Number(0.0),
+                4 => Json::Number(12.0),
+                5 => text(""),
+                6 => Json::Array(vec![]),
+                7 => Json::Array(vec![text("#fff")]),
+                8 => Json::Object(vec![]),
+                9 => Json::Object(vec![("a".to_string(), Json::Number(1.0))]),
+                10 => text("4px; }"),
+                11 => text("Arial ("),
+                _ => text(good.unwrap_or("1rem")),
+            }
+        }
+        /// Some of the keys, each with a value, and now and then one the
+        /// block does not have.
+        fn block(seed: &mut u64, keys: &[&str]) -> Vec<(String, Json)> {
+            let mut entries = Vec::new();
+            for key in keys {
+                if roll(seed, 3) == 0 {
+                    entries.push((key.to_string(), value(seed, Some("1rem"))));
+                }
+            }
+            if roll(seed, 8) == 0 {
+                entries.push(("radius".to_string(), value(seed, Some("1rem"))));
+            }
+            entries
+        }
+
+        if roll(seed, 40) == 0 {
+            return value(seed, None);
+        }
+        let mut entries: Vec<(String, Json)> = Vec::new();
+        for family in contract().families.iter() {
+            if roll(seed, 5) == 0 {
+                entries.push((family.clone(), value(seed, Some("#7c3aed"))));
+            }
+        }
+        for name in ["acent", "shape.buttonRadius", "$schema"] {
+            if roll(seed, 10) == 0 {
+                entries.push((name.to_string(), value(seed, Some("#7c3aed"))));
+            }
+        }
+        if roll(seed, 2) == 0 {
+            let typography = if roll(seed, 6) == 0 {
+                value(seed, None)
+            } else {
+                let mut inner = block(seed, &["fontFamily"]);
+                for (name, keys) in [
+                    ("weights", &WEIGHT_KEYS[..]),
+                    ("lineHeights", &LINE_KEYS[..]),
+                ] {
+                    if roll(seed, 2) == 0 {
+                        let nested = if roll(seed, 6) == 0 {
+                            value(seed, None)
+                        } else {
+                            Json::Object(block(seed, keys))
+                        };
+                        inner.push((name.to_string(), nested));
+                    }
+                }
+                Json::Object(inner)
+            };
+            entries.push(("typography".to_string(), typography));
+        }
+        if roll(seed, 2) == 0 {
+            let shape = if roll(seed, 6) == 0 {
+                value(seed, None)
+            } else {
+                Json::Object(block(seed, &SHAPE_KEYS))
+            };
+            entries.push(("shape".to_string(), shape));
+        }
+        Json::Object(entries)
+    }
+
+    #[test]
+    fn check_recipe_finds_nothing_exactly_when_build_theme_takes_the_recipe() {
+        // Both ways, for every recipe: the expected results, and six thousand
+        // with something odd at every place. An empty answer for a recipe
+        // that `build_theme` refuses is a form that looks in order and
+        // builds nothing, and a problem with a recipe that builds is a field
+        // marked for nothing. And when there is a problem, the one sentence
+        // `build_theme` refuses with is made of the same problems.
+        let mut recipes: Vec<Json> = ["recipes.json", "recipe-checks.json"]
+            .iter()
+            .flat_map(|file| expected(file))
+            .map(|(_, case)| case.get("recipe").unwrap().clone())
+            .collect();
+        let mut seed = 20261124;
+        for _ in 0..6000 {
+            recipes.push(odd_recipe(&mut seed));
+        }
+        let (mut taken, mut refused, mut kinds) = (0, 0, std::collections::BTreeSet::new());
+        for recipe in &recipes {
+            let problems = check_recipe(recipe);
+            let built = build_theme(recipe);
+            assert_eq!(
+                built.as_ref().err().cloned(),
+                refusal(&problems),
+                "{}",
+                recipe.to_compact()
+            );
+            for problem in &problems {
+                kinds.insert(problem.kind.as_str());
+                // A problem with the whole recipe has no path, and it is
+                // alone; the others say which key.
+                let whole = matches!(problem.kind.as_str(), "empty" | "notARecipe");
+                assert_eq!(problem.path.is_empty(), whole, "{}", recipe.to_compact());
+                assert!(!whole || problems.len() == 1, "{}", recipe.to_compact());
+            }
+            if built.is_ok() {
+                taken += 1;
+            } else {
+                refused += 1;
+            }
+        }
+        // The recipes are of every sort, or the property was held to few.
+        assert!(
+            taken > 200 && refused > 2000,
+            "{taken} taken, {refused} refused"
+        );
+        assert_eq!(
+            kinds.into_iter().collect::<Vec<_>>(),
+            ["empty", "notARecipe", "refused", "unknown"]
+        );
+    }
+
+    #[test]
+    fn what_check_recipe_says_of_a_value_is_what_build_theme_says_of_it_alone() {
+        // For every value it refuses, in every recipe of the expected
+        // results: the recipe with only that key gets that message.
+        let mut held = 0;
+        for file in ["recipes.json", "recipe-checks.json"] {
+            for (name, case) in expected(file) {
+                let recipe = case.get("recipe").unwrap();
+                for problem in check_recipe(recipe) {
+                    if problem.kind.as_str() != "refused" {
+                        continue;
+                    }
+                    let value = problem
+                        .path
+                        .iter()
+                        .try_fold(recipe, |at, part| at.get(part))
+                        .unwrap_or_else(|| {
+                            panic!("{file}, {name}: the recipe has no {:?}", problem.path)
+                        });
+                    let alone = problem
+                        .path
+                        .iter()
+                        .rev()
+                        .fold(value.clone(), |inner, part| {
+                            Json::Object(vec![(part.to_string(), inner)])
+                        });
+                    assert_eq!(
+                        build_theme(&alone).err(),
+                        Some(problem.message.clone()),
+                        "{file}, {name}: {:?}",
+                        problem.path
+                    );
+                    held += 1;
+                }
+            }
+        }
+        assert!(held > 20, "only {held} refused values");
+    }
+
     #[test]
     fn a_color_that_is_false_zero_or_null_is_not_given() {
         // Next to a real colour: the theme is the one that colour gives
@@ -1046,13 +2772,15 @@ mod recipe_tests {
 
     #[test]
     fn a_block_without_keys_is_not_given() {
-        // A theme with nothing in it is not a theme, whatever stands where
-        // the typography or the shape should have been.
-        for value in ["{}", "12", "true", "false", "null", r#""""#, "[]"] {
+        // A theme with nothing in it is not a theme: an empty object, `null`,
+        // `false` and an empty text are a block that is not there, as they
+        // are a value that is not there.
+        for value in ["{}", "null", "false", r#""""#] {
             for recipe in [
                 format!(r#"{{"typography": {value}}}"#),
                 format!(r#"{{"shape": {value}}}"#),
                 format!(r#"{{"typography": {value}, "shape": {value}}}"#),
+                format!(r#"{{"typography": {{"weights": {value}, "lineHeights": {value}}}}}"#),
             ] {
                 assert_eq!(
                     theme(&recipe).err().as_deref(),
@@ -1068,8 +2796,9 @@ mod recipe_tests {
         let alone = theme(r##"{"accent": "#7c3aed"}"##).unwrap().css;
         for blocks in [
             r#""typography": {}, "shape": {}"#,
-            r#""typography": 12, "shape": true"#,
-            r#""typography": [], "shape": null"#,
+            r#""typography": null, "shape": false"#,
+            r#""typography": "", "shape": null"#,
+            r#""typography": {"weights": {}, "lineHeights": null}"#,
         ] {
             let css = theme(&format!(r##"{{"accent": "#7c3aed", {blocks}}}"##))
                 .unwrap_or_else(|error| panic!("{blocks}: {error}"))
@@ -1334,6 +3063,106 @@ mod recipe_tests {
         assert!(
             css.starts_with(&format!("{FIRST_LINE}{comment}{LAYERS}")),
             "{css}"
+        );
+    }
+
+    #[test]
+    fn a_brand_says_in_words_what_became_of_it() {
+        // The sentences are the core's, made once: the command writes them,
+        // the theme builder shows them and the file has the first of them.
+        let t = theme(r##"{"accent": "#f7df1e"}"##).unwrap();
+        let brand = &t.brands[0];
+        assert_eq!(
+            brand.summary,
+            "accent: #f7df1e gives the fill #7a6d00 in the light theme and #a19100 in the dark theme."
+        );
+        // All three promises about the fill break on a light page, and the
+        // screen cannot show the chroma in either appearance.
+        assert_eq!(
+            brand.reasons,
+            [
+                "In the light theme #f7df1e cannot be the fill as it is: against the page it would have a contrast of 1.35:1, and 3.1:1 is required; against a raised surface it would have a contrast of 1.06:1, and 3.1:1 is required; text on it would have a contrast of 1.32:1, and 4.6:1 is required.",
+                "In the light theme the fill is less saturated than #f7df1e, with 61% of its chroma: a screen cannot show more at that lightness.",
+                "In the dark theme the fill is less saturated than #f7df1e, with 74% of its chroma: a screen cannot show more at that lightness.",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_brand_gives_no_reason_for_an_appearance_it_fits() {
+        // A colour in the middle could be the fill on a light page, and
+        // keeps all of its chroma there: both sentences are about the dark.
+        let t = theme(r##"{"accent": "#7c3aed"}"##).unwrap();
+        assert_eq!(
+            t.brands[0].reasons,
+            [
+                "In the dark theme #7c3aed cannot be the fill as it is: against a raised surface it would have a contrast of 2.22:1, and 3.1:1 is required; text on it would have a contrast of 3.40:1, and 4.6:1 is required.",
+                "In the dark theme the fill is less saturated than #7c3aed, with 84% of its chroma: a screen cannot show more at that lightness.",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_brand_never_has_more_than_four_reasons() {
+        // The theme builder has four places for the reasons of a colour,
+        // since a list in one of its signals cannot change length. Two
+        // appearances and two kinds of sentence make four; a third kind of
+        // sentence would be a reason the page has nowhere to show. Every
+        // family, around the wheel, from nearly black to nearly white.
+        let (mut rows, mut most) = (0, 0);
+        for family in contract().families.iter() {
+            for red in [0x00, 0x33, 0x80, 0xcc, 0xff] {
+                for green in [0x00, 0x55, 0xaa, 0xff] {
+                    for blue in [0x00, 0x44, 0x99, 0xee] {
+                        let recipe =
+                            format!(r##"{{"{family}": "#{red:02x}{green:02x}{blue:02x}"}}"##);
+                        let t = theme(&recipe).unwrap_or_else(|error| panic!("{recipe}: {error}"));
+                        let reasons = t.brands[0].reasons.len();
+                        assert!(
+                            reasons <= 4,
+                            "{recipe} has {reasons} reasons, and the theme builder has four places for them: {:?}",
+                            t.brands[0].reasons
+                        );
+                        most = most.max(reasons);
+                        rows += 1;
+                    }
+                }
+            }
+        }
+        assert_eq!(rows, 9 * 80);
+        assert!(
+            most >= 3,
+            "the sweep has no colour with more than {most} reasons"
+        );
+        // And four are reached: a strong blue is too light for white text
+        // and too dark against a raised surface in the dark, and loses
+        // chroma in both. The page's four places are all in use.
+        let blue = theme(r##"{"accent": "#0078ff"}"##).unwrap();
+        assert_eq!(
+            blue.brands[0].reasons.len(),
+            4,
+            "{:?}",
+            blue.brands[0].reasons
+        );
+    }
+
+    #[test]
+    fn the_comment_in_the_file_is_the_summaries() {
+        let t =
+            theme(r##"{"danger": "#b91c1c", "brand1": "#f7df1e", "accent": "#7c3aed"}"##).unwrap();
+        let lines: Vec<String> = t
+            .brands
+            .iter()
+            .map(|brand| format!(" * {}", brand.summary))
+            .collect();
+        assert_eq!(lines.len(), 3);
+        assert!(
+            t.css.starts_with(&format!(
+                "{FIRST_LINE}/*\n{}\n */\n\n{LAYERS}",
+                lines.join("\n")
+            )),
+            "{}",
+            t.css
         );
     }
 

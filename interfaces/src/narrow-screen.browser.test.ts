@@ -285,12 +285,12 @@ const COMPONENTS: Record<string, Case[]> = {
   tooltip: [
     {
       /*
-       * The button is in the middle of the row. The bubble is centred over the
-       * button and not moved in from the edge, so at the left edge of a phone
-       * it is partly outside. That is a known limitation, described on the
-       * component page, and it needs anchor positioning or JavaScript.
+       * The button at the left edge of the row, where a bubble centred over
+       * it would stand partly outside a phone's screen. Where the browser
+       * has anchor positioning, the bubble is moved in from the edge. It is
+       * forced shown here with `display: block`.
        */
-      markup: `<div style="text-align: center">
+      markup: `<div>
         <span class="lt-tooltip">
           <button class="lt-button" type="button" aria-describedby="hint">Archive</button>
           <span class="lt-tooltip__bubble" role="tooltip" id="hint" style="display: block">The recovery order is moved to the archive, and can be retrieved again later</span>

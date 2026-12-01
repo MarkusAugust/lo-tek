@@ -36,10 +36,34 @@ if (!bun) problems.push("ci.yml pins no bun-version")
 const workflows = readdirSync(join(ROOT, ".github/workflows")).filter((file) =>
   file.endsWith(".yml"),
 )
+// The actions in this repository that workflows use with `./.github/actions/…`.
+// Their steps count as the job's own, and their pins are held like a
+// workflow's.
+type Step = { uses?: string; run?: string }
+const local = (uses: string | undefined): Step[] => {
+  const path = uses?.match(/^\.\/(\.github\/actions\/[^@\s]+)$/)?.[1]
+  if (!path) return []
+  const file = `${path}/action.yml`
+  if (!existsSync(join(ROOT, file))) {
+    problems.push(`a workflow uses ${uses}, and ${file} does not exist`)
+    return []
+  }
+  const action = Bun.YAML.parse(read(file)) as { runs?: { steps?: Step[] } }
+  return action.runs?.steps ?? []
+}
+const actions = existsSync(join(ROOT, ".github/actions"))
+  ? readdirSync(join(ROOT, ".github/actions")).map(
+      (name) => `.github/actions/${name}/action.yml`,
+    )
+  : []
+
 let nodes = 0
 let jobsChecked = 0
-for (const file of workflows) {
-  const text = read(`.github/workflows/${file}`)
+for (const file of [
+  ...workflows.map((name) => `.github/workflows/${name}`),
+  ...actions,
+]) {
+  const text = read(file)
   for (const [, version] of text.matchAll(/bun-version: (\S+)/g))
     if (version !== bun)
       problems.push(`${file} pins Bun ${version}, and ci.yml pins ${bun}`)
@@ -57,11 +81,14 @@ for (const file of workflows) {
   // A job without setup-node runs the runner's Node. Bun runs package
   // scripts that call node and npm (`pack` ends in `npm pack`), so every job
   // that sets up Bun needs it, and so does every job that calls them itself.
-  const { jobs } = Bun.YAML.parse(text) as {
-    jobs: Record<string, { steps?: { uses?: string; run?: string }[] }>
+  const { jobs = {} } = Bun.YAML.parse(text) as {
+    jobs?: Record<string, { steps?: Step[] }>
   }
   for (const [id, job] of Object.entries(jobs)) {
-    const steps = job.steps ?? []
+    const steps = (job.steps ?? []).flatMap((step) => [
+      step,
+      ...local(step.uses),
+    ])
     const uses = (action: string) =>
       steps.some((step) => step.uses?.startsWith(action))
     const calls = steps.some((step) =>

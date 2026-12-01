@@ -95,6 +95,51 @@ object Lotek {
         )
 
     /**
+     * Says what is wrong with a recipe, all at once.
+     *
+     * [buildTheme] refuses with one sentence. This answers with every
+     * problem: the path of its key as segments, the kind, and the message
+     * for a person. The problems about the recipe as a whole come first, then
+     * the keys the recipe does not have, then the values the core refuses, in
+     * the order of the keys. The list is empty exactly when [buildTheme]
+     * takes the recipe.
+     *
+     * [recipe] is the JSON text of a recipe, handed to the core as it is.
+     * Text that is not JSON throws [IllegalArgumentException]. If the colour
+     * contract is missing from the jar, it throws [IllegalStateException].
+     */
+    fun checkRecipe(recipe: String): List<RecipeProblem> {
+        val answer = askTheme(CHECK_RECIPE, recipe)
+        return (Json.parse(answer) as List<*>).map { p ->
+            val m = p as Map<*, *>
+            RecipeProblem(
+                path = (m["path"] as List<*>).map { it as String },
+                kind = m["kind"] as String,
+                message = m["message"] as String,
+            )
+        }
+    }
+
+    /**
+     * Says what a recipe gives, as the core reads it: each key that has a
+     * value, in the order of the keys, with its path as segments and the
+     * value as text. A key that is not given is not there, and neither is a
+     * value that cannot be one, or a key the theme does not have. A text the
+     * core then refuses is there, with a problem beside it in [checkRecipe].
+     *
+     * [recipe] is the JSON text of a recipe, handed to the core as it is.
+     * Text that is not JSON throws [IllegalArgumentException]. If the colour
+     * contract is missing from the jar, it throws [IllegalStateException].
+     */
+    fun recipeValues(recipe: String): List<RecipeValue> {
+        val answer = askTheme(RECIPE_VALUES, recipe)
+        return (Json.parse(answer) as List<*>).map { v ->
+            val m = v as Map<*, *>
+            RecipeValue(path = (m["path"] as List<*>).map { it as String }, text = m["text"] as String)
+        }
+    }
+
+    /**
      * Builds a colour theme from the recipe, as `lotek theme` does.
      *
      * [recipe] is the JSON text of a recipe file: the nine colours
@@ -109,24 +154,13 @@ object Lotek {
      * [IllegalStateException].
      */
     fun buildTheme(recipe: String): Theme {
-        val input = Json.write(ThemeRecipe.toCore(recipe))
-        val (status, answer) = withCore { it.useContract(); it.callWithStatus(BUILD_THEME, input) }
-        if (status != 0L) throw IllegalArgumentException((Json.parse(answer) as Map<*, *>)["error"] as String)
+        val answer = askTheme(BUILD_THEME, recipe)
         val theme = Json.parse(answer) as Map<*, *>
         return Theme(
             light = theme["light"].texts(),
             dark = theme["dark"].texts(),
             violations = theme["violations"].violations(),
-            brands =
-                (theme["brands"] as List<*>).map { b ->
-                    val m = b as Map<*, *>
-                    ThemeBrand(
-                        family = m["family"] as String,
-                        given = m["given"] as String,
-                        light = m["light"].brandFill(),
-                        dark = m["dark"].brandFill(),
-                    )
-                },
+            brands = theme["brands"].brands(),
             css = theme["css"] as String,
         )
     }
@@ -139,6 +173,83 @@ object Lotek {
                 promise = m["promise"] as String,
                 ratio = m["ratio"] as Double,
                 required = m["required"] as Double,
+            )
+        }
+
+    /**
+     * Says what became of each colour the core takes in a recipe, whatever
+     * else in it is wrong: the rows [buildTheme] gives as [Theme.brands], for
+     * every family whose own value is a colour, as they would be without the
+     * values the core refuses. For a recipe [buildTheme] takes, it is its
+     * [Theme.brands].
+     *
+     * [recipe] is the JSON text of a recipe, handed to the core as it is.
+     * Text that is not JSON throws [IllegalArgumentException]. If the colour
+     * contract is missing from the jar, it throws [IllegalStateException].
+     */
+    fun recipeBrands(recipe: String): List<ThemeBrand> {
+        val answer = askTheme(RECIPE_BRANDS, recipe)
+        return Json.parse(answer).brands()
+    }
+
+    /**
+     * Suggests five palettes to go with the accent of a recipe: Near,
+     * Opposite, Three ways, One hue and Quiet. Each has a colour for visited,
+     * brand1, brand2, brand3 and neutral, made at the lightness of the fill,
+     * so the colour is the fill the theme gets in the light theme. danger,
+     * warning and success are never suggested. A family the recipe gives a
+     * colour stands as it is, as [ThemePaletteColor.kept], and one whose
+     * value the core refuses has no row.
+     *
+     * `null` when the recipe is not an object, and when its accent is not a
+     * colour. [recipe] is the JSON text of a recipe, and what is thrown is
+     * as for [recipeBrands].
+     */
+    fun suggestPalettes(recipe: String): ThemePalettes? {
+        val answer = Json.parse(askTheme(SUGGEST_PALETTES, recipe)) as Map<*, *>? ?: return null
+        return ThemePalettes(
+            from = answer["from"] as String,
+            palettes =
+                (answer["palettes"] as List<*>).map { p ->
+                    val palette = p as Map<*, *>
+                    ThemePalette(
+                        name = palette["name"] as String,
+                        description = palette["description"] as String,
+                        colors =
+                            (palette["colors"] as List<*>).map { c ->
+                                val color = c as Map<*, *>
+                                ThemePaletteColor(
+                                    family = color["family"] as String,
+                                    color = color["color"] as String,
+                                    kept = color["kept"] as Boolean,
+                                )
+                            },
+                    )
+                },
+        )
+    }
+
+    /**
+     * One call to an operation of the theme: the core is given the colour
+     * contract first, and what it refuses is thrown as
+     * [IllegalArgumentException] with the core's own explanation.
+     */
+    private fun askTheme(operation: String, text: String): String {
+        val (status, answer) = withCore { it.useContract(); it.callWithStatus(operation, text) }
+        if (status != 0L) throw IllegalArgumentException((Json.parse(answer) as Map<*, *>)["error"] as String)
+        return answer
+    }
+
+    private fun Any?.brands(): List<ThemeBrand> =
+        (this as List<*>).map { b ->
+            val m = b as Map<*, *>
+            ThemeBrand(
+                family = m["family"] as String,
+                given = m["given"] as String,
+                light = m["light"].brandFill(),
+                dark = m["dark"].brandFill(),
+                summary = m["summary"] as String,
+                reasons = (m["reasons"] as List<*>).map { it as String },
             )
         }
 
@@ -158,8 +269,7 @@ object Lotek {
      * for a theme without tokens.
      */
     fun inspectTheme(css: String): ThemeReport {
-        val (status, answer) = withCore { it.useContract(); it.callWithStatus(INSPECT_THEME, css) }
-        if (status != 0L) throw IllegalArgumentException((Json.parse(answer) as Map<*, *>)["error"] as String)
+        val answer = askTheme(INSPECT_THEME, css)
         val report = Json.parse(answer) as Map<*, *>
         return ThemeReport(
             problems =
@@ -170,7 +280,60 @@ object Lotek {
             blocks = (report["blocks"] as Double).toInt(),
             declarations = (report["declarations"] as Double).toInt(),
             promises = (report["promises"] as Double).toInt(),
+            others = (report["others"] as Double).toInt(),
+            verdict =
+                (report["verdict"] as Map<*, *>).let {
+                    ThemeVerdict(kind = it["kind"] as String, message = it["message"] as String)
+                },
         )
+    }
+
+    /**
+     * What there is to write at [offset] in a template: the classes inside a
+     * class attribute, the values of an attribute, and the `<lt-…>` elements
+     * and their attributes. [offset] counts as a Kotlin string does, in
+     * UTF-16 units, and so do [Suggestion.start] and [Suggestion.end].
+     *
+     * [html] says the editor has a service of its own for the elements and
+     * their attributes, and leaves them out. [manifest] is the JSON text of
+     * the project's own manifest; without it, the manifest in the package
+     * applies. A manifest the core cannot read throws
+     * [IllegalArgumentException].
+     */
+    fun complete(text: String, offset: Int, html: Boolean = false, manifest: String? = null): List<Suggestion> {
+        val input = "{\"text\":${Json.string(text)},\"offset\":$offset,\"html\":$html}"
+        return (Json.parse(edit(COMPLETE, input, manifest)) as List<*>).map { s ->
+            val m = s as Map<*, *>
+            Suggestion(
+                label = m["label"] as String,
+                kind = SuggestionKind.valueOf((m["kind"] as String).uppercase()),
+                detail = m["detail"] as String?,
+                documentation = m["documentation"] as String?,
+                start = (m["start"] as Double).toInt(),
+                end = (m["end"] as Double).toInt(),
+            )
+        }
+    }
+
+    /**
+     * What there is to say about the word at [offset]: an `lt-` class in a
+     * class attribute, or `null`. [offset] and [manifest] are as in
+     * [complete].
+     */
+    fun hover(text: String, offset: Int, manifest: String? = null): Hover? {
+        val input = "{\"text\":${Json.string(text)},\"offset\":$offset}"
+        val m = Json.parse(edit(HOVER, input, manifest)) as Map<*, *>? ?: return null
+        return Hover(text = m["text"] as String, start = (m["start"] as Double).toInt(), end = (m["end"] as Double).toInt())
+    }
+
+    private fun edit(entry: String, input: String, manifest: String?): String {
+        val (status, answer) =
+            withCore {
+                it.use(manifest)
+                it.callWithStatus(entry, input)
+            }
+        if (status != 0L) throw IllegalArgumentException((Json.parse(answer) as Map<*, *>)["error"] as String)
+        return answer
     }
 
     private fun Any?.texts(): Map<String, String> = (this as Map<*, *>).entries.associate { (k, v) -> k as String to v as String }
@@ -249,7 +412,13 @@ object Lotek {
     private const val PAGE = "diagnose_page_raw"
     private const val STYLED = "diagnose_styled_raw"
     private const val BUILD_THEME = "build_theme_raw"
+    private const val CHECK_RECIPE = "check_recipe_raw"
+    private const val RECIPE_VALUES = "recipe_values_raw"
+    private const val RECIPE_BRANDS = "recipe_brands_raw"
+    private const val SUGGEST_PALETTES = "suggest_palettes_raw"
     private const val INSPECT_THEME = "inspect_theme_raw"
+    private const val COMPLETE = "complete_raw"
+    private const val HOVER = "hover_raw"
 
     private fun finding(f: Map<*, *>): Finding =
         Finding(
@@ -334,6 +503,32 @@ internal class Core {
     }
 }
 
+/** What a suggestion is, so an editor can show the kind. The names are the ones TypeScript has, in capitals. */
+enum class SuggestionKind { CLASS, VALUE, ELEMENT, ATTRIBUTE }
+
+/**
+ * Something to write where the cursor is, with the same fields as
+ * `Suggestion` in TypeScript. [start] and [end] are the word it replaces, in
+ * UTF-16 units, and the same when there is no word.
+ */
+data class Suggestion(
+    val label: String,
+    val kind: SuggestionKind,
+    /** A few words beside the label. */
+    val detail: String?,
+    /** More, as Markdown. */
+    val documentation: String?,
+    val start: Int,
+    val end: Int,
+)
+
+/** What an editor shows about the word under the pointer, as Markdown, and the word it is about. */
+data class Hover(
+    val text: String,
+    val start: Int,
+    val end: Int,
+)
+
 /** One finding, with the same fields as `Finding` in TypeScript, plus rule, line and column. */
 data class Finding(
     val start: Int,
@@ -365,8 +560,29 @@ data class Theme(
 )
 
 /**
+ * One thing that is wrong with a recipe, the same fields as `RecipeProblem`
+ * in TypeScript. [kind] is what code decides on: `unknown` is a key the
+ * recipe does not have, `refused` a value the core does not take, and `empty`
+ * and `notARecipe` are about the recipe as a whole, with an empty [path].
+ * [message] is the sentence for a person, and its wording may change.
+ */
+data class RecipeProblem(
+    /** The key it is about, as the segments of its path. A key may have a dot in its name. */
+    val path: List<String>,
+    val kind: String,
+    val message: String,
+)
+
+/** One value a recipe gives, as the core reads it: the key, as the segments of its path, and the value as text. */
+data class RecipeValue(
+    val path: List<String>,
+    val text: String,
+)
+
+/**
  * What became of one brand colour: the colour the recipe [given], as
- * `#rrggbb`, and the fill it got in each scheme. The lightness is the role's,
+ * `#rrggbb`, the fill it got in each scheme, and what the core says about
+ * it, as a [summary] and the [reasons]. The lightness is the role's,
  * so a light brand colour comes out much darker as a fill.
  */
 data class ThemeBrand(
@@ -374,6 +590,35 @@ data class ThemeBrand(
     val given: String,
     val light: ThemeBrandFill,
     val dark: ThemeBrandFill,
+    /** What became of the colour, in one sentence: the first line `lotek theme` writes about it. */
+    val summary: String,
+    /** Why, in the core's own sentences. Show them as they are. */
+    val reasons: List<String>,
+)
+
+/**
+ * The palettes for a recipe, the same fields as `Palettes` in TypeScript.
+ * [from] is the accent they are built on, as `#rrggbb`: the recipe's, or
+ * LO-TEK's own when the recipe gives none.
+ */
+data class ThemePalettes(
+    val from: String,
+    val palettes: List<ThemePalette>,
+)
+
+/** One palette: its name, what it is in a sentence, and its colours. */
+data class ThemePalette(
+    val name: String,
+    val description: String,
+    val colors: List<ThemePaletteColor>,
+)
+
+/** The colour of one family in a palette. */
+data class ThemePaletteColor(
+    val family: String,
+    val color: String,
+    /** The colour is the recipe's own, and not a suggestion. */
+    val kept: Boolean,
 )
 
 /** The fill a brand colour got in one scheme, the same fields as `BrandFill` in TypeScript. */
@@ -403,6 +648,22 @@ data class ThemeReport(
     val declarations: Int,
     /** Promises that were actually checked. */
     val promises: Int,
+    /** Other `--lt-*` tokens the file sets, without a contrast promise: the font, the shape and the system colours. */
+    val others: Int,
+    /** What the check came to, as `lotek check-theme` says it. */
+    val verdict: ThemeVerdict,
+)
+
+/**
+ * What a check of a theme came to. [kind] is what code decides on: `kept`
+ * when every promise holds, `broken` with a problem, and `withoutColours`
+ * for a theme of only font and shape. A file with no value in it is `broken`:
+ * that nothing was found is one of the problems. [message] is the sentence
+ * `lotek check-theme` writes for one file, and ends "… in 1 file."
+ */
+data class ThemeVerdict(
+    val kind: String,
+    val message: String,
 )
 
 /** A promise that does not hold in a handwritten theme, with the selector it is in. */
@@ -410,18 +671,6 @@ data class ThemeProblem(
     val selector: String,
     val message: String,
 )
-
-/**
- * The recipe as `lotek theme` reads it. The core knows the keys, and a key
- * that is not there throws, since a typo would otherwise look like a recipe
- * that worked. Only a recipe that is not an object is answered here: that is
- * about the file, and the core is never asked.
- */
-internal object ThemeRecipe {
-    fun toCore(recipe: String): Map<*, *> =
-        Json.parse(recipe) as? Map<*, *>
-            ?: throw IllegalArgumentException("The recipe is valid JSON, but not an object with the colours in it.")
-}
 
 /** One edit in a fix: replace the text from `start` to `end` with `text`. */
 data class Edit(

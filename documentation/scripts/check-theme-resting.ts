@@ -18,14 +18,21 @@
  * Requires `documentation/dist` to be built.
  */
 
-import { existsSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { site } from "./site"
 import {
+  fieldOn,
+  flat,
+  framesHold as holds,
+  nested,
+  untilOn,
+} from "./theme-page"
+import { BRANDS, FAMILIES, KEYS } from "./theme-recipe"
+import {
   BLOCK_KEYS,
-  BRANDS,
-  FAMILIES,
-  KEYS,
+  HELP,
+  PAGE_CHOOSES,
   RESTING,
   SLIDERS,
   unread,
@@ -46,6 +53,33 @@ if (unread.length > 0) {
   process.exit(1)
 }
 
+/*
+ * The page reads where a field rests from the schema's `default`, and not
+ * from the prose of a description or a table of its own: a value LO-TEK has
+ * when a key is left out is stated once, in the schema. The range of a
+ * slider is the page's own business.
+ */
+{
+  const source = readFileSync(
+    `${ROOT}documentation/src/pages/theme-builder.astro`,
+    "utf8",
+  )
+  const written = ["if left out", '"0.25rem"', '"1px"'].filter((text) =>
+    source.includes(text),
+  )
+  // What a key says is read from the source the schema is written from.
+  // The schema's own prose is for an editor, and the page may link to the
+  // file but does not read it for its fields.
+  if (/import\b[^;\n]*theme\.schema\.json/.test(source))
+    written.push("an import of theme.schema.json")
+  if (written.length > 0) {
+    console.error(
+      `✗ theme-builder.astro writes ${written.join(", ")} itself. Where a field rests is the schema's default for its key.`,
+    )
+    process.exit(1)
+  }
+}
+
 const { buildTheme } = (await import(
   `${ROOT}interfaces/dist/tokens/theme.js`
 )) as {
@@ -60,7 +94,7 @@ const page = s.page
 const expect = (claim: boolean, description: string) => {
   if (!claim) s.fail(description)
 }
-const field = (name: string) => page.locator(`[name="${name}"]`)
+const field = fieldOn(page)
 const button = (name: string) => page.getByRole("button", { name, exact: true })
 
 /** Runs in the builder. Every control, and what it stands at. */
@@ -94,6 +128,9 @@ function read({ families, keys }: { families: string[]; keys: string[] }) {
     ),
     placeholders: Object.fromEntries(
       families.map((f) => [f, control(f)?.placeholder ?? ""]),
+    ),
+    blockPlaceholders: Object.fromEntries(
+      keys.map((key) => [key, control(key)?.placeholder ?? ""]),
     ),
     pickers: Object.fromEntries(
       families.map((f) => {
@@ -166,7 +203,13 @@ function read({ families, keys }: { families: string[]; keys: string[] }) {
       }),
     ),
     /** The families the report has a row for. */
-    rows: [...document.querySelectorAll<HTMLElement>("[data-family]")]
+    rows: [
+      ...document.querySelectorAll<HTMLElement>(
+        // The rows of the report: the suggestions under the accent have a
+        // place for each family too, and are another matter.
+        "[data-family]:not([data-palettes] *)",
+      ),
+    ]
       .filter((row) => row.getClientRects().length > 0)
       .map((row) => row.dataset.family ?? ""),
     /** The block of each field: whether it says it is changed, its reset button, its help. */
@@ -227,24 +270,9 @@ function read({ families, keys }: { families: string[]; keys: string[] }) {
 }
 const now = () => page.evaluate(read, { families: FAMILIES, keys: KEYS })
 type State = Awaited<ReturnType<typeof now>>
-async function until(done: (state: State) => boolean): Promise<State> {
-  let state = await now()
-  for (let attempt = 0; attempt < 40 && !done(state); attempt++) {
-    await page.waitForTimeout(100)
-    state = await now()
-  }
-  return state
-}
+const until = (done: (state: State) => boolean): Promise<State> =>
+  untilOn(page, now, done)
 
-/** A recipe as paths and values as text. */
-function flat(recipe: unknown, path = ""): [string, string][] {
-  return Object.entries(recipe as Record<string, unknown>).flatMap(
-    ([name, value]) =>
-      value !== null && typeof value === "object"
-        ? flat(value, `${path}${name}.`)
-        : [[`${path}${name}`, String(value)] as [string, string]],
-  )
-}
 /** The recipe a state shows, as paths and values, or why it could not be read. */
 const shown = (state: State) => {
   try {
@@ -255,49 +283,7 @@ const shown = (state: State) => {
 }
 const recipeOf = (values: Record<string, string>) =>
   JSON.stringify(Object.entries(values).sort())
-/** The nested recipe of paths and values, for the package. */
-function nested(values: Record<string, string>) {
-  const recipe: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(values)) {
-    const parts = key.split(".")
-    let at = recipe
-    for (const part of parts.slice(0, -1)) {
-      at[part] ??= {}
-      at = at[part] as Record<string, unknown>
-    }
-    at[parts[parts.length - 1]] = value
-  }
-  return recipe
-}
-
-/** Whether both frames hold this theme, or none when it is `null`. */
-async function framesHold(theme: string | null): Promise<boolean> {
-  const held = () =>
-    Promise.all(
-      ["light", "dark"].map(async (appearance) => {
-        const handle = await page
-          .locator(`iframe[data-appearance="${appearance}"]`)
-          .elementHandle()
-        const frame = await handle?.contentFrame()
-        if (!frame) return ["(no document)"]
-        return frame.evaluate(() =>
-          [...document.querySelectorAll("style")]
-            .map((style) => style.textContent ?? "")
-            .filter((text) => text.includes("lotek-theme")),
-        )
-      }),
-    )
-  const holds = (frames: string[][]) =>
-    frames.every((f) =>
-      theme === null ? f.length === 0 : f.length === 1 && f[0] === theme,
-    )
-  let frames = await held()
-  for (let attempt = 0; attempt < 40 && !holds(frames); attempt++) {
-    await page.waitForTimeout(100)
-    frames = await held()
-  }
-  return holds(frames)
-}
+const framesHold = (css: string | null) => holds(page, css)
 
 /** The text a field rests at: LO-TEK's own, and nothing for a colour. */
 const rest = (key: string) => RESTING[key] ?? ""
@@ -359,6 +345,18 @@ let points = 0
 
 const code = await s.run(async () => {
   await s.open("/theme-builder/")
+  // Where the two sliders without a default stand is the page's choice:
+  // read off the page, held to the slider's range, and from here on what
+  // "at rest" means for them.
+  const arrival = await now()
+  for (const key of PAGE_CHOOSES) {
+    const stands = arrival.sliders[key]?.value ?? Number.NaN
+    expect(
+      stands >= SLIDERS[key].min && stands <= SLIDERS[key].max,
+      `the slider of ${key} stands at ${stands} on arrival, outside ${SLIDERS[key].min} to ${SLIDERS[key].max}`,
+    )
+    SLIDERS[key].rest = Number.isNaN(stands) ? SLIDERS[key].min : stands
+  }
   const first = await until(rested)
 
   /*
@@ -394,12 +392,21 @@ const code = await s.run(async () => {
       first.sliders[key] === null,
       `${key} has a slider, and is not a number`,
     )
-  // The value is in the field, so the help does not say it a second time.
-  for (const key of BLOCK_KEYS)
+  // The help under a field is what the source of the schema says the key
+  // is for, exactly, and for a key of typography or shape without a default
+  // also what holds when it is left out. The page takes no sentence apart.
+  for (const key of KEYS) {
+    const wanted = (HELP[key] ?? "").replace(/\s+/g, " ").trim()
     expect(
-      !/if left out/i.test(first.blocks[key].help),
-      `the help of ${key} still says what it is if left out: "${first.blocks[key].help}"`,
+      wanted !== "" && first.blocks[key].help === wanted,
+      `the help of ${key} is "${first.blocks[key].help}", and the source of the schema has "${wanted}"`,
     )
+    if (key.includes(".") && rest(key) === "")
+      expect(
+        first.blockPlaceholders[key] === "",
+        `${key} rests empty and has the placeholder "${first.blockPlaceholders[key]}": what holds when it is left out is in its description`,
+      )
+  }
   for (const family of FAMILIES) {
     expect(
       first.pickers[family]?.disabled === false,
@@ -463,7 +470,9 @@ const code = await s.run(async () => {
     text: string,
     slider: number | undefined,
   ) => {
-    const inRecipe = text !== rest(key) && text.trim() !== ""
+    // The text as it stands: a blank is a text, and the core is the one to
+    // say what it makes of it.
+    const inRecipe = text !== rest(key) && text !== ""
     const away = text !== rest(key)
     if (inRecipe) chosen[key] = text
     else delete chosen[key]
@@ -563,6 +572,33 @@ const code = await s.run(async () => {
   await holds("a calculation written", fieldRadius, "calc(1rem + 2px)", 8)
   await field(fieldRadius).fill("0")
   await holds("0 written", fieldRadius, "0", 0)
+  // The page has no reading of its own of what is given: the text counts as
+  // it stands. A resting value with blanks around it is another text, and
+  // a font that is one blank is a value, which the core takes.
+  const regular = "typography.weights.regular"
+  await field(regular).fill(` ${rest(regular)} `)
+  await holds(
+    "the resting text with blanks around it",
+    regular,
+    ` ${rest(regular)} `,
+    undefined,
+  )
+  await field(regular).fill(rest(regular))
+  await holds(
+    "the resting text again",
+    regular,
+    rest(regular),
+    SLIDERS[regular].rest,
+  )
+  await field("typography.fontFamily").fill(" ")
+  await holds(
+    "a font that is one blank",
+    "typography.fontFamily",
+    " ",
+    undefined,
+  )
+  await field("typography.fontFamily").fill("")
+  await holds("the font emptied", "typography.fontFamily", "", undefined)
   points += 1
 
   /*
@@ -736,12 +772,18 @@ const code = await s.run(async () => {
       emptied.groups.accent.reset?.shown === true,
     `a family whose switch is on and whose field is empty ${emptied.groups.accent.changed ? "says it is changed" : "is not marked"}, and ${emptied.groups.accent.reset?.shown ? "has" : "has no"} button to reset it`,
   )
+  // Blanks are a text: the family is in the recipe with them, as they
+  // stand, it says it is changed, and the core's answer is at the field.
   await field("accent").fill("  ")
-  await page.waitForTimeout(300)
-  expect(
-    !(await now()).groups.accent.changed,
-    "a family whose field holds only blanks says it is changed, and is not in the recipe",
+  chosen.accent = "  "
+  const blank = await until(
+    (state) => state.groups.accent.changed && shown(state) === recipeOf(chosen),
   )
+  expect(
+    blank.groups.accent.changed && shown(blank) === recipeOf(chosen),
+    `a family whose field holds blanks ${blank.groups.accent.changed ? "says" : "does not say"} it is changed, and the recipe is ${blank.recipe}`,
+  )
+  delete chosen.accent
   points += 1
 
   /*

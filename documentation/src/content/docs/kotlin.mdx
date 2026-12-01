@@ -61,7 +61,7 @@ The allowed values are `enum`s, so `ButtonVariant.SECUNDARY` is a compile error,
 
 The result is an `Attributes`, which is an ordinary `Map<String, String>`. It can be given to any template engine. Without a template engine, `toHtml()` writes it out with the values escaped, and `+` combines two sets.
 
-The builder functions that give several sets give a data class with one field per set. `Lt.field` wires the label, control, help text and error text:
+The builder functions that give several sets give a data class with one field per set. `Lt.field` wires the label, control, help text, error text and a warning:
 
 ```kotlin
 val field = Lt.field(id = "fixer", required = RequiredMarker.TEXT, help = true, error = true, invalid = invalid)
@@ -109,6 +109,18 @@ An option in the middle of the list needs the ones before it, as `null` when the
 ### In the editor
 
 The documentation on each builder function, the options with their defaults and a link to the component page, comes from the same manifest, so IntelliJ shows it in Quick Documentation on `Lt.button(…)` from the sources jar.
+
+### In an editor of your own
+
+`Lotek.complete(text, offset)` gives what there is to write at a position in a template: the classes inside a class attribute, the values of an attribute, and the `<lt-…>` elements with their attributes. `Lotek.hover(text, offset)` gives what there is to say about the class at a position, as Markdown, or `null`. The language server and the IntelliJ plugin answer with the same two, and `complete()` and `hover()` on the core from `loadCore()` in `@lo-tek/interfaces/diagnostics` are the same in TypeScript.
+
+```kotlin
+val text = """<hr class="lt-divider" data-variant="">"""
+Lotek.complete(text, offset = 37, html = true).map { it.label } // [subtle, strong, default]
+Lotek.hover(text, offset = 14)?.text // **Divider** · A line between parts of the content. …
+```
+
+Each suggestion has the `start` and `end` of the word it replaces. With `html = true` the elements and their attributes are left out, for an editor that has them from its own HTML support.
 
 ### In a design tool
 
@@ -334,7 +346,14 @@ val theme = Lotek.buildTheme("""{"accent": "#7c3aed", "danger": "#b3261e"}""")
 File("build/lotek/theme.css").writeText(theme.css)
 ```
 
-The result has `light` and `dark`, each `--lt-color-*` token with its value, `violations`, `css`, and `brands`, which says [what became of each colour you gave](../your-own-theme/#what-became-of-your-colour). The promises hold by construction, so `violations` is empty for valid colours, but check it before you write the file: `lotek theme` refuses to write when it is not empty, while `buildTheme` returns the theme with the list, as in TypeScript. A key that does not exist, and a recipe the core rejects, throw `IllegalArgumentException` with the explanation. `inspectTheme` gives `problems` with selector and message, and the numbers `blocks`, `declarations` and `promises`, which say how much was actually read. The recipe is read the way `lotek theme` reads it, and both give the answer the core gives in TypeScript, tested against the same expected results.
+The result has `light` and `dark`, each `--lt-color-*` token with its value, `violations`, `css`, and `brands`, which says [what became of each colour you gave](../your-own-theme/#what-became-of-your-colour), with the numbers and with the core's own `summary` and `reasons` as text. `Lotek.checkRecipe(recipe)` says everything that is wrong with a recipe at once, as a list of `RecipeProblem` with the `path` of the key, the `kind` and the `message`, [as in TypeScript](../your-own-theme/#programmatic-use). The list is empty exactly when `buildTheme` takes the recipe. `Lotek.recipeValues(recipe)` says what the recipe gives, as the core reads it, each key with its value as text. `Lotek.recipeBrands(recipe)` gives the rows of `brands` for the colours the core takes, whatever else in the recipe is wrong. The promises hold by construction, so `violations` is empty for valid colours, but check it before you write the file: `lotek theme` refuses to write when it is not empty, while `buildTheme` returns the theme with the list, as in TypeScript. A key that does not exist, and a recipe the core rejects, throw `IllegalArgumentException` with the explanation. `inspectTheme` gives `problems` with selector and message, the numbers `blocks`, `declarations` and `promises`, which say how much was actually read, `others`, the tokens the file sets that have no contrast promise, and `verdict`, what `lotek check-theme` says of the file: its `kind` is `kept`, `broken` or `withoutColours`, and its `message` the sentence. The recipe is read the way `lotek theme` reads it, and both give the answer the core gives in TypeScript, tested against the same expected results.
+
+`Lotek.suggestPalettes(recipe)` gives the [colours to go with the accent](../your-own-theme/#colours-to-go-with-the-accent) of a recipe: five palettes, each with a `name`, a `description` and its `colors`, where a `ThemePaletteColor` has the `family`, the `color` and `kept`, which is true for a colour the recipe gave itself. It is `null` when the recipe is not an object, and when its accent is not a colour.
+
+```kotlin
+val near = Lotek.suggestPalettes("""{"accent": "#7c3aed"}""")?.palettes?.first()
+near?.colors?.map { it.family to it.color } // [(visited, #7b53b2), (brand1, #a909bb), …]
+```
 
 ## The Gradle plugin
 
@@ -392,5 +411,5 @@ With the builder functions it does four more things in Kotlin:
 
 - completion shows the description and the default of each option next to it;
 - it warns about a set on an element its part cannot be, like `label { lt(field.control) }`, and moves it where exactly one element can take it;
-- it warns about `ButtonVariant.of(value)!!`, which throws without saying what the value was, about an id from the loop index, a random value or the same text in every row, and about `Lt.field(error = true)` without `field.error`;
+- it warns about `ButtonVariant.of(value)!!`, which throws without saying what the value was, about an id from the loop index, a random value or the same text in every row, and about `Lt.field(error = true)` without `field.error`, and `warning = true` without `field.warning`;
 - `ltfield`, `lttabs` and one for each of the other web components, at the top level of a file, insert the Kotlin recipe from the component page, with the ids left for you to fill in.

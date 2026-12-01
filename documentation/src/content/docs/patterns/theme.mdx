@@ -76,7 +76,7 @@ GET /jobs           Cookie: theme=dark
 → <html data-theme="dark">
 ```
 
-The server reads the header and writes the attribute. In Astro:
+The server reads the header and writes the attribute. A page whose theme comes from the cookie must not be cached without the cookie: if the server sends `Cache-Control` with a `max-age`, add `Vary: Cookie`, or Chromium serves other pages in the old theme from its cache, and under a client router also the page straight after the `303`. In Astro:
 
 ```astro
 ---
@@ -93,6 +93,44 @@ Allow-list the two values. A cookie comes from the client, so it can contain any
 
 At the same time, set `checked` on the button that matches the cookie, so the group shows the stored choice.
 
+After a change, Back can show a page in the theme it had. The browser brings the page back as the user left it, reads it from its cache, or sets the buttons back as they were, and the choice the page shows is then the old one, until the page is loaded again. If that matters, this script puts it right. It goes after the group, it is the only JavaScript in the recipe, and the recipe works without it:
+
+```html
+<script>
+  {
+    const showStored = () => {
+      const stored = document.cookie.match(/(?:^|; )theme=([^;]*)/)?.[1]
+      const theme = stored === "light" || stored === "dark" ? stored : undefined
+      if (theme) document.documentElement.dataset.theme = theme
+      else delete document.documentElement.dataset.theme
+      for (const button of document.querySelectorAll(".lt-theme-control")) {
+        button.checked = button.value === (theme ?? "auto")
+      }
+    }
+    // Only Back and Forward can bring a page with the old choice. On any
+    // other load the server has written the stored one.
+    const [navigation] = performance.getEntriesByType("navigation")
+    const back = navigation?.type === "back_forward"
+    if (back) {
+      showStored()
+      // Chrome sets the buttons back after DOMContentLoaded. This comes
+      // before the next frame is drawn.
+      document.addEventListener("DOMContentLoaded", () => {
+        requestAnimationFrame(showStored)
+      })
+    }
+    // After the load, which Chrome can also wait for before it sets the
+    // buttons back; and the page as the user left it, brought back without
+    // a load
+    window.addEventListener("pageshow", (event) => {
+      if (back || event.persisted) showStored()
+    })
+  }
+</script>
+```
+
+The script does nothing on an ordinary load, where the server has written the stored choice. It reads the cookie, so the cookie cannot be `HttpOnly`: the script would then find no choice, and show a page that Back brings without one.
+
 ### localStorage on a static site
 
 A fully static site has no server that can read the cookie. Then `localStorage` is the only thing that lasts, and the script has to be **blocking in `<head>`**, before the page is drawn:
@@ -100,10 +138,17 @@ A fully static site has no server that can read the cookie. Then `localStorage` 
 ```html
 <!-- In <head>, without defer, before the page is drawn -->
 <script>
-  const stored = localStorage.getItem("theme")
-  if (stored === "light" || stored === "dark") {
-    document.documentElement.dataset.theme = stored
+  const applyTheme = () => {
+    const stored = localStorage.getItem("theme")
+    if (stored === "light" || stored === "dark") {
+      document.documentElement.dataset.theme = stored
+    } else {
+      delete document.documentElement.dataset.theme
+    }
   }
+  applyTheme()
+  // Back can bring the page as it was left, with the old choice
+  window.addEventListener("pageshow", applyTheme)
 </script>
 ```
 
@@ -115,12 +160,25 @@ Something also has to store the choice. This can go anywhere after the group:
 
 ```html
 <script type="module">
-  const stored = localStorage.getItem("theme")
-  const chosen = stored === "light" || stored === "dark" ? stored : "auto"
+  const buttons = document.querySelectorAll(".lt-theme-control")
 
-  for (const button of document.querySelectorAll(".lt-theme-control")) {
-    button.checked = button.value === chosen
+  const showChoice = () => {
+    const stored = localStorage.getItem("theme")
+    const chosen = stored === "light" || stored === "dark" ? stored : "auto"
+    for (const button of buttons) {
+      button.checked = button.value === chosen
+    }
+  }
+  showChoice()
+  // Back can bring the buttons as they were left, with the old choice
+  window.addEventListener("pageshow", showChoice)
+  // When it loads the page again, Chrome sets the buttons back after
+  // DOMContentLoaded. This comes before the next frame is drawn.
+  document.addEventListener("DOMContentLoaded", () => {
+    requestAnimationFrame(showChoice)
+  })
 
+  for (const button of buttons) {
     button.addEventListener("change", () => {
       localStorage.setItem("theme", button.value)
       // The attribute from the script in <head> has to go, or it stands in
@@ -130,6 +188,72 @@ Something also has to store the choice. This can go anywhere after the group:
   }
 </script>
 ```
+
+Both scripts do their work once more at `pageshow`, because of Back. The browser can bring the page back as the user left it, without running its scripts again, or load it again and then set the buttons as they were. Either way the page would show the choice it had when the user left it, not the one made since. Chrome sets the buttons back after `DOMContentLoaded`, sometimes not until the page has loaded, and always before `pageshow`: so the scripts show the choice in the first frame after `DOMContentLoaded`, and once more at `pageshow`.
+
+### With `<ClientRouter />` in Astro
+
+Astro's `<ClientRouter />` swaps the page without loading it. The script in `<head>` does not run again, `<html>` gets the attributes of the new page, and the buttons of the new page have no listener. Without anything more, the choice is gone at the first link the user follows.
+
+Both scripts of the `localStorage` recipe therefore do their work at `astro:after-swap` too, which comes before the new page is drawn, and the listener is on the document:
+
+```astro
+<!-- In <head> -->
+<script is:inline>
+  {
+    const applyTheme = () => {
+      const stored = localStorage.getItem("theme")
+      if (stored === "light" || stored === "dark") {
+        document.documentElement.dataset.theme = stored
+      } else {
+        delete document.documentElement.dataset.theme
+      }
+    }
+    applyTheme()
+    // The router gives <html> the attributes of the new page
+    document.addEventListener("astro:after-swap", applyTheme)
+    // Back can bring the page as it was left, with the old choice
+    window.addEventListener("pageshow", applyTheme)
+  }
+</script>
+
+<!-- Anywhere after the group -->
+<script>
+  const showChoice = () => {
+    const stored = localStorage.getItem("theme")
+    const chosen = stored === "light" || stored === "dark" ? stored : "auto"
+    for (const button of document.querySelectorAll<HTMLInputElement>(
+      ".lt-theme-control",
+    )) {
+      button.checked = button.value === chosen
+    }
+  }
+  showChoice()
+  // The buttons of the new page come as the server wrote them
+  document.addEventListener("astro:after-swap", showChoice)
+  // Back can bring the buttons as they were left, with the old choice
+  window.addEventListener("pageshow", showChoice)
+  // When it loads the page again, Chrome sets the buttons back after
+  // DOMContentLoaded. This comes before the next frame is drawn.
+  document.addEventListener("DOMContentLoaded", () => {
+    requestAnimationFrame(showChoice)
+  })
+
+  // On the document, so it also reaches the buttons of the next page
+  document.addEventListener("change", (event) => {
+    if (!(event.target instanceof HTMLInputElement)) return
+    if (!event.target.matches(".lt-theme-control")) return
+    localStorage.setItem("theme", event.target.value)
+    // The attribute has to go, or it stands in front of "Follow the
+    // system", which has no theme block to win with.
+    delete document.documentElement.dataset.theme
+  })
+</script>
+```
+
+`is:inline` is what keeps the first script blocking: without it Astro bundles the script and loads it as a module, which does not block. The braces keep `applyTheme` out of the global scope, so nothing fails if the router runs the script once more.
+
+The same two scripts work without the router, where `astro:after-swap` never comes.
 
 ## What the system does not do
 

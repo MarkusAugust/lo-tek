@@ -27,9 +27,17 @@
  * Requires `documentation/dist` to be built.
  */
 
-import { existsSync, readFileSync } from "node:fs"
+import { existsSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { site } from "./site"
+import {
+  fieldOn,
+  framesHold,
+  framesHoldNow,
+  ownOn,
+  untilOn,
+} from "./theme-page"
+import { FAMILIES } from "./theme-recipe"
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url))
 
@@ -42,11 +50,12 @@ if (!existsSync(`${ROOT}documentation/dist/theme-builder/index.html`)) {
 
 const { buildTheme } = (await import(
   `${ROOT}interfaces/dist/tokens/theme.js`
-)) as { buildTheme(recipe: unknown): { css: string } }
-const contract = JSON.parse(
-  readFileSync(`${ROOT}interfaces/src/tokens/color-contract.json`, "utf8"),
-) as { families: string[] }
-const FAMILIES = contract.families
+)) as {
+  buildTheme(recipe: unknown): {
+    css: string
+    brands: { given: string; light: { fill: string }; dark: { fill: string } }[]
+  }
+}
 
 /** What the core answers for a recipe, or nothing when it takes it. */
 function refusal(recipe: unknown): string | null {
@@ -67,19 +76,10 @@ const NOT_TEXT: unknown[] = [
   { accent: true },
   { brand1: ["#fff"] },
   { danger: { fill: "#b91c1c" } },
-]
-/** The same, where the core takes the recipe and writes something of its own for the value. */
-const TAKEN_BUT_NOT_TEXT: unknown[] = [
+  // Also where the value is in a block.
   { typography: { weights: { bold: true } } },
   { typography: { fontFamily: ["x"] } },
 ]
-for (const recipe of TAKEN_BUT_NOT_TEXT)
-  if (refusal(recipe) !== null) {
-    console.error(
-      `✗ The core refuses ${JSON.stringify(recipe)}, so its own answer is what the page shows. The check is older than the core.`,
-    )
-    process.exit(1)
-  }
 for (const recipe of NOT_TEXT)
   if (refusal(recipe) === null) {
     console.error(
@@ -95,9 +95,8 @@ const expect = (claim: boolean, description: string) => {
 }
 await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
 
-const own = (family: string) =>
-  page.locator(`input[role="switch"][name="own.${family}"]`)
-const field = (name: string) => page.locator(`[name="${name}"]`)
+const own = ownOn(page)
+const field = fieldOn(page)
 const button = (name: string) => page.getByRole("button", { name, exact: true })
 const area = page
   .getByRole("textbox", { name: /recipe/i })
@@ -124,9 +123,39 @@ function read(families: string[]) {
         `${control(`own.${family}`)?.checked ? "on" : "off"} ${control(family)?.value ?? "(no field)"}`,
       ]),
     ),
-    rows: [...document.querySelectorAll<HTMLElement>("[data-family]")]
+    rows: [
+      ...document.querySelectorAll<HTMLElement>(
+        // The rows of the report: the suggestions under the accent have a
+        // place for each family too, and are another matter.
+        "[data-family]:not([data-palettes] *)",
+      ),
+    ]
       .filter((row) => row.getClientRects().length > 0)
       .map((row) => row.dataset.family ?? ""),
+    /** What each row that can be seen says, and what each picker shows. */
+    said: Object.fromEntries(
+      [
+        ...document.querySelectorAll<HTMLElement>(
+          // The rows of the report: the suggestions under the accent have a
+          // place for each family too, and are another matter.
+          "[data-family]:not([data-palettes] *)",
+        ),
+      ]
+        .filter((row) => row.getClientRects().length > 0)
+        .map((row) => [
+          row.dataset.family ?? "",
+          collapsed(row.textContent ?? "").toLowerCase(),
+        ]),
+    ),
+    pickers: Object.fromEntries(
+      families.map((family) => [
+        family,
+        control(family)
+          ?.closest('fieldset, [role="group"]')
+          ?.querySelector<HTMLInputElement>('input[type="color"]')
+          ?.value.toLowerCase() ?? "",
+      ]),
+    ),
     told: (textarea?.getAttribute("aria-describedby") ?? "")
       .split(/\s+/)
       .map((id) => (id ? document.getElementById(id) : null))
@@ -158,14 +187,18 @@ function read(families: string[]) {
             controls: [
               ...(group?.querySelectorAll("input, select, textarea, button") ??
                 []),
-            ].map((c) =>
-              // A button is told by what it is called, and of that the
-              // first word: the rest names the family.
-              c.tagName === "BUTTON"
-                ? `button "${collapsed(c.getAttribute("aria-label") ?? c.textContent ?? "").split(" ")[0]}"`
-                : (c.getAttribute("name") ??
-                  `${c.tagName.toLowerCase()}[type=${c.getAttribute("type")}]`),
-            ),
+            ]
+              // The suggestions stand in the accent's group and have
+              // buttons of their own, held by `check-theme-palettes.ts`.
+              .filter((c) => c.closest("[data-palettes]") === null)
+              .map((c) =>
+                // A button is told by what it is called, and of that the
+                // first word: the rest names the family.
+                c.tagName === "BUTTON"
+                  ? `button "${collapsed(c.getAttribute("aria-label") ?? c.textContent ?? "").split(" ")[0]}"`
+                  : (c.getAttribute("name") ??
+                    `${c.tagName.toLowerCase()}[type=${c.getAttribute("type")}]`),
+              ),
           },
         ]
       }),
@@ -174,14 +207,8 @@ function read(families: string[]) {
 }
 const now = () => page.evaluate(read, FAMILIES)
 type State = Awaited<ReturnType<typeof now>>
-async function until(done: (state: State) => boolean): Promise<State> {
-  let state = await now()
-  for (let attempt = 0; attempt < 50 && !done(state); attempt++) {
-    await page.waitForTimeout(100)
-    state = await now()
-  }
-  return state
-}
+const until = (done: (state: State) => boolean): Promise<State> =>
+  untilOn(page, now, done)
 const paste = async (recipe: unknown) => {
   await area.fill(JSON.stringify(recipe))
   await button("Use this recipe").click()
@@ -312,24 +339,10 @@ const code = await s.run(async () => {
       after.told.includes(message),
       `pasting ${JSON.stringify(recipe)}: the paste field is told ${JSON.stringify(after.told)}, and the core says ${JSON.stringify(message)}`,
     )
-    points += 1
-  }
-  /*
-   * And where the core takes it: it writes `true` for a weight and nothing
-   * for a list, and the page had the recipe and left the field at rest
-   * without a word. There is no answer of the core's to show, so the page
-   * says what a value must be.
-   */
-  for (const recipe of TAKEN_BUT_NOT_TEXT) {
-    await paste(recipe)
-    const after = await until((state) => /text or a number/i.test(state.told))
-    expect(
-      JSON.stringify(after.form) === JSON.stringify(before),
-      `pasting ${JSON.stringify(recipe)} changed the form: ${JSON.stringify(after.form)}`,
-    )
+    // Whatever the value is, the reader is told what one must be.
     expect(
       /text or a number/i.test(after.told),
-      `pasting ${JSON.stringify(recipe)}: the paste field is told ${JSON.stringify(after.told)}, and not that a value must be text or a number`,
+      `pasting ${JSON.stringify(recipe)}: the paste field does not say that a value must be text or a number: ${JSON.stringify(after.told)}`,
     )
     points += 1
   }
@@ -432,6 +445,55 @@ const code = await s.run(async () => {
   expect(
     JSON.stringify(kept.rows) === '["accent"]',
     `while another value is refused, the report has the rows ${kept.rows.join(", ") || "none"}, not the one family that is still in the recipe and was built`,
+  )
+
+  /*
+   * And the row of a family is the row of what its field holds now. With
+   * accent and danger both refused and accent then put right, the row and
+   * the picker of accent showed the colour it had before, under a field
+   * with another one in it, until danger was put right too. A family whose
+   * own value the core takes has the row of that value, whatever else in
+   * the recipe is refused; one whose value is refused has none. The frames
+   * are another matter: they show a whole theme, and so the last that built.
+   */
+  await button("Start again").click()
+  await own("accent").check()
+  await field("accent").fill("#7c3aed")
+  await own("danger").check()
+  await field("danger").fill("#b3261e")
+  const whole = buildTheme({ accent: "#7c3aed", danger: "#b3261e" }).css
+  await framesHold(page, whole)
+  await field("accent").fill("purple")
+  await field("danger").fill("#b3261")
+  await until((state) => state.rows.length === 0)
+  await field("accent").fill("#00ff00")
+  const [green] = buildTheme({ accent: "#00ff00" }).brands
+  const fresh = await until(
+    (state) =>
+      (state.said.accent ?? "").includes(green.light.fill) &&
+      state.pickers.accent === "#00ff00",
+  )
+  for (const hex of [green.given, green.light.fill, green.dark.fill])
+    expect(
+      (fresh.said.accent ?? "").includes(hex),
+      `with danger refused and accent #00ff00, the row of accent does not say ${hex}: "${(fresh.said.accent ?? "there is no row").slice(0, 120)}"`,
+    )
+  expect(
+    !(fresh.said.accent ?? "").includes("#7c3aed"),
+    "with danger refused and accent #00ff00, the row of accent still shows the colour it had before",
+  )
+  expect(
+    fresh.pickers.accent === "#00ff00",
+    `with danger refused and accent #00ff00, the picker of accent shows ${fresh.pickers.accent}`,
+  )
+  expect(
+    !fresh.rows.includes("danger"),
+    "a family whose own value is refused has a row",
+  )
+  // Read once, now: a theme that was dropped and came back would pass a wait.
+  expect(
+    await framesHoldNow(page, whole),
+    "while a value is refused, the frames do not hold the last theme that built as a whole",
   )
   points += 1
 
@@ -586,7 +648,7 @@ if (code !== 0) {
 // The guard comes last. Seven points of its own, and one for each pasted
 // recipe that is not text: the groups, the blocks, the keyboard, the null,
 // the copy, the report and the generator.
-const POINTS = 7 + NOT_TEXT.length + TAKEN_BUT_NOT_TEXT.length
+const POINTS = 7 + NOT_TEXT.length
 if (points !== POINTS) {
   console.error(
     `✗ The check went through ${points} points where it has ${POINTS}. It has not looked at everything.`,

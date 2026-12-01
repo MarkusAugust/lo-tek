@@ -61,7 +61,7 @@ The wiring between the parts is markup: `for` and `id` in a field, `href` from t
 | **Yes.** React, Astro, a Node server, an app with no server at all, or a Kotlin or Java server | `lt.field()`, `lt.tabs()`, `lt.popover()`, `lt.suggestion()`, `lt.dialog()`, `lt.errorSummary()`, or `Lt.field()` and the others in Kotlin and Java. The attributes are already in the HTML |
 | **No.** A Go template, a PHP file, a Razor view, a JTE or Thymeleaf template, a CMS or hand-written HTML | The structure, with `for` and `id` on the field. The component sets the roles, the wiring and the ids on help texts and lists in the browser |
 
-The builder functions are TypeScript, with the same functions in Kotlin and Java, `Lt.field()` and the others (see [Kotlin and Java](/kotlin/)). If the code that creates the HTML can call them, that is the shortest path: the browser needs no registered component for the semantics to be right. If it cannot, the component fills in what is missing, leaves what the server wrote, and sets it again if a patch removes it. `<lt-field>` does not need the component at all when `lt.field()` has written the field, and a dialog does not need it when the app calls `showModal()` itself. The others need it regardless, for the behaviour.
+The builder functions are TypeScript, with the same functions in Kotlin and Java, `Lt.field()` and the others (see [Kotlin and Java](/kotlin/)). If the code that creates the HTML can call them, that is the shortest path: the browser needs no registered component for the semantics to be right. If it cannot, the component fills in what is missing, leaves what the server wrote, and sets it again if a patch removes it. `<lt-field>` does not need the component at all when `lt.field()` has written the field, and a dialog does not need it when the app calls `showModal()` itself, unless it is in [a region the server morphs](/components/dialog/#a-dialog-in-a-region-the-server-morphs). The others need it regardless, for the behaviour.
 
 ### The behaviour: always the component
 
@@ -336,7 +336,9 @@ Repair depends on one thing: that the morph keeps the elements. The tab selectio
 is tied to the link itself, and the text the user typed is in the field itself.
 If the element is replaced, it is gone, and no component can bring it back.
 
-The morph recognises an element by its id. An element without an id is kept. An
+The morph recognises an element by its id, and so do `for`, `aria-describedby`, `aria-labelledby`, `aria-controls` and a link to `#…`: each finds the first element with it. An id must therefore be unique on the page. `lotek check` reports a duplicate on a rendered page or an address, not in a template, where the id can come from another file.
+
+An element without an id is kept. An
 element with an id the server did not send is replaced. Neither Datastar nor
 idiomorph documents what happens to an element without an id; this is what
 `update.browser.test.ts` checks against Datastar 1.0.4 and idiomorph 0.8.0, in
@@ -477,6 +479,8 @@ lt-suggestion:not(:defined) .lt-suggestion__list {
 The empty message in the suggestion field has a similar rule, and it also applies after registration: `.lt-suggestion__empty` is not shown after a list with `hidden`.
 
 The tab rule in `tabs.css` sits behind `@media (scripting: enabled)`, and shows one panel until the component is registered, the one the component is going to select: the server's `hidden` applies when it exists, otherwise the panel the address points to (`:target`, or the panel containing it), otherwise the first. Under `server-controlled` the address does not select, and the first visible one is shown. It only reaches the panels inside `<lt-tabs>`: if a panel is outside, the server must write `hidden` on it itself. And it cannot connect `aria-selected` on a tab to its panel, so markup with `aria-selected` from the server must also have `hidden` on the other panels. See [the tabs page](/components/tabs/#before-the-component-is-registered).
+
+`tabs.css` also gives the first tab the selected look until the component is registered, when the markup is the plain recipe and the address points to no panel. And `label.css` gives the first `<label>` directly in an `<lt-field>` with a control the look of `.lt-label`, the marker for `optional`, and the dimmed colour when its first control, directly in the field or in the label, has `disabled`, since the component sets the class, the marker and `aria-disabled` only when it is registered. See [the field page](/components/field/).
 
 The rules are mentioned here because `:not(:defined)` is easy to mistake for a bug when you read the CSS.
 

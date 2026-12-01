@@ -21,9 +21,12 @@
 //! an id with template syntax in it. Then only the server knows what ends up
 //! on the page.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
-use crate::diagnose::{attribute, is_templated, is_templated_value};
+use crate::diagnose::{
+    attribute, flag_as_written, is_spread, is_templated, is_templated_value, shorthand, spread,
+    tag_end,
+};
 use crate::parts::{host_content, matches, parse, templated_host};
 use crate::references::{decode, fragment, has_class, non_empty, value, within, Node};
 use crate::text::*;
@@ -48,15 +51,34 @@ fn bound(node: &Node, name: &str) -> bool {
     node.attributes.iter().any(|a| {
         let full = lossy(&lowercase(&a.name));
         let n = full.trim_end_matches(']');
-        n != name
+        (n != name
             && n.strip_suffix(name)
-                .is_some_and(|p| p.ends_with([':', '.', '[']))
+                .is_some_and(|p| p.ends_with([':', '.', '['])))
+            || shorthand(a).as_deref() == Some(name)
     })
 }
 
+/// Whether a spread may give `name`: one that stands after the attribute
+/// written out, or with none written out, since in JSX, Astro, Svelte, Vue
+/// and Razor the later one wins. Datastar's `data-attr` and Alpine's
+/// `x-bind` set it once the script runs, wherever they stand.
+fn spread_may_give(node: &Node, name: &str) -> bool {
+    if node
+        .attributes
+        .iter()
+        .any(|a| equals(&a.name, "data-attr") || equals(&a.name, "x-bind"))
+    {
+        return true;
+    }
+    let last = node.attributes.iter().rposition(is_spread);
+    let written = node.attributes.iter().rposition(|a| equals(&a.name, name));
+    last.is_some_and(|s| written.is_none_or(|w| s > w))
+}
+
 fn id_of(node: &Node) -> Id {
-    // `asp-for` in Razor gives both `id` and `name`, without the name saying so.
-    if bound(node, "id") || value(node, "asp-for").is_some() {
+    // `asp-for` in Razor gives both `id` and `name`, without the name saying
+    // so, and a spread such as `{...field.control}` can give the id.
+    if bound(node, "id") || value(node, "asp-for").is_some() || spread_may_give(node, "id") {
         return Id::Unknown;
     }
     match value(node, "id").and_then(|a| a.value.clone()) {
@@ -121,13 +143,68 @@ struct Page<'a> {
     nodes: &'a [Node],
     /// Every id on the page, decoded, and the node that has it.
     ids: HashMap<Utf16, usize>,
-    /// The values of every `<label for>` on the page, decoded.
-    label_for: HashSet<Utf16>,
+    /// The values of every `<label for>` on the page, decoded, and the
+    /// first label with each, as `querySelector` finds it.
+    label_for: HashMap<Utf16, usize>,
 }
 
-impl Page<'_> {
+impl<'a> Page<'a> {
+    fn new(nodes: &'a [Node]) -> Self {
+        let mut ids = HashMap::new();
+        let mut label_for = HashMap::new();
+        for (n, node) in nodes.iter().enumerate() {
+            if let Some(id) = non_empty(node, "id") {
+                ids.entry(decode(id)).or_insert(n);
+            }
+            if node.name == "label" {
+                if let Some(target) = non_empty(node, "for") {
+                    label_for.entry(decode(target)).or_insert(n);
+                }
+            }
+        }
+        Page {
+            nodes,
+            ids,
+            label_for,
+        }
+    }
+
     fn has_id(&self, id: &[u16]) -> bool {
         self.ids.contains_key(&decode(id))
+    }
+}
+
+/// Each host of the element on the page, with its parts, apart from a host
+/// the template decides.
+fn each_host(
+    source: &[u16],
+    page: &Page,
+    element: &Element,
+    page_mode: bool,
+    mut f: impl FnMut(&Host),
+) {
+    if !contains_str(source, &element.tag) {
+        return;
+    }
+    let nodes = page.nodes;
+    let is_host = |n: &Node| n.name == element.tag;
+    let parsed: Vec<Option<Vec<_>>> = element.parts.iter().map(|p| parse(&p.selector)).collect();
+    for h in (0..nodes.len()).filter(|&h| is_host(&nodes[h])) {
+        let Some((own, range)) = host_content(source, nodes, h, &is_host) else {
+            continue;
+        };
+        if templated_node(&nodes[h]) || templated_host(source, nodes, &own, range) {
+            continue;
+        }
+        f(&Host {
+            source,
+            page,
+            element,
+            h,
+            own: &own,
+            parsed: &parsed,
+            page_mode,
+        });
     }
 }
 
@@ -137,57 +214,23 @@ pub(crate) fn check_wiring(
     nodes: &[Node],
     page_mode: bool,
 ) -> Vec<Finding> {
-    let mut ids = HashMap::new();
-    let mut label_for = HashSet::new();
-    for (n, node) in nodes.iter().enumerate() {
-        if let Some(id) = non_empty(node, "id") {
-            ids.entry(decode(id)).or_insert(n);
-        }
-        if node.name == "label" {
-            if let Some(target) = non_empty(node, "for") {
-                label_for.insert(decode(target));
-            }
-        }
-    }
-    let page = Page {
-        nodes,
-        ids,
-        label_for,
-    };
-
+    let page = Page::new(nodes);
     let mut out = Vec::new();
     for element in &vocabulary.elements {
-        if !contains_str(source, &element.tag) {
-            continue;
-        }
-        let tag = element.tag.as_str();
-        let is_host = |n: &Node| n.name == tag;
-        let parsed: Vec<Option<Vec<_>>> =
-            element.parts.iter().map(|p| parse(&p.selector)).collect();
-        for h in (0..nodes.len()).filter(|&h| is_host(&nodes[h])) {
-            let Some((own, range)) = host_content(source, nodes, h, &is_host) else {
-                continue;
-            };
-            if templated_node(&nodes[h]) || templated_host(source, nodes, &own, range) {
-                continue;
-            }
-            let host = Host {
-                page: &page,
-                element,
-                h,
-                own: &own,
-                parsed: &parsed,
-                page_mode,
-            };
+        each_host(source, &page, element, page_mode, |host| {
             out.extend(host.stable_ids());
-            match tag {
+            match host.tag() {
                 "lt-tabs" => out.extend(host.tabs()),
                 "lt-suggestion" => out.extend(host.suggestion()),
-                "lt-field" => out.extend(host.field()),
+                "lt-field" => {
+                    out.extend(host.field());
+                    out.extend(host.disabled_control());
+                    out.extend(host.label_class());
+                }
                 "lt-term" => out.extend(host.term()),
                 _ => {}
             }
-        }
+        });
     }
     out.extend(text_in_label(&page, vocabulary));
     if !page_mode {
@@ -196,8 +239,37 @@ pub(crate) fn check_wiring(
     out
 }
 
+/// The label of each `<lt-field>` that has a control, as the component finds
+/// it in the browser, and whether the field has `optional`: its first own
+/// label part, or else the first `<label for>` that names the control's id.
+/// The component marks that label with `lt-label`, and with `data-optional`
+/// when the field has `optional`. A host the template decides is left out.
+pub(crate) fn field_labels(
+    source: &[u16],
+    vocabulary: &Vocabulary,
+    nodes: &[Node],
+) -> HashMap<usize, bool> {
+    let mut out = HashMap::new();
+    let Some(element) = vocabulary.elements.iter().find(|e| e.tag == "lt-field") else {
+        return out;
+    };
+    let page = Page::new(nodes);
+    each_host(source, &page, element, true, |host| {
+        let label = host.field_label();
+        // A bound value can be false, and Astro, Svelte, JSX and Razor then
+        // leave the attribute out.
+        let optional = value(&nodes[host.h], "optional")
+            .is_some_and(|a| a.value.as_deref().is_none_or(|v| !is_templated_value(v)));
+        if let Some(l) = label {
+            out.insert(l, optional);
+        }
+    });
+    out
+}
+
 /// One host with its parts, as they are in the manifest.
 struct Host<'a> {
+    source: &'a [u16],
     page: &'a Page<'a>,
     element: &'a Element,
     h: usize,
@@ -301,12 +373,13 @@ impl Host<'_> {
             return None;
         }
         let labels = self.own_named("label");
-        // A label with a bound `for`, like `:for` or `asp-for`, points at
-        // something only the server knows.
-        if labels
-            .iter()
-            .any(|&l| bound(&nodes[l], "for") || value(&nodes[l], "asp-for").is_some())
-        {
+        // A label with a bound `for`, like `:for` or `asp-for`, or a spread,
+        // points at something only the server knows.
+        if labels.iter().any(|&l| {
+            bound(&nodes[l], "for")
+                || value(&nodes[l], "asp-for").is_some()
+                || spread_may_give(&nodes[l], "for")
+        }) {
             return None;
         }
         // Without any label at all, `without-name` reports the control in
@@ -322,7 +395,7 @@ impl Host<'_> {
             Id::Missing => None,
         };
         if let Some(id) = &id {
-            if self.page.label_for.contains(&decode(id)) {
+            if self.page.label_for.contains_key(&decode(id)) {
                 return None;
             }
         }
@@ -550,6 +623,115 @@ impl Host<'_> {
             )],
             _ => Vec::new(),
         }
+    }
+
+    /// The label of an `<lt-field>` with a control, as the component finds it:
+    /// its own label part, or else the first `<label for>` that names the
+    /// control's id.
+    fn field_label(&self) -> Option<usize> {
+        let c = self.first("control")?;
+        self.first("label").or_else(|| {
+            let id = non_empty(&self.nodes()[c], "id")?;
+            self.page.label_for.get(&decode(id)).copied()
+        })
+    }
+
+    /// `label-without-class`: the field's label, without `lt-label`, where
+    /// `label.css` cannot give it the look before the component is
+    /// registered: it styles only the first `<label>` directly in the field.
+    fn label_class(&self) -> Option<Finding> {
+        let nodes = self.nodes();
+        let l = self.field_label()?;
+        let label = &nodes[l];
+        // Classes the core does not read, such as JSX's `className`,
+        // Svelte's `class:lt-label`, Astro's `class:list` and Datastar's
+        // `data-class`, may give it: the template decides.
+        let other_class = label.attributes.iter().any(|a| {
+            let n = lossy(&lowercase(&a.name));
+            n == "classname" || n.starts_with("class:") || n.starts_with("data-class")
+        });
+        if has_class(label, |c| equals(c, "lt-label"))
+            || other_class
+            || bound(label, "class")
+            || spread(&label.attributes)
+            || value(label, "class")
+                .and_then(|a| a.value.as_deref())
+                .is_some_and(is_templated_value)
+        {
+            return None;
+        }
+        // The first <label> directly in an <lt-field> has the look from
+        // label.css, also when another field finds it by `for`.
+        let first_in_its_field = label.parent.is_some_and(|p| {
+            nodes[p].name == "lt-field"
+                && (p + 1..nodes.len())
+                    .find(|&m| nodes[m].parent == Some(p) && nodes[m].name == "label")
+                    == Some(l)
+        });
+        if first_in_its_field {
+            return None;
+        }
+        Some(finding(
+            "label-without-class",
+            label,
+            self.link(),
+            "The field's <label> gets the look of .lt-label only when <lt-field> is registered. label.css gives it to the first <label> directly in the field before that, and this one is further in or outside it, so the form moves when the script arrives. Write class=\"lt-label\" on it.".to_string(),
+            None,
+        ))
+    }
+
+    /// `disabled-not-on-control`: `disabled` on the field, and not on its
+    /// control. The component writes it on the control when it is
+    /// registered; until then the field can be used.
+    fn disabled_control(&self) -> Option<Finding> {
+        let nodes = self.nodes();
+        let host = &nodes[self.h];
+        // A value other than none, its name or `true`: bound, or one
+        // `boolean-with-value` tells to remove.
+        let disabled = value(host, "disabled")?;
+        if disabled
+            .value
+            .as_deref()
+            .is_some_and(|v| !flag_as_written(&disabled.name, v))
+        {
+            return None;
+        }
+        // The template decides it: syntax in the tag, a spread, or a binding
+        // next to the written attribute.
+        let end = tag_end(self.source, host.name_end)?;
+        if is_templated(&self.source[host.name_end..end])
+            || spread(&host.attributes)
+            || bound(host, "disabled")
+        {
+            return None;
+        }
+        // The control has disabled, written or bound, or may get it from a
+        // shorthand or spread or Blade's `@disabled(…)`. A disabled <fieldset> disables it
+        // without the script.
+        let c = self.first("control")?;
+        let control = &nodes[c];
+        if attribute(&control.attributes, "disabled").is_some()
+            || spread(&control.attributes)
+            || control
+                .attributes
+                .iter()
+                .any(|a| starts_at(&a.name, 0, "@disabled"))
+            || within(nodes, c, |m| {
+                m.name == "fieldset" && value(m, "disabled").is_some()
+            })
+        {
+            return None;
+        }
+        Some(finding(
+            "disabled-not-on-control",
+            host,
+            self.link(),
+            format!(
+                "<lt-field> has disabled, but <{}> does not. The component writes disabled on the control when it is registered, so until the script has run the field can be used. Write disabled on the control as well.",
+                control.name
+            ),
+            None,
+        ))
     }
 
     /// The field: a hidden error text and `aria-invalid="true"` contradict each other.

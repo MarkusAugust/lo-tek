@@ -1,12 +1,56 @@
 {
   "$schema": "./manifest.schema.json",
-  "schemaVersion": 1,
-  "version": "0.48.0",
+  "schemaVersion": 2,
+  "version": "0.49.0",
   "textLanguage": "en",
+  "rulebooks": {
+    "dependencies": [
+      {
+        "dependency": "astro",
+        "rulebook": "astro"
+      },
+      {
+        "dependency": "react",
+        "rulebook": "react"
+      },
+      {
+        "dependency": "vue",
+        "rulebook": "bundles"
+      },
+      {
+        "dependency": "svelte",
+        "rulebook": "bundles"
+      },
+      {
+        "dependency": "solid-js",
+        "rulebook": "bundles"
+      },
+      {
+        "dependency": "lit",
+        "rulebook": "bundles"
+      },
+      {
+        "dependency": "@starfederation/datastar-sdk",
+        "rulebook": "datastar"
+      },
+      {
+        "dependency": "vite",
+        "rulebook": "bundles"
+      }
+    ],
+    "aliases": {
+      "vue": "bundles",
+      "svelte": "bundles",
+      "solid": "bundles",
+      "solid-js": "bundles",
+      "lit": "bundles",
+      "vite": "bundles"
+    }
+  },
   "elements": {
     "lt-field": {
       "link": "https://lo-tek.sobernetics.no/components/field/",
-      "description": "Wires label, field, help text and error text together: sets `aria-describedby` and `aria-invalid` on the control and an id on the help text and the error text. Never writes an id on the control: the template writes `for` and `id`, or wraps the field in the label. The field is invalid when the error text is there without `hidden`. Exists for markup from code that cannot call a builder function. When it can, in TypeScript, Kotlin or Java, use `lt.field()` or `Lt.field()` instead.",
+      "description": "Wires label, field, help text and error text together: sets `aria-describedby` and `aria-invalid` on the control and an id on the help text and the error text. Never writes an id on the control: the template writes `for` and `id`, or wraps the field in the label. The field is invalid when the error text is there without `hidden`; a warning, an error text with the variant `warning`, is wired too and does not make it invalid. Exists for markup from code that cannot call a builder function. When it can, in TypeScript, Kotlin or Java, use `lt.field()` or `Lt.field()` instead.",
       "attributes": {
         "disabled": {
           "type": "flag",
@@ -45,21 +89,29 @@
           "optional": true
         },
         "error": {
-          "selector": ".lt-error-text",
+          "selector": ".lt-error-text:not([data-variant='warning'])",
           "description": "The error text, which is shown and read out when the field is invalid.",
+          "content": "text",
+          "unique": true,
+          "optional": true
+        },
+        "warning": {
+          "selector": ".lt-error-text[data-variant='warning']",
+          "description": "A warning: an error text with `data-variant=\"warning\"`. It is read out with the control while it shows, and the field is not invalid because of it.",
           "content": "text",
           "unique": true,
           "optional": true
         }
       },
       "removed": {
-        "invalid": "The field is invalid when the error text, `.lt-error-text`, is visible, or when the server has written `aria-invalid` on the control. In Datastar: `data-attr:hidden=\"!$invalid\"` on the error text.",
+        "invalid": "The field is invalid when an error text, a `.lt-error-text` without `data-variant=\"warning\"`, is visible, or when the server has written `aria-invalid` on the control. In Datastar: `data-attr:hidden=\"!$invalid\"` on the error text.",
         "required-marker": "The required marker is `data-required` on `<label>`, and then shows without JavaScript too.",
         "control-id": "Write `id` on the control and `for` on the label in the template. The component never writes an id on the control."
       },
       "generatedIds": [
         "lt-field-error",
-        "lt-field-help"
+        "lt-field-help",
+        "lt-field-warning"
       ]
     },
     "lt-tabs": {
@@ -414,7 +466,10 @@
       },
       "events": {
         "toast-dismiss": {}
-      }
+      },
+      "generatedIds": [
+        "lt-toast-message"
+      ]
     },
     "lt-session-timeout": {
       "link": "https://lo-tek.sobernetics.no/components/session-timeout/",
@@ -545,10 +600,11 @@
       "attributes": {
         "data-variant": {
           "values": [
-            "plain"
+            "plain",
+            "ghost"
           ],
           "default": "default",
-          "description": "Its own frame, or just a line between the panels. Default: `default`."
+          "description": "Its own frame, just a line between the panels, or neither, for one panel inside something else. Default: `default`."
         }
       }
     },
@@ -2356,6 +2412,19 @@
       ],
       "attributes": {}
     },
+    "lt-suggestion__empty": {
+      "component": "suggestion",
+      "title": "Suggestion",
+      "description": "Field with a suggestion list that narrows as the user types. Frame component.",
+      "link": "https://lo-tek.sobernetics.no/components/suggestion/",
+      "content": "text",
+      "tags": [
+        {
+          "tag": "p"
+        }
+      ],
+      "attributes": {}
+    },
     "lt-suggestion__option": {
       "component": "suggestion",
       "title": "Suggestion",
@@ -2384,19 +2453,6 @@
               "hidden"
             ]
           }
-        }
-      ],
-      "attributes": {}
-    },
-    "lt-suggestion__empty": {
-      "component": "suggestion",
-      "title": "Suggestion",
-      "description": "Field with a suggestion list that narrows as the user types. Frame component.",
-      "link": "https://lo-tek.sobernetics.no/components/suggestion/",
-      "content": "text",
-      "tags": [
-        {
-          "tag": "p"
         }
       ],
       "attributes": {}
@@ -2577,10 +2633,11 @@
             "kind": "values",
             "values": [
               "default",
-              "plain"
+              "plain",
+              "ghost"
             ]
           },
-          "description": "Its own frame, or just a line between the panels. Default: `default`.",
+          "description": "Its own frame, just a line between the panels, or neither, for one panel inside something else. Default: `default`.",
           "default": "default"
         }
       ],
@@ -2599,6 +2656,9 @@
                 "default": {},
                 "plain": {
                   "data-variant": "plain"
+                },
+                "ghost": {
+                  "data-variant": "ghost"
                 }
               }
             }
@@ -3512,7 +3572,8 @@
           "type": {
             "kind": "text"
           },
-          "description": "Id of the heading. The dialog takes its name from it with `aria-labelledby`. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render."
+          "description": "Id of the heading. The dialog takes its name from it with `aria-labelledby`. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render.",
+          "stableId": true
         },
         {
           "name": "open",
@@ -3981,7 +4042,8 @@
           "type": {
             "kind": "text"
           },
-          "description": "The id of the box, so the form can move focus here after submission. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render."
+          "description": "The id of the box, so the form can move focus here after submission. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render.",
+          "stableId": true
         },
         {
           "name": "titleId",
@@ -3989,7 +4051,8 @@
           "type": {
             "kind": "text"
           },
-          "description": "The id of the heading. The box takes its name from it with `aria-labelledby`. Default: the box's `id` with `-title`, so the markup carries the wiring whenever the box has an id. An empty one counts as none; one with whitespace throws."
+          "description": "The id of the heading. The box takes its name from it with `aria-labelledby`. Default: the box's `id` with `-title`, so the markup carries the wiring whenever the box has an id. An empty one counts as none; one with whitespace throws.",
+          "stableId": true
         }
       ],
       "returns": {
@@ -4158,7 +4221,8 @@
           "type": {
             "kind": "text"
           },
-          "description": "The id of the control. Required. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render."
+          "description": "The id of the control. Required. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render.",
+          "stableId": true
         },
         {
           "name": "help",
@@ -4177,12 +4241,21 @@
           "description": "The field has an error text. It is hidden until the field is invalid."
         },
         {
+          "name": "warning",
+          "required": false,
+          "type": {
+            "kind": "flag"
+          },
+          "description": "The field has a warning: an error text with the variant `warning`. It is read out with the control, and the field is not invalid because of it."
+        },
+        {
           "name": "helpId",
           "required": false,
           "type": {
             "kind": "text"
           },
-          "description": "A separate id for the help text. Derived from `id` if left out."
+          "description": "A separate id for the help text. Derived from `id` if left out.",
+          "stableId": true
         },
         {
           "name": "errorId",
@@ -4190,7 +4263,17 @@
           "type": {
             "kind": "text"
           },
-          "description": "A separate id for the error text. Derived from `id` if left out."
+          "description": "A separate id for the error text. Derived from `id` if left out.",
+          "stableId": true
+        },
+        {
+          "name": "warningId",
+          "required": false,
+          "type": {
+            "kind": "text"
+          },
+          "description": "A separate id for the warning. Derived from `id` if left out.",
+          "stableId": true
         },
         {
           "name": "required",
@@ -4252,6 +4335,9 @@
           "error": {
             "kind": "attributes"
           },
+          "warning": {
+            "kind": "attributes"
+          },
           "state": {
             "kind": "values",
             "values": [
@@ -4279,6 +4365,10 @@
         "error": {
           "element": "lt-field",
           "part": "error"
+        },
+        "warning": {
+          "element": "lt-field",
+          "part": "warning"
         }
       },
       "anatomy": {
@@ -4306,6 +4396,11 @@
             "description": "What is wrong.",
             "content": "text",
             "example": "Enter an email address."
+          },
+          "warning": {
+            "description": "What to look at again. The field is not wrong.",
+            "content": "text",
+            "example": "This address has bounced before."
           },
           "option-value": {
             "description": "What an option sends. Without it, the option sends its text.",
@@ -4340,6 +4435,9 @@
           },
           "errorId": {
             "tool": "Left out: the id of the error text is made from the field's."
+          },
+          "warningId": {
+            "tool": "Left out: the id of the warning is made from the field's."
           },
           "describedBy": {
             "tool": "Left out: the help and error texts are wired by the field."
@@ -4469,6 +4567,24 @@
                 "children": [
                   {
                     "hole": "error"
+                  }
+                ]
+              },
+              {
+                "tag": "p",
+                "from": [
+                  "errorText",
+                  "field.warning"
+                ],
+                "options": {
+                  "errorText": {
+                    "variant": "warning"
+                  }
+                },
+                "when": "warning",
+                "children": [
+                  {
+                    "hole": "warning"
                   }
                 ]
               }
@@ -5586,7 +5702,8 @@
           "type": {
             "kind": "text"
           },
-          "description": "Id of the panel. Connects the button to the panel with `aria-controls`. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render."
+          "description": "Id of the panel. Connects the button to the panel with `aria-controls`. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render.",
+          "stableId": true
         },
         {
           "name": "open",
@@ -6337,7 +6454,8 @@
           "type": {
             "kind": "text"
           },
-          "description": "Id of the heading. The dialog takes its name from it with `aria-labelledby`. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render."
+          "description": "Id of the heading. The dialog takes its name from it with `aria-labelledby`. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render.",
+          "stableId": true
         },
         {
           "name": "warnAt",
@@ -7089,6 +7207,14 @@
       "description": "The attributes for a field with a suggestion list.\n\nThe server writes both the field and the list. The web component filters, handles the arrow keys and keeps `aria-activedescendant` in sync. It renders nothing: it used to create the whole field itself, and then there was nothing to fill in before the script had run.\n\nNo preserve list. The attributes that change while the user types are set by the web component, and it sets them back when a patch strips them. If something else has already filtered, set `prefiltered` on `<lt-suggestion>`, and the web component leaves both the options and the empty message alone. If the server should also decide whether the list is expanded and which option is highlighted, set `server-controlled` as well.",
       "options": [
         {
+          "name": "warning",
+          "required": false,
+          "type": {
+            "kind": "flag"
+          },
+          "description": "The field has a warning: an error text with the variant `warning`. It is read out with the control, and the field is not invalid because of it."
+        },
+        {
           "name": "invalid",
           "required": false,
           "type": {
@@ -7146,7 +7272,8 @@
           "type": {
             "kind": "text"
           },
-          "description": "A separate id for the help text. Derived from `id` if left out."
+          "description": "A separate id for the help text. Derived from `id` if left out.",
+          "stableId": true
         },
         {
           "name": "errorId",
@@ -7154,7 +7281,17 @@
           "type": {
             "kind": "text"
           },
-          "description": "A separate id for the error text. Derived from `id` if left out."
+          "description": "A separate id for the error text. Derived from `id` if left out.",
+          "stableId": true
+        },
+        {
+          "name": "warningId",
+          "required": false,
+          "type": {
+            "kind": "text"
+          },
+          "description": "A separate id for the warning. Derived from `id` if left out.",
+          "stableId": true
         },
         {
           "name": "describedBy",
@@ -7170,7 +7307,8 @@
           "type": {
             "kind": "text"
           },
-          "description": "Shared id stem. The control becomes `${id}`, the list `${id}-list`, and the options `${id}-option-${key}`. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render."
+          "description": "Shared id stem. The control becomes `${id}`, the list `${id}-list`, and the options `${id}-option-${key}`. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render.",
+          "stableId": true
         },
         {
           "name": "keys",
@@ -7178,7 +7316,8 @@
           "type": {
             "kind": "textList"
           },
-          "description": "One key per option the server sends, taken from the data, such as a record id. The key gives the option its id, so an update that sends the list again recognises the options. An empty key, whitespace or two identical keys throw. Default: no options."
+          "description": "One key per option the server sends, taken from the data, such as a record id. The key gives the option its id, so an update that sends the list again recognises the options. An empty key, whitespace or two identical keys throw. Default: no options.",
+          "stableId": true
         },
         {
           "name": "activeIndex",
@@ -7236,6 +7375,9 @@
             "kind": "attributes"
           },
           "error": {
+            "kind": "attributes"
+          },
+          "warning": {
             "kind": "attributes"
           },
           "state": {
@@ -7317,6 +7459,11 @@
             "description": "What is wrong.",
             "content": "text",
             "example": "Choose a breaker from the list."
+          },
+          "warning": {
+            "description": "What to look at again. The field is not wrong.",
+            "content": "text",
+            "example": "This breaker is booked until Friday."
           }
         },
         "options": {
@@ -7437,6 +7584,24 @@
                 "children": [
                   {
                     "hole": "error"
+                  }
+                ]
+              },
+              {
+                "tag": "p",
+                "from": [
+                  "errorText",
+                  "suggestion.warning"
+                ],
+                "options": {
+                  "errorText": {
+                    "variant": "warning"
+                  }
+                },
+                "when": "warning",
+                "children": [
+                  {
+                    "hole": "warning"
                   }
                 ]
               }
@@ -8017,7 +8182,8 @@
           "type": {
             "kind": "text"
           },
-          "description": "The shared id stem. The panels become `${id}-${key}`, and the headings in them `${id}-${key}-heading`. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render."
+          "description": "The shared id stem. The panels become `${id}-${key}`, and the headings in them `${id}-${key}-heading`. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render.",
+          "stableId": true
         },
         {
           "name": "keys",
@@ -8025,7 +8191,8 @@
           "type": {
             "kind": "textList"
           },
-          "description": "One key per tab, from the data, such as `[\"claim\", \"attachments\"]`. The key gives the panel its id, and the link points to it. An index is not a key: if the server inserts a tab first, the same index points to another panel. An empty key, whitespace and two identical keys throw."
+          "description": "One key per tab, from the data, such as `[\"claim\", \"attachments\"]`. The key gives the panel its id, and the link points to it. An index is not a key: if the server inserts a tab first, the same index points to another panel. An empty key, whitespace and two identical keys throw.",
+          "stableId": true
         },
         {
           "name": "label",
@@ -8320,7 +8487,8 @@
           "type": {
             "kind": "text"
           },
-          "description": "Id of the entry in the glossary: the `<div>` around the `<dt>` and `<dd>`. The word links to it, and the web component shows the entry itself as the card. Make it from the term, such as `term-signal`, so it is the same on every render."
+          "description": "Id of the entry in the glossary: the `<div>` around the `<dt>` and `<dd>`. The word links to it, and the web component shows the entry itself as the card. Make it from the term, such as `term-signal`, so it is the same on every render.",
+          "stableId": true
         }
       ],
       "returns": {
@@ -9045,7 +9213,7 @@
         "--lt-steps-done-text": "\"Completed \""
       },
       "suggestion": {
-        "--lt-suggestion-max-height": "calc(var(--lt-spacing-10) * 4)",
+        "--lt-suggestion-max-height": "calc(var(--lt-spacing-10) * 4 + 2px)",
         "--lt-suggestion-radius": "var(--lt-spacing-1)",
         "--lt-suggestion-option-padding": "var(--lt-spacing-2) var(--lt-spacing-3)"
       },

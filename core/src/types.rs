@@ -222,6 +222,8 @@ pub const RULES: &[&str] = &[
     "text-in-label",
     "value-without-field",
     "error-text-contradicts",
+    "disabled-not-on-control",
+    "label-without-class",
     "removed-attribute",
     "id-from-component",
     "without-name",
@@ -235,6 +237,18 @@ pub enum SuggestionKind {
     Value,
     Element,
     Attribute,
+}
+
+impl SuggestionKind {
+    /// The name on the port.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            SuggestionKind::Class => "class",
+            SuggestionKind::Value => "value",
+            SuggestionKind::Element => "element",
+            SuggestionKind::Attribute => "attribute",
+        }
+    }
 }
 
 /// Something to write where the cursor is. `start` and `end` are the word

@@ -3,6 +3,21 @@
 The extension has its own version number. It does not follow the package,
 since it only changes when what the editor shows does.
 
+## 0.17.0
+
+The checker and the vocabulary from `@lo-tek/interfaces` 0.49.0.
+
+- **`label-without-class`** reports a field's label outside `<lt-field>`,
+  or further in, without `lt-label`, which the stylesheet cannot give its
+  look before the component is registered.
+- **`disabled-not-on-control`** reports `<lt-field disabled>` whose control
+  is not disabled.
+- **Spreads and Svelte's `{name}` are read as what they are:** a spread on
+  a label or control counts as its wiring, and `{invalid}` is the attribute
+  `invalid`.
+- **A help text nothing points at gets the advice that fits where it
+  stands,** as `aria-describedby` on a button beside it.
+
 ## 0.16.0
 
 The checker and the vocabulary from `@lo-tek/interfaces` 0.47.0.

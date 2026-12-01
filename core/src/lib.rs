@@ -26,22 +26,23 @@
 //! Kotlin. `line` and `column` start at 1, and the column is counted in
 //! UTF-16 units.
 
-pub mod accessibility;
+mod accessibility;
 pub mod complete;
 pub mod diagnose;
 pub mod json;
 pub mod manifest;
-pub mod names;
-pub mod nesting;
-pub mod parts;
-pub mod references;
+mod names;
+mod nesting;
+mod parts;
+mod references;
 pub mod styles;
-pub mod suppress;
+mod suppress;
+pub mod takeover;
 pub mod text;
-pub mod texts;
+mod texts;
 pub mod theme;
 pub mod types;
-pub mod wiring;
+mod wiring;
 
 /// A file in the package, for the tests: from `interfaces/` next to this
 /// directory. The build never reads it.
@@ -385,6 +386,20 @@ fn json_brand_fill(fill: &theme::BrandFill) -> String {
     )
 }
 
+/// One row of `brands`: what became of a brand colour.
+fn json_brand(b: &theme::Brand) -> String {
+    let reasons: Vec<String> = b.reasons.iter().map(|r| json_string(r)).collect();
+    format!(
+        "{{\"family\":{},\"given\":{},\"light\":{},\"dark\":{},\"summary\":{},\"reasons\":[{}]}}",
+        json_string(&b.family),
+        json_string(&b.given),
+        json_brand_fill(&b.light),
+        json_brand_fill(&b.dark),
+        json_string(&b.summary),
+        reasons.join(",")
+    )
+}
+
 /// Builds a theme from the recipe the host has written in, as JSON: the same
 /// fields as `ThemeInput` in TypeScript. Answers 0 with the theme, or 1 with
 /// `{"error": …}`, like `load_manifest_raw`.
@@ -399,19 +414,7 @@ pub unsafe extern "C" fn build_theme_raw(ptr: *mut u8, length: usize) -> u32 {
     let built = json::parse(&read_input(ptr, length)).and_then(|input| theme::build_theme(&input));
     match built {
         Ok(t) => {
-            let brands: Vec<String> = t
-                .brands
-                .iter()
-                .map(|b| {
-                    format!(
-                        "{{\"family\":{},\"given\":{},\"light\":{},\"dark\":{}}}",
-                        json_string(&b.family),
-                        json_string(&b.given),
-                        json_brand_fill(&b.light),
-                        json_brand_fill(&b.dark)
-                    )
-                })
-                .collect();
+            let brands: Vec<String> = t.brands.iter().map(json_brand).collect();
             respond(format!(
                 "{{\"light\":{},\"dark\":{},\"violations\":{},\"brands\":[{}],\"css\":{}}}",
                 json_object(&t.light),
@@ -419,6 +422,150 @@ pub unsafe extern "C" fn build_theme_raw(ptr: *mut u8, length: usize) -> u32 {
                 json_violations(&t.violations),
                 brands.join(","),
                 json_string(&t.css)
+            ));
+            0
+        }
+        Err(error) => refuse(&error),
+    }
+}
+
+/// Says what is wrong with a recipe, all at once: a list of problems, each
+/// with the `path` of its key as segments, its `kind` and the `message`.
+/// Answers 0 with the list, empty exactly when `build_theme_raw` would take
+/// the recipe, or 1 when the input is not JSON or the core has not been
+/// given a colour contract.
+///
+/// # Safety
+/// `ptr` and `length` must come from `alloc(length)`, filled with UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn check_recipe_raw(ptr: *mut u8, length: usize) -> u32 {
+    if !theme::contract::loaded() {
+        return refuse(NO_CONTRACT);
+    }
+    match json::parse(&read_input(ptr, length)) {
+        Ok(input) => {
+            let problems: Vec<String> = theme::check_recipe(&input)
+                .iter()
+                .map(|problem| {
+                    let path: Vec<String> = problem.path.iter().map(|s| json_string(s)).collect();
+                    format!(
+                        "{{\"path\":[{}],\"kind\":{},\"message\":{}}}",
+                        path.join(","),
+                        json_string(problem.kind.as_str()),
+                        json_string(&problem.message)
+                    )
+                })
+                .collect();
+            respond(format!("[{}]", problems.join(",")));
+            0
+        }
+        Err(error) => refuse(&error),
+    }
+}
+
+/// Says what a recipe gives, as the core reads it: a list with the `path` of
+/// each key that has a value, as segments, and the value as `text`. Answers 0
+/// with the list, or 1 when the input is not JSON or the core has not been
+/// given a colour contract.
+///
+/// # Safety
+/// `ptr` and `length` must come from `alloc(length)`, filled with UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn recipe_values_raw(ptr: *mut u8, length: usize) -> u32 {
+    if !theme::contract::loaded() {
+        return refuse(NO_CONTRACT);
+    }
+    match json::parse(&read_input(ptr, length)) {
+        Ok(input) => {
+            let values: Vec<String> = theme::recipe_values(&input)
+                .iter()
+                .map(|value| {
+                    let path: Vec<String> = value.path.iter().map(|s| json_string(s)).collect();
+                    format!(
+                        "{{\"path\":[{}],\"text\":{}}}",
+                        path.join(","),
+                        json_string(&value.text)
+                    )
+                })
+                .collect();
+            respond(format!("[{}]", values.join(",")));
+            0
+        }
+        Err(error) => refuse(&error),
+    }
+}
+
+/// Says what became of each colour the core takes in a recipe, whatever else
+/// in it is wrong: the rows of `brands`. Answers 0 with the list, or 1 when
+/// the input is not JSON or the core has not been given a colour contract.
+///
+/// # Safety
+/// `ptr` and `length` must come from `alloc(length)`, filled with UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn recipe_brands_raw(ptr: *mut u8, length: usize) -> u32 {
+    if !theme::contract::loaded() {
+        return refuse(NO_CONTRACT);
+    }
+    match json::parse(&read_input(ptr, length)) {
+        Ok(input) => {
+            let rows: Vec<String> = theme::recipe_brands(&input)
+                .iter()
+                .map(json_brand)
+                .collect();
+            respond(format!("[{}]", rows.join(",")));
+            0
+        }
+        Err(error) => refuse(&error),
+    }
+}
+
+/// Suggests palettes to go with the accent of a recipe: for each, its name,
+/// what it is, and a colour for each family it has one for. Answers 0 with
+/// the palettes, or with `null` when the recipe is not an object or its
+/// accent is not a colour, and 1 when the input is not JSON or the core has
+/// not been given a colour contract.
+///
+/// # Safety
+/// `ptr` and `length` must come from `alloc(length)`, filled with UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn suggest_palettes_raw(ptr: *mut u8, length: usize) -> u32 {
+    if !theme::contract::loaded() {
+        return refuse(NO_CONTRACT);
+    }
+    match json::parse(&read_input(ptr, length)) {
+        Ok(input) => {
+            let Some(found) = theme::suggest_palettes(&input) else {
+                respond("null".to_string());
+                return 0;
+            };
+            let palettes: Vec<String> = found
+                .palettes
+                .iter()
+                .map(|palette| {
+                    let colors: Vec<String> = palette
+                        .colors
+                        .iter()
+                        .map(|c| {
+                            format!(
+                                "{{\"family\":{},\"color\":{},\"kept\":{}}}",
+                                json_string(&c.family),
+                                json_string(&c.color),
+                                c.kept
+                            )
+                        })
+                        .collect();
+                    format!(
+                        "{{\"name\":{},\"description\":{},\"colors\":[{}]}}",
+                        json_string(&palette.name),
+                        json_string(&palette.description),
+                        colors.join(",")
+                    )
+                })
+                .collect();
+            respond(format!(
+                "{{\"from\":{},\"palettes\":[{}]}}",
+                json_string(&found.from),
+                palettes.join(",")
             ));
             0
         }
@@ -448,12 +595,16 @@ pub unsafe extern "C" fn inspect_theme_raw(ptr: *mut u8, length: usize) -> u32 {
             )
         })
         .collect();
+    let verdict = theme::check::verdict(std::slice::from_ref(&report));
     respond(format!(
-        "{{\"problems\":[{}],\"blocks\":{},\"declarations\":{},\"promises\":{}}}",
+        "{{\"problems\":[{}],\"blocks\":{},\"declarations\":{},\"promises\":{},\"others\":{},\"verdict\":{{\"kind\":{},\"message\":{}}}}}",
         problems.join(","),
         report.blocks,
         report.declarations,
-        report.promises
+        report.promises,
+        report.others,
+        json_string(verdict.kind.as_str()),
+        json_string(&verdict.message)
     ));
     0
 }
@@ -519,7 +670,7 @@ fn styled_input(text: &str) -> Result<(Utf16, styles::Styles, bool), String> {
 }
 
 /// What the style sheets style, as JSON.
-pub fn styles_json(styles: &styles::Styles) -> String {
+pub(crate) fn styles_json(styles: &styles::Styles) -> String {
     let classes: Vec<String> = styles.classes.iter().map(|c| json_string(c)).collect();
     let attributes: Vec<String> = styles
         .attributes
@@ -545,6 +696,105 @@ pub fn styles_json(styles: &styles::Styles) -> String {
         attributes.join(","),
         imports.join(",")
     )
+}
+
+/// The text and the cursor an editor asks about: `{"text": "…", "offset": 12}`,
+/// where `offset` is a UTF-16 index.
+fn editing_input(input: &str, shape: &str) -> Result<(Vec<u16>, usize, json::Json), String> {
+    let wrong = || format!("The input must be {shape}, where offset is a UTF-16 index.");
+    let root = json::parse(input).map_err(|error| format!("{} {error}", wrong()))?;
+    let text = root
+        .get("text")
+        .and_then(json::Json::as_str)
+        .ok_or_else(wrong)?;
+    let offset = root
+        .get("offset")
+        .and_then(json::Json::as_f64)
+        .filter(|n| *n >= 0.0 && n.fract() == 0.0)
+        .ok_or_else(wrong)?;
+    Ok((utf16(text), offset as usize, root))
+}
+
+/// What there is to write where the cursor is:
+/// `{"text": "…", "offset": 12, "html": true}` in, see [`complete::complete`]
+/// for `html`, which is false when it is left out. Answers 0 with the
+/// suggestions, each with `label`, `kind`, `start` and `end`, and `detail`
+/// and `documentation` when it has them, or 1 with `{"error": "…"}` when the
+/// input does not have that shape or the core has not been given a manifest.
+///
+/// # Safety
+/// `ptr` and `length` must come from `alloc(length)`, filled with UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn complete_raw(ptr: *mut u8, length: usize) -> u32 {
+    let input = read_input(ptr, length);
+    let Some(vocabulary) = manifest::current() else {
+        return refuse(NO_MANIFEST);
+    };
+    let shape = "{\"text\": \"…\", \"offset\": 12, \"html\": true}";
+    let (text, offset, root) = match editing_input(&input, shape) {
+        Ok(read) => read,
+        Err(error) => return refuse(&error),
+    };
+    let html = match root.get("html") {
+        None => false,
+        Some(json::Json::Bool(html)) => *html,
+        Some(_) => {
+            return refuse(&format!(
+                "The input must be {shape}, where html is true or false."
+            ))
+        }
+    };
+    let suggestions: Vec<String> = complete::complete(&text, offset, html, &vocabulary)
+        .iter()
+        .map(|s| {
+            let optional = |name: &str, value: &Option<String>| {
+                value
+                    .as_ref()
+                    .map(|v| format!("\"{name}\":{},", json_string(v)))
+                    .unwrap_or_default()
+            };
+            format!(
+                "{{\"label\":{},\"kind\":{},{}{}\"start\":{},\"end\":{}}}",
+                json_string(&s.label),
+                json_string(s.kind.as_str()),
+                optional("detail", &s.detail),
+                optional("documentation", &s.documentation),
+                s.start,
+                s.end
+            )
+        })
+        .collect();
+    respond(format!("[{}]", suggestions.join(",")));
+    0
+}
+
+/// What there is to say about the word at the cursor:
+/// `{"text": "…", "offset": 12}` in. Answers 0 with `text`, as Markdown, and
+/// the `start` and `end` of the word, or with `null` when there is nothing to
+/// say, or 1 with `{"error": "…"}` like `complete_raw`.
+///
+/// # Safety
+/// `ptr` and `length` must come from `alloc(length)`, filled with UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn hover_raw(ptr: *mut u8, length: usize) -> u32 {
+    let input = read_input(ptr, length);
+    let Some(vocabulary) = manifest::current() else {
+        return refuse(NO_MANIFEST);
+    };
+    let (text, offset, _) = match editing_input(&input, "{\"text\": \"…\", \"offset\": 12}") {
+        Ok(read) => read,
+        Err(error) => return refuse(&error),
+    };
+    respond(match complete::hover(&text, offset, &vocabulary) {
+        Some(hover) => format!(
+            "{{\"text\":{},\"start\":{},\"end\":{}}}",
+            json_string(&hover.text),
+            hover.start,
+            hover.end
+        ),
+        None => "null".into(),
+    });
+    0
 }
 
 /// Puts the versions in the response, as JSON. The manifest's is `null` when
@@ -998,6 +1248,63 @@ mod tests {
     }
 
     #[test]
+    fn true_on_a_boolean_attribute_of_an_element_is_the_attribute_on() {
+        let markup = |html: &str| diagnose_markup(&utf16(html), &manifest::for_tests());
+        // As a framework writes a boolean it is given as true on a custom
+        // element: in small letters, and nothing else.
+        let html = r#"<lt-popover open="true"></lt-popover>"#;
+        let found = markup(html);
+        assert!(found.is_empty(), "{html}: {found:?}");
+        // Every other value turns it on too, and reads as if it did not.
+        // `True` is how a template in the Python family prints a boolean,
+        // and a space is not trimmed away.
+        for value in [
+            "false", "FALSE", "True", "TRUE", "tRue", " true", "true ", "truee", "1", "yes",
+        ] {
+            let html = format!(r#"<lt-popover open="{value}"></lt-popover>"#);
+            let found = markup(&html);
+            assert_eq!(found.len(), 1, "{html}: {found:?}");
+            assert_eq!(found[0].rule, "boolean-with-value");
+            assert!(
+                found[0].message.contains("open is a boolean attribute"),
+                "{}",
+                found[0].message
+            );
+            assert!(found[0].fix.is_some(), "{html}");
+        }
+        // A flag on a class takes the same, see
+        // `a_flag_on_a_class_takes_true_and_nothing_else`.
+    }
+
+    #[test]
+    fn a_flag_on_a_class_takes_true_and_nothing_else() {
+        let markup = |html: &str| diagnose_markup(&utf16(html), &manifest::for_tests());
+        // `data-optional={true}` written by hand in Astro comes out as
+        // `="true"`, and is the flag turned on. In small letters only.
+        for html in [
+            r#"<label class="lt-label" data-optional="true">Navn</label>"#,
+            r#"<article class="lt-card" data-interactive="true">Krav</article>"#,
+        ] {
+            let found = markup(html);
+            assert!(found.is_empty(), "{html}: {found:?}");
+        }
+        for value in [
+            "false", "FALSE", "True", "TRUE", "tRue", " true", "true ", "truee", "1", "yes",
+        ] {
+            let html = format!(r#"<label class="lt-label" data-optional="{value}">Navn</label>"#);
+            let found = markup(&html);
+            assert_eq!(found.len(), 1, "{html}: {found:?}");
+            assert_eq!(found[0].rule, "boolean-with-value");
+            assert!(
+                found[0].message.contains("flag on label"),
+                "{}",
+                found[0].message
+            );
+            assert!(found[0].fix.is_some(), "{html}");
+        }
+    }
+
+    #[test]
     fn a_flag_on_a_class_takes_no_value() {
         let markup = |html: &str| diagnose_markup(&utf16(html), &manifest::for_tests());
         assert!(markup(r#"<label class="lt-label" data-optional>Navn</label>"#).is_empty());
@@ -1092,11 +1399,950 @@ mod tests {
     }
 
     #[test]
+    fn for_on_an_output_gets_the_advice_for_an_output() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        let found = page(r#"<output for="a b">1</output>"#);
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert_eq!(
+            found[0].message,
+            r#"for="a b" points at the id "a", which does not exist on the page. The <output> is then not tied to the field it shows the result of. Write that id on the field, or take it out of for."#
+        );
+        // On a label it is still the advice for a label.
+        let found = page(r#"<label class="lt-label" for="gone">A</label>"#);
+        assert!(
+            found
+                .iter()
+                .any(|f| f.rule == "id-not-found" && f.message.contains("Write for on the label")),
+            "{found:?}"
+        );
+    }
+
+    #[test]
+    fn a_text_is_wired_only_by_a_field() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        const NOTE: &str = r#"<p class="lt-help-text" id="note">Prices in EB.</p>"#;
+        for other in [
+            r#"<table class="lt-table" aria-describedby="note"><caption>Jobs</caption><tbody><tr><td>1</td></tr></tbody></table>"#,
+            r#"<div aria-describedby="note">Jobs</div>"#,
+            r#"<input type="hidden" name="n" aria-describedby="note">"#,
+            r#"<form aria-describedby="note"><input class="lt-input" aria-label="A"></form>"#,
+            r#"<div contenteditable="false" aria-describedby="note">Jobs</div>"#,
+        ] {
+            let found = page(&format!("{NOTE}{other}"));
+            assert_eq!(
+                found.iter().filter(|f| f.rule == "text-not-wired").count(),
+                1,
+                "{other}: {found:?}"
+            );
+        }
+        let mut fields = vec![
+            r#"<input class="lt-input" aria-label="A" aria-describedby="note">"#.to_string(),
+            r#"<select aria-label="A" aria-describedby="note"><option>One</option></select>"#.into(),
+            r#"<textarea aria-label="A" aria-describedby="note"></textarea>"#.into(),
+            r#"<button class="lt-button" aria-describedby="note">Save</button>"#.into(),
+            r#"<fieldset class="lt-fieldset" aria-describedby="note"><legend class="lt-legend">Delivery</legend></fieldset>"#.into(),
+        ];
+        fields.push(r#"<div role="button" tabindex="0" aria-describedby="note">Save</div>"#.into());
+        fields.push(r#"<div contenteditable aria-label="A" aria-describedby="note"></div>"#.into());
+        for role in [
+            "menuitemcheckbox",
+            "menuitemradio",
+            "combobox",
+            "textbox",
+            "searchbox",
+            "spinbutton",
+            "slider",
+            "listbox",
+            "radiogroup",
+            "checkbox",
+            "switch",
+            "radio",
+            "group",
+        ] {
+            fields.push(format!(
+                r#"<div role="{role}" aria-label="A" aria-describedby="note"></div>"#
+            ));
+        }
+        for field in fields {
+            let found = page(&format!("{NOTE}{field}"));
+            assert!(
+                found.iter().all(|f| f.rule != "text-not-wired"),
+                "{field}: {found:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_duplicate_id_says_what_points_at_it() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        const FIELD: &str = "https://lo-tek.sobernetics.no/components/field/";
+        const GENERAL: &str = "https://lo-tek.sobernetics.no/markup-and-behaviour/";
+        for (html, says, link) in [
+            (
+                r#"<div id="dup"></div><span id="dup"></span>"#,
+                r#"id="dup" appears more than once on the page. Anything that points at it reaches the first one. Every id must be unique."#,
+                GENERAL,
+            ),
+            (
+                r#"<label class="lt-label" for="a">A</label><input class="lt-input" id="a"><p id="a">Again</p>"#,
+                r#"id="a" appears more than once on the page. On this page, for points at the first of them. Every id must be unique."#,
+                FIELD,
+            ),
+            (
+                r#"<h2 id="t">Jobs</h2><section aria-labelledby="t"><p>Open jobs.</p></section><h2 id="t">Again</h2>"#,
+                r#"id="t" appears more than once on the page. On this page, aria-labelledby points at the first of them. Every id must be unique."#,
+                GENERAL,
+            ),
+            (
+                r##"<button class="lt-button" aria-controls="menu">Menu</button><ul id="menu"><li>One</li></ul><a href="#menu">To the menu</a><div id="menu"></div>"##,
+                r##"id="menu" appears more than once on the page. On this page, aria-controls and a link to "#menu" point at the first of them. Every id must be unique."##,
+                GENERAL,
+            ),
+            (
+                r##"<svg aria-hidden="true"><symbol id="i"><path d="M0 0"/></symbol><symbol id="i"><path d="M1 1"/></symbol><use href="#i"/></svg>"##,
+                r#"id="i" appears more than once on the page. Anything that points at it reaches the first one. Every id must be unique."#,
+                GENERAL,
+            ),
+        ] {
+            let found: Vec<_> = page(html)
+                .into_iter()
+                .filter(|f| f.rule == "duplicate-id")
+                .collect();
+            assert_eq!(found.len(), 1, "{html}: {found:?}");
+            assert_eq!(found[0].message, says, "{html}");
+            assert_eq!(found[0].link, link, "{html}");
+        }
+    }
+
+    #[test]
+    fn an_error_text_without_text_is_not_reported() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        const FIELD: &str =
+            r#"<label class="lt-label" for="a">A</label><input class="lt-input" id="a">"#;
+        for text in [
+            r#"<p class="lt-error-text"></p>"#,
+            "<p class=\"lt-error-text\">  \n </p>",
+            r#"<p class="lt-error-text" data-variant="warning"></p>"#,
+            // Blanks written as character references, as `textContent` reads them.
+            r#"<p class="lt-error-text">&nbsp;</p>"#,
+            r#"<p class="lt-error-text">&#160;</p>"#,
+            r#"<p class="lt-error-text">&#x20;</p>"#,
+            r#"<p class="lt-error-text">&#32;</p>"#,
+            "<p class=\"lt-error-text\">\u{a0}</p>",
+        ] {
+            let found = page(&format!("{FIELD}{text}"));
+            assert!(found.is_empty(), "{text}: {found:?}");
+        }
+        let found = page(&format!(r#"{FIELD}<p class="lt-error-text">&amp;</p>"#));
+        assert_eq!(found.len(), 1, "{found:?}");
+        let found = page(&format!(r#"{FIELD}<p class="lt-help-text"></p>"#));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0].rule, "text-not-wired");
+    }
+
+    #[test]
+    fn a_warning_nothing_points_at_is_told_of_the_field_and_its_own_option() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        const BUILDER: &str = "If the code that renders the markup can call a builder function, lt.field({ id, warning: true }) or Lt.field(id = ..., warning = true) writes both the id and aria-describedby.";
+        for (attributes, write) in [
+            (
+                "",
+                "Write an id on the text and the same id in aria-describedby on the field",
+            ),
+            (
+                r#" id="a-text""#,
+                "Write that id in aria-describedby on the field",
+            ),
+        ] {
+            let html = format!(
+                r#"<label class="lt-label" for="a">A</label><input class="lt-input" id="a"><p class="lt-error-text" data-variant="warning"{attributes}>Text</p>"#
+            );
+            let found = page(&html);
+            assert_eq!(found.len(), 1, "{html}: {found:?}");
+            assert_eq!(found[0].rule, "text-not-wired");
+            let ends = format!(
+                "{write}, or put the field and the text in <lt-field>, which wires them in the browser. {BUILDER}"
+            );
+            assert!(found[0].message.ends_with(&ends), "{}", found[0].message);
+            assert!(
+                !found[0].message.contains("describedBy"),
+                "{}",
+                found[0].message
+            );
+        }
+    }
+
+    #[test]
+    fn an_error_text_and_a_warning_are_two_parts_of_a_field() {
+        let markup = |html: &str| diagnose_markup(&utf16(html), &manifest::for_tests());
+        const ERROR: &str = r#"<p class="lt-error-text" hidden>Wrong</p>"#;
+        const WARNING: &str = r#"<p class="lt-error-text" data-variant="warning">Much</p>"#;
+        let field = |texts: &str| {
+            format!(r#"<lt-field><label for="a">A</label><input id="a">{texts}</lt-field>"#)
+        };
+        for texts in [format!("{ERROR}{WARNING}"), format!("{WARNING}{ERROR}")] {
+            let found = markup(&field(&texts));
+            assert!(found.is_empty(), "{texts}: {found:?}");
+        }
+        for (texts, part) in [
+            (format!("{WARNING}{WARNING}"), "warning"),
+            (format!("{ERROR}{ERROR}{WARNING}"), "error"),
+        ] {
+            let found = markup(&field(&texts));
+            assert_eq!(found.len(), 1, "{texts}: {found:?}");
+            assert_eq!(found[0].rule, "part-repeated");
+            assert!(
+                found[0]
+                    .message
+                    .contains(&format!("the part \"{part}\" more than once")),
+                "{}",
+                found[0].message
+            );
+        }
+    }
+
+    #[test]
+    fn a_text_in_the_legend_of_a_fieldset_is_part_of_the_groups_name() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        let not_wired = |html: &str| -> Vec<String> {
+            page(html)
+                .into_iter()
+                .filter(|f| f.rule == "text-not-wired")
+                .map(|f| f.message)
+                .collect()
+        };
+        const GROUP: &str =
+            " If it is about the whole group, aria-describedby on the <fieldset> is where the id goes.";
+        // In the fieldset's first legend child the text is read as part of
+        // the group's name (HTML-AAM): there is nothing to wire.
+        for html in [
+            r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Contact <span class="lt-help-text">Pick one</span></legend><label><input type="radio" name="c"> Mail</label></fieldset>"#,
+            // The first legend child, also when another element comes first.
+            r#"<fieldset class="lt-fieldset"><div></div><legend class="lt-legend">Contact <span class="lt-help-text">Pick one</span></legend><label><input type="radio" name="c"> Mail</label></fieldset>"#,
+        ] {
+            assert_eq!(not_wired(html), Vec::<String>::new(), "{html}");
+        }
+        // A second legend names nothing, so its text is reported, in the
+        // group.
+        let found = not_wired(
+            r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Contact</legend><legend><span class="lt-help-text">Pick one</span></legend><label><input type="radio" name="c"> Mail</label></fieldset>"#,
+        );
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].ends_with(GROUP), "{}", found[0]);
+        // A legend outside a fieldset names nothing either.
+        let found = not_wired(
+            r#"<legend>Contact <span class="lt-help-text">Pick one</span></legend><label><input type="radio" name="c"> Mail</label>"#,
+        );
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            !found[0].contains("If it is about the whole group"),
+            "{}",
+            found[0]
+        );
+        // In the fieldset and outside its legend: reported, with the
+        // sentence on the group.
+        let found = not_wired(
+            r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Contact</legend><label><input type="radio" name="c"> Mail</label><p class="lt-help-text">Pick one</p></fieldset>"#,
+        );
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].ends_with(GROUP), "{}", found[0]);
+    }
+
+    #[test]
+    fn a_text_in_an_element_with_a_group_role_gets_the_word_on_its_group() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        let last = |html: &str| -> String {
+            let found: Vec<_> = page(html)
+                .into_iter()
+                .filter(|f| f.rule == "text-not-wired")
+                .collect();
+            assert_eq!(found.len(), 1, "{html}: {found:?}");
+            found[0].message.clone()
+        };
+        let role = |name: &str| {
+            format!(
+                r#" If it is about the whole group, aria-describedby on the element with role="{name}" is where the id goes."#
+            )
+        };
+        const FIELDSET: &str =
+            " If it is about the whole group, aria-describedby on the <fieldset> is where the id goes.";
+        for name in ["group", "radiogroup"] {
+            let says = last(&format!(
+                r#"<div role="{name}" aria-label="Contact"><label><input type="radio" name="c"> Mail</label><label><input type="radio" name="c"> Phone</label><p class="lt-help-text">Pick one</p></div>"#
+            ));
+            assert!(says.ends_with(&role(name)), "{name}: {says}");
+            assert!(says.contains("together with the field."), "{says}");
+        }
+        // The nearest group is the one named.
+        let says = last(
+            r#"<div role="group" aria-label="Order"><fieldset class="lt-fieldset"><legend class="lt-legend">Contact</legend><label><input type="radio" name="c"> Mail</label><p class="lt-help-text">Pick one</p></fieldset></div>"#,
+        );
+        assert!(says.ends_with(FIELDSET), "{says}");
+        let says = last(
+            r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Order</legend><div role="radiogroup" aria-label="Contact"><label><input type="radio" name="c"> Mail</label><p class="lt-help-text">Pick one</p></div></fieldset>"#,
+        );
+        assert!(says.ends_with(&role("radiogroup")), "{says}");
+        // Another role is no group, and gets no word on one.
+        let says = last(
+            r#"<div role="region" aria-label="Contact"><label for="m">Mail</label><input id="m"><p class="lt-help-text">Pick one</p></div>"#,
+        );
+        assert!(!says.contains("If it is about the whole group"), "{says}");
+    }
+
+    #[test]
+    fn the_group_word_goes_by_the_first_role_token_the_core_knows() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        let last = |html: &str| -> String {
+            let found: Vec<_> = page(html)
+                .into_iter()
+                .filter(|f| f.rule == "text-not-wired")
+                .collect();
+            assert_eq!(found.len(), 1, "{html}: {found:?}");
+            found[0].message.clone()
+        };
+        let inside = |roles: &str| {
+            format!(
+                r#"<div role="{roles}" aria-label="C"><label><input type="radio" name="c"> Mail</label><label><input type="radio" name="c"> Phone</label><p class="lt-help-text">Pick one</p></div>"#
+            )
+        };
+        // The element's role is its first known token: none, and region, are
+        // no group, whatever comes after them.
+        for roles in ["none radiogroup", "region group"] {
+            let says = last(&inside(roles));
+            assert!(
+                !says.contains("If it is about the whole group"),
+                "{roles}: {says}"
+            );
+        }
+        // A token the core does not know is passed over, so the first known
+        // one is radiogroup.
+        let says = last(&inside("unknownthing radiogroup"));
+        assert!(
+            says.ends_with(
+                r#" If it is about the whole group, aria-describedby on the element with role="radiogroup" is where the id goes."#
+            ),
+            "{says}"
+        );
+    }
+
+    #[test]
+    fn an_element_is_a_field_by_the_first_role_token_the_core_knows() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        let not_wired = |roles: &str| -> usize {
+            let html = format!(
+                r#"<div role="{roles}" aria-label="Contact" aria-describedby="h"><label><input type="radio" name="c"> Mail</label><label><input type="radio" name="c"> Phone</label></div><p class="lt-help-text" id="h">Pick one</p>"#
+            );
+            page(&html)
+                .into_iter()
+                .filter(|f| f.rule == "text-not-wired")
+                .count()
+        };
+        // The first known token is none: the element is no field, and its
+        // aria-describedby wires nothing.
+        assert_eq!(not_wired("none radiogroup"), 1, "none radiogroup");
+        // A token the core does not know is passed over, and a role is read
+        // without regard to case: these are radiogroups, and wire the text.
+        assert_eq!(
+            not_wired("unknownthing radiogroup"),
+            0,
+            "unknownthing radiogroup"
+        );
+        assert_eq!(not_wired("RadioGroup"), 0, "RadioGroup");
+    }
+
+    #[test]
+    fn a_text_in_the_first_legend_is_not_reported_whatever_aria_the_fieldset_has() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        let not_wired = |html: &str| -> Vec<String> {
+            page(html)
+                .into_iter()
+                .filter(|f| f.rule == "text-not-wired")
+                .map(|f| f.message)
+                .collect()
+        };
+        let fieldset = |attributes: &str| {
+            format!(
+                r#"<h2 id="h">Contact</h2><fieldset class="lt-fieldset"{attributes}><legend class="lt-legend" id="l">Contact <span class="lt-help-text">Pick one</span></legend><label><input type="radio" name="c"> Mail</label></fieldset>"#
+            )
+        };
+        // The rule does not work out the fieldset's name. A text in the first
+        // legend child is passed, also when aria-label or aria-labelledby may
+        // name the fieldset instead (or name it by the legend itself): a
+        // finding missed in a rare case, never a false one.
+        for attributes in [
+            r#" aria-label="Contact""#,
+            r#" aria-labelledby="h""#,
+            r#" aria-labelledby="l""#,
+            r#" aria-label="""#,
+        ] {
+            assert_eq!(
+                not_wired(&fieldset(attributes)),
+                Vec::<String>::new(),
+                "{attributes}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_unclosed_brace_in_a_tag_does_not_swallow_the_rest() {
+        let page = |html: &str| -> Vec<&'static str> {
+            diagnose_page(&utf16(html), &manifest::for_tests())
+                .iter()
+                .map(|f| f.rule)
+                .collect()
+        };
+        let open = r#"<lt-field><label class="lt-label" for="a">N</label><input class="lt-input" {oops id="a" name="a"></lt-field>"#;
+        assert!(
+            !rules_in(open).contains(&"control-without-wiring"),
+            "{:?}",
+            rules_in(open)
+        );
+        assert!(!page(open).contains(&"id-not-found"), "{:?}", page(open));
+        // A backtick in a JSX comment opens a quote that never closes, so
+        // the braces never close either, and the comment is read as a plain
+        // attribute name.
+        let comment = r#"<lt-field><label class="lt-label" for="a">N</label><input {/* see `props */} class="lt-input" id="a"></lt-field>"#;
+        assert!(
+            !rules_in(comment).contains(&"control-without-wiring"),
+            "{:?}",
+            rules_in(comment)
+        );
+        // What comes after the brace is still read.
+        let after = r#"<button {x class="lt-button" data-variant="nope">Go</button>"#;
+        assert!(
+            rules_in(after).contains(&"invalid-class-value"),
+            "{:?}",
+            rules_in(after)
+        );
+    }
+
+    /// The rules a piece of markup gives, in markup mode.
+    fn rules_in(html: &str) -> Vec<&'static str> {
+        diagnose_markup(&utf16(html), &manifest::for_tests())
+            .iter()
+            .map(|f| f.rule)
+            .collect()
+    }
+
+    #[test]
+    fn a_spread_or_a_shorthand_with_spaces_in_its_braces_is_read_as_one() {
+        for (html, rule) in [
+            (
+                r#"<input class="lt-checkbox" { ...props }>"#,
+                "class-on-wrong-tag",
+            ),
+            (
+                r#"<lt-field disabled><label for="a">N</label><input class="lt-input" id="a" { ...rest }></lt-field>"#,
+                "disabled-not-on-control",
+            ),
+            (
+                r#"<lt-field><label className="lt-label" { ...field.label }>N</label><input className="lt-input" { ...field.control } /></lt-field>"#,
+                "control-without-wiring",
+            ),
+            // Svelte's shorthand with spaces is the attribute itself.
+            (
+                r#"<lt-field><label for="x">N</label><input class="lt-input" { id }></lt-field>"#,
+                "control-without-wiring",
+            ),
+        ] {
+            assert!(
+                !rules_in(html).contains(&rule),
+                "{rule}: {html}: {:?}",
+                rules_in(html)
+            );
+        }
+    }
+
+    #[test]
+    fn a_name_in_braces_that_is_no_identifier_is_no_shorthand() {
+        // `{invalid}` is Svelte's `invalid={invalid}`, an attribute lt-field
+        // no longer has; `{required-marker}` cannot be one.
+        assert!(rules_in(
+            r#"<lt-field {invalid}><label for="a">N</label><input id="a"></lt-field>"#
+        )
+        .contains(&"removed-attribute"));
+        let rules = rules_in(
+            r#"<lt-field {required-marker}><label for="a">N</label><input id="a"></lt-field>"#,
+        );
+        assert!(!rules.contains(&"removed-attribute"), "{rules:?}");
+    }
+
+    #[test]
+    fn a_class_the_core_cannot_read_on_a_field_label_is_left_to_the_template() {
+        let quiet = |attributes: &str| {
+            for html in [
+                format!(
+                    r#"<label {attributes} for="a">N</label><lt-field><input id="a"></lt-field>"#
+                ),
+                format!(
+                    r#"<lt-field><div><label {attributes} for="a">N</label></div><input id="a"></lt-field>"#
+                ),
+            ] {
+                let rules = rules_in(&html);
+                assert!(!rules.contains(&"label-without-class"), "{html}: {rules:?}");
+            }
+        };
+        for attributes in [
+            r#"className="lt-label""#,
+            r#"className={cx("lt-label")}"#,
+            r#"class:lt-label={true}"#,
+            r#"class:list={["lt-label"]}"#,
+            r#"data-class:lt-label="true""#,
+        ] {
+            quiet(attributes);
+        }
+        // A label that is the first direct <label> of some <lt-field> is
+        // reached by label.css, also when a later field finds it through
+        // for, as with ids written twice.
+        let rules = rules_in(
+            r#"<lt-field><label for="a">N</label><input id="a"></lt-field><lt-field><input id="a"></lt-field>"#,
+        );
+        assert!(!rules.contains(&"label-without-class"), "{rules:?}");
+    }
+
+    #[test]
+    fn an_id_from_a_binding_before_a_literal_id_still_wins() {
+        // Datastar and Alpine write their attributes once the script runs,
+        // over a literal written after them.
+        for html in [
+            r#"<lt-field><label for="x">N</label><input data-attr="{id: $fid}" id="b"></lt-field>"#,
+            r#"<lt-field><label for="x">N</label><input x-bind="attrs" id="b"></lt-field>"#,
+        ] {
+            let rules = rules_in(html);
+            assert!(
+                !rules.contains(&"control-without-wiring"),
+                "{html}: {rules:?}"
+            );
+        }
+        // A spread does not: the literal after it is what stands.
+        let rules =
+            rules_in(r#"<lt-field><label for="x">N</label><input {...p} id="b"></lt-field>"#);
+        assert!(rules.contains(&"control-without-wiring"), "{rules:?}");
+    }
+
+    #[test]
+    fn a_field_label_label_css_cannot_reach_needs_lt_label_in_the_template() {
+        // label.css gives the label its look before registration only when
+        // it is the first <label> directly in <lt-field>. Any other label
+        // the component takes gets the class at registration, and the form
+        // moves when the script arrives.
+        let found = |html: &str, page: bool| -> Vec<Finding> {
+            let source = utf16(html);
+            let all = if page {
+                diagnose_page(&source, &manifest::for_tests())
+            } else {
+                diagnose_markup(&source, &manifest::for_tests())
+            };
+            all.into_iter()
+                .filter(|f| f.rule == "label-without-class")
+                .collect()
+        };
+        for html in [
+            r#"<label for="a">N</label><lt-field><input id="a"></lt-field>"#,
+            r#"<lt-field><div><label for="a">N</label></div><input id="a"></lt-field>"#,
+        ] {
+            for page in [false, true] {
+                let found = found(html, page);
+                assert_eq!(found.len(), 1, "{html} (page: {page}): {found:?}");
+                // On the label.
+                let at = html.find("<label").expect("a label") + 1;
+                assert_eq!(found[0].start, at, "{html}");
+                assert_eq!(found[0].severity, Severity::Warning);
+                let message = &found[0].message;
+                assert!(message.contains("lt-label"), "{message}");
+                assert!(message.contains("registered"), "{message}");
+                assert!(message.contains(r#"class="lt-label""#), "{message}");
+            }
+        }
+        for html in [
+            // label.css covers the first label directly in the field.
+            r#"<lt-field><label for="a">N</label><input id="a"></lt-field>"#,
+            // The class written by the template.
+            r#"<label class="lt-label" for="a">N</label><lt-field><input id="a"></lt-field>"#,
+            r#"<lt-field><div><label class="lt-label" for="a">N</label></div><input id="a"></lt-field>"#,
+            // A class the template decides.
+            r#"<label :class="c" for="a">N</label><lt-field><input id="a"></lt-field>"#,
+            r#"<label class={c} for="a">N</label><lt-field><input id="a"></lt-field>"#,
+            r#"<lt-field><div><label {...props}>N</label></div><input id="a"></lt-field>"#,
+            // No control: the component leaves the field alone.
+            r#"<lt-field><div><label>N</label></div><div contenteditable>Text</div></lt-field>"#,
+            // The template decides the host's content.
+            r#"<lt-field>{% if a %}<div><label for="a">N</label></div>{% endif %}<input id="a"></lt-field>"#,
+        ] {
+            for page in [false, true] {
+                let messages: Vec<String> =
+                    found(html, page).into_iter().map(|f| f.message).collect();
+                assert_eq!(messages, Vec::<String>::new(), "{html} (page: {page})");
+            }
+        }
+    }
+
+    #[test]
+    fn a_disabled_field_writes_disabled_on_its_control_in_the_template() {
+        // Before the script runs, disabled on <lt-field> disables nothing.
+        // The component writes it on the control at registration, so the
+        // template must, as with for and id.
+        let found = |html: &str, page: bool| -> Vec<Finding> {
+            let source = utf16(html);
+            let all = if page {
+                diagnose_page(&source, &manifest::for_tests())
+            } else {
+                diagnose_markup(&source, &manifest::for_tests())
+            };
+            all.into_iter()
+                .filter(|f| f.rule == "disabled-not-on-control")
+                .collect()
+        };
+        for control in [
+            r#"<input class="lt-input" id="a">"#,
+            r#"<textarea class="lt-textarea" id="a"></textarea>"#,
+            r#"<select class="lt-select" id="a"><option>One</option></select>"#,
+        ] {
+            let html =
+                format!(r#"<lt-field disabled><label for="a">N</label>{control}</lt-field>"#);
+            for page in [false, true] {
+                let found = found(&html, page);
+                assert_eq!(found.len(), 1, "{html} (page: {page}): {found:?}");
+                // On the host's tag name.
+                assert_eq!(found[0].start, 1, "{html}");
+                assert_eq!(found[0].end, "<lt-field".len(), "{html}");
+                assert_eq!(found[0].severity, Severity::Warning);
+                assert!(
+                    found[0].message.contains("disabled"),
+                    "{}",
+                    found[0].message
+                );
+                assert!(found[0].message.contains("control"), "{}", found[0].message);
+            }
+        }
+        let field = |host: &str, control: &str| {
+            format!(
+                r#"<lt-field{host}><label for="a">N</label><input class="lt-input" id="a"{control}></lt-field>"#
+            )
+        };
+        // Reported too: a host value the component reads as disabled, and a
+        // control that names disabled without being disabled.
+        for html in [
+            // Astro writes disabled={true} so, and boolean-with-value leaves
+            // it alone.
+            field(r#" disabled="true""#, ""),
+            field(" disabled", r#" aria-disabled="true""#),
+            field(" disabled", r#" hx-disabled-elt="this""#),
+        ] {
+            for page in [false, true] {
+                assert_eq!(found(&html, page).len(), 1, "{html} (page: {page})");
+            }
+        }
+        for html in [
+            // The control is disabled in the markup.
+            field(" disabled", " disabled"),
+            field(" disabled", r#" disabled="""#),
+            field(" disabled", r#" disabled="disabled""#),
+            // The field is not disabled.
+            field("", ""),
+            // The template decides whether the control is disabled.
+            field(" disabled", r#" :disabled="x""#),
+            field(" disabled", " disabled={x}"),
+            field(" disabled", r#" x-bind:disabled="x""#),
+            field(" disabled", r#" [disabled]="x""#),
+            field(" disabled", r#" th:disabled="${x}""#),
+            // A shorthand or a spread may give disabled too.
+            field(" disabled", " {disabled}"),
+            field(" disabled", " {...rest}"),
+            field(" disabled", r#" v-bind="attrs""#),
+            field(" disabled", r#" x-bind="attrs""#),
+            field(" disabled", " @disabled($d)"),
+            field(" disabled", r#" data-attr:disabled="$d""#),
+            field(" disabled", r#" data-attr="{disabled: $d}""#),
+            // A disabled fieldset disables the control without JavaScript.
+            format!(
+                "<fieldset disabled><legend>L</legend>{}</fieldset>",
+                field(" disabled", "")
+            ),
+            // The template decides whether the field is disabled.
+            field(" disabled={x}", ""),
+            field(r#" :disabled="x""#, ""),
+            // A spread or a binding next to disabled on the host may take it
+            // away.
+            field(" disabled {...rest}", ""),
+            field(r#" disabled v-bind="attrs""#, ""),
+            field(r#" disabled x-bind="attrs""#, ""),
+            field(r#" disabled @attributes="Extra""#, ""),
+            field(r#" disabled :disabled="off""#, ""),
+            field(r#" disabled data-attr:disabled="$off""#, ""),
+            // A value boolean-with-value tells to remove: no second finding.
+            field(r#" disabled="false""#, ""),
+            field(r#" disabled=" ""#, ""),
+            // Template syntax in the host's tag.
+            r#"<lt-field <?= $off ? 'disabled' : '' ?>><label for="a">N</label><input class="lt-input" id="a"></lt-field>"#
+                .to_string(),
+            r#"<lt-field disabled <?= $attrs ?>><label for="a">N</label><input class="lt-input" id="a"></lt-field>"#
+                .to_string(),
+            // No control: the component leaves the field alone.
+            r#"<lt-field disabled><label>N</label><div contenteditable>Text</div></lt-field>"#
+                .to_string(),
+            // The template decides the host's content.
+            r#"<lt-field disabled><label for="a">N</label>{% if a %}<input class="lt-input" id="a">{% else %}<input class="lt-input" id="a" disabled>{% endif %}</lt-field>"#
+                .to_string(),
+        ] {
+            for page in [false, true] {
+                let messages: Vec<String> =
+                    found(&html, page).into_iter().map(|f| f.message).collect();
+                assert_eq!(messages, Vec::<String>::new(), "{html} (page: {page})");
+            }
+        }
+        let rules = |html: &str| -> Vec<&str> {
+            diagnose_markup(&utf16(html), &manifest::for_tests())
+                .iter()
+                .map(|f| f.rule)
+                .collect()
+        };
+        // The blank value is boolean-with-value's alone.
+        assert_eq!(
+            rules(&field(r#" disabled=" ""#, "")),
+            ["boolean-with-value"]
+        );
+        // A bound host is quiet because the template decides, not because
+        // boolean-with-value takes the value.
+        for host in [" disabled={x}", r#" :disabled="x""#] {
+            assert_eq!(rules(&field(host, "")), Vec::<&str>::new(), "{host}");
+        }
+    }
+
+    #[test]
+    fn a_text_in_a_label_is_part_of_the_fields_name() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        let not_wired = |html: &str| -> usize {
+            page(html)
+                .into_iter()
+                .filter(|f| f.rule == "text-not-wired")
+                .count()
+        };
+        // In the <label> the text is read as part of the field's name: there
+        // is nothing to wire, also when it stands deeper in the label.
+        for html in [
+            r#"<label for="x">Name <span class="lt-help-text">As in your passport</span></label><input id="x">"#,
+            r#"<label>Name <span><span class="lt-error-text">Required</span></span><input></label>"#,
+            r#"<label for="x">Name <span class="lt-error-text" data-variant="warning">Check the spelling</span></label><input id="x">"#,
+        ] {
+            assert_eq!(not_wired(html), 0, "{html}");
+        }
+        // Beside the label it is in no name, and is reported.
+        assert_eq!(
+            not_wired(
+                r#"<label for="x">Name</label><span class="lt-help-text">As in your passport</span><input id="x">"#
+            ),
+            1
+        );
+        // The class lt-label does not make an element a label.
+        assert_eq!(
+            not_wired(
+                r#"<span class="lt-label">Name <span class="lt-help-text">As in your passport</span></span><input id="x">"#
+            ),
+            1
+        );
+    }
+
+    #[test]
+    fn a_spread_on_the_label_or_the_control_of_a_field_is_its_wiring() {
+        let unwired = |html: &str| -> Vec<String> {
+            diagnose_markup(&utf16(html), &manifest::for_tests())
+                .into_iter()
+                .filter(|f| f.rule == "control-without-wiring")
+                .map(|f| f.message)
+                .collect()
+        };
+        // lt.field() spread in Astro, JSX and Svelte writes for and id.
+        for html in [
+            r#"<lt-field><label for="x">Codename</label><input {...props} /></lt-field>"#,
+            r#"<lt-field><label {...codename.label}>Codename</label><input id="x"></lt-field>"#,
+            r#"<lt-field>
+      <label {...codename.label}>Codename</label>
+      <input {...lt.input({ type: "text" })} {...codename.control} name="codename" required />
+      <p {...lt.errorText()} {...codename.error}>Enter a codename.</p>
+    </lt-field>"#,
+        ] {
+            assert_eq!(unwired(html), Vec::<String>::new(), "{html}");
+        }
+        // A label and a control written out that do not meet are reported.
+        let found =
+            unwired(r#"<lt-field><label for="x">Codename</label><input id="y"></lt-field>"#);
+        assert_eq!(found.len(), 1, "{found:?}");
+        // A literal after a spread wins in JSX, Astro and Svelte, so the id
+        // or for written after it is the one that counts. And a shorthand
+        // or a comment in braces is no spread.
+        for html in [
+            r#"<lt-field><label for="x">Codename</label><input {...rest} id="y"></lt-field>"#,
+            r#"<lt-field><label {...rest} for="x">Codename</label><input id="y"></lt-field>"#,
+            r#"<lt-field><label for="x">Codename</label><input id="y" {value}></lt-field>"#,
+            r#"<lt-field><label for="x">Codename</label><input id="y" {/* note */}></lt-field>"#,
+        ] {
+            assert_eq!(unwired(html).len(), 1, "{html}");
+        }
+        // A spread after the literal may write the attribute over it, and a
+        // Svelte shorthand of the attribute itself gives it.
+        for html in [
+            r#"<lt-field><label for="x">Codename</label><input id="y" {...rest}></lt-field>"#,
+            r#"<lt-field><label for="x">Codename</label><input {id}></lt-field>"#,
+            r#"<lt-field><label {for}>Codename</label><input id="y"></lt-field>"#,
+        ] {
+            assert_eq!(unwired(html), Vec::<String>::new(), "{html}");
+        }
+    }
+
+    #[test]
+    fn a_spread_on_a_popover_panel_may_give_its_id() {
+        let found = diagnose_markup(
+            &utf16(
+                r#"<lt-popover><button class="lt-button" type="button">Menu</button><div class="lt-popover" popover {...rest}>Contents</div></lt-popover>"#,
+            ),
+            &manifest::for_tests(),
+        );
+        assert!(
+            !found.iter().any(|f| f.rule == "panel-without-id"),
+            "{:?}",
+            found.iter().map(|f| f.rule).collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn a_text_beside_a_button_alone_gets_the_advice_for_the_button() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        let not_wired = |html: &str| -> Vec<String> {
+            page(html)
+                .into_iter()
+                .filter(|f| f.rule == "text-not-wired")
+                .map(|f| f.message)
+                .collect()
+        };
+        // The text's parent holds one control, and it is a <button>.
+        // <lt-field> and lt.field() wire fields, not buttons, so the advice
+        // is aria-describedby on the button.
+        for html in [
+            r#"<div><button type="button">Send</button><p class="lt-help-text">We answer within a day.</p></div>"#,
+            r#"<div><button type="button">Send</button><p class="lt-error-text">The message did not go.</p></div>"#,
+        ] {
+            let found = not_wired(html);
+            assert_eq!(found.len(), 1, "{html}: {found:?}");
+            assert!(found[0].contains("aria-describedby"), "{}", found[0]);
+            assert!(found[0].contains("<button>"), "{}", found[0]);
+            assert!(!found[0].contains("<lt-field>"), "{}", found[0]);
+            assert!(!found[0].contains("lt.field("), "{}", found[0]);
+        }
+        // A field in the same parent, or two controls: the advice for a
+        // field, with <lt-field> and lt.field().
+        for html in [
+            r#"<div><label for="m">Message</label><input id="m"><button type="button">Send</button><p class="lt-help-text">We answer within a day.</p></div>"#,
+            r#"<div><button type="button">Send</button><button type="button">Save</button><p class="lt-help-text">We answer within a day.</p></div>"#,
+        ] {
+            let found = not_wired(html);
+            assert_eq!(found.len(), 1, "{html}: {found:?}");
+            assert!(found[0].contains("<lt-field>"), "{}", found[0]);
+            assert!(found[0].contains("lt.field("), "{}", found[0]);
+        }
+        // With an id on the text the message says where the id is missing:
+        // on the button, not on "any field".
+        let found = not_wired(
+            r#"<div><button type="button">Send</button><p class="lt-help-text" id="h">We answer within a day.</p></div>"#,
+        );
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].contains(r#"its id "h" is not in aria-describedby on the <button>."#),
+            "{}",
+            found[0]
+        );
+        assert!(!found[0].contains("on any field"), "{}", found[0]);
+        // An <input> that is a button, alone in the parent, gets the advice
+        // for a button, named with its type.
+        for kind in ["submit", "button", "reset"] {
+            let html = format!(
+                r#"<div><input type="{kind}" value="Send"><p class="lt-help-text">We answer within a day.</p></div>"#
+            );
+            let found = not_wired(&html);
+            assert_eq!(found.len(), 1, "{html}: {found:?}");
+            let named = format!(r#"aria-describedby on the <input type="{kind}">"#);
+            assert!(found[0].contains(&named), "{named}: {}", found[0]);
+            assert!(!found[0].contains("<lt-field>"), "{}", found[0]);
+            assert!(!found[0].contains("lt.field("), "{}", found[0]);
+        }
+        let found = not_wired(
+            r#"<div><input type="image" src="send.png" alt="Send"><p class="lt-help-text">We answer within a day.</p></div>"#,
+        );
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].contains(r#"aria-describedby on the <input type="image">"#),
+            "{}",
+            found[0]
+        );
+    }
+
+    #[test]
+    fn a_text_gets_the_advice_for_a_field_and_in_a_fieldset_a_word_on_the_group() {
+        let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
+        // The first text in each, and the message it gets, to the letter.
+        for (html, says) in [
+            (
+                r##"<fieldset class="lt-fieldset"><legend class="lt-legend">Crew</legend><label for="a">Runner</label><input id="a" name="a"><p class="lt-help-text" id="h">The one who carries it.</p><label for="b">Fixer</label><input id="b" name="b"><p class="lt-help-text">The one who pays.</p></fieldset>"##,
+                r##"The help text is not wired to any field: its id "h" is not in aria-describedby on any field. A screen reader does not announce it together with the field. Write that id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the <fieldset> is where the id goes."##,
+            ),
+            (
+                r##"<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><div><label><input type="radio" name="d"> Drone</label><label><input type="radio" name="d"> Van</label><p class="lt-error-text">Choose one.</p></div></fieldset>"##,
+                r##"The error text is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the field. Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, error: true, invalid: true }) or Lt.field(id = ..., error = true, invalid = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the <fieldset> is where the id goes."##,
+            ),
+            (
+                r##"<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><p class="lt-help-text">Choose how it comes.</p></fieldset>"##,
+                r##"The help text is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the field. Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the <fieldset> is where the id goes."##,
+            ),
+            (
+                r##"<fieldset class="lt-fieldset"><legend class="lt-legend">Who</legend><div><label for="q">Name</label><input id="q"><button type="button">Clear</button><p class="lt-help-text" id="h">Full name.</p></div></fieldset>"##,
+                r##"The help text is not wired to any field: its id "h" is not in aria-describedby on any field. A screen reader does not announce it together with the field. Write that id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the <fieldset> is where the id goes."##,
+            ),
+            (
+                r##"<fieldset class="lt-fieldset"><legend class="lt-legend">Budget</legend><label for="b">Budget</label><input id="b" name="b"><p class="lt-error-text" data-variant="warning">More than the crew has taken before.</p></fieldset>"##,
+                r##"The error text is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the field. Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, warning: true }) or Lt.field(id = ..., warning = true) writes both the id and aria-describedby. If it is about the whole group, aria-describedby on the <fieldset> is where the id goes."##,
+            ),
+            (
+                r##"<form><label for="a">A</label><input id="a"><p class="lt-help-text" id="h">Help.</p><button>Go</button></form>"##,
+                r##"The help text is not wired to any field: its id "h" is not in aria-describedby on any field. A screen reader does not announce it together with the field. Write that id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby."##,
+            ),
+            (
+                r##"<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label></fieldset><p class="lt-error-text">Choose how it comes.</p>"##,
+                r##"The error text is not wired to any field: it has no id, so no aria-describedby can point at it. A screen reader does not announce it together with the field. Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, error: true, invalid: true }) or Lt.field(id = ..., error = true, invalid = true) writes both the id and aria-describedby."##,
+            ),
+        ] {
+            let found: Vec<_> = page(html)
+                .into_iter()
+                .filter(|f| f.rule == "text-not-wired")
+                .collect();
+            assert!(!found.is_empty(), "{html}");
+            assert_eq!(found[0].message, says, "{html}");
+            assert_eq!(
+                found[0].link, "https://lo-tek.sobernetics.no/components/field/",
+                "{html}"
+            );
+        }
+        // Named by the fieldset, or in an <lt-field>: nothing to say.
+        for html in [
+            r#"<fieldset class="lt-fieldset" aria-describedby="t"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label><p class="lt-error-text" id="t">Choose.</p></fieldset>"#,
+            r#"<fieldset class="lt-fieldset"><legend class="lt-legend">Address</legend><lt-field><label for="g">Street</label><input id="g" name="g"><p class="lt-help-text">With the number</p></lt-field></fieldset>"#,
+        ] {
+            let found = page(html);
+            assert!(found.is_empty(), "{html}: {found:?}");
+        }
+    }
+
+    #[test]
     fn a_missing_id_gives_a_message_without_trailing_space() {
         for (attribute, ends) in [
             ("for", "Lt.field(id = ...) does it."),
-            ("aria-describedby", "Lt.field(id = ...) does it."),
-            ("aria-labelledby", "Lt.field(id = ...) does it."),
+            (
+                "aria-describedby",
+                "Write that id on the text that describes this element, or take it out of aria-describedby.",
+            ),
+            (
+                "aria-labelledby",
+                "Write that id on the element that names this one, or take it out of aria-labelledby.",
+            ),
             ("aria-controls", "the wiring to what the element controls."),
         ] {
             let html = format!(r#"<label class="lt-label" {attribute}="borte">x</label>"#);

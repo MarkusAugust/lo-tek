@@ -24,6 +24,561 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ## Unreleased
 
+## 0.49.0 (2026-12-01)
+
+### Breaking
+
+- **`ownership()` in `@lo-tek/interfaces/host-element` takes the host it
+  belongs to**, as `ownership(this)`. What the components wrote is
+  remembered per node for the page, and a memory reads another host's notes
+  as its own. A copy from `lotek takeover` that calls `ownership()` passes
+  `this`.
+- **Each row of `brands` has two more fields, `summary` and `reasons`.**
+  They are required in `Brand` in TypeScript and in `ThemeBrand` in Kotlin,
+  where they come after `dark`. Code that only reads a theme is unaffected.
+  Code that builds a row by hand must add them.
+- **`Core` has four new operations for a recipe, `checkRecipe`,
+  `recipeValues`, `recipeBrands` and `suggestPalettes`.** Code that
+  implements `Core` itself must add them.
+- **`Core` has two more operations, `complete` and `hover`.** Code that
+  implements `Core` itself must add them.
+- **The report of `inspectTheme` has two more fields, `others` and
+  `verdict`.** They are required in `ThemeReport` in TypeScript and Kotlin.
+  Code that only reads a report is unaffected.
+- **The manifest is `schemaVersion` 2.** It has two things version 1 did
+  not: `rulebooks`, and `stableId` on the options of a builder function.
+  Nothing was taken away, and the core, `lotek check`, the language server
+  and the Kotlin reader of this version read both 1 and 2, so a fragment
+  `lotek takeover` wrote earlier still works. A reader from 0.48.0 or
+  earlier refuses version 2: update LO-TEK for VS Code and LO-TEK for
+  IntelliJ together with the package, or the editor stops checking with
+  "The manifest has schemaVersion 2". `schemaVersion` in the type
+  `Manifest` is `1 | 2`, and `Manifest.SCHEMA_VERSION` in Kotlin is 2.
+- **`@lo-tek/interfaces/color` is gone.** It was a second implementation of
+  the colour arithmetic the core does, and the two could drift apart.
+  `parseHex`, `toHex`, `rgbToOklch`, `oklchToRgb` and `contrastRatio` have
+  no replacement in the package. The core computes the colours in
+  `buildTheme`, and `checkTheme` from `@lo-tek/interfaces/theme-check`
+  takes a style sheet and says where it breaks the contract.
+
+### Added
+
+- **`data-variant="ghost"` on the accordion**, for one panel inside
+  something else, such as a card or a form: no border and no surface of its
+  own, and less room at the sides, the same for the summary and the
+  content, so they line up. `accordion({ variant: "ghost" })` writes it.
+- **`lotek check` reports a field's label outside `<lt-field>` or further
+  in without `lt-label`**, as `label-without-class`. `label.css` gives the
+  look before registration only to the first `<label>` directly in the
+  field, so such a label grows when the script arrives.
+- **`lotek check` reports `<lt-field disabled>` whose control is not
+  disabled in the markup**, as `disabled-not-on-control`. The component
+  writes `disabled` on the control when it is registered, so until the
+  script has run the field can be used. A control whose `disabled` the
+  template binds or spreads, or that is in a disabled `<fieldset>`, is not
+  reported, and neither is a field whose `disabled` the template binds,
+  spreads or writes with template syntax in the tag.
+- **A warning in a field.** `lt.field({ id, warning: true })` gives a new
+  part, `field.warning`, with the id `<id>-warning`, and names that id in
+  `aria-describedby` after the help text and the error text. It writes no
+  `aria-invalid`. `warningId` gives the warning another id. `Lt.field()`
+  in Kotlin has the same two options, and `lt.suggestion()` and
+  `Lt.suggestion()` take them too, since they take what a field takes.
+  `<lt-field>` has the part `warning`, and the manifest lists it.
+- **`hearStyleTaken()` in `@lo-tek/interfaces/host-element`**, which a
+  component calls after it has written inline style on an element it
+  watches, so that WebKit reports it when the attribute is taken off.
+- **The generator suggests colours to go with an accent.**
+  `suggestPalettes(recipe)` from `@lo-tek/interfaces/theme`, and
+  `Lotek.suggestPalettes` in Kotlin, give five palettes, Near, Opposite,
+  Three ways, One hue and Quiet, each with a colour for `visited`, `brand1` to
+  `brand3` and `neutral`. A colour is the fill the theme gets in the light
+  theme, the status families are never suggested, and a family the recipe
+  has set stands as it is. The theme builder has a button for each palette
+  under the accent, which fills the families that are not set, and "Start
+  again" stands by the preview and can be undone. See
+  [Colours to go with the accent](https://lo-tek.sobernetics.no/your-own-theme/#colours-to-go-with-the-accent).
+- **An editor can ask the core what to suggest.** `complete(text, offset,
+  html)` on the core from `loadCore()`, and `Lotek.complete` in Kotlin, give
+  the classes inside a class attribute, the values of an attribute, and the
+  `<lt-…>` elements with their attributes. `hover(text, offset)` gives what
+  there is to say about a class, as Markdown. They are what the language
+  server answers with, and the types `Suggestion`, `SuggestionKind` and
+  `Hover` are exported from `@lo-tek/interfaces/diagnostics`.
+- **The theme says in words what became of a brand colour.** `summary` is
+  the first line `lotek theme` writes about the colour, and `reasons` the
+  sentences under it. They are written by the core, so the command line, the
+  theme builder, TypeScript and Kotlin give the same text, and a host shows
+  it rather than composing its own from the numbers.
+- **`checkRecipe` says everything that is wrong with a recipe at once.**
+  `buildTheme` refuses with one sentence. `checkRecipe` answers with a list
+  of problems, each with the `path` of its key as segments, a `kind`
+  (`unknown`, `refused`, `empty` or `notARecipe`) and the `message`, and with
+  an empty list exactly when `buildTheme` takes the recipe. It is
+  `checkRecipe` from `@lo-tek/interfaces/theme`, `Lotek.checkRecipe` in
+  Kotlin, and on the `Core` that `loadCore` gives.
+
+- **`recipeValues` says what a recipe gives, as the core reads it.** Each
+  key that has a value, with its `path` as segments and the value as `text`.
+  A form over the recipe is filled from it, and so cannot disagree with the
+  generator about what counts as given. `recipeValues` from
+  `@lo-tek/interfaces/theme`, `Lotek.recipeValues` in Kotlin, and on `Core`.
+
+- **`recipeBrands` says what became of each colour the core takes,**
+  whatever else in the recipe is wrong: the rows `buildTheme` gives as
+  `brands`, as they would be without the values the core refuses.
+  `recipeBrands` from `@lo-tek/interfaces/theme`, `Lotek.recipeBrands` in
+  Kotlin, and on `Core`.
+- **`inspectTheme` gives the verdict `lotek check-theme` gives.** `verdict`
+  has a `kind`, `kept`, `broken` or `withoutColours`, and the sentence the
+  command writes for one file. `others` counts the tokens the file sets that
+  have no contrast promise, which is what tells a theme of only font and
+  shape from a file with no theme in it.
+- **The schema of a theme recipe says what a key is when it is left out.**
+  Each key with one value in LO-TEK has it as `default`, which an editor
+  writes when the key is completed: the weights, the line heights, the
+  corner of a button and of a field, and the border of the button. Every
+  description ends with what holds when the key is left out, `Left out, it
+  is 700.`, and the three keys without one value say what holds instead.
+  The schema is now generated from one description of the keys, which the
+  theme builder reads too.
+
+- **The manifest says which rulebook a project gets.** `rulebooks` has the
+  dependencies in `package.json` that decide the environment, in the order
+  they are read, and the other names `--framework` takes. `lotek agent`
+  reads them from the manifest of the package it found and has no list of
+  its own. `Manifest.rulebooks` in Kotlin.
+- **The manifest says which options are ids.** An option of a builder
+  function that names an element, such as `id`, `titleId` and `keys`, has
+  `stableId: true`: its value must be the same on every render.
+  `BuilderOption.stableId` in Kotlin. LO-TEK for IntelliJ warns about a
+  random id from it rather than from a list of its own.
+- **Every type the builder functions are written with can be imported.**
+  `DialogColor` was the type of `color` in `DialogOptions`, and the package
+  did not export it. It does now, and so does every other named type that
+  an export of the main entry point or of `@lo-tek/interfaces/react` is
+  written with: the types of the values a `data-*` attribute can carry,
+  such as `NonDefaultCardVariant` and `TypeWithIcon`, `Family`, `Role` and
+  `MatrixToken` behind the token names, and `Lt`, `TabsOptions` and the
+  types `ReactLt` is built from in `/react`. A check in the build follows
+  the types from the two entry points and holds the rule from here on.
+
+### Changed
+
+- **A warning in `<lt-field>` no longer makes the field invalid.** An
+  error text with `data-variant="warning"` counted as the field's error
+  text: when it showed, the control got `aria-invalid="true"` and the
+  colour of an invalid field. The component now tells the two apart by
+  the variant. A visible warning is given an id and named in
+  `aria-describedby`, and only an error text of another variant, or the
+  server's own `aria-invalid`, makes the field invalid. A field can have
+  one of each. `lotek check` follows: a field with an error text and a
+  warning is no longer reported as having the part "error" twice, and a
+  warning that nothing points at is told to use `<lt-field>` or
+  `warning: true`.
+- **`lotek check` accepts `="true"` on a boolean attribute of a
+  web component and on a flag of a class,** and so do the editors, which
+  run the same check. Astro writes `optional` and `optional={true}` on
+  `<lt-field>` as `optional="true"`, and `data-optional={true}` on a
+  label as `data-optional="true"`. Both turn it on, as meant, and the
+  check warned about them. Only `true` in lowercase is accepted.
+  `="false"` still gives the warning, since it turns it on too, and so
+  does `="True"`, which is how a template in Python prints a boolean it
+  writes as text. The Astro section of the frameworks page and the
+  rulebook for Astro say how to write an attribute that can be off.
+- **A message in `<lt-toast>` ends with `dismiss()`, `clear()` or its
+  timer, not with `remove()` on the element.** The component puts back a
+  message of its own that is taken out of the region, so that an update
+  from the server does not lose it, and it cannot tell an update from the
+  app's own `remove()`.
+
+- **`lotek check` finds the manifest the way the editor does.** Each file
+  is checked against the nearest manifest from its folder upwards to the
+  working directory, `build/lotek/manifest.json` before the installed
+  package, so a page in `apps/web` of a monorepo is checked against what
+  `apps/web` has, and a manifest the Gradle plugin built is read without a
+  flag. Before, one run read one manifest, the package of the command
+  itself, which is still what applies when the search finds nothing.
+  `--manifest` fragments are added to whichever one was found. When that
+  is another manifest than the package's own, the command names it on
+  standard error,
+  `Checked against build/lotek/manifest.json.`
+- **In `:class` the classes come once a name is begun.** A bound class
+  attribute holds an expression, so `complete` and the language server
+  suggest only the classes that begin with what is written, as `:class="['lt-b` gives
+  `lt-button`, and nothing before that. In `class="…"` every class is
+  suggested as before.
+- **`lotekCheck` in the Gradle plugin runs `lotekManifest` first,** so the
+  manifest the check reads is the one the project has now, and not one an
+  earlier build left.
+- **`lotek agent` lists the other names from the manifest** when it refuses
+  a framework: `Or vue, svelte, solid, solid-js, lit, vite for "bundles".`
+
+- **A colour that is not valid says what a colour is.** The refusal ends
+  with `Colours are written as hexadecimal values, for example #7c3aed.`
+  from every host. `lotek theme` added that line itself, after any refusal
+  that did not begin with "The value of", so an empty recipe got it too.
+- **`lotek theme` says of a recipe file what the core says.** A file that
+  is valid JSON and not an object is refused with the core's sentence, after
+  the name of the file, where the command line had one of its own. The
+  output for a key the recipe does not have is unchanged.
+- **A recipe whose blocks give nothing, and that has no colour, is empty.**
+  `{"typography": {"fontFamily": ""}}` and `{"shape": {}}` beside nothing
+  else built a file with an empty layer. They are refused as an empty theme,
+  as `{}` is. With a colour beside them the theme is as before.
+- **A recipe that is not an object is refused as that.** A text was refused
+  for unknown keys `0, 1, 2, 3`, and `null` as an empty theme. Both are now
+  `The recipe is not an object. …`, from every host: Kotlin no longer has a
+  sentence of its own for it.
+- **A block that is not an object is refused at the block.**
+  `"typography": "Inter"` was refused for the unknown key `typography.0`,
+  and `"shape": 5` was passed over in silence.
+- **A value that is `true`, a list or an object is refused.** `true` was
+  written into the CSS as `true`. In a block, `null` and `false` are now not
+  given, as they are for a colour, where `null` was written as `null`.
+
+### Fixed
+
+- **A radio button and a toggle-group option show their focus ring in
+  Safari after an arrow key.** Safari stopped matching `:focus-visible` when
+  an arrow key moved the selection, so the button that had focus had no
+  ring (confirmed in Safari on macOS). In WebKit only, the ring is now also
+  drawn on `:focus`: Safari gives a radio button no focus on a mouse click.
+  Chromium and Firefox are unchanged.
+- **The tooltip's bubble stands centred over its trigger also when the
+  wrapper is wider than the trigger,** as in a flex column that stretches
+  its items. It was centred over the wrapper, beside the trigger and out of
+  reach of the pointer. Where the browser has anchor positioning, the bubble
+  and its bridge are now placed against the trigger.
+- **The tooltip's bubble keeps inside the window.** At a side edge it is
+  moved in, and where there is no room above, as at the top of the window
+  or in its top corners, it goes below the trigger, with the bridge over the
+  gap on that side. It is no longer cut off by `overflow: hidden` or a
+  scrolling box around the trigger. This is in left-to-right text: in
+  right-to-left text, and in a browser without anchor positioning (older
+  than Chromium 131, Safari 26 or Firefox 147), it stays centred above the
+  trigger, as Firefox placed a right-to-left bubble on the wrong side.
+- **A tab or a field's control moved into another `<lt-tabs>` or
+  `<lt-field>` takes none of the first one's writes along as the server's
+  word.** A control moved out of an invalid field stayed `aria-invalid` and
+  described by the old field's texts, and a tab the user had selected in one
+  set was taken by the other for the server's choice. Such a move no longer
+  gives the copied-mark warning; markup that arrives with `data-lt-written`
+  still does.
+- **`lotek check` reads Svelte's `{name}` as that attribute.** `<lt-field
+  {invalid}>` now gets `removed-attribute`, as `invalid` would, and a
+  `{disabled}` on a control counts as `disabled`. Only a name in braces is
+  read so: `{required-marker}` is not.
+- **A glossary keeps the style the server writes while a card is open.**
+  When a patch wrote a new `style` on the `<dl>` and removed the
+  `<lt-term>` in the same task, the component took off the server's new
+  `min-block-size` along with its own hold. It now takes off only what still
+  reads as its own.
+- **`text-not-wired` gives a help text beside a button the advice for the
+  button.** When the text's parent holds one control and it is a
+  `<button>`, or an `<input>` of type `submit`, `button`, `reset` or
+  `image`, the message says to write the id in `aria-describedby` on it, not
+  to use `<lt-field>` or `lt.field()`, which wire fields.
+- **A date or time field has LO-TEK's focus ring in Safari.** WebKit never
+  matches `:focus-visible` on such a field, so only the segment with focus
+  was marked. The field now takes the ring on `:focus`, also after a click,
+  as Chromium already gives it, by its `type` with or without
+  `data-variant`.
+- **`lotek check` takes a spread on a field's label or control as the
+  wiring.** `<label {...field.label}>` and `<input {...field.control}>`, as
+  `lt.field()` is spread in Astro, JSX and Svelte, got `control-without-wiring`
+  inside `<lt-field>`, though the spread writes `for` and `id`. An `id` or
+  `for` written after the spread still counts, as it wins there, and so does
+  Svelte's `{id}`. A spread may have blanks inside its braces (`{ ...props }`),
+  and Datastar's `data-attr` and Alpine's `x-bind` give the `id` or `for`
+  wherever they stand.
+- **A toast message keeps its own text when the server writes a message
+  into the same region.** idiomorph matched the server's message to the
+  message `show()` had made, since neither had an id, so the server's text
+  went out on that message's timer and came back when the server took it
+  away. `show()` now gives its message an id of its own.
+- **The error summary keeps focus when htmx swaps the field out of band
+  first.** The field left the page before the box came in, so focus was on
+  `<body>` when the box took it, and htmx then gave it to the new field. The
+  box now knows the field that left, and takes focus back from its
+  replacement once, as after any other htmx swap.
+- **A dialog the app opened itself stays open in `<lt-dialog>`.** When
+  the app called `showModal()` on the `<dialog>`, with no `open` on the host,
+  a change among the host's children closed it, and so did a move of the
+  host. The component now leaves the app's dialog to the app, opens it again
+  as modal after a move, and sends no `dialog-toggle` for it, as the dialog
+  page says, also when the app opened it before the component saw it. A
+  change of `open` or `server-controlled` on the host hands it back to the
+  host. When the host takes it over with `open`, `dialog-toggle` reports it
+  open, so its close is reported too.
+- **The label of a disabled field is dimmed before `<lt-field>` is
+  registered.** When the control has `disabled` in the markup, `label.css`
+  dims the field's first `<label>` as the component does with
+  `aria-disabled`, so its colour does not change when the script arrives.
+  The control must be the field's first, a child of it or inside its first
+  label.
+- **A toast message goes when the user has let it go, also after an
+  update or a shift.** The pause was kept from `mouseenter`, `mouseleave`,
+  `focusin` and `focusout`, and WebKit sends none of them for a message an
+  update took and the component put back, and a `mouseleave` while
+  `:hover` still holds for a message that slides from under a resting
+  pointer. In those cases the message never went, or went from under the
+  pointer. The component now asks the browser at least four times a second
+  whether the mouse or focus is in the message, and the message goes when
+  it has been let go for its whole duration. This also holds in a page
+  without a doctype, and a duration of `Infinity` keeps the message until
+  it is closed.
+- **The close button of a toast works when an app stops the click.** One
+  listener on the region closes the messages, and a `stopPropagation()` on
+  a click inside a message left the button dead. The region listens in
+  the capture phase.
+- **`<lt-connection-status>` keeps its bar when an update writes over it.**
+  idiomorph matches an id-less node from the server with the bar and
+  rewrites it in place, and the element took the rewritten node for its
+  bar, so the outage was no longer shown. The element now keeps what the
+  bar says itself, and gives a bar written over during an outage a new one,
+  leaving the server's node to the server.
+- **`lotek check` tells a text in a group where the group's id goes.**
+  A help text, an error text or a warning in a `<fieldset>`, or in an
+  element with `role="group"` or `role="radiogroup"`, that nothing points
+  at was only told to use `<lt-field>` or `lt.field()`, which wire a field
+  and not a group. The finding now also says that a text about the whole
+  group goes in `aria-describedby` on the nearest of them. Whether a text
+  is about one field or the whole group, the markup does not say. The
+  role of an element is its first `role` token the core knows, also where
+  the check asks whether `aria-describedby` is on a field.
+- **`lotek check` passes a text in the legend of a fieldset.** A help
+  text, an error text or a warning in the first `<legend>` of a
+  `<fieldset>` no longer gets `text-not-wired`: the legend is the group's
+  name, unless `aria-label` or `aria-labelledby` names the fieldset, which
+  the check does not work out.
+- **`lotek check` reports a text in a label once.** A help text, an error
+  text or a warning inside `<label>` gets only `text-in-label`, which says
+  to move it out of the label, and no longer `text-not-wired` as well.
+- **`lotek check` finds "(optional)" and "(required)" on the label of an
+  `<lt-field>`.** On a page in another language, with the style sheets
+  given, the field's label, also a `<label for>` outside the field, is
+  checked as the component marks it in the browser: with `lt-label`, and
+  with `data-optional` when the field has `optional`. Before, only a label
+  with the class and the attribute in the markup was checked.
+- **Four messages of `lotek check` say what fits what was found.**
+  - A help text or an error text counts as wired only when a field names
+    it in `aria-describedby`: a control, a button, a fieldset, an
+    editable element, or an element with the role of a field, a button or
+    a group of them. A text that only a table points at was passed; it now
+    gets `text-not-wired`.
+  - An error text with no text, or only spaces such as `&nbsp;`, gives no
+    `text-not-wired`, as `<lt-field>` does not wire it either.
+  - `for` on an `<output>` at an id that does not exist says that the
+    `<output>` is not tied to its field, and gives no advice for a label.
+  - A duplicated id names what on the page points at it, and links to the
+    field page only when `for` or `aria-describedby` does. It said that
+    `for` and `aria-describedby` pointed at the first element, whatever
+    did.
+- **The cookie recipe for the theme says what Back does, and has a
+  script for it.** After a change of theme, Back shows a page that was
+  fetched before the change in the theme it had, in Chromium and in
+  WebKit: one reads the page from its cache, the other sets the radio
+  buttons back as they were. The page now says so, and shows a script
+  for those who want it right. It reads the cookie when Back or Forward
+  brings a page, and does nothing on an ordinary load. The recipe still
+  works without JavaScript.
+- **The panel of `<lt-popover>` and the card of `<lt-term>` stay in place
+  in WebKit when `style` is taken off them.** Both are placed with inline
+  variables, and both put them back when an update takes `style`. In
+  WebKit a `removeAttribute("style")` from a script was never reported to
+  them: the panel went to the top of the window, the card too, and the
+  glossary lost the height the component held for it. An update that
+  morphs the element was heard all along. After such a removal, closing
+  the card also no longer leaves an empty `style=""` behind.
+- **The list of `<lt-suggestion>` stays under the field when an update
+  takes its `style`.** The list and the "No matches" message are placed
+  with inline variables, and a server writes them without. A morph that
+  changed nothing else left them in the corner of the window until the
+  page was scrolled or resized, with and without `server-controlled`.
+  The component now watches `style` and places them again.
+- **`lotek check` gives the advice that fits a text nothing points at.**
+  The message for a help text or an error text that is not wired to a
+  field ended with the advice for a label: write `for` on the label and
+  `id` on the field. It now says to write the text's id in
+  `aria-describedby` on the field, or to put both in `<lt-field>`, and
+  names what `lt.field()` takes: `help: true`, or `error: true` with
+  `invalid: true`. A warning is told to name its id in `describedBy`,
+  since neither `<lt-field>` nor `error` is for it. An `aria-describedby`
+  or `aria-labelledby` that points at an id that does not exist had the
+  advice for a label too, and each now has its own.
+- **The `localStorage` recipe for the theme shows the right choice after
+  Back.** Chrome brings a page back as the user left it, or loads it again
+  and sets the radio buttons as they were. With a choice made on another
+  page in between, the page came back in the old theme, with the old
+  button checked, while the new choice was the one stored. Both scripts of
+  the recipe, and of the one for `<ClientRouter />`, now do their work
+  again at `pageshow`, and the second one in the first frame after
+  `DOMContentLoaded`, so the old theme is not drawn while a page that is
+  loaded again waits for its images. The script in `<head>` also removes `data-theme`
+  from `<html>` when no theme is stored, so a `data-theme` written in the
+  markup no longer stands when the user has chosen nothing.
+- **The recipes for `help-text` and `error-text` are wired to a field.**
+  The first example on each page showed the texts alone, and pasted into
+  a page it gave the warning of `lotek check` that the text is not wired
+  to any field. The recipe is now a field with its text, with
+  `aria-describedby`, in HTML and in Kotlin with `Lt.field()`. The
+  variants are still shown alone, in an example of their own that says
+  so. A check in the tests of the documentation holds every example and
+  every block of HTML in the tabs to what `lotek check` says about a
+  page.
+- **The page on choosing a theme has a recipe for Astro's
+  `<ClientRouter />`.** With the router and the `localStorage` recipe, the
+  choice was gone at the first link the user followed: the script in
+  `<head>` does not run again, `<html>` gets the attributes of the new
+  page, and the new buttons had no listener. The new recipe applies the
+  choice again at `astro:after-swap` and listens on the document.
+- **The Astro recipes for `toast` and `error-summary` pass `astro check`.**
+  Under `astro/tsconfigs/strict` the toast recipe gave five type errors
+  and the error summary one: `window.notify` was not declared, its
+  parameters had no types, the container could be null and was not known
+  as an `<lt-toast>`, and the errors came from untyped props. The recipes
+  now declare what they use. `astro build` does not check types, so the
+  pages built all along. A check in the tests of the documentation runs
+  `astro check` on every Astro recipe on its pages.
+- **The Astro recipe for `term` no longer glues "an" to "act of God".**
+  From version 7 Astro follows the whitespace rule of JSX unless
+  `compressHTML` says otherwise, and drops a line break between text and
+  an element. The recipe had one before `<lt-term>`. The word now
+  stands on the line of the text in the recipes and in the editor snippet
+  `lt-term`, which is offered in `.astro` files too. A check in the tests
+  of the documentation fails on such a line break in an Astro or JSX
+  recipe.
+- **The Astro recipe for `dialog` opens the dialog after a navigation with
+  `<ClientRouter />`.** Its script put the listener on the button. Astro
+  runs the script once and the router swaps the page under it, so the
+  button did nothing after the first navigation. The listener is now on
+  the document and finds the button at the click, and the page says why.
+- **`<lt-tabs server-controlled>` no longer warns about `data-lt-written`
+  in markup that never had it.** When the answer to a selection touched
+  some of the tabs and panels and not others, as a new render from React
+  does and a patch of the list alone does, or named another tab than the
+  one chosen, the component took its own mark for one copied into the
+  template and said to remove it. It now looks for a copied mark only the
+  first time it meets a tab or a panel. The selection was right all along;
+  only the warning was wrong.
+- **The page of `term` says where focus goes on Escape.** It said focus
+  always goes back to the word. It goes back when it was on the word, in
+  the card or nowhere, and stays on a field, a button or a link elsewhere
+  on the page, as the
+  component has done all along.
+- **Tabs do not move when the component is registered.** Until then no tab
+  said it was selected, and the one the component selects turned semibold
+  and wider at registration, which moved the tabs after it. `tabs.css` now
+  gives the first tab the selected look from the start, when the markup is
+  the plain recipe and the address points to no panel. In other cases, such
+  as an address that points to a panel, the tab still changes at
+  registration.
+- **The content after `<lt-tabs>` stands the same distance below every
+  tab.** With JavaScript, a panel that is shown is now `display: flow-root`
+  and keeps the margin of its last child. That margin went out through the
+  component in some states and not in others: the content after moved 16px
+  at registration, and stood 16px closer under the last tab than under the
+  rest. With `hidden` written without a value, as the React entry point
+  does, it stood 16px closer under every tab, and now stands as far below
+  as elsewhere. A panel also contains a float in it now.
+- **A label without `lt-label` in `<lt-field>` does not move when the
+  component is registered.** The component sets the class, and the label
+  grew by 3px then. `label.css` gives the first `<label>` directly in an
+  `<lt-field>` that has a control and is not registered yet the look of
+  `.lt-label`, and writes the marker for `optional` on the element, which
+  also appeared only at registration. A label further in, or outside the
+  element, still needs the class in the markup.
+- **Opening a term's card no longer scrolls a page that is scrolled to its
+  end.** The card is the glossary entry itself, and it leaves the flow when
+  it opens. The page got shorter by the entry, the browser scrolled it, and
+  under a resting mouse the word moved away, the card closed, the entry
+  came back and the card opened again. `<lt-term>` now keeps the `<dl>` as
+  tall as it was while a card from it is open, with `min-block-size`, and
+  takes it off when the card closes. On a `<dl>` that is a grid or a flex
+  container it sets `align-content: start` as well, unless the page has set
+  `align-content`, so the entries that are left do not grow into the room. The entries after the open one still
+  close up where it was, and the stylesheet sets `overflow-anchor: none` on
+  the `<dl>` meanwhile, so the browser does not scroll the page to keep one
+  of them in place. A `style` attribute the server wrote on the entry or on
+  the `<dl>` is also put back letter for letter when the card closes; the
+  entry's came back with the browser's spelling.
+- **The picker button of a date or time field shows focus.** In Chromium
+  the browser's picker button is a tab stop of its own, after the parts of
+  the value, in `.lt-input` with `data-variant` `date`, `time` or
+  `datetime-local`. It was hidden with `opacity: 0`, and its focus ring
+  with it, so nothing showed where the keyboard was. The button now keeps
+  its ring, in the colour of the focus ring, round the icon. In a
+  right-to-left field the button stands on the icon, on the left; it stood
+  on the right, where a click on the icon did not reach it.
+
+- **`<lt-error-summary>` has focus after htmx has swapped the form.** When
+  the form was sent with Enter from a field, the box took focus as it
+  arrived, and htmx then put focus back in the new field with the same id,
+  after a swap with `outerHTML` or `innerHTML`. The box now takes focus
+  again, once, when focus goes to the replacement of the element that had
+  it.
+
+- **The dialog page says when a dialog a click opens needs `<lt-dialog>`.**
+  It said the component gives nothing to a dialog the app opens with
+  `showModal()`. In a region the server morphs, with Datastar or with
+  idiomorph, the morph takes `open` off the `<dialog>`, and the page is
+  left inert under a dialog nobody can see. Inside `<lt-dialog>` the dialog
+  stays open, and the page now says so, with a recipe.
+
+- **The rulebooks for coding agents name every default text that can be
+  replaced.** `--lt-steps-done-text`, the text of a completed step, was
+  missing from the list. The Kotlin rulebook also names the fourth thing
+  the IntelliJ plugin warns about, `Lt.field(error = true)` without
+  `field.error`.
+- **`<lt-error-summary>` takes focus when the form fails again.** The
+  recipe sets `hidden` and removes it again in the same turn, and so do two
+  Datastar patches in one response. The component looked for `hidden` a
+  microtask later and found the box shown both times, so focus stayed where
+  the user had put it, or was dropped to the page when it was still in the
+  box: someone using a screen reader was not told that the form had failed
+  a second time. It worked only when something came between the two
+  changes. A script that moves focus itself in the same turn still decides,
+  now also when `hidden` changed more than once in that turn.
+
+- **`<lt-toast>` keeps its messages through an update that takes them
+  away.** A morph that does not know `data-ignore-morph`, such as
+  idiomorph, removed messages the user had not read. The ones `show()`
+  made are now put back in their order, without `toast-dismiss`.
+
+- **The close button works on every message in `<lt-toast>`.** A message
+  the server patched into the region, or one that came back with a page
+  restored from history, had a close button that did nothing, because the
+  listener was put on the messages `show()` made. The region now listens
+  for all of them, and closing such a message dispatches `toast-dismiss`
+  as for the component's own.
+
+- **`<lt-connection-status>` keeps its bar through an update that takes
+  it away.** A morph that does not know `data-ignore-morph`, such as
+  idiomorph, removed the bar, and the component drew nothing for the rest
+  of the outage. The bar is now put back while the outage lasts, and
+  `connection-lost` is not sent again. A bar the component did not make, such as
+  the one in a page restored from history, is removed, so the next outage
+  shows one bar and not two.
+
+- **"No matches" in `<lt-suggestion>` no longer moves the page.** The
+  message stood in the flow below the field and pushed everything after it
+  down while it was shown. A press on a button there closed the list, the
+  message went, the button moved back, and the click never arrived. The
+  message now sits in the top layer below the field, where the list would
+  be, and looks like it, so a dialog or a parent with `overflow` does not
+  cut it off. `lt.suggestion()` and `Lt.suggestion()` write
+  `popover="manual"` on it, and the component writes it on markup that
+  comes without it.
+- **The list of `<lt-suggestion>` is never a tab stop.** A list with more
+  options than it has room for scrolls, and Chromium makes such a list a
+  stop for Tab: focus went from the field to the list, which stayed open.
+  `lt.suggestion()` and `Lt.suggestion()` now write `tabindex="-1"` on the
+  list, and the component writes it on markup that comes without it.
+- **Four options fit in the list of `<lt-suggestion>` without scrolling.**
+  The height was four options with the borders inside it, two pixels too
+  little.
+
 ## 0.48.0 (2026-11-23)
 
 ### Added

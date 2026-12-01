@@ -295,7 +295,7 @@ export class LtTabs extends HostElement {
    * link is a tab, from one where the server wrote the roles, where a link
    * without a role is something else, such as a help link.
    */
-  private readonly roledByMe = ownership()
+  private readonly roledByMe = ownership(this)
   /**
    * What the web component wrote for `aria-selected` on each tab and `hidden`
    * on each panel, and the server's word it wrote against. If something other
@@ -305,8 +305,10 @@ export class LtTabs extends HostElement {
    * the panel the server had just shown. Each is replaced whole when the
    * server's answer makes what is in the markup the starting point.
    */
-  private selectedOwn = ownership()
-  private hiddenOwn = ownership()
+  private selectedOwn = ownership(this)
+  private hiddenOwn = ownership(this)
+  /** The tabs and panels whose word has been read, and so may carry the mark. */
+  private readonly met = new WeakSet<Element>()
   /**
    * The form the server hides panels in, the last time it hid something:
    * `""` from `lt.tabs()`, `"until-found"` or something else. The web
@@ -326,7 +328,7 @@ export class LtTabs extends HostElement {
    */
   private readonly headingIds = new WeakMap<Element, string>()
   /** The name the web component wrote in `aria-label` on a panel without a heading. */
-  private readonly labelOwn = ownership()
+  private readonly labelOwn = ownership(this)
   /**
    * The tab the user clicked under `server-controlled`, until the server
    * answers.
@@ -477,7 +479,14 @@ export class LtTabs extends HostElement {
     element: Element,
     name: string,
   ): string | null {
-    if (!own.knows(element, name)) warnAboutCopiedMark(this, element)
+    // Only at the first meeting. Afterwards a mark on the element is the
+    // component's own, also when the memory of it has been replaced since:
+    // a panel whose tab was out of the row when a click was released kept
+    // its mark, and was taken for one copied into the template.
+    if (!this.met.has(element)) {
+      this.met.add(element)
+      warnAboutCopiedMark(this, element)
+    }
     return own.serverWord(element, name)
   }
 
@@ -532,9 +541,9 @@ export class LtTabs extends HostElement {
             this.selectedOwn.lost(tab, "aria-selected")
         : now !== null
     })
-    this.hiddenOwn = ownership()
+    this.hiddenOwn = ownership(this)
     if (serverSpoke) {
-      this.selectedOwn = ownership()
+      this.selectedOwn = ownership(this)
       return
     }
     // What stands there is the component's, against a server that said

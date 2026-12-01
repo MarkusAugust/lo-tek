@@ -103,6 +103,24 @@ const OPTIONAL = marker("--lt-label-optional-text")
 const HELP = "The name the crew answers to. Never the real one."
 const FORMAT = "Letters and digits only."
 const CHANGED = "Enter a codename the crew answers to."
+const WARN = "Another crew answers to a codename like this one."
+
+/** A warning: an error text with `data-variant="warning"`. */
+const warningText = (hidden = false) =>
+  `<p class="lt-error-text" data-variant="warning"${hidden ? " hidden" : ""}>${WARN}</p>`
+/** The field with a warning after its error text, or before it. */
+const withWarning = (field: string, hidden = false) =>
+  swap(
+    field,
+    /(<p class="lt-error-text"[^>]*>[^<]*<\/p>)/,
+    `$1${warningText(hidden)}`,
+  )
+const warningFirst = (field: string) =>
+  swap(
+    field,
+    /(<p class="lt-error-text"[^>]*>[^<]*<\/p>)/,
+    `${warningText()}$1`,
+  )
 
 const shown = (field: string) =>
   swap(field, '<p class="lt-error-text" hidden>', '<p class="lt-error-text">')
@@ -222,6 +240,40 @@ const VERSIONS: Record<string, Version> = {
     ),
     description: `${HELP} ${FORMAT}`,
   },
+  /*
+   * A warning says something about the value without the field being
+   * wrong: it is read with the field, after the help text and the error
+   * text, and never makes the field invalid. The variant decides which is
+   * which, not the order in the markup.
+   */
+  // Only a warning: no error text at all.
+  warning: {
+    ...plain,
+    field: swap(
+      FIELD,
+      /<p class="lt-error-text"[^>]*>[^<]*<\/p>/,
+      warningText(),
+    ),
+    description: WARN,
+  },
+  // The error text hidden, and a warning shown.
+  warned: { ...plain, field: withWarning(FIELD), description: WARN },
+  // Both shown: invalid by the error text alone.
+  both: {
+    ...plain,
+    field: withWarning(shown(FIELD)),
+    description: `${ERROR} ${WARN}`,
+    invalid: true,
+  },
+  // The same, with the warning first in the markup.
+  first: {
+    ...plain,
+    field: warningFirst(shown(FIELD)),
+    description: `${ERROR} ${WARN}`,
+    invalid: true,
+  },
+  // A warning that is hidden is read by nobody.
+  quiet: { ...plain, field: withWarning(FIELD, true) },
   // A second control: only the first is wired, and the component says so.
   // With a help text, or there would be no wiring to put on the wrong one.
   second: {
@@ -241,7 +293,33 @@ const form = (version: string) =>
 
 type Step =
   | { send: string; way: Replacement }
-  | { user: "focus" | "type" | "blur" }
+  | { user: "focus" | "type" | "blur" | "flip" }
+
+/*
+ * A script that turns the one text of a field from an error text into a
+ * warning, by setting `data-variant`, and back by taking it off. The same
+ * node, so it keeps the id the component gave it; a server update that
+ * then brings a new text of the kind it was is where two texts once got
+ * one id. Only where the field has one text, and the context says which:
+ * a version name, with `~` when its text is turned.
+ */
+const FLIPPED: Record<string, Omit<Version, "field">> = {
+  // The hidden error text as a hidden warning: nothing is read.
+  "valid~": { ...plain },
+  // The shown error text as a shown warning: read, and not invalid.
+  "invalid~": { ...plain, description: ERROR },
+  // The warning as an error text: read, and invalid.
+  "warning~": { ...plain, description: WARN, invalid: true },
+}
+const flipped = (context: string) =>
+  context.endsWith("~") ? context.slice(0, -1) : `${context}~`
+const canFlip = (context: string) =>
+  flipped(context) in FLIPPED || context in FLIPPED
+/** What the screen reader must be given in a context: a version, or a turned one. */
+const expected = (context: string): Omit<Version, "field"> =>
+  FLIPPED[context] ?? VERSIONS[context]
+/** The context the page is in, kept by `next` for `apply`: the search calls them in turn. */
+let current = "valid"
 
 /*
  * The form is the region the server sends: the recipe gives it the id an
@@ -266,18 +344,30 @@ const STEPS: Step[] = [
   { user: "focus" },
   { user: "type" },
   { user: "blur" },
+  { user: "flip" },
 ]
 
 /*
- * The state search, which runs in every engine, sends eight of the
- * versions. With all thirteen, and `valid` by `outerHTML` too, it took 1 min 28 s in Chromium, 4 min 6 s in
+ * The state search, which runs in every engine, sends thirteen of the
+ * versions: eight without a warning and the five with one. With all
+ * thirteen of the first, and `valid` by `outerHTML` too, it took 1 min 28 s in Chromium, 4 min 6 s in
  * Firefox and 9 min 25 s in WebKit, the three running side by side. The
  * five left out (`changed`, `text`, `optional`, `hosted`, `described`) are
  * the label, the error text and `aria-describedby` again in another form,
- * and the search over sequences in Chromium sends them all.
+ * and the search over sequences in Chromium sends them all. That search
+ * leaves out the warning's versions and the turning of the text instead,
+ * see there.
  */
+/** The versions with a warning, which the search over sequences leaves out. */
+const WARNED = new Set(["warning", "warned", "both", "first", "quiet"])
+
 const EVERY_ENGINE = new Set([
   "valid",
+  "warning",
+  "warned",
+  "both",
+  "first",
+  "quiet",
   "invalid",
   "help",
   "server",
@@ -299,6 +389,13 @@ const control = () =>
 function apply(step: Step): void {
   if ("send" in step) {
     replace(step.way, FORM_ID as string, form(step.send))
+    return
+  }
+  if (step.user === "flip") {
+    if (!canFlip(current)) return
+    const text = document.querySelector("lt-field .lt-error-text")
+    if (text?.hasAttribute("data-variant")) text.removeAttribute("data-variant")
+    else text?.setAttribute("data-variant", "warning")
     return
   }
   const c = control()
@@ -326,6 +423,7 @@ type Snapshot = {
   attributes: string
   help: Element | null
   error: Element | null
+  warning: Element | null
 }
 
 function snapshot(): Snapshot {
@@ -343,7 +441,12 @@ function snapshot(): Snapshot {
           .join(" ")
       : "",
     help: document.querySelector("lt-field .lt-help-text"),
-    error: document.querySelector("lt-field .lt-error-text"),
+    error: document.querySelector(
+      "lt-field .lt-error-text:not([data-variant='warning'])",
+    ),
+    warning: document.querySelector(
+      "lt-field .lt-error-text[data-variant='warning']",
+    ),
   }
 }
 
@@ -361,6 +464,9 @@ const seen = {
   value: 0,
   typed: 0,
   stable: 0,
+  warningRead: 0,
+  warningHidden: 0,
+  warningKept: 0,
 }
 
 /** Every id some version sends, on any element. */
@@ -378,7 +484,7 @@ function violations(
   now: string,
 ): string[] {
   const problems: string[] = []
-  const version = VERSIONS[now]
+  const version = expected(now)
   const boxes = after.tree.filter((n) => n.role === "textbox")
   const box = boxes[0]
   if (!box) return ["no textbox in the tree"]
@@ -465,6 +571,41 @@ function violations(
         problems.push(`aria-describedby points at "${id}", which is not there`)
   }
 
+  /*
+   * A warning that shows is named in aria-describedby, after the help text
+   * and the error text; one that is hidden never is. Its being shown or
+   * not decides nothing about the field being invalid: the invariant on
+   * `invalid` above holds that, by each version's own word.
+   */
+  const named = (describedBy ?? "").split(/\s+/).filter(Boolean)
+  for (const text of document.querySelectorAll<HTMLElement>(
+    "lt-field .lt-error-text[data-variant='warning']",
+  )) {
+    if (text.checkVisibility()) {
+      seen.warningRead++
+      const help = document.querySelector("lt-field .lt-help-text")?.id
+      const error = document.querySelector<HTMLElement>(
+        "lt-field .lt-error-text:not([data-variant='warning'])",
+      )
+      const order = [
+        help,
+        error?.checkVisibility() ? error.id : undefined,
+        text.id,
+      ].filter((id): id is string => Boolean(id))
+      const at = order.map((id) => named.indexOf(id))
+      if (!text.id || !named.includes(text.id))
+        problems.push("a warning that shows is not named in aria-describedby")
+      else if (at.some((i, n) => i === -1 || (n > 0 && i < at[n - 1])))
+        problems.push(
+          `aria-describedby is "${describedBy}", not the help text, the error text and the warning in that order`,
+        )
+    } else {
+      seen.warningHidden++
+      if (text.id && named.includes(text.id))
+        problems.push("a hidden warning is named in aria-describedby")
+    }
+  }
+
   // Only the first control is wired; the second keeps what the server sent.
   if (boxes.length > 1) {
     seen.second++
@@ -486,7 +627,7 @@ function violations(
 
   const morph = step.way !== "outerHTML"
   const sameControl =
-    morph && VERSIONS[was].controlId === version.controlId && before.control
+    morph && expected(was).controlId === version.controlId && before.control
   if (sameControl) {
     /*
      * A morph keeps a control whose id the server sent both times, and
@@ -519,7 +660,7 @@ function violations(
      * the same way, before any component runs.
      */
     const disabling =
-      step.way === "idiomorph" && version.disabled && !VERSIONS[was].disabled
+      step.way === "idiomorph" && version.disabled && !expected(was).disabled
     if (after.control === before.control && !disabling) {
       const kept = step.way === "Datastar" || before.focused
       const expected = kept ? before.value : ""
@@ -547,9 +688,11 @@ function violations(
       problems.push(
         `the same field sent again changed the control from ${before.attributes} to ${after.attributes}`,
       )
+    if (before.warning) seen.warningKept++
     for (const [name, b, a] of [
       ["help text", before.help, after.help],
       ["error text", before.error, after.error],
+      ["warning", before.warning, after.warning],
     ] as const)
       if (b?.id !== a?.id)
         problems.push(`the same field sent again changed the id of the ${name}`)
@@ -565,7 +708,18 @@ const model: Model<Step, Snapshot, string> = {
   label,
   snapshot,
   initial: "valid",
-  next: (shown, step) => ("send" in step ? step.send : shown),
+  reset: () => {
+    current = "valid"
+  },
+  next: (shown, step) => {
+    current =
+      "send" in step
+        ? step.send
+        : step.user === "flip" && canFlip(shown)
+          ? flipped(shown)
+          : shown
+    return current
+  },
   contextKey: (shown) => shown,
   violations,
   seen,
@@ -597,7 +751,16 @@ describe("lt-field, every sequence of updates and user actions", () => {
   it.runIf(server.browser === "chromium")(
     "keeps the same invariants on every sequence of morphs to depth 3",
     async () => {
-      const steps = STEPS.filter((s) => !("way" in s) || s.way !== "outerHTML")
+      // Without the warning's versions and the turning of the text: they
+      // add to the state search above, in every engine, and here they
+      // would take the sequences from 29 steps to 40, and from 24389 to
+      // 64000 of them. What they hold is on the page, which the state
+      // search sees: the ids, the description and the state.
+      const steps = STEPS.filter(
+        (s) =>
+          ("way" in s ? s.way !== "outerHTML" && !WARNED.has(s.send) : true) &&
+          !("user" in s && s.user === "flip"),
+      )
       const run = await exploreSequences(model, 3, steps)
       expect(run.found.slice(0, 10)).toEqual([])
       expect(run.ran).toBe(steps.length ** 3)

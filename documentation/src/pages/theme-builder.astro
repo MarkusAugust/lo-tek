@@ -14,10 +14,11 @@
  * browser's storage and out again. Nothing
  * else here is script.
  *
- * The fields are not written by hand. `theme.schema.json` says which keys a
- * recipe has, and the page has one field for each, so a key the generator
- * gets is a field here the next time the site is built. The schema's own
- * tests hold it to the keys the core knows.
+ * The fields are not written by hand. `theme-keys.ts` in the package
+ * describes every key of a recipe, and the page has one field for each, so
+ * a key the generator gets is a field here the next time the site is built.
+ * The schema the editors read is written from the same file, and its tests
+ * hold it to the keys the core knows.
  *
  * Everything happens in the browser. The recipe is never sent anywhere, and
  * nothing here is part of what a consumer ships: a theme is a CSS file.
@@ -29,7 +30,12 @@ import "@lo-tek/interfaces/lotek.css"
 import "../styles/profile.css"
 import pkg from "../../../interfaces/package.json" with { type: "json" }
 import contract from "../../../interfaces/src/tokens/color-contract.json"
-import schema from "../../../interfaces/src/tokens/theme.schema.json"
+import {
+  type Block,
+  isBlock,
+  type Leaf,
+  THEME_KEYS,
+} from "../../../interfaces/src/tokens/theme-keys"
 import FontPreload from "../components/FontPreload.astro"
 import Top from "../components/Top.astro"
 import { metaAttributes, SHARE_IMAGE } from "../share-image.mjs"
@@ -38,88 +44,80 @@ const title = "Theme builder | LO-TEK Interfaces"
 const description =
   "Set your brand colours, font and corners, and see LO-TEK's components with the theme the generator builds from them, in light and dark."
 
-type Property = {
-  description?: string
-  properties?: Record<string, Property>
-}
-
-/** The first sentence of a description: what the key is for. */
-const first = (text = "") => text.split(/(?<=\.)\s/)[0]
-
-const top = schema.properties as Record<string, Property>
-/** The colour families: every key at the top that is not a block or `$schema`. */
-const families = Object.entries(top).filter(
-  ([name, property]) => name !== "$schema" && !property.properties,
+/** The colour families: every key at the top that takes a value. */
+const families = Object.entries(THEME_KEYS).filter(
+  (entry): entry is [string, Leaf] => !isBlock(entry[1]),
 )
 
 /**
  * A slider beside a field whose value is a number: where it starts and
- * ends, and where it rests, which is the value LO-TEK has when the recipe
- * leaves the key out. `unit` is what is written after the number.
+ * ends, and where it rests. `unit` is what is written after the number,
+ * and `text` what the field holds at rest, which is nothing where LO-TEK
+ * has no one value for the key.
  */
 type Range = {
   min: number
   max: number
   step: number
-  rest: number
   unit: string
-  /**
-   * What the field holds at rest: LO-TEK's value as text, or nothing where
-   * LO-TEK has no one value, and then `none` says what holds instead.
-   */
+  rest: number
   text: string
-  none?: string
-}
-
-const WEIGHT = { min: 100, max: 900, step: 100, unit: "" }
-/** A corner at rest is `--lt-spacing-1`, as `tokens.css` writes it. */
-const CORNER = {
-  min: 0,
-  max: 32,
-  step: 1,
-  unit: "px",
-  rest: 4,
-  text: "0.25rem",
 }
 
 /**
- * The keys of `shape`. Their resting values are the fallbacks in the
- * component CSS: `--lt-spacing-1` for a corner, `1px` for the border and the
- * medium weight for the button text. Most surfaces have that corner; the
- * card and the dialog have twice it.
+ * A slider as the page has it: how far it goes, in which unit it writes,
+ * and, for a key LO-TEK has no one value for, where it stands until it is
+ * moved. That is the page's own: a slider is a way to set a value, not a
+ * rule about it.
  */
-const SHAPE: Record<string, Range> = {
-  "shape.buttonRadius": CORNER,
-  "shape.fieldRadius": CORNER,
-  "shape.surfaceRadius": {
-    ...CORNER,
-    text: "",
-    none: "0.25rem, and 0.5rem on card and dialog",
-  },
-  "shape.buttonBorderWidth": {
-    min: 0,
-    max: 4,
-    step: 1,
-    rest: 1,
-    unit: "px",
-    text: "1px",
-  },
-  "shape.buttonFontWeight": {
-    ...WEIGHT,
-    rest: 500,
-    text: "",
-    none: "as weights medium",
-  },
+type Slider = Pick<Range, "min" | "max" | "step" | "unit"> & { stands?: number }
+
+const WEIGHT: Slider = { min: 100, max: 900, step: 100, unit: "" }
+const CORNER: Slider = { min: 0, max: 32, step: 1, unit: "px" }
+const SLIDERS: [RegExp, Slider][] = [
+  [/^typography\.weights\./, WEIGHT],
+  [/^typography\.lineHeights\./, { min: 1, max: 2, step: 0.05, unit: "" }],
+  [/^shape\.surfaceRadius$/, { ...CORNER, stands: 4 }],
+  [/^shape\.\w+Radius$/, CORNER],
+  [/^shape\.buttonBorderWidth$/, { min: 0, max: 4, step: 1, unit: "px" }],
+  [/^shape\.buttonFontWeight$/, { ...WEIGHT, stands: 500 }],
+]
+
+/**
+ * A value of the schema as the number a slider shows: a number as it is, a
+ * length in pixels. Anything else, a keyword or another unit, cannot stand
+ * on a slider, and the build says so rather than drawing one at nothing.
+ */
+const shown = (path: string, value: string | number) => {
+  if (typeof value === "number") return value
+  const length = /^(\d*\.?\d+)(px|rem)?$/.exec(value.trim())
+  if (!length)
+    throw new Error(
+      `The default of ${path} in theme-keys.ts is ${JSON.stringify(value)}, which a slider cannot show. Give the key no slider, or teach the page the unit.`,
+    )
+  return Number(length[1]) * (length[2] === "rem" ? 16 : 1)
 }
 
-/** The weights and line heights say in the schema what they are if left out. */
-const rangeOf = (path: string, help: string): Range | undefined => {
-  const said = help.match(/([\d.]+) if left out/)
-  if (!said) return SHAPE[path]
-  const rest = Number(said[1])
-  return rest >= 100
-    ? { ...WEIGHT, rest, text: said[1] }
-    : { min: 1, max: 2, step: 0.05, rest, unit: "", text: said[1] }
+/**
+ * Where a key rests is said where the keys are described, and the schema
+ * the editors read says the same: `default` is the value LO-TEK has when
+ * the key is left out. A key without one has no one value, and its slider
+ * stands where the page has put it.
+ */
+const rangeOf = (path: string, key: Leaf): Range | undefined => {
+  const slider = SLIDERS.find(([at]) => at.test(path))?.[1]
+  if (!slider) return undefined
+  const { stands, ...range } = slider
+  const rest = key.default === undefined ? stands : shown(path, key.default)
+  if (rest === undefined)
+    throw new Error(
+      `${path} has a slider, and theme-keys.ts gives it no default. Say in SLIDERS where the slider stands.`,
+    )
+  return {
+    ...range,
+    rest,
+    text: key.default === undefined ? "" : String(key.default),
+  }
 }
 
 /**
@@ -147,57 +145,73 @@ const moves = (path: string, { rest, unit, text }: Range) =>
     ? `$fields.${path} = el.value + '${unit}'`
     : `$fields.${path} = Number(el.value) === ${rest} ? '${text}' : el.value + '${unit}'`
 
-type Field = { path: string; label: string; help: string; range?: Range }
+/**
+ * A field of typography or shape. `help` is what the key is for, and
+ * `leftOut` what holds while the field is empty, for a key that has no one
+ * value to rest at.
+ */
+type Field = {
+  path: string
+  label: string
+  help: string
+  leftOut?: string
+  range?: Range
+}
 
-/** Every leaf below a block, with its path: `typography.weights.bold`. */
-const leaves = (path: string, property: Property): Field[] =>
-  Object.entries(property.properties ?? {}).flatMap(([name, child]) =>
-    child.properties
-      ? leaves(`${path}.${name}`, child)
+/** Every field below a block, with its path: `typography.weights.bold`. */
+const fieldsOf = (path: string, block: Block): Field[] =>
+  Object.entries(block.keys).flatMap(([name, key]) =>
+    isBlock(key)
+      ? fieldsOf(`${path}.${name}`, key)
       : [
           {
             path: `${path}.${name}`,
             label: `${path}.${name}`.split(".").slice(1).join(" "),
-            help: child.description ?? "",
-            range: rangeOf(`${path}.${name}`, child.description ?? ""),
+            help: key.purpose,
+            leftOut: key.default === undefined ? key.leftOut : undefined,
+            range: rangeOf(`${path}.${name}`, key),
           },
         ],
   )
-const typography = leaves("typography", top.typography)
-const shape = leaves("shape", top.shape)
-
-/** LO-TEK's value at every leaf that has one, in the shape of the recipe. */
-const resting = (path: string, property: Property): Record<string, unknown> =>
-  Object.fromEntries(
-    Object.entries(property.properties ?? {}).map(([name, child]) => [
-      name,
-      child.properties
-        ? resting(`${path}.${name}`, child)
-        : (rangeOf(`${path}.${name}`, child.description ?? "")?.text ?? ""),
-    ]),
-  )
+const typography = fieldsOf("typography", THEME_KEYS.typography as Block)
+const shape = fieldsOf("shape", THEME_KEYS.shape as Block)
 
 /**
- * What a field says below it. That a key has a value when it is left out is
- * for the editor, where the key is not there: here the value is in the field.
+ * A text at every key of a block, in the shape of the recipe: what the key
+ * rests at, LO-TEK's own value where it has one, or nothing at all.
  */
-const below = (help: string) => help.replace(/\s*[\d.]+ if left out\./, "")
-
-/** An empty value at every leaf, in the shape of the recipe. */
-const empty = (property: Property): Record<string, unknown> =>
+const shaped = (
+  block: Block,
+  at: "rest" | "nothing",
+): Record<string, unknown> =>
   Object.fromEntries(
-    Object.entries(property.properties ?? {}).map(([name, child]) => [
+    Object.entries(block.keys).map(([name, key]) => [
       name,
-      child.properties ? empty(child) : "",
+      isBlock(key)
+        ? shaped(key, at)
+        : at === "rest" && key.default !== undefined
+          ? String(key.default)
+          : "",
     ]),
   )
+const blocks = (at: "rest" | "nothing") => ({
+  typography: shaped(THEME_KEYS.typography as Block, at),
+  shape: shaped(THEME_KEYS.shape as Block, at),
+})
 
 /**
- * The sentences a row of the report can hold, as `lotek theme` writes them:
- * why the colour could not be the fill in an appearance, and how much of its
- * chroma the fill has there.
+ * The reasons a row of the report can hold: the core's own sentences about
+ * a colour, in its order. It gives at most four, two for each appearance,
+ * and a signal cannot hold a list, so a row has four places for them.
  */
-const WHY = ["lightWhy", "darkWhy", "lightChroma", "darkChroma"] as const
+const WHY = ["reason1", "reason2", "reason3", "reason4"] as const
+
+/**
+ * The places the page has for palettes. The core suggests five, and a
+ * signal cannot hold a list, so each has a place in the markup that the
+ * answer fills in.
+ */
+const PLACES = ["p1", "p2", "p3", "p4", "p5"] as const
 
 /*
  * The signals. `own` says which families have a colour of the consumer's,
@@ -207,9 +221,19 @@ const WHY = ["lightWhy", "darkWhy", "lightChroma", "darkChroma"] as const
  * and `built` is the core's answer to it: the theme, what is wrong with
  * each field, in the shape of `fields`, and what became of each colour.
  * `shown` is the theme the frames have, the last one that was built, and
- * `view` which page they frame. `copied` is the recipe the clipboard last
+ * `view` which page they frame and `appearances` which of the frames are
+ * shown: the dark one alone, both, or the light one alone. `copied` is the recipe the clipboard last
  * took and `notCopied` the one it last refused. `pasted` is the text in the
  * field a recipe can be pasted into, and `pasteError` why it was not taken.
+ * `suggested` says which families hold a colour a palette filled in, and
+ * not one the visitor wrote or picked, and `palettes` is the core's answer
+ * to the recipe without those: the colour the palettes are built on, and
+ * each palette in its place. Beside them, `none` has LO-TEK's own colour of
+ * each family the palettes have one for, and `stale` says the answer is an
+ * earlier one, shown while the accent is no colour. `used` is the name of
+ * the palette the suggested colours are from, which they follow when the
+ * accent changes. `undo` is what was chosen before "Start again", as text,
+ * while it can still be put back.
  * `failed` says the core never came.
  *
  * A signal an action answers into always has the same keys, and only text,
@@ -223,10 +247,29 @@ const signals = {
   ready: false,
   failed: false,
   own: Object.fromEntries(families.map(([name]) => [name, false])),
+  suggested: Object.fromEntries(families.map(([name]) => [name, false])),
+  used: "",
+  undo: "",
+  palettes: {
+    from: "",
+    stale: false,
+    none: Object.fromEntries(families.map(([name]) => [name, ""])),
+    ...Object.fromEntries(
+      PLACES.map((place) => [
+        place,
+        {
+          name: "",
+          description: "",
+          colors: Object.fromEntries(
+            families.map(([name]) => [name, { color: "", kept: false }]),
+          ),
+        },
+      ]),
+    ),
+  },
   fields: {
     ...Object.fromEntries(families.map(([name]) => [name, ""])),
-    typography: resting("typography", top.typography),
-    shape: resting("shape", top.shape),
+    ...blocks("rest"),
   },
   recipe: "{}",
   built: {
@@ -235,8 +278,7 @@ const signals = {
     error: "",
     wrong: {
       ...Object.fromEntries(families.map(([name]) => [name, ""])),
-      typography: empty(top.typography),
-      shape: empty(top.shape),
+      ...blocks("nothing"),
     },
     report: Object.fromEntries(
       families.map(([name]) => [
@@ -252,6 +294,7 @@ const signals = {
   },
   shown: "",
   view: "sheet",
+  appearances: "dark",
   copied: "",
   notCopied: "",
   pasted: "",
@@ -259,7 +302,7 @@ const signals = {
 }
 
 /** The two appearances a theme has, each in a frame of its own. */
-const APPEARANCES = ["light", "dark"] as const
+const APPEARANCES = ["dark", "light"] as const
 
 /**
  * The command that builds the theme from the recipe file, with the version
@@ -276,6 +319,16 @@ const USE = `@import "@lo-tek/interfaces/tokens.css";
 @import "./theme.css";`
 
 const id = (path: string) => `field-${path.replaceAll(".", "-")}`
+
+/** Whether any family holds a suggestion, and whether a palette is in use. */
+const anySuggested = `(${families.map(([name]) => `$suggested.${name}`).join(" || ")})`
+const inUse = (place: string) =>
+  `$used !== '' && $used === $palettes.${place}.name && ${anySuggested}`
+/** What the palette in use says of itself, and nothing when none is. */
+const says = `${PLACES.map((place) => `${inUse(place)} ? $palettes.${place}.description : `).join("")}''`
+/** A dot of a strip: the colour as paint, and out of the way without one. */
+const dot = (color: string) =>
+  `${color} !== '' ? 'background-color: ' + ${color} : 'display: none'`
 ---
 
 <!doctype html>
@@ -342,7 +395,9 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 				<!-- What was chosen becomes the recipe, and the recipe becomes the
 				     theme. The core is asked only when it has been loaded. -->
 				<div hidden data-effect="$ready && ($recipe = @recipe($own, $fields))"></div>
-				<div hidden data-effect="$ready && ($built = @buildTheme($recipe, $own, $fields))"></div>
+				<div hidden data-effect="$ready && ($built = @buildTheme($recipe, $own))"></div>
+				<div hidden data-effect="$ready && ($palettes = @suggestPalettes($recipe, $suggested))"></div>
+				<div hidden data-effect="$ready && $used !== '' && @followPalette($palettes, $suggested, $used)"></div>
 				<div hidden data-effect="$ready && ($built.ok ? ($shown = $built.css) : $built.error === '' && ($shown = ''))"></div>
 
 				<section class="builder__recipe" aria-labelledby="recipe-title">
@@ -355,7 +410,7 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 							and the dark.
 						</p>
 						{
-							families.map(([name, property]) => (
+							families.map(([name, key]) => (
 								<div class="builder__family" role="group" aria-labelledby={`own-${name}-label`}>
 									<div class="lt-switch-row">
 										<input
@@ -365,7 +420,7 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 											id={`own-${name}`}
 											name={`own.${name}`}
 											data-bind={`own.${name}`}
-											data-on:change={`!el.checked && ($fields.${name} = '')`}
+											data-on:change={`!el.checked && ($fields.${name} = '', $suggested.${name} = false)`}
 />
 <label class="lt-label" id={`own-${name}-label`} for={`own-${name}`}>
 											{name}
@@ -373,7 +428,7 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 <span
 											class="builder__changed"
 											style="display: none"
-											data-show={`$own.${name} && $fields.${name}.trim() !== ''`}
+											data-show={`$own.${name} && $fields.${name} !== ''`}
 											>
 												Changed
 </span>
@@ -383,7 +438,7 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 											aria-label={`Reset ${name}`}
 											style="display: none"
 											data-show={`$own.${name} || $fields.${name} !== ''`}
-											data-on:click={`$fields.${name} = ''; $own.${name} = false; document.getElementById('own-${name}').focus()`}
+											data-on:click={`$fields.${name} = ''; $own.${name} = false; $suggested.${name} = false; document.getElementById('own-${name}').focus()`}
 >
 											Reset
 </button>
@@ -394,15 +449,18 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 									     as the core read it, and not the field: the core
 									     takes #f0a and F7DF1E, and a picker takes nothing
 									     but #rrggbb, and says so in the console for anything
-									     else. -->
+									     else. The field is not bound with data-bind: what is
+									     written is the visitor's own before it is a value, so
+									     the family stops being a suggestion first, and the
+									     palette in use does not write its colour back. -->
 									<div class="builder__colour">
 										<input
 											class="builder__picker"
 											type="color"
 											aria-label={`Pick the colour of ${name}`}
 											value={OWN[name]}
-											data-on:input={`$fields.${name} = el.value; $own.${name} = true`}
-											data-effect={`$built.report.${name}.given !== '' ? (el.value = $built.report.${name}.given) : $fields.${name}.trim() === '' && (el.value = '${OWN[name]}')`}
+											data-on:input={`$fields.${name} = el.value; $own.${name} = true; $suggested.${name} = false`}
+											data-effect={`$built.report.${name}.given !== '' ? (el.value = $built.report.${name}.given) : $fields.${name} === '' && (el.value = '${OWN[name]}')`}
 										/>
 										<input
 											class="lt-input"
@@ -415,7 +473,8 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 											autocomplete="off"
 											spellcheck="false"
 											disabled
-											data-bind={`fields.${name}`}
+											data-on:input={`$suggested.${name} = false; $fields.${name} = el.value`}
+											data-effect={`el.value !== $fields.${name} && (el.value = $fields.${name})`}
 											data-attr:disabled={`!$own.${name}`}
 											data-attr:aria-invalid={`$built.wrong.${name} !== '' && 'true'`}
 											data-attr:data-state={`$built.wrong.${name} !== '' && 'invalid'`}
@@ -429,7 +488,7 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 										data-text={`$built.wrong.${name}`}
 									/>
 									<p class="lt-help-text" id={`${id(name)}-help`}>
-										{first(property.description)}
+										{key.purpose}
 									</p>
 									<!-- What became of the colour, shown when the recipe gives
 									     the family. The row is in the markup and the answer
@@ -475,6 +534,74 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 										))}
 									</details>
 								</div>
+								{
+									name === "accent" && (
+										<details class="lt-accordion builder__palettes" data-variant="ghost" open style="display: none" data-show="$palettes.from !== ''">
+											<!-- The palettes the core suggests, each a strip to press:
+											     its name and its colours as paint. The one in use is
+											     pressed and says so, and LO-TEK's own, last, takes
+											     the suggestions away. While the accent is no colour
+											     the strips stand as they were and cannot be pressed.
+											     They can be folded away, and are open until they are. -->
+											<summary>Palette</summary>
+											<div class="lt-accordion__content builder__palettes-content">
+											<div class="builder__strips" role="group" aria-label="Palette" data-palettes>
+												{PLACES.map((place) => (
+													<button
+														class="builder__strip"
+														type="button"
+														data-palette
+														style="display: none"
+														data-show={`$palettes.${place}.name !== ''`}
+														data-attr:disabled="$palettes.stale"
+														data-attr:aria-pressed={`${inUse(place)} ? 'true' : 'false'`}
+													data-attr:aria-description={`$palettes.${place}.description`}
+														data-on:click={`@usePalette($palettes.${place})`}
+													>
+														<span data-text={`$palettes.${place}.name`} />
+														<span class="builder__dots">
+															{families.map(([family]) => (
+																<span
+																	class="builder__dot"
+																	data-family={family}
+																	style="display: none"
+																	data-attr:data-kept={`$palettes.${place}.colors.${family}.kept ? 'true' : 'false'`}
+																	data-attr:data-color={`$palettes.${place}.colors.${family}.color`}
+																	data-attr:style={dot(`$palettes.${place}.colors.${family}.color`)}
+																/>
+															))}
+														</span>
+														<span class="builder__changed" style="display: none" data-show={inUse(place)}>
+															In use
+														</span>
+													</button>
+												))}
+												<button
+													class="builder__strip"
+													type="button"
+													data-palette-default
+													data-attr:aria-pressed={`${PLACES.map((place) => `!(${inUse(place)})`).join(" && ")} ? 'true' : 'false'`}
+													data-on:click="@noPalette($suggested)"
+												>
+													<span>LO-TEK</span>
+													<span class="builder__dots">
+														{families.map(([family]) => (
+															<span
+																class="builder__dot"
+																data-family={family}
+																style="display: none"
+																data-attr:data-color={`$palettes.none.${family}`}
+																data-attr:style={dot(`$palettes.none.${family}`)}
+															/>
+														))}
+													</span>
+												</button>
+											</div>
+											<p class="builder__why" data-palette-says style="display: none" data-show={`(${says}) !== ''`} data-text={says} />
+											</div>
+										</details>
+									)
+								}
 								</div>
 							))
 						}
@@ -487,7 +614,7 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 						].map(({ legend, fields }) => (
 							<fieldset class="lt-fieldset builder__group">
 								<legend class="lt-legend">{legend}</legend>
-								{fields.map(({ path, label, help, range }) => (
+								{fields.map(({ path, label, help, leftOut, range }) => (
 									<div class="builder__field">
 										<div class="builder__label">
 											<label class="lt-label" for={id(path)}>
@@ -496,7 +623,7 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 											<span
 												class="builder__changed"
 												style="display: none"
-												data-show={`$fields.${path}.trim() !== '' && $fields.${path}.trim() !== '${range?.text ?? ""}'`}
+												data-show={`$fields.${path} !== '' && $fields.${path} !== '${range?.text ?? ""}'`}
 												>
 													Changed
 											</span>
@@ -505,7 +632,7 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 												type="button"
 												aria-label={`Reset ${label}`}
 												style="display: none"
-												data-show={`$fields.${path}.trim() !== '${range?.text ?? ""}'`}
+												data-show={`$fields.${path} !== '${range?.text ?? ""}'`}
 												data-on:click={`$fields.${path} = '${range?.text ?? ""}'; document.getElementById('${id(path)}').focus()`}
 											>
 												Reset
@@ -530,7 +657,6 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 											id={id(path)}
 											name={path}
 											aria-describedby={`${id(path)}-help ${id(path)}-error`}
-											placeholder={range?.none}
 											autocomplete="off"
 											spellcheck="false"
 											data-bind={`fields.${path}`}
@@ -545,7 +671,8 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 											data-text={`$built.wrong.${path}`}
 										/>
 										<p class="lt-help-text" id={`${id(path)}-help`}>
-											{below(help)}
+											{help}
+											{leftOut && ` ${leftOut}`}
 										</p>
 									</div>
 								))}
@@ -558,6 +685,40 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 				<section class="builder__preview" aria-labelledby="preview-title">
 					<div class="builder__preview-head">
 						<h2 class="profile-label" id="preview-title">Preview</h2>
+						<!-- "Start again" empties everything, and is then the way
+						     back, until something is chosen again. The second click
+						     of a double click is not an undo. -->
+						<div class="builder__preview-tools">
+							<div hidden data-effect="$undo !== '' && @recipe($own, $fields) !== '{}' && ($undo = '')"></div>
+							<button
+								class="lt-button"
+								data-variant="secondary"
+								type="button"
+								data-on:click="evt.detail > 1 || ($undo !== '' ? @undoStartAgain($undo) : @startAgain($own, $fields, $suggested, $used))"
+								data-text="$undo !== '' ? 'Undo' : 'Start again'"
+							>
+								Start again
+							</button>
+						<!-- One appearance alone has the width of both. Which is
+						     shown is about the visitor and not the recipe, so
+						     "Start again" leaves it, and it is remembered also
+						     when the core did not come. -->
+						<div hidden data-effect="($ready || $failed) && (@rememberAppearances($appearances), @keepPlace())"></div>
+						<fieldset class="lt-toggle-group">
+							<legend class="lt-sr-only">Which appearances are shown</legend>
+							<label class="lt-toggle-group__option">
+								<input type="radio" name="appearances" value="dark" checked data-bind="appearances" />
+								Dark
+							</label>
+							<label class="lt-toggle-group__option">
+								<input type="radio" name="appearances" value="both" data-bind="appearances" />
+								Both
+							</label>
+							<label class="lt-toggle-group__option">
+								<input type="radio" name="appearances" value="light" data-bind="appearances" />
+								Light
+							</label>
+						</fieldset>
 						<fieldset class="lt-toggle-group">
 							<legend class="lt-sr-only">What the theme is shown on</legend>
 							<label class="lt-toggle-group__option">
@@ -569,6 +730,7 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 								Page
 							</label>
 						</fieldset>
+						</div>
 					</div>
 					<!-- Each frame holds a whole page, and every control in it is a
 					     stop for the keyboard. -->
@@ -583,7 +745,11 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 					<div class="builder__frames">
 						{
 							APPEARANCES.map((appearance) => (
-								<figure class="builder__frame">
+								<figure
+									class="builder__frame"
+									style={appearance === signals.appearances ? undefined : "display: none"}
+									data-show={`$appearances === 'both' || $appearances === '${appearance}'`}
+								>
 									<figcaption class="profile-label">{appearance}</figcaption>
 									<iframe
 										title={`The theme in the ${appearance} appearance`}
@@ -605,7 +771,7 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 					<!-- What was chosen is remembered in this browser. "Copied" is said
 					     of the recipe the clipboard took, once it has taken it, and
 					     only while that recipe is the one shown. -->
-					<div hidden data-effect="$ready && @remember($own, $fields)"></div>
+					<div hidden data-effect="$ready && @remember($own, $fields, $suggested, $used)"></div>
 					<p class="builder__actions">
 						<button
 							class="lt-button"
@@ -626,14 +792,6 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 						>
 							Download theme.css
 						</a>
-						<button
-							class="lt-button"
-							data-variant="ghost"
-							type="button"
-							data-on:click="@startAgain()"
-						>
-							Start again
-						</button>
 						<span class="builder__said" role="status" data-text="$copied === $recipe ? 'Copied.' : $notCopied === $recipe ? 'The browser would not copy it. Select the recipe and copy it by hand.' : ''"></span>
 					</p>
 					<p class="builder__line">
@@ -863,6 +1021,11 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 		gap: var(--lt-spacing-1) var(--lt-spacing-3);
 	}
 	
+	/* What stopped a paste can be several things, each on a line of its own. */
+	#paste-error {
+		white-space: pre-line;
+	}
+
 	.builder__changed {
 		font-size: var(--lt-font-size-xs);
 		letter-spacing: 0.08em;
@@ -978,6 +1141,90 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 		text-wrap: pretty;
 	}
 
+	/* The palettes the core suggests, under the accent: a strip each. */
+	/* The ghost accordion of LO-TEK. Its content has no room at the sides,
+	   so the strips are as wide as the fields around them. */
+	.builder__palettes {
+		margin-block-start: var(--lt-spacing-3);
+	}
+
+	.builder__palettes > .lt-accordion__content {
+		padding-inline: 0;
+	}
+
+	.builder__palettes-content {
+		display: flex;
+		flex-direction: column;
+		gap: var(--lt-spacing-2);
+	}
+
+	.builder__palettes-content > p {
+		margin: 0;
+	}
+
+	.builder__strips {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(6.9rem, 1fr));
+		gap: var(--lt-spacing-2);
+	}
+
+	.builder__strip {
+		display: flex;
+		flex-direction: column;
+		gap: var(--lt-spacing-2);
+		padding: var(--lt-spacing-2) var(--lt-spacing-3);
+		border: var(--profile-rule);
+		background: none;
+		color: inherit;
+		font: inherit;
+		font-size: var(--lt-font-size-s);
+		text-align: start;
+		cursor: pointer;
+	}
+
+	.builder__strip:hover {
+		background: var(--lt-color-neutral-surface);
+	}
+
+	.builder__strip:focus-visible {
+		outline: var(--lt-focus-ring, 2px solid var(--lt-color-accent-fill));
+		outline-offset: 2px;
+	}
+
+	/* Not an outline: that is the focus ring's, and a pressed strip has to
+	   show the focus of the keyboard as any other does. */
+	.builder__strip[aria-pressed="true"] {
+		box-shadow: inset 0 0 0 2px var(--lt-color-accent-fill);
+		font-weight: var(--lt-font-weight-semibold);
+	}
+
+	.builder__strip:disabled {
+		opacity: 0.5;
+		cursor: default;
+	}
+
+	.builder__strip .builder__changed {
+		font-weight: var(--lt-font-weight-regular);
+	}
+
+	.builder__dots {
+		display: flex;
+		gap: 3px;
+	}
+
+	.builder__dot {
+		inline-size: 1.1rem;
+		block-size: 1.1rem;
+		border: var(--profile-rule-subtle);
+	}
+
+	.builder__preview-tools {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--lt-spacing-3);
+	}
+
 	.builder__preview-head {
 		display: flex;
 		flex-wrap: wrap;
@@ -1089,13 +1336,20 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 		loaded = loadCore(await WebAssembly.compile(await file.arrayBuffer()))
 		loaded.loadContract(contract)
 	} catch {
-		mergePatch({ failed: true })
+		// Said at the end, once the actions are there.
 	}
 	// The actions that ask the core run only when the page is ready, and it
 	// is ready only with a core.
 	const core = loaded as ReturnType<typeof loadCore>
 
 	type Fields = { [key: string]: string | Fields }
+
+	/** A palette in its place: a colour for every family, or none. */
+	type Place = {
+		name: string
+		description: string
+		colors: Record<string, { color: string; kept: boolean }>
+	}
 
 	/*
 	 * The page as on a first visit: what the markup itself says the signals
@@ -1105,6 +1359,8 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 	 */
 	const first = JSON.parse(document.body.getAttribute("data-signals") ?? "{}") as {
 		own: Record<string, boolean>
+		suggested: Record<string, boolean>
+		palettes: { p1: Place; none: Record<string, string> } & Record<string, unknown>
 		fields: Fields
 	}
 
@@ -1116,7 +1372,7 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 		const kept: Fields = {}
 		for (const [name, value] of Object.entries(fields)) {
 			const own =
-				typeof value === "string" ? value.trim() : filled(value, rest[name] as Fields)
+				typeof value === "string" ? value : filled(value, rest[name] as Fields)
 			if (own !== undefined && own !== "" && own !== rest[name]) kept[name] = own
 		}
 		return Object.keys(kept).length > 0 ? kept : undefined
@@ -1131,7 +1387,7 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 			const chosen: Fields = {}
 			for (const [name, value] of Object.entries(fields)) {
 				if (typeof value !== "string") continue
-				if (own[name] && value.trim() !== "") chosen[name] = value.trim()
+				if (own[name] && value !== "") chosen[name] = value
 			}
 			return JSON.stringify(
 				{
@@ -1144,62 +1400,62 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 		},
 	})
 
-	type Broken = { promise: string; ratio: number; required: number }
-	type Fill = { fill: string; chromaKept: number; breaks: Broken[] }
 	type Row = Record<string, string>
 
-	/** A promise about the fill, as what it is measured against. As in `lotek theme`. */
-	const PLAINLY: Record<string, string> = {
-		"fill on canvas": "against the page it",
-		"fill on raised": "against a raised surface it",
-		"content on top of fill": "text on it",
-	}
+	type Problem = { path: string[]; kind: string; message: string }
+	type Value = { path: string[]; text: string }
 
-	/** The two sentences about one appearance, as `lotek theme` writes them. */
-	const why = (appearance: string, given: string, fill: Fill) => {
-		const percent = Math.round(fill.chromaKept * 100)
-		return [
-			fill.breaks.length === 0
-				? ""
-				: `In the ${appearance} theme ${given} cannot be the fill as it is: ${fill.breaks
-					.map(
-						(b) =>
-							`${PLAINLY[b.promise] ?? b.promise} would have a contrast of ${b.ratio.toFixed(2)}:1, and ${b.required}:1 is required`,
-					)
-					.join("; ")}.`,
-			percent < 100
-				? `In the ${appearance} theme the fill is less saturated than ${given}, with ${percent}% of its chroma: a screen cannot show more at that lightness.`
-				: "",
-		]
-	}
+	/** Whether two paths are the same key. */
+	const same = (a: string[], b: string[]) =>
+		a.length === b.length && a.every((segment, at) => segment === b[at])
 
-	/** What the core answers to a recipe of one key, when it refuses it. */
-	const refusal = (recipe: Fields): string => {
-		try {
-			core.buildTheme(recipe)
-			return ""
-		} catch (error) {
-			return error instanceof Error ? error.message : String(error)
-		}
-	}
+	/** The problem with a value at `path`, when the core refuses it. */
+	const refusedAt = (problems: Problem[], path: string[]) =>
+		problems.find((p) => p.kind === "refused" && same(p.path, path))
 
-	/** What is wrong with every field of a block, in the shape of the block. */
-	const wrongIn = (block: Fields, alone: (leaf: Fields) => Fields): Fields =>
+	/**
+	 * What the core finds wrong, laid at the fields: the reason at every
+	 * field whose value the core refuses, and nothing at the others, in the
+	 * shape of `blank`.
+	 */
+	const atFields = (blank: Fields, problems: Problem[], at: string[] = []): Fields =>
 		Object.fromEntries(
-			Object.entries(block).map(([name, value]) => [
+			Object.entries(blank).map(([name, value]) => [
 				name,
-				typeof value !== "string"
-					? wrongIn(value, (leaf) => alone({ [name]: leaf }))
-					: value.trim() === ""
-						? ""
-						: refusal(alone({ [name]: value.trim() })),
+				typeof value === "string"
+					? (refusedAt(problems, [...at, name])?.message ?? "")
+					: atFields(value, problems, [...at, name]),
 			]),
 		)
 
-	// The report of the last theme that was built: what the rows hold while
-	// a field is being typed in and the recipe does not build, for the
-	// families that are still in the recipe.
-	let lastReport: Record<string, Row> | undefined
+	/**
+	 * What a recipe gives, laid at the fields: the core's text at every field
+	 * the recipe has a value for, and what the field holds at rest at the
+	 * others, in the shape of `blank`.
+	 */
+	const placed = (blank: Fields, values: Value[], at: string[] = []): Fields =>
+		Object.fromEntries(
+			Object.entries(blank).map(([name, value]) => [
+				name,
+				typeof value === "string"
+					? (values.find((v) => same(v.path, [...at, name]))?.text ?? value)
+					: placed(value, values, [...at, name]),
+			]),
+		)
+
+	type Says = { family: string; given: string; light: { fill: string }; dark: { fill: string }; reasons: string[] }
+
+	/** The rows of the report: what became of each colour, and the core's sentences in their places. */
+	const rows = (brands: Says[]): Record<string, Row> =>
+		Object.fromEntries(
+			brands.map((brand) => {
+				const [reason1 = "", reason2 = "", reason3 = "", reason4 = ""] = brand.reasons
+				return [
+					brand.family,
+					{ given: brand.given, light: brand.light.fill, dark: brand.dark.fill, reason1, reason2, reason3, reason4 },
+				]
+			}),
+		)
 
 	// The core's answer to a recipe: the theme, what is wrong with each
 	// field, and what became of each colour. A recipe with nothing in it is
@@ -1207,64 +1463,147 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 	// the note at the signals.
 	action({
 		name: "buildTheme",
-		apply(_: unknown, recipe: string, own: Record<string, boolean>, fields: Fields) {
+		apply(_: unknown, recipe: string, own: Record<string, boolean>) {
 			const families = Object.keys(own)
-			const noRow = { given: "", light: "", dark: "", lightWhy: "", darkWhy: "", lightChroma: "", darkChroma: "" }
+			const noRow = { given: "", light: "", dark: "", reason1: "", reason2: "", reason3: "", reason4: "" }
 			const empty = Object.fromEntries(families.map((name) => [name, { ...noRow }]))
-			// A field is asked about alone, so the answer is about that field:
-			// the core stops at the first thing it refuses.
-			const wrong: Fields = {
-				...Object.fromEntries(
-					families.map((name) => {
-						const value = fields[name]
-						return [
-							name,
-							own[name] && typeof value === "string" && value.trim() !== ""
-								? refusal({ [name]: value.trim() })
-								: "",
-						]
-					}),
-				),
-				typography: wrongIn(fields.typography as Fields, (leaf) => ({ typography: leaf })),
-				shape: wrongIn(fields.shape as Fields, (leaf) => ({ shape: leaf })),
-			}
 			const chosen = JSON.parse(recipe)
-			if (Object.keys(chosen).length === 0) {
-				lastReport = undefined
+			// The core says what is wrong with every key at once, and the
+			// page lays each reason at its field.
+			const problems: Problem[] = core.checkRecipe(chosen)
+			const wrong = atFields(first.fields, problems)
+			// Nothing is chosen yet. The core calls that an empty theme, and
+			// here it is no mistake.
+			if (problems.some((p) => p.kind === "empty"))
 				return { ok: false, css: "", error: "", wrong, report: empty }
-			}
-			try {
-				const { css, brands } = core.buildTheme(chosen)
-				const report = { ...empty }
-				for (const brand of brands) {
-					const [lightWhy, lightChroma] = why("light", brand.given, brand.light)
-					const [darkWhy, darkChroma] = why("dark", brand.given, brand.dark)
-					report[brand.family] = {
-						given: brand.given,
-						light: brand.light.fill,
-						dark: brand.dark.fill,
-						lightWhy,
-						darkWhy,
-						lightChroma,
-						darkChroma,
-					}
-				}
-				lastReport = report
-				return { ok: true, css, error: "", wrong, report }
-			} catch (error) {
-				return {
-					ok: false,
-					css: "",
-					error: error instanceof Error ? error.message : String(error),
-					wrong,
-					report: Object.fromEntries(
-						families.map((name) => [
-							name,
-							name in chosen && lastReport ? lastReport[name] : { ...noRow },
-						]),
-					),
-				}
-			}
+			// What became of each colour is the core's to say, also while
+			// something else in the recipe is refused: a colour that is put
+			// right says what it becomes at once.
+			const report = { ...empty, ...rows(core.recipeBrands(chosen)) }
+			if (problems.length > 0)
+				return { ok: false, css: "", error: problems[0].message, wrong, report }
+			return { ok: true, css: core.buildTheme(chosen).css, error: "", wrong, report }
+		},
+	})
+
+	type Answer = {
+		from: string
+		palettes: { name: string; description: string; colors: { family: string; color: string; kept: boolean }[] }[]
+	}
+
+	/** LO-TEK's own colour of each family, from the contract the core has. */
+	const ownColours = JSON.parse(contract).brands as Record<string, string>
+
+	/** A place with no palette in it, as text. */
+	const emptyPlace = JSON.stringify(first.palettes.p1)
+
+	/** The palettes as the signal holds them, from an answer of the core. */
+	const laidOut = (answer: Answer) => {
+		// A place of its own each time: what is handed to Datastar becomes
+		// the signal's, and two places must not share a colour.
+		const blank = (): Place => JSON.parse(emptyPlace)
+		const places = Object.keys(first.palettes).filter((key) => /^p\d+$/.test(key))
+		// The families the palettes have a colour for, with LO-TEK's own.
+		const suggestedFor = new Set(answer.palettes.flatMap((p) => p.colors.map((c) => c.family)))
+		return {
+			from: answer.from,
+			stale: false,
+			none: Object.fromEntries(
+				Object.keys(first.palettes.none).map((family) => [
+					family,
+					suggestedFor.has(family) ? (ownColours[family] ?? "") : "",
+				]),
+			),
+			...Object.fromEntries(
+				places.map((place, at) => {
+					const palette = answer.palettes[at]
+					if (!palette) return [place, blank()]
+					const colors = blank().colors
+					for (const { family, color, kept } of palette.colors)
+						if (family in colors) colors[family] = { color, kept }
+					return [place, { name: palette.name, description: palette.description, colors }]
+				}),
+			),
+		}
+	}
+
+	// The core's palettes for what the visitor chose: the recipe without the
+	// families a palette filled in, so the palettes stay what they were after
+	// one is taken. With no answer, while the accent is no colour, the last
+	// one stands and says it is stale, so nothing moves while a colour is
+	// written; before any answer every place is empty.
+	// The last answer is kept as text: what an action hands Datastar becomes
+	// the signal's own, and must not be handed over twice.
+	let lastPalettes: string | undefined
+	action({
+		name: "suggestPalettes",
+		apply(_: unknown, recipe: string, suggested: Record<string, boolean>) {
+			const chosen = JSON.parse(recipe)
+			for (const [family, is] of Object.entries(suggested)) if (is) delete chosen[family]
+			const answer: Answer | null = core.suggestPalettes(chosen)
+			if (answer) lastPalettes = JSON.stringify(laidOut(answer))
+			if (!lastPalettes) return laidOut({ from: "", palettes: [] })
+			return { ...JSON.parse(lastPalettes), stale: !answer }
+		},
+	})
+
+	// A palette into the fields: every colour the core suggests, and none it
+	// says is the recipe's own. The families are remembered as suggested, so
+	// the next palette can take their place.
+	action({
+		name: "usePalette",
+		apply(_: unknown, palette: Place) {
+			const filled = Object.entries(palette.colors).filter(
+				([, { color, kept }]) => color !== "" && !kept,
+			)
+			mergePatch({
+				own: Object.fromEntries(filled.map(([family]) => [family, true])),
+				suggested: Object.fromEntries(filled.map(([family]) => [family, true])),
+				fields: Object.fromEntries(filled.map(([family, { color }]) => [family, color])),
+				used: palette.name,
+			})
+		},
+	})
+
+	// LO-TEK's own again: every family that holds a suggestion is emptied and
+	// switched off, and no palette is in use. A colour the visitor wrote is
+	// no suggestion, and stands.
+	action({
+		name: "noPalette",
+		apply(_: unknown, suggested: Record<string, boolean>) {
+			const emptied = Object.keys(suggested).filter((family) => suggested[family])
+			mergePatch({
+				own: Object.fromEntries(emptied.map((family) => [family, false])),
+				suggested: Object.fromEntries(emptied.map((family) => [family, false])),
+				fields: Object.fromEntries(emptied.map((family) => [family, ""])),
+				used: "",
+			})
+		},
+	})
+
+	// The suggested colours follow their palette: when the core's answer
+	// changes, with the accent or a status, each family that still holds a
+	// suggestion gets the colour the palette in use now has for it. A colour
+	// the visitor wrote, and a family that was emptied, is no suggestion and
+	// is left alone. With no answer the colours stand.
+	action({
+		name: "followPalette",
+		apply(_: unknown, palettes: Record<string, unknown>, suggested: Record<string, boolean>, used: string) {
+			// Only the places are asked for a name: to read a key a signal
+			// does not have is to give it one, and an answer without that
+			// key is then a change every time.
+			const palette = Object.entries(palettes)
+				.filter(([key]) => /^p\d+$/.test(key))
+				.map(([, place]) => place as Place)
+				.find((place) => place.name === used)
+			if (!palette) return
+			const follows = Object.entries(palette.colors).filter(
+				([family, { color, kept }]) => suggested[family] && color !== "" && !kept,
+			)
+			if (follows.length > 0)
+				mergePatch({
+					fields: Object.fromEntries(follows.map(([family, { color }]) => [family, color])),
+				})
 		},
 	})
 
@@ -1296,19 +1635,61 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 	// The two frames show the same page, and are read side by side: scrolling
 	// one scrolls the other to the same place. A frame that is already there
 	// is left alone, which is what stops the two from answering each other.
+	// Where the frames are, as the part of the page at the top of the one
+	// last scrolled and how far into it the top is. A frame that is hidden
+	// has no height and forgets where it was, and one that gets another width
+	// lays its page out again, so a number of pixels would not be the same
+	// place. A part is a child of the page's `main`, and the one that counts
+	// is the first of them that is not above the frame: where the page
+	// stands in columns that is the top of the first column, which is where
+	// reading begins.
+	let place: { part: number; into: number } | null = null
+	// While the frames are put back, their own scrolling says nothing.
+	let placing = false
+
+	const frames = () => [...document.querySelectorAll<HTMLIFrameElement>("iframe[data-appearance]")]
+	const pageOf = (frame: HTMLIFrameElement) => {
+		const root = frame.contentDocument?.documentElement
+		return root && root.clientHeight > 0 ? root : null
+	}
+
+	const partsOf = (root: HTMLElement) => [
+		...(root.ownerDocument.querySelector("main") ?? root.ownerDocument.body).children,
+	]
+
+	const notePlace = (root: HTMLElement) => {
+		const parts = partsOf(root)
+		const part = parts.findIndex((el) => {
+			const box = el.getBoundingClientRect()
+			return box.height > 0 && box.bottom > 0
+		})
+		if (part < 0) return
+		const box = parts[part].getBoundingClientRect()
+		place = { part, into: -box.top / box.height }
+	}
+
+	const toPlace = (root: HTMLElement) => {
+		const el = place && partsOf(root)[place.part]
+		if (!place || !el) return
+		const box = el.getBoundingClientRect()
+		const top = root.scrollTop + box.top + place.into * box.height
+		root.ownerDocument.defaultView?.scrollTo({ top, behavior: "instant" })
+	}
+
 	action({
 		name: "scrollTogether",
 		apply(_: unknown, frame: HTMLIFrameElement) {
-			const from = frame.contentDocument?.documentElement
-			if (!from) return
+			// Another page in the frame: what was noted is of the page before.
+			place = null
 			frame.contentWindow?.addEventListener(
 				"scroll",
 				() => {
+					const from = pageOf(frame)
+					if (placing || !from) return
+					notePlace(from)
 					const part = from.scrollTop / Math.max(1, from.scrollHeight - from.clientHeight)
-					for (const other of document.querySelectorAll<HTMLIFrameElement>(
-						"iframe[data-appearance]",
-					)) {
-						const to = other.contentDocument?.documentElement
+					for (const other of frames()) {
+						const to = pageOf(other)
 						if (other === frame || !to) continue
 						const top = part * (to.scrollHeight - to.clientHeight)
 						if (Math.abs(to.scrollTop - top) > 1.5)
@@ -1320,21 +1701,31 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 		},
 	})
 
-	const REMEMBERED = "lotek-theme-builder"
+	// Another choice of frames shows the same place in those that are shown,
+	// once they have their new width.
+	action({
+		name: "keepPlace",
+		apply() {
+			placing = true
+			requestAnimationFrame(() =>
+				requestAnimationFrame(() => {
+					for (const frame of frames()) {
+						const root = pageOf(frame)
+						if (root) toPlace(root)
+					}
+					// The frames answer with a scroll of their own, a frame
+					// or two later, and that is not the visitor's.
+					requestAnimationFrame(() =>
+						requestAnimationFrame(() => {
+							placing = false
+						}),
+					)
+				}),
+			)
+		},
+	})
 
-	/**
-	 * Whether `from` has something other than text or a number where `blank`
-	 * has a field, or other than an object where it has a block. Nothing and
-	 * `null` are a value that is not given.
-	 */
-	const odd = (blank: Fields, from: unknown): boolean =>
-		Object.entries(blank).some(([name, value]) => {
-			const given = (from as Record<string, unknown>)[name] ?? undefined
-			if (given === undefined) return false
-			if (typeof value === "string")
-				return typeof given !== "string" && typeof given !== "number"
-			return typeof given !== "object" || Array.isArray(given) || odd(value, given)
-		})
+	const REMEMBERED = "lotek-theme-builder"
 
 	/**
 	 * The values of `from` laid into the shape of `blank`, as text. A field
@@ -1357,29 +1748,60 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 	// switched off, and then the page works without remembering.
 	action({
 		name: "remember",
-		apply(_: unknown, own: Record<string, boolean>, fields: Fields) {
+		apply(_: unknown, own: Record<string, boolean>, fields: Fields, suggested: Record<string, boolean>, used: string) {
 			try {
-				localStorage.setItem(REMEMBERED, JSON.stringify({ own, fields }))
+				localStorage.setItem(REMEMBERED, JSON.stringify({ own, fields, suggested, used }))
 			} catch {
 				// Nothing to do: the page is as useful, only not next time.
 			}
 		},
 	})
 
+	// Which appearances are shown is kept by itself: it is not of the recipe.
+	const SHOWN = "lotek-theme-builder-appearances"
 	action({
-		name: "startAgain",
-		apply() {
-			// The empty page is what is then remembered: the effect that
-			// remembers runs on this as on any change.
-			mergePatch({ own: first.own, fields: first.fields, pasted: "", pasteError: "" })
+		name: "rememberAppearances",
+		apply(_: unknown, appearances: string) {
+			try {
+				localStorage.setItem(SHOWN, appearances)
+			} catch {
+				// As for the recipe: the page works without remembering.
+			}
 		},
 	})
 
-	// A recipe file pasted in becomes what is chosen. A text that is not a
-	// recipe changes nothing and says why. A key the core does not know is
-	// the core's to name, and so is a value that is not text, which no field
-	// can hold. A text it refuses is taken: the field then holds it, and says
-	// what is wrong with it.
+	// Everything as on a first visit. What was chosen is kept as text for as
+	// long as it can be put back: until something is chosen again. Nothing
+	// chosen, nothing to put back.
+	action({
+		name: "startAgain",
+		apply(_: unknown, own: Record<string, boolean>, fields: Fields, suggested: Record<string, boolean>, used: string) {
+			const nothing = JSON.stringify({ own: first.own, fields: first.fields })
+			// The empty page is what is then remembered: the effect that
+			// remembers runs on this as on any change.
+			mergePatch({
+				own: first.own,
+				suggested: first.suggested,
+				used: "",
+				fields: first.fields,
+				pasted: "",
+				pasteError: "",
+				undo: JSON.stringify({ own, fields }) === nothing ? "" : JSON.stringify({ own, fields, suggested, used }),
+			})
+		},
+	})
+
+	action({
+		name: "undoStartAgain",
+		apply(_: unknown, undo: string) {
+			const before = JSON.parse(undo)
+			mergePatch({ ...before, undo: "" })
+		},
+	})
+
+	// A recipe file pasted in becomes what is chosen. Text that is not JSON
+	// changes nothing, and the page says so itself: that is about the field.
+	// Everything about the recipe is the core's to say.
 	action({
 		name: "useRecipe",
 		apply(_: unknown, text: string) {
@@ -1390,30 +1812,34 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 			} catch {
 				return refuse("This is not JSON. Paste the text of a lotek.theme.json.")
 			}
-			if (recipe === null || typeof recipe !== "object" || Array.isArray(recipe))
-				return refuse("This is JSON, but not a recipe. A recipe is an object with the colours in it.")
-			const { $schema: _schema, ...keys } = recipe as Record<string, unknown>
-			const answer = refusal(keys as Fields)
-			const strange = odd(first.fields, keys)
-			if (answer.startsWith("Unknown key in the recipe") || (answer !== "" && strange))
-				return refuse(answer)
-			// The core writes `true` where it is given `true`. No field can
-			// hold it, and to leave it out without a word would be to change
-			// the recipe.
-			if (strange)
-				return refuse(
-					"A value in the recipe is not text or a number. The builder cannot show it, so nothing was changed.",
-				)
-			const fields = laid(first.fields, keys)
+			// The core reads the recipe: what it gives, and what is wrong
+			// with it. A text the core refuses does not stop a paste: a
+			// field can hold it, and says what is wrong with it. Anything
+			// else does, an empty recipe too, and then nothing changes and
+			// the core's own words about what stopped it are shown.
+			const problems: Problem[] = core.checkRecipe(recipe)
+			const values: Value[] = core.recipeValues(recipe)
+			const given = (path: string[]) => values.some((v) => same(v.path, path))
+			const stops = problems.filter((p) => !(p.kind === "refused" && given(p.path)))
+			if (stops.length > 0) return refuse(stops.map((p) => p.message).join("\n"))
 			mergePatch({
 				own: Object.fromEntries(
-					Object.keys(first.own).map((name) => [name, fields[name] !== ""]),
+					Object.keys(first.own).map((name) => [name, given([name])]),
 				),
-				fields,
+				// A pasted recipe is the visitor's own, every colour of it.
+				suggested: first.suggested,
+				used: "",
+				fields: placed(first.fields, values),
 				pasteError: "",
 			})
 		},
 	})
+
+	// The families the core suggests colours for, and what its palettes are
+	// called: those of a recipe that gives nothing.
+	const offered: Answer["palettes"] = loaded?.suggestPalettes({})?.palettes ?? []
+	const suggestable = new Set(offered.flatMap((palette) => palette.colors.map((color) => color.family)))
+	const named = new Set(offered.map((palette) => palette.name))
 
 	// What was left the last time, before Datastar is told the core is here.
 	try {
@@ -1423,11 +1849,47 @@ const id = (path: string) => `field-${path.replaceAll(".", "-")}`
 				own: Object.fromEntries(
 					Object.keys(first.own).map((name) => [name, kept.own?.[name] === true]),
 				),
+				// Only a family that is switched on can hold a suggestion, and
+				// only one the core suggests colours for: what is remembered
+				// may be from another version, or not the page's own writing.
+				suggested: Object.fromEntries(
+					Object.keys(first.suggested).map((name) => [
+						name,
+						kept.suggested?.[name] === true && kept.own?.[name] === true && suggestable.has(name),
+					]),
+				),
+				used: typeof kept.used === "string" && named.has(kept.used) ? kept.used : "",
 				fields: laid(first.fields, kept.fields),
 			})
 	} catch {
 		// Nothing remembered that can be read. The page starts empty.
 	}
 
-	if (loaded) mergePatch({ ready: true })
+	try {
+		const appearances = localStorage.getItem(SHOWN)
+		if (appearances === "light" || appearances === "both") mergePatch({ appearances })
+	} catch {
+		// Nothing remembered: the dark one is shown.
+	}
+
+	// Whether "Palette" was folded, kept by itself as the appearances are.
+	// The section is plain markup that no patch touches.
+	const FOLDED = "lotek-theme-builder-palette-folded"
+	const palette = document.querySelector<HTMLDetailsElement>(".builder__palettes")
+	try {
+		if (palette && localStorage.getItem(FOLDED) === "true") palette.open = false
+	} catch {
+		// Nothing remembered: it is open.
+	}
+	palette?.addEventListener("toggle", () => {
+		try {
+			localStorage.setItem(FOLDED, String(!palette.open))
+		} catch {
+			// As for the recipe: the page works without remembering.
+		}
+	})
+
+	// Last, so every action is there when Datastar is told whether the core
+	// came: then what is shown is first remembered, with or without it.
+	mergePatch(loaded ? { ready: true } : { failed: true })
 </script>

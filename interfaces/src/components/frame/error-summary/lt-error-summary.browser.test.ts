@@ -1,6 +1,7 @@
 /// <reference path="../../../types/css.d.ts" />
 
 import { beforeAll, beforeEach, describe, expect, it } from "vitest"
+import { userEvent } from "vitest/browser"
 
 import {
   expectNoAccessibilityViolations,
@@ -783,5 +784,691 @@ describe("lt-error-summary when a framework gives focus back", () => {
     await waitForPaint()
 
     expect(document.activeElement).toBe(email)
+  })
+})
+
+/*
+ * The form fails again while the box is still shown. The recipe for that is
+ * to hide the box and show it in one go: `box.hidden = true` and then
+ * `box.hidden = false`, or from the server two patches in one response, the
+ * box with `hidden` and then without. Both lines run in the same task, so
+ * by the time the component looks, the box is shown, as it was before. It
+ * was hidden in between all the same, and that is what says the form was
+ * sent again: focus goes to the box.
+ */
+describe("lt-error-summary when the form fails again while the box is shown", () => {
+  beforeAll(() => {
+    defineLtErrorSummary()
+  })
+
+  const LIST = `<ul>
+          <li><a href="#email">Enter a valid address</a></li>
+          <li><a href="#deliver-by">Enter a date that exists</a></li>
+        </ul>`
+  const OTHER = `<ul><li><a href="#deliver-by">Enter a date after today</a></li></ul>`
+  /** The box as the server sends it, hidden or shown, with this list. */
+  const boxWith = (list: string, more = "") =>
+    `<lt-error-summary ${attr(ERRORS.host)}${more}>
+        <h2 ${attr(ERRORS.title)}>The form has errors</h2>
+        ${list}
+      </lt-error-summary>`
+
+  /** The box shown with its errors and focus on it, as after the first failure, and somewhere else to be. */
+  async function failedOnce(box = boxWith(LIST)) {
+    mount(`
+      ${box}
+      <label class="lt-label" for="email">Fixer's address</label>
+      <input class="lt-input" id="email" type="email" />
+      <label class="lt-label" for="deliver-by">Deliver by</label>
+      <input class="lt-input" id="deliver-by" />
+      <button type="button" id="send">Send</button>
+    `)
+    await settle()
+    return {
+      box: document.querySelector("lt-error-summary") as HTMLElement,
+      field: document.getElementById("email") as HTMLInputElement,
+      button: document.getElementById("send") as HTMLButtonElement,
+    }
+  }
+
+  /** Hidden and shown in the same task, each way a page does it. */
+  const AGAIN: Record<string, (box: HTMLElement) => void> = {
+    "the property": (box) => {
+      box.hidden = true
+      box.hidden = false
+    },
+    "the attribute": (box) => {
+      box.setAttribute("hidden", "")
+      box.removeAttribute("hidden")
+    },
+  }
+
+  for (const [how, again] of Object.entries(AGAIN))
+    for (const from of ["button", "field"] as const)
+      it(`takes focus from the ${from} when it is hidden and shown in one go with ${how}`, async () => {
+        const page = await failedOnce()
+        expect(document.activeElement, "the first failure").toBe(page.box)
+
+        page[from].focus()
+        again(page.box)
+        await waitForPaint()
+
+        expect(
+          document.activeElement,
+          "the box did not take focus the second time the form failed",
+        ).toBe(page.box)
+      })
+
+  for (const [how, again] of Object.entries(AGAIN)) {
+    it(`takes focus when the list is replaced while it is hidden, with ${how}`, async () => {
+      const { box, button } = await failedOnce()
+      button.focus()
+
+      // The recipe: the new errors are written, then the box is shown.
+      if (how === "the property") box.hidden = true
+      else box.setAttribute("hidden", "")
+      ;(box.querySelector("ul") as HTMLElement).outerHTML = OTHER
+      if (how === "the property") box.hidden = false
+      else box.removeAttribute("hidden")
+      await waitForPaint()
+
+      expect(document.activeElement).toBe(box)
+      expect(box.querySelectorAll("li").length).toBe(1)
+    })
+
+    it(`takes focus when the list is replaced before it is hidden and shown, with ${how}`, async () => {
+      const { box, button } = await failedOnce()
+      button.focus()
+
+      ;(box.querySelector("ul") as HTMLElement).outerHTML = OTHER
+      again(box)
+      await waitForPaint()
+
+      expect(document.activeElement).toBe(box)
+    })
+
+    it(`takes focus when the list is replaced right after it is hidden and shown, with ${how}`, async () => {
+      // A patch from the server sets the attributes of the box and then
+      // goes on to its children, in the same pass.
+      const { box, button } = await failedOnce()
+      button.focus()
+
+      again(box)
+      ;(box.querySelector("ul") as HTMLElement).outerHTML = OTHER
+      await waitForPaint()
+
+      expect(document.activeElement).toBe(box)
+    })
+  }
+
+  it("takes focus when Datastar patches the box hidden and then shown in one response", async () => {
+    const { box, field } = await failedOnce()
+    field.focus()
+
+    // Two `datastar-patch-elements` events of one response, one after the
+    // other in the same task.
+    datastarPatch(boxWith(LIST, " hidden"))
+    datastarPatch(boxWith(LIST))
+    await waitForPaint()
+
+    expect(
+      document.querySelector("lt-error-summary"),
+      "the box is morphed, not replaced",
+    ).toBe(box)
+    expect(box.hidden).toBe(false)
+    expect(document.activeElement).toBe(box)
+  })
+
+  it("takes focus when Datastar patches the box hidden and then shown with other errors", async () => {
+    const { box, button } = await failedOnce()
+    button.focus()
+
+    datastarPatch(boxWith(LIST, " hidden"))
+    datastarPatch(boxWith(OTHER))
+    await waitForPaint()
+
+    expect(box.querySelectorAll("li").length).toBe(1)
+    expect(document.activeElement).toBe(box)
+  })
+
+  it("takes focus a third time, and each time after", async () => {
+    const { box, button, field } = await failedOnce()
+    for (const from of [button, field, button]) {
+      from.focus()
+      AGAIN["the property"](box)
+      await waitForPaint()
+      expect(document.activeElement).toBe(box)
+    }
+  })
+
+  // What hiding and showing in one go must not do.
+  for (const [how, again] of Object.entries(AGAIN)) {
+    it(`moves nothing when the box has no errors, with ${how}`, async () => {
+      const { box, button } = await failedOnce(boxWith("<ul></ul>"))
+      button.focus()
+
+      again(box)
+      await waitForPaint()
+
+      expect(document.activeElement).toBe(button)
+    })
+
+    it(`moves nothing when the page has said no to it, with ${how}`, async () => {
+      const { box, field } = await failedOnce(
+        boxWith(LIST, ' data-autofocus="false"'),
+      )
+      field.focus()
+
+      again(box)
+      await waitForPaint()
+
+      expect(document.activeElement).toBe(field)
+    })
+  }
+
+  it("moves nothing when Datastar patches a box without errors hidden and then shown", async () => {
+    const { button } = await failedOnce(boxWith("<ul></ul>"))
+    button.focus()
+
+    datastarPatch(boxWith("<ul></ul>", " hidden"))
+    datastarPatch(boxWith("<ul></ul>"))
+    await waitForPaint()
+
+    expect(document.activeElement).toBe(button)
+  })
+
+  it("does not pull focus out of a field when only the list changes, in one go or over time", async () => {
+    // The box is shown throughout: the user is correcting, and the server
+    // answers each field as it is left.
+    const { box, field } = await failedOnce()
+    field.focus()
+
+    ;(box.querySelector("ul") as HTMLElement).outerHTML = OTHER
+    await waitForPaint()
+    expect(document.activeElement).toBe(field)
+
+    datastarPatch(boxWith(LIST))
+    datastarPatch(boxWith(OTHER))
+    await waitForPaint()
+    expect(document.activeElement).toBe(field)
+  })
+
+  it("does not take focus when the box is hidden and stays hidden", async () => {
+    const { box, field } = await failedOnce()
+    field.focus()
+
+    box.hidden = true
+    box.hidden = false
+    box.hidden = true
+    await waitForPaint()
+
+    expect(document.activeElement).toBe(field)
+  })
+
+  // A script that moves focus in the same task has decided where it goes,
+  // and the box leaves it there: also when the box was hidden and shown in
+  // that task, which is what the recipe does.
+  for (const [how, again] of Object.entries(AGAIN)) {
+    it(`leaves focus where a script moved it in the task the form failed again, with ${how}`, async () => {
+      const { box, button, field } = await failedOnce()
+      button.focus()
+
+      again(box)
+      field.focus()
+      await waitForPaint()
+
+      expect(
+        document.activeElement,
+        "the box took focus from where the script had just put it",
+      ).toBe(field)
+    })
+
+    it(`leaves focus where a script moved it in the task the form first failed, with ${how}`, async () => {
+      // The recipe on a box the server sent hidden: the same two lines,
+      // whether the box was shown before or not.
+      const { box, field } = await failedOnce(boxWith(LIST, " hidden"))
+      expect(document.activeElement, "nothing has failed yet").not.toBe(box)
+
+      again(box)
+      field.focus()
+      await waitForPaint()
+
+      expect(box.hidden).toBe(false)
+      expect(
+        document.activeElement,
+        "the box took focus from where the script had just put it",
+      ).toBe(field)
+    })
+  }
+
+  // Focus is still in the box when the form fails again: it is on the box
+  // afterwards, not lost to the page because the box was hidden under it.
+  for (const where of ["the box itself", "a link in the box"] as const) {
+    const inBox = (box: HTMLElement) => {
+      const at =
+        where === "the box itself"
+          ? box
+          : (box.querySelector("a") as HTMLAnchorElement)
+      at.focus()
+      expect(document.activeElement, "the test put focus there").toBe(at)
+    }
+
+    it(`has focus after the form fails again with focus on ${where}`, async () => {
+      const { box } = await failedOnce()
+      inBox(box)
+
+      box.hidden = true
+      box.hidden = false
+      await waitForPaint()
+
+      expect(document.activeElement).toBe(box)
+    })
+
+    it(`has focus after Datastar patches other errors in with focus on ${where}`, async () => {
+      const { box } = await failedOnce()
+      inBox(box)
+
+      datastarPatch(boxWith(LIST, " hidden"))
+      datastarPatch(boxWith(OTHER))
+      await waitForPaint()
+
+      expect(document.querySelector("lt-error-summary")).toBe(box)
+      expect(box.querySelectorAll("li").length).toBe(1)
+      expect(document.activeElement).toBe(box)
+    })
+  }
+
+  // Only `hidden` says a form was sent again. Another attribute of the box
+  // changing while it is shown is no new failure, and the user stays in
+  // the field they are correcting.
+  for (const [what, change] of [
+    [
+      "set to true",
+      (box: HTMLElement) => box.setAttribute("data-autofocus", "true"),
+    ],
+    [
+      "set to true and removed",
+      (box: HTMLElement) => {
+        box.setAttribute("data-autofocus", "true")
+        box.removeAttribute("data-autofocus")
+      },
+    ],
+    [
+      "set to false and then to true",
+      (box: HTMLElement) => {
+        box.setAttribute("data-autofocus", "false")
+        box.setAttribute("data-autofocus", "true")
+      },
+    ],
+  ] as const)
+    it(`does not pull focus out of a field when data-autofocus is ${what}`, async () => {
+      const { box, field } = await failedOnce()
+      expect(document.activeElement, "the first failure").toBe(box)
+      field.focus()
+
+      change(box)
+      await waitForPaint()
+      expect(document.activeElement).toBe(field)
+
+      // Nor over time, one change in each task.
+      box.setAttribute("data-autofocus", "false")
+      await waitForPaint()
+      box.removeAttribute("data-autofocus")
+      await waitForPaint()
+      expect(document.activeElement).toBe(field)
+    })
+})
+
+/**
+ * Swaps the way htmx does, and then puts focus back the way htmx does.
+ *
+ * From htmx 2.0.11, `dist/htmx.js`: `swap()` notes `document.activeElement`
+ * and its selection before it touches the page, swaps, and then, if that
+ * element is no longer in the body and has an id, gives focus to the
+ * element with the same id, with the selection set first when there was one
+ * (`setSelectionRange`, and `focus({ preventScroll: true })` by default).
+ * `swapOuterHTML` inserts the new nodes before the target and then removes
+ * the target; `swapInnerHTML` inserts the new nodes before the first child
+ * and then removes the old children. The response is parsed in a document
+ * of its own, so an element in it is not upgraded until it is inserted.
+ * All of it runs in one task, with nothing awaited between the swap and the
+ * focus.
+ *
+ * `oob` are the elements of the response with `hx-swap-oob="true"`. `swap()`
+ * swaps them first, each as `outerHTML` of the element with its id
+ * (`findAndSwapOobElements`, then `oobSwap`), and the main swap after them,
+ * still before focus is put back.
+ */
+function htmxSwap(
+  style: "outerHTML" | "innerHTML",
+  target: Element,
+  html: string,
+  oob: string[] = [],
+): void {
+  const active = document.activeElement as HTMLInputElement | null
+  const selection = {
+    start: active?.selectionStart ?? null,
+    end: active?.selectionEnd ?? null,
+  }
+  const parse = (markup: string) =>
+    (
+      new DOMParser()
+        .parseFromString(
+          `<body><template>${markup}</template></body>`,
+          "text/html",
+        )
+        .querySelector("template") as HTMLTemplateElement
+    ).content
+  for (const markup of oob) {
+    const element = parse(markup).firstElementChild as Element
+    // htmx takes the attribute off before it swaps the element in.
+    element.removeAttribute("hx-swap-oob")
+    const replaced = document.getElementById(element.id)
+    if (!replaced)
+      throw new Error(
+        `no element with the id "${element.id}" to swap out of band`,
+      )
+    replaced.parentNode?.insertBefore(element, replaced)
+    replaced.remove()
+  }
+  const fragment = parse(html)
+  const into = (parent: Node, before: Node | null) => {
+    while (fragment.childNodes.length > 0)
+      parent.insertBefore(fragment.firstChild as Node, before)
+  }
+  if (style === "outerHTML") {
+    into(target.parentNode as Node, target)
+    target.remove()
+  } else {
+    const first = target.firstChild
+    into(target, first)
+    if (first) {
+      while (first.nextSibling) target.removeChild(first.nextSibling)
+      target.removeChild(first)
+    }
+  }
+  const id = active?.getAttribute("id")
+  if (active && !document.body.contains(active) && id) {
+    const restored = document.getElementById(id) as HTMLInputElement | null
+    if (restored) {
+      if (selection.start && restored.setSelectionRange) {
+        try {
+          restored.setSelectionRange(selection.start, selection.end)
+        } catch {
+          // Present on fields that do not take it; htmx lets it fail too.
+        }
+      }
+      restored.focus({ preventScroll: true })
+    }
+  }
+}
+
+/*
+ * A form sent with Enter from a field, answered by the same form with the
+ * errors in it, and swapped in as htmx swaps. The new box takes focus as it
+ * comes into the page, and in the same task htmx gives focus back to the
+ * field with the id of the one that had it. That is no decision about where
+ * the user should be: it is the old place put back, and the form has
+ * failed. Focus belongs on the box.
+ *
+ * A script that puts focus somewhere else than where it was has decided,
+ * and the box leaves it there, as before.
+ */
+describe("lt-error-summary when the form is swapped and focus is put back in the field", () => {
+  beforeAll(() => {
+    defineLtErrorSummary()
+  })
+
+  /** The box as the server writes it. */
+  const boxOf = (more = "") =>
+    `<lt-error-summary ${attr(ERRORS.host)}${more}>
+        <h2 ${attr(ERRORS.title)}>The form has errors</h2>
+        <ul>
+          <li><a href="#email">Enter a valid address</a></li>
+          <li><a href="#deliver-by">Enter a date that exists</a></li>
+        </ul>
+      </lt-error-summary>`
+  /** The form, with the box the server gives it, or none. */
+  const formWith = (box: string, value = "") =>
+    `<form id="order">
+      ${box}
+      <label class="lt-label" for="email">Fixer's address</label>
+      <input class="lt-input" id="email" name="email" value="${value}">
+      <label class="lt-label" for="deliver-by">Deliver by</label>
+      <input class="lt-input" id="deliver-by" name="deliver-by">
+      <button type="submit">Send</button>
+    </form>`
+  const page = () => ({
+    box: document.querySelector("lt-error-summary") as HTMLElement,
+    email: document.getElementById("email") as HTMLInputElement,
+    other: document.getElementById("deliver-by") as HTMLInputElement,
+    send: document.querySelector('button[type="submit"]') as HTMLButtonElement,
+    outside: document.getElementById("outside") as HTMLButtonElement,
+    form: document.getElementById("order") as HTMLFormElement,
+    container: document.getElementById("container") as HTMLElement,
+  })
+  /** The form in the page before it is sent, with the box it had then. */
+  async function unsent(box: string, value = "") {
+    mount(
+      `<button type="button" id="outside">Help</button><div id="container">${formWith(box, value)}</div>`,
+    )
+    await settle()
+    return page()
+  }
+  /** A microtask and a paint: what the component needs to act on a swap. */
+  async function swapped() {
+    await Promise.resolve()
+    await waitForPaint()
+  }
+  /** What the page had before the form was sent. */
+  const BEFORE = {
+    "no box": "",
+    "a hidden box": boxOf(" hidden"),
+  }
+  /** The swaps htmx makes of a form: the form itself, or what is in the element around it. */
+  const SWAPS = {
+    "outerHTML of the form": (html: string) =>
+      htmxSwap("outerHTML", page().form, html),
+    "innerHTML of what is around the form": (html: string) =>
+      htmxSwap("innerHTML", page().container, html),
+  }
+
+  for (const [swap, swapIn] of Object.entries(SWAPS)) {
+    for (const [had, old] of Object.entries(BEFORE))
+      it(`has focus after ${swap}, when the page had ${had} and focus was in a field`, async () => {
+        const first = await unsent(old)
+        first.email.focus()
+
+        swapIn(formWith(boxOf()))
+        // What htmx leaves behind: focus in the new field of the same id.
+        expect(document.activeElement, "htmx put focus back in the field").toBe(
+          page().email,
+        )
+        expect(page().email, "the field is a new one").not.toBe(first.email)
+        await swapped()
+
+        expect(page().box.hidden).toBe(false)
+        expect(
+          document.activeElement,
+          "the box did not take focus when the form failed",
+        ).toBe(page().box)
+      })
+
+    it(`has focus after ${swap}, when the field had a selection that htmx put back`, async () => {
+      const first = await unsent("", "fixer@sector")
+      first.email.focus()
+      first.email.setSelectionRange(2, 5)
+
+      swapIn(formWith(boxOf(), "fixer@sector"))
+      expect(document.activeElement).toBe(page().email)
+      expect(
+        [page().email.selectionStart, page().email.selectionEnd],
+        "htmx put the selection back",
+      ).toEqual([2, 5])
+      await swapped()
+
+      expect(document.activeElement).toBe(page().box)
+    })
+
+    it(`has focus after ${swap}, when the form was sent from a button htmx cannot find again`, async () => {
+      const first = await unsent("")
+      first.send.focus()
+
+      swapIn(formWith(boxOf()))
+      await swapped()
+
+      expect(document.activeElement).toBe(page().box)
+    })
+
+    // What stays as it is.
+    it(`leaves focus in the field htmx put it back in after ${swap}, when the new box is hidden`, async () => {
+      const first = await unsent("")
+      first.email.focus()
+
+      swapIn(formWith(boxOf(" hidden")))
+      await swapped()
+
+      expect(document.activeElement).toBe(page().email)
+    })
+
+    it(`leaves focus in the field htmx put it back in after ${swap}, when the page has said no to it`, async () => {
+      const first = await unsent("")
+      first.email.focus()
+
+      swapIn(formWith(boxOf(' data-autofocus="false"')))
+      await swapped()
+
+      expect(document.activeElement).toBe(page().email)
+    })
+
+    for (const [where, pick] of [
+      ["another field of the form", () => page().other],
+      ["a button outside the form", () => page().outside],
+      ["the button that sends the form", () => page().send],
+    ] as const)
+      it(`leaves focus where a script moved it in the task of ${swap}: ${where}`, async () => {
+        // Somewhere else than where it was: the script has decided.
+        const first = await unsent("")
+        first.email.focus()
+
+        swapIn(formWith(boxOf()))
+        pick().focus()
+        await swapped()
+
+        expect(document.activeElement).toBe(pick())
+      })
+
+    it(`takes focus once after ${swap}, and leaves it where the user goes afterwards`, async () => {
+      const first = await unsent("")
+      first.email.focus()
+      swapIn(formWith(boxOf()))
+      await swapped()
+      expect(document.activeElement, "the form failed").toBe(page().box)
+
+      // The user goes to the field to correct it, with the pointer.
+      await userEvent.click(page().email)
+      await swapped()
+      expect(document.activeElement, "after a click in the field").toBe(
+        page().email,
+      )
+      // The server answers the field as it is corrected: the list changes.
+      ;(page().box.querySelector("ul") as HTMLElement).innerHTML =
+        '<li><a href="#deliver-by">Enter a date that exists</a></li>'
+      await swapped()
+      expect(document.activeElement, "after the list of errors changed").toBe(
+        page().email,
+      )
+
+      // And with the keyboard, from the box on to a field. How many stops
+      // there are on the way is the browser's: one of them does not stop at
+      // a link unless it is asked to.
+      page().box.focus()
+      for (
+        let stop = 0;
+        stop < 6 && !(document.activeElement instanceof HTMLInputElement);
+        stop++
+      )
+        await userEvent.tab()
+      const reached = document.activeElement
+      expect(
+        reached instanceof HTMLInputElement && page().form.contains(reached),
+        "Tab from the box came to a field of the form",
+      ).toBe(true)
+      await swapped()
+      expect(document.activeElement, "after Tab from the box").toBe(reached)
+    })
+
+    it(`takes focus once after ${swap}, also when focus is put in the same field again later`, async () => {
+      const first = await unsent("")
+      first.email.focus()
+      swapIn(formWith(boxOf()))
+      await swapped()
+      expect(document.activeElement, "the form failed").toBe(page().box)
+
+      // In a later task, the same field htmx had put focus back in.
+      for (let again = 0; again < 2; again++) {
+        page().email.focus()
+        await swapped()
+        await swapped()
+        expect(document.activeElement, "focus put in the field later").toBe(
+          page().email,
+        )
+      }
+    })
+  }
+
+  /*
+   * The field swapped out of band, the box in the main swap. htmx swaps the
+   * field first, so focus has already dropped to the body when the box comes
+   * into the page, and htmx gives it back to the new field after both swaps.
+   * That is still the old place put back, and the form has still failed.
+   */
+  describe("when the field is swapped out of band and the box in the main swap", () => {
+    async function sent() {
+      mount(
+        `<button type="button" id="outside">Help</button>
+        <div id="messages"></div>
+        <form id="order">
+          <label class="lt-label" for="email">Fixer's address</label>
+          <input class="lt-input" id="email" name="email">
+          <button type="submit">Send</button>
+        </form>`,
+      )
+      await settle()
+      const first = page().email
+      first.focus()
+      htmxSwap(
+        "innerHTML",
+        document.getElementById("messages") as Element,
+        boxOf(),
+        [
+          `<input class="lt-input" id="email" name="email" aria-invalid="true" hx-swap-oob="true">`,
+        ],
+      )
+      expect(document.activeElement, "htmx put focus back in the field").toBe(
+        page().email,
+      )
+      expect(page().email, "the field is a new one").not.toBe(first)
+    }
+
+    it("has focus", async () => {
+      await sent()
+      await swapped()
+
+      expect(page().box.hidden).toBe(false)
+      expect(
+        document.activeElement,
+        "the box did not take focus when the form failed",
+      ).toBe(page().box)
+    })
+
+    it("leaves focus where a script moves it in the task of the swap", async () => {
+      // Somewhere else than where it was: the script has decided.
+      await sent()
+      page().outside.focus()
+      await swapped()
+
+      expect(document.activeElement).toBe(page().outside)
+    })
   })
 })
