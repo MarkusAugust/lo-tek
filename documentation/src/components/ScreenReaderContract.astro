@@ -37,6 +37,17 @@ if (shown.length === 0)
 
 const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth"]
 
+/** What the steps are run on: the recipe, the examples, or cases made from them. */
+const used = shown.every((c) => c.variant)
+  ? shown.length > 1
+    ? "in the cases below, each made from the markup above"
+    : "in the case below, made from the markup above"
+  : shown.length > 1
+    ? "when the examples above are used"
+    : shown[0].example === undefined
+      ? "when the recipe above is used"
+      : "when the example above is used"
+
 /** Which markup a contract is on, when the page shows more than one. */
 function which(c: Contract): string {
   if (c.variant)
@@ -146,7 +157,7 @@ const engines = new Intl.ListFormat("en", { type: "conjunction" }).format(
 ---
 
 <p>
-  What a screen reader is given when the {shown.length > 1 ? "markup" : "recipe"} above is used, step by step. It is checked through AT-SPI, the
+  What a screen reader is given, step by step, {used}. It is checked through AT-SPI, the
   interface Orca reads, in {engines}, on every change, by <code>check-accessibility-tree.ts</code>, and
   through AX, the interface VoiceOver reads, in {ENGINE_NAMES.safari} on a Mac before every release, by
   <code>check-accessibility-safari.ts</code>. Every change the checks list as a mutation must make them fail.
@@ -154,7 +165,7 @@ const engines = new Intl.ListFormat("en", { type: "conjunction" }).format(
 {
   shown.map((contract) => (
     <>
-      {(shown.length > 1 || contract.engines) && <p>{shown.length > 1 ? `${which(contract)}:` : ""}{only(contract)}</p>}
+      {(shown.length > 1 || contract.variant || contract.engines) && <p>{shown.length > 1 || contract.variant ? `${which(contract)}:` : ""}{only(contract)}</p>}
       <ol>
         {contract.steps.map((s) => <li><Fragment set:html={`${s.do.length === 0 ? "On the page as it loaded" : s.do.map(action).join(", then ")}: ${outcome(s)}.`} /></li>)}
       </ol>
