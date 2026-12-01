@@ -27,6 +27,10 @@ use crate::types::*;
 
 const ICON_LINK: &str = "https://lo-tek.sobernetics.no/components/icon/";
 
+/// Elements whose content is never what a screen reader is given, so one
+/// that is empty is not waiting to be filled: its name must be there now.
+const NEVER_FILLED: &[&str] = &["progress"];
+
 /// The roles of the fields: their name is a label.
 const FIELDS: &[&str] = &[
     "checkbox",
@@ -209,10 +213,13 @@ pub(crate) fn check_names(
         if !name_required(role) {
             continue;
         }
-        // Empty: filled later, by the server or a script. Only where the
-        // content can give the name: a <progress> is always empty, and its
-        // name never comes from content.
-        if names.empty(i) && MarkupNames::from_content(role) {
+        // Empty: filled later, by the server or a script, as a dialog or a
+        // region a patch fills, whose name may come with the content. Not
+        // an element that never has content to fill: a <progress> has only
+        // fallback content, which is not rendered and never names it.
+        // (<meter> is the same, but the core maps no role to the element
+        // yet, so it never gets here.)
+        if names.empty(i) && !NEVER_FILLED.contains(&node.name.as_str()) {
             continue;
         }
         if names.name(i) != Name::Missing {

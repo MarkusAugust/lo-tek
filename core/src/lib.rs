@@ -2612,6 +2612,17 @@ mod tests {
         ] {
             assert!(rules(html).is_empty(), "{html}: {:?}", rules(html));
         }
+        // Empty, and filled later by the server, as a Datastar or htmx patch
+        // does: what the content brings is not known yet, so nothing is
+        // reported, as before 0.50.
+        for html in [
+            r#"<lt-dialog id="confirm" aria-labelledby="confirm-title"></lt-dialog>"#,
+            r#"<dialog class="lt-dialog" id="confirm"></dialog>"#,
+            r#"<dialog></dialog>"#,
+            r#"<section class="lt-card" aria-labelledby="orders-title"></section>"#,
+        ] {
+            assert!(rules(html).is_empty(), "{html}: {:?}", rules(html));
+        }
     }
 
     #[test]
