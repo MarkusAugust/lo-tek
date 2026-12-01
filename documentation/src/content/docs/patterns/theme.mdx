@@ -110,17 +110,20 @@ After a change, Back can show a page in the theme it had. The browser brings the
     // Only Back and Forward can bring a page with the old choice. On any
     // other load the server has written the stored one.
     const [navigation] = performance.getEntriesByType("navigation")
-    if (navigation?.type === "back_forward") {
+    const back = navigation?.type === "back_forward"
+    if (back) {
       showStored()
-      // Chrome sets the buttons back right after DOMContentLoaded. This
-      // comes before the next frame is drawn.
+      // Chrome sets the buttons back after DOMContentLoaded. This comes
+      // before the next frame is drawn.
       document.addEventListener("DOMContentLoaded", () => {
         requestAnimationFrame(showStored)
       })
     }
-    // The page as the user left it, brought back without a load
+    // After the load, which Chrome can also wait for before it sets the
+    // buttons back; and the page as the user left it, brought back without
+    // a load
     window.addEventListener("pageshow", (event) => {
-      if (event.persisted) showStored()
+      if (back || event.persisted) showStored()
     })
   }
 </script>
@@ -169,7 +172,7 @@ Something also has to store the choice. This can go anywhere after the group:
   showChoice()
   // Back can bring the buttons as they were left, with the old choice
   window.addEventListener("pageshow", showChoice)
-  // When it loads the page again, Chrome sets the buttons back right after
+  // When it loads the page again, Chrome sets the buttons back after
   // DOMContentLoaded. This comes before the next frame is drawn.
   document.addEventListener("DOMContentLoaded", () => {
     requestAnimationFrame(showChoice)
@@ -186,7 +189,7 @@ Something also has to store the choice. This can go anywhere after the group:
 </script>
 ```
 
-Both scripts do their work once more at `pageshow`, because of Back. The browser can bring the page back as the user left it, without running its scripts again, or load it again and then set the buttons as they were. Either way the page would show the choice it had when the user left it, not the one made since. Chrome sets the buttons back long before `pageshow`, right after `DOMContentLoaded`, so the second script also shows the choice in the first frame after that.
+Both scripts do their work once more at `pageshow`, because of Back. The browser can bring the page back as the user left it, without running its scripts again, or load it again and then set the buttons as they were. Either way the page would show the choice it had when the user left it, not the one made since. Chrome sets the buttons back after `DOMContentLoaded`, sometimes not until the page has loaded, and always before `pageshow`: so the scripts show the choice in the first frame after `DOMContentLoaded`, and once more at `pageshow`.
 
 ### With `<ClientRouter />` in Astro
 
@@ -230,7 +233,7 @@ Both scripts of the `localStorage` recipe therefore do their work at `astro:afte
   document.addEventListener("astro:after-swap", showChoice)
   // Back can bring the buttons as they were left, with the old choice
   window.addEventListener("pageshow", showChoice)
-  // When it loads the page again, Chrome sets the buttons back right after
+  // When it loads the page again, Chrome sets the buttons back after
   // DOMContentLoaded. This comes before the next frame is drawn.
   document.addEventListener("DOMContentLoaded", () => {
     requestAnimationFrame(showChoice)
