@@ -203,10 +203,13 @@ func node(_ e: AXUIElement) -> [String: Any] {
 }
 
 /// The text a screen reader reads inside the element: the AXValue of the
-/// static texts under it, in order, as VoiceOver reads them in the page.
+/// static texts under it, in order, as VoiceOver reads them in the page,
+/// and of the list markers, which WebKit gives as AXListMarker with the
+/// number or bullet in AXValue (undocumented: WebKit's own role).
 func text(_ e: AXUIElement, _ depth: Int = 0) -> String {
   if depth > 40 { return "" }
-  if string(e, "AXRole") == "AXStaticText" { return string(e, "AXValue") ?? "" }
+  let r = string(e, "AXRole")
+  if r == "AXStaticText" || r == "AXListMarker" { return string(e, "AXValue") ?? "" }
   let children = value(e, "AXChildren") as? [AXUIElement] ?? []
   return children.map { text($0, depth + 1) }.joined(separator: " ")
 }
