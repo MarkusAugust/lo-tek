@@ -28,7 +28,6 @@ import { defaultCore } from "./default-core.js"
 
 export {
   type Core,
-  type CoreStyles,
   type CoreVersion,
   type Edit,
   type Finding,
@@ -38,6 +37,8 @@ export {
   type RecipeProblem,
   type RecipeValue,
   type Severity,
+  type StylesAttribute,
+  type StylesReport,
   type Suggestion,
   type SuggestionKind,
   type Theme,

@@ -322,6 +322,9 @@ It fails on what `assertLotek` fails on, and in addition on a class no
 stylesheet styles and a value without a rule. If you have the stylesheets as text,
 `assertLotek(html, css = listOf(stylesheet))` and
 `Lotek.diagnosePage(html, css)` give the same check without a browser.
+`Lotek.inspectStyles(css)` says what one stylesheet styles, as the check reads
+it: the `classes`, the `attributes` with the value a selector requires, and the
+`imports`.
 
 If the project has taken over components, `diagnoseMarkup` and `diagnosePage` take
 the manifest as text in `manifest`, and then check against the same as

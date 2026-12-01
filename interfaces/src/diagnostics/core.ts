@@ -231,12 +231,19 @@ export type ThemeReport = {
   verdict: ThemeVerdict
 }
 
+/** A class with an attribute in a selector, and the value when the selector requires one. */
+export type StylesAttribute = {
+  class: string
+  attribute: string
+  value?: string
+}
+
 /** What `inspectStyles` found in a stylesheet. */
-export type CoreStyles = {
+export type StylesReport = {
   /** Every class that appears in a selector. */
   classes: string[]
   /** Every class with an attribute, and the value when the selector requires one. */
-  attributes: { class: string; attribute: string; value?: string }[]
+  attributes: StylesAttribute[]
   /** The URLs in `@import`. */
   imports: string[]
 }
@@ -305,7 +312,7 @@ export type Core = {
   /** Checks every promise in a theme written as CSS. Throws without a colour contract. */
   checkTheme(css: string): ThemeReport
   /** The classes and attribute values a stylesheet styles, read with the core's CSS reader. */
-  inspectStyles(css: string): CoreStyles
+  inspectStyles(css: string): StylesReport
   /**
    * The check with the stylesheets as well: a class none of them styles, and
    * a value without a rule. `page` checks as `diagnosePage`, otherwise as

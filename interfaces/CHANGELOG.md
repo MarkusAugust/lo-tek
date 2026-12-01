@@ -99,6 +99,20 @@ them under "Brytende".
 - **`ThemeInput` is `ThemeRecipe`,** the word the documentation, the schema
   and `checkRecipe` use for what `buildTheme` takes. Rename the type where
   you name it; the keys are the same.
+- **`CoreStyles` is `StylesReport`,** named after what it is, as
+  `ThemeReport` is: what `inspectStyles` found in a style sheet. Each of its
+  `attributes` has a type of its own, `StylesAttribute`. Both are exported
+  from `@lo-tek/interfaces/diagnostics`. Rename the type where you name it;
+  the fields are the same.
+
+### Added
+
+- **`Lotek.inspectStyles(css)` in Kotlin**, which TypeScript had: the
+  classes, the attributes and their values, and the imports a style sheet
+  has, read with the core's CSS reader. The answer is a `StylesReport`, with
+  the same name and fields as in TypeScript, except that the class of a
+  `StylesAttribute` is `className`, since `class` is a word Kotlin keeps
+  for itself.
 
 ## 0.49.0 (2026-12-01)
 

@@ -39,4 +39,20 @@ class StylesTest {
         val finding = Lotek.diagnosePage(html, css).single { it.rule == "unstyled-class" }
         assertEquals("lt-card", html.substring(finding.start, finding.end))
     }
+
+    /** The answer is the one `inspectStyles` gives in TypeScript for the same style sheet. */
+    @Test
+    fun `inspectStyles says what a style sheet styles`() {
+        val report =
+            Lotek.inspectStyles(
+                """@import url("base.css"); .lt-button, .lt-card:hover { } .lt-button[data-variant="ghost"] { } .lt-input[disabled] { }""",
+            )
+        assertEquals(listOf("lt-button", "lt-card", "lt-input"), report.classes)
+        assertEquals(
+            listOf(StylesAttribute("lt-button", "data-variant", "ghost"), StylesAttribute("lt-input", "disabled", null)),
+            report.attributes,
+        )
+        assertEquals(listOf("base.css"), report.imports)
+        assertEquals(StylesReport(emptyList(), emptyList(), emptyList()), Lotek.inspectStyles("p { color: red"))
+    }
 }
