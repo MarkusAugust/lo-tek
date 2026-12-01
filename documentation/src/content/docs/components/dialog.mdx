@@ -530,6 +530,6 @@ See [Customising](../../customising/) for how the variables and the layer work.
 - The dialog needs a name. `lt.dialog({ titleId })` writes `aria-labelledby` pointing at the heading, and inside `<lt-dialog>` the component sets it from the first heading outside the body when it is missing. If you have no heading, use `aria-label`.
 - The heading should ask the question: "Cancel job 222-0481?", not "Confirm".
 - The button text should say what happens. "Cancel the job" is clearer than "OK", especially for someone who hears the button without seeing the heading.
-- After the dialog closes, the browser returns focus to the button that opened it. If you move focus yourself in the meantime, you have to put it back.
+- After the dialog closes, the browser returns focus to the button that opened it. If you move focus yourself in the meantime, you have to put it back. When `<lt-dialog>` is moved while the dialog is open, the move takes the dialog out of the top layer, and the component opens it again; the browser has then forgotten the button, and focus is left on the page's body when the dialog closes. Put focus back yourself if your page moves an open dialog.
 - Do not use a dialog for something that could have been on the page. It takes over the whole screen for someone using magnification.
 - `<lt-dialog>` always opens modally. A `show()` would give a box that looks the same, but does not trap focus and does not close on Escape. The difference is `:modal`, and it is tested in all three browser engines.
