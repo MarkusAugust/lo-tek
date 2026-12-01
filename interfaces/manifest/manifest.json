@@ -1249,13 +1249,6 @@
           ],
           "default": "default",
           "description": "Validation state. Default: `default`."
-        },
-        "data-variant": {
-          "values": [
-            "date",
-            "datetime-local",
-            "time"
-          ]
         }
       }
     },
@@ -5001,7 +4994,7 @@
     },
     {
       "name": "input",
-      "description": "The attributes for a text field.\n\n`type` sets both the HTML type and the icon variant, so the two cannot get out of step. Write them by hand, and it is easy to get a date field that looks like a date field, but where nothing happens when the user presses the icon.",
+      "description": "The attributes for a text field.\n\n`type` is the HTML type, and a date or time field gets its icon from it.",
       "example": "<input {...input({ type: \"date\", state: \"invalid\" })} />",
       "options": [
         {
@@ -5066,12 +5059,10 @@
                   "type": "number"
                 },
                 "date": {
-                  "type": "date",
-                  "data-variant": "date"
+                  "type": "date"
                 },
                 "datetime-local": {
-                  "type": "datetime-local",
-                  "data-variant": "datetime-local"
+                  "type": "datetime-local"
                 },
                 "week": {
                   "type": "week"
@@ -5089,8 +5080,7 @@
                   "type": "search"
                 },
                 "time": {
-                  "type": "time",
-                  "data-variant": "time"
+                  "type": "time"
                 }
               }
             },

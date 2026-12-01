@@ -30,7 +30,7 @@
      `:focus`, as it does in Chromium when a segment has focus, where it also
      matches `:focus-visible`. Not `:focus-within`: in Chromium the field
      matches that while focus is on the picker's button, which has a ring of
-     its own. By `type`, with or without `data-variant`, and in `:where()`,
+     its own. By `type`, as the icon is, and in `:where()`,
      so the rule weighs what `:focus-visible` weighs and a state's or
      disabled's border still wins after it. */
   .lt-input:focus-visible,
@@ -95,9 +95,9 @@
     border-color: var(--lt-color-disabled-surface);
   }
 
-  .lt-input[data-variant="date"],
-  .lt-input[data-variant="time"],
-  .lt-input[data-variant="datetime-local"] {
+  .lt-input[type="date"],
+  .lt-input[type="time"],
+  .lt-input[type="datetime-local"] {
     position: relative;
     min-height: calc(var(--lt-spacing-4) * 2.5);
     font-variant-numeric: tabular-nums;
@@ -111,24 +111,24 @@
   /* background-position has no logical variant, so the direction must be
      flipped by hand. Everything else here is logical properties, which flip
      by themselves. */
-  .lt-input[data-variant="date"]:dir(rtl),
-  .lt-input[data-variant="time"]:dir(rtl),
-  .lt-input[data-variant="datetime-local"]:dir(rtl) {
+  .lt-input[type="date"]:dir(rtl),
+  .lt-input[type="time"]:dir(rtl),
+  .lt-input[type="datetime-local"]:dir(rtl) {
     background-position: left var(--lt-spacing-2) center;
   }
 
-  .lt-input[data-variant="date"],
-  .lt-input[data-variant="datetime-local"] {
+  .lt-input[type="date"],
+  .lt-input[type="datetime-local"] {
     background-image: var(--lt-icon-calendar);
   }
 
-  .lt-input[data-variant="time"] {
+  .lt-input[type="time"] {
     background-image: var(--lt-icon-clock);
   }
 
-  .lt-input[data-variant="date"]::-webkit-calendar-picker-indicator,
-  .lt-input[data-variant="time"]::-webkit-calendar-picker-indicator,
-  .lt-input[data-variant="datetime-local"]::-webkit-calendar-picker-indicator {
+  .lt-input[type="date"]::-webkit-calendar-picker-indicator,
+  .lt-input[type="time"]::-webkit-calendar-picker-indicator,
+  .lt-input[type="datetime-local"]::-webkit-calendar-picker-indicator {
     position: absolute;
     /* Centred on the icon, which is 0.95rem wide and stands `spacing-2`
        from the edge, so the focus ring goes round it. */
@@ -151,11 +151,9 @@
     cursor: pointer;
   }
 
-  .lt-input[data-variant="date"]:dir(rtl)::-webkit-calendar-picker-indicator,
-  .lt-input[data-variant="time"]:dir(rtl)::-webkit-calendar-picker-indicator,
-  .lt-input[data-variant="datetime-local"]:dir(
-    rtl
-  )::-webkit-calendar-picker-indicator {
+  .lt-input[type="date"]:dir(rtl)::-webkit-calendar-picker-indicator,
+  .lt-input[type="time"]:dir(rtl)::-webkit-calendar-picker-indicator,
+  .lt-input[type="datetime-local"]:dir(rtl)::-webkit-calendar-picker-indicator {
     /* Chromium lays a date or time field out left to right whatever the
        page says: its computed `direction` is `ltr` while it matches
        `:dir(rtl)`. So the end is still the right-hand side here, and the
@@ -178,9 +176,9 @@
      colour is set here. In high contrast the browser's button is shown as
      it is, see below. */
   @media (forced-colors: none) {
-    .lt-input[data-variant="date"]::-webkit-calendar-picker-indicator,
-    .lt-input[data-variant="time"]::-webkit-calendar-picker-indicator,
-    .lt-input[data-variant="datetime-local"]::-webkit-calendar-picker-indicator {
+    .lt-input[type="date"]::-webkit-calendar-picker-indicator,
+    .lt-input[type="time"]::-webkit-calendar-picker-indicator,
+    .lt-input[type="datetime-local"]::-webkit-calendar-picker-indicator {
       background-image: none;
       outline-color: var(--lt-color-accent-border-strong);
     }
@@ -202,16 +200,16 @@
      iPhone emulation, and this rule applied in Safari on an iPhone. A WebKit
      build with touch events elsewhere may match it too. */
   @supports (-webkit-touch-callout: none) {
-    .lt-input[data-variant="date"],
-    .lt-input[data-variant="time"],
-    .lt-input[data-variant="datetime-local"] {
+    .lt-input[type="date"],
+    .lt-input[type="time"],
+    .lt-input[type="datetime-local"] {
       -webkit-appearance: none;
       appearance: none;
     }
 
-    .lt-input[data-variant="date"]::-webkit-date-and-time-value,
-    .lt-input[data-variant="time"]::-webkit-date-and-time-value,
-    .lt-input[data-variant="datetime-local"]::-webkit-date-and-time-value {
+    .lt-input[type="date"]::-webkit-date-and-time-value,
+    .lt-input[type="time"]::-webkit-date-and-time-value,
+    .lt-input[type="datetime-local"]::-webkit-date-and-time-value {
       text-align: start;
     }
   }
@@ -220,9 +218,9 @@
      and can become invisible in a dark theme. The browser's own button
      keeps its picture here, and ours is taken away. */
   @media (forced-colors: active) {
-    .lt-input[data-variant="date"],
-    .lt-input[data-variant="time"],
-    .lt-input[data-variant="datetime-local"] {
+    .lt-input[type="date"],
+    .lt-input[type="time"],
+    .lt-input[type="datetime-local"] {
       background-image: none;
     }
   }

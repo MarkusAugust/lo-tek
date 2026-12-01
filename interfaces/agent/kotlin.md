@@ -133,7 +133,7 @@ The default variant has no attribute.
 | `lt-heading` | `<h1>`, `<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>` | `${LotekWebJar.ROOT}/src/components/css/heading/heading.css` | `data-size`: xs, s, m, xl, mega |
 | `lt-help-text` | `<p>`, `<span>` | `${LotekWebJar.ROOT}/src/components/css/help-text/help-text.css` | `data-variant`: strong, success, warning |
 | `lt-icon` | `<svg>` | `${LotekWebJar.ROOT}/src/components/css/icon/icon.css` | none |
-| `lt-input` | `<input>` | `${LotekWebJar.ROOT}/src/components/css/input/input.css` | `data-state`: invalid, success<br>`data-variant`: date, datetime-local, time |
+| `lt-input` | `<input>` | `${LotekWebJar.ROOT}/src/components/css/input/input.css` | `data-state`: invalid, success |
 | `lt-label` | `<label>` | `${LotekWebJar.ROOT}/src/components/css/label/label.css` | `data-required`: symbol, text<br>`data-optional` (flag) |
 | `lt-link` | `<a href>`, `<a role="link" tabindex="0" aria-disabled="true">` | `${LotekWebJar.ROOT}/src/components/css/link/link.css` | none |
 | `lt-list` | `<ul>`, `<ol>` | `${LotekWebJar.ROOT}/src/components/css/list/list.css` | `data-variant`: plain, divided |

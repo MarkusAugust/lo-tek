@@ -3307,7 +3307,7 @@
         {
           "section": "Date and time",
           "recipe": false,
-          "code": "\n<label class=\"lt-label\" for=\"date\">Deliver by</label>\n<input class=\"lt-input\" id=\"date\" data-variant=\"date\" type=\"date\" value=\"2079-05-31\" />\n\n<label class=\"lt-label\" for=\"time\">Hour of delivery</label>\n<input class=\"lt-input\" id=\"time\" data-variant=\"time\" type=\"time\" value=\"03:00\" />\n",
+          "code": "\n<label class=\"lt-label\" for=\"date\">Deliver by</label>\n<input class=\"lt-input\" id=\"date\" type=\"date\" value=\"2079-05-31\" />\n\n<label class=\"lt-label\" for=\"time\">Hour of delivery</label>\n<input class=\"lt-input\" id=\"time\" type=\"time\" value=\"03:00\" />\n",
           "styles": [
             "input",
             "label"
@@ -3376,13 +3376,7 @@
         "success",
         "data-state",
         "aria-invalid=\"true\"",
-        "data-variant",
         "type",
-        "data-variant",
-        "type",
-        "data-variant",
-        "type",
-        "lt.input({ type: \"date\" })",
         "date",
         "time",
         "datetime-local",
@@ -3390,7 +3384,7 @@
         "type=\"date\"",
         ".lt-input",
         "data-state",
-        "data-variant",
+        "type",
         "--lt-input-width",
         "100%",
         "--lt-input-padding",
@@ -8948,7 +8942,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<lt-field>\n  <label class=\"lt-label\" for=\"deliver-by\">Deliver by</label>\n  <input class=\"lt-input\" data-variant=\"date\" id=\"deliver-by\"\n         name=\"deliver-by\" type=\"date\"\n         min=\"2079-01-01\" max=\"2079-12-31\">\n  <p class=\"lt-help-text\">Type the date as 31/05/2079, or pick it in the calendar.</p>\n</lt-field>",
+          "code": "<lt-field>\n  <label class=\"lt-label\" for=\"deliver-by\">Deliver by</label>\n  <input class=\"lt-input\" id=\"deliver-by\"\n         name=\"deliver-by\" type=\"date\"\n         min=\"2079-01-01\" max=\"2079-12-31\">\n  <p class=\"lt-help-text\">Type the date as 31/05/2079, or pick it in the calendar.</p>\n</lt-field>",
           "section": "The markup"
         },
         {

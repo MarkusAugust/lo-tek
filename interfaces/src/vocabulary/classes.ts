@@ -661,13 +661,6 @@ export const classes: Classes = {
           "success"
         ],
         "default": "default"
-      },
-      "data-variant": {
-        "values": [
-          "date",
-          "datetime-local",
-          "time"
-        ]
       }
     }
   },

@@ -177,6 +177,13 @@ them under "Brytende".
   the same name and fields as in TypeScript, except that the class of a
   `StylesAttribute` is `className`, since `class` is a word Kotlin keeps
   for itself.
+- **A date or time field gets its icon from `type`, and `data-variant` on
+  `.lt-input` is gone.** `<input class="lt-input" type="date">` written by
+  hand now has the calendar icon without anything else, and a field that
+  looks like a date field always opens the browser's picker. A field that
+  has `data-variant="date"` as well looks as before: the attribute is no
+  longer read, and can be removed. `lt.input()` no longer returns it, and
+  the type `TypeWithIcon` is gone.
 
 ## 0.49.0 (2026-12-01)
 

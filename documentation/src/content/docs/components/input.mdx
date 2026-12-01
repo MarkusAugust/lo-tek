@@ -103,17 +103,13 @@ fun FlowContent.fixer() {
 
 <Example styles={["input", "label"]} layout="stack" maxWidth="26rem" code={`
 <label class="lt-label" for="date">Deliver by</label>
-<input class="lt-input" id="date" data-variant="date" type="date" value="2079-05-31" />
+<input class="lt-input" id="date" type="date" value="2079-05-31" />
 
 <label class="lt-label" for="time">Hour of delivery</label>
-<input class="lt-input" id="time" data-variant="time" type="time" value="03:00" />
+<input class="lt-input" id="time" type="time" value="03:00" />
 `} />
 
-:::caution[`data-variant` and `type` must match]
-The icon is controlled by `data-variant`, the picker by `type`. If you set only `data-variant`, you get a field that looks like a date field, but where nothing happens when the user presses the icon. If you set only `type`, the browser's own button remains, and it works.
-
-`lt.input({ type: "date" })` sets both, and removes the mistake entirely.
-:::
+The icon comes from `type`, the same attribute that gives the field the browser's picker, so a field that looks like a date field always opens one.
 
 Only `date`, `time` and `datetime-local` affect the appearance. The other types exist so that the TypeScript helper can set `type` for you.
 
@@ -128,7 +124,7 @@ Only `date`, `time` and `datetime-local` affect the appearance. The other types 
 
 | Class | What it is |
 | --- | --- |
-| `.lt-input` | The field. The state comes from `data-state`, the icon from `data-variant`. |
+| `.lt-input` | The field. The state comes from `data-state`, the icon from `type`. |
 
 | Variable | Default |
 | --- | --- |
