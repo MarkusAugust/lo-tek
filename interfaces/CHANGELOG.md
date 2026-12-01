@@ -131,6 +131,20 @@ them under "Brytende".
   `Anatomy…` types. `ManifestClass`, `ManifestClassAttribute` and
   `ManifestTokens` keep their names. The schema and its `$defs` are
   unchanged.
+- **Kotlin's manifest model has the names TypeScript has, with `Manifest`
+  in front.** Rename where you name a type from `Lotek.manifest`:
+
+  | Before | Now |
+  | --- | --- |
+  | `Name`, `DefaultText`, `CssText`, `Part`, `ElementEvent`, `Builder` | `ManifestName`, `ManifestDefaultText`, `ManifestCssText`, `ManifestPart`, `ManifestElementEvent`, `ManifestBuilder` |
+  | `ElementAttribute`, `ClassTag`, `ClassAttribute` | `ManifestAttribute`, `ManifestTag`, `ManifestClassAttribute` |
+  | `OptionType`, `Returns` | `ManifestBuilderOptionType`, `ManifestBuilderReturns` |
+  | `Anatomy`, `AnatomyNode`, `AnatomyHole`, `AnatomyChoice`, `AnatomyChild`, `AnatomyOption`, `AnatomyHoleDeclaration`, `AnatomyForbidden` | the same with `Manifest` in front |
+  | the types Kotlin alone has: `AttributeType`, `PartContent`, `BuilderPart`, `BuilderOption`, `Rulebooks`, `RulebookDependency`, `AnatomyRepeat`, `AnatomyOnly`, `AnatomyAttribute`, `HoleContent`, `HoleKind` | the same with `Manifest` in front |
+
+  The types nested in them, such as `ManifestBuilderReturns.Group`, keep
+  their names. `Manifest`, `ManifestElement`, `ManifestClass`,
+  `ManifestTokens` and `ManifestColors` are unchanged.
 - **The types of `@lo-tek/interfaces/react-jsx` are exported, with `Lt` in
   front:** `LtFlag`, `LtHostAttributes` and `LtServerControlled`. They had
   no export, so nothing to rename for code that only writes JSX.

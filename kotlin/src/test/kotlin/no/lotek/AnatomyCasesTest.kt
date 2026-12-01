@@ -108,8 +108,8 @@ class AnatomyCasesTest {
             builders.firstNotNullOf { b -> b.anatomy!!.holes.entries.firstOrNull { it.value.only != null }?.let { b.name to it.key } }
         val only = Lotek.manifest.builders.first { it.name == outer }.anatomy!!.holes.getValue(hole).only!!
         val host =
-            builders.first { b -> b.name !in only.builders && b.anatomy!!.page == null && b.anatomy!!.holes.values.any { it.content == HoleContent.FREE } }
-        val inner = host.anatomy!!.holes.entries.first { it.value.content == HoleContent.FREE }.key
+            builders.first { b -> b.name !in only.builders && b.anatomy!!.page == null && b.anatomy!!.holes.values.any { it.content == ManifestHoleContent.FREE } }
+        val inner = host.anatomy!!.holes.entries.first { it.value.content == ManifestHoleContent.FREE }.key
         val error =
             assertFailsWith<IllegalArgumentException> {
                 Anatomies.canDrop(Lotek.manifest, "button", listOf(DropPlace(outer, hole), DropPlace(host.name, inner)))
@@ -179,27 +179,27 @@ class AnatomyCasesTest {
          * The settings of a node, from JSON: one level per item when the
          * node is in a group, since a setting is itself an object there.
          */
-        private fun settings(anatomy: Anatomy, name: String, value: Any?): Keyed<Map<String, Any?>> {
+        private fun settings(anatomy: ManifestAnatomy, name: String, value: Any?): Keyed<Map<String, Any?>> {
             fun level(v: Any?, depth: Int): Keyed<Map<String, Any?>> =
                 if (depth == 0) Keyed.Value(v.map()) else Keyed.PerItem(v.map().mapValues { (_, inner) -> level(inner, depth - 1) })
             return level(value, if (groupOf(anatomy.root, name, null) != null) 1 else 0)
         }
 
         /** The innermost group around the node or choice with the name. */
-        private fun groupOf(child: AnatomyChild, name: String, around: String?): String? =
+        private fun groupOf(child: ManifestAnatomyChild, name: String, around: String?): String? =
             when (child) {
-                is AnatomyHole -> null
-                is AnatomyChoice ->
+                is ManifestAnatomyHole -> null
+                is ManifestAnatomyChoice ->
                     if (child.name == name) child.repeat ?: around
                     else child.oneOf.values.firstNotNullOfOrNull { groupOf(it, name, child.repeat ?: around) }
-                is AnatomyNode -> {
+                is ManifestAnatomyNode -> {
                     val group = child.repeat ?: around
                     if (child.name == name) group else child.children.firstNotNullOfOrNull { groupOf(it, name, group) }
                 }
             }
 
         @Suppress("UNCHECKED_CAST")
-        fun instance(anatomy: Anatomy, json: Map<String, Any?>): AnatomyInstance =
+        fun instance(anatomy: ManifestAnatomy, json: Map<String, Any?>): AnatomyInstance =
             AnatomyInstance(
                 id = json["id"] as String,
                 options = json["options"].map(),

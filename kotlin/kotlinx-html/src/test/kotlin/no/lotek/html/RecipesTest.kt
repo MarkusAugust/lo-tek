@@ -16,7 +16,7 @@ import kotlinx.html.stream.createHTML
 import kotlinx.html.title
 import no.lotek.Lotek
 import no.lotek.LotekWebJar
-import no.lotek.Returns
+import no.lotek.ManifestBuilderReturns
 import no.lotek.assertLotek
 import no.lotek.html.recipes.errorsummary.faultsIn as errorSummaryFaults
 import no.lotek.html.recipes.errorsummary.orderForm as errorSummaryForm
@@ -232,16 +232,16 @@ class RecipesTest {
         // the generator reads it, so `label` in a group is the name of a set
         // and `state` a value, and only the keys of a set are attribute names.
         val shapes = Lotek.manifest.builders.associate { it.name to it.returns }
-        fun read(e: JsonElement?, shape: Returns) {
+        fun read(e: JsonElement?, shape: ManifestBuilderReturns) {
             if (e == null || e.isJsonNull) return
             when (shape) {
-                is Returns.Attributes -> for ((name, value) in e.asJsonObject.entrySet()) {
+                is ManifestBuilderReturns.Attributes -> for ((name, value) in e.asJsonObject.entrySet()) {
                     fromBuilders += name
                     if (name == "class") classesFromBuilders += value.asString.split(' ').filter { it.isNotEmpty() }
                 }
-                is Returns.ListOf -> e.asJsonArray.forEach { read(it, shape.of) }
-                is Returns.Group -> for ((field, s) in shape.fields) read(e.asJsonObject[field], s)
-                is Returns.Text, is Returns.Values -> {}
+                is ManifestBuilderReturns.ListOf -> e.asJsonArray.forEach { read(it, shape.of) }
+                is ManifestBuilderReturns.Group -> for ((field, s) in shape.fields) read(e.asJsonObject[field], s)
+                is ManifestBuilderReturns.Text, is ManifestBuilderReturns.Values -> {}
             }
         }
         val cases = JsonParser.parseString(File(System.getProperty("buildCases")).readText()).asJsonObject["cases"].asJsonArray
