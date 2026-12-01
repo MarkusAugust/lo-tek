@@ -27,6 +27,7 @@
 
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
+import { runRecorded } from "./check-record"
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url))
 
@@ -320,11 +321,12 @@ const started = performance.now()
 for (const step of steps) {
   console.log(`\n▶ ${step.key}`)
   const at = performance.now()
-  const result = Bun.spawnSync(
+  // The output is piped, as in CI, where no step has a terminal.
+  const result = await runRecorded(
+    step.key,
     ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", step.run],
     {
       cwd: step.cwd,
-      stdio: ["inherit", "inherit", "inherit"],
       // A step that hands a value to a later one writes it to this file, as
       // the IntelliJ workflow does with the platform version.
       env: {
@@ -332,11 +334,15 @@ for (const step of steps) {
         GITHUB_OUTPUT: process.env.GITHUB_OUTPUT ?? "/dev/null",
       },
     },
+    ROOT,
   )
   const seconds = ((performance.now() - at) / 1000).toFixed(1)
   if (result.exitCode !== 0) {
     console.error(
       `\n✗ ${step.key} failed after ${seconds} s, as step ${done + 1} of ${steps.length}.`,
+    )
+    console.error(
+      `  The output and what else the machine was doing are kept in ${result.kept}.`,
     )
     if (step.key.endsWith("Generated files are up to date"))
       console.error(
