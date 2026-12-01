@@ -2000,6 +2000,7 @@
         "<lt-dialog>",
         "aria-label",
         "<lt-dialog>",
+        "<lt-dialog>",
         "show()",
         ":modal"
       ]
