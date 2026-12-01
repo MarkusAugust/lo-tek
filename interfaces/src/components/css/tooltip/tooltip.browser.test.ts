@@ -465,6 +465,235 @@ describe("lt-tooltip at the edges of the window", () => {
     expect(rendered(bubble)).toBe(true)
   })
 
+  /*
+   * On a scrolled page, or in a scrolled box. The bridge over the gap is
+   * placed against the trigger and the bubble like the bubble, and must
+   * stand where they do at any scroll: never over the trigger, where it
+   * takes the trigger's clicks, and never beside or below it.
+   */
+  describe("on a scrolled page", () => {
+    afterEach(() => {
+      window.scrollTo({ top: 0, behavior: "instant" })
+    })
+
+    /**
+     * A page `scroll` + 1000 px tall, scrolled by `scroll`, with `content`
+     * placed `y` px down the window, at 180 px from the left.
+     */
+    async function scrolled(scroll: number, y: number, content = TOOLTIP()) {
+      mount(`
+        <div style="position: relative; block-size: ${scroll + 1000}px">
+          <div style="position: absolute; top: ${scroll + y}px; left: 180px; display: flex; flex-direction: column; align-items: flex-start">
+            ${content}
+          </div>
+        </div>`)
+      window.scrollTo({ top: scroll, behavior: "instant" })
+      await waitForPaint()
+      expect(Math.round(window.scrollY), "the page is scrolled").toBe(scroll)
+    }
+    /** In a box that scrolls by `scroll`, the tooltip `y` px down its window. */
+    async function inBox(scroll: number, y: number) {
+      mount(`
+        <div id="box" style="position: relative; overflow: auto; block-size: 280px; inline-size: 380px">
+          <div style="position: relative; block-size: ${scroll + 1000}px">
+            <div style="position: absolute; top: ${scroll + y}px; left: 170px">${TOOLTIP()}</div>
+          </div>
+        </div>`)
+      const box = document.getElementById("box") as HTMLElement
+      box.scrollTop = scroll
+      await waitForPaint()
+      expect(box.scrollTop, "the box is scrolled").toBe(scroll)
+    }
+    /** The trigger's centre is the trigger, and a click there runs its handler. */
+    async function clickable() {
+      const { trigger, bubble } = parts()
+      let clicked = 0
+      trigger.addEventListener("click", () => {
+        clicked += 1
+      })
+      trigger.focus()
+      await waitForPaint()
+      expect(rendered(bubble), "shown").toBe(true)
+      const button = trigger.getBoundingClientRect()
+      const at = document.elementFromPoint(
+        (button.left + button.right) / 2,
+        (button.top + button.bottom) / 2,
+      )
+      expect(
+        at !== null && trigger.contains(at),
+        `the trigger's centre is ${at?.outerHTML.slice(0, 50)}`,
+      ).toBe(true)
+      await userEvent.click(trigger, { force: true })
+      expect(clicked, "clicks on the trigger").toBe(1)
+    }
+    /** Every point straight up or down from the trigger's centre to the bubble is the tooltip's. */
+    async function reachable(side: "above" | "below") {
+      const { trigger, bubble, wrapper } = parts()
+      trigger.focus()
+      await waitForPaint()
+      const button = trigger.getBoundingClientRect()
+      const box = bubble.getBoundingClientRect()
+      expect(
+        side === "above" ? box.bottom <= button.top : box.top >= button.bottom,
+        `the bubble is ${side} the trigger`,
+      ).toBe(true)
+      const x = Math.min(
+        Math.max((button.left + button.right) / 2, box.left + 1),
+        box.right - 1,
+      )
+      const [from, to] = [
+        (button.top + button.bottom) / 2,
+        (box.top + box.bottom) / 2,
+      ]
+      const off: number[] = []
+      for (let step = 0; step <= Math.abs(to - from); step++) {
+        const y = from + Math.sign(to - from) * step
+        const at = document.elementFromPoint(x, y)
+        if (!(at && wrapper.contains(at))) off.push(Math.round(y))
+      }
+      expect(off, "points on the way that are not the tooltip").toEqual([])
+    }
+
+    for (const scroll of [50, 350, 3000]) {
+      it(`keeps the trigger clickable with the bubble above, scrolled by ${scroll} px`, async () => {
+        await scrolled(scroll, 150)
+        await clickable()
+      })
+
+      it(`can be reached straight up, scrolled by ${scroll} px`, async () => {
+        await scrolled(scroll, 150)
+        await reachable("above")
+      })
+
+      it(`can be reached straight down with the trigger at the top of the window, scrolled by ${scroll} px`, async () => {
+        await scrolled(scroll, 0)
+        await reachable("below")
+      })
+
+      it(`lets a click through to a link right under the trigger, scrolled by ${scroll} px`, async () => {
+        await scrolled(
+          scroll,
+          150,
+          `${TOOLTIP()}<a href="#under" id="under">The link under it</a>`,
+        )
+        const { trigger } = parts()
+        const link = document.getElementById("under") as HTMLAnchorElement
+        let followed = false
+        link.addEventListener("click", (event) => {
+          event.preventDefault()
+          followed = true
+        })
+        trigger.focus()
+        await waitForPaint()
+        const button = trigger.getBoundingClientRect()
+        const under = link.getBoundingClientRect()
+
+        await userEvent.click(link, {
+          position: {
+            x: Math.min(button.width, under.width) / 2,
+            y: button.bottom + 4 - under.top,
+          },
+          force: true,
+        })
+
+        expect(followed, "the click 4 px under the trigger").toBe(true)
+      })
+    }
+
+    it("keeps the trigger clickable and the bubble reachable in a scrolled box", async () => {
+      await inBox(350, 150)
+      await clickable()
+      await reachable("above")
+    })
+  })
+
+  /*
+   * The direction around a tooltip changed while the page is open, with a
+   * second tooltip on the page. In WebKit a fixed, anchored pseudo-element
+   * that stops matching crashed the page's process. After each step the
+   * page must still answer: a crash fails the test where it is asked.
+   */
+  describe("when the direction around it changes", () => {
+    /** Two tooltips in their own parents, one of which gets the direction. */
+    async function pair() {
+      // The pointer away from both: a bubble under it would stay shown.
+      await userEvent.hover(document.documentElement, {
+        position: { x: 2, y: 290 },
+        force: true,
+      })
+      mount(`
+        <p id="holder" style="position: absolute; top: 150px; left: 40px">
+          <span class="lt-tooltip"><button class="lt-button" type="button" aria-describedby="one-hint" id="one">One</button><span class="lt-tooltip__bubble" role="tooltip" id="one-hint">${LONG}</span></span>
+        </p>
+        <p id="other" style="position: absolute; top: 150px; left: 240px">
+          <span class="lt-tooltip"><button class="lt-button" type="button" aria-describedby="two-hint" id="two">Two</button><span class="lt-tooltip__bubble" role="tooltip" id="two-hint">The second one</span></span>
+        </p>`)
+      await waitForPaint()
+      return {
+        holder: document.getElementById("holder") as HTMLElement,
+        one: document.getElementById("one") as HTMLElement,
+        two: document.getElementById("two") as HTMLElement,
+        oneHint: document.getElementById("one-hint") as HTMLElement,
+        twoHint: document.getElementById("two-hint") as HTMLElement,
+      }
+    }
+    /** The page still answers: it reads the DOM and moves focus. */
+    async function answers(step: string, focusable: HTMLElement) {
+      await waitForPaint()
+      await waitForPaint()
+      expect(document.querySelectorAll(".lt-tooltip").length, step).toBe(2)
+      focusable.focus()
+      expect(document.activeElement, step).toBe(focusable)
+      focusable.blur()
+    }
+    /** Shown by focus, then hidden. */
+    async function showAndHide(trigger: HTMLElement, hint: HTMLElement) {
+      trigger.focus()
+      await waitForPaint()
+      expect(rendered(hint), "shown").toBe(true)
+      trigger.blur()
+      // The bubble fades out before it is gone.
+      for (let frame = 0; frame < 60 && rendered(hint); frame++)
+        await waitForPaint()
+      expect(rendered(hint), "hidden").toBe(false)
+    }
+
+    it("still answers when one tooltip's parent turns right to left and back, with another on the page", async () => {
+      const { holder, one, two, oneHint, twoHint } = await pair()
+      await showAndHide(one, oneHint)
+      await answers("after showing one", two)
+
+      holder.dir = "rtl"
+      await answers("after dir=rtl on its parent", two)
+      await showAndHide(one, oneHint)
+      await showAndHide(two, twoHint)
+      await answers("after showing both right to left", one)
+
+      holder.dir = "ltr"
+      await answers("after dir=ltr again", two)
+      await showAndHide(one, oneHint)
+      await showAndHide(two, twoHint)
+      await answers("after showing both again", one)
+    })
+
+    it("still answers when the direction changes while a bubble is shown", async () => {
+      const { holder, one, two, oneHint } = await pair()
+      one.focus()
+      await waitForPaint()
+      expect(rendered(oneHint), "shown").toBe(true)
+
+      holder.dir = "rtl"
+      await waitForPaint()
+      await waitForPaint()
+      expect(rendered(oneHint), "still shown right to left").toBe(true)
+      holder.dir = "ltr"
+      await waitForPaint()
+      await waitForPaint()
+      expect(rendered(oneHint), "still shown left to right").toBe(true)
+      await answers("after both changes", two)
+    })
+  })
+
   describe.skipIf(server.browser !== "chromium")("with reduced motion", () => {
     afterEach(async () => {
       await cdp().send("Emulation.setEmulatedMedia", { features: [] })
