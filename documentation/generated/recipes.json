@@ -7058,6 +7058,7 @@
         "var(--lt-spacing-1)",
         "transform",
         "overflow: hidden",
+        "isolation: isolate",
         "display: none",
         "opacity",
         "aria-describedby"
