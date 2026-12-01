@@ -44,10 +44,14 @@ def describe(acc, with_text=False):
         raw = acc.get_attributes() or {}
     except GLib.Error:
         raw = {}
+    # A state set that cannot be read is said so: read as empty, a state
+    # that must be missing, as "not enabled" for disabled, would pass.
+    unreadable = None
     try:
         states = sorted(Atspi.StateType(s).value_nick for s in acc.get_state_set().get_states())
-    except GLib.Error:
+    except GLib.Error as error:
         states = []
+        unreadable = f"the state set: {error}"
     described = {
         "role": role,
         "name": name,
@@ -55,6 +59,8 @@ def describe(acc, with_text=False):
         "states": states,
         "attributes": {k: raw[k] for k in ATTRIBUTES if k in raw},
     }
+    if unreadable is not None:
+        described["unreadable"] = unreadable
     if with_text:
         described["text"] = flatten(acc)
     return described

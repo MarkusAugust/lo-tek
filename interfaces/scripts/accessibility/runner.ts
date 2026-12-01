@@ -46,6 +46,8 @@ export type PlatformNode = {
   attributes?: Record<string, string>
   /** The text inside the node as a screen reader reads it, when the recorder was asked for it. */
   text?: string
+  /** What the recorder could not read of the node: then nothing about it is compared. */
+  unreadable?: string
 }
 
 /** A node found by its element's id, and the text of the whole document, as a screen reader reads it. */
@@ -213,6 +215,8 @@ function compare(
   node: PlatformNode | null,
 ): string[] {
   if (!node) return [`${what}: no node`]
+  if (node.unreadable)
+    return [`${what} ${platform.name} could not read ${node.unreadable}`]
   const problems: string[] = []
   const wrongRole = roleProblem(platform, engine, at, expected, node)
   if (wrongRole) problems.push(wrongRole)
