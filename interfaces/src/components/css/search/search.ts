@@ -45,7 +45,6 @@ export const search = Object.assign(
         ...base,
         class: `${INPUT_CLASS} ${SEARCH_CLASS}` as const,
         type: "search" as const,
-        "data-variant": undefined,
       },
       base,
     ) as SearchAttributes

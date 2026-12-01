@@ -161,6 +161,21 @@ them under "Brytende".
   front:** `LtFlag`, `LtHostAttributes` and `LtServerControlled`. They had
   no export, so nothing to rename for code that only writes JSX.
 
+- **A date or time field gets its icon from `type`, and `data-variant` on
+  `.lt-input` is gone.** `<input class="lt-input" type="date">` written by
+  hand now has the calendar icon without anything else, and a field that
+  looks like a date field always opens the browser's picker. Two fields
+  change look:
+  - A `type="date"`, `"time"` or `"datetime-local"` field written without
+    `data-variant`, which kept the browser's own button, now has LO-TEK's
+    icon like the others.
+  - A field with `data-variant="date"` and another `type`, such as a
+    `type="text"` field for a date picker of your own, loses the icon. The
+    icon opened nothing there; give such a field an icon of your own.
+
+  `data-variant` is no longer read on `.lt-input` and can be removed.
+  `lt.input()` no longer returns it, and the type `TypeWithIcon` is gone.
+
 ### Added
 
 - **Every type an entry point is written with can be imported from that
@@ -177,13 +192,6 @@ them under "Brytende".
   the same name and fields as in TypeScript, except that the class of a
   `StylesAttribute` is `className`, since `class` is a word Kotlin keeps
   for itself.
-- **A date or time field gets its icon from `type`, and `data-variant` on
-  `.lt-input` is gone.** `<input class="lt-input" type="date">` written by
-  hand now has the calendar icon without anything else, and a field that
-  looks like a date field always opens the browser's picker. A field that
-  has `data-variant="date"` as well looks as before: the attribute is no
-  longer read, and can be removed. `lt.input()` no longer returns it, and
-  the type `TypeWithIcon` is gone.
 
 ## 0.49.0 (2026-12-01)
 
