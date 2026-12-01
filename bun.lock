@@ -39,7 +39,7 @@
     },
     "interfaces": {
       "name": "@lo-tek/interfaces",
-      "version": "0.48.0",
+      "version": "0.49.0",
       "bin": {
         "lotek": "dist/cli.js",
       },
@@ -65,7 +65,7 @@
     },
     "vscode": {
       "name": "interfaces",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "devDependencies": {
         "@types/node": "24.12.4",
         "@types/vscode": "1.94.0",
