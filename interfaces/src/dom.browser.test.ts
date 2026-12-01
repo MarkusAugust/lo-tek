@@ -91,7 +91,7 @@ describe("boolean attributes", () => {
   it("sets a boolean attribute as an empty string, as HTML expects", () => {
     const element = document.createElement("input")
 
-    lt.setAttributes(element, lt.switch({ disabled: true }))
+    lt.setAttributes(element, lt.switchControl({ disabled: true }))
 
     expect(element.getAttribute("disabled")).toBe("")
     expect(element.disabled).toBe(true)
@@ -101,8 +101,8 @@ describe("boolean attributes", () => {
   it("removes the boolean attribute when it is no longer included", () => {
     const element = document.createElement("input")
 
-    lt.setAttributes(element, lt.switch({ disabled: true }))
-    lt.setAttributes(element, lt.switch())
+    lt.setAttributes(element, lt.switchControl({ disabled: true }))
+    lt.setAttributes(element, lt.switchControl())
 
     expect(element.hasAttribute("disabled")).toBe(false)
   })
@@ -381,9 +381,9 @@ describe("setAttributes leaves alone what the builder function does not manage",
 
   it("still clears what the builder function itself manages", () => {
     const toggle = document.createElement("input")
-    lt.setAttributes(toggle, lt.switch({ disabled: true }))
+    lt.setAttributes(toggle, lt.switchControl({ disabled: true }))
     expect(toggle.hasAttribute("disabled")).toBe(true)
-    lt.setAttributes(toggle, lt.switch())
+    lt.setAttributes(toggle, lt.switchControl())
     expect(toggle.hasAttribute("disabled"), "the switch").toBe(false)
 
     const fileField = document.createElement("input")

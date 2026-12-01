@@ -324,9 +324,9 @@ builder functions:
 `lt.legend()`, `lt.link()`, `lt.list()`, `lt.pagination()`, `lt.paragraph()`,
 `lt.popover()`, `lt.progress()`, `lt.radio()`, `lt.search()`, `lt.select()`,
 `lt.sessionTimeout()`, `lt.skeleton()`, `lt.skipLink()`, `lt.spinner()`,
-`lt.srOnly()`, `lt.steps()`, `lt.suggestion()`, `lt.switch()`, `lt.table()`,
-`lt.tableSort()`, `lt.tabs()`, `lt.tag()`, `lt.term()`, `lt.textarea()`,
-`lt.toast()`, `lt.toggleGroup()`, `lt.tooltip()`
+`lt.srOnly()`, `lt.steps()`, `lt.suggestion()`, `lt.switchControl()`,
+`lt.table()`, `lt.tableSort()`, `lt.tabs()`, `lt.tag()`, `lt.term()`,
+`lt.textarea()`, `lt.toast()`, `lt.toggleGroup()`, `lt.tooltip()`
 
 ## 6. Fields without JavaScript
 

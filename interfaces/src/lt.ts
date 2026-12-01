@@ -151,8 +151,12 @@ export const lt = {
    * keyboard and the filtering, the server writes the markup.
    */
   suggestion,
-  /** On and off. Named `switchControl` when you import it directly. */
-  switch: switchControl,
+  /**
+   * On and off. The component is the switch, `lt-switch`; the function is
+   * `switchControl`, since `switch` is a reserved word in JavaScript and
+   * could not be imported by its name.
+   */
+  switchControl,
   /**
    * A tab list with panels. The server writes the links, ids and classes;
    * `<lt-tabs>` adds the roles, the selection and the arrow keys.

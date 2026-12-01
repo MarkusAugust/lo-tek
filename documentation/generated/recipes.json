@@ -5626,7 +5626,7 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { useState } from \"react\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\nexport function AutoRenewSwitch({ initial }: { initial: boolean }) {\n  const [on, setOn] = useState(initial)\n  const [saving, setSaving] = useState(false)\n  const [status, setStatus] = useState(\"\")\n\n  async function changed(value: boolean) {\n    // While a save is in progress, the switch stays where the state says.\n    // `disabled` would block it the same way, but take focus from it.\n    if (saving) return\n\n    // Flip at once, so the switch does not lag behind the finger.\n    setOn(value)\n    setSaving(true)\n    setStatus(\"\")\n\n    try {\n      const response = await fetch(\"/api/subscription\", {\n        method: \"PUT\",\n        headers: { \"content-type\": \"application/json\" },\n        body: JSON.stringify({ autoRenew: value }),\n      })\n      // A redirect, as to the log-in page when the session has run out, is\n      // followed to a page that is ok, but nothing was saved.\n      if (!response.ok || response.redirected) throw new Error(response.statusText)\n      setStatus(value ? \"Auto-renew is on.\" : \"Auto-renew is off. Your walls expire with the subscription.\")\n    } catch {\n      // Back to where it was. The switch promised something it did not keep.\n      setOn(!value)\n      setStatus(\"Could not save. Try again.\")\n    } finally {\n      setSaving(false)\n    }\n  }\n\n  return (\n    <>\n      <div className={lt.switch.row}>\n        <input\n          {...lt.switch()}\n          id=\"auto-renew\"\n          checked={on}\n          onChange={(e) => changed(e.currentTarget.checked)}\n        />\n        <label {...lt.label()} htmlFor=\"auto-renew\">Auto-renew</label>\n      </div>\n      <p {...lt.helpText()} role=\"status\">{status}</p>\n    </>\n  )\n}"
+              "code": "import { useState } from \"react\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\nexport function AutoRenewSwitch({ initial }: { initial: boolean }) {\n  const [on, setOn] = useState(initial)\n  const [saving, setSaving] = useState(false)\n  const [status, setStatus] = useState(\"\")\n\n  async function changed(value: boolean) {\n    // While a save is in progress, the switch stays where the state says.\n    // `disabled` would block it the same way, but take focus from it.\n    if (saving) return\n\n    // Flip at once, so the switch does not lag behind the finger.\n    setOn(value)\n    setSaving(true)\n    setStatus(\"\")\n\n    try {\n      const response = await fetch(\"/api/subscription\", {\n        method: \"PUT\",\n        headers: { \"content-type\": \"application/json\" },\n        body: JSON.stringify({ autoRenew: value }),\n      })\n      // A redirect, as to the log-in page when the session has run out, is\n      // followed to a page that is ok, but nothing was saved.\n      if (!response.ok || response.redirected) throw new Error(response.statusText)\n      setStatus(value ? \"Auto-renew is on.\" : \"Auto-renew is off. Your walls expire with the subscription.\")\n    } catch {\n      // Back to where it was. The switch promised something it did not keep.\n      setOn(!value)\n      setStatus(\"Could not save. Try again.\")\n    } finally {\n      setSaving(false)\n    }\n  }\n\n  return (\n    <>\n      <div className={lt.switchControl.row}>\n        <input\n          {...lt.switchControl()}\n          id=\"auto-renew\"\n          checked={on}\n          onChange={(e) => changed(e.currentTarget.checked)}\n        />\n        <label {...lt.label()} htmlFor=\"auto-renew\">Auto-renew</label>\n      </div>\n      <p {...lt.helpText()} role=\"status\">{status}</p>\n    </>\n  )\n}"
             }
           ],
           "setup": {
@@ -5670,7 +5670,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.autoRenew(on: Boolean = false) {\n    // autocomplete=\"off\" stands on the form, since HTML does not allow it on\n    // a checkbox. Without it Firefox keeps the state from before a reload\n    // over the one the server rendered, until Datastar has loaded.\n    form {\n        autoComplete = false\n        div {\n            lt(Lt.switch.row)\n            attributes[\"data-signals\"] = \"{renew: $on, status: ''}\"\n            input {\n                lt(Lt.`switch`())\n                id = \"auto-renew\"\n                checked = on\n                attributes[\"data-bind:renew\"] = \"\"\n                attributes[\"data-on:change\"] = \"@put('/api/subscription')\"\n            }\n            label { lt(Lt.label()); htmlFor = \"auto-renew\"; +\"Auto-renew\" }\n        }\n    }\n    // `\\$status` is Datastar's signal, not a Kotlin template.\n    p { lt(Lt.helpText()); attributes[\"role\"] = \"status\"; attributes[\"data-text\"] = \"\\$status\" }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.autoRenew(on: Boolean = false) {\n    // autocomplete=\"off\" stands on the form, since HTML does not allow it on\n    // a checkbox. Without it Firefox keeps the state from before a reload\n    // over the one the server rendered, until Datastar has loaded.\n    form {\n        autoComplete = false\n        div {\n            lt(Lt.switchControl.row)\n            attributes[\"data-signals\"] = \"{renew: $on, status: ''}\"\n            input {\n                lt(Lt.switchControl())\n                id = \"auto-renew\"\n                checked = on\n                attributes[\"data-bind:renew\"] = \"\"\n                attributes[\"data-on:change\"] = \"@put('/api/subscription')\"\n            }\n            label { lt(Lt.label()); htmlFor = \"auto-renew\"; +\"Auto-renew\" }\n        }\n    }\n    // `\\$status` is Datastar's signal, not a Kotlin template.\n    p { lt(Lt.helpText()); attributes[\"role\"] = \"status\"; attributes[\"data-text\"] = \"\\$status\" }\n}"
             },
             {
               "lang": "json",
@@ -5702,12 +5702,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<div className={lt.switch.row}>\n  <input {...lt.switch()} id=\"auto-renew\" />\n  <label {...lt.label()} htmlFor=\"auto-renew\">Auto-renew</label>\n</div>"
+              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<div className={lt.switchControl.row}>\n  <input {...lt.switchControl()} id=\"auto-renew\" />\n  <label {...lt.label()} htmlFor=\"auto-renew\">Auto-renew</label>\n</div>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst toggle = document.querySelector<HTMLInputElement>(\"#auto-renew\")\n\n// The server sent a checkbox. Now it is a switch.\nlt.setAttributes(toggle, lt.switch())\n\n// A setting the user is not allowed to change.\nlt.setAttributes(toggle, lt.switch({ disabled: true }))"
+              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst toggle = document.querySelector<HTMLInputElement>(\"#auto-renew\")\n\n// The server sent a checkbox. Now it is a switch.\nlt.setAttributes(toggle, lt.switchControl())\n\n// A setting the user is not allowed to change.\nlt.setAttributes(toggle, lt.switchControl({ disabled: true }))"
             },
             {
               "lang": "ts",
@@ -5741,11 +5741,12 @@
         "for",
         "type",
         "role",
-        "lt.switch.row",
+        "lt.switchControl.row",
         "disabled",
-        "lt",
         "switchControl",
         "switch",
+        "switch",
+        "lt",
         "fetch",
         "disabled",
         "@put",
@@ -9734,7 +9735,7 @@
         "lt.button({ variant })",
         "disabled",
         "type=\"submit\"",
-        "lt.switch()",
+        "lt.switchControl()",
         "disabled",
         "disabled",
         "lt.spinner()",

@@ -71,6 +71,14 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
   where you wrote `--overwrite=yes`. A flag that is on or off is written
   without a value, like `--rendered` on `lotek check`, and one with a value
   is refused, so `--overwrite=no` cannot overwrite.
+- **`lt.switch` is `lt.switchControl`, the name the function already had
+  as an import.** One function had two names, since `switch` is a reserved
+  word in JavaScript and cannot be imported by its name. Write
+  `lt.switchControl()` and `lt.switchControl.row`, and in Kotlin
+  `Lt.switchControl()` and `Lt.switchControl.row` for `` Lt.`switch`() ``
+  and `Lt.switch.row`. The builder is `switchControl` in the manifest too,
+  in `builders` and in the anatomy. The classes are the same, `lt-switch`
+  and `lt-switch-row`, and so is the entry point, `@lo-tek/interfaces/switch`.
 
 ## 0.49.0 (2026-12-01)
 

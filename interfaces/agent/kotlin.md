@@ -384,9 +384,9 @@ The 48 builder functions:
 `Lt.legend()`, `Lt.link()`, `Lt.list()`, `Lt.pagination()`, `Lt.paragraph()`,
 `Lt.popover()`, `Lt.progress()`, `Lt.radio()`, `Lt.search()`, `Lt.select()`,
 `Lt.sessionTimeout()`, `Lt.skeleton()`, `Lt.skipLink()`, `Lt.spinner()`,
-`Lt.srOnly()`, `Lt.steps()`, `Lt.suggestion()`, `Lt.switch()`, `Lt.table()`,
-`Lt.tableSort()`, `Lt.tabs()`, `Lt.tag()`, `Lt.term()`, `Lt.textarea()`,
-`Lt.toast()`, `Lt.toggleGroup()`, `Lt.tooltip()`
+`Lt.srOnly()`, `Lt.steps()`, `Lt.suggestion()`, `Lt.switchControl()`,
+`Lt.table()`, `Lt.tableSort()`, `Lt.tabs()`, `Lt.tag()`, `Lt.term()`,
+`Lt.textarea()`, `Lt.toast()`, `Lt.toggleGroup()`, `Lt.tooltip()`
 
 A builder function for several elements gives a data class with one field per
 element, such as `label`, `control`, `help` and `error` from `Lt.field()`. A

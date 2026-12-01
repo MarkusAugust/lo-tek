@@ -4669,7 +4669,7 @@
                 "field",
                 "checkbox",
                 "radio",
-                "switch",
+                "switchControl",
                 "toggleGroup",
                 "suggestion"
               ],
@@ -7611,7 +7611,7 @@
       }
     },
     {
-      "name": "switch",
+      "name": "switchControl",
       "description": "The attributes for an on/off switch.\n\nThe switch is a checkbox with `role=\"switch\"`. Screen readers then announce it as \"on\" and \"off\" rather than \"checked\", while the keyboard and `FormData` work as for a plain checkbox.\n\nThe switch has no validation state. A choice that is on or off cannot be invalid in itself; if turning it on is required, the requirement belongs in a checkbox with `required`.",
       "example": "<input {...switchControl()} />",
       "options": [
@@ -7680,13 +7680,13 @@
           {
             "tag": "div",
             "from": [
-              "switch.row"
+              "switchControl.row"
             ],
             "children": [
               {
                 "tag": "input",
                 "from": [
-                  "switch"
+                  "switchControl"
                 ],
                 "attributes": {
                   "id": {
