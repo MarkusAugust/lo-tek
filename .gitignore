@@ -7,6 +7,9 @@ dist
 __screenshots__
 .vitest-attachments
 
+# What `bun run check` keeps of a step that failed, see scripts/check-record.ts
+.check/
+
 # Local one-off scripts for checking in a browser, not part of the checks
 documentation/scripts/.local/
 
