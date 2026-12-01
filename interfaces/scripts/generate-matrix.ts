@@ -65,13 +65,14 @@ export type Role = ${Object.keys(contract.roles)
 /** Light or dark. A theme is one or the other, never both. */
 export type Appearance = "light" | "dark"
 
-type Spec = { lightness: Record<Appearance, number>; chroma: number }
+/** The lightness in each appearance, and the share of the brand colour's chroma, of a role or a layer. */
+export type RoleSpec = { lightness: Record<Appearance, number>; chroma: number }
 
 /** Lightness and chroma share per role, in each appearance. */
-export const ROLES: Record<Role, Spec> = ${JSON.stringify(contract.roles, null, 2)}
+export const ROLES: Record<Role, RoleSpec> = ${JSON.stringify(contract.roles, null, 2)}
 
 /** The page and the raised surface, which only the neutral family has. */
-export const NEUTRAL_LAYERS: Record<"canvas" | "raised", Spec> = ${JSON.stringify(contract.layers, null, 2)}
+export const NEUTRAL_LAYERS: Record<"canvas" | "raised", RoleSpec> = ${JSON.stringify(contract.layers, null, 2)}
 
 /** The contrast requirements, with a margin above WCAG. Text is 4.5 and graphics 3. */
 export const REQUIREMENT = ${JSON.stringify(contract.requirements)} as const

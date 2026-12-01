@@ -551,14 +551,14 @@ class Generator(manifest: Map<String, Any?>) {
     }
 
     companion object {
-        private val KEYWORDS = setOf("switch", "object", "in", "is", "as", "fun", "val", "var", "when", "class")
+        private val KEYWORDS = setOf("object", "in", "is", "as", "fun", "val", "var", "when", "class")
 
         fun pascal(s: String): String =
             s.split('-', '_').joinToString("") { part -> part.replaceFirstChar { it.uppercase() } }
 
         fun constant(v: String): String = v.uppercase().replace('-', '_')
 
-        /** `switch` is an ordinary name in TypeScript and a keyword in neither language, but other names can be keywords. */
+        /** A name that is ordinary in TypeScript can be a keyword in Kotlin, and is then written in backticks. */
         fun identifier(s: String): String = if (s in KEYWORDS) "`$s`" else s
 
         fun literal(s: String): String =

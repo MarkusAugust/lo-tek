@@ -6,6 +6,9 @@ import {
   type NonDefaultFieldState,
 } from "../shared.js"
 
+/** Types this entry point is written with, so they can be imported from it. */
+export type { FieldState, NonDefaultFieldState } from "../shared.js"
+
 export const CHECKBOX_CLASS = "lt-checkbox" as const
 /** The row that holds the box and the text next to each other. */
 export const CHECKBOX_ROW_CLASS = "lt-checkbox-row" as const

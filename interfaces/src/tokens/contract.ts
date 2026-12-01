@@ -21,4 +21,5 @@ export {
   REQUIREMENT,
   ROLES,
   type Role,
+  type RoleSpec,
 } from "./matrix-cells.js"

@@ -17,6 +17,9 @@ import {
   type PopoverPlacement,
 } from "./popover.js"
 
+/** Types this entry point is written with, so they can be imported from it. */
+export type { PopoverPlacement } from "./popover.js"
+
 export const LT_POPOVER_TAG = "lt-popover" as const
 
 /**

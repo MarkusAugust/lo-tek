@@ -23,6 +23,36 @@ import type {
 } from "../vocabulary/types.js"
 import { isChoice, isHole, nodesOf, tagsOf } from "./walk.js"
 
+/** The manifest and its types, which this entry point is written with. */
+export type {
+  Manifest,
+  ManifestAnatomy,
+  ManifestAnatomyChild,
+  ManifestAnatomyChoice,
+  ManifestAnatomyForbidden,
+  ManifestAnatomyHole,
+  ManifestAnatomyHoleDeclaration,
+  ManifestAnatomyNode,
+  ManifestAnatomyOption,
+  ManifestAttribute,
+  ManifestBuilder,
+  ManifestBuilderOptionType,
+  ManifestBuilderReturns,
+  ManifestClass,
+  ManifestClassAttribute,
+  ManifestCssText,
+  ManifestDefaultText,
+  ManifestElement,
+  ManifestElementEvent,
+  ManifestName,
+  ManifestPart,
+  ManifestTable,
+  ManifestTableAttributes,
+  ManifestTables,
+  ManifestTag,
+  ManifestTokens,
+} from "../vocabulary/types.js"
+
 /**
  * A value per item, keyed by the item's key, one level for each group, as
  * the title of each tab, `{ claim: "Claim" }`, or a cell by row and column.

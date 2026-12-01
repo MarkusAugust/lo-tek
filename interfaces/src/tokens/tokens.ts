@@ -6,6 +6,9 @@ import {
   type Role,
 } from "./matrix-cells.js"
 
+/** Types this entry point is written with, so they can be imported from it. */
+export type { Family, MatrixToken, Role } from "./matrix-cells.js"
+
 export const Breakpoints = {
   sm: "640px",
   md: "768px",

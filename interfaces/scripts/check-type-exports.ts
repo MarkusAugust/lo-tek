@@ -13,26 +13,45 @@
  * are skipped, and constants are not followed:
  * the class names and the lists of values are for the package's own use.
  *
- * The entry points read are those with builder functions, `.` and
- * `./react`, and those with the core and the theme, `./diagnostics`,
- * `./theme` and `./theme-check`: `Core` answers with the theme's types, so
- * `./diagnostics` must export them as well as `./theme` does.
+ * Every entry point in `exports` with types is read, so a type cannot be
+ * importable from one entry point and missing from the next: `Core` answers
+ * with the theme's types, and `./diagnostics` exports them as well as
+ * `./theme` does. The list is read from `package.json`, so a new entry point
+ * is checked from the day it is added.
  *
  * Run by `bun run build`.
  */
 
+import { existsSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import ts from "typescript"
 
 const root = fileURLToPath(new URL("../", import.meta.url)).replace(/\\/g, "/")
-/** The entry points read: those with builder functions, and those with the core and the theme. */
-const ENTRIES = [
-  "src/index.ts",
-  "src/react.ts",
-  "src/diagnostics/index.ts",
-  "src/tokens/theme.ts",
-  "src/tokens/theme-check.ts",
-]
+
+/** Every entry point with types, as its source: `./dist/x.d.ts` is `src/x.ts`. */
+const ENTRIES = Object.values(
+  JSON.parse(readFileSync(`${root}package.json`, "utf8")).exports as Record<
+    string,
+    string | { types?: string }
+  >,
+)
+  .flatMap((entry) =>
+    typeof entry === "object" && entry.types ? [entry.types] : [],
+  )
+  .map((types) =>
+    types.replace(/^\.\/dist\//, "src/").replace(/\.d\.ts$/, ".ts"),
+  )
+for (const entry of ENTRIES)
+  if (!existsSync(`${root}${entry}`)) {
+    console.error(`${entry} is named in exports, and does not exist.`)
+    process.exit(1)
+  }
+if (ENTRIES.length < 50) {
+  console.error(
+    `Found only ${ENTRIES.length} entry points with types in package.json. The check has stopped reading exports.`,
+  )
+  process.exit(1)
+}
 
 const config = ts.readConfigFile(`${root}tsconfig.json`, ts.sys.readFile)
 const { options } = ts.parseJsonConfigFileContent(config.config, ts.sys, root)
@@ -61,8 +80,7 @@ for (const entry of ENTRIES) {
   }
   const exports = checker.getExportsOfModule(module)
   const exported = new Set(exports.map(target))
-  // `./theme-check` is the smallest, with a function and three types.
-  if (exported.size < 4) {
+  if (exported.size === 0) {
     console.error(
       `Found only ${exported.size} exports in ${entry}. The check has stopped reading the entry point.`,
     )
@@ -130,5 +148,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `type exports: followed ${followed} types from ${ENTRIES.join(" and ")}, all of them importable from where they are used`,
+  `type exports: followed ${followed} types from ${ENTRIES.length} entry points, all of them importable from where they are used`,
 )

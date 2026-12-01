@@ -115,9 +115,20 @@ them under "Brytende".
   `Anatomy…` types. `ManifestClass`, `ManifestClassAttribute` and
   `ManifestTokens` keep their names. The schema and its `$defs` are
   unchanged.
+- **The types of `@lo-tek/interfaces/react-jsx` are exported, with `Lt` in
+  front:** `LtFlag`, `LtHostAttributes` and `LtServerControlled`. They had
+  no export, so nothing to rename for code that only writes JSX.
 
 ### Added
 
+- **Every type an entry point is written with can be imported from that
+  entry point.** `FieldState`, `NonDefaultFieldState` and `RequiredMarker`
+  from the entries of the field components and `./field-core`,
+  `PopoverPlacement` from `./popover`, `Family`, `MatrixToken` and `Role`
+  from `./tokens`, `Role` from `./matrix`, `RoleSpec`, the lightness and
+  chroma of a role, from `./contract`, and the manifest's types from
+  `./anatomy` as from `./diagnostics`. The package's build holds every
+  entry point to this.
 - **`Lotek.inspectStyles(css)` in Kotlin**, which TypeScript had: the
   classes, the attributes and their values, and the imports a style sheet
   has, read with the core's CSS reader. The answer is a `StylesReport`, with

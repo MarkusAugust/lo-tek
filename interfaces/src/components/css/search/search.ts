@@ -6,6 +6,9 @@ import {
   isFieldState,
 } from "../shared.js"
 
+/** Types this entry point is written with, so they can be imported from it. */
+export type { FieldState } from "../shared.js"
+
 export const SEARCH_CLASS = "lt-search" as const
 /** The row with the search field and the button next to it. */
 export const SEARCH_ROW_CLASS = "lt-search-row" as const
