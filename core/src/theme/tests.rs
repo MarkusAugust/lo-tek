@@ -7,7 +7,7 @@
 //! were `contract.browser.test.ts` while the theme was written in TypeScript,
 //! and the assertions are the same.
 
-use super::check::{inspect_theme, parse_blocks, verdict, ParsedBlock, Report};
+use super::check::{check_theme, parse_blocks, verdict, ParsedBlock, Report};
 use super::color::{contrast_ratio, parse_hex, rgb_to_oklch};
 use super::contract::{
     build_family, build_matrix, check_promises, contract, promises_for, role, role_to_css,
@@ -230,7 +230,7 @@ fn says_nothing_about_a_theme_that_holds() {
         as_css(Appearance::Light, ":root"),
         as_css(Appearance::Dark, "[data-theme=\"dark\"]")
     );
-    assert!(inspect_theme(&css).problems.is_empty());
+    assert!(check_theme(&css).problems.is_empty());
 }
 
 #[test]
@@ -245,7 +245,7 @@ fn finds_the_cell_that_breaks_and_where_it_is() {
         &format!("--lt-color-danger-text: {old}"),
         "--lt-color-danger-text: #ff9999",
     );
-    let report = inspect_theme(&css);
+    let report = check_theme(&css);
     assert!(!report.problems.is_empty());
     assert_eq!(report.problems[0].selector, ":root");
     assert!(report.problems[0].message.contains("danger"));
@@ -260,7 +260,7 @@ fn reads_a_dark_block_inside_media() {
     let blocks = parse_blocks(&css);
     assert_eq!(blocks.len(), 1);
     assert_eq!(blocks[0].appearance, Appearance::Dark);
-    assert!(inspect_theme(&css).problems.is_empty());
+    assert!(check_theme(&css).problems.is_empty());
 }
 
 #[test]
@@ -274,14 +274,14 @@ fn reports_a_value_it_cannot_calculate() {
         &format!("--lt-color-accent-fill: {fill}"),
         "--lt-color-accent-fill: var(--noe-annet)",
     );
-    let report = inspect_theme(&css);
+    let report = check_theme(&css);
     assert_eq!(report.problems.len(), 1);
     assert!(report.problems[0].message.contains("not checked"));
 }
 
 #[test]
 fn reports_an_incomplete_family() {
-    let report = inspect_theme(":root { color-scheme: light; --lt-color-brand4-fill: #336699; }");
+    let report = check_theme(":root { color-scheme: light; --lt-color-brand4-fill: #336699; }");
     assert_eq!(messages(&report).len(), 1);
     assert!(report.problems[0].message.contains("brand4 is missing"));
 }
@@ -292,7 +292,7 @@ fn says_so_when_the_file_has_no_theme() {
         "body { color: red }",
         "body { color: var(--lt-color-neutral-text) }",
     ] {
-        let report = inspect_theme(css);
+        let report = check_theme(css);
         assert!(report.problems[0].message.contains("Found no"), "{css}");
         assert_eq!(report.others, 0, "{css}");
     }
@@ -308,7 +308,7 @@ fn a_theme_with_only_shape_and_system_colors_is_not_a_missing_theme() {
         "@layer lotek-theme { :root { --lt-font-family-base: Georgia, serif } }",
         "@media (prefers-color-scheme: dark) { :root { --lt-color-overlay: rgba(0, 0, 0, 0.72) } }",
     ] {
-        let report = inspect_theme(css);
+        let report = check_theme(css);
         assert!(report.problems.is_empty(), "{css}: {:?}", messages(&report));
         assert_eq!(report.blocks, 0, "{css}");
         assert_eq!(report.others, 1, "{css}");
@@ -394,7 +394,7 @@ fn keeps_a_value_before_a_nested_rule() {
         declared(&blocks[0], "--lt-color-danger-text"),
         Some("#ff9999")
     );
-    assert!(!inspect_theme(css).problems.is_empty());
+    assert!(!check_theme(css).problems.is_empty());
 }
 
 #[test]
@@ -433,7 +433,7 @@ fn reads_a_nested_rule_that_starts_with_an_element_and_a_colon() {
                 Some("#ff9999"),
                 "{css}"
             );
-            let report = inspect_theme(&css);
+            let report = check_theme(&css);
             assert!(
                 messages(&report).iter().any(|m| m.contains("accent: text")),
                 "{css}: {:?}",
@@ -468,7 +468,7 @@ fn is_not_fooled_by_a_class_called_darkmode() {
 
 #[test]
 fn reports_a_token_name_the_system_does_not_have() {
-    let report = inspect_theme(":root { --lt-color-danger-txt: #ff0000 }");
+    let report = check_theme(":root { --lt-color-danger-txt: #ff0000 }");
     assert_eq!(report.problems.len(), 1);
     assert!(report.problems[0]
         .message
@@ -491,7 +491,7 @@ fn checks_a_family_with_a_hyphen_in_its_name() {
     .iter()
     .map(|r| format!("--lt-color-min-merkevare-{r}: #ff0000;"))
     .collect();
-    let report = inspect_theme(&format!(":root {{{css}}}"));
+    let report = check_theme(&format!(":root {{{css}}}"));
     assert!(!report.problems.is_empty());
     assert!(messages(&report)
         .iter()
@@ -500,7 +500,7 @@ fn checks_a_family_with_a_hyphen_in_its_name() {
 
 #[test]
 fn reports_a_hex_color_with_alpha_instead_of_failing() {
-    let report = inspect_theme(":root { --lt-color-danger-text: #ff9999cc }");
+    let report = check_theme(":root { --lt-color-danger-text: #ff9999cc }");
     assert_eq!(report.problems.len(), 1);
     assert!(report.problems[0].message.contains("not checked"));
 }
@@ -513,7 +513,7 @@ fn reports_blocks_and_promises() {
         ":root {{ color-scheme: light; {} }}",
         declarations(&tokens(Appearance::Light))
     );
-    let report = inspect_theme(&css);
+    let report = check_theme(&css);
     let per_family = promises_for(
         &build_family(&brand("danger"), Appearance::Light).unwrap(),
         &white_layers(),
@@ -527,7 +527,7 @@ fn reports_blocks_and_promises() {
 
 #[test]
 fn counts_no_promises_in_a_file_without_tokens() {
-    let report = inspect_theme("body { color: red }");
+    let report = check_theme("body { color: red }");
     assert_eq!(report.promises, 0);
     assert_eq!(report.problems.len(), 1);
 }
@@ -541,7 +541,7 @@ fn reads_color_scheme_as_the_last_declaration_without_semicolon() {
         declarations(&tokens(Appearance::Dark))
     );
     assert_eq!(parse_blocks(&css)[0].appearance, Appearance::Dark);
-    assert!(inspect_theme(&css).problems.is_empty());
+    assert!(check_theme(&css).problems.is_empty());
 }
 
 #[test]
@@ -577,19 +577,19 @@ fn does_not_read_a_custom_property_as_color_scheme() {
 
 #[test]
 fn keeps_the_brace_message_in_a_truncated_file() {
-    let report = inspect_theme(":root { --lt-color-danger-text: #7a1f28");
+    let report = check_theme(":root { --lt-color-danger-text: #7a1f28");
     assert!(messages(&report).iter().any(|m| m.contains("not closed")));
 }
 
 #[test]
 fn reports_a_block_that_is_not_closed() {
-    let report = inspect_theme(":root { --lt-color-danger-text: #7a1f28 } [data-theme=\"dark\"] {");
+    let report = check_theme(":root { --lt-color-danger-text: #7a1f28 } [data-theme=\"dark\"] {");
     assert!(messages(&report).iter().any(|m| m.contains("not closed")));
 }
 
 #[test]
 fn reports_a_layer_on_another_family_than_neutral() {
-    let report = inspect_theme(":root { --lt-color-danger-canvas: #ff0000 }");
+    let report = check_theme(":root { --lt-color-danger-canvas: #ff0000 }");
     assert_eq!(report.problems.len(), 1);
     assert!(report.problems[0]
         .message
@@ -599,16 +599,15 @@ fn reports_a_layer_on_another_family_than_neutral() {
 #[test]
 fn reads_a_value_with_important() {
     let report =
-        inspect_theme(":root { color-scheme: light; --lt-color-danger-text: #7a1f28 !important }");
+        check_theme(":root { color-scheme: light; --lt-color-danger-text: #7a1f28 !important }");
     assert_eq!(report.declarations, 1);
     assert!(report.problems.is_empty());
 }
 
 #[test]
 fn counts_the_consumers_own_values_not_the_defaults() {
-    let one_line =
-        inspect_theme(":root { color-scheme: light; --lt-color-neutral-canvas: #ffffff }");
-    let whole = inspect_theme(&format!(
+    let one_line = check_theme(":root { color-scheme: light; --lt-color-neutral-canvas: #ffffff }");
+    let whole = check_theme(&format!(
         ":root {{ color-scheme: light; {} }}",
         declarations(&tokens(Appearance::Light))
     ));
@@ -630,7 +629,7 @@ fn a_brace_in_a_string_does_not_end_the_block() {
         declared(&blocks[0], "--lt-color-danger-text"),
         Some("#ff9999")
     );
-    let report = inspect_theme(css);
+    let report = check_theme(css);
     assert!(!messages(&report).iter().any(|m| m.contains("not closed")));
     assert!(messages(&report).iter().any(|m| m.contains("danger: text")));
 }
@@ -645,14 +644,14 @@ fn a_semicolon_in_a_string_does_not_split_a_declaration() {
         "{:?}",
         blocks[0].declarations
     );
-    assert!(inspect_theme(css).problems.is_empty());
+    assert!(check_theme(css).problems.is_empty());
 }
 
 #[test]
 fn a_brace_in_a_url_is_not_a_block() {
     let css = ":root { color-scheme: light; background: url(data:image/svg+xml,{x}); --lt-color-danger-text: #7a1f28 }";
     assert_eq!(parse_blocks(css).len(), 1);
-    assert!(inspect_theme(css).problems.is_empty());
+    assert!(check_theme(css).problems.is_empty());
 }
 
 #[test]
@@ -663,7 +662,7 @@ fn a_comment_in_the_selector_is_not_shown() {
 
 #[test]
 fn reads_a_block_that_is_not_closed_to_the_end_of_the_file() {
-    let report = inspect_theme(":root { --lt-color-danger-text: #ff9999");
+    let report = check_theme(":root { --lt-color-danger-text: #ff9999");
     assert_eq!(report.blocks, 1);
     assert!(messages(&report).iter().any(|m| m.contains("not closed")));
     assert!(messages(&report).iter().any(|m| m.contains("danger: text")));
@@ -675,7 +674,7 @@ fn reads_a_block_that_is_not_closed_to_the_end_of_the_file() {
 
 #[test]
 fn checks_a_bare_root_against_the_dark_theme_too() {
-    let report = inspect_theme(":root { --lt-color-neutral-text: #0d4e8c }");
+    let report = check_theme(":root { --lt-color-neutral-text: #0d4e8c }");
     assert!(
         report.problems.iter().any(
             |p| p.selector.contains("in the dark theme") && p.message.contains("neutral: text")
@@ -690,9 +689,9 @@ fn a_dark_block_takes_over_the_value_from_a_bare_root() {
     let css = ":root { --lt-color-neutral-text: #0d4e8c }
         [data-theme=\"dark\"] { --lt-color-neutral-text: #e8eaed }";
     assert!(
-        inspect_theme(css).problems.is_empty(),
+        check_theme(css).problems.is_empty(),
         "{:?}",
-        messages(&inspect_theme(css))
+        messages(&check_theme(css))
     );
 }
 
@@ -702,14 +701,14 @@ fn a_block_bound_to_light_is_checked_only_as_light() {
         "[data-theme=\"light\"] { --lt-color-neutral-text: #0d4e8c }",
         ":root { color-scheme: light; --lt-color-neutral-text: #0d4e8c }",
     ] {
-        assert!(inspect_theme(css).problems.is_empty(), "{css}");
+        assert!(check_theme(css).problems.is_empty(), "{css}");
     }
 }
 
 #[test]
 fn light_and_dark_together_is_both_themes() {
     let report =
-        inspect_theme(":root { color-scheme: light dark; --lt-color-neutral-text: #0d4e8c }");
+        check_theme(":root { color-scheme: light dark; --lt-color-neutral-text: #0d4e8c }");
     assert!(
         report
             .problems
@@ -722,7 +721,7 @@ fn light_and_dark_together_is_both_themes() {
 
 #[test]
 fn a_print_block_is_not_checked_as_dark() {
-    let report = inspect_theme(":root { @media print { --lt-color-neutral-text: #0d4e8c } }");
+    let report = check_theme(":root { @media print { --lt-color-neutral-text: #0d4e8c } }");
     assert!(report.problems.is_empty(), "{:?}", messages(&report));
 }
 
@@ -731,7 +730,7 @@ fn light_must_be_a_word() {
     for selector in [".highlight", ".lightbox", "@layer brand { :root"] {
         let close = if selector.contains('{') { "}" } else { "" };
         let css = format!("{selector} {{ --lt-color-neutral-text: #0d4e8c }}{close}");
-        let report = inspect_theme(&css);
+        let report = check_theme(&css);
         assert!(
             report
                 .problems
@@ -745,7 +744,7 @@ fn light_must_be_a_word() {
         ".light-mode { --lt-color-neutral-text: #0d4e8c }",
         "@media only print { :root { --lt-color-neutral-text: #0d4e8c } }",
     ] {
-        assert!(inspect_theme(css).problems.is_empty(), "{css}");
+        assert!(check_theme(css).problems.is_empty(), "{css}");
     }
 }
 
@@ -754,7 +753,7 @@ fn not_dark_is_both_themes_and_not_light() {
     // `:root:not([data-theme="dark"])` also matches the system's dark mode
     // when `data-theme` is missing.
     let report =
-        inspect_theme(":root:not([data-theme=\"dark\"]) { --lt-color-neutral-text: #0d4e8c }");
+        check_theme(":root:not([data-theme=\"dark\"]) { --lt-color-neutral-text: #0d4e8c }");
     assert!(
         report.problems.iter().any(
             |p| p.selector.contains("in the dark theme") && p.message.contains("neutral: text")
@@ -775,7 +774,7 @@ fn dark_inside_not_does_not_make_a_dark_block() {
 
 #[test]
 fn loteks_own_tokens_css_has_no_problems() {
-    let report = inspect_theme(&crate::package_file("src/tokens/tokens.css"));
+    let report = check_theme(&crate::package_file("src/tokens/tokens.css"));
     assert!(report.problems.is_empty(), "{:?}", messages(&report));
     assert!(report.promises > 0);
 }
@@ -794,7 +793,7 @@ fn the_system_colors_are_not_cells() {
             --lt-color-disabled-text: #5c5f63;
             --lt-color-overlay: rgba(0, 0, 0, 0.72);
         }";
-    let report = inspect_theme(css);
+    let report = check_theme(css);
     assert!(report.problems.is_empty(), "{:?}", messages(&report));
     assert_eq!(report.blocks, 1);
     assert_eq!(report.declarations, 1);
@@ -817,7 +816,7 @@ fn media_not_dark_is_light_and_only_light() {
             Appearance::Light,
             "{media}"
         );
-        let report = inspect_theme(&css);
+        let report = check_theme(&css);
         assert!(
             report.problems.is_empty(),
             "{media}: {:?}",
@@ -839,8 +838,8 @@ fn media_not_print_and_dark_applies_in_both_schemes() {
         let css = format!("@media {media} {{ :root {{ --lt-color-accent-text: #0d4e8c }} }}");
         let blocks = parse_blocks(&css);
         assert_eq!(blocks[0].appearance, Appearance::Light, "{media}");
-        let bare = inspect_theme(":root { --lt-color-accent-text: #0d4e8c }");
-        let report = inspect_theme(&css);
+        let bare = check_theme(":root { --lt-color-accent-text: #0d4e8c }");
+        let report = check_theme(&css);
         assert!(!report.problems.is_empty(), "{media}");
         assert_eq!(messages(&report).len(), messages(&bare).len(), "{media}");
         assert_eq!(report.promises, bare.promises, "{media}");
@@ -860,7 +859,7 @@ fn media_not_light_is_dark() {
     let css =
         "@media not (prefers-color-scheme: light) { :root { --lt-color-danger-text: #f1a7ab } }";
     assert_eq!(parse_blocks(css)[0].appearance, Appearance::Dark);
-    assert!(inspect_theme(css).problems.is_empty());
+    assert!(check_theme(css).problems.is_empty());
 }
 
 #[test]
@@ -895,7 +894,7 @@ fn writes_numbers_like_string_in_javascript() {
 /// The report of one of the themes in `core/theme`.
 fn report_of(name: &str) -> Report {
     let path = format!("{}/theme/{name}.css", env!("CARGO_MANIFEST_DIR"));
-    inspect_theme(&std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}")))
+    check_theme(&std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}")))
 }
 
 #[test]
@@ -993,7 +992,7 @@ fn a_file_with_no_value_in_it_is_broken() {
         "/* --lt-color-accent-fill: #000000; */",
         "--lt-color-accent-fill: #000000;",
     ] {
-        let report = inspect_theme(css);
+        let report = check_theme(css);
         assert_eq!(
             messages(&report),
             ["Found no --lt-color-* values. Is this a LO-TEK theme, and are the values inside a block?"],
@@ -1011,7 +1010,7 @@ fn a_file_with_no_value_in_it_is_broken() {
 
 #[test]
 fn reports_of_nothing_are_never_a_theme_that_holds() {
-    // No value, no other token and no problem. `inspect_theme` never
+    // No value, no other token and no problem. `check_theme` never
     // answers that, so the report is written by hand: whoever puts one
     // together, or asks about no reports at all, is not told that a theme
     // keeps its promises. The command exits by the kind.

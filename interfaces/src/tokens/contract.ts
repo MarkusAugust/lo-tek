@@ -11,7 +11,7 @@
  * The numbers are in `color-contract.json`, which the core reads, and the
  * arithmetic happens there. Here is the data, for anyone who wants to read it.
  * A theme is built with `buildTheme` from `@lo-tek/interfaces/theme`, and a
- * hand-written theme is checked with `inspectTheme` from
+ * hand-written theme is checked with `checkTheme` from
  * `@lo-tek/interfaces/theme-check`.
  */
 

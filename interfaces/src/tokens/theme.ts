@@ -1,25 +1,28 @@
 import type {
-  Brand,
-  BrandFill,
-  Palette,
-  PaletteColor,
-  Palettes,
   RecipeProblem,
   RecipeValue,
-  Violation,
+  Theme,
+  ThemeBrand,
+  ThemeBrandFill,
+  ThemePalette,
+  ThemePaletteColor,
+  ThemePalettes,
+  ThemeViolation,
 } from "../diagnostics/core.js"
 import { defaultCore } from "../diagnostics/default-core.js"
 import type { Family } from "./matrix.js"
 
 export type {
-  Brand,
-  BrandFill,
-  Palette,
-  PaletteColor,
-  Palettes,
+  Family,
   RecipeProblem,
   RecipeValue,
-  Violation,
+  Theme,
+  ThemeBrand,
+  ThemeBrandFill,
+  ThemePalette,
+  ThemePaletteColor,
+  ThemePalettes,
+  ThemeViolation,
 }
 
 /**
@@ -102,19 +105,6 @@ export type ThemeInput = ThemeColors & {
   shape?: ThemeShape
 }
 
-export type Theme = {
-  light: Record<string, string>
-  dark: Record<string, string>
-  /** Promises that do not hold. Empty when the theme is sound. */
-  violations: Violation[]
-  /**
-   * What became of each brand colour you gave: the fill it got in each
-   * appearance, and why it could not be the fill as it was.
-   */
-  brands: Brand[]
-  css: string
-}
-
 /**
  * Builds the theme, and checks every promise while it is built.
  *
@@ -176,7 +166,7 @@ export function recipeValues(input: unknown): RecipeValue[] {
  * colour, as they would be without the values the core refuses. For a recipe
  * `buildTheme` takes, it is `buildTheme(recipe).brands`.
  */
-export function recipeBrands(input: unknown): Brand[] {
+export function recipeBrands(input: unknown): ThemeBrand[] {
   return defaultCore().recipeBrands(input)
 }
 
@@ -194,6 +184,6 @@ export function recipeBrands(input: unknown): Brand[] {
  * `null` when the recipe is not an object, and when its accent is not a
  * colour.
  */
-export function suggestPalettes(input: unknown): Palettes | null {
+export function suggestPalettes(input: unknown): ThemePalettes | null {
   return defaultCore().suggestPalettes(input)
 }

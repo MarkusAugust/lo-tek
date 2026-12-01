@@ -75,7 +75,7 @@ export type CoreVersion = {
 }
 
 /** A promise in the colour contract that does not hold. */
-export type Violation = {
+export type ThemeViolation = {
   family: string
   promise: string
   ratio: number
@@ -83,7 +83,7 @@ export type Violation = {
 }
 
 /** The fill a brand colour got in one appearance. */
-export type BrandFill = {
+export type ThemeBrandFill = {
   /** The value of `--lt-color-<family>-fill`. */
   fill: string
   /**
@@ -95,45 +95,45 @@ export type BrandFill = {
    * The promises about `fill` the given colour would break if it were the
    * fill itself. Empty when it could have been.
    */
-  breaks: Violation[]
+  breaks: ThemeViolation[]
 }
 
 /**
  * The colour of one family in a palette. `kept` is true when the colour is
  * the recipe's own, and not a suggestion.
  */
-export type PaletteColor = {
+export type ThemePaletteColor = {
   family: string
   color: string
   kept: boolean
 }
 
 /** One palette: its name, what it is in a sentence, and its colours. */
-export type Palette = {
+export type ThemePalette = {
   name: string
   description: string
-  colors: PaletteColor[]
+  colors: ThemePaletteColor[]
 }
 
 /**
  * The palettes for a recipe. `from` is the accent they are built on, as
  * `#rrggbb`: the recipe's, or LO-TEK's own when the recipe gives none.
  */
-export type Palettes = {
+export type ThemePalettes = {
   from: string
-  palettes: Palette[]
+  palettes: ThemePalette[]
 }
 
 /**
  * What became of one brand colour. The lightness is the role's, so a light
  * brand colour comes out much darker as a fill.
  */
-export type Brand = {
+export type ThemeBrand = {
   family: string
   /** The colour the recipe gave, as `#rrggbb`. */
   given: string
-  light: BrandFill
-  dark: BrandFill
+  light: ThemeBrandFill
+  dark: ThemeBrandFill
   /** What became of the colour, in one sentence: the first line `lotek theme` writes about it. */
   summary: string
   /**
@@ -173,22 +173,52 @@ export type RecipeValue = {
 }
 
 /** The theme `buildTheme` returns: the tokens per appearance, the promises that break, what became of the brand colours, and the CSS. */
-export type CoreTheme = {
+export type Theme = {
   light: Record<string, string>
   dark: Record<string, string>
   /** Promises that do not hold. Empty when the theme is sound. */
-  violations: Violation[]
-  /** One row per family the recipe gave a colour for, in the order of the families. */
-  brands: Brand[]
+  violations: ThemeViolation[]
+  /**
+   * What became of each brand colour the recipe gave, one row per family, in
+   * the order of the families: the fill it got in each appearance, and why
+   * it could not be the fill as it was.
+   */
+  brands: ThemeBrand[]
   css: string
 }
 
-/** What `inspectTheme` found in a theme the consumer has written by hand. */
-export type CoreThemeReport = {
-  problems: { selector: string; message: string }[]
+/** A promise that does not hold in a theme written by hand, with the selector of the block it is in. */
+export type ThemeProblem = {
+  selector: string
+  message: string
+}
+
+/**
+ * What a check of a theme came to. Decide on `kind`, and show `message` as
+ * it is: `kept` when every promise holds, `broken` with a problem, and
+ * `withoutColours` for a theme of only font and shape. A file with no value
+ * in it is `broken`: that nothing was found is one of the problems.
+ *
+ * The message is the one `lotek check-theme` writes for one file, and says
+ * so: "Checked 83 values in 1 block, against 153 promises, in 1 file."
+ */
+export type ThemeVerdict = {
+  kind: "kept" | "broken" | "withoutColours"
+  message: string
+}
+
+/** What `checkTheme` found in a theme the consumer has written by hand. */
+export type ThemeReport = {
+  problems: ThemeProblem[]
   /** Blocks that were actually read. */
   blocks: number
-  /** Values the consumer wrote, and that were understood. */
+  /**
+   * Values the consumer wrote, and that were understood.
+   *
+   * The promise count alone is no proof of work: the defaults fill the gaps,
+   * so one line gives as many promises as a whole theme. This number counts
+   * what the file actually contained.
+   */
   declarations: number
   /** Promises that were actually checked. */
   promises: number
@@ -197,19 +227,8 @@ export type CoreThemeReport = {
    * font, the shape and the system colours.
    */
   others: number
-  /**
-   * What the check came to. Decide on `kind`, and show `message` as it is:
-   * `kept` when every promise holds, `broken` with a problem, and
-   * `withoutColours` for a theme of only font and shape. A file with no
-   * value in it is `broken`: that nothing was found is one of the problems.
-   *
-   * The message is the one `lotek check-theme` writes for one file, and says
-   * so: "Checked 83 values in 1 block, against 153 promises, in 1 file."
-   */
-  verdict: {
-    kind: "kept" | "broken" | "withoutColours"
-    message: string
-  }
+  /** What the check came to, as `lotek check-theme` says it. */
+  verdict: ThemeVerdict
 }
 
 /** What `inspectStyles` found in a stylesheet. */
@@ -259,7 +278,7 @@ export type Core = {
   loadContract(json: string): void
   version(): CoreVersion
   /** Builds a theme from the recipe. Throws without a colour contract, or when the recipe cannot be used. */
-  buildTheme(recipe: unknown): CoreTheme
+  buildTheme(recipe: unknown): Theme
   /**
    * What is wrong with a recipe, all at once. Empty exactly when `buildTheme`
    * takes the recipe. Throws without a colour contract, and for a value that
@@ -276,15 +295,15 @@ export type Core = {
    * it is wrong: the rows `buildTheme` gives as `brands`. Throws as
    * `checkRecipe` does.
    */
-  recipeBrands(recipe: unknown): Brand[]
+  recipeBrands(recipe: unknown): ThemeBrand[]
   /**
    * Palettes to go with the accent of a recipe. `null` when the recipe is
    * not an object, and when its accent is not a colour. Throws as
    * `checkRecipe` does.
    */
-  suggestPalettes(recipe: unknown): Palettes | null
+  suggestPalettes(recipe: unknown): ThemePalettes | null
   /** Checks every promise in a theme written as CSS. Throws without a colour contract. */
-  inspectTheme(css: string): CoreThemeReport
+  checkTheme(css: string): ThemeReport
   /** The classes and attribute values a stylesheet styles, read with the core's CSS reader. */
   inspectStyles(css: string): CoreStyles
   /**
@@ -321,7 +340,7 @@ type Exports = {
   recipe_values_raw(pointer: number, length: number): number
   recipe_brands_raw(pointer: number, length: number): number
   suggest_palettes_raw(pointer: number, length: number): number
-  inspect_theme_raw(pointer: number, length: number): number
+  check_theme_raw(pointer: number, length: number): number
   inspect_styles_raw(pointer: number, length: number): void
   diagnose_styled_raw(pointer: number, length: number): number
   complete_raw(pointer: number, length: number): number
@@ -400,7 +419,7 @@ export function loadCore(source: BufferSource | WebAssembly.Module): Core {
       answer(e.recipe_brands_raw(...write(JSON.stringify(recipe)))),
     suggestPalettes: (recipe) =>
       answer(e.suggest_palettes_raw(...write(JSON.stringify(recipe)))),
-    inspectTheme: (css) => answer(e.inspect_theme_raw(...write(css))),
+    checkTheme: (css) => answer(e.check_theme_raw(...write(css))),
     inspectStyles: (css) => {
       e.inspect_styles_raw(...write(css))
       return read()

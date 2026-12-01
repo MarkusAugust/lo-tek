@@ -273,7 +273,7 @@ fn flatten(node: Node, path: &mut Vec<String>, out: &mut Vec<ParsedBlock>, other
 /// block that is not closed is read as if it ends where the file ends, as the
 /// browser does.
 ///
-/// Only the tests ask for the blocks alone: `inspect_theme` reads them
+/// Only the tests ask for the blocks alone: `check_theme` reads them
 /// together with the count of the other tokens.
 #[cfg(test)]
 pub(crate) fn parse_blocks(css: &str) -> Vec<ParsedBlock> {
@@ -614,9 +614,9 @@ fn count(n: usize, one: &str, many: &str) -> String {
 /// theme, and says so.
 ///
 /// A file with no value in it never reads as a theme that holds:
-/// `inspect_theme` reports that as a problem, so it is broken. Reports with
+/// `check_theme` reports that as a problem, so it is broken. Reports with
 /// nothing in them at all, no value, no other token and no problem, do not
-/// come from `inspect_theme`. A caller that hands them in, or no report, is
+/// come from `check_theme`. A caller that hands them in, or no report, is
 /// told that nothing was checked, as a broken theme and not as one that
 /// keeps its promises.
 pub fn verdict(reports: &[Report]) -> Verdict {
@@ -663,7 +663,7 @@ pub fn verdict(reports: &[Report]) -> Verdict {
 /// Missing values are filled from LO-TEK's own theme, so a consumer who has
 /// only overridden one cell gets it checked against the rest of their system
 /// rather than against nothing.
-pub fn inspect_theme(css: &str) -> Report {
+pub fn check_theme(css: &str) -> Report {
     if !super::contract::loaded() {
         return Report {
             problems: vec![Problem {

@@ -268,8 +268,8 @@ object Lotek {
      * say how much was actually read, so an empty result cannot be mistaken
      * for a theme without tokens.
      */
-    fun inspectTheme(css: String): ThemeReport {
-        val answer = askTheme(INSPECT_THEME, css)
+    fun checkTheme(css: String): ThemeReport {
+        val answer = askTheme(CHECK_THEME, css)
         val report = Json.parse(answer) as Map<*, *>
         return ThemeReport(
             problems =
@@ -416,7 +416,7 @@ object Lotek {
     private const val RECIPE_VALUES = "recipe_values_raw"
     private const val RECIPE_BRANDS = "recipe_brands_raw"
     private const val SUGGEST_PALETTES = "suggest_palettes_raw"
-    private const val INSPECT_THEME = "inspect_theme_raw"
+    private const val CHECK_THEME = "check_theme_raw"
     private const val COMPLETE = "complete_raw"
     private const val HOVER = "hover_raw"
 
@@ -545,7 +545,7 @@ data class Finding(
 /**
  * A theme built by [Lotek.buildTheme]: the tokens per scheme, the promises
  * that break, what became of the brand colours, and the CSS, the same fields
- * as `CoreTheme` in TypeScript.
+ * as `Theme` in TypeScript.
  */
 data class Theme(
     /** Every `--lt-color-*` token with its value in the light scheme. */
@@ -597,7 +597,7 @@ data class ThemeBrand(
 )
 
 /**
- * The palettes for a recipe, the same fields as `Palettes` in TypeScript.
+ * The palettes for a recipe, the same fields as `ThemePalettes` in TypeScript.
  * [from] is the accent they are built on, as `#rrggbb`: the recipe's, or
  * LO-TEK's own when the recipe gives none.
  */
@@ -621,7 +621,7 @@ data class ThemePaletteColor(
     val kept: Boolean,
 )
 
-/** The fill a brand colour got in one scheme, the same fields as `BrandFill` in TypeScript. */
+/** The fill a brand colour got in one scheme, the same fields as `ThemeBrandFill` in TypeScript. */
 data class ThemeBrandFill(
     /** The value of `--lt-color-<family>-fill`. */
     val fill: String,
@@ -639,7 +639,7 @@ data class ThemeViolation(
     val required: Double,
 )
 
-/** What [Lotek.inspectTheme] found, the same fields as `CoreThemeReport` in TypeScript. */
+/** What [Lotek.checkTheme] found, the same fields as `ThemeReport` in TypeScript. */
 data class ThemeReport(
     val problems: List<ThemeProblem>,
     /** Blocks that were actually read. */

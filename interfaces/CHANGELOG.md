@@ -24,6 +24,37 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ## Unreleased
 
+### Breaking
+
+- **The types of the theme have one set of names, the same in TypeScript
+  and Kotlin.** Each is declared once, and exported from
+  `@lo-tek/interfaces/diagnostics`, where `Core` answers with them, as well
+  as from `@lo-tek/interfaces/theme` or `@lo-tek/interfaces/theme-check`.
+  Rename them in TypeScript; the fields are the same. Kotlin had these
+  names already.
+
+  | Before | Now |
+  | --- | --- |
+  | `CoreTheme` (`./diagnostics`), `Theme` (`./theme`) | `Theme` |
+  | `Brand` | `ThemeBrand` |
+  | `BrandFill` | `ThemeBrandFill` |
+  | `Palettes` | `ThemePalettes` |
+  | `Palette` | `ThemePalette` |
+  | `PaletteColor` | `ThemePaletteColor` |
+  | `Violation` | `ThemeViolation` |
+  | `CoreThemeReport` (`./diagnostics`), `ThemeReport` (`./theme-check`) | `ThemeReport` |
+  | `CoreThemeReport["verdict"]` | `ThemeVerdict` |
+
+  `RecipeProblem`, `RecipeValue`, `ThemeProblem` and `Edit` are now
+  exported from `./diagnostics` too.
+- **`inspectTheme` is `checkTheme`, like `lotek check-theme`.** It answers
+  with the whole report, as `inspectTheme` did. The old `checkTheme` from
+  `@lo-tek/interfaces/theme-check`, which answered with the problems alone,
+  is gone: write `checkTheme(css).problems`. The operation on `Core` is
+  `checkTheme`, and in Kotlin `Lotek.checkTheme`. Code that implements
+  `Core` itself renames the operation. The core module's export is
+  `check_theme_raw`, for a host that calls the WebAssembly module itself.
+
 ## 0.49.0 (2026-12-01)
 
 ### Breaking

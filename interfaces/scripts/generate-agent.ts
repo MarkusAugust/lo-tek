@@ -1717,7 +1717,7 @@ heights, three kinds of corners, and the border and the weight of the button.
 It has no scale for spacing or type size and no roles of its own. The theme is
 in a layer of its own, and CSS outside a layer beats it, so what the recipe
 does not have is set there.
-\`Lotek.inspectTheme(css)\` checks a theme written by hand.
+\`Lotek.checkTheme(css)\` checks a theme written by hand.
 
 All of this, with live examples: https://lo-tek.sobernetics.no/kotlin/`,
     pitfalls: [

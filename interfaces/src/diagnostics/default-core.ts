@@ -79,7 +79,7 @@ export function defaultCore(): Core {
     recipeValues: (recipe) => withContract().recipeValues(recipe),
     recipeBrands: (recipe) => withContract().recipeBrands(recipe),
     suggestPalettes: (recipe) => withContract().suggestPalettes(recipe),
-    inspectTheme: (css) => withContract().inspectTheme(css),
+    checkTheme: (css) => withContract().checkTheme(css),
   }
   return core
 }

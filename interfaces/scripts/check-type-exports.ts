@@ -13,7 +13,12 @@
  * are skipped, and constants are not followed:
  * the class names and the lists of values are for the package's own use.
  *
- * Only the entry points with builder functions are read, `.` and `./react`.
+ * The entry points read are those with builder functions, `.` and
+ * `./react`, and those with the core and the theme, `./diagnostics`,
+ * `./theme` and `./theme-check`: `Core` answers with the theme's types, so
+ * `./diagnostics` must export them as well as `./theme` does. The types of
+ * the manifest are not followed from `./diagnostics`: which of them the
+ * package names is a question of its own.
  *
  * Run by `bun run build`.
  */
@@ -22,8 +27,19 @@ import { fileURLToPath } from "node:url"
 import ts from "typescript"
 
 const root = fileURLToPath(new URL("../", import.meta.url)).replace(/\\/g, "/")
-/** The entry points with builder functions: the main one and the one for React. */
-const ENTRIES = ["src/index.ts", "src/react.ts"]
+/** The entry points read: those with builder functions, and those with the core and the theme. */
+const ENTRIES = [
+  "src/index.ts",
+  "src/react.ts",
+  "src/diagnostics/index.ts",
+  "src/tokens/theme.ts",
+  "src/tokens/theme-check.ts",
+]
+
+/** Exports whose types are not followed, by entry point. */
+const UNFOLLOWED: Record<string, string[]> = {
+  "src/diagnostics/index.ts": ["Manifest"],
+}
 
 const config = ts.readConfigFile(`${root}tsconfig.json`, ts.sys.readFile)
 const { options } = ts.parseJsonConfigFileContent(config.config, ts.sys, root)
@@ -50,8 +66,10 @@ for (const entry of ENTRIES) {
     console.error(`Could not read ${entry} as a module.`)
     process.exit(1)
   }
-  const exported = new Set(checker.getExportsOfModule(module).map(target))
-  if (exported.size < 5) {
+  const exports = checker.getExportsOfModule(module)
+  const exported = new Set(exports.map(target))
+  // `./theme-check` is the smallest, with a function and three types.
+  if (exported.size < 4) {
     console.error(
       `Found only ${exported.size} exports in ${entry}. The check has stopped reading the entry point.`,
     )
@@ -104,7 +122,9 @@ for (const entry of ENTRIES) {
     for (const declaration of declarations) follow(declaration)
   }
 
-  for (const symbol of exported) visit(symbol)
+  const unfollowed = UNFOLLOWED[entry] ?? []
+  for (const symbol of exports)
+    if (!unfollowed.includes(symbol.name)) visit(target(symbol))
 
   for (const [name, file] of missing) {
     errors.push(

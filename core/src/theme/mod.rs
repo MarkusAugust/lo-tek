@@ -2836,7 +2836,7 @@ mod recipe_tests {
         )
         .unwrap()
         .css;
-        let report = check::inspect_theme(&css);
+        let report = check::check_theme(&css);
         assert!(report.problems.is_empty(), "{}", css);
         assert_eq!(report.blocks, 0);
         assert!(report.others > 0);
@@ -2844,7 +2844,7 @@ mod recipe_tests {
 
     #[test]
     fn the_check_finds_a_broken_promise() {
-        let report = check::inspect_theme(":root { --lt-color-accent-text: #ffffff; }");
+        let report = check::check_theme(":root { --lt-color-accent-text: #ffffff; }");
         assert_eq!(report.blocks, 1);
         assert!(
             report
@@ -3199,8 +3199,8 @@ mod recipe_tests {
         let rest = css.strip_prefix(FIRST_LINE).unwrap();
         let (comment, rest) = rest.split_at(rest.find(LAYERS).unwrap());
         assert!(comment.starts_with("/*\n * accent: "), "{css}");
-        let without = check::inspect_theme(&format!("{FIRST_LINE}{rest}"));
-        let report = check::inspect_theme(&css);
+        let without = check::check_theme(&format!("{FIRST_LINE}{rest}"));
+        let report = check::check_theme(&css);
         assert!(report.problems.is_empty(), "{css}");
         assert_eq!(report.blocks, without.blocks);
         assert_eq!(report.declarations, without.declarations);
