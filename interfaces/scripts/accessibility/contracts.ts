@@ -1363,9 +1363,11 @@ const alertLater = (role: "alert" | "status"): Contract => ({
   /*
    * role="alert" not in Firefox, for a reason in the check, as with the
    * error summary without autofocus: Firefox 150 inserts the text into the
-   * alert (ROLE_ALERT), but gives it no `live` object attribute, and the
-   * AT-SPI adapter only counts text inserted in a region that has one
-   * (seen 2026-12-01). A gap in `atspi.ts`, not one shown in Firefox.
+   * alert, which it exposes as ROLE_ALERT, where Core-AAM maps role=alert to
+   * ROLE_NOTIFICATION (the known role deviation in platform.ts), and gives
+   * it no `live` object attribute, and the AT-SPI adapter only counts text
+   * inserted in a region that has one (seen 2026-12-01). A gap in
+   * `atspi.ts`, not one shown in Firefox.
    */
   ...(role === "alert"
     ? { engines: ["chromium", "safari"] satisfies Engine[] }
@@ -1612,6 +1614,14 @@ const buttonDisabled: Contract = {
         not: NO_NAME_REQUIRED("an <a> without href, which is generic"),
       },
     },
+    {
+      name: "the link unavailable only in looks",
+      replace: [
+        ' aria-disabled="true">Back to open jobs',
+        ">Back to open jobs",
+      ],
+      failsAt: "focus-disabled-link",
+    },
   ],
 }
 
@@ -1644,6 +1654,14 @@ const card: Contract = {
       ],
       failsAt: "read-the-card",
       lotekCheck: { not: NO_NAME_REQUIRED("a paragraph") },
+    },
+    {
+      name: "the title at another level",
+      replace: [
+        '<h3 class="lt-card__title">Runner\'s policy AV-2079-0233</h3>',
+        '<h2 class="lt-card__title">Runner\'s policy AV-2079-0233</h2>',
+      ],
+      failsAt: "read-the-card",
     },
   ],
 }
@@ -1988,6 +2006,16 @@ const label: Contract = {
       ],
       failsAt: "focus-required-symbol",
     },
+    {
+      // aria-disabled on the label only colours it: the field is what is
+      // disabled.
+      name: "disabled only on the label",
+      replace: [
+        'id="reference" type="text" disabled />',
+        'id="reference" type="text" />',
+      ],
+      failsAt: "read-disabled",
+    },
   ],
 }
 
@@ -2109,6 +2137,14 @@ const listOfCards: Contract = {
       replace: [
         '<ul class="lt-list" data-variant="plain">',
         '<div class="lt-list" data-variant="plain">',
+      ],
+      failsAt: "read-the-list",
+    },
+    {
+      name: "the card's title at another level",
+      replace: [
+        '<h3 class="lt-card__title">Job 222-0481</h3>',
+        '<h4 class="lt-card__title">Job 222-0481</h4>',
       ],
       failsAt: "read-the-list",
     },
@@ -2368,6 +2404,11 @@ const spinner: Contract = {
       ],
       failsAt: "read-the-status",
     },
+    {
+      name: "the ring not hidden",
+      replace: [' aria-hidden="true"></span>', "></span>"],
+      failsAt: "read-the-status",
+    },
   ],
 }
 
@@ -2449,7 +2490,8 @@ const table: Contract = {
           is: { role: "table", name: "Appraisal LR-2079-0112" },
         },
         {
-          element: "thead th:nth-child(3)",
+          // By place, not by tag, so a <td> in its place is what is read.
+          element: "thead tr > :nth-child(3)",
           is: { role: "columnheader", name: "Offer" },
         },
         {
