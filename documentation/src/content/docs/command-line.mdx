@@ -308,7 +308,7 @@ How the agent finds the rulebook is described on [Coding agents](../coding-agent
 
 Copies the source code of one component into the project: the TypeScript file and
 the stylesheet. The copy is yours from the moment it is written, and the command does
-three things so that it can be:
+four things so that it can be:
 
 - **The copy gets a new name.** `lt-button` becomes `app-button` in the classes,
   the tags, `customElements.define` and the selectors. The copy can therefore stand
@@ -321,7 +321,8 @@ three things so that it can be:
   components are built on, in the folder in `--out`, and imports it from there. The
   copies in one folder share it. One that is already there is left as it is, and one
   that differs, because you changed it or it came with another version, is replaced
-  only with `--overwrite`.
+  only with `--overwrite`, which says so and keeps the old one as `host-element.ts.old`:
+  every copy in the folder is built on it.
 - **A fragment of the manifest is written next to it**, `lotek-manifest.json`,
   with the classes, elements and values of the copy under the new name. With
   it, `check` checks the markup for the copy too:
@@ -347,7 +348,7 @@ component from the package does not bring that memory along.
 | Flag | Meaning |
 | --- | --- |
 | `--out=<folder>` | where the copy goes. Default: `src/lotek` |
-| `--overwrite` | overwrite a copy that already exists, and a `host-element.ts` that differs |
+| `--overwrite` | overwrite a copy that already exists, and a `host-element.ts` that differs, which is kept as `host-element.ts.old` |
 
 Without a name, the command lists the components. When you should take over a component, and
 what you should try first, is described on [Customising](../customising/#when-css-is-not-enough).

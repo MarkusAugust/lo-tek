@@ -1462,6 +1462,26 @@ block(async () => {
     forced.code === 0 && (await read(shared)) === written,
     "--overwrite did not replace a host-element.ts that had been changed",
   )
+  // Every copy in the folder is built on it, so the run says so, and keeps
+  // what was there.
+  expect(
+    forced.err.includes("Replaced") &&
+      forced.err.includes("host-element.ts") &&
+      forced.err.includes("differed") &&
+      (await read(join(folder, "ui/host-element.ts.old"))).endsWith(
+        "// mine\n",
+      ),
+    `--overwrite replaced host-element.ts without saying so, or did not keep the old one: ${forced.err.slice(0, 400)}`,
+  )
+  // The same text with CRLF, as Git on Windows checks it out, is not a change.
+  await writeFile(shared, written.replaceAll("\n", "\r\n"))
+  const crlf = await run(["takeover", "dialog", out, "--overwrite"])
+  expect(
+    crlf.code === 0 &&
+      !crlf.err.includes("differ") &&
+      (await read(shared)).includes("\r\n"),
+    `host-element.ts with CRLF was taken for a changed one: ${crlf.err.slice(0, 400)}`,
+  )
 
   // A component without a web component needs none.
   const plain = join(folder, "plain")

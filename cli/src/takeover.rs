@@ -402,23 +402,37 @@ pub fn plan_takeover(
 /// What becomes of the copy's `host-element.ts` in the folder in `--out`.
 #[derive(Debug, PartialEq)]
 pub enum HostWrite {
-    /// Written: there was none, or `--overwrite` was given.
+    /// Written, since there was none.
     Write,
     /// The one there is the same, and is left.
     Same,
     /// The one there differs, changed or from another version, and is left
     /// as it is without `--overwrite`: the copies there are built on it.
     Kept,
+    /// The one there differed, and `--overwrite` replaced it. Every copy in
+    /// the folder is built on it, so the run says so, and keeps the old text
+    /// next to it.
+    Replaced,
+}
+
+/// Whether two texts are the same apart from the line endings: a copy
+/// committed with Git's `core.autocrlf` comes back with CRLF on Windows.
+fn same_text(a: &str, b: &str) -> bool {
+    a.replace("\r\n", "\n") == b.replace("\r\n", "\n")
 }
 
 pub fn host_element_write(existing: Option<&str>, planned: &str, overwrite: bool) -> HostWrite {
     match existing {
         None => HostWrite::Write,
-        Some(text) if text == planned => HostWrite::Same,
-        Some(_) if overwrite => HostWrite::Write,
+        Some(text) if same_text(text, planned) => HostWrite::Same,
+        Some(_) if overwrite => HostWrite::Replaced,
         Some(_) => HostWrite::Kept,
     }
 }
+
+/// Where a replaced `host-element.ts` is kept: not a `.ts` file, so no build
+/// picks it up.
+const HOST_KEPT: &str = "host-element.ts.old";
 
 pub fn run(arguments: &[String]) {
     let mut parsed = Arguments::read(arguments);
@@ -507,7 +521,16 @@ pub fn run(arguments: &[String]) {
     let host_written = plan.host_element.as_ref().map(|host| {
         let existing = std::fs::read_to_string(&host_path).ok();
         let action = host_element_write(existing.as_deref(), &host.content, overwrite);
-        if action == HostWrite::Write {
+        if action == HostWrite::Replaced {
+            let kept = std::path::Path::new(base).join(HOST_KEPT);
+            if let Err(e) = std::fs::write(&kept, existing.unwrap_or_default()) {
+                fail(&format!(
+                    "Could not keep the old {host_shown} as {}: {e}",
+                    crate::output::shown(&kept.display().to_string())
+                ));
+            }
+        }
+        if matches!(action, HostWrite::Write | HostWrite::Replaced) {
             if let Err(e) = std::fs::write(&host_path, &host.content) {
                 fail(&format!("Could not write {host_shown}: {e}"));
             }
@@ -530,6 +553,18 @@ pub fn run(arguments: &[String]) {
             lines.push(String::new());
             lines.push(format!(
                 "The copy is built on {host_shown}, which is already there."
+            ));
+        }
+        Some(HostWrite::Replaced) => {
+            let kept = crate::output::shown(
+                &std::path::Path::new(base)
+                    .join(HOST_KEPT)
+                    .display()
+                    .to_string(),
+            );
+            lines.push(String::new());
+            lines.push(format!(
+                "Replaced {host_shown}, which differed from the one in {package_name}, because of --overwrite. Every copy in the folder is built on it. The old one is kept as {kept}: bring back what you had changed from there."
             ));
         }
         Some(HostWrite::Kept) => {
@@ -779,7 +814,32 @@ mod tests {
         assert_eq!(host_element_write(None, "a", false), HostWrite::Write);
         assert_eq!(host_element_write(Some("a"), "a", false), HostWrite::Same);
         assert_eq!(host_element_write(Some("b"), "a", false), HostWrite::Kept);
-        assert_eq!(host_element_write(Some("b"), "a", true), HostWrite::Write);
+        // Replacing one that differs is said, not silent.
+        assert_eq!(
+            host_element_write(Some("b"), "a", true),
+            HostWrite::Replaced
+        );
+        assert_eq!(host_element_write(Some("a"), "a", true), HostWrite::Same);
+    }
+
+    #[test]
+    fn a_host_element_with_other_line_endings_is_the_same() {
+        // Git with core.autocrlf checks the copy out with CRLF on Windows.
+        let planned = "export const HostElement = 1\nexport type { LtEventMap } from \"@lo-tek/interfaces\"\n";
+        let checked_out = planned.replace('\n', "\r\n");
+        assert_eq!(
+            host_element_write(Some(&checked_out), planned, false),
+            HostWrite::Same
+        );
+        assert_eq!(
+            host_element_write(Some(&checked_out), planned, true),
+            HostWrite::Same
+        );
+        let changed = format!("{checked_out}// mine\r\n");
+        assert_eq!(
+            host_element_write(Some(&changed), planned, false),
+            HostWrite::Kept
+        );
     }
 
     #[test]
