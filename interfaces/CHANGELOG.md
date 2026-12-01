@@ -24,6 +24,8 @@ including 0.36.0 were written in Norwegian, and list them under "Brytende".
 
 ## Unreleased
 
+## 0.49.0 (2026-12-01)
+
 ### Breaking
 
 - **`ownership()` in `@lo-tek/interfaces/host-element` takes the host it
