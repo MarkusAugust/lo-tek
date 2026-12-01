@@ -607,6 +607,93 @@ describe("lt-tooltip at the edges of the window", () => {
     })
   })
 
+  /*
+   * The direction around a tooltip changed while the page is open, with a
+   * second tooltip on the page. In WebKit a fixed, anchored pseudo-element
+   * that stops matching crashed the page's process. After each step the
+   * page must still answer: a crash fails the test where it is asked.
+   */
+  describe("when the direction around it changes", () => {
+    /** Two tooltips in their own parents, one of which gets the direction. */
+    async function pair() {
+      // The pointer away from both: a bubble under it would stay shown.
+      await userEvent.hover(document.documentElement, {
+        position: { x: 2, y: 290 },
+        force: true,
+      })
+      mount(`
+        <p id="holder" style="position: absolute; top: 150px; left: 40px">
+          <span class="lt-tooltip"><button class="lt-button" type="button" aria-describedby="one-hint" id="one">One</button><span class="lt-tooltip__bubble" role="tooltip" id="one-hint">${LONG}</span></span>
+        </p>
+        <p id="other" style="position: absolute; top: 150px; left: 240px">
+          <span class="lt-tooltip"><button class="lt-button" type="button" aria-describedby="two-hint" id="two">Two</button><span class="lt-tooltip__bubble" role="tooltip" id="two-hint">The second one</span></span>
+        </p>`)
+      await waitForPaint()
+      return {
+        holder: document.getElementById("holder") as HTMLElement,
+        one: document.getElementById("one") as HTMLElement,
+        two: document.getElementById("two") as HTMLElement,
+        oneHint: document.getElementById("one-hint") as HTMLElement,
+        twoHint: document.getElementById("two-hint") as HTMLElement,
+      }
+    }
+    /** The page still answers: it reads the DOM and moves focus. */
+    async function answers(step: string, focusable: HTMLElement) {
+      await waitForPaint()
+      await waitForPaint()
+      expect(document.querySelectorAll(".lt-tooltip").length, step).toBe(2)
+      focusable.focus()
+      expect(document.activeElement, step).toBe(focusable)
+      focusable.blur()
+    }
+    /** Shown by focus, then hidden. */
+    async function showAndHide(trigger: HTMLElement, hint: HTMLElement) {
+      trigger.focus()
+      await waitForPaint()
+      expect(rendered(hint), "shown").toBe(true)
+      trigger.blur()
+      // The bubble fades out before it is gone.
+      for (let frame = 0; frame < 60 && rendered(hint); frame++)
+        await waitForPaint()
+      expect(rendered(hint), "hidden").toBe(false)
+    }
+
+    it("still answers when one tooltip's parent turns right to left and back, with another on the page", async () => {
+      const { holder, one, two, oneHint, twoHint } = await pair()
+      await showAndHide(one, oneHint)
+      await answers("after showing one", two)
+
+      holder.dir = "rtl"
+      await answers("after dir=rtl on its parent", two)
+      await showAndHide(one, oneHint)
+      await showAndHide(two, twoHint)
+      await answers("after showing both right to left", one)
+
+      holder.dir = "ltr"
+      await answers("after dir=ltr again", two)
+      await showAndHide(one, oneHint)
+      await showAndHide(two, twoHint)
+      await answers("after showing both again", one)
+    })
+
+    it("still answers when the direction changes while a bubble is shown", async () => {
+      const { holder, one, two, oneHint } = await pair()
+      one.focus()
+      await waitForPaint()
+      expect(rendered(oneHint), "shown").toBe(true)
+
+      holder.dir = "rtl"
+      await waitForPaint()
+      await waitForPaint()
+      expect(rendered(oneHint), "still shown right to left").toBe(true)
+      holder.dir = "ltr"
+      await waitForPaint()
+      await waitForPaint()
+      expect(rendered(oneHint), "still shown left to right").toBe(true)
+      await answers("after both changes", two)
+    })
+  })
+
   describe.skipIf(server.browser !== "chromium")("with reduced motion", () => {
     afterEach(async () => {
       await cdp().send("Emulation.setEmulatedMedia", { features: [] })
