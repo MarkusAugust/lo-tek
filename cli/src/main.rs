@@ -55,8 +55,8 @@ pub const HELP: &str = r#"lotek <command>
                        with a new name (app-…), so it is yours to change
     --out=<folder>     Where the copy goes. Default: src/lotek
     --overwrite        Overwrite a copy that already exists, and a
-                       host-element.ts in the folder that differs. The old
-                       one is kept as host-element.ts.old
+                       support file in the folder that differs, as
+                       lotek-shared.ts. The old one is kept with .old
 
   lsp                  The language server for editors, over standard input
                        and output. Reads the manifest in build/lotek/ or in

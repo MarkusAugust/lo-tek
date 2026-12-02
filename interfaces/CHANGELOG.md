@@ -23,6 +23,10 @@ From 1.0.0, these change only in a new major version:
   `assertLotek`, `Anatomies` and the types they take and give,
 - the file formats: the manifest and the theme recipe, as their schemas
   describe them,
+- the key `Symbol.for("lotek.managed")`, under which a set of attributes
+  carries the names it manages. A copy from `lotek takeover` and the
+  package read each other's sets by it, so a copy made with one version
+  works with the next,
 - the command line: the commands and their flags,
 - the Gradle plugin: its id, its tasks and its extension.
 
@@ -101,21 +105,31 @@ them under "Brytende".
   where you wrote `--overwrite=yes`. A flag that is on or off is written
   without a value, like `--rendered` on `lotek check`, and one with a value
   is refused, so `--overwrite=no` cannot overwrite.
-- **`@lo-tek/interfaces/host-element` is gone from `exports`, and a copy
-  from `lotek takeover` has its own `host-element.ts`.** What the web
-  components are built on is now internal. The command writes it once into
-  the folder in `--out`, next to the copies, which import it as
-  `../host-element.js`. The copies in one folder share it, and one that
-  differs is replaced only with `--overwrite`. A copy taken over earlier
-  imports `@lo-tek/interfaces/host-element`, which no longer resolves: take
-  it over again with `--overwrite`, which writes over your changes to it,
-  or copy `src/components/host-element.ts` from the package into the folder
-  above the copy, change `./events.js` in it to `@lo-tek/interfaces`, and
-  import `../host-element.js` in the copy. A fix in
-  `host-element.ts` reaches a copy only when it is taken over again. The
-  copy has its own module, so it does not share with the package's
+- **`@lo-tek/interfaces/host-element`, `/shared` and `/default-texts` are
+  gone from `exports`, and a copy from `lotek takeover` has its own
+  support files.** What the web components are built on, what the builder
+  functions share and the texts the web components write into the page are
+  internal. The command writes `lotek-host-element.ts`, `lotek-shared.ts`
+  and `lotek-default-texts.ts`, those the copy uses, once into the folder in
+  `--out`, next to the copies, which import them as
+  `../lotek-host-element.js` and so on. The prefix keeps them apart from
+  the project's own files in that folder. The copies in one folder share
+  them, and one that differs is replaced only with `--overwrite`, which
+  keeps the old one as `lotek-shared.ts.old`. A copy taken over earlier
+  imports `@lo-tek/interfaces/shared` or `/host-element`, which no longer
+  resolve: take it over again with `--overwrite`. A fix in a support file
+  reaches a copy only when it is taken over again. The copy has its own
+  `lotek-host-element.ts`, so it does not share with the package's
   components the memory of who wrote an attribute: a node moved between a
-  copy and a component from the package does not bring it along.
+  copy and a component from the package does not bring it along. What a
+  set of attributes manages is read across them, so `lt.setAttributes` and
+  `/react` clean up after a copy's sets as after the package's.
+- **The main entry no longer gives the helpers in `shared.ts`,** such as
+  `attributes`, `createGuard`, `idOrFallback`, `managedNames` and
+  `warnOnce`. It gives what the documentation names: the types
+  `FieldState`, `NonDefaultFieldState` and `RequiredMarker`, and
+  `createFieldId`. To translate a text, use the element's attribute, as
+  `close-label` on `lt-toast`, not `DEFAULT_TEXTS`.
 - **`lt.switch` is `lt.switchControl`, the name the function already had
   as an import.** One function had two names, since `switch` is a reserved
   word in JavaScript and cannot be imported by its name. Write

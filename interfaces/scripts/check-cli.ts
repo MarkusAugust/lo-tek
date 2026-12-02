@@ -1114,8 +1114,8 @@ block(async () => {
  *
  * Here every component the tool itself lists is taken over, and every
  * reference out of the folder is checked against `exports` in the package.
- * The one exception is `../host-element.js`: a copy has its own
- * `host-element.ts` next to it, since `./host-element` is not exported. At
+ * The exceptions are the support files, as `../lotek-shared.js`: a copy
+ * has its own next to it, since the package does not export them. At
  * the end every copy is compiled with `tsc` against the package, the way a
  * consumer's build would.
  */
@@ -1174,13 +1174,20 @@ block(async () => {
       )) {
         const path = match[1] as string
 
-        if (path === "../host-element.js") {
+        // The support files a copy gets its own of, next to it.
+        const support = [
+          "../lotek-host-element.js",
+          "../lotek-shared.js",
+          "../lotek-default-texts.js",
+        ]
+        if (support.includes(path)) {
+          const own = path.slice("../".length).replace(/\.js$/, ".ts")
           expect(
-            await readFile(join(folder, name, "host-element.ts"), "utf8").then(
+            await readFile(join(folder, name, own), "utf8").then(
               () => true,
               () => false,
             ),
-            `${name}/${file} imports ../host-element.js, and takeover did not write host-element.ts next to the copy`,
+            `${name}/${file} imports ${path}, and takeover did not write ${own} next to the copy`,
           )
           continue
         }
@@ -1268,9 +1275,17 @@ block(async () => {
     !files.some((file) => file.includes(".test.")),
     "the tests came along in the copy",
   )
+  // What the builder functions share is the copy's own, next to it, and not
+  // the package's: `./shared` is not an entry point.
   expect(
-    source.includes('from "@lo-tek/interfaces/shared"'),
-    "the reference out of the folder was not rewritten",
+    source.includes('from "../lotek-shared.js"') &&
+      !source.includes("@lo-tek/interfaces/shared"),
+    "the copy of the button does not import its own shared.ts",
+  )
+  expect(
+    (await readFile(join(folder, "ui/lotek-shared.ts"), "utf8").catch(() => ""))
+      .length > 0,
+    "takeover button did not write ui/shared.ts",
   )
   expect(
     err.includes("is now yours"),
@@ -1415,7 +1430,7 @@ block(async () => {
 block(async () => {
   const folder = await mkdtemp(join(tmpdir(), "lotek-host-"))
   const out = `--out=${join(folder, "ui")}`
-  const shared = join(folder, "ui/host-element.ts")
+  const shared = join(folder, "ui/lotek-host-element.ts")
   const read = (path: string) => readFile(path, "utf8").catch(() => "")
 
   const first = await run(["takeover", "dialog", out])
@@ -1426,13 +1441,21 @@ block(async () => {
     `takeover dialog did not write ui/host-element.ts: ${first.err.slice(0, 300)}`,
   )
   expect(
-    dialog.includes('from "../host-element.js"') &&
+    dialog.includes('from "../lotek-host-element.js"') &&
       !dialog.includes("@lo-tek/interfaces/host-element"),
     "the copy of the dialog does not import its own host-element.ts",
   )
   expect(
     !written.includes('from "./events.js"'),
     "the copy of host-element.ts points to events.js, which is not in the folder",
+  )
+  // What the builders share comes along the same way, so the copy imports
+  // nothing from the package but its entry points.
+  const builder = await read(join(folder, "ui/dialog/dialog.ts"))
+  expect(
+    builder.includes('from "../lotek-shared.js"') &&
+      (await read(join(folder, "ui/lotek-shared.ts"))).includes("attributes"),
+    `the copy of the dialog does not import its own shared.ts: ${first.err.slice(0, 300)}`,
   )
 
   const second = await run(["takeover", "popover", out])
@@ -1468,7 +1491,7 @@ block(async () => {
     forced.err.includes("Replaced") &&
       forced.err.includes("host-element.ts") &&
       forced.err.includes("differed") &&
-      (await read(join(folder, "ui/host-element.ts.old"))).endsWith(
+      (await read(join(folder, "ui/lotek-host-element.ts.old"))).endsWith(
         "// mine\n",
       ),
     `--overwrite replaced host-element.ts without saying so, or did not keep the old one: ${forced.err.slice(0, 400)}`,
@@ -1488,11 +1511,25 @@ block(async () => {
     `host-element.ts with CRLF was taken for a changed one: ${crlf.err.slice(0, 400)}`,
   )
 
+  // The texts a web component writes into the page come along too.
+  const texts = join(folder, "texts")
+  const toast = await run(["takeover", "toast", `--out=${texts}`])
+  expect(
+    toast.code === 0 &&
+      (await read(join(texts, "toast/lt-toast.ts"))).includes(
+        'from "../lotek-default-texts.js"',
+      ) &&
+      (await read(join(texts, "lotek-default-texts.ts"))).includes(
+        "DEFAULT_TEXTS",
+      ),
+    `the copy of the toast does not import its own default-texts.ts: ${toast.err.slice(0, 300)}`,
+  )
+
   // A component without a web component needs none.
   const plain = join(folder, "plain")
   await run(["takeover", "button", `--out=${plain}`])
   expect(
-    (await read(join(plain, "host-element.ts"))) === "",
+    (await read(join(plain, "lotek-host-element.ts"))) === "",
     "takeover button wrote a host-element.ts it does not use",
   )
 

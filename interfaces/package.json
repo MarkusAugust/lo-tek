@@ -215,10 +215,6 @@
       "types": "./dist/components/css/spinner/spinner.d.ts",
       "import": "./dist/components/css/spinner/spinner.js"
     },
-    "./shared": {
-      "types": "./dist/components/css/shared.d.ts",
-      "import": "./dist/components/css/shared.js"
-    },
     "./field-core": {
       "types": "./dist/components/frame/field/field-core.d.ts",
       "import": "./dist/components/frame/field/field-core.js"
@@ -234,10 +230,6 @@
     "./dom": {
       "types": "./dist/dom.d.ts",
       "import": "./dist/dom.js"
-    },
-    "./default-texts": {
-      "types": "./dist/components/default-texts.d.ts",
-      "import": "./dist/components/default-texts.js"
     },
     "./table.css": "./src/components/css/table/table.css",
     "./table": {

@@ -152,7 +152,14 @@ export {
   select,
   selectPickers,
 } from "./components/css/select/select.js"
-export * from "./components/css/shared.js"
+// What the builder functions share is internal, and a copy from `lotek
+// takeover` gets its own. The main entry gives what the documentation names:
+// the states and markers of a field, and `createFieldId` with field-core.
+export type {
+  FieldState,
+  NonDefaultFieldState,
+  RequiredMarker,
+} from "./components/css/shared.js"
 export type {
   NonDefaultSkeletonVariant,
   SkeletonAttributes,
