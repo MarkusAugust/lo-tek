@@ -448,7 +448,57 @@ export const KNOWN_ROLE_DEVIATIONS: RoleDeviation[] = [
 const LISTITEM_NAMED =
   'WAI-ARIA 1.2 gives listitem "Name From: author", so a list item without aria-label has no name, and Firefox names it from its content'
 
+/**
+ * The name of text with `text-transform: uppercase`, as `data-size="xs"` on
+ * a heading gives it. Whether VoiceOver spells such a name out is heard in
+ * the session with VoiceOver; until then the engine's name is accepted.
+ */
+const UPPERCASE_NAMED =
+  "the name is the text as shown, in capitals from text-transform: uppercase, where the contract has the text as written. AccName takes text content, and CSS Text says text-transform changes only how the text is shown"
+
 export const KNOWN_DEVIATIONS: Deviation[] = [
+  {
+    engine: "chromium",
+    at: "heading:read-the-headings",
+    on: ":nth-child(6 of .lt-heading)",
+    name: "LAST CHANGED",
+    seen: `Chromium (Playwright 1.60), 2026-12-02: ${UPPERCASE_NAMED}`,
+  },
+  {
+    engine: "chromium",
+    at: "tag:focus-pressed-tag",
+    on: "within",
+    name: "SHOW BREAKERS OF KIND",
+    seen: `Chromium (Playwright 1.60), 2026-12-02: ${UPPERCASE_NAMED}, here the group's label`,
+  },
+  {
+    engine: "chromium",
+    at: "tag:tab-to-next-tag",
+    on: "within",
+    name: "SHOW BREAKERS OF KIND",
+    seen: `Chromium (Playwright 1.60), 2026-12-02: ${UPPERCASE_NAMED}, here the group's label`,
+  },
+  {
+    engine: "firefox",
+    at: "heading:read-the-headings",
+    on: ":nth-child(6 of .lt-heading)",
+    name: "LAST CHANGED",
+    seen: `Firefox 150, 2026-12-02: ${UPPERCASE_NAMED}`,
+  },
+  {
+    engine: "firefox",
+    at: "tag:focus-pressed-tag",
+    on: "within",
+    name: "SHOW BREAKERS OF KIND",
+    seen: `Firefox 150, 2026-12-02: ${UPPERCASE_NAMED}, here the group's label`,
+  },
+  {
+    engine: "firefox",
+    at: "tag:tab-to-next-tag",
+    on: "within",
+    name: "SHOW BREAKERS OF KIND",
+    seen: `Firefox 150, 2026-12-02: ${UPPERCASE_NAMED}, here the group's label`,
+  },
   {
     engine: "firefox",
     at: "badge:read-the-list",
