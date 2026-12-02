@@ -1,28 +1,201 @@
 # Changes in @lo-tek/interfaces
 
-Version numbers follow [semantic versioning](https://semver.org/). The
-public API is larger than the functions the package exports, so these count
-as breaking changes and require a new major version:
+Version numbers follow [semantic versioning](https://semver.org/). This is
+the one place that says what a version promises: the READMEs, the
+documentation and the licence point here.
 
-- a class name, a `data-*` attribute or an allowed value that disappears or
-  changes meaning,
-- any other attribute a builder function writes, `aria-*` included, that
-  disappears or changes meaning. What the builder functions write ends up in
-  the consumer's markup, where it can be styled and tested against. What a
-  web component sets in the browser is not API in the same way: it is
-  behaviour, and is fixed as behaviour,
-- a `part` name in a component with shadow DOM,
-- a token name or an `--lt-*` variable,
-- a function or a type in `lt`,
-- an entry in `exports` in `package.json`.
+From 1.0.0, these change only in a new major version:
 
-New components, new optional attributes, new attributes a builder function
-adds, and fixes that do not change markup come in a new minor version.
-Before 1.0 a minor version can also contain breaking changes, and they are
-listed under a heading of their own, "Breaking". Versions up to and
-including 0.36.0 were written in Norwegian, and list them under "Brytende".
+- the markup and the CSS: the `lt-*` tag names, the attributes and events
+  of the elements, the class names, the `data-*` attributes and their
+  values, the `part` names, the token names and `--lt-*` variables, and the
+  names of the cascade layers,
+- what a builder function writes, `aria-*` included. It ends up in the
+  consumer's markup, where it can be styled and tested against. What a web
+  component sets in the browser is behaviour, and is fixed as behaviour,
+- every entry in `exports` in `package.json`, and every named export of
+  each, functions and types alike: `lt` and the builder functions,
+  `buildTheme`, `checkTheme` and `inspectTheme`, `Core` and `diagnosePage`,
+  `renderAnatomy`, `setAttributes`, the `Lt*` types for JSX, and the rest,
+- in Kotlin, every public declaration in the packages `no.lotek` and
+  `no.lotek.html`: `Lotek` and its operations on the core, the generated
+  `Lt` with its nested types and enums, `Tag.lt` for kotlinx.html,
+  `assertLotek`, `Anatomies` and the types they take and give,
+- the file formats: the manifest and the theme recipe, as their schemas
+  describe them,
+- the command line: the commands and their flags,
+- the Gradle plugin: its id, its tasks and its extension.
+
+The names of the elements' attributes follow one rule, and new ones follow
+it too. An attribute that ends in `-label` is the accessible name of a
+control, as `close-label` on `lt-toast`. One that ends in `-text` is a
+message the element shows or announces, as `offline-text` and
+`online-text` on `lt-connection-status`. The `count-*` attributes on
+`lt-suggestion` are the plural forms of one message, named after the
+plural categories. `data-autofocus` on `lt-error-summary` is a `data-*`
+attribute on purpose: `autofocus` is a boolean property of every element,
+React 19 sets it as the property rather than the attribute, and
+`autofocus="false"` could then not turn the focus off.
+
+The events are named after the element and what happened, as
+`toast-dismiss` and `tab-select`, without `lt-` in front. A browser's own
+events never have a hyphen in their name, so a name with one cannot be
+taken by a future event of the platform.
+
+Taking one of these away, renaming it or changing what it means is
+breaking. Adding is not: a new component, attribute, value, option, flag,
+operation on `Core` or field in a result comes in a minor version, as do
+fixes that do not change the markup. So code that implements `Core` itself
+must expect a new operation in a minor version, and code that reads a
+result must accept a field it does not know. A result is for reading: a new
+field changes the constructor of its class in Kotlin.
+
+Not covered: the rule ids of `lotek check` and what each rule reports,
+since a check gets better by finding more, and the wording of a message,
+which is for a person and not for code to decide on.
+
+Before 1.0 a minor version can also contain breaking changes. They are
+listed under a heading of their own, "Breaking", with what a consumer must
+do. Versions up to and including 0.36.0 were written in Norwegian, and list
+them under "Brytende".
 
 ## Unreleased
+
+### Breaking
+
+- **The types of the theme have one set of names, the same in TypeScript
+  and Kotlin.** Each is declared once, and exported from
+  `@lo-tek/interfaces/diagnostics`, where `Core` answers with them, as well
+  as from `@lo-tek/interfaces/theme` or `@lo-tek/interfaces/theme-check`.
+  Rename them in TypeScript; the fields are the same. Kotlin had these
+  names already.
+
+  | Before | Now |
+  | --- | --- |
+  | `CoreTheme` (`./diagnostics`), `Theme` (`./theme`) | `Theme` |
+  | `Brand` | `ThemeBrand` |
+  | `BrandFill` | `ThemeBrandFill` |
+  | `Palettes` | `ThemePalettes` |
+  | `Palette` | `ThemePalette` |
+  | `PaletteColor` | `ThemePaletteColor` |
+  | `Violation` | `ThemeViolation` |
+  | `CoreThemeReport` (`./diagnostics`), `ThemeReport` (`./theme-check`) | `ThemeReport` |
+  | `CoreThemeReport["verdict"]` | `ThemeVerdict` |
+
+  `RecipeProblem`, `RecipeValue`, `ThemeProblem` and `Edit` are now
+  exported from `./diagnostics` too.
+- **A flag of `lotek theme` is its key in the recipe, written with
+  hyphens.** Three flags change name:
+
+  | Before | Now | The key |
+  | --- | --- | --- |
+  | `--font` | `--font-family` | `typography.fontFamily` |
+  | `--button-border` | `--button-border-width` | `shape.buttonBorderWidth` |
+  | `--button-weight` | `--button-font-weight` | `shape.buttonFontWeight` |
+
+  The old names stop the run as unknown flags. The command takes its flags
+  from the keys the core knows, so a key that holds one value gets its flag
+  by the same rule. The weights and the line heights are still set only
+  from a file.
+- **`lotek takeover --overwrite` takes no value.** Write `--overwrite`
+  where you wrote `--overwrite=yes`. A flag that is on or off is written
+  without a value, like `--rendered` on `lotek check`, and one with a value
+  is refused, so `--overwrite=no` cannot overwrite.
+- **`@lo-tek/interfaces/host-element` is gone from `exports`, and a copy
+  from `lotek takeover` has its own `host-element.ts`.** What the web
+  components are built on is now internal. The command writes it once into
+  the folder in `--out`, next to the copies, which import it as
+  `../host-element.js`. The copies in one folder share it, and one that
+  differs is replaced only with `--overwrite`. A copy taken over earlier
+  imports `@lo-tek/interfaces/host-element`, which no longer resolves: take
+  it over again with `--overwrite`, which writes over your changes to it,
+  or copy `src/components/host-element.ts` from the package into the folder
+  above the copy, change `./events.js` in it to `@lo-tek/interfaces`, and
+  import `../host-element.js` in the copy. A fix in
+  `host-element.ts` reaches a copy only when it is taken over again. The
+  copy has its own module, so it does not share with the package's
+  components the memory of who wrote an attribute: a node moved between a
+  copy and a component from the package does not bring it along.
+- **`lt.switch` is `lt.switchControl`, the name the function already had
+  as an import.** One function had two names, since `switch` is a reserved
+  word in JavaScript and cannot be imported by its name. Write
+  `lt.switchControl()` and `lt.switchControl.row`, and in Kotlin
+  `Lt.switchControl()` and `Lt.switchControl.row` for `` Lt.`switch`() ``
+  and `Lt.switch.row`, and `Lt.SwitchControlClasses` for the type
+  `Lt.SwitchClasses`. The builder is `switchControl` in the manifest too,
+  in `builders` and in the anatomy. The classes are the same, `lt-switch`
+  and `lt-switch-row`, and so is the entry point, `@lo-tek/interfaces/switch`.
+- **`ThemeInput` is `ThemeRecipe`,** the word the documentation, the schema
+  and `checkRecipe` use for what `buildTheme` takes. Rename the type where
+  you name it; the keys are the same.
+- **`CoreStyles` is `StylesReport`,** named after what it is, as
+  `ThemeReport` is: what `inspectStyles` found in a style sheet. Each of its
+  `attributes` has a type of its own, `StylesAttribute`. Both are exported
+  from `@lo-tek/interfaces/diagnostics`. Rename the type where you name it;
+  the fields are the same.
+- **Every type of the manifest is named with `Manifest` in front, and is
+  exported from `@lo-tek/interfaces/diagnostics`** next to `Manifest`.
+  None of them was exported before, so only code that reached into the
+  package's files names them; rename there: `Element` is `ManifestElement`,
+  `Attribute` is `ManifestAttribute`, `Builder` is `ManifestBuilder`,
+  `Anatomy` is `ManifestAnatomy`, and so on for `Part`, `Name`, `Tag`,
+  `Table`, `Tables`, `TableAttributes`, `CssText`, `DefaultText`,
+  `ElementEvent`, `BuilderOptionType`, `BuilderReturns` and the
+  `Anatomy…` types. `ManifestClass`, `ManifestClassAttribute` and
+  `ManifestTokens` keep their names. The schema and its `$defs` are
+  unchanged.
+- **Kotlin's manifest model has the names TypeScript has, with `Manifest`
+  in front.** Rename where you name a type from `Lotek.manifest`:
+
+  | Before | Now |
+  | --- | --- |
+  | `Name`, `DefaultText`, `CssText`, `Part`, `ElementEvent`, `Builder` | `ManifestName`, `ManifestDefaultText`, `ManifestCssText`, `ManifestPart`, `ManifestElementEvent`, `ManifestBuilder` |
+  | `ElementAttribute`, `ClassTag`, `ClassAttribute` | `ManifestAttribute`, `ManifestTag`, `ManifestClassAttribute` |
+  | `OptionType`, `Returns` | `ManifestBuilderOptionType`, `ManifestBuilderReturns` |
+  | `Anatomy`, `AnatomyNode`, `AnatomyHole`, `AnatomyChoice`, `AnatomyChild`, `AnatomyOption`, `AnatomyHoleDeclaration`, `AnatomyForbidden` | the same with `Manifest` in front |
+  | the types Kotlin alone has: `AttributeType`, `PartContent`, `BuilderPart`, `BuilderOption`, `Rulebooks`, `RulebookDependency`, `AnatomyRepeat`, `AnatomyOnly`, `AnatomyAttribute`, `HoleContent`, `HoleKind` | the same with `Manifest` in front |
+
+  The types nested in them, such as `ManifestBuilderReturns.Group`, keep
+  their names. `Manifest`, `ManifestElement`, `ManifestClass`,
+  `ManifestTokens` and `ManifestColors` are unchanged.
+- **The types of `@lo-tek/interfaces/react-jsx` are exported, with `Lt` in
+  front:** `LtFlag`, `LtHostAttributes` and `LtServerControlled`. They had
+  no export, so nothing to rename for code that only writes JSX.
+
+- **A date or time field gets its icon from `type`, and `data-variant` on
+  `.lt-input` is gone.** `<input class="lt-input" type="date">` written by
+  hand now has the calendar icon without anything else, and a field that
+  looks like a date field always opens the browser's picker. Two fields
+  change look:
+  - A `type="date"`, `"time"` or `"datetime-local"` field written without
+    `data-variant`, which kept the browser's own button, now has LO-TEK's
+    icon like the others.
+  - A field with `data-variant="date"` and another `type`, such as a
+    `type="text"` field for a date picker of your own, loses the icon. The
+    icon opened nothing there; give such a field an icon of your own.
+
+  `data-variant` is no longer read on `.lt-input` and can be removed.
+  `lt.input()` no longer returns it, and the type `TypeWithIcon` is gone.
+
+### Added
+
+- **Every type an entry point is written with can be imported from that
+  entry point.** `FieldState`, `NonDefaultFieldState` and `RequiredMarker`
+  from the entries of the field components and `./field-core`,
+  `PopoverPlacement` from `./popover`, `Family`, `MatrixToken` and `Role`
+  from `./tokens`, `Role` from `./matrix`, `RoleSpec`, the lightness and
+  chroma of a role, from `./contract`, and the manifest's types from
+  `./anatomy` as from `./diagnostics`. The package's build holds every
+  entry point to this.
+- **`Lotek.checkTheme(css)` in Kotlin**, which TypeScript had: only the
+  problems of `Lotek.inspectTheme(css)`, a list that is empty when every
+  promise holds.
+- **`Lotek.inspectStyles(css)` in Kotlin**, which TypeScript had: the
+  classes, the attributes and their values, and the imports a style sheet
+  has, read with the core's CSS reader. The answer is a `StylesReport`, with
+  the same name and fields as in TypeScript, except that the class of a
+  `StylesAttribute` is `className`, since `class` is a word Kotlin keeps
+  for itself.
 
 ## 0.49.0 (2026-12-01)
 

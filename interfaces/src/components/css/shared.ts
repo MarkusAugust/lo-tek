@@ -11,7 +11,7 @@
  *
  * `attributes()` drops the keys without a value, and with them the record of
  * which attributes the builder function has a say in. `setAttributes` needs
- * exactly that: `lt.switch()` manages `disabled` and must be able to remove
+ * exactly that: `lt.switchControl()` manages `disabled` and must be able to remove
  * it, while `lt.button()` has never written it and must leave it alone. The
  * list is kept in a map beside the object, not on it, so spreading, JSON and
  * React see the same as before.

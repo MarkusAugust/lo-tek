@@ -155,7 +155,7 @@ const COMPONENTS: Record<string, Case[]> = {
   ],
   input: [
     { markup: `<input class="lt-input" value="${LONG}" />` },
-    { markup: `<input class="lt-input" type="date" data-variant="date" />` },
+    { markup: `<input class="lt-input" type="date" />` },
   ],
   label: [
     {

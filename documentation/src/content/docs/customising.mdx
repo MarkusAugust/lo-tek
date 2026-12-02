@@ -458,8 +458,8 @@ The copy is called `app-button` in the classes, the tags and the selectors, so i
 
 `lotek-manifest.json` holds the classes, the elements and the valid values of the copy, under the new name. If you give it to `check` with `--manifest`, the markup for the copy is checked as strictly as the rest of LO-TEK. If you add a variant to the copy, write it into the fragment too. See [takeover](../command-line/#takeover).
 
-What you give up is the updates. Fixes and improvements in the package do not reach the copy, and from then on maintaining it is up to you. Use the command on the one component that needs it, not on all of them.
+What you give up is the updates. Fixes and improvements in the package do not reach the copy, and from then on maintaining it is up to you. A copy of a web component also has its own `host-element.ts`, the base it is built on, next to it, so fixes there reach it only when you take it over again. Use the command on the one component that needs it, not on all of them.
 
 Accessibility becomes your responsibility. Our tests run against the package, not against your copy, so an accessibility statement that refers to the design system does not cover a component you have taken over and changed.
 
-`npx @lo-tek/interfaces takeover` without a name lists the components. The copy is not overwritten if the folder already exists, unless you add `--overwrite=yes`.
+`npx @lo-tek/interfaces takeover` without a name lists the components. The copy is not overwritten if the folder already exists, unless you add `--overwrite`.

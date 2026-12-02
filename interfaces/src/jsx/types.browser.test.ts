@@ -39,7 +39,7 @@ describe("the builder functions fit the JSX declarations", () => {
   /**
    * `hidden` is `boolean` in `HTMLAttributes`, and `hidden={false}` compiled
    * on `<lt-error-summary>`. React 18 writes it as `hidden="false"`, which is
-   * true, so the box was always hidden. The declaration now says `Flag`, as
+   * true, so the box was always hidden. The declaration now says `LtFlag`, as
    * for `open`, and the builder function emits `true` or nothing.
    */
   it("the error summary's host, where hidden is a flag", () => {
@@ -64,7 +64,7 @@ describe("the builder functions fit the JSX declarations", () => {
    * That `server-controlled` is declared on every component that has it.
    *
    * The guard in `react.browser.test.ts` reads the source as text, and it
-   * cannot see this: the name is in the shared `ServerControlled` type, so
+   * cannot see this: the name is in the shared `LtServerControlled` type, so
    * the regex matches whether or not a component actually uses it. The
    * assignments here go through TypeScript, and a component that loses the
    * alias becomes a compile error in `typecheck:tests`.

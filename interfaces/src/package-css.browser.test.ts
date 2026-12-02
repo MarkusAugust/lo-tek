@@ -520,8 +520,14 @@ describe("every allowed value exists in the CSS", () => {
     ["states", "state", "data-state"],
     ["pickers", "picker", "data-picker"],
     ["markers", "required", "data-required"],
-    ["types", "type", "data-variant"],
+    ["types", "type", "type"],
   ]
+
+  /*
+   * `type` is HTML's own attribute, and every value is written. Only these
+   * get a look from LO-TEK, the icon; the other types keep the browser's.
+   */
+  const TYPES_WITH_A_LOOK = ["date", "time", "datetime-local"]
 
   type BuilderFunction = ((
     options?: Record<string, unknown>,
@@ -581,7 +587,10 @@ describe("every allowed value exists in the CSS", () => {
         // kinds: the default, which the CSS already has, and values that are
         // not meant to look different, like `input.types=text`, where only a
         // few types get an icon.
-        if (out === undefined) {
+        if (
+          out === undefined ||
+          (attribute === "type" && !TYPES_WITH_A_LOOK.includes(String(v)))
+        ) {
           skipped.push(`${name}.${list}=${v}`)
           continue
         }

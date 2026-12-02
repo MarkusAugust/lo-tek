@@ -9,6 +9,13 @@ import {
   requiredMarkers,
 } from "../shared.js"
 
+/** Types this entry point is written with, so they can be imported from it. */
+export type {
+  FieldState,
+  NonDefaultFieldState,
+  RequiredMarker,
+} from "../shared.js"
+
 export const FIELDSET_CLASS = "lt-fieldset" as const
 export const LEGEND_CLASS = "lt-legend" as const
 

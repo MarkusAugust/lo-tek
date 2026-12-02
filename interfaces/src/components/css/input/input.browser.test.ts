@@ -31,9 +31,9 @@ describe("lt-input", () => {
   beforeEach(() => {
     document.body.innerHTML = `
       <input id="default" class="lt-input" />
-      <input id="date" class="lt-input" type="date" data-variant="date" value="2079-05-31" />
-      <input id="time" class="lt-input" type="time" data-variant="time" value="10:30" />
-      <input id="datetime" class="lt-input" type="datetime-local" data-variant="datetime-local" value="2079-05-31T10:30" />
+      <input id="date" class="lt-input" type="date" value="2079-05-31" />
+      <input id="time" class="lt-input" type="time" value="10:30" />
+      <input id="datetime" class="lt-input" type="datetime-local" value="2079-05-31T10:30" />
       <input id="invalid" class="lt-input" data-state="invalid" />
       <input id="success" class="lt-input" data-state="success" />
       <input id="disabled" class="lt-input" disabled />
@@ -105,7 +105,7 @@ describe("lt-input accessibility", () => {
       <input class="lt-input" id="a11y-invalid" type="email" data-state="invalid" aria-invalid="true" value="fixer@" />
 
       <label class="lt-label" for="a11y-date">Deliver by</label>
-      <input class="lt-input" id="a11y-date" type="date" data-variant="date" value="2079-05-31" />
+      <input class="lt-input" id="a11y-date" type="date" value="2079-05-31" />
     `)
 
     await waitForPaint()
@@ -245,7 +245,7 @@ function pickedField(
   mount(`
     <input id="first" class="lt-input" aria-label="Before" />
     <div id="frame" dir="${direction}" style="inline-size: max-content; padding: 12px; margin-block: 32px">
-      <input id="field" class="lt-input" type="${type}" data-variant="${type}" ${state && `data-state="${state}"`} value="${value}" aria-label="When" style="inline-size: 16rem" />
+      <input id="field" class="lt-input" type="${type}" ${state && `data-state="${state}"`} value="${value}" aria-label="When" style="inline-size: 16rem" />
     </div>
     <input id="last" class="lt-input" aria-label="After" />
   `)

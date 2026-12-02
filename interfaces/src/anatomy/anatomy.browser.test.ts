@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import manifest from "../../manifest/manifest.json"
-import type { Anatomy, Manifest } from "../vocabulary/types"
+import type { Manifest, ManifestAnatomy } from "../vocabulary/types"
 import {
   type AnatomyInstance,
   canDrop,
@@ -60,7 +60,7 @@ function parsed(html: string): string[] {
  * The host as created, with every optional part and every option a node is
  * there with on, so every hole is written.
  */
-function opened(anatomy: Anatomy): AnatomyInstance {
+function opened(anatomy: ManifestAnatomy): AnatomyInstance {
   const parts: Record<string, boolean> = {}
   const options: Record<string, boolean> = {}
   for (const { node } of nodesOf(anatomy)) {
@@ -71,7 +71,7 @@ function opened(anatomy: Anatomy): AnatomyInstance {
 }
 
 /** The component as created, with one item in a group that may have none. */
-function created(anatomy: Anatomy, id = "c1"): AnatomyInstance {
+function created(anatomy: ManifestAnatomy, id = "c1"): AnatomyInstance {
   let instance = createdInstance(anatomy, id)
   for (const [group, { min }] of Object.entries(anatomy.repeats ?? {}))
     if (min === 0) instance = withItem(anatomy, instance, group, `${group}1`)
@@ -94,7 +94,7 @@ describe("the anatomies", () => {
 
   for (const b of builders)
     it(`${b.name}: the parser keeps every element where the anatomy writes it`, () => {
-      const anatomy = b.anatomy as Anatomy
+      const anatomy = b.anatomy as ManifestAnatomy
       for (const variant of variantsOf(anatomy)) {
         const instance = { ...created(anatomy), ...variant }
         const html = renderAnatomy(
@@ -114,7 +114,7 @@ describe("the anatomies", () => {
     // it does not let in.
     const m = manifest as unknown as Manifest
     const holes = (b: (typeof builders)[number]) =>
-      Object.entries((b.anatomy as Anatomy).holes)
+      Object.entries((b.anatomy as ManifestAnatomy).holes)
     const outer = builders.flatMap((b) =>
       holes(b).flatMap(([hole, h]) =>
         h.only ? [{ b, hole, only: h.only }] : [],
@@ -122,7 +122,8 @@ describe("the anatomies", () => {
     )[0]
     expect(outer, "a hole that lets only some in").toBeDefined()
     const host = builders.flatMap((b) =>
-      !outer.only.builders.includes(b.name) && !(b.anatomy as Anatomy).page
+      !outer.only.builders.includes(b.name) &&
+      !(b.anatomy as ManifestAnatomy).page
         ? holes(b).flatMap(([hole, h]) =>
             h.content === "free" ? [{ b, hole }] : [],
           )
@@ -141,12 +142,12 @@ describe("the anatomies", () => {
 
   for (const host of builders)
     for (const [hole, declaration] of Object.entries(
-      (host.anatomy as Anatomy).holes,
+      (host.anatomy as ManifestAnatomy).holes,
     )) {
       if (declaration.content !== "free") continue
       it(`${host.name}.${hole}: every component the manifest lets in stays where it is dropped`, () => {
         const m = manifest as unknown as Manifest
-        const base = opened(host.anatomy as Anatomy)
+        const base = opened(host.anatomy as ManifestAnatomy)
         let dropped = 0
         for (const b of builders) {
           if (!canDrop(m, b.name, [{ builder: host.name, hole }]).ok) continue
@@ -158,7 +159,10 @@ describe("the anatomies", () => {
               ? renderAnatomy(
                   m,
                   b.name,
-                  created(b.anatomy as Anatomy, ["c2", ...keys].join("-")),
+                  created(
+                    b.anatomy as ManifestAnatomy,
+                    ["c2", ...keys].join("-"),
+                  ),
                 )
               : Object.fromEntries(
                   (base.repeats?.[per[level]] ?? []).map((k) => [

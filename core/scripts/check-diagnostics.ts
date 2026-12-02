@@ -888,11 +888,11 @@ const cases: Case[] = [
     mentions: ['data-required cannot be "stjerne"', "symbol, text"],
   },
   {
-    name: "data-variant on input, which the CSS reads",
-    html: `<input class="lt-input" data-variant="dato" type="date"><input class="lt-input" data-variant="date" type="date">`,
-    count: 1,
-    mentions: ['data-variant cannot be "dato"', "date, datetime-local, time"],
-    fixed: `<input class="lt-input" data-variant="date" type="date"><input class="lt-input" data-variant="date" type="date">`,
+    // The icon follows `type`. A data attribute is valid HTML, and the page
+    // may use it for something of its own, so the old one is not reported.
+    name: "data-variant on input is no longer read, and not reported",
+    html: `<input class="lt-input" data-variant="date" type="date">`,
+    count: 0,
   },
   {
     name: "type on input belongs to HTML and is not checked, hidden included",

@@ -25,10 +25,10 @@ private fun Tag.marked() {
 @Suppress("unused")
 private val anatomyNames =
     listOf(
-        Anatomies::class, AnatomyInstance::class, Keyed::class, Anatomy::class, AnatomyRepeat::class,
-        AnatomyHoleDeclaration::class, HoleContent::class, HoleKind::class, AnatomyChild::class,
-        AnatomyAttribute::class, AnatomyHole::class, AnatomyChoice::class, AnatomyNode::class, AnatomyOption::class,
-        AnatomyForbidden::class, AnatomyOnly::class, DropPlace::class, DropAnswer::class,
+        Anatomies::class, AnatomyInstance::class, Keyed::class, ManifestAnatomy::class, ManifestAnatomyRepeat::class,
+        ManifestAnatomyHoleDeclaration::class, ManifestHoleContent::class, ManifestHoleKind::class, ManifestAnatomyChild::class,
+        ManifestAnatomyAttribute::class, ManifestAnatomyHole::class, ManifestAnatomyChoice::class, ManifestAnatomyNode::class, ManifestAnatomyOption::class,
+        ManifestAnatomyForbidden::class, ManifestAnatomyOnly::class, DropPlace::class, DropAnswer::class,
     )
 
 class StarImportsTest {

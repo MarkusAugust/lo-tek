@@ -401,7 +401,7 @@ fn json_brand(b: &theme::Brand) -> String {
 }
 
 /// Builds a theme from the recipe the host has written in, as JSON: the same
-/// fields as `ThemeInput` in TypeScript. Answers 0 with the theme, or 1 with
+/// fields as `ThemeRecipe` in TypeScript. Answers 0 with the theme, or 1 with
 /// `{"error": …}`, like `load_manifest_raw`.
 ///
 /// # Safety

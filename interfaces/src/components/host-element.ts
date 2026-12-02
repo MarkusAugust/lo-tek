@@ -1011,7 +1011,7 @@ const PLACE_EDGE = 4
  *
  * `<lt-popover>` and `<lt-term>` place their panels with it, and write the
  * answer as two variables the stylesheet reads. It lives here so a copy from
- * `lotek takeover` finds it through `@lo-tek/interfaces/host-element`.
+ * `lotek takeover` has it in its own `host-element.ts`.
  */
 export function place(
   anchor: DOMRect,

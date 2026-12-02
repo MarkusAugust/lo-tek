@@ -33,17 +33,14 @@ describe("lt: the shared shape", () => {
 })
 
 describe("lt.input", () => {
-  it("sets the type and the icon variant from the same value", () => {
-    // The most common mistake in hand-written markup is that data-variant
-    // and type fall out of step. Here it is impossible.
+  it("sets the type, which also gives a date field its icon", () => {
     expect(lt.input({ type: "date" })).toEqual({
       class: "lt-input",
       type: "date",
-      "data-variant": "date",
     })
   })
 
-  it("gives no icon variant to types without an icon", () => {
+  it("sets only the type for a type without an icon", () => {
     expect(lt.input({ type: "email" })).toEqual({
       class: "lt-input",
       type: "email",

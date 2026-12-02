@@ -12,24 +12,29 @@
 
 import { expect, test } from "bun:test"
 import {
-  type Brand,
-  type BrandFill,
   buildTheme,
   checkRecipe,
-  type Palette,
-  type PaletteColor,
-  type Palettes,
   type RecipeProblem,
   type RecipeValue,
   recipeBrands,
   recipeValues,
   suggestPalettes,
-  type ThemeInput,
+  type ThemeBrand,
+  type ThemeBrandFill,
+  type ThemePalette,
+  type ThemePaletteColor,
+  type ThemePalettes,
+  type ThemeRecipe,
 } from "../src/tokens/theme.js"
-import { inspectTheme, type ThemeReport } from "../src/tokens/theme-check.js"
+import {
+  checkTheme,
+  inspectTheme,
+  type ThemeProblem,
+  type ThemeReport,
+} from "../src/tokens/theme-check.js"
 
 test("a light brand colour comes back with what became of it", () => {
-  const brands: Brand[] = buildTheme({ brand1: "#F7DF1E" }).brands
+  const brands: ThemeBrand[] = buildTheme({ brand1: "#F7DF1E" }).brands
   expect(brands.length).toBe(1)
   const [brand] = brands
   expect(Object.keys(brand).sort()).toEqual([
@@ -59,7 +64,7 @@ test("a light brand colour comes back with what became of it", () => {
 
   // The yellow is far too light to be the fill on a light page, and sRGB has
   // no room for its chroma at the lightness of the role.
-  const light: BrandFill = brand.light
+  const light: ThemeBrandFill = brand.light
   expect(Object.keys(light).sort()).toEqual(["breaks", "chromaKept", "fill"])
   expect(light.fill).toBe("#7a6d00")
   expect(light.chromaKept).toBeCloseTo(0.608, 2)
@@ -77,7 +82,7 @@ test("a light brand colour comes back with what became of it", () => {
   expect(light.breaks[0].ratio).toBeCloseTo(1.35, 2)
   expect(light.breaks[0].required).toBe(3.1)
 
-  const dark: BrandFill = brand.dark
+  const dark: ThemeBrandFill = brand.dark
   expect(dark.fill).toBe("#a19100")
   expect(dark.chromaKept).toBeCloseTo(0.745, 2)
   expect(dark.breaks).toEqual([])
@@ -95,7 +100,7 @@ test("a theme without colours has no rows, and still has the field", () => {
 // The types refuse these, but a recipe read from a file has no types, and a
 // typo that is dropped looks like a recipe that worked.
 test("a key the recipe does not have is refused, and named", () => {
-  expect(() => buildTheme({ acent: "#7c3aed" } as ThemeInput)).toThrow(
+  expect(() => buildTheme({ acent: "#7c3aed" } as ThemeRecipe)).toThrow(
     new Error("Unknown key in the recipe: acent"),
   )
   expect(() =>
@@ -103,7 +108,7 @@ test("a key the recipe does not have is refused, and named", () => {
       accent: "#7c3aed",
       shape: { radius: "0" },
       typography: { weights: { blod: 700 } },
-    } as ThemeInput),
+    } as ThemeRecipe),
   ).toThrow(
     new Error(
       "Unknown key in the recipe: typography.weights.blod, shape.radius",
@@ -134,7 +139,7 @@ test("checkRecipe says what is wrong, problem by problem, in the core's words", 
   })
   const alone = (recipe: unknown) => {
     try {
-      buildTheme(recipe as ThemeInput)
+      buildTheme(recipe as ThemeRecipe)
     } catch (error) {
       return (error as Error).message
     }
@@ -218,7 +223,7 @@ test("recipeValues is what the recipe gives, as the core reads it", () => {
  * and does not have to put a recipe of its own together to get them.
  */
 test("recipeBrands is the rows of the colours the core takes, whatever else is wrong", () => {
-  const rows: Brand[] = recipeBrands({
+  const rows: ThemeBrand[] = recipeBrands({
     acent: "#000",
     shape: { buttonRadius: true },
     danger: "purple",
@@ -239,6 +244,26 @@ test("recipeBrands is the rows of the colours the core takes, whatever else is w
   expect(recipeBrands({ danger: "purple" })).toEqual([])
   expect(recipeBrands({})).toEqual([])
   expect(recipeBrands([1])).toEqual([])
+})
+
+/**
+ * The two functions keep their shapes from 0.49. A script in plain
+ * JavaScript that writes `if (checkTheme(css).length) process.exit(1)`
+ * must still stop on a broken theme: given the report, `.length` would be
+ * undefined, and the broken theme would pass without a word.
+ */
+test("checkTheme gives the problems as a list, and inspectTheme the whole report", () => {
+  const css = ":root { color-scheme: light; --lt-color-danger-text: #ff9999; }"
+  const problems: ThemeProblem[] = checkTheme(css)
+  expect(Array.isArray(problems)).toBe(true)
+  expect(problems.length).toBe(5)
+  const report: ThemeReport = inspectTheme(css)
+  expect(Array.isArray(report)).toBe(false)
+  expect(report.problems).toEqual(problems)
+  expect(report.verdict.kind).toBe("broken")
+  expect(checkTheme(":root { color-scheme: light; }")).toEqual(
+    inspectTheme(":root { color-scheme: light; }").problems,
+  )
 })
 
 /**
@@ -271,7 +296,7 @@ test("inspectTheme gives the verdict, and the tokens without a contrast promise"
  * where it has. A colour the core suggests is the fill the theme gives it.
  */
 test("suggestPalettes gives five palettes around the accent, and keeps what the recipe has set", () => {
-  const found: Palettes | null = suggestPalettes({
+  const found: ThemePalettes | null = suggestPalettes({
     accent: "#7C3AED",
     brand1: "#F7DF1E",
     brand3: "purple",
@@ -279,7 +304,7 @@ test("suggestPalettes gives five palettes around the accent, and keeps what the 
   })
   if (found === null) throw new Error("no palettes")
   expect(found.from).toBe("#7c3aed")
-  const palettes: Palette[] = found.palettes
+  const palettes: ThemePalette[] = found.palettes
   expect(palettes.map((palette) => palette.name)).toEqual([
     "Near",
     "Opposite",
@@ -290,7 +315,7 @@ test("suggestPalettes gives five palettes around the accent, and keeps what the 
   for (const palette of palettes) {
     const description: string = palette.description
     expect(description.trim()).not.toBe("")
-    const colors: PaletteColor[] = palette.colors
+    const colors: ThemePaletteColor[] = palette.colors
     // The refused brand3 has no row, and the given brand1 is kept.
     expect(
       colors.map((color) => [color.family, color.kept] as [string, boolean]),

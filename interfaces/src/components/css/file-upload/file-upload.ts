@@ -6,6 +6,9 @@ import {
   type NonDefaultFieldState,
 } from "../shared.js"
 
+/** Types this entry point is written with, so they can be imported from it. */
+export type { FieldState, NonDefaultFieldState } from "../shared.js"
+
 export const FILE_UPLOAD_CLASS = "lt-file-upload" as const
 /** The list of the selected files. */
 export const FILE_UPLOAD_LIST_CLASS = "lt-file-upload-list" as const

@@ -197,7 +197,7 @@ class ManifestReaderTest {
     }
 
     /** A name as the raw JSON writes it, with each field only when it is there. */
-    private fun nameJson(n: Name?): Map<String, Any?>? =
+    private fun nameJson(n: ManifestName?): Map<String, Any?>? =
         n?.let {
             buildMap {
                 it.after?.let { a -> put("after", a) }
@@ -207,20 +207,20 @@ class ManifestReaderTest {
         }
 
     /** The shape of a result as the raw JSON writes it, with `optional` only when it is there. */
-    private fun returnsJson(r: Returns): Map<String, Any?> =
+    private fun returnsJson(r: ManifestBuilderReturns): Map<String, Any?> =
         buildMap {
             when (r) {
-                is Returns.Attributes -> put("kind", "attributes")
-                is Returns.Text -> put("kind", "text")
-                is Returns.Values -> {
+                is ManifestBuilderReturns.Attributes -> put("kind", "attributes")
+                is ManifestBuilderReturns.Text -> put("kind", "text")
+                is ManifestBuilderReturns.Values -> {
                     put("kind", "values")
                     put("values", r.values)
                 }
-                is Returns.ListOf -> {
+                is ManifestBuilderReturns.ListOf -> {
                     put("kind", "list")
                     put("of", returnsJson(r.of))
                 }
-                is Returns.Group -> {
+                is ManifestBuilderReturns.Group -> {
                     put("kind", "group")
                     put("fields", r.fields.mapValues { (_, f) -> returnsJson(f) })
                 }
@@ -228,17 +228,17 @@ class ManifestReaderTest {
             if (r.optional) put("optional", true)
         }
 
-    private fun typeJson(t: OptionType): Map<String, Any?> =
+    private fun typeJson(t: ManifestBuilderOptionType): Map<String, Any?> =
         when (t) {
-            is OptionType.Values -> mapOf("kind" to "values", "values" to t.values)
-            OptionType.Flag -> mapOf("kind" to "flag")
-            OptionType.Text -> mapOf("kind" to "text")
-            OptionType.Number -> mapOf("kind" to "number")
-            OptionType.TextList -> mapOf("kind" to "textList")
+            is ManifestBuilderOptionType.Values -> mapOf("kind" to "values", "values" to t.values)
+            ManifestBuilderOptionType.Flag -> mapOf("kind" to "flag")
+            ManifestBuilderOptionType.Text -> mapOf("kind" to "text")
+            ManifestBuilderOptionType.Number -> mapOf("kind" to "number")
+            ManifestBuilderOptionType.TextList -> mapOf("kind" to "textList")
         }
 
     /** The anatomy written back as the manifest's JSON, so a field the reader drops is missing from it. */
-    private fun anatomyJson(a: Anatomy): Map<String, Any?> =
+    private fun anatomyJson(a: ManifestAnatomy): Map<String, Any?> =
         buildMap {
             put(
                 "holes",
@@ -261,11 +261,11 @@ class ManifestReaderTest {
                     "options",
                     a.options.mapValues { (_, o) ->
                         when (o) {
-                            is AnatomyOption.Hole -> mapOf("hole" to o.hole)
-                            is AnatomyOption.Repeat -> mapOf("repeat" to o.repeat)
-                            is AnatomyOption.Count -> mapOf("count" to o.count)
-                            is AnatomyOption.Tool -> mapOf("tool" to o.tool)
-                            is AnatomyOption.Choice -> mapOf("choice" to o.choice, "alternative" to o.alternative)
+                            is ManifestAnatomyOption.Hole -> mapOf("hole" to o.hole)
+                            is ManifestAnatomyOption.Repeat -> mapOf("repeat" to o.repeat)
+                            is ManifestAnatomyOption.Count -> mapOf("count" to o.count)
+                            is ManifestAnatomyOption.Tool -> mapOf("tool" to o.tool)
+                            is ManifestAnatomyOption.Choice -> mapOf("choice" to o.choice, "alternative" to o.alternative)
                         }
                     },
                 )
@@ -275,17 +275,17 @@ class ManifestReaderTest {
             a.page?.let { put("page", it) }
         }
 
-    private fun childJson(c: AnatomyChild): Map<String, Any?> =
+    private fun childJson(c: ManifestAnatomyChild): Map<String, Any?> =
         when (c) {
-            is AnatomyHole -> holeJson(c)
-            is AnatomyChoice ->
+            is ManifestAnatomyHole -> holeJson(c)
+            is ManifestAnatomyChoice ->
                 buildMap {
                     put("name", c.name)
                     put("description", c.description)
                     put("oneOf", c.oneOf.mapValues { (_, n) -> childJson(n) })
                     c.repeat?.let { put("repeat", it) }
                 }
-            is AnatomyNode ->
+            is ManifestAnatomyNode ->
                 buildMap {
                     put("tag", c.tags.singleOrNull() ?: c.tags)
                     if (c.from.isNotEmpty()) put("from", c.from)
@@ -294,14 +294,14 @@ class ManifestReaderTest {
                             "attributes",
                             c.attributes.mapValues { (_, v) ->
                                 when (v) {
-                                    is AnatomyAttribute.Fixed -> v.value
-                                    is AnatomyHole -> holeJson(v)
+                                    is ManifestAnatomyAttribute.Fixed -> v.value
+                                    is ManifestAnatomyHole -> holeJson(v)
                                 }
                             },
                         )
                     }
                     if (c.children.isNotEmpty()) put("children", c.children.map(::childJson))
-                    if (c.options.isNotEmpty()) put("options", c.options.mapValues { (_, o) -> o.mapValues { (_, v) -> if (v is AnatomyHole) holeJson(v) else v } })
+                    if (c.options.isNotEmpty()) put("options", c.options.mapValues { (_, o) -> o.mapValues { (_, v) -> if (v is ManifestAnatomyHole) holeJson(v) else v } })
                     if (c.settings.isNotEmpty()) put("settings", c.settings)
                     c.name?.let { put("name", it) }
                     c.description?.let { put("description", it) }
@@ -314,7 +314,7 @@ class ManifestReaderTest {
                 }
         }
 
-    private fun holeJson(h: AnatomyHole): Map<String, Any?> = buildMap {
+    private fun holeJson(h: ManifestAnatomyHole): Map<String, Any?> = buildMap {
         put("hole", h.hole)
         h.value?.let { put("value", it) }
     }
@@ -374,7 +374,7 @@ class ManifestReaderTest {
             assertEquals(expected["returns"], returnsJson(read.returns), "${read.name} returns")
             // The maps have the manifest's order, and `Map.equals` above does not see it.
             val group = expected["returns"].map()["fields"]?.map()
-            if (group != null) assertEquals(group.keys.toList(), (read.returns as Returns.Group).fields.keys.toList(), "${read.name} the order of the fields")
+            if (group != null) assertEquals(group.keys.toList(), (read.returns as ManifestBuilderReturns.Group).fields.keys.toList(), "${read.name} the order of the fields")
         }
         assertTrue(options > 0, "No builder function had options, so the comparison said nothing.")
         assertTrue(anatomies > 30, "Only $anatomies builder functions had an anatomy, so the comparison said little.")
@@ -394,11 +394,11 @@ class ManifestReaderTest {
         // No builder function returns plain text today, so that branch is tested below, with a rewritten manifest.
         assertTrue(shapes.containsAll(setOf("attributes", "values", "list", "group")), "the shapes in the manifest were $shapes, so a branch in the reader is untested")
         val asText = Manifest.parse(text.replaceFirst("\"returns\": {\n        \"kind\": \"attributes\"", "\"returns\": {\n        \"kind\": \"text\""))
-        assertEquals(Returns.Text(), asText.builders.first().returns)
+        assertEquals(ManifestBuilderReturns.Text(), asText.builders.first().returns)
         // Nor is there an optional field in a group today; `host` in the first group is made optional.
         val withOptional = Manifest.parse(text.replaceFirst("\"host\": {\n            \"kind\": \"attributes\"", "\"host\": {\n            \"kind\": \"attributes\", \"optional\": true"))
-        val group = withOptional.builders.first { it.returns is Returns.Group }.returns as Returns.Group
-        assertEquals(Returns.Attributes(optional = true), group.fields.getValue("host"))
+        val group = withOptional.builders.first { it.returns is ManifestBuilderReturns.Group }.returns as ManifestBuilderReturns.Group
+        assertEquals(ManifestBuilderReturns.Attributes(optional = true), group.fields.getValue("host"))
         // Every option has a description today, so an option without one is tested by removing the first.
         // The description is last in the option, so the comma before it must go too, or the JSON becomes invalid.
         // The same sentence is on the class attribute further up, so the replacement is made from the first option onwards.
@@ -445,10 +445,10 @@ class ManifestReaderTest {
         val tabs = Lotek.manifest.elements.getValue("lt-tabs")
         assertEquals(listOf("list", "tab", "panel"), tabs.parts.keys.toList())
         assertTrue(tabs.parts.getValue("tab").multiple)
-        assertEquals(PartContent.TEXT, tabs.parts.getValue("tab").content)
+        assertEquals(ManifestPartContent.TEXT, tabs.parts.getValue("tab").content)
         val field = Lotek.manifest.elements.getValue("lt-field")
         assertTrue(field.parts.getValue("control").unique && !field.parts.getValue("label").unique)
-        assertEquals(AttributeType.FLAG, tabs.attributes.getValue("server-controlled").type)
+        assertEquals(ManifestAttributeType.FLAG, tabs.attributes.getValue("server-controlled").type)
         assertEquals(mapOf("index" to "number"), tabs.events.getValue("tab-select").detail)
 
         val variant = Lotek.manifest.classes.getValue("lt-button").attributes.getValue("data-variant")
@@ -459,18 +459,18 @@ class ManifestReaderTest {
         val button = Lotek.manifest.builders.single { it.name == "button" }
         val variantOption = button.options.single { it.name == "variant" }
         assertEquals(false, variantOption.required)
-        assertTrue(variantOption.type is OptionType.Values && "secondary" in variantOption.type.values)
-        assertEquals(Returns.Attributes(), button.returns)
+        assertTrue(variantOption.type is ManifestBuilderOptionType.Values && "secondary" in variantOption.type.values)
+        assertEquals(ManifestBuilderReturns.Attributes(), button.returns)
         val dialog = Lotek.manifest.builders.single { it.name == "dialog" }
         assertTrue(dialog.options.single { it.name == "titleId" }.required)
-        assertTrue(dialog.returns is Returns.Group && "host" in dialog.returns.fields)
+        assertTrue(dialog.returns is ManifestBuilderReturns.Group && "host" in dialog.returns.fields)
 
         val table = Lotek.manifest.classes.getValue("lt-table")
-        assertEquals(PartContent.PARTS, table.content)
+        assertEquals(ManifestPartContent.PARTS, table.content)
         assertEquals(listOf("caption", "head", "body", "sort"), table.parts.keys.toList())
         assertTrue(table.parts.getValue("caption").optional)
         assertEquals("lt-table", Lotek.manifest.classes.getValue("lt-table__sort").partOf)
-        assertEquals(PartContent.TEXT, Lotek.manifest.classes.getValue("lt-button").content)
+        assertEquals(ManifestPartContent.TEXT, Lotek.manifest.classes.getValue("lt-button").content)
     }
 
     @Test

@@ -79,7 +79,7 @@ The default variant has no attribute.
 | `lt-heading` | `<h1>`, `<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>` | `@lo-tek/interfaces/heading.css` | `data-size`: xs, s, m, xl, mega |
 | `lt-help-text` | `<p>`, `<span>` | `@lo-tek/interfaces/help-text.css` | `data-variant`: strong, success, warning |
 | `lt-icon` | `<svg>` | `@lo-tek/interfaces/icon.css` | none |
-| `lt-input` | `<input>` | `@lo-tek/interfaces/input.css` | `data-state`: invalid, success<br>`data-variant`: date, datetime-local, time |
+| `lt-input` | `<input>` | `@lo-tek/interfaces/input.css` | `data-state`: invalid, success |
 | `lt-label` | `<label>` | `@lo-tek/interfaces/label.css` | `data-required`: symbol, text<br>`data-optional` (flag) |
 | `lt-link` | `<a href>`, `<a role="link" tabindex="0" aria-disabled="true">` | `@lo-tek/interfaces/link.css` | none |
 | `lt-list` | `<ul>`, `<ol>` | `@lo-tek/interfaces/list.css` | `data-variant`: plain, divided |
@@ -374,9 +374,9 @@ and `for`. The 48 builder functions are in both:
 `lt.legend()`, `lt.link()`, `lt.list()`, `lt.pagination()`, `lt.paragraph()`,
 `lt.popover()`, `lt.progress()`, `lt.radio()`, `lt.search()`, `lt.select()`,
 `lt.sessionTimeout()`, `lt.skeleton()`, `lt.skipLink()`, `lt.spinner()`,
-`lt.srOnly()`, `lt.steps()`, `lt.suggestion()`, `lt.switch()`, `lt.table()`,
-`lt.tableSort()`, `lt.tabs()`, `lt.tag()`, `lt.term()`, `lt.textarea()`,
-`lt.toast()`, `lt.toggleGroup()`, `lt.tooltip()`
+`lt.srOnly()`, `lt.steps()`, `lt.suggestion()`, `lt.switchControl()`,
+`lt.table()`, `lt.tableSort()`, `lt.tabs()`, `lt.tag()`, `lt.term()`,
+`lt.textarea()`, `lt.toast()`, `lt.toggleGroup()`, `lt.tooltip()`
 
 ## 6. Only `open={isOpen || undefined}` works
 

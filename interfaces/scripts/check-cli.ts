@@ -266,7 +266,7 @@ block(async () => {
   const colourless = join(folder, "colourless.css")
   const built = await run([
     "theme",
-    "--font=Helvetica, Arial, sans-serif",
+    "--font-family=Helvetica, Arial, sans-serif",
     "--button-radius=2.75rem",
     `--out=${colourless}`,
   ])
@@ -544,12 +544,12 @@ block(async () => {
 block(async () => {
   const { code, out } = await run([
     "theme",
-    "--font=Helvetica, Arial, sans-serif",
+    "--font-family=Helvetica, Arial, sans-serif",
     "--button-radius=2.75rem",
     "--field-radius=0.25rem",
     "--surface-radius=0.25rem",
-    "--button-border=3px",
-    "--button-weight=700",
+    "--button-border-width=3px",
+    "--button-font-weight=700",
   ])
 
   expect(code === 0, `theme without colours exited with code ${code}`)
@@ -770,10 +770,14 @@ block(async () => {
   // The same for the font, which is in the other block.
   for (const typography of [false, "", null]) {
     await writeFile(path, JSON.stringify({ typography }))
-    const { code, out } = await run(["theme", path, "--font=Georgia, serif"])
+    const { code, out } = await run([
+      "theme",
+      path,
+      "--font-family=Georgia, serif",
+    ])
     expect(
       code === 0 && out.includes("--lt-font-family-base: Georgia, serif;"),
-      `--font with ${JSON.stringify({ typography })} in the file gave code ${code}, or is not in the theme`,
+      `--font-family with ${JSON.stringify({ typography })} in the file gave code ${code}, or is not in the theme`,
     )
   }
 
@@ -897,7 +901,7 @@ block(async () => {
   expect(code === 1, `an unknown flag gave code ${code}`)
   expect(
     err ===
-      "Unknown flag: --button-radii\n\nKnown flags: --accent, --danger, --success, --warning, --neutral, --visited, --brand1, --brand2, --brand3, --font, --button-radius, --field-radius, --surface-radius, --button-border, --button-weight, --out\n\nFull overview: lotek --help\n\n",
+      "Unknown flag: --button-radii\n\nKnown flags: --accent, --danger, --success, --warning, --neutral, --visited, --brand1, --brand2, --brand3, --font-family, --button-radius, --field-radius, --surface-radius, --button-border-width, --button-font-weight, --out\n\nFull overview: lotek --help\n\n",
     `the answer to an unknown flag has changed: ${JSON.stringify(err)}`,
   )
 })
@@ -1034,7 +1038,7 @@ block(async () => {
   // without the radius and without a word.
   const { code, err } = await run([
     "theme",
-    "--font=Helvetica",
+    "--font-family=Helvetica",
     "--button-radii=2rem",
   ])
 
@@ -1110,6 +1114,10 @@ block(async () => {
  *
  * Here every component the tool itself lists is taken over, and every
  * reference out of the folder is checked against `exports` in the package.
+ * The one exception is `../host-element.js`: a copy has its own
+ * `host-element.ts` next to it, since `./host-element` is not exported. At
+ * the end every copy is compiled with `tsc` against the package, the way a
+ * consumer's build would.
  */
 block(async () => {
   const exported = new Set(
@@ -1166,9 +1174,23 @@ block(async () => {
       )) {
         const path = match[1] as string
 
+        if (path === "../host-element.js") {
+          expect(
+            await readFile(join(folder, name, "host-element.ts"), "utf8").then(
+              () => true,
+              () => false,
+            ),
+            `${name}/${file} imports ../host-element.js, and takeover did not write host-element.ts next to the copy`,
+          )
+          continue
+        }
         expect(
           !path.startsWith("../"),
           `${name}/${file} points out of the folder with "${path}", which does not exist for the consumer`,
+        )
+        expect(
+          !path.includes("host-element"),
+          `${name}/${file} imports "${path}", and a copy has its own host-element.ts`,
         )
 
         if (!path.startsWith("@lo-tek/interfaces")) continue
@@ -1181,6 +1203,45 @@ block(async () => {
       }
     }
   }
+
+  // Every copy compiles where it is, against the package as a consumer
+  // installs it: `@lo-tek/interfaces` from node_modules, through exports.
+  await writeFile(join(folder, "package.json"), '{ "type": "module" }\n')
+  await mkdir(join(folder, "node_modules/@lo-tek"), { recursive: true })
+  await symlink(
+    packageDir,
+    join(folder, "node_modules/@lo-tek/interfaces"),
+    "dir",
+  )
+  await writeFile(
+    join(folder, "tsconfig.json"),
+    JSON.stringify({
+      compilerOptions: {
+        strict: true,
+        noEmit: true,
+        module: "nodenext",
+        moduleResolution: "nodenext",
+        target: "es2022",
+        lib: ["es2023", "dom", "dom.iterable"],
+        skipLibCheck: true,
+        types: [],
+      },
+      include: ["*/*.ts", "*/*/*.ts"],
+    }),
+  )
+  const tsc = Bun.spawnSync(
+    [
+      process.execPath,
+      join(packageDir, "../node_modules/typescript/bin/tsc"),
+      "-p",
+      folder,
+    ],
+    { cwd: folder },
+  )
+  expect(
+    tsc.exitCode === 0,
+    `the copies do not compile:\n${tsc.stdout.toString().slice(0, 3000)}`,
+  )
 
   await rm(folder, { recursive: true, force: true })
 })
@@ -1320,14 +1381,119 @@ block(async () => {
     "takeover",
     "button",
     `--out=${join(folder, "ui")}`,
-    "--overwrite=yes",
+    "--overwrite",
   ])
   const replaced = await readFile(join(folder, "ui/button/button.ts"), "utf8")
 
-  expect(forced.code === 0, "--overwrite=yes did not work")
+  expect(forced.code === 0, "--overwrite did not work")
   expect(
     replaced.includes("BUTTON_CLASS"),
-    "the copy was not replaced with --overwrite=yes",
+    "the copy was not replaced with --overwrite",
+  )
+
+  // A switch takes no value: `--overwrite=no` must not overwrite.
+  const valued = await run([
+    "takeover",
+    "button",
+    `--out=${join(folder, "ui")}`,
+    "--overwrite=no",
+  ])
+  expect(
+    valued.code !== 0 && valued.err.includes("--overwrite takes no value"),
+    `--overwrite=no gave code ${valued.code}: ${JSON.stringify(valued.err)}`,
+  )
+
+  await rm(folder, { recursive: true, force: true })
+})
+
+/*
+ * A copy of a web component gets its own host-element.ts, next to it in the
+ * folder in --out, and imports it from there. The copies in one folder share
+ * it: a second copy leaves the one that is there, and one that has been
+ * changed is kept unless --overwrite is given.
+ */
+block(async () => {
+  const folder = await mkdtemp(join(tmpdir(), "lotek-host-"))
+  const out = `--out=${join(folder, "ui")}`
+  const shared = join(folder, "ui/host-element.ts")
+  const read = (path: string) => readFile(path, "utf8").catch(() => "")
+
+  const first = await run(["takeover", "dialog", out])
+  const written = await read(shared)
+  const dialog = await read(join(folder, "ui/dialog/lt-dialog.ts"))
+  expect(
+    first.code === 0 && written.includes("export const HostElement"),
+    `takeover dialog did not write ui/host-element.ts: ${first.err.slice(0, 300)}`,
+  )
+  expect(
+    dialog.includes('from "../host-element.js"') &&
+      !dialog.includes("@lo-tek/interfaces/host-element"),
+    "the copy of the dialog does not import its own host-element.ts",
+  )
+  expect(
+    !written.includes('from "./events.js"'),
+    "the copy of host-element.ts points to events.js, which is not in the folder",
+  )
+
+  const second = await run(["takeover", "popover", out])
+  expect(
+    second.code === 0 && (await read(shared)) === written,
+    "a second copy in the folder did not leave host-element.ts as it was",
+  )
+
+  await writeFile(shared, `${written}// mine\n`)
+  const changed = await run(["takeover", "connection-status", out])
+  expect(
+    changed.code === 0 && (await read(shared)).endsWith("// mine\n"),
+    "a host-element.ts that had been changed was overwritten without --overwrite",
+  )
+  expect(
+    changed.err.includes("host-element.ts") &&
+      changed.err.includes("--overwrite"),
+    `the output does not say that host-element.ts was left as it was: ${changed.err.slice(0, 400)}`,
+  )
+  const forced = await run([
+    "takeover",
+    "connection-status",
+    out,
+    "--overwrite",
+  ])
+  expect(
+    forced.code === 0 && (await read(shared)) === written,
+    "--overwrite did not replace a host-element.ts that had been changed",
+  )
+  // Every copy in the folder is built on it, so the run says so, and keeps
+  // what was there.
+  expect(
+    forced.err.includes("Replaced") &&
+      forced.err.includes("host-element.ts") &&
+      forced.err.includes("differed") &&
+      (await read(join(folder, "ui/host-element.ts.old"))).endsWith(
+        "// mine\n",
+      ),
+    `--overwrite replaced host-element.ts without saying so, or did not keep the old one: ${forced.err.slice(0, 400)}`,
+  )
+  // The same text with CRLF, as Git on Windows checks it out, is not a change.
+  // On Windows the package is checked out with CRLF already, so the line
+  // endings are made LF first; `\r\r\n` would be a real difference.
+  await writeFile(
+    shared,
+    written.replaceAll("\r\n", "\n").replaceAll("\n", "\r\n"),
+  )
+  const crlf = await run(["takeover", "dialog", out, "--overwrite"])
+  expect(
+    crlf.code === 0 &&
+      !crlf.err.includes("differ") &&
+      (await read(shared)).includes("\r\n"),
+    `host-element.ts with CRLF was taken for a changed one: ${crlf.err.slice(0, 400)}`,
+  )
+
+  // A component without a web component needs none.
+  const plain = join(folder, "plain")
+  await run(["takeover", "button", `--out=${plain}`])
+  expect(
+    (await read(join(plain, "host-element.ts"))) === "",
+    "takeover button wrote a host-element.ts it does not use",
   )
 
   await rm(folder, { recursive: true, force: true })

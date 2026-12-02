@@ -98,7 +98,6 @@ export type {
   InputAttributes,
   InputOptions,
   InputType,
-  TypeWithIcon,
 } from "./components/css/input/input.js"
 export { input } from "./components/css/input/input.js"
 export type {

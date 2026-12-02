@@ -52,7 +52,7 @@ export type { LtEventMap } from "../components/events.js"
  * here makes the two other variants compile errors instead of something you
  * have to remember.
  */
-type Flag = true | undefined
+export type LtFlag = true | undefined
 
 /**
  * The server decides the state in this element.
@@ -62,8 +62,8 @@ type Flag = true | undefined
  * they do not, and each patch decides. Use it when the server should be able
  * to move the tab itself, as in "go on to step 2".
  */
-type ServerControlled = {
-  "server-controlled"?: Flag
+export type LtServerControlled = {
+  "server-controlled"?: LtFlag
 }
 
 /**
@@ -74,11 +74,12 @@ type ServerControlled = {
  * pattern the documentation recommends for calling `.show()` and `.hide()`.
  * `key` comes the same way.
  */
-type Host = HTMLAttributes<HTMLElement> & RefAttributes<HTMLElement>
+export type LtHostAttributes = HTMLAttributes<HTMLElement> &
+  RefAttributes<HTMLElement>
 
-type LtFieldAttributes = Host & {
-  disabled?: Flag
-  optional?: Flag
+type LtFieldAttributes = LtHostAttributes & {
+  disabled?: LtFlag
+  optional?: LtFlag
   "described-by"?: string
 }
 
@@ -89,8 +90,8 @@ type LtFieldAttributes = Host & {
  * on the tab and `hidden` on the panels. The component reads it from there
  * instead of keeping a `selected` of its own, so the two can never disagree.
  */
-type LtTabsAttributes = Host &
-  ServerControlled & {
+type LtTabsAttributes = LtHostAttributes &
+  LtServerControlled & {
     /**
      * `manual`: the arrow keys only move focus, and Enter or Space selects.
      * Default: the arrow keys select straight away.
@@ -98,17 +99,17 @@ type LtTabsAttributes = Host &
     activation?: "manual" | "automatic"
   }
 
-type LtErrorSummaryAttributes = Host & {
+type LtErrorSummaryAttributes = LtHostAttributes & {
   /**
    * The box is hidden until there are errors to show.
    *
    * `HTMLAttributes` already has `hidden` as `boolean`, but on a web
    * component the rule for `open` applies: React 18 writes `hidden={false}`
    * as the attribute `hidden="false"`, and the box is then always hidden. So
-   * the type is `Flag` here too, and `hidden={hasErrors ? undefined : true}`
+   * the type is `LtFlag` here too, and `hidden={hasErrors ? undefined : true}`
    * is what compiles. `lt.errorSummary().host` sends it that way.
    */
-  hidden?: Flag
+  hidden?: LtFlag
   /**
    * Move focus here when the box appears. Default: on.
    * Set `"false"` to turn it off.
@@ -116,7 +117,7 @@ type LtErrorSummaryAttributes = Host & {
   "data-autofocus"?: "false" | "true"
 }
 
-type LtSuggestionAttributes = Host & {
+type LtSuggestionAttributes = LtHostAttributes & {
   /**
    * Someone else has already filtered, so the component should not.
    *
@@ -128,7 +129,7 @@ type LtSuggestionAttributes = Host & {
    *
    * The number of matches is announced whoever did the filtering.
    */
-  prefiltered?: Flag
+  prefiltered?: LtFlag
   /** The announcement for zero matches, such as "No matches". */
   "count-none"?: string
   /** The announcement in the form `Intl.PluralRules` calls `zero`. `{n}` is the number. */
@@ -143,24 +144,24 @@ type LtSuggestionAttributes = Host & {
   "count-many"?: string
   /** The announcement for every other count, and the fallback. `{n}` is the number. */
   "count-other"?: string
-} & ServerControlled
+} & LtServerControlled
 
-type LtDialogAttributes = Host &
-  ServerControlled & {
+type LtDialogAttributes = LtHostAttributes &
+  LtServerControlled & {
     /** The dialog is open. The component calls `showModal()`. */
-    open?: Flag
+    open?: LtFlag
   }
 
-type LtPopoverAttributes = Host &
-  ServerControlled & {
-    open?: Flag
+type LtPopoverAttributes = LtHostAttributes &
+  LtServerControlled & {
+    open?: LtFlag
     /** Which edge the panel hangs from. */
     placement?: "bottom-start" | "bottom-end" | "top-start" | "top-end"
   }
 
-type LtTermAttributes = Host
+type LtTermAttributes = LtHostAttributes
 
-type LtSessionTimeoutAttributes = Host & {
+type LtSessionTimeoutAttributes = LtHostAttributes & {
   /** Seconds without activity before the warning appears. */
   "warn-at"?: number | string
   /** Seconds without activity before the session expires. */
@@ -169,14 +170,14 @@ type LtSessionTimeoutAttributes = Host & {
   "activity-interval"?: number | string
 }
 
-type LtConnectionStatusAttributes = Host & {
+type LtConnectionStatusAttributes = LtHostAttributes & {
   /** The text when the connection is lost. */
   "offline-text"?: string
   /** The text when it comes back. */
   "online-text"?: string
 }
 
-type LtToastAttributes = Host & {
+type LtToastAttributes = LtHostAttributes & {
   /** Milliseconds before the messages disappear. */
   duration?: number
   /** The screen reader name of the close button in each message. */

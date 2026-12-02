@@ -179,6 +179,17 @@ class ThemeParityTest {
         assertTrue(held > 40, "only $held recipes")
     }
 
+    /** As in TypeScript: `checkTheme` gives the problems as a list, and `inspectTheme` the whole report. */
+    @Test
+    fun `checkTheme gives the problems as a list, and inspectTheme the whole report`() {
+        val css = ":root { color-scheme: light; --lt-color-danger-text: #ff9999; }"
+        val problems: List<ThemeProblem> = Lotek.checkTheme(css)
+        assertEquals(5, problems.size)
+        val report: ThemeReport = Lotek.inspectTheme(css)
+        assertEquals(problems, report.problems)
+        assertEquals("broken", report.verdict.kind)
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("themes")
     fun `inspectTheme answers the same as TypeScript`(name: String) {

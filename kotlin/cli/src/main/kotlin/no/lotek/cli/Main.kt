@@ -29,8 +29,8 @@ private fun interactive(): Boolean {
  * The arguments as they were written.
  *
  * The JVM reads the arguments with the character set of the locale, and
- * without one (`LANG` empty, as in many containers) `--font=Söhne` becomes
- * `--font=S??hne`. On Linux the raw bytes are in `/proc/self/cmdline`, and are
+ * without one (`LANG` empty, as in many containers) `--font-family=Söhne` becomes
+ * `--font-family=S??hne`. On Linux the raw bytes are in `/proc/self/cmdline`, and are
  * read from there as UTF-8 when the character set is another.
  */
 private fun asWritten(args: Array<String>): List<String> {

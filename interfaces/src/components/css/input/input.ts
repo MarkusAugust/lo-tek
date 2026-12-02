@@ -7,6 +7,9 @@ import {
   type NonDefaultFieldState,
 } from "../shared.js"
 
+/** Types this entry point is written with, so they can be imported from it. */
+export type { FieldState, NonDefaultFieldState } from "../shared.js"
+
 export const INPUT_CLASS = "lt-input" as const
 
 export const inputTypes = [
@@ -26,10 +29,6 @@ export const inputTypes = [
 
 export type InputType = (typeof inputTypes)[number]
 
-/** The types that get an icon in the field, and that open the browser's own picker. */
-const TYPES_WITH_ICON = ["date", "time", "datetime-local"] as const
-export type TypeWithIcon = (typeof TYPES_WITH_ICON)[number]
-
 export type InputOptions = {
   /** The HTML type. Set as `type`, and decides the icon. Default: `text`. */
   type?: InputType
@@ -40,7 +39,6 @@ export type InputOptions = {
 export type InputAttributes = {
   class: typeof INPUT_CLASS
   type: InputType
-  "data-variant"?: TypeWithIcon
   "data-state"?: NonDefaultFieldState
   "aria-invalid"?: "true"
 }
@@ -48,10 +46,7 @@ export type InputAttributes = {
 /**
  * The attributes for a text field.
  *
- * `type` sets both the HTML type and the icon variant, so the two cannot get
- * out of step. Write them by hand, and it is easy to get a date field that
- * looks like a date field, but where nothing happens when the user presses
- * the icon.
+ * `type` is the HTML type, and a date or time field gets its icon from it.
  *
  * ```ts
  * <input {...input({ type: "date", state: "invalid" })} />
@@ -62,9 +57,6 @@ export const input = Object.assign(
     attributes({
       class: INPUT_CLASS,
       type,
-      "data-variant": (TYPES_WITH_ICON as readonly string[]).includes(type)
-        ? (type as TypeWithIcon)
-        : undefined,
       "data-state": state === "default" ? undefined : state,
       "aria-invalid": state === "invalid" ? ("true" as const) : undefined,
     }),

@@ -6,6 +6,9 @@ import {
   type NonDefaultFieldState,
 } from "../shared.js"
 
+/** Types this entry point is written with, so they can be imported from it. */
+export type { FieldState, NonDefaultFieldState } from "../shared.js"
+
 export const RADIO_CLASS = "lt-radio" as const
 /** The row that holds the button and the text next to each other. */
 export const RADIO_ROW_CLASS = "lt-radio-row" as const

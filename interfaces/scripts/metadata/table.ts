@@ -1,4 +1,4 @@
-import type { AnatomyChoice } from "../../src/vocabulary/types.js"
+import type { ManifestAnatomyChoice } from "../../src/vocabulary/types.js"
 import type { ComponentDoc } from "./shared.js"
 
 /**
@@ -10,7 +10,7 @@ const columnHeading = (
   hole: string,
   sort: string,
   repeat?: string,
-): AnatomyChoice => ({
+): ManifestAnatomyChoice => ({
   name,
   description: "How the column is sorted, if at all.",
   ...(repeat ? { repeat } : {}),

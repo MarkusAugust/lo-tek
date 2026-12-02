@@ -11,7 +11,7 @@
  *   and the package exports it;
  * - it agrees with the expected results in `core/theme/recipes.json`, which
  *   the core is held to in Bun and on the JVM;
- * - its keys are the keys of `ThemeInput`. That one is checked by `tsc`,
+ * - its keys are the keys of `ThemeRecipe`. That one is checked by `tsc`,
  *   with `bun run typecheck:scripts`, and not when the test runs.
  *
  * Run with: bun test ./scripts/, or as part of `bun run build`.
@@ -22,7 +22,7 @@ import Ajv2020 from "ajv/dist/2020.js"
 import recipes from "../../core/theme/recipes.json"
 import pkg from "../package.json"
 import type {
-  ThemeInput,
+  ThemeRecipe,
   ThemeShape,
   ThemeTypography,
 } from "../src/tokens/theme.js"
@@ -400,7 +400,7 @@ test("the core takes every default, alone and together", () => {
 })
 
 /*
- * The keys of the schema and of `ThemeInput`, both ways, in the five places.
+ * The keys of the schema and of `ThemeRecipe`, both ways, in the five places.
  * `$schema` belongs to the file and not to the object `buildTheme` takes.
  * What a value may be is not compared, with one exception below: the schema
  * describes JSON and the type describes what TypeScript code should write.
@@ -412,7 +412,7 @@ type Typography = Top["properties"]["typography"]
 type Shape = Top["properties"]["shape"]
 
 const sameKeys: [
-  Same<Exclude<Keys<Top>, "$schema">, keyof ThemeInput>,
+  Same<Exclude<Keys<Top>, "$schema">, keyof ThemeRecipe>,
   Same<Keys<Typography>, keyof ThemeTypography>,
   Same<
     Keys<Typography["properties"]["weights"]>,
@@ -438,6 +438,6 @@ test("a length is text or 0 in ThemeShape, which tsc has checked", () => {
   expect(lengths).toEqual([true, true, true, true])
 })
 
-test("the keys are the keys of ThemeInput, which tsc has checked", () => {
+test("the keys are the keys of ThemeRecipe, which tsc has checked", () => {
   expect(sameKeys).toEqual([true, true, true, true, true])
 })

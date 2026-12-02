@@ -8,7 +8,7 @@
  */
 
 import { expect, test } from "bun:test"
-import type { Anatomy, ClassInfo } from "../src/vocabulary/types.js"
+import type { ClassInfo, ManifestAnatomy } from "../src/vocabulary/types.js"
 import { NAMES } from "./generate-agent"
 import { files, type Input } from "./generate-manifest"
 
@@ -71,7 +71,7 @@ test("the manifest is written with schemaVersion 2", () => {
 
 /** A `box` whose anatomy is one tag around a hole that takes other elements. */
 const boxIn = (tag: string): Input => {
-  const anatomy: Anatomy = {
+  const anatomy: ManifestAnatomy = {
     holes: {
       body: { description: "What it holds.", content: "free", example: "" },
     },
@@ -283,7 +283,7 @@ test("a token read with a fallback is not a component variable", () => {
 })
 
 test("an anatomy is rendered with the builder functions of the input, not the package's own", () => {
-  const anatomy: Anatomy = {
+  const anatomy: ManifestAnatomy = {
     holes: { body: { description: "What it holds.", content: "text" } },
     nodes: [{ tag: "div", from: ["box"], children: [{ hole: "body" }] }],
   }
@@ -302,7 +302,7 @@ test("an anatomy is rendered with the builder functions of the input, not the pa
 })
 
 test("a node that can be several tags and requires another part gets its tag cases with that part on", () => {
-  const anatomy: Anatomy = {
+  const anatomy: ManifestAnatomy = {
     holes: {},
     nodes: [
       {

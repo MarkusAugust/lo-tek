@@ -123,6 +123,13 @@ const SHARED = new Set([
   "src/components/default-texts.ts",
 ])
 
+/**
+ * Not an entry point, and still within reach of every web component: `lotek
+ * takeover` gives a copy its own, next to it, so a copy never reaches into
+ * the package for it.
+ */
+const COPIED_WITH_A_COPY = "src/components/host-element.ts"
+
 /** React and the packages that come with it, in any form. */
 const REACT =
   /^(?:react(?:-[a-z-]+)?|scheduler|preact|@types\/react(?:-[a-z-]+)?)(?:\/|$)/
@@ -208,10 +215,11 @@ export function readLayers(
         !i.file.startsWith("src/testing/") &&
         !ENTRY_POINTS.has(i.file) &&
         !cssReachesUp &&
-        (/\/lt-[^/]+\.ts$/.test(i.file) || !exported.has(i.file))
+        (/\/lt-[^/]+\.ts$/.test(i.file) ||
+          (!exported.has(i.file) && i.file !== COPIED_WITH_A_COPY))
       )
         report(
-          "a component reaches outside its folder only to a file exports points at, never another web component (lt-*.ts)",
+          "a component reaches outside its folder only to a file exports points at, or to host-element.ts, never another web component (lt-*.ts)",
         )
       if (i.file.startsWith("src/testing/"))
         report("code that ships imports nothing from src/testing/")
@@ -262,9 +270,24 @@ export function selfTest(): string[] {
         path: "src/components/frame/suggestion/lt-suggestion.ts",
         line: 2,
         text: 'import { LtField } from "../field/lt-field.js"',
-        rule: "a component reaches outside its folder only to a file exports points at, never another web component (lt-*.ts)",
+        rule: "a component reaches outside its folder only to a file exports points at, or to host-element.ts, never another web component (lt-*.ts)",
       },
     ],
+  )
+
+  expect(
+    "host-element.ts is in reach without an entry point, since a copy gets its own",
+    checkLayers(
+      [
+        {
+          path: "src/components/frame/dialog/lt-dialog.ts",
+          text: 'import { HostElement } from "../../host-element.js"\n',
+        },
+        { path: "src/components/host-element.ts", text: "" },
+      ],
+      new Set(),
+    ),
+    [],
   )
 
   expect(
@@ -284,7 +307,7 @@ export function selfTest(): string[] {
         path: "src/components/standalone/toast/lt-toast.ts",
         line: 1,
         text: 'void import("../../frame/dialog/lt-dialog.js")',
-        rule: "a component reaches outside its folder only to a file exports points at, never another web component (lt-*.ts)",
+        rule: "a component reaches outside its folder only to a file exports points at, or to host-element.ts, never another web component (lt-*.ts)",
       },
     ],
   )
@@ -451,13 +474,13 @@ export function selfTest(): string[] {
         path: "src/components/frame/suggestion/suggestion.ts",
         line: 1,
         text: 'import { x } from "../../css/label/internal.js"',
-        rule: "a component reaches outside its folder only to a file exports points at, never another web component (lt-*.ts)",
+        rule: "a component reaches outside its folder only to a file exports points at, or to host-element.ts, never another web component (lt-*.ts)",
       },
       {
         path: "src/components/css/search/search.ts",
         line: 1,
         text: 'import { y } from "../input/helper.js"',
-        rule: "a component reaches outside its folder only to a file exports points at, never another web component (lt-*.ts)",
+        rule: "a component reaches outside its folder only to a file exports points at, or to host-element.ts, never another web component (lt-*.ts)",
       },
     ],
   )

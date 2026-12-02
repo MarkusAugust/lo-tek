@@ -4,7 +4,7 @@
  * An attribute a component reads: a flag, a text, a number, or one of a
  * closed list of values.
  */
-export type Attribute = {
+export type ManifestAttribute = {
   type: "flag" | "text" | "number"
   /** What the attribute does. */
   description?: string
@@ -20,7 +20,7 @@ export type Attribute = {
  * <lt-field>. Without multiple the first one applies, and without optional
  * the element needs the part.
  */
-export type Part = {
+export type ManifestPart = {
   /**
    * The CSS selector the element finds the part with, as it is written in the
    * code.
@@ -47,7 +47,7 @@ export type Part = {
   optional?: true
   /** The part needs an id from the server: the component never writes one. */
   stableId?: true
-  name?: Name
+  name?: ManifestName
 }
 
 /**
@@ -59,7 +59,7 @@ export type Part = {
  * interfaces/scripts/accessibility/contracts.ts: a mutation that takes the
  * name away must fail in the browsers, and lotek check must report it.
  */
-export type Name = {
+export type ManifestName = {
   /**
    * The part the component points aria-labelledby at when the markup has
    * neither aria-label nor aria-labelledby, such as the heading of a dialog.
@@ -80,7 +80,7 @@ export type Name = {
 }
 
 /** An event an element dispatches, such as dialog-toggle. */
-export type ElementEvent = {
+export type ManifestElementEvent = {
   /**
    * The fields in event.detail with their types. Absent when the event has
    * none.
@@ -93,33 +93,33 @@ export type ElementEvent = {
  * DEFAULT_TEXTS. lotek check warns when none of the attributes in replacedBy
  * is there on a page in another language than the text's.
  */
-export type DefaultText = {
+export type ManifestDefaultText = {
   text: string
   /** The attributes that replace the text. Any one of them is enough. */
   replacedBy: readonly string[]
 }
 
 /** An <lt-…> element, with the attributes the component reads. */
-export type Element = {
+export type ManifestElement = {
   link: string
   /** What the element does, in one or two sentences. */
   description?: string
-  attributes: Record<string, Attribute>
+  attributes: Record<string, ManifestAttribute>
   /**
    * The parts the element finds in the markup the renderer writes, with the
    * selector it looks for. An empty object when the element creates its own
    * nodes.
    */
-  parts?: Record<string, Part>
+  parts?: Record<string, ManifestPart>
   /** LO-TEK demands a name for the element itself. */
-  name?: Name
+  name?: ManifestName
   /** The texts the element writes itself, by their name in DEFAULT_TEXTS. */
-  texts?: Record<string, DefaultText>
+  texts?: Record<string, ManifestDefaultText>
   /**
    * The events the element dispatches. All of them bubble and cross shadow
    * boundaries. Absent when the element dispatches nothing.
    */
-  events?: Record<string, ElementEvent>
+  events?: Record<string, ManifestElementEvent>
   /**
    * The ids the element creates itself in the browser, where the markup had
    * none or on what it makes itself, by what each begins with:
@@ -143,7 +143,7 @@ export type Element = {
  * with value when the selector requires one, and none of the attributes in
  * unless. variable is the CSS variable that replaces it.
  */
-export type CssText = {
+export type ManifestCssText = {
   variable: string
   text: string
   attribute: string
@@ -159,7 +159,7 @@ export type CssText = {
 }
 
 /** A tag a class can be on. */
-export type Tag = {
+export type ManifestTag = {
   /** The tag name, or * for any. */
   tag: string
   /**
@@ -220,24 +220,24 @@ export type ManifestClass = {
    */
   partOf?: string
   /** LO-TEK demands a name for the element with the class. */
-  name?: Name
+  name?: ManifestName
   /**
    * The texts the stylesheet shows on the element with the class and the
    * attribute, and the CSS variable that replaces each.
    */
-  texts?: readonly CssText[]
+  texts?: readonly ManifestCssText[]
   /**
    * The tags the class can be on, the first being the one to write. lotek
    * check reports the class on any other. Added after schemaVersion 1, so a
    * fragment from lotek takeover written before it has none.
    */
-  tags?: readonly Tag[]
+  tags?: readonly ManifestTag[]
   /**
    * The parts the markup consists of, for the classes with a fixed structure,
    * with the selector relative to the element with the class. Absent for the
    * classes without one.
    */
-  parts?: Record<string, Part>
+  parts?: Record<string, ManifestPart>
   attributes: Record<string, ManifestClassAttribute>
 }
 
@@ -277,7 +277,7 @@ export type ManifestTokens = {
 }
 
 /** What an option of a builder function takes. */
-export type BuilderOptionType = {
+export type ManifestBuilderOptionType = {
   kind: "flag" | "text" | "number" | "textList"
 } | {
   kind: "values"
@@ -285,7 +285,7 @@ export type BuilderOptionType = {
 }
 
 /** The shape of what a builder function returns. */
-export type BuilderReturns = {
+export type ManifestBuilderReturns = {
   kind: "attributes" | "text"
   optional?: boolean
 } | {
@@ -294,11 +294,11 @@ export type BuilderReturns = {
   optional?: boolean
 } | {
   kind: "list"
-  of: BuilderReturns
+  of: ManifestBuilderReturns
   optional?: boolean
 } | {
   kind: "group"
-  fields: Record<string, BuilderReturns>
+  fields: Record<string, ManifestBuilderReturns>
   optional?: boolean
 }
 
@@ -307,15 +307,15 @@ export type BuilderReturns = {
  * removes the attribute, and {name} is the value of the option with that
  * name.
  */
-export type TableAttributes = Record<string, string | null>
+export type ManifestTableAttributes = Record<string, string | null>
 
 /** A base set and what each option adds to it. */
-export type Table = {
-  base: TableAttributes
+export type ManifestTable = {
+  base: ManifestTableAttributes
   options: Record<string, {
-    cases: Record<string, TableAttributes>
-    template?: TableAttributes
-    empty?: TableAttributes
+    cases: Record<string, ManifestTableAttributes>
+    template?: ManifestTableAttributes
+    empty?: ManifestTableAttributes
   }>
 }
 
@@ -324,19 +324,19 @@ export type Table = {
  * derived from the results and checked against every builder case. Another
  * language can build the builder function from it alone.
  */
-export type Tables = {
+export type ManifestTables = {
   kind: "attributes"
-  table: Table
+  table: ManifestTable
 } | {
   kind: "group"
-  fields: Record<string, Table>
+  fields: Record<string, ManifestTable>
 }
 
 /**
  * A builder function in lt, such as button, with its options and the shape of
  * its result.
  */
-export type Builder = {
+export type ManifestBuilder = {
   name: string
   /**
    * The comment on the builder function, without the code examples and
@@ -361,7 +361,7 @@ export type Builder = {
   options: readonly ({
     name: string
     required: boolean
-    type: BuilderOptionType
+    type: ManifestBuilderOptionType
     /**
      * What the option does, taken from the comment on the option in the type.
      */
@@ -378,22 +378,22 @@ export type Builder = {
      */
     stableId?: true
   })[]
-  returns: BuilderReturns
+  returns: ManifestBuilderReturns
   /**
    * The classes the builder function carries for the parts the template
    * writes itself, as lt.card.title in TypeScript: the name on the function
    * and the class. Only the parts no set of the function's own answer writes.
    */
   classes?: Record<string, string>
-  anatomy?: Anatomy
-  table?: Tables
+  anatomy?: ManifestAnatomy
+  table?: ManifestTables
 }
 
 /**
  * A place among the children of a node, or in an attribute, that the template
  * fills, by the name it is declared under in the anatomy's holes.
  */
-export type AnatomyHole = {
+export type ManifestAnatomyHole = {
   hole: string
   /**
    * In an attribute with a flag hole: the value written when the flag is on,
@@ -407,7 +407,7 @@ export type AnatomyHole = {
  * ask for and what may be dropped there. A hole among the children has
  * content, and a hole in an attribute has kind.
  */
-export type AnatomyHoleDeclaration = {
+export type ManifestAnatomyHoleDeclaration = {
   description: string
   /**
    * In the same words as the parts: text takes text, free takes other
@@ -447,7 +447,7 @@ export type AnatomyHoleDeclaration = {
    * cannot be dropped here, and lotek check reports it in markup. Written by
    * the generator.
    */
-  forbids?: readonly AnatomyForbidden[]
+  forbids?: readonly ManifestAnatomyForbidden[]
   /**
    * In a hole that takes other elements: the components a design tool drops
    * here, by builder function, where HTML allows more, as the buttons at the
@@ -461,7 +461,7 @@ export type AnatomyHoleDeclaration = {
 }
 
 /** Elements HTML forbids in a hole, with why. */
-export type AnatomyForbidden = {
+export type ManifestAnatomyForbidden = {
   tags: readonly string[]
   why: string
 }
@@ -471,15 +471,15 @@ export type AnatomyForbidden = {
  * sortable column heading. The first is the one a tool creates. With repeat,
  * each item in the group chooses for itself.
  */
-export type AnatomyChoice = {
+export type ManifestAnatomyChoice = {
   name: string
   description: string
   repeat?: string
-  oneOf: Record<string, AnatomyNode>
+  oneOf: Record<string, ManifestAnatomyNode>
 }
 
 /** What can stand among the children of a node. */
-export type AnatomyChild = AnatomyHole | AnatomyNode | AnatomyChoice
+export type ManifestAnatomyChild = ManifestAnatomyHole | ManifestAnatomyNode | ManifestAnatomyChoice
 
 /**
  * One element in an anatomy.
@@ -498,15 +498,15 @@ export type AnatomyChild = AnatomyHole | AnatomyNode | AnatomyChoice
  * instance's options and the bound ones, and is called where a node first
  * uses it.
  */
-export type AnatomyNode = {
+export type ManifestAnatomyNode = {
   /**
    * The tag, or the tags to choose from, the first being the one to write.
    */
   tag: string | readonly string[]
   from?: readonly string[]
   /** Attributes no builder function writes: a fixed value, or a hole. */
-  attributes?: Record<string, string | AnatomyHole>
-  children?: readonly AnatomyChild[]
+  attributes?: Record<string, string | ManifestAnatomyHole>
+  children?: readonly ManifestAnatomyChild[]
   /**
    * Options for a builder function, by its name, as { tableSort: { link: true
    * } }. The node calls the function anew with them, even when a node above
@@ -555,7 +555,7 @@ export type AnatomyNode = {
  * of items in a group, an alternative of a choice, or the tool itself, with
  * what it does.
  */
-export type AnatomyOption = {
+export type ManifestAnatomyOption = {
   hole: string
 } | {
   repeat: string
@@ -576,19 +576,19 @@ export type AnatomyOption = {
  * There is one root, so the component is one box in a layout. Added after
  * schemaVersion 1.
  */
-export type Anatomy = {
-  holes: Record<string, AnatomyHoleDeclaration>
+export type ManifestAnatomy = {
+  holes: Record<string, ManifestAnatomyHoleDeclaration>
   /**
    * The options the panel does not show, and where each gets its value: a
    * hole, the keys or the number of items in a group, or the tool.
    */
-  options?: Record<string, AnatomyOption>
+  options?: Record<string, ManifestAnatomyOption>
   /** The groups that repeat, with how few items each may have. */
   repeats?: Record<string, {
     min: number
     description: string
   }>
-  nodes: readonly [AnatomyChild]
+  nodes: readonly [ManifestAnatomyChild]
   /**
    * The component belongs to the page, not inside another, as a skip link or
    * a toast, with why. A design tool drops it only on the page. LO-TEK's own
@@ -639,7 +639,7 @@ export type Manifest = {
     aliases: Record<string, string>
   }
   /** Every <lt-…> element, with the attributes the component reads. */
-  elements: Record<string, Element>
+  elements: Record<string, ManifestElement>
   /**
    * Every lt- class, with the component it belongs to and the attributes it
    * takes.
@@ -649,6 +649,6 @@ export type Manifest = {
    * Every builder function in lt, with its options and the shape of its
    * result.
    */
-  builders: readonly Builder[]
+  builders: readonly ManifestBuilder[]
   tokens: ManifestTokens
 }

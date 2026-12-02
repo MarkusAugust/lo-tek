@@ -33,11 +33,11 @@ data class Manifest(
      */
     val tokens: ManifestTokens?,
     /** Every builder function in `lt`, in the manifest's order, with its options and the shape of the result. */
-    val builders: List<Builder>,
+    val builders: List<ManifestBuilder>,
     /** The language of the texts the components and stylesheets write themselves, like `en`. `null` in a manifest from before it was there. */
     val textLanguage: String? = null,
     /** Which rulebook for coding agents a project gets. Empty in a manifest of schema version 1, which has none. */
-    val rulebooks: Rulebooks = Rulebooks(),
+    val rulebooks: ManifestRulebooks = ManifestRulebooks(),
 ) {
     companion object {
         /** The schema version the package is written in. */
@@ -69,24 +69,24 @@ data class Manifest(
                         builder(b.obj("builders[$i]"), "builders[$i]")
                     },
                 textLanguage = root["textLanguage"]?.str("textLanguage"),
-                rulebooks = root["rulebooks"]?.let { rulebooks(it.obj("rulebooks")) } ?: Rulebooks(),
+                rulebooks = root["rulebooks"]?.let { rulebooks(it.obj("rulebooks")) } ?: ManifestRulebooks(),
             )
         }
 
         private fun rulebooks(r: Map<String, Any?>) =
-            Rulebooks(
+            ManifestRulebooks(
                 dependencies =
                     (r["dependencies"] as? List<*> ?: wrong("rulebooks.dependencies", "a list")).mapIndexed { i, d ->
                         val path = "rulebooks.dependencies[$i]"
                         val row = d.obj(path)
-                        RulebookDependency(row["dependency"].str("$path.dependency"), row["rulebook"].str("$path.rulebook"))
+                        ManifestRulebookDependency(row["dependency"].str("$path.dependency"), row["rulebook"].str("$path.rulebook"))
                     },
                 aliases = r["aliases"].texts("rulebooks.aliases"),
             )
 
-        private fun nameOf(value: Any?, at: String): Name? =
+        private fun nameOf(value: Any?, at: String): ManifestName? =
             value?.obj(at)?.let { n ->
-                Name(
+                ManifestName(
                     after = n["after"]?.str("$at.after"),
                     id = n["id"] == true,
                     component = n["component"] == true,
@@ -94,13 +94,13 @@ data class Manifest(
             }
 
         private fun builder(b: Map<String, Any?>, at: String) =
-            Builder(
+            ManifestBuilder(
                 name = b["name"].str("$at.name"),
                 options =
                     (b["options"] as? List<*> ?: wrong("$at.options", "a list")).mapIndexed { i, o ->
                         val path = "$at.options[$i]"
                         val option = o.obj(path)
-                        BuilderOption(
+                        ManifestBuilderOption(
                             name = option["name"].str("$path.name"),
                             required = option["required"] as? Boolean ?: wrong("$path.required", "true or false"),
                             type = optionType(option["type"].obj("$path.type"), "$path.type"),
@@ -119,22 +119,22 @@ data class Manifest(
                     b["parts"]?.obj("$at.parts")?.mapValues { (field, p) ->
                         val path = "$at.parts.$field"
                         val part = p.obj(path)
-                        BuilderPart(element = part["element"].str("$path.element"), part = part["part"].str("$path.part"))
+                        ManifestBuilderPart(element = part["element"].str("$path.element"), part = part["part"].str("$path.part"))
                     } ?: emptyMap(),
             )
 
-        private fun anatomy(a: Map<String, Any?>, at: String): Anatomy {
+        private fun anatomy(a: Map<String, Any?>, at: String): ManifestAnatomy {
             val nodes = a["nodes"] as? List<*> ?: wrong("$at.nodes", "a list")
             if (nodes.size != 1) wrong("$at.nodes", "a list with one root")
-            return Anatomy(
+            return ManifestAnatomy(
                 holes =
                     a["holes"].obj("$at.holes").mapValues { (name, h) ->
                         val path = "$at.holes.$name"
                         val hole = h.obj(path)
-                        AnatomyHoleDeclaration(
+                        ManifestAnatomyHoleDeclaration(
                             description = hole["description"].str("$path.description"),
-                            content = hole["content"]?.let { enumOf<HoleContent>(it.str("$path.content"), "$path.content") },
-                            kind = hole["kind"]?.let { enumOf<HoleKind>(it.str("$path.kind"), "$path.kind") },
+                            content = hole["content"]?.let { enumOf<ManifestHoleContent>(it.str("$path.content"), "$path.content") },
+                            kind = hole["kind"]?.let { enumOf<ManifestHoleKind>(it.str("$path.kind"), "$path.kind") },
                             per = hole["per"]?.strings("$path.per") ?: emptyList(),
                             optional = hole["optional"] == true,
                             example = hole["example"]?.str("$path.example"),
@@ -143,12 +143,12 @@ data class Manifest(
                                 (hole["forbids"] as? List<*> ?: emptyList<Any?>()).mapIndexed { i, f ->
                                     val at = "$path.forbids[$i]"
                                     val forbidden = f.obj(at)
-                                    AnatomyForbidden(tags = forbidden["tags"].strings("$at.tags"), why = forbidden["why"].str("$at.why"))
+                                    ManifestAnatomyForbidden(tags = forbidden["tags"].strings("$at.tags"), why = forbidden["why"].str("$at.why"))
                                 },
                             only =
                                 hole["only"]?.let {
                                     val only = it.obj("$path.only")
-                                    AnatomyOnly(builders = only["builders"].strings("$path.only.builders"), why = only["why"].str("$path.only.why"))
+                                    ManifestAnatomyOnly(builders = only["builders"].strings("$path.only.builders"), why = only["why"].str("$path.only.why"))
                                 },
                         )
                     },
@@ -157,12 +157,12 @@ data class Manifest(
                         val path = "$at.options.$name"
                         val option = o.obj(path)
                         when {
-                            "hole" in option -> AnatomyOption.Hole(option["hole"].str("$path.hole"))
-                            "repeat" in option -> AnatomyOption.Repeat(option["repeat"].str("$path.repeat"))
-                            "count" in option -> AnatomyOption.Count(option["count"].str("$path.count"))
-                            "tool" in option -> AnatomyOption.Tool(option["tool"].str("$path.tool"))
+                            "hole" in option -> ManifestAnatomyOption.Hole(option["hole"].str("$path.hole"))
+                            "repeat" in option -> ManifestAnatomyOption.Repeat(option["repeat"].str("$path.repeat"))
+                            "count" in option -> ManifestAnatomyOption.Count(option["count"].str("$path.count"))
+                            "tool" in option -> ManifestAnatomyOption.Tool(option["tool"].str("$path.tool"))
                             "choice" in option ->
-                                AnatomyOption.Choice(option["choice"].str("$path.choice"), option["alternative"].str("$path.alternative"))
+                                ManifestAnatomyOption.Choice(option["choice"].str("$path.choice"), option["alternative"].str("$path.alternative"))
                             else -> wrong(path, "a hole, a repeat, a count, a tool or a choice")
                         }
                     },
@@ -170,26 +170,26 @@ data class Manifest(
                     (a["repeats"]?.obj("$at.repeats") ?: emptyMap()).mapValues { (group, r) ->
                         val path = "$at.repeats.$group"
                         val repeat = r.obj(path)
-                        AnatomyRepeat(min = repeat["min"].num("$path.min").toInt(), description = repeat["description"].str("$path.description"))
+                        ManifestAnatomyRepeat(min = repeat["min"].num("$path.min").toInt(), description = repeat["description"].str("$path.description"))
                     },
                 root = child(nodes[0], "$at.nodes[0]"),
                 page = a["page"]?.str("$at.page"),
             )
         }
 
-        private fun hole(h: Map<String, Any?>, at: String) = AnatomyHole(hole = h["hole"].str("$at.hole"), value = h["value"]?.str("$at.value"))
+        private fun hole(h: Map<String, Any?>, at: String) = ManifestAnatomyHole(hole = h["hole"].str("$at.hole"), value = h["value"]?.str("$at.value"))
 
-        private fun child(value: Any?, at: String): AnatomyChild {
+        private fun child(value: Any?, at: String): ManifestAnatomyChild {
             val c = value.obj(at)
             return when {
                 "hole" in c -> hole(c, at)
                 "oneOf" in c ->
-                    AnatomyChoice(
+                    ManifestAnatomyChoice(
                         name = c["name"].str("$at.name"),
                         description = c["description"].str("$at.description"),
                         oneOf =
                             c["oneOf"].obj("$at.oneOf").mapValues { (name, n) ->
-                                child(n, "$at.oneOf.$name") as? AnatomyNode ?: wrong("$at.oneOf.$name", "a node")
+                                child(n, "$at.oneOf.$name") as? ManifestAnatomyNode ?: wrong("$at.oneOf.$name", "a node")
                             },
                         repeat = c["repeat"]?.str("$at.repeat"),
                     )
@@ -199,13 +199,13 @@ data class Manifest(
         }
 
         private fun node(n: Map<String, Any?>, at: String) =
-            AnatomyNode(
+            ManifestAnatomyNode(
                 tags = (n["tag"] as? String)?.let { listOf(it) } ?: n["tag"].strings("$at.tag"),
                 from = n["from"]?.strings("$at.from") ?: emptyList(),
                 attributes =
                     (n["attributes"]?.obj("$at.attributes") ?: emptyMap()).mapValues { (name, v) ->
                         val path = "$at.attributes.$name"
-                        if (v is String) AnatomyAttribute.Fixed(v) else hole(v.obj(path), path)
+                        if (v is String) ManifestAnatomyAttribute.Fixed(v) else hole(v.obj(path), path)
                     },
                 children = (n["children"] as? List<*> ?: emptyList<Any?>()).mapIndexed { i, c -> child(c, "$at.children[$i]") },
                 options =
@@ -226,24 +226,24 @@ data class Manifest(
                 repeat = n["repeat"]?.str("$at.repeat"),
             )
 
-        private fun optionType(t: Map<String, Any?>, at: String): OptionType =
+        private fun optionType(t: Map<String, Any?>, at: String): ManifestBuilderOptionType =
             when (val kind = t["kind"].str("$at.kind")) {
-                "values" -> OptionType.Values(t["values"].strings("$at.values"))
-                "flag" -> OptionType.Flag
-                "text" -> OptionType.Text
-                "number" -> OptionType.Number
-                "textList" -> OptionType.TextList
+                "values" -> ManifestBuilderOptionType.Values(t["values"].strings("$at.values"))
+                "flag" -> ManifestBuilderOptionType.Flag
+                "text" -> ManifestBuilderOptionType.Text
+                "number" -> ManifestBuilderOptionType.Number
+                "textList" -> ManifestBuilderOptionType.TextList
                 else -> wrong("$at.kind", "one of \"values\", \"flag\", \"text\", \"number\", \"textList\", not \"$kind\"")
             }
 
-        private fun returns(r: Map<String, Any?>, at: String): Returns {
+        private fun returns(r: Map<String, Any?>, at: String): ManifestBuilderReturns {
             val optional = r["optional"] == true
             return when (val kind = r["kind"].str("$at.kind")) {
-                "attributes" -> Returns.Attributes(optional)
-                "text" -> Returns.Text(optional)
-                "values" -> Returns.Values(r["values"].strings("$at.values"), optional)
-                "list" -> Returns.ListOf(returns(r["of"].obj("$at.of"), "$at.of"), optional)
-                "group" -> Returns.Group(r["fields"].obj("$at.fields").mapValues { (field, f) -> returns(f.obj("$at.fields.$field"), "$at.fields.$field") }, optional)
+                "attributes" -> ManifestBuilderReturns.Attributes(optional)
+                "text" -> ManifestBuilderReturns.Text(optional)
+                "values" -> ManifestBuilderReturns.Values(r["values"].strings("$at.values"), optional)
+                "list" -> ManifestBuilderReturns.ListOf(returns(r["of"].obj("$at.of"), "$at.of"), optional)
+                "group" -> ManifestBuilderReturns.Group(r["fields"].obj("$at.fields").mapValues { (field, f) -> returns(f.obj("$at.fields.$field"), "$at.fields.$field") }, optional)
                 else -> wrong("$at.kind", "one of \"attributes\", \"text\", \"values\", \"list\", \"group\", not \"$kind\"")
             }
         }
@@ -277,8 +277,8 @@ data class Manifest(
                         val path = "$at.attributes.$name"
                         val attribute = a.obj(path)
                         val type = attribute["type"].str("$path.type")
-                        ElementAttribute(
-                            type = enumOf<AttributeType>(type, "$path.type"),
+                        ManifestAttribute(
+                            type = enumOf<ManifestAttributeType>(type, "$path.type"),
                             values = if (type == "values") attribute["values"].strings("$path.values") else emptyList(),
                             description = attribute["description"]?.str("$path.description"),
                         )
@@ -287,7 +287,7 @@ data class Manifest(
                 events =
                     (e["events"]?.obj("$at.events") ?: emptyMap()).mapValues { (name, ev) ->
                         val path = "$at.events.$name"
-                        ElementEvent(
+                        ManifestElementEvent(
                             detail = (ev.obj(path)["detail"]?.obj("$path.detail") ?: emptyMap()).mapValues { (field, t) -> t.str("$path.detail.$field") },
                         )
                     },
@@ -298,18 +298,18 @@ data class Manifest(
                     (e["texts"]?.obj("$at.texts") ?: emptyMap()).mapValues { (key, t) ->
                         val path = "$at.texts.$key"
                         val text = t.obj(path)
-                        DefaultText(text = text["text"].str("$path.text"), replacedBy = text["replacedBy"].strings("$path.replacedBy"))
+                        ManifestDefaultText(text = text["text"].str("$path.text"), replacedBy = text["replacedBy"].strings("$path.replacedBy"))
                     },
             )
 
-        private fun parts(value: Any?, at: String): Map<String, Part> =
+        private fun parts(value: Any?, at: String): Map<String, ManifestPart> =
             (value?.obj(at) ?: emptyMap()).mapValues { (name, p) ->
                 val path = "$at.$name"
                 val part = p.obj(path)
-                Part(
+                ManifestPart(
                     selector = part["selector"].str("$path.selector"),
                     description = part["description"].str("$path.description"),
-                    content = enumOf<PartContent>(part["content"].str("$path.content"), "$path.content"),
+                    content = enumOf<ManifestPartContent>(part["content"].str("$path.content"), "$path.content"),
                     multiple = part["multiple"] == true,
                     unique = part["unique"] == true,
                     optional = part["optional"] == true,
@@ -325,7 +325,7 @@ data class Manifest(
                 title = c["title"].str("$at.title"),
                 description = c["description"].str("$at.description"),
                 link = c["link"].str("$at.link"),
-                content = c["content"]?.let { enumOf<PartContent>(it.str("$at.content"), "$at.content") },
+                content = c["content"]?.let { enumOf<ManifestPartContent>(it.str("$at.content"), "$at.content") },
                 partOf = c["partOf"]?.str("$at.partOf"),
                 parts = parts(c["parts"], "$at.parts"),
                 named = nameOf(c["name"], "$at.name"),
@@ -333,7 +333,7 @@ data class Manifest(
                     (c["texts"] as? List<*> ?: emptyList<Any?>()).mapIndexed { i, t ->
                         val path = "$at.texts[$i]"
                         val text = t.obj(path)
-                        CssText(
+                        ManifestCssText(
                             variable = text["variable"].str("$path.variable"),
                             text = text["text"].str("$path.text"),
                             attribute = text["attribute"].str("$path.attribute"),
@@ -346,7 +346,7 @@ data class Manifest(
                     (c["tags"] as? List<*> ?: emptyList<Any?>()).mapIndexed { i, t ->
                         val path = "$at.tags[$i]"
                         val tag = t.obj(path)
-                        ClassTag(
+                        ManifestTag(
                             tag = tag["tag"].str("$path.tag"),
                             attributes = (tag["attributes"]?.obj("$path.attributes") ?: emptyMap()).mapValues { (name, values) -> values.strings("$path.attributes.$name") },
                             requires = tag["requires"]?.strings("$path.requires") ?: emptyList(),
@@ -357,7 +357,7 @@ data class Manifest(
                         val path = "$at.attributes.$attr"
                         val attribute = a.obj(path)
                         val flag = attribute["flag"] == true
-                        ClassAttribute(
+                        ManifestClassAttribute(
                             values = if (flag) emptyList() else attribute["values"].strings("$path.values"),
                             default = attribute["default"]?.str("$path.default"),
                             flag = flag,
@@ -394,11 +394,11 @@ data class ManifestElement(
     val link: String,
     /** What the element does, in one or two sentences. */
     val description: String?,
-    val attributes: Map<String, ElementAttribute>,
+    val attributes: Map<String, ManifestAttribute>,
     /** The parts in the markup, with the selector the component searches with. Empty when the element creates its own nodes. */
-    val parts: Map<String, Part>,
+    val parts: Map<String, ManifestPart>,
     /** The events the element dispatches. All bubble. */
-    val events: Map<String, ElementEvent>,
+    val events: Map<String, ManifestElementEvent>,
     /** Attributes that were removed from the element, with what applies instead. */
     val removed: Map<String, String>,
     /**
@@ -407,9 +407,9 @@ data class ManifestElement(
      */
     val generatedIds: List<String>,
     /** The name LO-TEK demands for the element itself, beyond WAI-ARIA's. */
-    val named: Name? = null,
+    val named: ManifestName? = null,
     /** The texts the element writes itself, by their name in `DEFAULT_TEXTS`. */
-    val texts: Map<String, DefaultText> = emptyMap(),
+    val texts: Map<String, ManifestDefaultText> = emptyMap(),
 )
 
 /**
@@ -419,14 +419,14 @@ data class ManifestElement(
  * template. With [component] the component names it itself, and no rule
  * judges its name in the markup.
  */
-data class Name(
+data class ManifestName(
     val after: String?,
     val id: Boolean,
     val component: Boolean,
 )
 
 /** A text a component writes itself when nobody has given it another, and the attributes that replace it, any one of them. */
-data class DefaultText(
+data class ManifestDefaultText(
     val text: String,
     val replacedBy: List<String>,
 )
@@ -439,7 +439,7 @@ data class DefaultText(
  * children before it, as "Completed " is on the steps before the one with
  * `aria-current="step"` in `lt-steps`.
  */
-data class CssText(
+data class ManifestCssText(
     val variable: String,
     val text: String,
     val attribute: String,
@@ -448,14 +448,14 @@ data class CssText(
     val siblingsBefore: Boolean = false,
 )
 
-/** An attribute on an element, like `server-controlled`. [values] is empty except for [AttributeType.VALUES]. */
-data class ElementAttribute(
-    val type: AttributeType,
+/** An attribute on an element, like `server-controlled`. [values] is empty except for [ManifestAttributeType.VALUES]. */
+data class ManifestAttribute(
+    val type: ManifestAttributeType,
     val values: List<String>,
     val description: String?,
 )
 
-enum class AttributeType { FLAG, TEXT, NUMBER, VALUES }
+enum class ManifestAttributeType { FLAG, TEXT, NUMBER, VALUES }
 
 /**
  * A part of an element, like the control in `<lt-field>`. [selector] is the
@@ -465,16 +465,16 @@ enum class AttributeType { FLAG, TEXT, NUMBER, VALUES }
  * needs the part. With [stableId] the part must have an id from the server:
  * the component never writes one.
  */
-data class Part(
+data class ManifestPart(
     val selector: String,
     val description: String,
-    val content: PartContent,
+    val content: ManifestPartContent,
     val multiple: Boolean,
     val unique: Boolean,
     val optional: Boolean,
     val stableId: Boolean,
     /** The name LO-TEK demands for the part. */
-    val named: Name? = null,
+    val named: ManifestName? = null,
 )
 
 /**
@@ -482,19 +482,19 @@ data class Part(
  * elements, [FREE] any content, [PARTS] only the other parts, and [NONE] no
  * text, like a control or an element the component fills.
  */
-enum class PartContent { TEXT, FREE, PARTS, NONE }
+enum class ManifestPartContent { TEXT, FREE, PARTS, NONE }
 
 /** An event an element dispatches. [detail] is the fields of `event.detail` with their type: `boolean`, `string` or `number`. */
-data class ElementEvent(
+data class ManifestElementEvent(
     val detail: Map<String, String>,
 )
 
 /** A builder function in `lt`, like `button`, with the options it takes and the shape of what it returns. */
-data class Builder(
+data class ManifestBuilder(
     val name: String,
     /** The options in the manifest's order. */
-    val options: List<BuilderOption>,
-    val returns: Returns,
+    val options: List<ManifestBuilderOption>,
+    val returns: ManifestBuilderReturns,
     /**
      * The classes for the parts the template writes itself, as `lt.card.title`
      * in TypeScript: the name on the function and the class. Empty for most.
@@ -515,26 +515,26 @@ data class Builder(
      * `field.control` fills the control of `lt-field`. A set that fills no
      * part is not here.
      */
-    val parts: Map<String, BuilderPart> = emptyMap(),
+    val parts: Map<String, ManifestBuilderPart> = emptyMap(),
     /**
      * The markup the function belongs in, which [Anatomies.render] writes.
      * `null` for a function that is only a source in another's anatomy,
      * and in a manifest from before 0.46.
      */
-    val anatomy: Anatomy? = null,
+    val anatomy: ManifestAnatomy? = null,
 )
 
 /** A part of a frame component, as `control` in `lt-field`. Its selector is in [Manifest.elements]. */
-data class BuilderPart(
+data class ManifestBuilderPart(
     val element: String,
     val part: String,
 )
 
 /** One option, like `variant` in `lt.button()`. [description] is the first paragraph of the comment on the option in the type. */
-data class BuilderOption(
+data class ManifestBuilderOption(
     val name: String,
     val required: Boolean,
-    val type: OptionType,
+    val type: ManifestBuilderOptionType,
     val description: String?,
     /** The value that gives the same answer as leaving the option out, for an option with a closed list. */
     val default: String? = null,
@@ -547,25 +547,25 @@ data class BuilderOption(
  * are read in order, and the first one the project has decides. [aliases]
  * are the other names `--framework` takes.
  */
-data class Rulebooks(
-    val dependencies: List<RulebookDependency> = emptyList(),
+data class ManifestRulebooks(
+    val dependencies: List<ManifestRulebookDependency> = emptyList(),
     val aliases: Map<String, String> = emptyMap(),
 )
 
 /** A dependency in `package.json`, and the rulebook in `agent/` a project with it gets. */
-data class RulebookDependency(val dependency: String, val rulebook: String)
+data class ManifestRulebookDependency(val dependency: String, val rulebook: String)
 
 /** What an option takes: a closed list, a flag, text, a number or a list of texts. */
-sealed interface OptionType {
-    data class Values(val values: List<String>) : OptionType
+sealed interface ManifestBuilderOptionType {
+    data class Values(val values: List<String>) : ManifestBuilderOptionType
 
-    data object Flag : OptionType
+    data object Flag : ManifestBuilderOptionType
 
-    data object Text : OptionType
+    data object Text : ManifestBuilderOptionType
 
-    data object Number : OptionType
+    data object Number : ManifestBuilderOptionType
 
-    data object TextList : OptionType
+    data object TextList : ManifestBuilderOptionType
 }
 
 /**
@@ -574,18 +574,18 @@ sealed interface OptionType {
  * `dialog` with `host`, `dialog` and `title`. [optional] applies to a field
  * in a group that can be missing.
  */
-sealed interface Returns {
+sealed interface ManifestBuilderReturns {
     val optional: Boolean
 
-    data class Attributes(override val optional: Boolean = false) : Returns
+    data class Attributes(override val optional: Boolean = false) : ManifestBuilderReturns
 
-    data class Text(override val optional: Boolean = false) : Returns
+    data class Text(override val optional: Boolean = false) : ManifestBuilderReturns
 
-    data class Values(val values: List<String>, override val optional: Boolean = false) : Returns
+    data class Values(val values: List<String>, override val optional: Boolean = false) : ManifestBuilderReturns
 
-    data class ListOf(val of: Returns, override val optional: Boolean = false) : Returns
+    data class ListOf(val of: ManifestBuilderReturns, override val optional: Boolean = false) : ManifestBuilderReturns
 
-    data class Group(val fields: Map<String, Returns>, override val optional: Boolean = false) : Returns
+    data class Group(val fields: Map<String, ManifestBuilderReturns>, override val optional: Boolean = false) : ManifestBuilderReturns
 }
 
 /**
@@ -630,18 +630,18 @@ data class ManifestClass(
     val description: String,
     val link: String,
     /** What the element with the class takes as content, in the same words as the parts. `null` in a manifest from before 0.34. */
-    val content: PartContent?,
+    val content: ManifestPartContent?,
     /** The class this one is part of, like `lt-card` for `lt-card__title`. The parent has a part that matches it. */
     val partOf: String?,
     /** The parts the markup consists of, with the selector relative to the element with the class. Empty for the classes without a fixed structure. */
-    val parts: Map<String, Part>,
-    val attributes: Map<String, ClassAttribute>,
+    val parts: Map<String, ManifestPart>,
+    val attributes: Map<String, ManifestClassAttribute>,
     /** The name LO-TEK demands for the element with the class. */
-    val named: Name? = null,
+    val named: ManifestName? = null,
     /** The texts the stylesheet shows on it. */
-    val texts: List<CssText> = emptyList(),
+    val texts: List<ManifestCssText> = emptyList(),
     /** The tags the class can be on, the first being the one to write. Empty in a manifest from before 0.46. */
-    val tags: List<ClassTag> = emptyList(),
+    val tags: List<ManifestTag> = emptyList(),
 )
 
 /**
@@ -653,7 +653,7 @@ data class ManifestClass(
  * Not `Tag`: kotlinx.html has one, and the recipes import both packages with
  * a star, so the name would be ambiguous in every app that follows them.
  */
-data class ClassTag(
+data class ManifestTag(
     val tag: String,
     val attributes: Map<String, List<String>> = emptyMap(),
     val requires: List<String> = emptyList(),
@@ -664,7 +664,7 @@ data class ClassTag(
  * works by being present, and has no [values]. [default] is the value its
  * absence means.
  */
-data class ClassAttribute(
+data class ManifestClassAttribute(
     val values: List<String>,
     val default: String?,
     val flag: Boolean,
@@ -679,15 +679,15 @@ data class ClassAttribute(
  * [root], so the component is one box in a layout. The rules are the ones
  * `manifest.schema.json` describes, next to the manifest in the npm package.
  */
-data class Anatomy(
+data class ManifestAnatomy(
     /** What each hole holds, by name. */
-    val holes: Map<String, AnatomyHoleDeclaration>,
+    val holes: Map<String, ManifestAnatomyHoleDeclaration>,
     /** The options of the builder function the panel does not show, and where each gets its value. */
-    val options: Map<String, AnatomyOption> = emptyMap(),
+    val options: Map<String, ManifestAnatomyOption> = emptyMap(),
     /** The groups that repeat, with how few items each may have. */
-    val repeats: Map<String, AnatomyRepeat> = emptyMap(),
+    val repeats: Map<String, ManifestAnatomyRepeat> = emptyMap(),
     /** The one element the component is, `nodes[0]` in the manifest. */
-    val root: AnatomyChild,
+    val root: ManifestAnatomyChild,
     /**
      * The component belongs to the page, not inside another, as a skip link
      * or a toast, with why. A design tool drops it only on the page. LO-TEK's
@@ -697,7 +697,7 @@ data class Anatomy(
 )
 
 /** A group that repeats, as the tabs in `lt-tabs`, with how few items it may have. */
-data class AnatomyRepeat(
+data class ManifestAnatomyRepeat(
     val min: Int,
     val description: String,
 )
@@ -707,17 +707,17 @@ data class AnatomyRepeat(
  * to ask for and what may be dropped there. A hole among the children has
  * [content]; a hole in an attribute has [kind].
  */
-data class AnatomyHoleDeclaration(
+data class ManifestAnatomyHoleDeclaration(
     val description: String,
-    val content: HoleContent? = null,
+    val content: ManifestHoleContent? = null,
     /**
-     * What an attribute hole holds. An [HoleKind.ID] hole the instance
+     * What an attribute hole holds. A [ManifestHoleKind.ID] hole the instance
      * leaves empty gets `<instance id>-<hole>`, and `-<key>` for each group
      * in [per], so the same component gets the same ids on every render.
-     * A [HoleKind.FLAG] writes the attribute bare when it is on, and leaves
+     * A [ManifestHoleKind.FLAG] writes the attribute bare when it is on, and leaves
      * it out when it is off.
      */
-    val kind: HoleKind? = null,
+    val kind: ManifestHoleKind? = null,
     /**
      * The groups the hole has a value for each item in, outermost first, as
      * a tab's title per `tab`. Empty when the hole has one value for the
@@ -738,23 +738,23 @@ data class AnatomyHoleDeclaration(
      * elements around it. A component that writes one of the tags cannot be
      * dropped here, and `lotek check` reports it in markup.
      */
-    val forbids: List<AnatomyForbidden> = emptyList(),
+    val forbids: List<ManifestAnatomyForbidden> = emptyList(),
     /**
      * In a hole that takes other elements: the components a design tool
      * drops here, where HTML allows more. LO-TEK's own choice, for the tool
      * only: `lotek check` leaves other valid HTML alone.
      */
-    val only: AnatomyOnly? = null,
+    val only: ManifestAnatomyOnly? = null,
 )
 
 /** Tags HTML forbids in a hole, with why. */
-data class AnatomyForbidden(
+data class ManifestAnatomyForbidden(
     val tags: List<String>,
     val why: String,
 )
 
 /** The builder functions whose components a design tool drops in a hole, with why. */
-data class AnatomyOnly(
+data class ManifestAnatomyOnly(
     val builders: List<String>,
     val why: String,
 )
@@ -764,48 +764,48 @@ data class AnatomyOnly(
  * elements too, and is where a tool drops them, and [SVG] the drawing in an
  * `<svg>`, as the paths of an icon. [FREE] and [SVG] are written as they are.
  */
-enum class HoleContent { TEXT, FREE, SVG }
+enum class ManifestHoleContent { TEXT, FREE, SVG }
 
 /** What an attribute hole holds. */
-enum class HoleKind { TEXT, ID, NAME, VALUE, URL, FLAG }
+enum class ManifestHoleKind { TEXT, ID, NAME, VALUE, URL, FLAG }
 
 /** What can stand among the children of a node. */
-sealed interface AnatomyChild
+sealed interface ManifestAnatomyChild
 
-/** An attribute no builder function writes: a fixed value, or an [AnatomyHole]. */
-sealed interface AnatomyAttribute {
-    data class Fixed(val value: String) : AnatomyAttribute
+/** An attribute no builder function writes: a fixed value, or a [ManifestAnatomyHole]. */
+sealed interface ManifestAnatomyAttribute {
+    data class Fixed(val value: String) : ManifestAnatomyAttribute
 }
 
 /**
  * A place the template fills, among the children of a node or in an
- * attribute, by the name it is declared under in [Anatomy.holes]. [value]
+ * attribute, by the name it is declared under in [ManifestAnatomy.holes]. [value]
  * is, in an attribute with a flag hole, the value written when the flag is
  * on, as `true` for `aria-hidden`; without it, the attribute is bare.
  */
-data class AnatomyHole(
+data class ManifestAnatomyHole(
     val hole: String,
     val value: String? = null,
-) : AnatomyChild, AnatomyAttribute
+) : ManifestAnatomyChild, ManifestAnatomyAttribute
 
 /**
  * A place with alternatives the designer chooses between, as a plain or a
  * sortable column heading. The first in [oneOf] is the one a tool creates.
  * With [repeat], each item in the group chooses for itself.
  */
-data class AnatomyChoice(
+data class ManifestAnatomyChoice(
     val name: String,
     val description: String,
-    val oneOf: Map<String, AnatomyNode>,
+    val oneOf: Map<String, ManifestAnatomyNode>,
     val repeat: String? = null,
-) : AnatomyChild
+) : ManifestAnatomyChild
 
 /**
  * One element in an anatomy.
  *
  * [from] is where its attributes come from, in order: a builder function
  * (`button`), a set in its answer (`field.control`), or a class the
- * function carries (`checkbox.row`, in [Builder.classes]). The attributes
+ * function carries (`checkbox.row`, in [ManifestBuilder.classes]). The attributes
  * merge in that order: a later value wins, `class` is joined, and a flag is
  * written bare. Then [attributes] are written over them.
  *
@@ -815,16 +815,16 @@ data class AnatomyChoice(
  * calls it anew. The anatomy's own builder function takes the instance's
  * options and the bound ones, and is called where a node first uses it.
  */
-data class AnatomyNode(
+data class ManifestAnatomyNode(
     /** The tags to choose from, the first being the one to write. One for most nodes. */
     val tags: List<String>,
     val from: List<String> = emptyList(),
-    val attributes: Map<String, AnatomyAttribute> = emptyMap(),
-    val children: List<AnatomyChild> = emptyList(),
+    val attributes: Map<String, ManifestAnatomyAttribute> = emptyMap(),
+    val children: List<ManifestAnatomyChild> = emptyList(),
     /**
      * Options for a builder function, by its name. The node calls the
      * function anew with them, even when a node above has called it, and
-     * they win over the designer's. A value that is an [AnatomyHole] is
+     * they win over the designer's. A value that is a [ManifestAnatomyHole] is
      * read at the node's place; any other is the manifest's JSON.
      */
     val options: Map<String, Map<String, Any?>> = emptyMap(),
@@ -845,25 +845,25 @@ data class AnatomyNode(
     val whenOption: String? = null,
     /** The node is written once for each item in the group, and nodes in the same group repeat together. */
     val repeat: String? = null,
-) : AnatomyChild
+) : ManifestAnatomyChild
 
 /**
  * Where an option of the anatomy's own builder function gets its value,
  * so a tool does not show it in the panel.
  */
-sealed interface AnatomyOption {
+sealed interface ManifestAnatomyOption {
     /** The value of a hole. */
-    data class Hole(val hole: String) : AnatomyOption
+    data class Hole(val hole: String) : ManifestAnatomyOption
 
     /** The keys of the items in a group. */
-    data class Repeat(val repeat: String) : AnatomyOption
+    data class Repeat(val repeat: String) : ManifestAnatomyOption
 
     /** The number of items in a group. */
-    data class Count(val count: String) : AnatomyOption
+    data class Count(val count: String) : ManifestAnatomyOption
 
     /** The tool itself, with what it does. */
-    data class Tool(val tool: String) : AnatomyOption
+    data class Tool(val tool: String) : ManifestAnatomyOption
 
     /** On exactly when the choice takes the alternative, as `disabled` with a disabled link. */
-    data class Choice(val choice: String, val alternative: String) : AnatomyOption
+    data class Choice(val choice: String, val alternative: String) : ManifestAnatomyOption
 }

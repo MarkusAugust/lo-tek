@@ -52,7 +52,7 @@ export const fieldset: ComponentDoc = {
               "field",
               "checkbox",
               "radio",
-              "switch",
+              "switchControl",
               "toggleGroup",
               "suggestion",
             ],

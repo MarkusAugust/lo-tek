@@ -29,7 +29,7 @@ import source from "./react?raw"
  * because the server can remove it to show the box. `HTMLAttributes` types it
  * as `boolean`, and `hidden={false}` compiled, while React 18 writes it as
  * `hidden="false"` on a web component, which is true. The declaration
- * narrows it to `Flag`, and the test below requires that it does.
+ * narrows it to `LtFlag`, and the test below requires that it does.
  */
 const STANDARD = new Set(["id", "class", "title", "lang", "dir", "slot"])
 

@@ -1,4 +1,11 @@
+import type {
+  ThemeProblem,
+  ThemeReport,
+  ThemeVerdict,
+} from "../diagnostics/core.js"
 import { defaultCore } from "../diagnostics/default-core.js"
+
+export type { ThemeProblem, ThemeReport, ThemeVerdict }
 
 /**
  * Checks a theme a consumer has written by hand.
@@ -15,49 +22,19 @@ import { defaultCore } from "../diagnostics/default-core.js"
  * someone who has overridden a single cell gets it checked against the rest
  * of the system.
  *
- * The check is the core, written in Rust, the same one `lotek check-theme`
- * uses.
+ * The answer has the problems, and the counts of what was read, so an empty
+ * list of problems cannot be mistaken for a file without a theme in it. The
+ * check is the core, written in Rust, the same one `lotek check-theme` uses.
  */
-
-import type { CoreThemeReport } from "../diagnostics/core.js"
-
-export type ThemeReport = {
-  problems: ThemeProblem[]
-  /** Blocks that were actually read. */
-  blocks: number
-  /**
-   * Values the consumer wrote, and that were understood.
-   *
-   * The promise count alone is no proof of work: the defaults fill the gaps,
-   * so one line gives as many promises as a whole theme. This number counts
-   * what the file actually contained.
-   */
-  declarations: number
-  /** Promises that were actually checked. */
-  promises: number
-  /**
-   * Other `--lt-*` tokens the file sets, without a contrast promise: the
-   * font, the shape and the system colours.
-   */
-  others: number
-  /**
-   * What the check came to, as `lotek check-theme` says it. Decide on
-   * `kind`, and show `message` as it is.
-   */
-  verdict: CoreThemeReport["verdict"]
-}
-
-export type ThemeProblem = {
-  selector: string
-  message: string
-}
-
-/** Reads a theme and checks every promise in every block. */
 export function inspectTheme(css: string): ThemeReport {
   return defaultCore().inspectTheme(css)
 }
 
-/** Only the problems, for anyone who does not need the counts. */
+/**
+ * Only the problems, for anyone who does not need the counts. Empty when
+ * every promise holds, so `if (checkTheme(css).length)` stops on a broken
+ * theme.
+ */
 export function checkTheme(css: string): ThemeProblem[] {
   return inspectTheme(css).problems
 }

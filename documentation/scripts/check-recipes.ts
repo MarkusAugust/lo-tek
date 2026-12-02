@@ -162,7 +162,7 @@ const HOSTS: Array<[string, string]> = [
  * Without this the rule would fail every `lt-` class in a React or Astro tab,
  * including those that have no function to call. One class is like that
  * today, and the component creates it itself: `lt-connection-status__bar`.
- * `lt.switch.row` and the other classes hung on a function count too.
+ * `lt.switchControl.row` and the other classes hung on a function count too.
  */
 const FROM_BUILDER = new Map<string, string>()
 for (const classes of BUILDER_CLASSES.values())
@@ -306,7 +306,7 @@ for (const entry of recipes.pages.filter(
     /*
      * And the names that are not calls.
      *
-     * The rule required a parenthesis, so `lt.card.title`, `lt.switch.row` and
+     * The rule required a parenthesis, so `lt.card.title`, `lt.switchControl.row` and
      * twenty other property references were never checked. A typo there gives
      * `className={undefined}`, an element without a class, and nothing said
      * so. The guards, such as `lt.button.isVariant`, fell between both rules.

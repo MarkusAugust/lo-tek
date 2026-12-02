@@ -6,6 +6,9 @@ import {
   type NonDefaultFieldState,
 } from "../shared.js"
 
+/** Types this entry point is written with, so they can be imported from it. */
+export type { FieldState, NonDefaultFieldState } from "../shared.js"
+
 export const TEXTAREA_CLASS = "lt-textarea" as const
 
 export type TextareaOptions = {

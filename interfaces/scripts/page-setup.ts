@@ -111,7 +111,7 @@ for (const tag of DEFINERS.keys()) {
 
 /**
  * The classes each builder function gives: those its call returns, at any
- * depth, and those hung on the function itself (`lt.switch.row`).
+ * depth, and those hung on the function itself (`lt.switchControl.row`).
  *
  * The call needs options: `lt.tabs()` throws without `keys`, and
  * `lt.sessionTimeout()` without `titleId`. A function that throws even with
@@ -123,7 +123,7 @@ const { lt } = (await import("../src/lt")) as {
 }
 /**
  * The classes of each builder function, each with how the function gives
- * it: `dialog` for a class the call returns, `switch.row` for one hung on
+ * it: `dialog` for a class the call returns, `switchControl.row` for one hung on
  * the function. `check-recipes.ts` names the function in its messages.
  */
 export const BUILDER_CLASSES = new Map<string, Map<string, string>>()
