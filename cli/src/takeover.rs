@@ -21,9 +21,9 @@
 //! - A fragment of the manifest is written next to it, with the new names, so
 //!   `lotek check --manifest=…` checks the markup for the copy too.
 //!
-//! A copy also gets its own `shared.ts`, and `host-element.ts` and
-//! `default-texts.ts` when it uses them, once per folder in `--out`, since
-//! the package does not export them (see [`SUPPORT`]).
+//! A copy also gets its own `lotek-shared.ts`, and `lotek-host-element.ts`
+//! and `lotek-default-texts.ts` when it uses them, once per folder in
+//! `--out`, since the package does not export them (see [`SUPPORT`]).
 //!
 //! What the copy is called is the core's (`lotek_core::takeover`), since the
 //! check must recognise the same names. The files, the references and the
@@ -102,23 +102,26 @@ pub const FRAGMENT: &str = "lotek-manifest.json";
 /// base class, what the builder functions share, and the texts the web
 /// components write into the page. None is an entry point: a copy gets its
 /// own of each it uses, once per folder in `--out`, next to the copies, and
-/// imports it from there as `../<file>.js`. So the copy does not depend on
-/// the package's internals, and an upgrade of the package does not change
-/// what it is built on.
+/// imports it from there as `../lotek-<file>.js`. So the copy does not
+/// depend on the package's internals, and an upgrade of the package does not
+/// change what it is built on. The prefix keeps them apart from the
+/// project's own files: `--out=src/ui` is a folder a project uses for other
+/// things, and may well have a `shared.ts`.
 pub const SUPPORT: [&str; 3] = [
     "src/components/host-element.ts",
     "src/components/css/shared.ts",
     "src/components/default-texts.ts",
 ];
 
-/// The file name of a file in the package: "host-element.ts".
-fn file_name(path: &str) -> &str {
-    path.rsplit('/').next().unwrap_or(path)
+/// The name of the copy's own support file, in the folder in `--out`:
+/// "src/components/host-element.ts" is "lotek-host-element.ts".
+fn support_name(path: &str) -> String {
+    format!("lotek-{}", path.rsplit('/').next().unwrap_or(path))
 }
 
 /// How a copy imports a support file, from its own folder one level down.
 fn support_import(path: &str) -> String {
-    format!("../{}", file_name(path).replace(".ts", ".js"))
+    format!("../{}", support_name(path).replace(".ts", ".js"))
 }
 
 /// The types of the events, which `host-element.ts` re-exports. They are the
@@ -374,7 +377,11 @@ pub fn plan_takeover(
                     .any(|r| r.specifier == import)
             })
         })
-        .map(|s| rewrite_references(s, &with_events, std::slice::from_ref(&s.path)))
+        .map(|s| {
+            let mut file = rewrite_references(s, &with_events, std::slice::from_ref(&s.path));
+            file.name = support_name(&s.path);
+            file
+        })
         .collect();
 
     let mut dependencies: Vec<String> = Vec::new();
@@ -446,7 +453,7 @@ pub fn support_write(existing: Option<&str>, planned: &str, overwrite: bool) -> 
     }
 }
 
-/// Where a replaced support file is kept, as `host-element.ts.old`: not a
+/// Where a replaced support file is kept, as `lotek-shared.ts.old`: not a
 /// `.ts` file, so no build picks it up.
 fn kept_name(name: &str) -> String {
     format!("{name}.old")
@@ -832,9 +839,9 @@ mod tests {
         );
         assert!(plan.files[0]
             .content
-            .contains("from \"../host-element.js\""));
+            .contains("from \"../lotek-host-element.js\""));
         assert!(plan.kept_imports.is_empty(), "{:?}", plan.kept_imports);
-        assert_eq!(names(&plan), ["host-element.ts"]);
+        assert_eq!(names(&plan), ["lotek-host-element.ts"]);
         // The types of the events stay the package's, from its main entry.
         let host = &plan.support[0].content;
         assert!(host.contains("from \"@lo-tek/interfaces\""));
@@ -851,10 +858,12 @@ mod tests {
             &entries(),
             &support(),
         );
-        assert!(plan.files[0].content.contains("from \"../shared.js\""));
+        assert!(plan.files[0]
+            .content
+            .contains("from \"../lotek-shared.js\""));
         assert!(plan.files[0].rewrites.is_empty());
         assert!(plan.kept_imports.is_empty(), "{:?}", plan.kept_imports);
-        assert_eq!(names(&plan), ["shared.ts"]);
+        assert_eq!(names(&plan), ["lotek-shared.ts"]);
     }
 
     #[test]
@@ -868,12 +877,12 @@ mod tests {
             &support(),
         );
         let content = &plan.files[0].content;
-        assert!(content.contains("from \"../shared.js\""), "{content}");
+        assert!(content.contains("from \"../lotek-shared.js\""), "{content}");
         assert!(
-            content.contains("from \"../default-texts.js\""),
+            content.contains("from \"../lotek-default-texts.js\""),
             "{content}"
         );
-        assert_eq!(names(&plan), ["shared.ts", "default-texts.ts"]);
+        assert_eq!(names(&plan), ["lotek-shared.ts", "lotek-default-texts.ts"]);
     }
 
     #[test]
@@ -952,8 +961,12 @@ mod tests {
                 })
                 .collect();
             let plan = plan_takeover(&files, &entries, &support);
-            with_host += usize::from(plan.support.iter().any(|f| f.name == "host-element.ts"));
-            with_shared += usize::from(plan.support.iter().any(|f| f.name == "shared.ts"));
+            with_host += usize::from(
+                plan.support
+                    .iter()
+                    .any(|f| f.name == "lotek-host-element.ts"),
+            );
+            with_shared += usize::from(plan.support.iter().any(|f| f.name == "lotek-shared.ts"));
             let own_support: Vec<&str> = plan.support.iter().map(|f| f.name.as_str()).collect();
             let mut planned: Vec<&PlannedFile> = plan.files.iter().collect();
             planned.extend(plan.support.iter());
