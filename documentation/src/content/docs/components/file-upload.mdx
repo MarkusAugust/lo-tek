@@ -5,6 +5,7 @@ description: A field for uploading files. A CSS component with two classes and n
 
 import Epigraph from "../../../components/Epigraph.astro"
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 <Epigraph source="Solder, to a runner at the bench">
   “Your deck’s fine. It’s you I can’t solder.”
@@ -148,6 +149,8 @@ The button inside the field is styled through `::file-selector-button`, which is
 See [Customising](../../customising/) for how the variables and the layer work.
 
 ## Accessibility
+
+<ScreenReaderContract component="file-upload" />
 
 - Say which file types and which maximum size are accepted before the user tries. An error message afterwards is a worse alternative.
 - Announce when a file is added or removed, in an element with `role="status"`.

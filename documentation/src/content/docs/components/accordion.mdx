@@ -4,6 +4,7 @@ description: A panel that can be expanded, built on details and summary. CSS com
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 The class goes on a `<details>` with a `<summary>` first. The browser handles opening, closing, the keyboard and screen readers announcing "expanded" or "collapsed".
 
@@ -176,6 +177,8 @@ If the symbol should change when the panel is open, set it on `.lt-accordion[ope
 See [Customising](../../customising/) for how the variables and the layer work.
 
 ## Accessibility
+
+<ScreenReaderContract component="accordion" />
 
 - Do not hide anything the user needs to move on. A required form field does not belong in a closed panel.
 - The heading in the `<summary>` should say what comes, not "Read more".

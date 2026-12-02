@@ -4,6 +4,7 @@ description: Text only screen readers get. A CSS component with one class and no
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 Content that should be read out, but not shown. The class shrinks the element away visually and leaves it in the document, so screen readers still find it.
 
@@ -91,6 +92,8 @@ If the label is obvious from the layout, it can be hidden visually. It should no
 The class has no variables. It has one job, and the values in it are the ones that actually work across browsers.
 
 ## Accessibility
+
+<ScreenReaderContract component="sr-only" />
 
 - Use it only on text that makes sense read on its own. An explanation that only fits with something you can see becomes confusing when it is read out in a list of links.
 - If the content should go for everyone, use `hidden`. `display: none` and `visibility: hidden` remove the element for screen readers too, and that is exactly what this class avoids.

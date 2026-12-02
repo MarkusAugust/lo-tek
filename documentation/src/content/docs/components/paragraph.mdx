@@ -4,6 +4,7 @@ description: Body text and lead paragraphs with a limited line length. A CSS com
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 Body text with a readable line length. The width is limited to 70 characters, because longer lines make it hard to find the start of the next one. That is the most common reason a text is hard to read even when the font is large enough.
 
@@ -109,6 +110,8 @@ If the paragraph sits in a column that is already narrow enough, the limit can b
 See [Customising](../../customising/) for how the variables and the layer work.
 
 ## Accessibility
+
+<ScreenReaderContract component="paragraph" />
 
 - Do not use `<br>` to make paragraphs. A new `<p>` is what screen readers can jump between.
 - `data-size="small"` should not be used for anything the user has to read. Terms in small print are as hard on screen as on paper.

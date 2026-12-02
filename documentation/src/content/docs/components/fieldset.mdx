@@ -4,6 +4,7 @@ description: A group of controls with a shared label. CSS component with two cla
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 `<fieldset>` with `<legend>` is the one way to give a set of radio buttons or checkboxes a shared label that screen readers announce before each option. A heading above the group looks the same, but is not heard.
 
@@ -155,6 +156,8 @@ The last three are the text of the marker behind `data-required` and `data-optio
 See [Customising](../../customising/) for how the variables and the layer work.
 
 ## Accessibility
+
+<ScreenReaderContract component="fieldset" />
 
 - `<legend>` should be the first element inside the `<fieldset>`. HTML requires it, and the markup is otherwise invalid. Browsers usually connect the first `<legend>` to the group wherever it is, but that is nothing to rely on: outside the content model, browsers and assistive technology can behave differently.
 - Use the group where the options belong to the same question. A single checkbox for "Clean only" does not need it.

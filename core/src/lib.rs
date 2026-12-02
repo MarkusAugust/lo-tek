@@ -2585,6 +2585,110 @@ mod tests {
     }
 
     #[test]
+    fn a_progress_bar_needs_a_name() {
+        // WAI-ARIA 1.2: progressbar has "Accessible Name Required: True",
+        // and its name never comes from its content, so a <progress>
+        // without content is not one waiting to be filled.
+        let rules = |html: &str| -> Vec<&str> {
+            diagnose_markup(&utf16(html), &manifest::for_tests())
+                .iter()
+                .map(|f| f.rule)
+                .filter(|r| *r == "without-name")
+                .collect()
+        };
+        for html in [
+            r#"<progress class="lt-progress" value="72" max="100"></progress>"#,
+            r#"<progress class="lt-progress"></progress>"#,
+            r#"<progress class="lt-progress" value="3" max="10" aria-label="  "></progress>"#,
+        ] {
+            assert_eq!(rules(html), ["without-name"], "{html}");
+        }
+        for html in [
+            r#"<progress class="lt-progress" value="72" max="100" aria-label="Installing the ICE update"></progress>"#,
+            r#"<h2 id="t">Scanning</h2><progress class="lt-progress" aria-labelledby="t"></progress>"#,
+            r#"<label for="p">Upload</label><progress class="lt-progress" id="p"></progress>"#,
+            r#"<progress class="lt-progress" :aria-label="t('scan')"></progress>"#,
+            r#"<progress value="3" max="10"></progress>"#,
+        ] {
+            assert!(rules(html).is_empty(), "{html}: {:?}", rules(html));
+        }
+        // Empty, and filled later by the server, as a Datastar or htmx patch
+        // does: what the content brings is not known yet, so nothing is
+        // reported, as before 0.50.
+        for html in [
+            r#"<lt-dialog id="confirm" aria-labelledby="confirm-title"></lt-dialog>"#,
+            r#"<dialog class="lt-dialog" id="confirm"></dialog>"#,
+            r#"<dialog></dialog>"#,
+            r#"<section class="lt-card" aria-labelledby="orders-title"></section>"#,
+        ] {
+            assert!(rules(html).is_empty(), "{html}: {:?}", rules(html));
+        }
+    }
+
+    #[test]
+    fn a_progress_bar_can_have_its_label_in_another_part_of_the_page() {
+        // <progress> is labelable: in a piece of a page a <label for> in
+        // another piece can name it by its id. Without an id nothing can.
+        let found = |html: &str, page: bool| -> Vec<Finding> {
+            let f = if page {
+                diagnose_page(&utf16(html), &manifest::for_tests())
+            } else {
+                diagnose_markup(&utf16(html), &manifest::for_tests())
+            };
+            f.into_iter().filter(|f| f.rule == "without-name").collect()
+        };
+        let alone = r#"<progress class="lt-progress" id="p" value="3" max="10"></progress>"#;
+        assert!(found(alone, false).is_empty(), "{:?}", found(alone, false));
+        let labelled =
+            r#"<label for="p">Scanning</label><progress class="lt-progress" id="p"></progress>"#;
+        assert!(
+            found(labelled, true).is_empty(),
+            "{:?}",
+            found(labelled, true)
+        );
+        let reported = found(
+            r#"<progress class="lt-progress" value="3" max="10"></progress>"#,
+            false,
+        );
+        assert_eq!(reported.len(), 1, "{reported:?}");
+        let message = &reported[0].message;
+        assert!(
+            message.contains("<label") && message.contains("title"),
+            "{message}"
+        );
+        // On a whole page there is no other piece: the id alone is no name.
+        let page = found(alone, true);
+        assert_eq!(page.len(), 1, "{page:?}");
+        let fix = page[0].fix.as_ref().expect("a fix");
+        assert_eq!(fix.title, "Add a label");
+        assert_eq!(fix.edits[0].text, r#"<label for="p">Label</label>"#);
+    }
+
+    #[test]
+    fn a_file_field_without_a_label_is_told_to_get_a_label() {
+        // The tree calls it a button (HTML-AAM 3.5.64), but it is a field
+        // with nothing inside to name it: the advice is the label's.
+        let found: Vec<Finding> = diagnose_page(
+            &utf16(r#"<input class="lt-file-upload" type="file" id="f">"#),
+            &manifest::for_tests(),
+        )
+        .into_iter()
+        .filter(|f| f.rule == "without-name")
+        .collect();
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].message.starts_with(
+                "<input> has no label: no <label for> pointing at it, no <label> around it, and no aria-label or aria-labelledby."
+            ),
+            "{}",
+            found[0].message
+        );
+        let fix = found[0].fix.as_ref().expect("a fix");
+        assert_eq!(fix.title, "Add a label");
+        assert_eq!(fix.edits[0].text, r#"<label for="f">Label</label>"#);
+    }
+
+    #[test]
     fn an_icon_alone_needs_a_name() {
         let rules = |html: &str| -> Vec<&str> {
             diagnose_markup(&utf16(html), &manifest::for_tests())

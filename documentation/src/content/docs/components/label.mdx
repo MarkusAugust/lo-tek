@@ -4,6 +4,7 @@ description: A label for form fields, with marking of required and optional. A C
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 The right typography on `<label>`, and one consistent way to mark required and optional fields. If you are setting up a whole field, [Field](../field/) is usually simpler. It sets `for`, `id` and `aria-describedby` for you.
 
@@ -143,6 +144,8 @@ The variables also apply to `.lt-legend` in [Fieldset](../fieldset/). See [Trans
 See [Customising](../../customising/) for how the layer works.
 
 ## Accessibility
+
+<ScreenReaderContract component="label" />
 
 - `data-required` is only visual. Set `required` on the field itself, or the screen reader will not know it has to be filled in.
 - The asterisk and "(required)" are added with `::after`. Content in `::after` counts towards the field's name, so a screen reader may read it after the label. It is `required` on the field that says it has to be filled in.

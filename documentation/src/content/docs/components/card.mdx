@@ -4,6 +4,7 @@ description: A box that groups content that belongs together. A CSS component wi
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 A frame around content that belongs together, such as one claim in a list of claims. The card is a container, not a component with behaviour: the content decides what the user can do.
 
@@ -133,6 +134,8 @@ An example. A card that carries a whole section can take more space than one in 
 See [Customising](../../customising/) for how the variables and the layer work.
 
 ## Accessibility
+
+<ScreenReaderContract component="card" />
 
 - The heading in the card should be a real heading element, at the right level for the page. The class sets the size, weight and line height, not the level.
 - If the cards are a list, mark them up as a list with `<ul>` and `<li>`. The screen reader then says how many there are and where in the list the user is.

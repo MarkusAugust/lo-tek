@@ -4,6 +4,7 @@ description: Bulleted lists, numbered lists and lists without bullets. A CSS com
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 The class goes on `<ul>` or `<ol>` and gives the list the right spacing and indentation. The variants remove the bullets visually without removing the list itself. The exception is Safari, where VoiceOver may not read a `<ul>` without visible bullets as a list. An `<ol>` and a list inside `<nav>` keep it. If the count matters to someone listening to the page, set `role="list"` on the `<ul>`.
 
@@ -129,6 +130,8 @@ Without `plain`, people would write `<div>` to get rid of the bullets, and the i
 `--lt-list-gap` is the space between the items, and becomes the space above and below each row in `divided`. The two have different defaults, so if you set the variable, your value applies in both places. See [Customising](../../customising/).
 
 ## Accessibility
+
+<ScreenReaderContract component="list" />
 
 - Use `<ol>` when the order matters, as in a recipe or a sequence of steps in a case. Use `<ul>` otherwise.
 - Put nothing but `<li>` directly inside the list. A `<div>` in between breaks the link between the list and its items.

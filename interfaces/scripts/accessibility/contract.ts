@@ -8,7 +8,7 @@
  * HTML-AAM). Where a browser differs, that is decided as our bug, a known
  * deviation (`platform.ts`), or a misreading, and written down.
  */
-import type { Engine, Politeness, Role, State } from "./platform"
+import type { Engine, Politeness, Property, Role, State } from "./platform"
 
 /** A node as a screen reader is given it. */
 export type Expected = {
@@ -21,7 +21,32 @@ export type Expected = {
   states?: State[]
   /** States that must not be there. */
   notStates?: State[]
+  /**
+   * What is read with the role besides name and states, by the WAI-ARIA
+   * property's name: the heading level, aria-current, aria-sort,
+   * aria-valuetext. `platform.ts` says where each platform puts it.
+   */
+  properties?: Partial<Record<Property, string>>
+  /**
+   * The text a screen reader reads inside the node, as it reads the page:
+   * the text of its children in order, without what is hidden from it,
+   * with runs of white space as one space. For what has no name from its
+   * content, such as a list item or a paragraph.
+   */
+  text?: string
 }
+
+/**
+ * An element the step names by a CSS selector, and what a screen reader
+ * finds of it reading the page, where the focus is not: what it is given,
+ * or `ignored`, that neither the element nor its text is in the tree. The
+ * fixture gives the element an id when it has none, since the id is how
+ * the platforms say which element a node is.
+ */
+export type Named = { element: string } & (
+  | { is: Expected; ignored?: undefined }
+  | { ignored: true; is?: undefined }
+)
 
 /** What the test does, in order, with Playwright, as a keyboard user would. */
 export type Action =
@@ -48,6 +73,8 @@ export type Step = {
   focus?: Expected
   /** The nearest ancestor of the focused node with this role. */
   within?: Expected
+  /** Elements that are not focused, as a screen reader reading the page finds them. */
+  nodes?: Named[]
   /** Text that must be inserted into a live region exactly once. */
   announce?: { politeness: Politeness; text: string }
   /** No text may be inserted into any live region during the step. */
@@ -126,6 +153,13 @@ export const label = (contract: Contract) =>
   contract.variant
     ? `${contract.component} (${contract.variant.name})`
     : contract.component
+
+/** The selectors of the elements the contract's steps name, each once. */
+export const namedElements = (contract: Contract) => [
+  ...new Set(
+    contract.steps.flatMap((s) => (s.nodes ?? []).map((n) => n.element)),
+  ),
+]
 
 /** The key a known deviation names its step by: "dialog:open". */
 export const deviationAt = (contract: Contract, step: string) =>

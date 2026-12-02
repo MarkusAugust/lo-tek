@@ -4,6 +4,7 @@ description: A wait indicator for something in progress. CSS component with one 
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 A ring that spins while something loads. If you know how long it takes, or how far it has got, [Progress](../progress/) is better. This one only says that something is in progress.
 
@@ -121,6 +122,8 @@ If the user has asked for reduced motion in their system, the ring spins more sl
 See [Customising](../../customising/) for how the variables and the layer work.
 
 ## Accessibility
+
+<ScreenReaderContract component="spinner" />
 
 - Wait a little before you show it. A ring that flashes past in 100 milliseconds is more disturbing than nothing.
 - Say what is loading, not just that something is loading. "Tracing the fault in sector 9" is worth more than "Loading".

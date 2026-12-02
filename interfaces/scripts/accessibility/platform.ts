@@ -13,7 +13,10 @@ import { DEFAULT_TEXTS } from "../../src/components/default-texts"
 /** WAI-ARIA role to the names AT-SPI's `get_role_name()` gives. */
 export const ATSPI_ROLES = {
   // ROLE_PUSH_BUTTON. at-spi2 has called it both "push button" and "button".
-  button: ["push button", "button"],
+  // ROLE_TOGGLE_BUTTON for a button with aria-pressed (Core-AAM), and for
+  // <summary>, which HTML-AAM maps to ROLE_TOGGLE_BUTTON with no
+  // corresponding WAI-ARIA role.
+  button: ["push button", "button", "toggle button"],
   // ROLE_DIALOG
   dialog: ["dialog"],
   // ROLE_ALERT
@@ -56,6 +59,34 @@ export const ATSPI_ROLES = {
   listitem: ["list item"],
   // ROLE_PROGRESS_BAR
   progressbar: ["progress bar"],
+  // ROLE_SEPARATOR. HTML-AAM maps <hr> to separator.
+  separator: ["separator"],
+  // ROLE_LANDMARK, with xml-roles:navigation, xml-roles:search and
+  // xml-roles:main. The role alone does not tell them apart, so atspi.ts
+  // names a landmark with its xml-roles: "landmark navigation".
+  navigation: ["landmark navigation"],
+  search: ["landmark search"],
+  main: ["landmark main"],
+  // ROLE_ENTRY, with xml-roles:searchbox and text-input-type:search, which
+  // atspi.ts reads as "entry searchbox". HTML-AAM: <input type="search">
+  // without list is a searchbox.
+  searchbox: ["entry searchbox"],
+  // ROLE_TABLE
+  table: ["table"],
+  // ROLE_COLUMN_HEADER
+  columnheader: ["column header"],
+  // ROLE_ROW_HEADER
+  rowheader: ["row header"],
+  // ROLE_TABLE_CELL
+  cell: ["table cell"],
+  // ROLE_PARAGRAPH
+  paragraph: ["paragraph"],
+  // ROLE_TOOL_TIP
+  tooltip: ["tool tip"],
+  // ROLE_IMAGE
+  img: ["image"],
+  // ROLE_SECTION
+  generic: ["section"],
 } as const
 
 export type Role = keyof typeof ATSPI_ROLES
@@ -66,6 +97,10 @@ export type Role = keyof typeof ATSPI_ROLES
  * STATE_SELECTED, aria-checked → STATE_CHECKED, aria-invalid →
  * STATE_INVALID_ENTRY, aria-required → STATE_REQUIRED, aria-busy →
  * STATE_BUSY, aria-pressed → STATE_PRESSED; focus → STATE_FOCUSED.
+ *
+ * A token that starts with "not " is a state that must be missing:
+ * aria-disabled="true" → "STATE_ENABLED not exposed" (Core-AAM 1.2, read
+ * 2026-12-01), and HTML-AAM maps the disabled attribute to aria-disabled.
  */
 export const ATSPI_STATES = {
   modal: "modal",
@@ -82,19 +117,56 @@ export const ATSPI_STATES = {
   // STATE_INDETERMINATE.
   readonly: "read-only",
   mixed: "indeterminate",
+  disabled: "not enabled",
 } as const
 
 export type State = keyof typeof ATSPI_STATES
 
+/** Whether a node's platform states have the token: "not enabled" is enabled missing. */
+export const hasToken = (states: readonly string[], token: string) =>
+  token.startsWith("not ")
+    ? !states.includes(token.slice("not ".length))
+    : states.includes(token)
+
+/** The platform state an event is sent for, and whether the token means it turned on or off. */
+export const tokenEvent = (token: string) =>
+  token.startsWith("not ")
+    ? { state: token.slice("not ".length), on: false }
+    : { state: token, on: true }
+
 /**
  * States the core gives that the comparison with AT-SPI cannot check, and
  * why. Every state the core can give is in `ATSPI_STATES` or here
- * (`check-accessibility-sources.ts`).
+ * (`check-accessibility-sources.ts`). Empty since disabled is compared as
+ * STATE_ENABLED missing.
  */
-export const UNCOMPARED_STATES: Record<string, string> = {
-  disabled:
-    "AT-SPI has no disabled state: Core-AAM leaves out STATE_ENABLED and STATE_SENSITIVE, and the comparison checks states that are there",
-}
+export const UNCOMPARED_STATES: Record<string, string> = {}
+
+/**
+ * What a screen reader reads with the role besides the name and the states:
+ * WAI-ARIA properties that Core-AAM maps to object attributes, by their
+ * WAI-ARIA name. Documented: Core-AAM 1.2, read 2026-12-01: aria-level on
+ * heading → "level:<value>", aria-current → "current:<value>", aria-sort →
+ * "sort:ascending" and "sort:descending", aria-valuetext →
+ * "valuetext:<value>". HTML-AAM gives h1 to h6 aria-level from the tag name.
+ */
+export const ATSPI_PROPERTIES = {
+  level: "level",
+  current: "current",
+  sort: "sort",
+  valuetext: "valuetext",
+} as const
+
+export type Property = keyof typeof ATSPI_PROPERTIES
+
+/**
+ * A property on a platform: the attribute the recorder reads, and the value
+ * the contract's value is there. `null`: the platform cannot show it.
+ */
+export type PlatformProperty = {
+  attribute: string
+  value: (contract: string) => string
+} | null
 
 /** aria-live to the object attribute on the region and inside it. */
 export const ATSPI_LIVE = {
@@ -112,7 +184,9 @@ export type Politeness = keyof typeof ATSPI_LIVE
  * the subrole as <nil>.
  */
 export const AX_ROLES: Record<Role, readonly string[]> = {
-  button: ["AXButton"],
+  // A button with aria-pressed is a toggle: Core-AAM gives AXCheckBox with
+  // the subrole AXToggle. HTML-AAM maps <summary> to AXDisclosureTriangle.
+  button: ["AXButton", "AXCheckBox/AXToggle", "AXDisclosureTriangle"],
   dialog: ["AXGroup/AXApplicationDialog"],
   alertdialog: ["AXGroup/AXApplicationAlertDialog"],
   // aria-multiline false and true.
@@ -136,6 +210,27 @@ export const AX_ROLES: Record<Role, readonly string[]> = {
   list: ["AXList/AXContentList"],
   listitem: ["AXGroup"],
   progressbar: ["AXProgressIndicator"],
+  separator: ["AXSplitter"],
+  navigation: ["AXGroup/AXLandmarkNavigation"],
+  search: ["AXGroup/AXLandmarkSearch"],
+  main: ["AXGroup/AXLandmarkMain"],
+  searchbox: ["AXTextField/AXSearchField"],
+  table: ["AXTable"],
+  /*
+   * A limit, not a check: Core-AAM gives columnheader, rowheader and cell
+   * the same AXCell, and listitem, paragraph and generic the same AXGroup
+   * with no subrole, so on AX the role does not tell them apart, and a
+   * contract that expects one of them passes on any of the others. What
+   * Safari puts in AXRoleDescription for them has not been read (no Safari
+   * run yet); reading it would be the way to tell them apart.
+   */
+  columnheader: ["AXCell"],
+  rowheader: ["AXCell"],
+  cell: ["AXCell"],
+  paragraph: ["AXGroup"],
+  tooltip: ["AXGroup/AXUserInterfaceTooltip"],
+  img: ["AXImage"],
+  generic: ["AXGroup"],
 }
 
 /**
@@ -150,7 +245,8 @@ export const AX_ROLES: Record<Role, readonly string[]> = {
  * AXUIElementIsAttributeSettable(AXValue) is NO. aria-modal="true": "No
  * specific property is set … Only the tree whose root is that modal
  * accessible object is exposed", which the recorder reads as the dialog
- * being the only child of every element up to the web area.
+ * being the only child of every element up to the web area. aria-disabled →
+ * AXEnabled NO, which the recorder writes as "AXEnabled=NO".
  */
 export const AX_STATES: Record<State, string | null> = {
   modal: "background pruned",
@@ -165,6 +261,7 @@ export const AX_STATES: Record<State, string | null> = {
   focused: "AXFocused",
   readonly: "AXValue not settable",
   mixed: "AXValue=2",
+  disabled: "AXEnabled=NO",
 }
 
 /** Why a state is not compared on AX. */
@@ -194,6 +291,29 @@ export const AX_CHANGES: Record<State | "description", string | null> = {
   expanded: "AXExpandedChanged",
   modal: null,
   expandable: null,
+  // Not looked up: no contract requires an event for it.
+  disabled: null,
+}
+
+/**
+ * The properties on AX. Documented: Core-AAM 1.2, read 2026-12-01: aria-level
+ * on heading → AXValue, aria-current → AXARIACurrent, aria-sort →
+ * AXSortDirection, AXAscendingSortDirection or AXDescendingSortDirection,
+ * aria-valuetext → AXValueDescription. The recorder writes each as a string.
+ */
+export const AX_PROPERTIES: Record<Property, PlatformProperty> = {
+  level: { attribute: "AXValue", value: (v) => v },
+  current: { attribute: "AXARIACurrent", value: (v) => v },
+  sort: {
+    attribute: "AXSortDirection",
+    value: (v) =>
+      v === "ascending"
+        ? "AXAscendingSortDirection"
+        : v === "descending"
+          ? "AXDescendingSortDirection"
+          : v,
+  },
+  valuetext: { attribute: "AXValueDescription", value: (v) => v },
 }
 
 /**
@@ -264,9 +384,10 @@ export type Deviation = {
   | { missingChange: State | "description" }
   /**
    * A name the engine computes differently from AccName: for the focused
-   * node, or with `on: "within"` for the ancestor the step names.
+   * node, with `on: "within"` for the ancestor the step names, or with the
+   * selector of an element the step names (`nodes`).
    */
-  | { name: string; on?: "within" }
+  | { name: string; on?: string }
   /**
    * Text the engine inserts into a live region once more at a step the
    * contract has `quiet`: a node the component puts back, which the engine
@@ -323,7 +444,113 @@ export const KNOWN_ROLE_DEVIATIONS: RoleDeviation[] = [
   },
 ]
 
+/** Firefox's name for a list item, from its content. */
+const LISTITEM_NAMED =
+  'WAI-ARIA 1.2 gives listitem "Name From: author", so a list item without aria-label has no name, and Firefox names it from its content'
+
+/**
+ * The name of text with `text-transform: uppercase`, as `data-size="xs"` on
+ * a heading gives it. Whether VoiceOver spells such a name out is heard in
+ * the session with VoiceOver; until then the engine's name is accepted.
+ */
+const UPPERCASE_NAMED =
+  "the name is the text as shown, in capitals from text-transform: uppercase, where the contract has the text as written. AccName takes text content, and CSS Text says text-transform changes only how the text is shown"
+
 export const KNOWN_DEVIATIONS: Deviation[] = [
+  {
+    engine: "chromium",
+    at: "heading:read-the-headings",
+    on: ":nth-child(6 of .lt-heading)",
+    name: "LAST CHANGED",
+    seen: `Chromium (Playwright 1.60), 2026-12-02: ${UPPERCASE_NAMED}`,
+  },
+  {
+    engine: "chromium",
+    at: "tag:focus-pressed-tag",
+    on: "within",
+    name: "SHOW BREAKERS OF KIND",
+    seen: `Chromium (Playwright 1.60), 2026-12-02: ${UPPERCASE_NAMED}, here the group's label`,
+  },
+  {
+    engine: "chromium",
+    at: "tag:tab-to-next-tag",
+    on: "within",
+    name: "SHOW BREAKERS OF KIND",
+    seen: `Chromium (Playwright 1.60), 2026-12-02: ${UPPERCASE_NAMED}, here the group's label`,
+  },
+  {
+    engine: "firefox",
+    at: "heading:read-the-headings",
+    on: ":nth-child(6 of .lt-heading)",
+    name: "LAST CHANGED",
+    seen: `Firefox 150, 2026-12-02: ${UPPERCASE_NAMED}`,
+  },
+  {
+    engine: "firefox",
+    at: "tag:focus-pressed-tag",
+    on: "within",
+    name: "SHOW BREAKERS OF KIND",
+    seen: `Firefox 150, 2026-12-02: ${UPPERCASE_NAMED}, here the group's label`,
+  },
+  {
+    engine: "firefox",
+    at: "tag:tab-to-next-tag",
+    on: "within",
+    name: "SHOW BREAKERS OF KIND",
+    seen: `Firefox 150, 2026-12-02: ${UPPERCASE_NAMED}, here the group's label`,
+  },
+  {
+    engine: "firefox",
+    at: "badge:read-the-list",
+    on: "li:nth-child(1)",
+    name: "Premium for February Paid",
+    seen: `Firefox 150, 2026-12-01: ${LISTITEM_NAMED}`,
+  },
+  {
+    engine: "firefox",
+    at: "badge:read-the-list",
+    on: "li:nth-child(2)",
+    name: "Premium for March Overdue",
+    seen: `Firefox 150, 2026-12-01: ${LISTITEM_NAMED}`,
+  },
+  {
+    engine: "firefox",
+    at: "breadcrumbs:focus-current-page",
+    on: "li:nth-child(2)",
+    name: "My claims",
+    seen: `Firefox 150, 2026-12-01: ${LISTITEM_NAMED}`,
+  },
+  {
+    engine: "firefox",
+    at: "list:read-the-lists",
+    on: ":nth-child(2 of .lt-list) > li:nth-child(2)",
+    name: "2. Set the budget",
+    seen: `Firefox 150, 2026-12-01: ${LISTITEM_NAMED}, the number from the marker with it`,
+  },
+  {
+    engine: "firefox",
+    at: "label:focus-required-symbol",
+    extraState: "invalid",
+    seen: 'Firefox 150, 2026-12-01: an empty required input has STATE_INVALID_ENTRY before anyone has touched it, as at field:focus-field. HTML-AAM, the required attribute: "If an element is required, user agents MUST NOT expose the element with an initial invalid state"',
+  },
+  {
+    engine: "firefox",
+    at: "label:focus-required-text",
+    extraState: "invalid",
+    seen: "Firefox 150, 2026-12-01: an empty required input has STATE_INVALID_ENTRY before anyone has touched it, as at label:focus-required-symbol",
+  },
+  {
+    engine: "chromium",
+    at: "file-upload:focus-field",
+    name: "Upload firmware: No file chosen",
+    seen: 'Chromium (Playwright 1.60), 2026-12-01: <input type="file"> is named "Upload firmware: No file chosen", with the chosen files after the label. HTML-AAM 4.1.7, "Other Form Elements Accessible Name Computation", gives the name from the <label> alone',
+  },
+  {
+    engine: "firefox",
+    at: "file-upload:focus-field",
+    name: "Upload firmware Browse… No files selected.",
+    seen: 'Firefox 150, 2026-12-01: <input type="file"> is named "Upload firmware Browse… No files selected.", the label with the button\'s text and the chosen files. HTML-AAM 4.1.7, "Other Form Elements Accessible Name Computation", gives the name from the <label> alone',
+  },
   {
     engine: "firefox",
     at: "tabs (aria-labelledby inside aria-labelledby):select-the-second-tab",

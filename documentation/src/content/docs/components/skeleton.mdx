@@ -4,6 +4,7 @@ description: A placeholder that shows the shape of content being loaded. A CSS c
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 Grey shapes that show where the content will appear. They are always hidden from screen readers, so the wait has to be announced somewhere as well. If there is no shape to show, or the wait is short, [Spinner](../spinner/) is simpler.
 
@@ -115,6 +116,8 @@ The shimmer is a gradient moving across the surface, not a pulsing transparency,
 See [Customising](../../customising/) for how the variables and the layer work.
 
 ## Accessibility
+
+<ScreenReaderContract component="skeleton" />
 
 - The shapes should resemble what is coming. A placeholder of three lines where the result is twenty makes the page jumpy when the content lands.
 - Wait a little before showing them, as with a loading indicator. A flash of grey boxes is more disruptive than a short pause.

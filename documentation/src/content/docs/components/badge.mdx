@@ -4,6 +4,7 @@ description: Compact status badge. A CSS component with one class and no JavaScr
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 A small badge that shows what state something is in. The colour is set with `data-color`.
 
@@ -109,6 +110,8 @@ If the badge should sit at the right of the row, the app's layout decides that, 
 See [Customising](../../customising/) for how the variables and the layer work.
 
 ## Accessibility
+
+<ScreenReaderContract component="badge" />
 
 - Colour alone says nothing to a screen reader. The text has to carry the meaning: "Denied", not just a red dot.
 - `<span>` inside a line of text, `<div>` when the badge stands alone.
