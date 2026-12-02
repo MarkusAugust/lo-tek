@@ -1174,13 +1174,20 @@ block(async () => {
       )) {
         const path = match[1] as string
 
-        if (path === "../host-element.js") {
+        // The support files a copy gets its own of, next to it.
+        const support = [
+          "../host-element.js",
+          "../shared.js",
+          "../default-texts.js",
+        ]
+        if (support.includes(path)) {
+          const own = path.slice("../".length).replace(/\.js$/, ".ts")
           expect(
-            await readFile(join(folder, name, "host-element.ts"), "utf8").then(
+            await readFile(join(folder, name, own), "utf8").then(
               () => true,
               () => false,
             ),
-            `${name}/${file} imports ../host-element.js, and takeover did not write host-element.ts next to the copy`,
+            `${name}/${file} imports ${path}, and takeover did not write ${own} next to the copy`,
           )
           continue
         }
@@ -1268,9 +1275,17 @@ block(async () => {
     !files.some((file) => file.includes(".test.")),
     "the tests came along in the copy",
   )
+  // What the builder functions share is the copy's own, next to it, and not
+  // the package's: `./shared` is not an entry point.
   expect(
-    source.includes('from "@lo-tek/interfaces/shared"'),
-    "the reference out of the folder was not rewritten",
+    source.includes('from "../shared.js"') &&
+      !source.includes("@lo-tek/interfaces/shared"),
+    "the copy of the button does not import its own shared.ts",
+  )
+  expect(
+    (await readFile(join(folder, "ui/shared.ts"), "utf8").catch(() => ""))
+      .length > 0,
+    "takeover button did not write ui/shared.ts",
   )
   expect(
     err.includes("is now yours"),
@@ -1434,6 +1449,14 @@ block(async () => {
     !written.includes('from "./events.js"'),
     "the copy of host-element.ts points to events.js, which is not in the folder",
   )
+  // What the builders share comes along the same way, so the copy imports
+  // nothing from the package but its entry points.
+  const builder = await read(join(folder, "ui/dialog/dialog.ts"))
+  expect(
+    builder.includes('from "../shared.js"') &&
+      (await read(join(folder, "ui/shared.ts"))).includes("attributes"),
+    `the copy of the dialog does not import its own shared.ts: ${first.err.slice(0, 300)}`,
+  )
 
   const second = await run(["takeover", "popover", out])
   expect(
@@ -1486,6 +1509,18 @@ block(async () => {
       !crlf.err.includes("differ") &&
       (await read(shared)).includes("\r\n"),
     `host-element.ts with CRLF was taken for a changed one: ${crlf.err.slice(0, 400)}`,
+  )
+
+  // The texts a web component writes into the page come along too.
+  const texts = join(folder, "texts")
+  const toast = await run(["takeover", "toast", `--out=${texts}`])
+  expect(
+    toast.code === 0 &&
+      (await read(join(texts, "toast/lt-toast.ts"))).includes(
+        'from "../default-texts.js"',
+      ) &&
+      (await read(join(texts, "default-texts.ts"))).includes("DEFAULT_TEXTS"),
+    `the copy of the toast does not import its own default-texts.ts: ${toast.err.slice(0, 300)}`,
   )
 
   // A component without a web component needs none.

@@ -116,6 +116,20 @@ them under "Brytende".
   copy has its own module, so it does not share with the package's
   components the memory of who wrote an attribute: a node moved between a
   copy and a component from the package does not bring it along.
+- **`@lo-tek/interfaces/shared` and `@lo-tek/interfaces/default-texts` are
+  gone from `exports`, and a copy from `lotek takeover` has its own
+  `shared.ts` and `default-texts.ts`.** What the builder functions share and
+  the texts the web components write into the page are internal, as
+  `host-element.ts` is: the command writes them into the folder in `--out`,
+  next to the copies, which import them as `../shared.js` and
+  `../default-texts.js`. A copy taken over earlier imports
+  `@lo-tek/interfaces/shared`, which no longer resolves: take it over again
+  with `--overwrite`. The main entry no longer gives the helpers from
+  `shared.ts` either, such as `attributes`, `createGuard`, `idOrFallback`
+  and `warnOnce`. It gives what the documentation names: the types
+  `FieldState`, `NonDefaultFieldState` and `RequiredMarker`, and
+  `createFieldId`. To translate a text, use the element's attribute, as
+  `close-label` on `lt-toast`, not `DEFAULT_TEXTS`.
 - **`lt.switch` is `lt.switchControl`, the name the function already had
   as an import.** One function had two names, since `switch` is a reserved
   word in JavaScript and cannot be imported by its name. Write

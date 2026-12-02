@@ -317,12 +317,14 @@ four things so that it can be:
   as before.
 - **The references out of the component are rewritten** to the package, so the rest of
   the system still comes from `@lo-tek/interfaces` and can be upgraded.
-- **A copy of a web component gets its own `host-element.ts`**, what the web
-  components are built on, in the folder in `--out`, and imports it from there. The
-  copies in one folder share it. One that is already there is left as it is, and one
-  that differs, because you changed it or it came with another version, is replaced
-  only with `--overwrite`, which says so and keeps the old one as `host-element.ts.old`:
-  every copy in the folder is built on it.
+- **The copy gets its own support files**, what the components are built on, in the
+  folder in `--out`, and imports them from there: `shared.ts`, which the builder
+  functions share, and for a web component `host-element.ts`, and `default-texts.ts`
+  when it writes texts into the page. The copies in one folder share them. One that
+  is already there is left as it is, and one that differs, because you changed it or
+  it came with another version, is replaced only with `--overwrite`, which says so and
+  keeps the old one next to it, as `shared.ts.old`: every copy in the folder is built
+  on it.
 - **A fragment of the manifest is written next to it**, `lotek-manifest.json`,
   with the classes, elements and values of the copy under the new name. With
   it, `check` checks the markup for the copy too:
@@ -340,7 +342,7 @@ times, once for each copy.
 
 What the copy still takes from the package are entry points in `exports`, which
 LO-TEK keeps until the next major version, so an upgrade within it does not break
-the copy. A fix in `host-element.ts` reaches the copy only when you take it over
+the copy. A fix in a support file reaches the copy only when you take it over
 again. The copy and the package's components each remember in their own
 `host-element.ts` who wrote an attribute, so a node moved between a copy and a
 component from the package does not bring that memory along.
@@ -348,7 +350,7 @@ component from the package does not bring that memory along.
 | Flag | Meaning |
 | --- | --- |
 | `--out=<folder>` | where the copy goes. Default: `src/lotek` |
-| `--overwrite` | overwrite a copy that already exists, and a `host-element.ts` that differs, which is kept as `host-element.ts.old` |
+| `--overwrite` | overwrite a copy that already exists, and a support file that differs, which is kept with `.old` after its name |
 
 Without a name, the command lists the components. When you should take over a component, and
 what you should try first, is described on [Customising](../customising/#when-css-is-not-enough).
