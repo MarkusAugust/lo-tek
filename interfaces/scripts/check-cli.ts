@@ -1474,7 +1474,12 @@ block(async () => {
     `--overwrite replaced host-element.ts without saying so, or did not keep the old one: ${forced.err.slice(0, 400)}`,
   )
   // The same text with CRLF, as Git on Windows checks it out, is not a change.
-  await writeFile(shared, written.replaceAll("\n", "\r\n"))
+  // On Windows the package is checked out with CRLF already, so the line
+  // endings are made LF first; `\r\r\n` would be a real difference.
+  await writeFile(
+    shared,
+    written.replaceAll("\r\n", "\n").replaceAll("\n", "\r\n"),
+  )
   const crlf = await run(["takeover", "dialog", out, "--overwrite"])
   expect(
     crlf.code === 0 &&
