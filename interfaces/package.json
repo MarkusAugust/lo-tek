@@ -54,6 +54,7 @@
     "./sr-only.css": "./src/components/css/sr-only/sr-only.css",
     "./file-upload.css": "./src/components/css/file-upload/file-upload.css",
     "./popover.css": "./src/components/frame/popover/popover.css",
+    "./rows.css": "./src/components/frame/rows/rows.css",
     "./toast.css": "./src/components/standalone/toast/toast.css",
     "./suggestion.css": "./src/components/frame/suggestion/suggestion.css",
     "./checkbox.css": "./src/components/css/checkbox/checkbox.css",
@@ -166,6 +167,10 @@
     "./popover": {
       "types": "./dist/components/frame/popover/lt-popover.d.ts",
       "import": "./dist/components/frame/popover/lt-popover.js"
+    },
+    "./rows": {
+      "types": "./dist/components/frame/rows/lt-rows.d.ts",
+      "import": "./dist/components/frame/rows/lt-rows.js"
     },
     "./toast": {
       "types": "./dist/components/standalone/toast/lt-toast.d.ts",

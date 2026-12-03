@@ -132,7 +132,7 @@ test("html that is not true or false is refused, and html left out is false", ()
     '{"text": "<lt-", "offset": 4, "html": false}',
   )
   expect(without.status).toBe(0)
-  expect((without.answer as unknown[]).length).toBe(10)
+  expect((without.answer as unknown[]).length).toBe(11)
   expect(without).toEqual(withFalse)
   expect(
     ask("complete_raw", '{"text": "<lt-", "offset": 4, "html": true}'),

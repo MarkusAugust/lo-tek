@@ -24,6 +24,8 @@ class TagsOfTest : TestCase() {
             ".lt-session-timeout__count" to null,
             ".lt-session-timeout__text" to null,
             ".lt-suggestion__empty" to null,
+            ".lt-table__content" to null,
+            ".lt-table__opener" to null,
             ":scope > dialog" to listOf("dialog"),
             "[popover], .lt-popover" to null,
             "[role='combobox'], input:not([type='hidden'])" to null,
@@ -42,6 +44,7 @@ class TagsOfTest : TestCase() {
             "input:not([type='hidden']), textarea, select" to listOf("input", "textarea", "select"),
             "label" to listOf("label"),
             "li a[href^='#']" to listOf("a"),
+            "table" to listOf("table"),
         )
 
     private val selectors =

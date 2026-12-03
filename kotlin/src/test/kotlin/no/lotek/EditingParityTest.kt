@@ -98,7 +98,7 @@ class EditingParityTest {
     @Test
     fun `html is false unless the caller says the editor has a service of its own`() {
         assertEquals(Lotek.complete("<lt-po", 6, html = false), Lotek.complete("<lt-po", 6))
-        assertEquals(10, Lotek.complete("<lt-po", 6).size)
+        assertEquals(11, Lotek.complete("<lt-po", 6).size)
     }
 
     @Test

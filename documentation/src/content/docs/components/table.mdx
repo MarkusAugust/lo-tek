@@ -1,6 +1,6 @@
 ---
 title: Table
-description: A table for data in rows and columns. CSS component with two classes and no JavaScript.
+description: A table for data in rows and columns. CSS component with no JavaScript.
 ---
 
 import Epigraph from "../../../components/Epigraph.astro"
@@ -54,7 +54,7 @@ The class goes on a real `<table>`. It is `<th>` with `scope` that lets screen r
 ```tsx
 import { lt } from "@lo-tek/interfaces/react"
 
-<div className={lt.table.scroll} tabIndex={0} role="region" aria-label="Appraisal">
+<div {...lt.tableScroll({ label: "Appraisal" })}>
   <table {...lt.table({ variant: "striped" })}>
     <caption>Appraisal LR-2079-0112</caption>
     <thead><tr><th scope="col">Item</th></tr></thead>
@@ -75,7 +75,7 @@ const table = document.querySelector<HTMLTableElement>("#appraisal")
 lt.setAttributes(table, lt.table({ variant: "striped", hoverable: true }))
 ```
 
-`lt.table.scroll` gives the class for the container around it. See [Type-safe use](../../type-safe-use/).
+`lt.tableScroll()` gives the attributes for the container around a wide table, and `lt.table.scroll` the class alone. See [Type-safe use](../../type-safe-use/).
 
 </Fragment>
 <Fragment slot="kotlin">
@@ -125,8 +125,10 @@ fun FlowContent.appraisal(
 | Attribute | Effect |
 | --- | --- |
 | `data-variant="striped"` | A muted surface on every other row |
-| `data-hoverable` | Highlights the row under the mouse. Use only when the row can be clicked. |
-| `data-align="end"` on a cell | Right-aligns, for amounts and quantities |
+| `data-hoverable` | Colours the row under the mouse, so a wide row is easier to follow |
+| `data-density="compact"` | Less room in the cells, see [A denser table](#a-denser-table) |
+| `data-sticky` | The headings stay in view, see [Headings that stay in view](#headings-that-stay-in-view) |
+| `data-align="end"` on a cell | Right-aligns, for amounts and quantities. In `.lt-table-scroll` the amount stays on one line |
 
 Numbers are set in `tabular-nums`, so the digits have equal width and the column can be read downwards.
 
@@ -205,6 +207,51 @@ The sorting itself is up to you. In React the app keeps the column and the direc
 
 If you redraw the table after a click, put focus back on the button the user pressed. Otherwise it ends up on `<body>`. [List with filters](../../patterns/list/) does this in its demo.
 
+## Groups of rows and sums
+
+Each group of rows is a `<tbody>`, with a heading over it that spans the columns. The sums go in `<tfoot>`. The headings can be in two rows, when some columns belong together:
+
+<Example styles={["table"]} layout="stack" maxWidth="34rem" code={`
+<table class="lt-table">
+  <caption>Appraisal LR-2079-0112, in EB</caption>
+  <thead>
+    <tr>
+      <th scope="col" rowspan="2">Item</th>
+      <th scope="colgroup" colspan="2">Value</th>
+    </tr>
+    <tr>
+      <th scope="col" data-align="end">Appraised</th>
+      <th scope="col" data-align="end">Street</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><th scope="rowgroup" colspan="3">Head</th></tr>
+    <tr>
+      <th scope="row">Smartgun link, left eye</th>
+      <td data-align="end">1,800</td>
+      <td data-align="end">2,600</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr><th scope="rowgroup" colspan="3">Torso</th></tr>
+    <tr>
+      <th scope="row">Subdermal plating</th>
+      <td data-align="end">950</td>
+      <td data-align="end">1,200</td>
+    </tr>
+  </tbody>
+  <tfoot>
+    <tr>
+      <th scope="row">Sum</th>
+      <td data-align="end">2,750</td>
+      <td data-align="end">3,800</td>
+    </tr>
+  </tfoot>
+</table>
+`} />
+
+Put the unit in the caption or the heading when the whole column has it, and in the cell when it varies. An empty cell says nothing: write why it is empty, such as "Not appraised".
+
 ## Wide tables
 
 A table wider than the screen must be scrollable sideways, and that area must be reachable with the keyboard:
@@ -218,32 +265,152 @@ A table wider than the screen must be scrollable sideways, and that area must be
 </div>
 ```
 
-`tabindex="0"` is not optional. Without it, nobody navigating by keyboard reaches the content beyond the edge. `role="region"` with a text makes the screen reader say what the area contains when focus lands there.
+`tabindex="0"` is not optional. Without it, nobody navigating by keyboard reaches the content beyond the edge. `role="region"` with a text makes the screen reader say what the area contains when focus lands there. `lt.tableScroll({ label: "Appraisal" })` writes all of it.
 
-## Classes you can style
+The container scrolls sideways and no other way. Add `data-axis="both"`, or `axis: "both"` in the builder function, to give it a height of its own, 80 % of the window. A `max-block-size` of your own without it cuts the table off.
 
-| Class | What it is |
+## Headings that stay in view
+
+`data-sticky` keeps the heading row and the row headings in view while the rest scrolls:
+
+```html
+<div class="lt-table-scroll" data-axis="both" tabindex="0" role="region" aria-label="Recoveries">
+  <table class="lt-table" data-sticky>
+    <caption>Recoveries</caption>
+    …
+  </table>
+</div>
+```
+
+| The table | What to write |
 | --- | --- |
-| `.lt-table` | The table itself. The variant comes from `data-variant`. |
-| `.lt-table-scroll` | The container that lets a wide table scroll |
-| `.lt-table__sort` | The button in a sortable column header. The arrow is `::after`. |
+| Long, and fits the width | `data-sticky` and no container. The heading row follows the page |
+| Long and wide | `data-sticky`, in a container with `data-axis="both"`. Both stay, and the scrollbar is within reach |
+| Wide, and not long | `data-sticky`, in a plain container. The row headings stay |
 
-| Variable | Default |
-| --- | --- |
-| `--lt-table-cell-padding` | `var(--lt-spacing-2) var(--lt-spacing-3)` |
+- If the page has a header that stays at the top, set `--lt-table-sticky-offset` to its height.
+- The cells that stay need a surface. They have the page's, and `--lt-table-surface` names another when the table is on a card.
+- In a window under 20rem high the heading row lets go, and under 20rem wide the row headings do. With large text they would take all the room.
+- The sums do not stay. They cover rows, and most tables have none.
 
-See [Customising](../../customising/) for how the variables and the layer work.
+## Choosing rows
 
-### A denser table
+The box that chooses a row is in a cell of its own, in a label that fills the cell. The row takes a colour when the box is ticked, with no script, and the form sends the choice:
 
-If you need more rows on screen, it is the space in the cells that should go down. That is one variable, and there is no `data-size` for it:
+<Example styles={["table", "checkbox", "sr-only"]} layout="stack" maxWidth="34rem" code={`
+<table class="lt-table">
+  <caption>Recoveries</caption>
+  <thead>
+    <tr>
+      <td><span class="lt-table__select"><span class="lt-sr-only">Choose</span></span></td>
+      <th scope="col">Reference</th>
+      <th scope="col" data-align="end">Offer</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+        <label class="lt-table__select">
+          <input class="lt-checkbox" type="checkbox" name="recovery" value="LR-2079-0112" checked />
+          <span class="lt-sr-only">Choose LR-2079-0112</span>
+        </label>
+      </td>
+      <th scope="row">LR-2079-0112</th>
+      <td data-align="end">EB 7,150</td>
+    </tr>
+    <tr>
+      <td>
+        <label class="lt-table__select">
+          <input class="lt-checkbox" type="checkbox" name="recovery" value="LR-2079-0113" />
+          <span class="lt-sr-only">Choose LR-2079-0113</span>
+        </label>
+      </td>
+      <th scope="row">LR-2079-0113</th>
+      <td data-align="end">EB 2,750</td>
+    </tr>
+  </tbody>
+</table>
+`}>
+<Fragment slot="ts">
 
-<Example styles={["table"]} layout="stack" maxWidth="30rem" customCss={`
-.compact {
-	--lt-table-cell-padding: var(--lt-spacing-1) var(--lt-spacing-2);
-}
-`} code={`
-<table class="lt-table compact">
+`lt.table.select` gives the class for the label:
+
+```tsx
+import { lt } from "@lo-tek/interfaces/react"
+
+<td>
+  <label className={lt.table.select}>
+    <input {...lt.checkbox()} name="recovery" value={order.reference} />
+    <span {...lt.srOnly()}>Choose {order.reference}</span>
+  </label>
+</td>
+```
+
+</Fragment>
+</Example>
+
+The hidden text names the row, so a screen reader does not say "Choose" for every box. A radio button works in the same way when only one row can be chosen. A box about something else, in another cell, does not colour the row.
+
+"Choose all" and a range with Shift take a script of some forty lines. It is in [A working table](../../patterns/working-table/#choosing-rows), with the bar for what to do with the chosen rows.
+
+## Rows that open
+
+A row can open to show more about it, with anything in it. One `<tbody>` is one record. The opener is a `<details>` in a cell of its first row, and what opens is in the next:
+
+<Example styles={["table"]} layout="stack" maxWidth="34rem" code={`
+<table class="lt-table">
+  <caption>Recoveries</caption>
+  <thead>
+    <tr>
+      <th scope="col">Reference</th>
+      <th scope="col" data-align="end">Offer</th>
+    </tr>
+  </thead>
+  <tbody id="LR-2079-0112">
+    <tr>
+      <th scope="rowgroup">
+        <details class="lt-table__opener" open><summary>LR-2079-0112</summary></details>
+      </th>
+      <td data-align="end">EB 7,150</td>
+    </tr>
+    <tr>
+      <td colspan="2">
+        <div class="lt-table__content">
+          <p>Two items removed intact. Next of kin: not found.</p>
+        </div>
+      </td>
+    </tr>
+  </tbody>
+  <tbody id="LR-2079-0113">
+    <tr>
+      <th scope="rowgroup">
+        <details class="lt-table__opener"><summary>LR-2079-0113</summary></details>
+      </th>
+      <td data-align="end">EB 2,750</td>
+    </tr>
+    <tr>
+      <td colspan="2">
+        <div class="lt-table__content">
+          <p>One item, dented. The offer stands for three days.</p>
+        </div>
+      </td>
+    </tr>
+  </tbody>
+</table>
+`} />
+
+[Rows](../rows/) has the rest, with the recipe for React, Astro, Datastar and Kotlin. It also has `<lt-rows>`, for a table the server writes again while the reader has rows open.
+
+## A table in a cell
+
+What is in a cell can be anything, also another table. The styles reach the table they stand on and no further, so a table in a cell looks as it does alone, with `lt-table` or without. A wide one makes its column wide: put it in a [record that opens](#rows-that-open), where it has the width of the whole table and scrolls in a `.lt-table-scroll` of its own.
+
+## A denser table
+
+`data-density="compact"` takes down the room in the cells, so there are more rows on the screen. It applies to the table it stands on, and not to a table in one of its cells:
+
+<Example styles={["table"]} layout="stack" maxWidth="30rem" code={`
+<table class="lt-table" data-density="compact">
   <caption>Appraisal LR-2079-0112</caption>
   <thead>
     <tr>
@@ -264,7 +431,29 @@ If you need more rows on screen, it is the space in the cells that should go dow
 </table>
 `} />
 
+To give every table in the app another room, set `--lt-table-cell-padding` on `:root`. The variable is inherited, so on one table it reaches the tables in its cells too.
+
 Leave the font size alone. `--lt-font-size-m` in the table is the same as the body text, and numbers become harder to read down a column when they shrink. If you still want smaller text, it is an ordinary rule in your own CSS, not a variable, since it is not meant to be changed.
+
+## Classes you can style
+
+| Class | What it is |
+| --- | --- |
+| `.lt-table` | The table itself. The variant comes from `data-variant`. |
+| `.lt-table-scroll` | The container that lets a wide table scroll |
+| `.lt-table__sort` | The button in a sortable column header. The arrow is `::after`. |
+| `.lt-table__opener`, `.lt-table__content` | The opener and the content of a row that opens, see [Rows](../rows/) |
+| `.lt-table__select` | In the heading a `<span>`, unless there is a box for all of them. In the rows the label around the box that chooses a row. The line at the start of the row is `::after`. |
+
+| Variable | Default |
+| --- | --- |
+| `--lt-table-cell-padding` | `var(--lt-spacing-2) var(--lt-spacing-3)`, and less with `data-density="compact"` |
+| `--lt-table-content-padding` | `var(--lt-spacing-3) var(--lt-spacing-3) var(--lt-spacing-5)`, the room in a record that is open |
+| `--lt-table-scroll-height` | `80dvh`, the greatest height of a container with `data-axis="both"` |
+| `--lt-table-sticky-offset` | `0`, how far from the top the heading row stays |
+| `--lt-table-surface` | `var(--lt-color-neutral-canvas)`, the surface of the rows with `data-sticky` |
+
+See [Customising](../../customising/) for how the variables and the layer work, and [A working table](../../patterns/working-table/) for how the parts go together.
 
 ## Accessibility
 

@@ -35,6 +35,7 @@ const CHILDREN = [
   ".lt-file-upload-list li",
   ".lt-pagination *",
   ".lt-select option",
+  ".lt-table__opener > summary",
   ".lt-tabs__list a",
   // The label `label.css` styles in a field that is not registered yet.
   "lt-field > label",

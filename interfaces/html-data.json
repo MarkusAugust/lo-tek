@@ -200,6 +200,29 @@
       ]
     },
     {
+      "name": "lt-rows",
+      "description": {
+        "kind": "markdown",
+        "value": "Goes around a table whose rows open, and keeps the ones the reader has opened open when the server writes the table again. It also opens a closed record for find in page, for a link to something in it and for a form that stops on a field in it. The rows open without it."
+      },
+      "attributes": [
+        {
+          "name": "server-controlled",
+          "description": {
+            "kind": "markdown",
+            "value": "The server decides what is open. The component does not put `open` back when an update from the server removes it."
+          },
+          "valueSet": "v"
+        }
+      ],
+      "references": [
+        {
+          "name": "Documentation",
+          "url": "https://lo-tek.sobernetics.no/components/rows/"
+        }
+      ]
+    },
+    {
       "name": "lt-term",
       "description": {
         "kind": "markdown",

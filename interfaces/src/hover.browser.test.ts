@@ -78,9 +78,14 @@ const CASES: Case[] = [
     selector: ".lt-pagination a",
   },
   {
-    rule: ".lt-table[data-hoverable] tbody tr:hover",
+    rule: ".lt-table[data-hoverable] > tbody > tr:hover",
     markup: `<table class="lt-table" data-hoverable><tbody><tr><td>Row</td></tr></tbody></table>`,
     selector: ".lt-table td",
+  },
+  {
+    rule: ".lt-table__opener > summary:hover",
+    markup: `<table class="lt-table"><tbody><tr><th scope="rowgroup"><details class="lt-table__opener"><summary>LR-2079-0112</summary></details></th></tr><tr><td><div class="lt-table__content">Text</div></td></tr></tbody></table>`,
+    selector: ".lt-table__opener > summary",
   },
   {
     rule: ".lt-table__sort:hover",

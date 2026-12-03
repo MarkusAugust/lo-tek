@@ -372,9 +372,12 @@ describe("lt.field together with the field functions", () => {
  * swap: if you add a builder function and a helper at the same time, the
  * number stays put, and a renamed name does not change it at all.
  */
-const BUILDER_FUNCTION_COUNT = 48
+const BUILDER_FUNCTION_COUNT = 49
 
-/** Those that give attributes per part rather than one flat set. */
+/**
+ * Those that give attributes per part rather than one flat set, and
+ * `tableScroll`, which is flat and cannot do without the region's name.
+ */
 const COMPOSITE_NAMES = [
   "dialog",
   "errorSummary",
@@ -382,6 +385,7 @@ const COMPOSITE_NAMES = [
   "popover",
   "sessionTimeout",
   "suggestion",
+  "tableScroll",
   "tableSort",
   "tabs",
   "term",
@@ -468,6 +472,7 @@ describe("attributes only the morpher reads", () => {
       sessionTimeout: () => lt.sessionTimeout({ titleId: "session" }),
       suggestion: () =>
         lt.suggestion({ id: "search", keys: ["a", "b"], open: true }),
+      tableScroll: () => lt.tableScroll({ label: "Table", axis: "both" }),
       tableSort: () => lt.tableSort({ direction: "ascending" }),
       tabs: () => lt.tabs({ id: "tabs", keys: ["a", "b"], label: "Tabs" }),
       term: () => lt.term({ id: "term-signal" }),

@@ -25,7 +25,7 @@ import { site } from "./site"
  * is fine, and both must be caught.
  */
 // The ten components with a demo below, and the select.
-const s = await site({ pages: 11 })
+const s = await site({ pages: 12 })
 const page = s.page
 let current = ""
 
@@ -254,6 +254,33 @@ const code = await s.run(async () => {
     expect(result.wired, "the button is not wired to the panel")
     expect(result.open === "true", "a click does not open the panel")
     expect(result.visible, "the panel does not end up in the top layer")
+  })
+
+  await on("rows", "demo-rows", "lt-rows", async (page, id) => {
+    const result = await page.evaluate(async (id) => {
+      const root = document.getElementById(id)?.shadowRoot
+      const content = [
+        ...(root?.querySelectorAll<HTMLElement>(".lt-table__content") ?? []),
+      ]
+      const shown = () =>
+        content.filter((c) => c.getBoundingClientRect().height > 10).length
+      const settle = () => new Promise((resolve) => setTimeout(resolve, 100))
+      const closed = shown()
+      root?.querySelector("summary")?.click()
+      await settle()
+      const one = shown()
+      root?.getElementById("demo-open-all")?.click()
+      await settle()
+      const all = shown()
+      root?.getElementById("demo-close-all")?.click()
+      await settle()
+      return { closed, one, all: all === content.length, none: shown() }
+    }, id)
+
+    expect(result.closed === 0, "a record is open from the start")
+    expect(result.one === 1, "the opener does not open its record alone")
+    expect(result.all, '"Open all" does not open every record')
+    expect(result.none === 0, '"Close all" does not close every record')
   })
 
   await on("term", "demo-term", "lt-term", async (page, id) => {

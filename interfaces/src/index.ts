@@ -186,9 +186,15 @@ export type {
 } from "./components/css/switch/switch.js"
 export { switchControl } from "./components/css/switch/switch.js"
 export type {
+  NonDefaultTableDensity,
+  NonDefaultTableScrollAxis,
   NonDefaultTableVariant,
   TableAttributes,
+  TableDensity,
   TableOptions,
+  TableScrollAttributes,
+  TableScrollAxis,
+  TableScrollOptions,
   TableSortAttributes,
   TableSortDirection,
   TableSortOptions,
@@ -196,6 +202,7 @@ export type {
 } from "./components/css/table/table.js"
 export {
   table,
+  tableScroll,
   tableSort,
   tableSortDirections,
 } from "./components/css/table/table.js"
@@ -229,6 +236,7 @@ export * from "./components/frame/field/field-core.js"
 export * from "./components/frame/field/lt-field.js"
 export * from "./components/frame/popover/lt-popover.js"
 export * from "./components/frame/popover/popover.js"
+export * from "./components/frame/rows/lt-rows.js"
 export * from "./components/frame/session-timeout/lt-session-timeout.js"
 export * from "./components/frame/session-timeout/session-timeout.js"
 export * from "./components/frame/suggestion/lt-suggestion.js"

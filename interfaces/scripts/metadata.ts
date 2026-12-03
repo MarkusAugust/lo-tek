@@ -50,6 +50,7 @@ import { paragraph } from "./metadata/paragraph.js"
 import { popover } from "./metadata/popover.js"
 import { progress } from "./metadata/progress.js"
 import { radio } from "./metadata/radio.js"
+import { rows } from "./metadata/rows.js"
 import { search } from "./metadata/search.js"
 import { select } from "./metadata/select.js"
 import { sessionTimeout } from "./metadata/session-timeout.js"
@@ -124,6 +125,7 @@ export const COMPONENTS: Record<string, ComponentDoc> = {
   tabs,
   "error-summary": errorSummary,
   popover,
+  rows,
   term,
   suggestion,
   dialog,

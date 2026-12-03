@@ -1147,7 +1147,7 @@ export const classes: Classes = {
   "lt-table": {
     "component": "table",
     "title": "Table",
-    "description": "A table for data in rows and columns. CSS component with two classes and no JavaScript.",
+    "description": "A table for data in rows and columns. CSS component with no JavaScript.",
     "link": "https://lo-tek.sobernetics.no/components/table/",
     "content": "parts",
     "parts": {
@@ -1165,10 +1165,38 @@ export const classes: Classes = {
         "unique": true
       },
       "body": {
-        "selector": "tbody",
+        "selector": "> tbody",
         "description": "The rows, in one or more groups. A `<th scope=\"row\">` first in the row gives the row a name.",
         "content": "free",
         "multiple": true
+      },
+      "foot": {
+        "selector": "> tfoot",
+        "description": "The sums, under the rows.",
+        "content": "free",
+        "unique": true,
+        "optional": true
+      },
+      "select": {
+        "selector": ".lt-table__select",
+        "description": "The label that fills a cell with the checkbox that chooses the row. In the heading, without a box for all of them, a `<span>` with hidden text.",
+        "content": "free",
+        "multiple": true,
+        "optional": true
+      },
+      "opener": {
+        "selector": ".lt-table__opener",
+        "description": "A `<details>` with only its `<summary>`, in a cell of the first row of a `<tbody>`. It opens the other rows of that `<tbody>`.",
+        "content": "free",
+        "multiple": true,
+        "optional": true
+      },
+      "content": {
+        "selector": "td > .lt-table__content",
+        "description": "What opens, in the one cell of the second row of the `<tbody>`. The cell spans the columns. It can hold anything, also another table.",
+        "content": "free",
+        "multiple": true,
+        "optional": true
       },
       "sort": {
         "selector": "th > .lt-table__sort",
@@ -1190,28 +1218,46 @@ export const classes: Classes = {
         ],
         "default": "default"
       },
+      "data-density": {
+        "values": [
+          "compact"
+        ],
+        "default": "default"
+      },
       "data-hoverable": {
+        "values": [],
+        "flag": true
+      },
+      "data-sticky": {
         "values": [],
         "flag": true
       }
     }
   },
-  "lt-table__sort": {
+  "lt-table__content": {
     "component": "table",
     "title": "Table",
-    "description": "A table for data in rows and columns. CSS component with two classes and no JavaScript.",
+    "description": "A table for data in rows and columns. CSS component with no JavaScript.",
     "link": "https://lo-tek.sobernetics.no/components/table/",
-    "content": "text",
+    "content": "free",
     "partOf": "lt-table",
     "tags": [
       {
-        "tag": "button"
-      },
+        "tag": "div"
+      }
+    ],
+    "attributes": {}
+  },
+  "lt-table__opener": {
+    "component": "table",
+    "title": "Table",
+    "description": "A table for data in rows and columns. CSS component with no JavaScript.",
+    "link": "https://lo-tek.sobernetics.no/components/table/",
+    "content": "free",
+    "partOf": "lt-table",
+    "tags": [
       {
-        "tag": "a",
-        "requires": [
-          "href"
-        ]
+        "tag": "details"
       }
     ],
     "attributes": {}
@@ -1219,7 +1265,7 @@ export const classes: Classes = {
   "lt-table-scroll": {
     "component": "table",
     "title": "Table",
-    "description": "A table for data in rows and columns. CSS component with two classes and no JavaScript.",
+    "description": "A table for data in rows and columns. CSS component with no JavaScript.",
     "link": "https://lo-tek.sobernetics.no/components/table/",
     "content": "parts",
     "parts": {
@@ -1232,6 +1278,50 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "div"
+      }
+    ],
+    "attributes": {
+      "data-axis": {
+        "values": [
+          "both"
+        ],
+        "default": "inline"
+      }
+    }
+  },
+  "lt-table__select": {
+    "component": "table",
+    "title": "Table",
+    "description": "A table for data in rows and columns. CSS component with no JavaScript.",
+    "link": "https://lo-tek.sobernetics.no/components/table/",
+    "content": "free",
+    "partOf": "lt-table",
+    "tags": [
+      {
+        "tag": "label"
+      },
+      {
+        "tag": "span"
+      }
+    ],
+    "attributes": {}
+  },
+  "lt-table__sort": {
+    "component": "table",
+    "title": "Table",
+    "description": "A table for data in rows and columns. CSS component with no JavaScript.",
+    "link": "https://lo-tek.sobernetics.no/components/table/",
+    "content": "text",
+    "partOf": "lt-table",
+    "tags": [
+      {
+        "tag": "button"
+      },
+      {
+        "tag": "a",
+        "requires": [
+          "href"
+        ]
       }
     ],
     "attributes": {}
