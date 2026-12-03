@@ -258,6 +258,27 @@ const code = await s.run(async () => {
       (await root.locator("tbody").count()) === 23,
       "The register: the old rows are gone when a fetch fails",
     )
+
+    // An empty register is not a search without hits: there is no search to
+    // clear, and the reader needs another way on.
+    await root.locator("thead .lt-table__select").click()
+    await root.locator("#demo-release").click()
+    expect(
+      await root.getByText("Every recovery has been released").isVisible(),
+      "The register: with everything released it does not say so",
+    )
+    const back = root.getByRole("button", { name: "Bring them back" })
+    expect(
+      (await back.count()) === 1 &&
+        (await back.evaluate((b) => b.matches(":focus"))),
+      "The register: with everything released the focus is not on the way back",
+    )
+    if (await back.count()) await back.click()
+    expect(
+      (await root.locator("tbody").count()) === 24 &&
+        (await text()) === "24 recoveries",
+      `The register: after bringing them back there are ${await root.locator("tbody").count()} rows, and it says "${await text()}"`,
+    )
   }
 
   // The form: a date outside the year the field allows should say so, not

@@ -163,6 +163,10 @@ import Preview from "./Preview.astro"
 	/** The demo fails on purpose every third time, to show the failure. */
 	let fetches = 0
 
+	/** The box over the column. */
+	const chooseAll = () =>
+		table?.tHead?.querySelector<HTMLElement>(".lt-table__select > input")
+
 	const amount = (value?: number) =>
 		value === undefined ? "Not appraised" : `EB ${value.toLocaleString("en")}`
 
@@ -241,18 +245,26 @@ import Preview from "./Preview.astro"
 
 		message.innerHTML = ""
 		if (rows.length === 0) {
+			const searched = term?.value.trim() ?? ""
 			message.innerHTML = `<div class="demo-message">
 				<p class="lt-paragraph"></p>
-				<button class="lt-button" data-variant="secondary" type="button">Clear the search</button>
+				<button class="lt-button" data-variant="secondary" type="button"></button>
 			</div>`
-			// `textContent`, since the search is written by the user.
-			const text = message.querySelector("p")
-			if (text) text.textContent = `No recoveries match “${term?.value.trim()}”.`
-			message.querySelector("button")?.addEventListener("click", () => {
-				if (!term) return
-				term.value = ""
+			const text = message.querySelector("p") as HTMLElement
+			const button = message.querySelector("button") as HTMLElement
+			// `textContent`, since the search is written by the user. Without a
+			// search there is none to clear, and the way on is another.
+			text.textContent = searched
+				? `No recoveries match “${searched}”.`
+				: "Every recovery has been released. New ones stand here when they are filed."
+			button.textContent = searched ? "Clear the search" : "Bring them back"
+			button.addEventListener("click", () => {
+				if (searched && term) term.value = ""
+				else released.clear()
 				draw()
-				term.focus()
+				// The button is gone, and the focus would be lost with it.
+				if (searched) term?.focus()
+				else chooseAll()?.focus()
 			})
 		}
 		choosing?.update()
@@ -312,7 +324,9 @@ import Preview from "./Preview.astro"
 		draw()
 		say(count === 1 ? "Released 1 recovery" : `Released ${count} recoveries`)
 		// The button is disabled now, and the focus would be lost with it.
-		table?.tHead?.querySelector<HTMLElement>(".lt-table__select > input")?.focus()
+		// With no rows left there is nothing to choose, and the way on is below.
+		const onward = message?.querySelector<HTMLElement>("button") ?? chooseAll()
+		onward?.focus()
 	})
 
 	surface?.getElementById("demo-fetch")?.addEventListener("click", fetchAgain)
