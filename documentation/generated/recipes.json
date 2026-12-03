@@ -5824,7 +5824,7 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<div className={lt.table.scroll} tabIndex={0} role=\"region\" aria-label=\"Appraisal\">\n  <table {...lt.table({ variant: \"striped\" })}>\n    <caption>Appraisal LR-2079-0112</caption>\n    <thead><tr><th scope=\"col\">Item</th></tr></thead>\n    <tbody><tr><th scope=\"row\">Boosted reflexes</th></tr></tbody>\n  </table>\n</div>"
+              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<div {...lt.tableScroll({ label: \"Appraisal\" })}>\n  <table {...lt.table({ variant: \"striped\" })}>\n    <caption>Appraisal LR-2079-0112</caption>\n    <thead><tr><th scope=\"col\">Item</th></tr></thead>\n    <tbody><tr><th scope=\"row\">Boosted reflexes</th></tr></tbody>\n  </table>\n</div>"
             },
             {
               "lang": "ts",
@@ -5897,15 +5897,64 @@
           }
         },
         {
-          "section": "Classes you can style",
+          "section": "Groups of rows and sums",
           "recipe": false,
-          "code": "\n<table class=\"lt-table compact\">\n<caption>Appraisal LR-2079-0112</caption>\n<thead>\n  <tr>\n    <th scope=\"col\">Item</th>\n    <th scope=\"col\" data-align=\"end\">Offer</th>\n  </tr>\n</thead>\n<tbody>\n  <tr>\n    <th scope=\"row\">Smartgun link, left eye</th>\n    <td data-align=\"end\">EB 1,800</td>\n  </tr>\n  <tr>\n    <th scope=\"row\">Subdermal plating, torso</th>\n    <td data-align=\"end\">EB 950</td>\n  </tr>\n</tbody>\n</table>\n",
+          "code": "\n<table class=\"lt-table\">\n<caption>Appraisal LR-2079-0112, in EB</caption>\n<thead>\n  <tr>\n    <th scope=\"col\" rowspan=\"2\">Item</th>\n    <th scope=\"colgroup\" colspan=\"2\">Value</th>\n  </tr>\n  <tr>\n    <th scope=\"col\" data-align=\"end\">Appraised</th>\n    <th scope=\"col\" data-align=\"end\">Street</th>\n  </tr>\n</thead>\n<tbody>\n  <tr><th scope=\"rowgroup\" colspan=\"3\">Head</th></tr>\n  <tr>\n    <th scope=\"row\">Smartgun link, left eye</th>\n    <td data-align=\"end\">1,800</td>\n    <td data-align=\"end\">2,600</td>\n  </tr>\n</tbody>\n<tbody>\n  <tr><th scope=\"rowgroup\" colspan=\"3\">Torso</th></tr>\n  <tr>\n    <th scope=\"row\">Subdermal plating</th>\n    <td data-align=\"end\">950</td>\n    <td data-align=\"end\">1,200</td>\n  </tr>\n</tbody>\n<tfoot>\n  <tr>\n    <th scope=\"row\">Sum</th>\n    <td data-align=\"end\">2,750</td>\n    <td data-align=\"end\">3,800</td>\n  </tr>\n</tfoot>\n</table>\n",
+          "styles": [
+            "table"
+          ],
+          "layout": "stack",
+          "maxWidth": "34rem",
+          "ts": [],
+          "kotlin": [],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "table.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
+        },
+        {
+          "section": "Choosing rows",
+          "recipe": false,
+          "code": "\n<table class=\"lt-table\">\n<caption>Recoveries</caption>\n<thead>\n  <tr>\n    <td><span class=\"lt-sr-only\">Choose</span></td>\n    <th scope=\"col\">Reference</th>\n    <th scope=\"col\" data-align=\"end\">Offer</th>\n  </tr>\n</thead>\n<tbody>\n  <tr>\n    <td>\n      <label class=\"lt-table__select\">\n        <input class=\"lt-checkbox\" type=\"checkbox\" name=\"recovery\" value=\"LR-2079-0112\" checked />\n        <span class=\"lt-sr-only\">Choose LR-2079-0112</span>\n      </label>\n    </td>\n    <th scope=\"row\">LR-2079-0112</th>\n    <td data-align=\"end\">EB 7,150</td>\n  </tr>\n  <tr>\n    <td>\n      <label class=\"lt-table__select\">\n        <input class=\"lt-checkbox\" type=\"checkbox\" name=\"recovery\" value=\"LR-2079-0113\" />\n        <span class=\"lt-sr-only\">Choose LR-2079-0113</span>\n      </label>\n    </td>\n    <th scope=\"row\">LR-2079-0113</th>\n    <td data-align=\"end\">EB 2,750</td>\n  </tr>\n</tbody>\n</table>\n",
+          "styles": [
+            "table",
+            "checkbox",
+            "sr-only"
+          ],
+          "layout": "stack",
+          "maxWidth": "34rem",
+          "ts": [
+            {
+              "lang": "tsx",
+              "meta": null,
+              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<td>\n  <label className={lt.table.select}>\n    <input {...lt.checkbox()} name=\"recovery\" value={order.reference} />\n    <span {...lt.srOnly()}>Choose {order.reference}</span>\n  </label>\n</td>"
+            }
+          ],
+          "kotlin": [],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "table.css",
+              "sr-only.css",
+              "checkbox.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
+        },
+        {
+          "section": "A denser table",
+          "recipe": false,
+          "code": "\n<table class=\"lt-table\" data-density=\"compact\">\n<caption>Appraisal LR-2079-0112</caption>\n<thead>\n  <tr>\n    <th scope=\"col\">Item</th>\n    <th scope=\"col\" data-align=\"end\">Offer</th>\n  </tr>\n</thead>\n<tbody>\n  <tr>\n    <th scope=\"row\">Smartgun link, left eye</th>\n    <td data-align=\"end\">EB 1,800</td>\n  </tr>\n  <tr>\n    <th scope=\"row\">Subdermal plating, torso</th>\n    <td data-align=\"end\">EB 950</td>\n  </tr>\n</tbody>\n</table>\n",
           "styles": [
             "table"
           ],
           "layout": "stack",
           "maxWidth": "30rem",
-          "customCss": "\n.compact {\n--lt-table-cell-padding: var(--lt-spacing-1) var(--lt-spacing-2);\n}\n",
           "ts": [],
           "kotlin": [],
           "setup": {
@@ -5924,6 +5973,12 @@
           "meta": null,
           "code": "<div class=\"lt-table-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"Appraisal\">\n  <table class=\"lt-table\">\n    <caption>Appraisal LR-2079-0112</caption>\n    …\n  </table>\n</div>",
           "section": "Wide tables"
+        },
+        {
+          "lang": "html",
+          "meta": null,
+          "code": "<div class=\"lt-table-scroll\" data-axis=\"both\" tabindex=\"0\" role=\"region\" aria-label=\"Recoveries\">\n  <table class=\"lt-table\" data-sticky>\n    <caption>Recoveries</caption>\n    …\n  </table>\n</div>",
+          "section": "Headings that stay in view"
         }
       ],
       "inline": [
@@ -5938,12 +5993,16 @@
         "@lo-tek/interfaces",
         "class",
         "for",
+        "lt.tableScroll()",
         "lt.table.scroll",
         "lo-tek-kotlinx-html",
         "Lt",
         "data-variant=\"striped\"",
         "data-hoverable",
+        "data-density=\"compact\"",
+        "data-sticky",
         "data-align=\"end\"",
+        ".lt-table-scroll",
         "tabular-nums",
         "aria-sort",
         "<th>",
@@ -5959,17 +6018,46 @@
         "<a>",
         "lt.tableSort({ link: true }).button",
         "<body>",
+        "<tbody>",
+        "<tfoot>",
         "tabindex=\"0\"",
         "role=\"region\"",
+        "lt.tableScroll({ label: \"Appraisal\" })",
+        "data-axis=\"both\"",
+        "axis: \"both\"",
+        "max-block-size",
+        "data-sticky",
+        "data-sticky",
+        "data-sticky",
+        "data-axis=\"both\"",
+        "data-sticky",
+        "--lt-table-sticky-offset",
+        "--lt-table-surface",
+        "lt.table.select",
+        "lt-table",
+        ".lt-table-scroll",
+        "data-density=\"compact\"",
+        "--lt-table-cell-padding",
+        ":root",
+        "--lt-font-size-m",
         ".lt-table",
         "data-variant",
         ".lt-table-scroll",
         ".lt-table__sort",
         "::after",
+        ".lt-table__select",
+        "::after",
         "--lt-table-cell-padding",
         "var(--lt-spacing-2) var(--lt-spacing-3)",
-        "data-size",
-        "--lt-font-size-m",
+        "data-density=\"compact\"",
+        "--lt-table-scroll-height",
+        "80dvh",
+        "data-axis=\"both\"",
+        "--lt-table-sticky-offset",
+        "0",
+        "--lt-table-surface",
+        "var(--lt-color-neutral-canvas)",
+        "data-sticky",
         "<th scope=\"col\">",
         "<th scope=\"row\">",
         "<caption>",
@@ -7355,6 +7443,12 @@
         "2px",
         "--lt-table-cell-padding",
         "var(--lt-spacing-2) var(--lt-spacing-3)",
+        "--lt-table-scroll-height",
+        "80dvh",
+        "--lt-table-sticky-offset",
+        "0",
+        "--lt-table-surface",
+        "var(--lt-color-neutral-canvas)",
         "--lt-list-gap",
         "var(--lt-spacing-1)",
         "var(--lt-spacing-2)",

@@ -63,11 +63,26 @@ export const table: ComponentDoc = {
           unique: true,
         },
         body: {
-          selector: "tbody",
+          selector: "> tbody",
           description:
             'The rows, in one or more groups. A `<th scope="row">` first in the row gives the row a name.',
           content: "free",
           multiple: true,
+        },
+        foot: {
+          selector: "> tfoot",
+          description: "The sums, under the rows.",
+          content: "free",
+          unique: true,
+          optional: true,
+        },
+        select: {
+          selector: ".lt-table__select",
+          description:
+            "The label that fills a cell with the checkbox that chooses the row.",
+          content: "free",
+          multiple: true,
+          optional: true,
         },
         sort: {
           selector: "th > .lt-table__sort",
@@ -83,6 +98,11 @@ export const table: ComponentDoc = {
       content: "text",
       partOf: "lt-table",
       tags: [{ tag: "button" }, { tag: "a", requires: ["href"] }],
+    },
+    "lt-table__select": {
+      content: "free",
+      partOf: "lt-table",
+      tags: [{ tag: "label" }],
     },
     "lt-table-scroll": {
       content: "parts",
@@ -151,17 +171,11 @@ export const table: ComponentDoc = {
       nodes: [
         {
           tag: "div",
-          from: ["table.scroll"],
+          from: ["tableScroll"],
+          options: { tableScroll: { label: { hole: "region" } } },
           name: "scroll",
           description: "A box that lets a wide table scroll.",
           wrapper: true,
-          // Not optional once the box is there: without tabindex no keyboard
-          // reaches what is beyond the edge, and the region needs a name.
-          attributes: {
-            tabindex: "0",
-            role: "region",
-            "aria-label": { hole: "region" },
-          },
           children: [
             {
               tag: "table",

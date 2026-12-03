@@ -78,7 +78,7 @@ const CASES: Case[] = [
     selector: ".lt-pagination a",
   },
   {
-    rule: ".lt-table[data-hoverable] tbody tr:hover",
+    rule: ".lt-table[data-hoverable] > tbody > tr:hover",
     markup: `<table class="lt-table" data-hoverable><tbody><tr><td>Row</td></tr></tbody></table>`,
     selector: ".lt-table td",
   },

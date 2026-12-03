@@ -95,7 +95,7 @@ The default variant has no attribute.
 | `lt-sr-only` | any tag | `@lo-tek/interfaces/sr-only.css` | none |
 | `lt-steps` | `<ol>` | `@lo-tek/interfaces/steps.css` | none |
 | `lt-switch`<br>`lt-switch-row` | `<input type="checkbox">`<br>`<div>` | `@lo-tek/interfaces/switch.css` | none |
-| `lt-table`<br>`lt-table__sort`<br>`lt-table-scroll` | `<table>`<br>`<button>`, `<a href>`<br>`<div>` | `@lo-tek/interfaces/table.css` | `data-variant`: striped<br>`data-hoverable` (flag) |
+| `lt-table`<br>`lt-table-scroll`<br>`lt-table__select`<br>`lt-table__sort` | `<table>`<br>`<div>`<br>`<label>`<br>`<button>`, `<a href>` | `@lo-tek/interfaces/table.css` | `data-variant`: striped<br>`data-density`: compact<br>`data-hoverable` (flag)<br>`data-sticky` (flag)<br>`data-axis`: both |
 | `lt-tag` | `<span>`, `<button>`, `<li>` | `@lo-tek/interfaces/tag.css` | `data-variant`: filled<br>`data-selectable` (flag) |
 | `lt-textarea` | `<textarea>` | `@lo-tek/interfaces/textarea.css` | `data-state`: invalid, success |
 | `lt-toggle-group`<br>`lt-toggle-group__option` | `<fieldset>`<br>`<label>` | `@lo-tek/interfaces/toggle-group.css` | none |
@@ -365,7 +365,7 @@ one.
 
 `lt` is imported from `@lo-tek/interfaces/react`, never from the main entry:
 the React entry gives `className` and `htmlFor`, the main entry gives `class`
-and `for`. The 48 builder functions are in both:
+and `for`. The 49 builder functions are in both:
 
 `lt.accordion()`, `lt.alert()`, `lt.avatar()`, `lt.badge()`,
 `lt.breadcrumbs()`, `lt.button()`, `lt.card()`, `lt.checkbox()`,
@@ -376,8 +376,8 @@ and `for`. The 48 builder functions are in both:
 `lt.popover()`, `lt.progress()`, `lt.radio()`, `lt.search()`, `lt.select()`,
 `lt.sessionTimeout()`, `lt.skeleton()`, `lt.skipLink()`, `lt.spinner()`,
 `lt.srOnly()`, `lt.steps()`, `lt.suggestion()`, `lt.switchControl()`,
-`lt.table()`, `lt.tableSort()`, `lt.tabs()`, `lt.tag()`, `lt.term()`,
-`lt.textarea()`, `lt.toast()`, `lt.toggleGroup()`, `lt.tooltip()`
+`lt.table()`, `lt.tableScroll()`, `lt.tableSort()`, `lt.tabs()`, `lt.tag()`,
+`lt.term()`, `lt.textarea()`, `lt.toast()`, `lt.toggleGroup()`, `lt.tooltip()`
 
 ## 6. Only `open={isOpen || undefined}` works
 

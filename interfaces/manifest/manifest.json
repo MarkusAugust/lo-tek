@@ -1746,7 +1746,7 @@
     "lt-table": {
       "component": "table",
       "title": "Table",
-      "description": "A table for data in rows and columns. CSS component with two classes and no JavaScript.",
+      "description": "A table for data in rows and columns. CSS component with no JavaScript.",
       "link": "https://lo-tek.sobernetics.no/components/table/",
       "content": "parts",
       "parts": {
@@ -1764,10 +1764,24 @@
           "unique": true
         },
         "body": {
-          "selector": "tbody",
+          "selector": "> tbody",
           "description": "The rows, in one or more groups. A `<th scope=\"row\">` first in the row gives the row a name.",
           "content": "free",
           "multiple": true
+        },
+        "foot": {
+          "selector": "> tfoot",
+          "description": "The sums, under the rows.",
+          "content": "free",
+          "unique": true,
+          "optional": true
+        },
+        "select": {
+          "selector": ".lt-table__select",
+          "description": "The label that fills a cell with the checkbox that chooses the row.",
+          "content": "free",
+          "multiple": true,
+          "optional": true
         },
         "sort": {
           "selector": "th > .lt-table__sort",
@@ -1790,36 +1804,27 @@
           "default": "default",
           "description": "Every other row on a muted surface. Default: `default`."
         },
+        "data-density": {
+          "values": [
+            "compact"
+          ],
+          "default": "default",
+          "description": "Less room in the cells. Default: `default`."
+        },
         "data-hoverable": {
           "flag": true,
-          "description": "Highlights the row under the mouse. Use only when rows can be pressed."
+          "description": "Highlights the row under the mouse, so a wide row is easier to follow."
+        },
+        "data-sticky": {
+          "flag": true,
+          "description": "The heading row and the row headings stay in view while the rest scrolls. In a table wider than its place, put it in a container with `tableScroll({ axis: \"both\" })`."
         }
       }
-    },
-    "lt-table__sort": {
-      "component": "table",
-      "title": "Table",
-      "description": "A table for data in rows and columns. CSS component with two classes and no JavaScript.",
-      "link": "https://lo-tek.sobernetics.no/components/table/",
-      "content": "text",
-      "partOf": "lt-table",
-      "tags": [
-        {
-          "tag": "button"
-        },
-        {
-          "tag": "a",
-          "requires": [
-            "href"
-          ]
-        }
-      ],
-      "attributes": {}
     },
     "lt-table-scroll": {
       "component": "table",
       "title": "Table",
-      "description": "A table for data in rows and columns. CSS component with two classes and no JavaScript.",
+      "description": "A table for data in rows and columns. CSS component with no JavaScript.",
       "link": "https://lo-tek.sobernetics.no/components/table/",
       "content": "parts",
       "parts": {
@@ -1832,6 +1837,48 @@
       "tags": [
         {
           "tag": "div"
+        }
+      ],
+      "attributes": {
+        "data-axis": {
+          "values": [
+            "both"
+          ],
+          "default": "inline",
+          "description": "Which ways it scrolls. Default: `inline`, sideways only. `both` gives it a height of its own, so the headings of a long and wide table with `sticky` stay in view inside it."
+        }
+      }
+    },
+    "lt-table__select": {
+      "component": "table",
+      "title": "Table",
+      "description": "A table for data in rows and columns. CSS component with no JavaScript.",
+      "link": "https://lo-tek.sobernetics.no/components/table/",
+      "content": "free",
+      "partOf": "lt-table",
+      "tags": [
+        {
+          "tag": "label"
+        }
+      ],
+      "attributes": {}
+    },
+    "lt-table__sort": {
+      "component": "table",
+      "title": "Table",
+      "description": "A table for data in rows and columns. CSS component with no JavaScript.",
+      "link": "https://lo-tek.sobernetics.no/components/table/",
+      "content": "text",
+      "partOf": "lt-table",
+      "tags": [
+        {
+          "tag": "button"
+        },
+        {
+          "tag": "a",
+          "requires": [
+            "href"
+          ]
         }
       ],
       "attributes": {}
@@ -7738,7 +7785,28 @@
           "type": {
             "kind": "flag"
           },
-          "description": "Highlights the row under the mouse. Use only when rows can be pressed."
+          "description": "Highlights the row under the mouse, so a wide row is easier to follow."
+        },
+        {
+          "name": "density",
+          "required": false,
+          "type": {
+            "kind": "values",
+            "values": [
+              "default",
+              "compact"
+            ]
+          },
+          "description": "Less room in the cells. Default: `default`.",
+          "default": "default"
+        },
+        {
+          "name": "sticky",
+          "required": false,
+          "type": {
+            "kind": "flag"
+          },
+          "description": "The heading row and the row headings stay in view while the rest scrolls. In a table wider than its place, put it in a container with `tableScroll({ axis: \"both\" })`."
         }
       ],
       "returns": {
@@ -7766,12 +7834,29 @@
                   "data-hoverable": ""
                 }
               }
+            },
+            "density": {
+              "cases": {
+                "default": {},
+                "compact": {
+                  "data-density": "compact"
+                }
+              }
+            },
+            "sticky": {
+              "cases": {
+                "false": {},
+                "true": {
+                  "data-sticky": ""
+                }
+              }
             }
           }
         }
       },
       "classes": {
-        "scroll": "lt-table-scroll"
+        "scroll": "lt-table-scroll",
+        "select": "lt-table__select"
       },
       "docs": "https://lo-tek.sobernetics.no/components/table/",
       "anatomy": {
@@ -7844,18 +7929,18 @@
           {
             "tag": "div",
             "from": [
-              "table.scroll"
+              "tableScroll"
             ],
+            "options": {
+              "tableScroll": {
+                "label": {
+                  "hole": "region"
+                }
+              }
+            },
             "name": "scroll",
             "description": "A box that lets a wide table scroll.",
             "wrapper": true,
-            "attributes": {
-              "tabindex": "0",
-              "role": "region",
-              "aria-label": {
-                "hole": "region"
-              }
-            },
             "children": [
               {
                 "tag": "table",
@@ -8073,6 +8158,59 @@
           }
         ]
       }
+    },
+    {
+      "name": "tableScroll",
+      "description": "The attributes for the container around a wide table.\n\n`tabindex` is what lets the keyboard reach the columns beyond the edge, and the role and the name are what a screen reader says when focus lands there.",
+      "example": "<div {...tableScroll({ label: \"Recoveries\", axis: \"both\" })}>\n  <table {...table({ sticky: true })}>…</table>\n</div>",
+      "options": [
+        {
+          "name": "label",
+          "required": true,
+          "type": {
+            "kind": "text"
+          },
+          "description": "What the container holds, for screen readers. Usually the same as the table's `<caption>`."
+        },
+        {
+          "name": "axis",
+          "required": false,
+          "type": {
+            "kind": "values",
+            "values": [
+              "inline",
+              "both"
+            ]
+          },
+          "description": "Which ways it scrolls. Default: `inline`, sideways only. `both` gives it a height of its own, so the headings of a long and wide table with `sticky` stay in view inside it.",
+          "default": "inline"
+        }
+      ],
+      "returns": {
+        "kind": "attributes"
+      },
+      "table": {
+        "kind": "attributes",
+        "table": {
+          "base": {
+            "class": "lt-table-scroll",
+            "role": "region",
+            "tabindex": "0",
+            "aria-label": "{label}"
+          },
+          "options": {
+            "axis": {
+              "cases": {
+                "inline": {},
+                "both": {
+                  "data-axis": "both"
+                }
+              }
+            }
+          }
+        }
+      },
+      "docs": "https://lo-tek.sobernetics.no/components/table/"
     },
     {
       "name": "tableSort",
@@ -9213,7 +9351,10 @@
         "--lt-switch-height": "var(--lt-spacing-6)"
       },
       "table": {
-        "--lt-table-cell-padding": "var(--lt-spacing-2) var(--lt-spacing-3)"
+        "--lt-table-cell-padding": "var(--lt-spacing-2) var(--lt-spacing-3)",
+        "--lt-table-surface": "var(--lt-color-neutral-canvas)",
+        "--lt-table-sticky-offset": "0",
+        "--lt-table-scroll-height": "80dvh"
       },
       "tabs": {
         "--lt-tabs-gap": "var(--lt-spacing-1)",

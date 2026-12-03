@@ -100,7 +100,7 @@ $content
 """
 ```
 
-`lotek.css` is 120 kB, 15 kB compressed, has every component, and is nearly
+`lotek.css` is 125 kB, 16 kB compressed, has every component, and is nearly
 always the right choice. If you want only the stylesheets the pages use,
 `tokens.css` defines all the variables, and all the other stylesheets build on
 it. It must be loaded, and comes first out of habit: the order between it and
@@ -149,7 +149,7 @@ The default variant has no attribute.
 | `lt-sr-only` | any tag | `${LotekWebJar.ROOT}/src/components/css/sr-only/sr-only.css` | none |
 | `lt-steps` | `<ol>` | `${LotekWebJar.ROOT}/src/components/css/steps/steps.css` | none |
 | `lt-switch`<br>`lt-switch-row` | `<input type="checkbox">`<br>`<div>` | `${LotekWebJar.ROOT}/src/components/css/switch/switch.css` | none |
-| `lt-table`<br>`lt-table__sort`<br>`lt-table-scroll` | `<table>`<br>`<button>`, `<a href>`<br>`<div>` | `${LotekWebJar.ROOT}/src/components/css/table/table.css` | `data-variant`: striped<br>`data-hoverable` (flag) |
+| `lt-table`<br>`lt-table-scroll`<br>`lt-table__select`<br>`lt-table__sort` | `<table>`<br>`<div>`<br>`<label>`<br>`<button>`, `<a href>` | `${LotekWebJar.ROOT}/src/components/css/table/table.css` | `data-variant`: striped<br>`data-density`: compact<br>`data-hoverable` (flag)<br>`data-sticky` (flag)<br>`data-axis`: both |
 | `lt-tag` | `<span>`, `<button>`, `<li>` | `${LotekWebJar.ROOT}/src/components/css/tag/tag.css` | `data-variant`: filled<br>`data-selectable` (flag) |
 | `lt-textarea` | `<textarea>` | `${LotekWebJar.ROOT}/src/components/css/textarea/textarea.css` | `data-state`: invalid, success |
 | `lt-toggle-group`<br>`lt-toggle-group__option` | `<fieldset>`<br>`<label>` | `${LotekWebJar.ROOT}/src/components/css/toggle-group/toggle-group.css` | none |
@@ -375,7 +375,7 @@ Both give
 kotlinx.html several sets are applied in order, a later one wins, and the
 classes are added to those the tag already has.
 
-The 48 builder functions:
+The 49 builder functions:
 
 `Lt.accordion()`, `Lt.alert()`, `Lt.avatar()`, `Lt.badge()`,
 `Lt.breadcrumbs()`, `Lt.button()`, `Lt.card()`, `Lt.checkbox()`,
@@ -386,8 +386,8 @@ The 48 builder functions:
 `Lt.popover()`, `Lt.progress()`, `Lt.radio()`, `Lt.search()`, `Lt.select()`,
 `Lt.sessionTimeout()`, `Lt.skeleton()`, `Lt.skipLink()`, `Lt.spinner()`,
 `Lt.srOnly()`, `Lt.steps()`, `Lt.suggestion()`, `Lt.switchControl()`,
-`Lt.table()`, `Lt.tableSort()`, `Lt.tabs()`, `Lt.tag()`, `Lt.term()`,
-`Lt.textarea()`, `Lt.toast()`, `Lt.toggleGroup()`, `Lt.tooltip()`
+`Lt.table()`, `Lt.tableScroll()`, `Lt.tableSort()`, `Lt.tabs()`, `Lt.tag()`,
+`Lt.term()`, `Lt.textarea()`, `Lt.toast()`, `Lt.toggleGroup()`, `Lt.tooltip()`
 
 A builder function for several elements gives a data class with one field per
 element, such as `label`, `control`, `help` and `error` from `Lt.field()`. A
@@ -420,6 +420,8 @@ gives writes no attribute.
 | `Size` | `SMALL`, `MEDIUM`, `LARGE` | `size` in `Lt.avatar()`<br>`size` in `Lt.paragraph()`<br>`size` in `Lt.spinner()` |
 | `SkeletonVariant` | `BLOCK`, `TEXT`, `CIRCLE` | `variant` in `Lt.skeleton()` |
 | `SurfaceVariant` | `OUTLINE`, `FILLED` | `variant` in `Lt.card()`<br>`variant` in `Lt.tag()` |
+| `TableDensity` | `DEFAULT`, `COMPACT` | `density` in `Lt.table()` |
+| `TableScrollAxis` | `INLINE`, `BOTH` | `axis` in `Lt.tableScroll()` |
 | `TableSortDirection` | `ASCENDING`, `DESCENDING` | `direction` in `Lt.tableSort()` |
 | `TableVariant` | `DEFAULT`, `STRIPED` | `variant` in `Lt.table()` |
 

@@ -938,6 +938,16 @@ function tokensOf({ tokens, components }: Input) {
           .slice(pattern.lastIndex, i - 1)
           .trim()
           .replace(/\s+/g, " ")
+          // A variable the stylesheet sets itself, and reads without a
+          // fallback, is inner: `data-density` sets the table's. The default
+          // is what it is first set to, which is what applies without it.
+          .replace(
+            /var\((--lt-[a-z0-9-]+)\)/g,
+            (read, inner: string) =>
+              (TOKEN_KINDS.has(inner.split("-")[3])
+                ? undefined
+                : css.match(new RegExp(`${inner}:\\s*([^;]+);`))?.[1]) ?? read,
+          )
         const owner = ownerOf(variable, name)
         componentVariables[owner] ??= {}
         componentVariables[owner][variable] ??= fallback

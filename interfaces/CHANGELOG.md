@@ -191,6 +191,25 @@ them under "Brytende".
   `data-variant` is no longer read on `.lt-input` and can be removed.
   `lt.input()` no longer returns it, and the type `TypeWithIcon` is gone.
 
+- **The table draws the lines between its cells.** `lt-table` is
+  `border-collapse: separate` instead of `collapse`, so a line stays with a
+  heading that stays in view. No row moves more than a pixel. Vertical borders
+  you have drawn on the cells yourself become double: draw them on one side.
+- **The table's styles do not reach a table in one of its cells.** They go by
+  child combinators. A plain `<table>` in a cell lost its own look before, and
+  now keeps it. If you relied on the styles coming along, put `lt-table` on
+  the inner table.
+- **`.lt-table-scroll` scrolls sideways only.** If you have given it a height
+  of its own, add `data-axis="both"`, or the rows below the edge are cut off.
+  The height is then `--lt-table-scroll-height`, 80 % of the window.
+- **A table looks slightly different.** The row heading has the weight of the
+  column heading, 600, where it had the browser's 700. There is a line over
+  the sums in `<tfoot>` and between groups of rows in several `<tbody>`, and
+  one strong line under two rows of headings. The column headings stand at the
+  bottom of their row. In `.lt-table-scroll` a `td` with `data-align="end"`
+  keeps its amount on one line; set `white-space: normal` on a cell with prose
+  in it.
+
 ### Added
 
 - **Every type an entry point is written with can be imported from that
@@ -210,6 +229,21 @@ them under "Brytende".
   the same name and fields as in TypeScript, except that the class of a
   `StylesAttribute` is `className`, since `class` is a word Kotlin keeps
   for itself.
+- **A table can keep its headings in view.** `data-sticky`, or
+  `lt.table({ sticky: true })`, holds the heading row and the row headings
+  while the rest scrolls. A long and wide table goes in a container with
+  `data-axis="both"`. A link that gets focus is scrolled out from behind the
+  headings, and in a small window they let go.
+- **Rows can be chosen.** `lt-table__select` is a label that fills a cell with
+  the checkbox in it. The row takes a colour when the box is ticked, with no
+  script.
+- **`data-density="compact"` on the table**, or
+  `lt.table({ density: "compact" })`, for more rows on the screen. It applies
+  to one table, where `--lt-table-cell-padding` also reaches the tables in
+  its cells.
+- **`lt.tableScroll({ label, axis })`** writes the container around a wide
+  table: the class, the region, its name and `tabindex`. `axis: "both"` gives
+  it a height of its own, `--lt-table-scroll-height`.
 - **`--lt-connection-status-top`**, the distance from the top of the window
   to the bar of `<lt-connection-status>`. An app with a header that stays in
   view can put the bar under it. The default is `0`, as before.
@@ -232,6 +266,10 @@ them under "Brytende".
   long `.lt-dialog__body`, which made the dialog scroll past its own button
   row. Both are now `position: relative`, and something of your own that is
   `position: absolute` in them is placed against them.
+- **A long table on paper has its headings on every sheet,** also over the
+  columns that can be sorted, which Chromium left out of all but the first. A
+  row is not split between two sheets, and what was outside the container that
+  scrolls is printed.
 - **The focus ring of a field in a dialog is whole.** The body clips what
   sticks out of it, and the ring lost its sides. The body now reaches a
   little further out with a margin and a padding of 6 pixels, and nothing in

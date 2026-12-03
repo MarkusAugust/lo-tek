@@ -47,7 +47,7 @@ Or from `node_modules`, if you serve the folder:
 <link rel="stylesheet" href="/node_modules/@lo-tek/interfaces/dist/lotek.css">
 ```
 
-`lotek.css` is 120 kB, 15 kB compressed, and has all the components. Choose
+`lotek.css` is 125 kB, 16 kB compressed, and has all the components. Choose
 it. The alternative is one stylesheet per component, and then `tokens.css`
 defines all the variables, and all the other stylesheets build on it. It must
 be loaded, and comes first out of habit: the order between it and the others
@@ -105,7 +105,7 @@ The default variant has no attribute.
 | `lt-sr-only` | any tag | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/css/sr-only/sr-only.css` | none |
 | `lt-steps` | `<ol>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/css/steps/steps.css` | none |
 | `lt-switch`<br>`lt-switch-row` | `<input type="checkbox">`<br>`<div>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/css/switch/switch.css` | none |
-| `lt-table`<br>`lt-table__sort`<br>`lt-table-scroll` | `<table>`<br>`<button>`, `<a href>`<br>`<div>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/css/table/table.css` | `data-variant`: striped<br>`data-hoverable` (flag) |
+| `lt-table`<br>`lt-table-scroll`<br>`lt-table__select`<br>`lt-table__sort` | `<table>`<br>`<div>`<br>`<label>`<br>`<button>`, `<a href>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/css/table/table.css` | `data-variant`: striped<br>`data-density`: compact<br>`data-hoverable` (flag)<br>`data-sticky` (flag)<br>`data-axis`: both |
 | `lt-tag` | `<span>`, `<button>`, `<li>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/css/tag/tag.css` | `data-variant`: filled<br>`data-selectable` (flag) |
 | `lt-textarea` | `<textarea>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/css/textarea/textarea.css` | `data-state`: invalid, success |
 | `lt-toggle-group`<br>`lt-toggle-group__option` | `<fieldset>`<br>`<label>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/css/toggle-group/toggle-group.css` | none |

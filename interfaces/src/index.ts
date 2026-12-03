@@ -186,9 +186,15 @@ export type {
 } from "./components/css/switch/switch.js"
 export { switchControl } from "./components/css/switch/switch.js"
 export type {
+  NonDefaultTableDensity,
+  NonDefaultTableScrollAxis,
   NonDefaultTableVariant,
   TableAttributes,
+  TableDensity,
   TableOptions,
+  TableScrollAttributes,
+  TableScrollAxis,
+  TableScrollOptions,
   TableSortAttributes,
   TableSortDirection,
   TableSortOptions,
@@ -196,6 +202,7 @@ export type {
 } from "./components/css/table/table.js"
 export {
   table,
+  tableScroll,
   tableSort,
   tableSortDirections,
 } from "./components/css/table/table.js"

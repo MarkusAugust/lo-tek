@@ -619,17 +619,22 @@
         },
         {
           "name": "lt-table",
-          "description": "**Table**\n\nA table for data in rows and columns. CSS component with two classes and no JavaScript.",
-          "doc-url": "https://lo-tek.sobernetics.no/components/table/"
-        },
-        {
-          "name": "lt-table__sort",
-          "description": "**Table**\n\nA table for data in rows and columns. CSS component with two classes and no JavaScript.",
+          "description": "**Table**\n\nA table for data in rows and columns. CSS component with no JavaScript.",
           "doc-url": "https://lo-tek.sobernetics.no/components/table/"
         },
         {
           "name": "lt-table-scroll",
-          "description": "**Table**\n\nA table for data in rows and columns. CSS component with two classes and no JavaScript.",
+          "description": "**Table**\n\nA table for data in rows and columns. CSS component with no JavaScript.",
+          "doc-url": "https://lo-tek.sobernetics.no/components/table/"
+        },
+        {
+          "name": "lt-table__select",
+          "description": "**Table**\n\nA table for data in rows and columns. CSS component with no JavaScript.",
+          "doc-url": "https://lo-tek.sobernetics.no/components/table/"
+        },
+        {
+          "name": "lt-table__sort",
+          "description": "**Table**\n\nA table for data in rows and columns. CSS component with no JavaScript.",
           "doc-url": "https://lo-tek.sobernetics.no/components/table/"
         },
         {

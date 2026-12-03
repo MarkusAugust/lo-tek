@@ -35,7 +35,7 @@ import { spinner } from "./components/css/spinner/spinner.js"
 import { srOnly } from "./components/css/sr-only/sr-only.js"
 import { steps } from "./components/css/steps/steps.js"
 import { switchControl } from "./components/css/switch/switch.js"
-import { table, tableSort } from "./components/css/table/table.js"
+import { table, tableScroll, tableSort } from "./components/css/table/table.js"
 import { tag } from "./components/css/tag/tag.js"
 import { textarea } from "./components/css/textarea/textarea.js"
 import { toggleGroup } from "./components/css/toggle-group/toggle-group.js"
@@ -170,6 +170,11 @@ export const lt = {
   toggleGroup,
   tooltip,
   table,
+  /**
+   * The container around a wide table: the region, its name and the way in
+   * for the keyboard. `axis: "both"` gives it a height of its own.
+   */
+  tableScroll,
   /**
    * The header and button in a sortable column. `aria-sort` on the `<th>` is
    * the state, and the arrow is drawn from it. The sorting is up to the app.
