@@ -16,12 +16,14 @@ import {
   waitForPaint,
 } from "../../../testing/a11y"
 import { attr } from "../../../testing/markup"
+import { recipePage } from "../../../testing/recipe-pages"
 import { replace } from "../../../testing/update"
 import { dialog } from "./dialog"
 import { defineLtDialog } from "./lt-dialog"
 
 import "../../../tokens/tokens.css"
 import "./dialog.css"
+import "../../css/sr-only/sr-only.css"
 import "../../css/button/button.css"
 
 describe(".lt-dialog", () => {
@@ -1362,6 +1364,17 @@ describe("lt-dialog with server-controlled", () => {
   })
 })
 
+/**
+ * Where the content of a box starts, inside its padding. The body reaches a
+ * little outside its content, for the focus ring of a field in it.
+ */
+function contentTop(element: HTMLElement): number {
+  return (
+    element.getBoundingClientRect().top +
+    Number.parseFloat(getComputedStyle(element).paddingTop)
+  )
+}
+
 describe("the dialog with a coloured header", () => {
   it("gives the header the colour and moves the spacing out into the parts", async () => {
     // Without this, two dialogs in the game demo overrode padding on three
@@ -1427,7 +1440,10 @@ describe("the dialog with a coloured header", () => {
     expect(getComputedStyle(header).paddingBottom).toBe(
       getComputedStyle(reference).paddingTop,
     )
-    expect(getComputedStyle(body).paddingTop).toBe("0px")
+    expect(contentTop(body)).toBeCloseTo(
+      header.getBoundingClientRect().bottom,
+      1,
+    )
     reference.remove()
   })
 
@@ -1453,7 +1469,12 @@ describe("the dialog with a coloured header", () => {
     expect(style("neutral", ".lt-dialog__header").paddingBottom).toBe(
       style("plain", ".lt-dialog__header").paddingBottom,
     )
-    expect(style("neutral", ".lt-dialog__body").paddingTop).toBe("0px")
+    const part = (selector: string) =>
+      document.querySelector(`#neutral ${selector}`) as HTMLElement
+    expect(contentTop(part(".lt-dialog__body"))).toBeCloseTo(
+      part(".lt-dialog__header").getBoundingClientRect().bottom,
+      1,
+    )
   })
 
   it("keeps the distance to the button row when an uncoloured header sits right above it", async () => {
@@ -2135,4 +2156,109 @@ describe("a dialog the app opened itself, in a region the server morphs", () => 
       })
     })
   }
+})
+
+describe("the page's dialog with a field", () => {
+  it("sends what was typed on Enter, and not the other button", async () => {
+    const block = recipePage("dialog").rest.find(
+      (b) => b.section === "A field in the dialog" && b.lang === "html",
+    )
+    if (!block) throw new Error("the page has no recipe with a field")
+    mount(block.code.replace(/<script[\s\S]*<\/script>/, ""))
+    const box = document.querySelector("dialog") as HTMLDialogElement
+    const sent: Array<[string, FormDataEntryValue | null]> = []
+    box.querySelector("form")?.addEventListener("submit", (event) => {
+      event.preventDefault()
+      sent.push([
+        event.submitter?.textContent ?? "",
+        new FormData(event.currentTarget as HTMLFormElement).get("note"),
+      ])
+    })
+
+    box.showModal()
+    expect(document.activeElement).toBe(box.querySelector("input"))
+    await userEvent.keyboard("Bring rope{Enter}")
+
+    expect(sent).toEqual([["Add the note", "Bring rope"]])
+    expect(box.open).toBe(true)
+  })
+})
+
+describe("what a body that scrolls clips", () => {
+  function open(body: string, { header = "", style = "" } = {}) {
+    mount(`
+      <dialog class="lt-dialog" aria-labelledby="clip-title" style="${style}">
+        ${
+          header === ""
+            ? '<h2 class="lt-dialog__title" id="clip-title">New implant</h2>'
+            : `<div class="lt-dialog__header"><h2 class="lt-dialog__title" id="clip-title">New implant</h2></div>`
+        }
+        <div class="lt-dialog__body">${body}</div>
+        <div class="lt-dialog__footer"><button class="lt-button" type="button">Save</button></div>
+      </dialog>
+    `)
+    const dialog = document.querySelector("dialog") as HTMLDialogElement
+    dialog.showModal()
+    return {
+      dialog,
+      body: dialog.querySelector(".lt-dialog__body") as HTMLElement,
+    }
+  }
+
+  const FIELD =
+    '<input id="clipped" aria-label="Name" style="box-sizing: border-box; display: block; inline-size: 100%; block-size: 40px">'
+
+  for (const header of ["", "header"]) {
+    it(`has room for the focus ring of a field, with ${header || "no header"}`, () => {
+      // The ring is 2 pixels at an offset of 2, outside the field, and the
+      // body clips what sticks out of it.
+      const { body } = open(FIELD, { header })
+      const box = body.getBoundingClientRect()
+      const field = (
+        document.getElementById("clipped") as HTMLElement
+      ).getBoundingClientRect()
+
+      for (const [side, room] of Object.entries({
+        left: field.left - box.left,
+        right: box.right - field.right,
+        top: field.top - box.top,
+        bottom: box.bottom - field.bottom,
+      }))
+        expect(room, side).toBeGreaterThanOrEqual(4)
+    })
+  }
+
+  it("puts the field where the heading and the button row are", () => {
+    // The room for the ring is taken back with a margin, so nothing moves.
+    const { dialog } = open(FIELD)
+    const rect = (selector: string) =>
+      (dialog.querySelector(selector) as HTMLElement).getBoundingClientRect()
+    const title = rect(".lt-dialog__title")
+    const field = rect("#clipped")
+    const footer = rect(".lt-dialog__footer")
+
+    expect(field.left).toBe(title.left)
+    expect(field.right).toBe(title.right)
+    expect(field.top - title.bottom).toBeCloseTo(8, 1)
+    expect(footer.top - field.bottom).toBeCloseTo(20, 1)
+  })
+
+  it("does not scroll sideways without padding", () => {
+    const { dialog, body } = open(FIELD, { style: "--lt-dialog-padding: 0px" })
+
+    expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth)
+    expect(body.scrollWidth).toBeLessThanOrEqual(body.clientWidth)
+  })
+
+  it("keeps hidden text in the body, so only the body scrolls", () => {
+    // `.lt-sr-only` is `position: absolute`, and with a body that was not
+    // positioned it was placed against the dialog. The dialog then scrolled
+    // too, down past its own button row.
+    const { dialog, body } = open(
+      '<p>Relay<span class="lt-sr-only"> 4</span></p>'.repeat(80),
+    )
+
+    expect(body.scrollHeight).toBeGreaterThan(body.clientHeight)
+    expect(dialog.scrollHeight).toBe(dialog.clientHeight)
+  })
 })

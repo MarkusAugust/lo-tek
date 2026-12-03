@@ -417,3 +417,33 @@ function contrastBetween(
     `#${f.map((v) => v.toString(16).padStart(2, "0")).join("")}`
   return contrastRatio(parseHex(hex(a)), parseHex(hex(b)))
 }
+
+describe("a long option", () => {
+  it("does not stick out of a field in a flex column", () => {
+    // WebKit let the text of the chosen option widen the page, when the field
+    // was inside a flex or grid item: a form in a card, on a phone.
+    const outer = mount(`
+      <div style="inline-size: 200px; overflow: auto">
+        <div style="display: flex; flex-direction: column">
+          <div><select class="lt-select" aria-label="Window">
+            <option>Between two and four in the morning, every first Sunday of the month, after the tide has turned</option>
+          </select></div>
+        </div>
+      </div>
+    `).firstElementChild as HTMLElement
+
+    expect(outer.scrollWidth).toBe(outer.clientWidth)
+  })
+
+  it("leaves a list with several choices to scroll down", () => {
+    mount(`
+      <select class="lt-select" multiple size="3" aria-label="Floors">
+        ${"<option>Floor</option>".repeat(30)}
+      </select>
+    `)
+
+    const list = document.querySelector("select") as HTMLSelectElement
+    list.scrollTop = 50
+    expect(list.scrollTop).toBeGreaterThan(0)
+  })
+})

@@ -100,7 +100,7 @@ $content
 """
 ```
 
-`lotek.css` is 119 kB, 15 kB compressed, has every component, and is nearly
+`lotek.css` is 120 kB, 15 kB compressed, has every component, and is nearly
 always the right choice. If you want only the stylesheets the pages use,
 `tokens.css` defines all the variables, and all the other stylesheets build on
 it. It must be loaded, and comes first out of habit: the order between it and
@@ -201,7 +201,8 @@ meant to be read.
 
 Without you doing anything, the colours follow the device's setting. A page
 that wants to decide for itself sets `data-theme="light"` or
-`data-theme="dark"` on `<html>`.
+`data-theme="dark"` on `<html>`. On paper the colours are always light. A dark
+rule of your own goes in `@media screen`, or it is printed too.
 
 The attribute is a **theme boundary** and works on any element, not only on
 the root. One theme can sit inside another, both ways.

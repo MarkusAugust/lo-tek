@@ -157,7 +157,7 @@ Screen reader users can then jump between the questions with heading navigation.
 The arrow is drawn with `::after` on the `<summary>`, because the browser's own triangle looks different in every browser. To replace it, overriding `content` and `border` is not enough: the pseudo-element has a fixed width and height and is rotated with `transform`, and the angle changes when the panel is open and in right-to-left. Reset them in the same rule. Give a visible symbol an empty alternative text, otherwise it becomes part of the button's name: the screen reader says "Who can take out a policy? +" when the `<summary>` gets focus. The heading keeps its name, so someone navigating by headings does not hear the symbol. The rule is outside the layer and therefore wins over all the variants in the stylesheet:
 
 ```css
-.lt-accordion summary::after {
+.lt-accordion > summary::after {
 	content: "+";
 	inline-size: auto;
 	block-size: auto;
@@ -166,13 +166,13 @@ The arrow is drawn with `::after` on the `<summary>`, because the browser's own 
 }
 
 @supports (content: "/" / "") {
-	.lt-accordion summary::after {
+	.lt-accordion > summary::after {
 		content: "+" / "";
 	}
 }
 ```
 
-If the symbol should change when the panel is open, set it on `.lt-accordion[open] summary::after` in the same way.
+If the symbol should change when the panel is open, set it on `.lt-accordion[open] > summary::after` in the same way.
 
 See [Customising](../../customising/) for how the variables and the layer work.
 

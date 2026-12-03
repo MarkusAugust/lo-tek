@@ -153,7 +153,16 @@
      it shrinks by itself; no `min-block-size: 0` is needed, and that is
      checked in all three engines. */
   .lt-dialog__body {
-    margin: 0;
+    /* Hidden text in the body scrolls with it. `.lt-sr-only` is `position:
+       absolute`, and was placed against the dialog, which then scrolled too,
+       past its own button row. */
+    position: relative;
+    /* What scrolls also clips, and a focus ring is 4 pixels outside its
+       field. The body therefore reaches a little further than its content,
+       and the margin takes the room back, so nothing moves. Never further
+       than the dialog's own padding: with none the body stuck out. */
+    margin: max(-6px, var(--lt-dialog-padding, var(--lt-spacing-5)) * -1);
+    padding: min(6px, var(--lt-dialog-padding, var(--lt-spacing-5)));
     overflow-y: auto;
   }
 
@@ -229,7 +238,15 @@
     )
     > .lt-dialog__header
     + .lt-dialog__body {
-    padding-block-start: 0;
+    margin-block-start: max(
+      -6px,
+      var(--lt-dialog-padding, var(--lt-spacing-5)) *
+      -1
+    );
+    padding-block-start: min(
+      6px,
+      var(--lt-dialog-padding, var(--lt-spacing-5))
+    );
   }
 
   .lt-dialog:not(
@@ -260,6 +277,7 @@
   }
 
   .lt-dialog:has(> .lt-dialog__header) > .lt-dialog__body {
+    margin: 0;
     padding: var(--lt-dialog-padding, var(--lt-spacing-5));
   }
 

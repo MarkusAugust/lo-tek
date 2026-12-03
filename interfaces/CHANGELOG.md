@@ -210,6 +210,64 @@ them under "Brytende".
   the same name and fields as in TypeScript, except that the class of a
   `StylesAttribute` is `className`, since `class` is a word Kotlin keeps
   for itself.
+- **`--lt-connection-status-top`**, the distance from the top of the window
+  to the bar of `<lt-connection-status>`. An app with a header that stays in
+  view can put the bar under it. The default is `0`, as before.
+- **A recipe for a dialog with a field,** on the dialog page. With the
+  footer of the other recipes, Enter in the field pressed "Keep", and what
+  was typed was lost.
+
+### Fixed
+
+- **A page in the dark theme is printed in the light one.** A browser leaves
+  the backgrounds out on paper and keeps the colour of the text, so the page
+  came out pale grey on white. The dark values now apply on the screen only,
+  in `tokens.css` and in what `lotek theme` writes. Generate your own theme
+  again to get it, and put `screen` in the media query of dark rules you have
+  written yourself.
+- **Hidden text in a table that scrolls no longer widens the page.** The
+  header of a column of buttons is often `.lt-sr-only`, which is placed
+  against the nearest positioned box. `.lt-table-scroll` was not one, so the
+  whole page could be dragged sideways. The same goes for hidden text in a
+  long `.lt-dialog__body`, which made the dialog scroll past its own button
+  row. Both are now `position: relative`, and something of your own that is
+  `position: absolute` in them is placed against them.
+- **The focus ring of a field in a dialog is whole.** The body clips what
+  sticks out of it, and the ring lost its sides. The body now reaches a
+  little further out with a margin and a padding of 6 pixels, and nothing in
+  it moves. If you have set a `padding` of your own on `.lt-dialog__body`,
+  set `margin: 0` with it.
+- **A popover with more than the window holds scrolls in itself.** What was
+  below the edge of the window could not be reached.
+- **A closed accordion inside an open one shows the closed arrow,** and one
+  inside a `ghost` keeps its own spacing. The rules now reach only a panel's
+  own summary and content, so a plain `<details>` inside an accordion gets
+  the browser's look rather than half of ours.
+- **An avatar beside a long text keeps its shape.** It was squeezed to an
+  oval in a flex row.
+- **A toggle group that wraps has lines between its rows, and every row
+  reaches the frame.** A group stretched wider than its options, as in a
+  card, now fills it with the options, where the rest of the frame stood
+  empty. A group with room on one row looks as before.
+- **A label stands at the middle of a checkbox or a radio button larger than
+  the line.** Set `--lt-checkbox-size` or `--lt-radio-size` on the row or
+  further out, and remove an `align-items: center` you have set on the row
+  for this: the two add up. At the default size an `lt-label` does not move.
+- **A long option in `lt-select` no longer widens the page in WebKit** when
+  the field is inside a flex or grid item.
+- **The page for `<lt-connection-status>` says how to open a Datastar
+  stream so that it comes back.** Datastar takes a stream the server closed
+  in order, as on a deploy, as finished. The page stopped updating, and the
+  bar said nothing. If you followed the recipe, add
+  `{retry: 'always', retryMaxCount: Infinity}` to the `@get()` that opens
+  your stream, and copy the new `data-on:datastar-fetch__document` with it.
+  With the old one a stream the server refuses, as with a 401, was shown as
+  a lost connection.
+- **The form pattern does not lose a press on the submit button.** The press
+  leaves the last field, and the error message it brought moved the button
+  away before the release. A press on a button in the form no longer takes
+  focus from the field. If you have copied the pattern, add the three lines
+  from "When to validate" on the page.
 
 ## 0.49.0 (2026-12-01)
 

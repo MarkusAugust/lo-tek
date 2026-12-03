@@ -9,7 +9,7 @@
 
   .lt-connection-status__bar {
     position: fixed;
-    inset-block-start: 0;
+    inset-block-start: var(--lt-connection-status-top, 0);
     inset-inline: 0;
     z-index: var(--lt-connection-status-layer, 1000);
     padding: var(

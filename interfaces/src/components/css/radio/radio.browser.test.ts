@@ -154,3 +154,38 @@ describe("the focus ring on a radio", () => {
     },
   )
 })
+
+describe("a larger radio", () => {
+  /** The middle of the control and of the first line of its label. */
+  const middles = (size: string) => {
+    mount(`
+      <div class="lt-radio-row" style="--lt-radio-size: ${size}">
+        <input class="lt-radio" type="radio" id="large" />
+        <label class="lt-label" for="large">Sealed</label>
+      </div>
+    `)
+    const control = (
+      document.getElementById("large") as HTMLElement
+    ).getBoundingClientRect()
+    const line = document.createRange()
+    line.selectNodeContents(document.querySelector("label") as Element)
+    const text = line.getBoundingClientRect()
+    return control.top + control.height / 2 - (text.top + text.height / 2)
+  }
+
+  it("has its label beside it", () => {
+    // A box for a dirty finger, at 32 pixels: the label stood five pixels
+    // above the middle of the box.
+    expect(Math.abs(middles("32px"))).toBeLessThanOrEqual(1)
+    expect(Math.abs(middles("48px"))).toBeLessThanOrEqual(1)
+  })
+
+  it("does not move the label at the size it has by default", () => {
+    middles("var(--lt-spacing-5)")
+    const row = document.querySelector(".lt-radio-row") as HTMLElement
+    const label = document.querySelector("label") as HTMLElement
+    expect(label.getBoundingClientRect().top).toBe(
+      row.getBoundingClientRect().top,
+    )
+  })
+})

@@ -93,6 +93,16 @@
     line-height: var(--lt-line-height-default);
   }
 
+  /* A box taller than a line has the first line of its label at its
+     middle. At the default size the label is the taller one, and stays. */
+  :where(.lt-checkbox-row) > label {
+    margin-block-start: max(
+      0px,
+      (var(--lt-checkbox-size, var(--lt-spacing-5)) - 1lh) /
+      2
+    );
+  }
+
   /*
    * High contrast: let the browser draw the box itself.
    *

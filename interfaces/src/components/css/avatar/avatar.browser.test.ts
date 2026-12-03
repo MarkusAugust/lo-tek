@@ -192,3 +192,21 @@ describe("lt-avatar with an image", () => {
     expect(reddest, "the focus ring behind").toBeGreaterThan(60)
   })
 })
+
+describe("an avatar beside a long text", () => {
+  it("keeps its shape", () => {
+    // The row the page recommends, "a flex row with `gap`". On a phone the
+    // avatar was squeezed to an oval, 21 by 40 pixels.
+    mount(`
+      <div style="display: flex; gap: 8px; inline-size: 200px">
+        <span class="lt-avatar" id="beside" aria-hidden="true">DP</span>
+        <p>Dead Pixel wrote to the fixer about the smartgun link, the plating and the advance</p>
+      </div>
+    `)
+
+    const box = (
+      document.getElementById("beside") as HTMLElement
+    ).getBoundingClientRect()
+    expect(box.width).toBe(box.height)
+  })
+})

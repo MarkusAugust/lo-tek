@@ -326,3 +326,52 @@ describe("lt-accordion ghost", () => {
     document.getElementById("before")?.remove()
   })
 })
+
+describe("an accordion inside another", () => {
+  const arrow = (id: string) =>
+    getComputedStyle(
+      document.querySelector(`#${id} > summary`) as Element,
+      "::after",
+    ).transform
+
+  for (const direction of ["ltr", "rtl"]) {
+    it(`shows its own state in the arrow (${direction})`, () => {
+      mount(`
+        <div dir="${direction}">
+          <details class="lt-accordion" id="alone"><summary>Alone</summary></details>
+          <details class="lt-accordion" id="outer" open>
+            <summary>Outer</summary>
+            <div class="lt-accordion__content">
+              <details class="lt-accordion" id="inner"><summary>Inner</summary></details>
+            </div>
+          </details>
+        </div>
+      `)
+
+      expect(arrow("inner")).toBe(arrow("alone"))
+      expect(arrow("inner")).not.toBe(arrow("outer"))
+    })
+  }
+
+  it("keeps its own spacing inside a ghost", () => {
+    const panel = (id: string) => `
+      <details class="lt-accordion" id="${id}" open>
+        <summary>Panel</summary>
+        <div class="lt-accordion__content"><p>The answer.</p></div>
+      </details>`
+    mount(`
+      ${panel("alone")}
+      <details class="lt-accordion" data-variant="ghost" open>
+        <summary>Outer</summary>
+        <div class="lt-accordion__content">${panel("inner")}</div>
+      </details>
+    `)
+
+    for (const part of ["summary", ".lt-accordion__content"]) {
+      const padding = (id: string) =>
+        getComputedStyle(document.querySelector(`#${id} > ${part}`) as Element)
+          .paddingInlineStart
+      expect(padding("inner"), part).toBe(padding("alone"))
+    }
+  })
+})

@@ -14,6 +14,10 @@
        this side here. With `data-picker="styled"` the arrow takes real
        room, and there the variable applies to all four sides. */
     padding-inline-end: calc(var(--lt-spacing-4) + var(--lt-spacing-2));
+    /* In WebKit a chosen option longer than the field widened the page when
+       the field was inside a flex or grid item, although nothing of it was
+       seen. Only this axis: a list with `multiple` scrolls in the other. */
+    overflow-x: clip;
     font-family: inherit;
     font-size: var(--lt-font-size-m);
     line-height: var(--lt-line-height-default);

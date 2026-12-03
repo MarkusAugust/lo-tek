@@ -160,7 +160,7 @@
     --lt-shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.12);
   }
 
-  @media (prefers-color-scheme: dark) {
+  @media screen and (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --lt-icon-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b2b2b2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='16.5' y1='16.5' x2='21' y2='21'/%3E%3C/svg%3E");
       --lt-icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a1a1a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E");
@@ -357,103 +357,105 @@
     --lt-focus-ring: 2px solid var(--lt-color-accent-border-strong);
   }
 
-  [data-theme="dark"],
-  :root:has(.lt-theme-control[value="dark"]:checked) {
-    color-scheme: dark;
+  @media screen {
+    [data-theme="dark"],
+    :root:has(.lt-theme-control[value="dark"]:checked) {
+      color-scheme: dark;
 
-    --lt-icon-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b2b2b2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='16.5' y1='16.5' x2='21' y2='21'/%3E%3C/svg%3E");
-    --lt-icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a1a1a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E");
-    --lt-icon-dash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a1a1a' stroke-width='3' stroke-linecap='round'%3E%3Cline x1='6' y1='12' x2='18' y2='12'/%3E%3C/svg%3E");
-    --lt-icon-calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b2b2b2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2' ry='2'/%3E%3Cline x1='16' y1='2' x2='16' y2='6'/%3E%3Cline x1='8' y1='2' x2='8' y2='6'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E");
-    --lt-icon-clock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b2b2b2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpolyline points='12 7 12 12 15 15'/%3E%3C/svg%3E");
-    --lt-color-accent-surface: #192533;
-    --lt-color-accent-border-subtle: #253951;
-    --lt-color-accent-border: #668bb6;
-    --lt-color-accent-border-strong: #85aedf;
-    --lt-color-accent-fill: #4992e2;
-    --lt-color-accent-text: #99c8ff;
-    --lt-color-accent-text-strong: #d8eaff;
-    --lt-color-accent-text-subtle: #7aabe4;
-    --lt-color-accent-content: #0c0d10;
-    --lt-color-visited-surface: #1f242d;
-    --lt-color-visited-border-subtle: #2f3847;
-    --lt-color-visited-border: #7888a4;
-    --lt-color-visited-border-strong: #99accb;
-    --lt-color-visited-fill: #7290c2;
-    --lt-color-visited-text: #aac5f3;
-    --lt-color-visited-text-strong: #dbe9ff;
-    --lt-color-visited-text-subtle: #93a9cd;
-    --lt-color-visited-content: #0c0d0f;
-    --lt-color-brand1-surface: #192822;
-    --lt-color-brand1-border-subtle: #253e35;
-    --lt-color-brand1-border: #669382;
-    --lt-color-brand1-border-strong: #85b7a5;
-    --lt-color-brand1-fill: #45a386;
-    --lt-color-brand1-text: #8bd6bc;
-    --lt-color-brand1-text-strong: #c8f3e3;
-    --lt-color-brand1-text-subtle: #7bb6a1;
-    --lt-color-brand1-content: #0c0e0d;
-    --lt-color-brand2-surface: #242133;
-    --lt-color-brand2-border-subtle: #393351;
-    --lt-color-brand2-border: #897eb6;
-    --lt-color-brand2-border-strong: #aca0df;
-    --lt-color-brand2-fill: #937be2;
-    --lt-color-brand2-text: #c6b8ff;
-    --lt-color-brand2-text-strong: #e8e4ff;
-    --lt-color-brand2-text-subtle: #aa9be4;
-    --lt-color-brand2-content: #0d0d10;
-    --lt-color-brand3-surface: #311e20;
-    --lt-color-brand3-border-subtle: #4d2e31;
-    --lt-color-brand3-border: #af767c;
-    --lt-color-brand3-border-strong: #d7979d;
-    --lt-color-brand3-fill: #d26a79;
-    --lt-color-brand3-text: #ffa8b1;
-    --lt-color-brand3-text-strong: #ffdee1;
-    --lt-color-brand3-text-subtle: #db9098;
-    --lt-color-brand3-content: #0f0c0d;
-    --lt-color-neutral-surface: #232425;
-    --lt-color-neutral-border-subtle: #373839;
-    --lt-color-neutral-border: #86888a;
-    --lt-color-neutral-border-strong: #a9abae;
-    --lt-color-neutral-fill: #8c8f94;
-    --lt-color-neutral-text: #c1c4c9;
-    --lt-color-neutral-text-strong: #e6e8eb;
-    --lt-color-neutral-text-subtle: #a5a8ab;
-    --lt-color-neutral-content: #0d0d0d;
-    --lt-color-danger-surface: #331d1d;
-    --lt-color-danger-border-subtle: #512c2c;
-    --lt-color-danger-border: #b67271;
-    --lt-color-danger-border-strong: #e09392;
-    --lt-color-danger-fill: #df6165;
-    --lt-color-danger-text: #ffa9a8;
-    --lt-color-danger-text-strong: #ffdfde;
-    --lt-color-danger-text-subtle: #e58b8a;
-    --lt-color-danger-content: #100c0c;
-    --lt-color-warning-surface: #292317;
-    --lt-color-warning-border-subtle: #413621;
-    --lt-color-warning-border: #99855f;
-    --lt-color-warning-border-strong: #bea87d;
-    --lt-color-warning-fill: #ae893a;
-    --lt-color-warning-text: #e0bf7f;
-    --lt-color-warning-text-strong: #f9e6c0;
-    --lt-color-warning-text-subtle: #bea471;
-    --lt-color-warning-content: #0e0d0b;
-    --lt-color-success-surface: #1d271b;
-    --lt-color-success-border-subtle: #2b3e29;
-    --lt-color-success-border: #71926d;
-    --lt-color-success-border-strong: #91b78c;
-    --lt-color-success-fill: #62a15b;
-    --lt-color-success-text: #9ed597;
-    --lt-color-success-text-strong: #d2f3cd;
-    --lt-color-success-text-subtle: #8ab684;
-    --lt-color-success-content: #0c0e0c;
-    --lt-color-neutral-canvas: #111212;
-    --lt-color-neutral-raised: #323333;
-    --lt-color-overlay: rgba(0, 0, 0, 0.72);
-    --lt-shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.6);
-    --lt-color-disabled-surface: var(--lt-color-neutral-raised);
-    --lt-color-disabled-text: var(--lt-color-neutral-border);
-    --lt-focus-ring: 2px solid var(--lt-color-accent-border-strong);
+      --lt-icon-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b2b2b2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='16.5' y1='16.5' x2='21' y2='21'/%3E%3C/svg%3E");
+      --lt-icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a1a1a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E");
+      --lt-icon-dash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a1a1a' stroke-width='3' stroke-linecap='round'%3E%3Cline x1='6' y1='12' x2='18' y2='12'/%3E%3C/svg%3E");
+      --lt-icon-calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b2b2b2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2' ry='2'/%3E%3Cline x1='16' y1='2' x2='16' y2='6'/%3E%3Cline x1='8' y1='2' x2='8' y2='6'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E");
+      --lt-icon-clock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b2b2b2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpolyline points='12 7 12 12 15 15'/%3E%3C/svg%3E");
+      --lt-color-accent-surface: #192533;
+      --lt-color-accent-border-subtle: #253951;
+      --lt-color-accent-border: #668bb6;
+      --lt-color-accent-border-strong: #85aedf;
+      --lt-color-accent-fill: #4992e2;
+      --lt-color-accent-text: #99c8ff;
+      --lt-color-accent-text-strong: #d8eaff;
+      --lt-color-accent-text-subtle: #7aabe4;
+      --lt-color-accent-content: #0c0d10;
+      --lt-color-visited-surface: #1f242d;
+      --lt-color-visited-border-subtle: #2f3847;
+      --lt-color-visited-border: #7888a4;
+      --lt-color-visited-border-strong: #99accb;
+      --lt-color-visited-fill: #7290c2;
+      --lt-color-visited-text: #aac5f3;
+      --lt-color-visited-text-strong: #dbe9ff;
+      --lt-color-visited-text-subtle: #93a9cd;
+      --lt-color-visited-content: #0c0d0f;
+      --lt-color-brand1-surface: #192822;
+      --lt-color-brand1-border-subtle: #253e35;
+      --lt-color-brand1-border: #669382;
+      --lt-color-brand1-border-strong: #85b7a5;
+      --lt-color-brand1-fill: #45a386;
+      --lt-color-brand1-text: #8bd6bc;
+      --lt-color-brand1-text-strong: #c8f3e3;
+      --lt-color-brand1-text-subtle: #7bb6a1;
+      --lt-color-brand1-content: #0c0e0d;
+      --lt-color-brand2-surface: #242133;
+      --lt-color-brand2-border-subtle: #393351;
+      --lt-color-brand2-border: #897eb6;
+      --lt-color-brand2-border-strong: #aca0df;
+      --lt-color-brand2-fill: #937be2;
+      --lt-color-brand2-text: #c6b8ff;
+      --lt-color-brand2-text-strong: #e8e4ff;
+      --lt-color-brand2-text-subtle: #aa9be4;
+      --lt-color-brand2-content: #0d0d10;
+      --lt-color-brand3-surface: #311e20;
+      --lt-color-brand3-border-subtle: #4d2e31;
+      --lt-color-brand3-border: #af767c;
+      --lt-color-brand3-border-strong: #d7979d;
+      --lt-color-brand3-fill: #d26a79;
+      --lt-color-brand3-text: #ffa8b1;
+      --lt-color-brand3-text-strong: #ffdee1;
+      --lt-color-brand3-text-subtle: #db9098;
+      --lt-color-brand3-content: #0f0c0d;
+      --lt-color-neutral-surface: #232425;
+      --lt-color-neutral-border-subtle: #373839;
+      --lt-color-neutral-border: #86888a;
+      --lt-color-neutral-border-strong: #a9abae;
+      --lt-color-neutral-fill: #8c8f94;
+      --lt-color-neutral-text: #c1c4c9;
+      --lt-color-neutral-text-strong: #e6e8eb;
+      --lt-color-neutral-text-subtle: #a5a8ab;
+      --lt-color-neutral-content: #0d0d0d;
+      --lt-color-danger-surface: #331d1d;
+      --lt-color-danger-border-subtle: #512c2c;
+      --lt-color-danger-border: #b67271;
+      --lt-color-danger-border-strong: #e09392;
+      --lt-color-danger-fill: #df6165;
+      --lt-color-danger-text: #ffa9a8;
+      --lt-color-danger-text-strong: #ffdfde;
+      --lt-color-danger-text-subtle: #e58b8a;
+      --lt-color-danger-content: #100c0c;
+      --lt-color-warning-surface: #292317;
+      --lt-color-warning-border-subtle: #413621;
+      --lt-color-warning-border: #99855f;
+      --lt-color-warning-border-strong: #bea87d;
+      --lt-color-warning-fill: #ae893a;
+      --lt-color-warning-text: #e0bf7f;
+      --lt-color-warning-text-strong: #f9e6c0;
+      --lt-color-warning-text-subtle: #bea471;
+      --lt-color-warning-content: #0e0d0b;
+      --lt-color-success-surface: #1d271b;
+      --lt-color-success-border-subtle: #2b3e29;
+      --lt-color-success-border: #71926d;
+      --lt-color-success-border-strong: #91b78c;
+      --lt-color-success-fill: #62a15b;
+      --lt-color-success-text: #9ed597;
+      --lt-color-success-text-strong: #d2f3cd;
+      --lt-color-success-text-subtle: #8ab684;
+      --lt-color-success-content: #0c0e0c;
+      --lt-color-neutral-canvas: #111212;
+      --lt-color-neutral-raised: #323333;
+      --lt-color-overlay: rgba(0, 0, 0, 0.72);
+      --lt-shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.6);
+      --lt-color-disabled-surface: var(--lt-color-neutral-raised);
+      --lt-color-disabled-text: var(--lt-color-neutral-border);
+      --lt-focus-ring: 2px solid var(--lt-color-accent-border-strong);
+    }
   }
 
   :where(
@@ -560,7 +562,7 @@
     lt-toast,
     lt-session-timeout,
     lt-connection-status,
-    .lt-accordion summary,
+    .lt-accordion > summary,
     .lt-breadcrumbs li,
     .lt-file-upload-list li,
     .lt-pagination *,

@@ -1076,3 +1076,28 @@ describe("the open panel stays by its button when an update takes its style", ()
     }
   })
 })
+
+describe("a panel with more than the window holds", () => {
+  it("ends inside the window and can be read to the end", async () => {
+    mount(`
+      <lt-popover>
+        <button class="lt-button" type="button" aria-controls="notices" aria-expanded="false">Notices</button>
+        <ul id="notices" class="lt-popover" popover="manual">
+          ${'<li style="block-size: 40px">Relay 4 is down</li>'.repeat(60)}
+          <li id="last">The oldest notice</li>
+        </ul>
+      </lt-popover>
+    `)
+    ;(document.querySelector("lt-popover") as LtPopover).show()
+    await waitForPaint()
+
+    const panel = document.getElementById("notices") as HTMLElement
+    const box = panel.getBoundingClientRect()
+    expect(box.top).toBeGreaterThanOrEqual(0)
+    expect(box.bottom).toBeLessThanOrEqual(window.innerHeight)
+
+    panel.scrollTop = panel.scrollHeight
+    const last = document.getElementById("last") as HTMLElement
+    expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.bottom)
+  })
+})

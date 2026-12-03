@@ -378,9 +378,13 @@ fn to_css(
     }
     // Both attributes are written, not only the dark one: `data-theme` is a
     // theme boundary and works on any element.
+    //
+    // Both dark blocks are for the screen. On paper the browser leaves the
+    // backgrounds out and keeps the text colour, so a dark theme was printed
+    // as pale grey on white. There the light values on `:root` apply.
     if !dark.is_empty() {
         parts.push(format!(
-            "  @media (prefers-color-scheme: dark) {{\n    :root:not([data-theme=\"light\"]) {{\n{}\n    }}\n  }}",
+            "  @media screen and (prefers-color-scheme: dark) {{\n    :root:not([data-theme=\"light\"]) {{\n{}\n    }}\n  }}",
             lines(dark, "      ")
         ));
         parts.push(format!(
@@ -389,9 +393,9 @@ fn to_css(
             lines(light, "    ")
         ));
         parts.push(format!(
-            "  [data-theme=\"dark\"],\n  {} {{\n{}\n  }}",
+            "  @media screen {{\n    [data-theme=\"dark\"],\n    {} {{\n{}\n    }}\n  }}",
             control("dark"),
-            lines(dark, "    ")
+            lines(dark, "      ")
         ));
     }
 
@@ -1031,6 +1035,19 @@ mod recipe_tests {
             "{}",
             t.css
         );
+    }
+
+    #[test]
+    fn the_dark_theme_is_for_the_screen() {
+        // Paper has no dark background: a browser leaves it out when it
+        // prints, and keeps the light text.
+        let css = theme(r##"{"accent": "#7c3aed"}"##).unwrap().css;
+        assert!(css.contains("@media screen and (prefers-color-scheme: dark) {"));
+        assert!(css.contains("@media screen {\n    [data-theme=\"dark\"],"));
+        // Nothing dark stands outside the two.
+        assert_eq!(css.matches("prefers-color-scheme").count(), 1);
+        assert_eq!(css.matches("[data-theme=\"dark\"]").count(), 1);
+        assert_eq!(css.matches("[value=\"dark\"]").count(), 1);
     }
 
     #[test]

@@ -52,7 +52,7 @@ they stand. With Datastar first, the answer to a request at load can reach a
 web component before it is registered, and a `data-on` that calls one of its
 methods throws. Never `async` on either.
 
-`lotek.css` is 119 kB, 15 kB compressed, and has all the components. If you
+`lotek.css` is 120 kB, 15 kB compressed, and has all the components. If you
 want only what you use, `tokens.css` defines all the variables, and all the
 other stylesheets build on it. It must be loaded, and comes first out of
 habit: the order between it and the others does not matter.
@@ -151,7 +151,8 @@ meant to be read.
 
 Without you doing anything, the colours follow the device's setting. A page
 that wants to decide for itself sets `data-theme="light"` or
-`data-theme="dark"` on `<html>`.
+`data-theme="dark"` on `<html>`. On paper the colours are always light. A dark
+rule of your own goes in `@media screen`, or it is printed too.
 
 The attribute is a **theme boundary** and works on any element, not only on
 the root. One theme can sit inside another, both ways.
@@ -333,6 +334,19 @@ validation from it, `data-bind:codename` binds the field both ways, and
 of the React pitfalls exist here. Datastar works directly on the attributes.
 
 ## 6. HTML from the server
+
+A stream that keeps the page up to date is opened so that it comes back
+however it ended:
+
+```html
+<main data-init="@get('/relays', {retry: 'always', retryMaxCount: Infinity})">…</main>
+```
+
+By default Datastar takes a stream the server closed in order, as on a deploy,
+as finished: the page looks right and stops updating, and
+`<lt-connection-status>` says nothing. Otherwise it gives up after ten
+attempts. On every new stream, send what the page shows first: it replaces
+what was missed, and it takes the bar away.
 
 Datastar can let the server send HTML as the page runs, over Server-Sent
 Events. A web component upgrades itself when it is inserted into the document,

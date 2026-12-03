@@ -13,7 +13,7 @@
 
 import { site } from "./site"
 
-// The five pages below, each opened by its own steps.
+// the five pages below, each opened by its own steps.
 const s = await site({ pages: 5 })
 const page = s.page
 
@@ -136,6 +136,45 @@ const code = await s.run(async () => {
       afterBlur.links === 1,
       `the summary shows ${afterBlur.links} errors after blur, expected 1`,
     )
+  }
+
+  // The form: a press on the button leaves the field, and the message that
+  // comes then must not move the button before the release. The press was
+  // lost, and the form was not sent.
+  {
+    await s.open("/patterns/form/")
+    const field = page.locator("#demo-fixer")
+    const button = page.locator("#demo-order button[type=submit]")
+    await button.scrollIntoViewIfNeeded()
+    await field.click()
+    await page.keyboard.type("fixer@")
+    const before = await button.boundingBox()
+    if (!before) throw new Error("the form demo has no submit button")
+    // At the top edge, where a small move is enough to lose the press.
+    await page.mouse.move(before.x + 20, before.y + 5)
+    await page.mouse.down()
+    const held = await button.boundingBox()
+    await page.mouse.up()
+    expect(
+      held?.y === before.y,
+      "The form: the button moves while it is pressed",
+    )
+    // Only a submission marks the field nobody has touched.
+    await page
+      .waitForFunction(
+        () =>
+          document
+            .getElementById("demo-form")
+            ?.shadowRoot?.getElementById("demo-deliver-by")
+            ?.getAttribute("aria-invalid") === "true",
+        undefined,
+        { timeout: 2000 },
+      )
+      .catch(() =>
+        s.fail(
+          "The form: a press on the button right after a half-written address is lost",
+        ),
+      )
   }
 
   // The form: a date outside the year the field allows should say so, not

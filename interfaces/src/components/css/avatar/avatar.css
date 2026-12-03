@@ -1,6 +1,8 @@
 @layer lotek {
   .lt-avatar {
     box-sizing: border-box;
+    /* Beside a long text in a flex row it was squeezed to an oval. */
+    flex: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;

@@ -38,6 +38,15 @@ function recipe(): string {
   return element
 }
 
+/** The region that opens the page's stream, in the section about it. */
+function stream(): string {
+  const block = recipePage("connection-status").rest.find(
+    (b) => b.lang === "html" && b.code.includes("data-init="),
+  )
+  if (!block) throw new Error("the page has no example that opens a stream")
+  return block.code
+}
+
 function answer(status: number): Response {
   return new Response(status === 200 ? "{}" : "", {
     status,
@@ -137,6 +146,62 @@ describe("the connection status in the Datastar recipe", () => {
     const datastar = tab.indexOf("datastar.js")
     expect(registration).toBeGreaterThan(0)
     expect(datastar).toBeGreaterThan(registration)
+  })
+
+  it("opens the page's stream again when the server closed it in order, and shows the bar meanwhile", async () => {
+    // A deploy: the server closes the stream, a gateway answers 503 while it
+    // is away, and then it is back. With Datastar's default the closed stream
+    // was finished, nothing failed, and the page never updated again.
+    const patch = (relays: number) =>
+      new Response(
+        `event: datastar-patch-elements\ndata: elements <p id="relays">${relays} relays are up.</p>\n\n`,
+        { headers: { "content-type": "text/event-stream" } },
+      )
+    vi.spyOn(window, "fetch")
+      .mockResolvedValueOnce(patch(11))
+      .mockResolvedValueOnce(answer(503))
+      .mockResolvedValueOnce(patch(10))
+      // Then it stays open.
+      .mockReturnValue(new Promise(() => {}))
+    mount(`${recipe()}${stream()}`)
+    const relays = () => document.getElementById("relays")?.textContent
+
+    await vi.waitFor(() => expect(relays()).toBe("11 relays are up."))
+    await vi.waitFor(() => expect(bar()).toBe("offline"))
+    // The retries come after one and two seconds.
+    await vi.waitFor(() => expect(relays()).toBe("10 relays are up."), {
+      timeout: 8000,
+    })
+  }, 12_000)
+
+  it("does not take a stream the server refuses for a lost connection", async () => {
+    // A session that has ended. Datastar sends `error` with the 401 and then
+    // `retrying`, over and over, and the bar came and went with each round.
+    vi.spyOn(window, "fetch")
+      .mockResolvedValueOnce(answer(401))
+      .mockResolvedValueOnce(answer(401))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockReturnValue(new Promise(() => {}))
+    const states: Array<string | null> = []
+    const seen = (event: Event) => {
+      if ((event as CustomEvent).detail?.type === "retrying")
+        // After the listener in the recipe, whichever was added first.
+        setTimeout(() => states.push(bar()))
+    }
+    document.addEventListener("datastar-fetch", seen)
+    try {
+      mount(`${recipe()}${stream()}`)
+      // The third gets no answer, and that one is a lost connection.
+      await vi.waitFor(() => expect(states).toEqual([null, null, "offline"]), {
+        timeout: 8000,
+      })
+    } finally {
+      document.removeEventListener("datastar-fetch", seen)
+    }
+  }, 12_000)
+
+  it("goes on trying for as long as the server is away", () => {
+    expect(stream()).toContain("retryMaxCount: Infinity")
   })
 
   it("shows the bar when a request gets no answer, and clears it when the retry is answered", async () => {
