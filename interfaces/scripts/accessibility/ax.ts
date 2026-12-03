@@ -320,6 +320,8 @@ export async function recorder(): Promise<
      */
     loaded: async (from, title) => {
       page = title
+      child.stdin.write("park\n")
+      child.stdin.flush()
       try {
         await until(
           () => events.find((e, i) => i >= from && e.type === "AXLoadComplete"),

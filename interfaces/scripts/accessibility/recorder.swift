@@ -13,7 +13,7 @@
 //   {"kind":"interrupted", "reason"}   Safari stopped the automation
 //   {"kind":"error", "message"}        and exits
 // Reads commands from stdin, one per line: "focused <tag>",
-// "node <tag> <title> <id>", "quit".
+// "node <tag> <title> <id>", "park", "quit".
 import Accessibility
 import ApplicationServices
 import Cocoa
@@ -169,8 +169,23 @@ func states(_ e: AXUIElement) -> [String] {
 /// aria-labelledby. Two exceptions give it as AXDescription: a <fieldset>,
 /// whose legend HTML-AAM maps to AXDescription, and the web area, the
 /// document, whose name is its title (undocumented, seen in Safari 27.2).
+///
+/// Two more are read where VoiceOver finds them (undocumented, seen in
+/// Safari 27.2, 2026-12-03). A file field has the chosen files as AXTitle,
+/// and its <label> as AXTitleUIElement. A cell in a table and a tooltip,
+/// which AccName names from their content, have no AXTitle: the content is
+/// under them.
 func name(_ e: AXUIElement) -> String {
   let title = string(e, "AXTitle") ?? ""
+  if string(e, "AXSubrole") == "AXFileUploadButton" {
+    guard let label = element(value(e, "AXTitleUIElement")) else { return "" }
+    return string(label, "AXValue") ?? content(label)
+  }
+  if title.isEmpty,
+    string(e, "AXRole") == "AXCell" || string(e, "AXSubrole") == "AXUserInterfaceTooltip"
+  {
+    return content(e)
+  }
   if title.isEmpty,
     string(e, "AXRole") == "AXWebArea" || string(e, "AXSubrole") == "AXFieldset"
   {
@@ -200,6 +215,16 @@ func node(_ e: AXUIElement) -> [String: Any] {
   }
   n["attributes"] = attributes
   return n
+}
+
+/// The name from content: the texts under the element, and the title of what
+/// has no text under it, as a button.
+func content(_ e: AXUIElement, _ depth: Int = 0) -> String {
+  if depth > 40 { return "" }
+  if string(e, "AXRole") == "AXStaticText" { return string(e, "AXValue") ?? "" }
+  let children = value(e, "AXChildren") as? [AXUIElement] ?? []
+  if children.isEmpty { return string(e, "AXTitle") ?? "" }
+  return children.map { content($0, depth + 1) }.joined(separator: " ")
 }
 
 /// The text a screen reader reads inside the element: the AXValue of the
@@ -349,6 +374,15 @@ func handle(_ line: String) {
       found = n
     }
     emit(["kind": "node", "tag": tag, "node": found, "document": text(area)])
+  case "park":
+    // Safari follows the machine's own pointer. One left over a tooltip's
+    // button showed the tooltip before the step that should. At the left
+    // edge, away from the corners, which can do things of their own.
+    let screen = CGDisplayBounds(CGMainDisplayID())
+    CGEvent(
+      mouseEventSource: nil, mouseType: .mouseMoved,
+      mouseCursorPosition: CGPoint(x: screen.minX + 1, y: screen.maxY - 150), mouseButton: .left
+    )?.post(tap: .cghidEventTap)
   case "quit": exit(0)
   default: emit(["kind": "error", "message": "unknown command: \(line)"])
   }

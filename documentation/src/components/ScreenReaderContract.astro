@@ -139,14 +139,16 @@ const deviations = [
     engine: d.engine,
     seen: d.seen,
   })),
-  ...KNOWN_ROLE_DEVIATIONS.filter((d) =>
-    contracts
-      .flatMap((c) => c.steps)
-      .some((s) =>
-        [s.focus, s.within, ...(s.nodes ?? []).map((n) => n.is)].some(
-          (n) => n?.role === d.role,
+  ...KNOWN_ROLE_DEVIATIONS.filter(
+    (d) =>
+      (!d.at || d.at.some((at) => steps.has(at))) &&
+      contracts
+        .flatMap((c) => c.steps)
+        .some((s) =>
+          [s.focus, s.within, ...(s.nodes ?? []).map((n) => n.is)].some(
+            (n) => n?.role === d.role,
+          ),
         ),
-      ),
   ).map((d) => ({ engine: d.engine, seen: d.seen })),
 ]
 const engines = new Intl.ListFormat("en", { type: "conjunction" }).format(

@@ -185,8 +185,17 @@ export type Politeness = keyof typeof ATSPI_LIVE
  */
 export const AX_ROLES: Record<Role, readonly string[]> = {
   // A button with aria-pressed is a toggle: Core-AAM gives AXCheckBox with
-  // the subrole AXToggle. HTML-AAM maps <summary> to AXDisclosureTriangle.
-  button: ["AXButton", "AXCheckBox/AXToggle", "AXDisclosureTriangle"],
+  // the subrole AXToggle. HTML-AAM maps <summary> to AXDisclosureTriangle,
+  // and WebKit adds a subrole of its own (undocumented, seen in Safari 27.2,
+  // 2026-12-03), and <input type="file"> to AXButton with the subrole
+  // AXFileUploadButton.
+  button: [
+    "AXButton",
+    "AXButton/AXFileUploadButton",
+    "AXCheckBox/AXToggle",
+    "AXDisclosureTriangle",
+    "AXDisclosureTriangle/AXSummary",
+  ],
   dialog: ["AXGroup/AXApplicationDialog"],
   alertdialog: ["AXGroup/AXApplicationAlertDialog"],
   // aria-multiline false and true.
@@ -210,7 +219,9 @@ export const AX_ROLES: Record<Role, readonly string[]> = {
   list: ["AXList/AXContentList"],
   listitem: ["AXGroup"],
   progressbar: ["AXProgressIndicator"],
-  separator: ["AXSplitter"],
+  // The subrole is WebKit's own (undocumented, seen on <hr> in Safari 27.2,
+  // 2026-12-03).
+  separator: ["AXSplitter", "AXSplitter/AXContentSeparator"],
   navigation: ["AXGroup/AXLandmarkNavigation"],
   search: ["AXGroup/AXLandmarkSearch"],
   main: ["AXGroup/AXLandmarkMain"],
@@ -413,6 +424,8 @@ export type RoleDeviation = {
    * text field with suggestions, and only the first deviates.
    */
   at?: string[]
+  /** The selectors of the elements the steps name, when only they deviate. */
+  on?: string[]
   seen: string
 }
 
@@ -441,6 +454,14 @@ export const KNOWN_ROLE_DEVIATIONS: RoleDeviation[] = [
     platformRole: "AXPopUpButton",
     at: ["select:focus-field", "select:focus-invalid-field"],
     seen: "Safari 27.2 (macOS 27.2.1), 2026-11-16: a <select> shown as a drop-down is AXPopUpButton, where HTML-AAM maps it to the combobox role and the WAI-ARIA mapping, AXComboBox",
+  },
+  {
+    engine: "safari",
+    role: "list",
+    platformRole: "AXGroup/AXApplicationGroup",
+    at: ["list:read-the-lists", "list:read-the-list"],
+    on: [":nth-child(3 of .lt-list)", ".lt-list"],
+    seen: 'Safari 27.2 (macOS 27.2.1), 2026-12-03: a <ul> without visible bullets is AXGroup with the subrole AXApplicationGroup, where HTML-AAM gives AXList. WebKit takes the list away with the bullets, and role="list" on the <ul> gives it back',
   },
 ]
 
@@ -589,9 +610,33 @@ export const KNOWN_DEVIATIONS: Deviation[] = [
   },
   {
     engine: "safari",
+    at: "label:focus-required-symbol",
+    extraState: "invalid",
+    seen: "Safari 27.2 (macOS 27.2.1), 2026-12-03: an empty required input is AXInvalid true before anyone has touched it, as at field:focus-field",
+  },
+  {
+    engine: "safari",
+    at: "label:focus-required-text",
+    extraState: "invalid",
+    seen: "Safari 27.2 (macOS 27.2.1), 2026-12-03: an empty required input is AXInvalid true before anyone has touched it, as at label:focus-required-symbol",
+  },
+  {
+    engine: "safari",
     at: "field:submit-empty",
     missingChange: "description",
     seen: "Safari 27.2 (macOS 27.2.1), 2026-11-16: when the component wires the error text with aria-describedby, Safari has the new description in AXCustomContent when asked, but sends no AXDescribedByChanged, which Core-AAM gives for aria-describedby, only AXInvalidStatusChanged. Not checked by ear what VoiceOver says",
+  },
+  {
+    engine: "safari",
+    at: "accordion:open",
+    missingChange: "expanded",
+    seen: "Safari 27.2 (macOS 27.2.1), 2026-12-03: AXExpandedChanged is sent for the <details>, and not for its <summary>, which has the focus, as at rows:open",
+  },
+  {
+    engine: "safari",
+    at: "rows:open",
+    missingChange: "expanded",
+    seen: "Safari 27.2 (macOS 27.2.1), 2026-12-03: AXExpandedChanged is sent for the <details>, and not for its <summary>, which has the focus. VoiceOver says that it opened, heard the same day",
   },
   {
     engine: "safari",
