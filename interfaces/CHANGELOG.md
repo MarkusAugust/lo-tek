@@ -65,6 +65,8 @@ them under "Brytende".
 
 ## Unreleased
 
+## 0.50.0 (2026-12-03)
+
 ### Breaking
 
 - **The types of the theme have one set of names, the same in TypeScript
