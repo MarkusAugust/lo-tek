@@ -11,10 +11,11 @@
  * Run with: bun run test:docs (build first)
  */
 
+import { readFileSync } from "node:fs"
 import { site } from "./site"
 
-// the five pages below, each opened by its own steps.
-const s = await site({ pages: 5 })
+// the six pages below, each opened by its own steps.
+const s = await site({ pages: 6 })
 const page = s.page
 
 const code = await s.run(async () => {
@@ -175,6 +176,88 @@ const code = await s.run(async () => {
           "The form: a press on the button right after a half-written address is lost",
         ),
       )
+  }
+
+  // The register: the script on the page is the one the demo runs, and the
+  // demo does what the page says.
+  {
+    const fence = readFileSync(
+      new URL(
+        "../src/content/docs/patterns/working-table.mdx",
+        import.meta.url,
+      ),
+      "utf8",
+    ).match(/```js\n(\/\*\*\n \* All the rows[\s\S]*?)```/)?.[1]
+    const script = readFileSync(
+      new URL("../src/components/choose-rows.js", import.meta.url),
+      "utf8",
+    )
+    expect(
+      fence === script,
+      "The register: the script on the page is not src/components/choose-rows.js",
+    )
+
+    await s.open("/patterns/working-table/")
+    const root = page.locator("#demo-register")
+    const boxes = root.locator("tbody .lt-table__select")
+    const status = root.locator("#demo-register-status")
+    const text = async () => (await status.textContent())?.trim()
+    await boxes.nth(1).click()
+    await boxes.nth(4).click({ modifiers: ["Shift"] })
+    expect(
+      (await text()) === "4 chosen of 24 recoveries",
+      `The register: a range with Shift gives "${await text()}"`,
+    )
+
+    // A record stays open, and the chosen stay chosen, when the rows are drawn
+    // again in another order.
+    const opener = root.locator("#register-LR-2079-0110 summary")
+    await opener.click()
+    await root.locator(".lt-table__sort", { hasText: "Offer" }).click()
+    await page.waitForTimeout(200)
+    expect(
+      await root
+        .locator("#register-LR-2079-0110 .lt-table__content")
+        .isVisible(),
+      "The register: a record the reader opened closes when the rows are sorted",
+    )
+    expect(
+      (await text()) === "4 chosen of 24 recoveries",
+      `The register: after sorting the status is "${await text()}"`,
+    )
+
+    await root.locator("thead .lt-table__select").click()
+    expect(
+      (await text()) === "24 chosen of 24 recoveries",
+      `The register: choosing all gives "${await text()}"`,
+    )
+    await root.locator("thead .lt-table__select").click()
+    await boxes.first().click()
+    await root.locator("#demo-release").click()
+    expect(
+      (await text()) === "Released 1 recovery",
+      `The register: releasing one says "${await text()}"`,
+    )
+
+    await root.locator("#demo-register-term").fill("does not exist")
+    await page.waitForTimeout(500)
+    expect(
+      await root.getByText("No recoveries match").isVisible(),
+      "The register: a search without hits does not say so",
+    )
+    await root.getByText("Clear the search").click()
+    for (let i = 0; i < 3; i++) {
+      await root.locator("#demo-fetch").click()
+      await page.waitForTimeout(800)
+    }
+    expect(
+      await root.getByText("Could not fetch the recoveries").isVisible(),
+      "The register: the third fetch does not show the failure",
+    )
+    expect(
+      (await root.locator("tbody").count()) === 23,
+      "The register: the old rows are gone when a fetch fails",
+    )
   }
 
   // The form: a date outside the year the field allows should say so, not

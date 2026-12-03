@@ -1184,6 +1184,20 @@ export const classes: Classes = {
         "multiple": true,
         "optional": true
       },
+      "opener": {
+        "selector": ".lt-table__opener",
+        "description": "A `<details>` with only its `<summary>`, in a cell of the first row of a `<tbody>`. It opens the other rows of that `<tbody>`.",
+        "content": "free",
+        "multiple": true,
+        "optional": true
+      },
+      "content": {
+        "selector": "td > .lt-table__content",
+        "description": "What opens, in the one cell of the second row of the `<tbody>`. The cell spans the columns. It can hold anything, also another table.",
+        "content": "free",
+        "multiple": true,
+        "optional": true
+      },
       "sort": {
         "selector": "th > .lt-table__sort",
         "description": "The button in a sortable header. `aria-sort` on the cell says which way.",
@@ -1219,6 +1233,20 @@ export const classes: Classes = {
         "flag": true
       }
     }
+  },
+  "lt-table__content": {
+    "component": "table",
+    "title": "Table",
+    "description": "A table for data in rows and columns. CSS component with no JavaScript.",
+    "link": "https://lo-tek.sobernetics.no/components/table/",
+    "content": "free",
+    "partOf": "lt-table",
+    "tags": [
+      {
+        "tag": "div"
+      }
+    ],
+    "attributes": {}
   },
   "lt-table-scroll": {
     "component": "table",
@@ -1277,6 +1305,20 @@ export const classes: Classes = {
         "requires": [
           "href"
         ]
+      }
+    ],
+    "attributes": {}
+  },
+  "lt-table__opener": {
+    "component": "table",
+    "title": "Table",
+    "description": "A table for data in rows and columns. CSS component with no JavaScript.",
+    "link": "https://lo-tek.sobernetics.no/components/table/",
+    "content": "free",
+    "partOf": "lt-table",
+    "tags": [
+      {
+        "tag": "details"
       }
     ],
     "attributes": {}

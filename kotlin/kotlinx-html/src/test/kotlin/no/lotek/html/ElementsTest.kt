@@ -20,6 +20,7 @@ class ElementsTest {
         { ltTabs() },
         { ltErrorSummary() },
         { ltPopover() },
+        { ltRows() },
         { ltTerm() },
         { ltSuggestion() },
         { ltDialog() },

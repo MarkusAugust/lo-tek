@@ -159,6 +159,8 @@ type LtPopoverAttributes = LtHostAttributes &
     placement?: "bottom-start" | "bottom-end" | "top-start" | "top-end"
   }
 
+type LtRowsAttributes = LtHostAttributes & LtServerControlled
+
 type LtTermAttributes = LtHostAttributes
 
 type LtSessionTimeoutAttributes = LtHostAttributes & {
@@ -191,6 +193,7 @@ declare module "react" {
       "lt-error-summary": LtErrorSummaryAttributes
       "lt-field": LtFieldAttributes
       "lt-popover": LtPopoverAttributes
+      "lt-rows": LtRowsAttributes
       "lt-suggestion": LtSuggestionAttributes
       "lt-tabs": LtTabsAttributes
       "lt-term": LtTermAttributes
@@ -207,6 +210,7 @@ export type {
   LtErrorSummaryAttributes,
   LtFieldAttributes,
   LtPopoverAttributes,
+  LtRowsAttributes,
   LtSessionTimeoutAttributes,
   LtSuggestionAttributes,
   LtTabsAttributes,

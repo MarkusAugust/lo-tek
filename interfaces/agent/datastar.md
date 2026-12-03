@@ -52,14 +52,14 @@ they stand. With Datastar first, the answer to a request at load can reach a
 web component before it is registered, and a `data-on` that calls one of its
 methods throws. Never `async` on either.
 
-`lotek.css` is 125 kB, 16 kB compressed, and has all the components. If you
+`lotek.css` is 129 kB, 17 kB compressed, and has all the components. If you
 want only what you use, `tokens.css` defines all the variables, and all the
 other stylesheets build on it. It must be loaded, and comes first out of
 habit: the order between it and the others does not matter.
 
 ## 2. What exists
 
-36 CSS components and 10 web components, and this is the whole list. The
+36 CSS components and 11 web components, and this is the whole list. The
 classes are `lt-` + kebab-case. Variants are always `data-*` attributes, never
 classes of their own: `data-variant="secondary"`, not `lt-button--secondary`.
 The default variant has no attribute.
@@ -99,7 +99,7 @@ The default variant has no attribute.
 | `lt-sr-only` | any tag | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/css/sr-only/sr-only.css` | none |
 | `lt-steps` | `<ol>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/css/steps/steps.css` | none |
 | `lt-switch`<br>`lt-switch-row` | `<input type="checkbox">`<br>`<div>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/css/switch/switch.css` | none |
-| `lt-table`<br>`lt-table-scroll`<br>`lt-table__select`<br>`lt-table__sort` | `<table>`<br>`<div>`<br>`<label>`<br>`<button>`, `<a href>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/css/table/table.css` | `data-variant`: striped<br>`data-density`: compact<br>`data-hoverable` (flag)<br>`data-sticky` (flag)<br>`data-axis`: both |
+| `lt-table`<br>`lt-table__content`<br>`lt-table-scroll`<br>`lt-table__select`<br>`lt-table__sort`<br>`lt-table__opener` | `<table>`<br>`<div>`<br>`<div>`<br>`<label>`<br>`<button>`, `<a href>`<br>`<details>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/css/table/table.css` | `data-variant`: striped<br>`data-density`: compact<br>`data-hoverable` (flag)<br>`data-sticky` (flag)<br>`data-axis`: both |
 | `lt-tag` | `<span>`, `<button>`, `<li>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/css/tag/tag.css` | `data-variant`: filled<br>`data-selectable` (flag) |
 | `lt-textarea` | `<textarea>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/css/textarea/textarea.css` | `data-state`: invalid, success |
 | `lt-toggle-group`<br>`lt-toggle-group__option` | `<fieldset>`<br>`<label>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/css/toggle-group/toggle-group.css` | none |
@@ -283,6 +283,7 @@ Three rules apply to all of them:
 | `<lt-tabs>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/frame/tabs/tabs.css` | `defineLtTabs()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/dist/components/frame/tabs/lt-tabs.js` | `server-controlled` (flag)<br>`activation`: manual, automatic | `tab-select` (index) | `lt-tabs__list` on `<ul>`<br>`lt-tabs__panel` on `<section>`, `<div>` |
 | `<lt-error-summary>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/frame/error-summary/error-summary.css` | `defineLtErrorSummary()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/dist/components/frame/error-summary/lt-error-summary.js` | `data-autofocus`: false, true<br>`hidden` (flag) | none | `lt-error-summary` on `<lt-error-summary>`<br>`lt-error-summary__title` on `<h1>`, `<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>` |
 | `<lt-popover>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/frame/popover/popover.css` | `defineLtPopover()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/dist/components/frame/popover/lt-popover.js` | `open` (flag)<br>`placement`: bottom-start, bottom-end, top-start, top-end<br>`server-controlled` (flag) | `popover-toggle` (open) | `lt-popover` on `<ul>`, `<div>` |
+| `<lt-rows>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/frame/rows/rows.css` | `defineLtRows()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/dist/components/frame/rows/lt-rows.js` | `server-controlled` (flag) | none | none |
 | `<lt-term>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/frame/term/term.css` | `defineLtTerm()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/dist/components/frame/term/lt-term.js` | none | none | `lt-term` on `<a href>`<br>`lt-term__entry` on `<div>` |
 | `<lt-suggestion>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/frame/suggestion/suggestion.css` | `defineLtSuggestion()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/dist/components/frame/suggestion/lt-suggestion.js` | `prefiltered` (flag)<br>`count-none` (text)<br>`count-zero` (text)<br>`count-one` (text)<br>`count-two` (text)<br>`count-few` (text)<br>`count-many` (text)<br>`count-other` (text)<br>`server-controlled` (flag) | `suggestion-select` (value, label) | `lt-suggestion__list` on `<ul>`<br>`lt-suggestion__empty` on `<p>`<br>`lt-suggestion__option` on `<li>`<br>`lt-suggestion__value` on `<input type="hidden">` |
 | `<lt-dialog>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/src/components/frame/dialog/dialog.css` | `defineLtDialog()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.49.0/dist/components/frame/dialog/lt-dialog.js` | `open` (flag)<br>`server-controlled` (flag) | `dialog-toggle` (open, returnValue) | `lt-dialog` on `<dialog>` (`data-color`: brand, info, success, warning, danger)<br>`lt-dialog__body` on `<div>`<br>`lt-dialog__title` on `<h1>`, `<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>`<br>`lt-dialog__footer` on `<form>`, `<div>`<br>`lt-dialog__header` on `<div>`<br>`lt-dialog__subtitle` on `<p>` |

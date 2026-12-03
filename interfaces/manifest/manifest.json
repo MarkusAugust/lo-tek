@@ -245,6 +245,38 @@
         }
       }
     },
+    "lt-rows": {
+      "link": "https://lo-tek.sobernetics.no/components/rows/",
+      "description": "Goes around a table whose rows open, and keeps the ones the reader has opened open when the server writes the table again. It also opens a closed record for find in page, for a link to something in it and for a form that stops on a field in it. The rows open without it.",
+      "attributes": {
+        "server-controlled": {
+          "type": "flag",
+          "description": "The server decides what is open. The component does not put `open` back when an update from the server removes it."
+        }
+      },
+      "parts": {
+        "table": {
+          "selector": "table",
+          "description": "The table, in its own container or directly.",
+          "content": "free",
+          "unique": true
+        },
+        "opener": {
+          "selector": ".lt-table__opener",
+          "description": "The `<details>` in the first row of each `<tbody>` that opens. The `<tbody>` needs an id from the server, made from the data, so the record is found again after an update.",
+          "content": "free",
+          "multiple": true,
+          "optional": true
+        },
+        "content": {
+          "selector": ".lt-table__content",
+          "description": "What opens, in the second row of the same `<tbody>`. It can hold anything.",
+          "content": "free",
+          "multiple": true,
+          "optional": true
+        }
+      }
+    },
     "lt-term": {
       "link": "https://lo-tek.sobernetics.no/components/term/",
       "description": "A word in the text that shows its glossary entry in a card by the word. A link to the entry's id is enough; the component sets the class, `aria-details` and `aria-expanded` on the link, and shows the entry itself in the top layer while the card is open. Without JavaScript the word is a link to the glossary.",
@@ -1783,6 +1815,20 @@
           "multiple": true,
           "optional": true
         },
+        "opener": {
+          "selector": ".lt-table__opener",
+          "description": "A `<details>` with only its `<summary>`, in a cell of the first row of a `<tbody>`. It opens the other rows of that `<tbody>`.",
+          "content": "free",
+          "multiple": true,
+          "optional": true
+        },
+        "content": {
+          "selector": "td > .lt-table__content",
+          "description": "What opens, in the one cell of the second row of the `<tbody>`. The cell spans the columns. It can hold anything, also another table.",
+          "content": "free",
+          "multiple": true,
+          "optional": true
+        },
         "sort": {
           "selector": "th > .lt-table__sort",
           "description": "The button in a sortable header. `aria-sort` on the cell says which way.",
@@ -1820,6 +1866,20 @@
           "description": "The heading row and the row headings stay in view while the rest scrolls. In a table wider than its place, put it in a container with `tableScroll({ axis: \"both\" })`."
         }
       }
+    },
+    "lt-table__content": {
+      "component": "table",
+      "title": "Table",
+      "description": "A table for data in rows and columns. CSS component with no JavaScript.",
+      "link": "https://lo-tek.sobernetics.no/components/table/",
+      "content": "free",
+      "partOf": "lt-table",
+      "tags": [
+        {
+          "tag": "div"
+        }
+      ],
+      "attributes": {}
     },
     "lt-table-scroll": {
       "component": "table",
@@ -1879,6 +1939,20 @@
           "requires": [
             "href"
           ]
+        }
+      ],
+      "attributes": {}
+    },
+    "lt-table__opener": {
+      "component": "table",
+      "title": "Table",
+      "description": "A table for data in rows and columns. CSS component with no JavaScript.",
+      "link": "https://lo-tek.sobernetics.no/components/table/",
+      "content": "free",
+      "partOf": "lt-table",
+      "tags": [
+        {
+          "tag": "details"
         }
       ],
       "attributes": {}
@@ -7856,7 +7930,9 @@
       },
       "classes": {
         "scroll": "lt-table-scroll",
-        "select": "lt-table__select"
+        "select": "lt-table__select",
+        "opener": "lt-table__opener",
+        "content": "lt-table__content"
       },
       "docs": "https://lo-tek.sobernetics.no/components/table/",
       "anatomy": {
@@ -9353,6 +9429,7 @@
       "table": {
         "--lt-table-cell-padding": "var(--lt-spacing-2) var(--lt-spacing-3)",
         "--lt-table-surface": "var(--lt-color-neutral-canvas)",
+        "--lt-table-content-padding": "var(--lt-spacing-3) var(--lt-spacing-3) var(--lt-spacing-5)",
         "--lt-table-sticky-offset": "0",
         "--lt-table-scroll-height": "80dvh"
       },

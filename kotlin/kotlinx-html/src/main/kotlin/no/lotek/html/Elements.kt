@@ -67,6 +67,9 @@ fun DL.ltTermEntry(entry: Map<String, String>, block: DL.() -> Unit) {
     }
 }
 
+/** `<lt-rows>`: keeps the rows the reader has opened in a table open when the server writes it again. */
+fun FlowContent.ltRows(block: LtElement.() -> Unit = {}) = element("lt-rows", block)
+
 /** `<lt-suggestion>`: a field with a suggestion list. */
 fun FlowContent.ltSuggestion(block: LtElement.() -> Unit = {}) = element("lt-suggestion", block)
 

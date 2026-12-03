@@ -2579,6 +2579,77 @@ const tableSortable: Contract = {
   ],
 }
 
+/*
+ * A row that opens. The opener is a <summary>, a button by HTML-AAM as in the
+ * accordion, and stands in the heading of the record. What opens is in the next
+ * row: closed it is not in the tree, so a closed record is one row, and open it
+ * is read after the row. The focus stays on the opener, so the state change is
+ * what is heard.
+ */
+const rows: Contract = {
+  component: "rows",
+  steps: [
+    {
+      name: "focus-closed-record",
+      do: [{ focus: "#LR-2079-0112 summary" }],
+      focus: {
+        role: "button",
+        name: "LR-2079-0112",
+        states: ["expandable"],
+        notStates: ["expanded"],
+      },
+      nodes: [
+        { element: "table", is: { role: "table", name: "Recoveries" } },
+        { element: "#LR-2079-0112 p", ignored: true },
+      ],
+    },
+    {
+      name: "open",
+      do: [{ press: "Enter" }],
+      focus: { role: "button", name: "LR-2079-0112", states: ["expanded"] },
+      changes: { states: ["expanded"] },
+      nodes: [
+        {
+          element: "#LR-2079-0112 p",
+          is: {
+            role: "paragraph",
+            name: "",
+            text: "Two items removed intact. Next of kin: not found.",
+          },
+        },
+        { element: "#LR-2079-0113 p", ignored: true },
+      ],
+    },
+    {
+      name: "close",
+      do: [{ press: "Enter" }],
+      focus: { role: "button", name: "LR-2079-0112", notStates: ["expanded"] },
+      changes: { states: ["expanded"] },
+      nodes: [{ element: "#LR-2079-0112 p", ignored: true }],
+    },
+  ],
+  mutations: [
+    {
+      // The state comes from the <details>, and nothing else says it.
+      name: "a div in place of the summary",
+      replace: [
+        "<summary>LR-2079-0112</summary>",
+        '<div tabindex="0">LR-2079-0112</div>',
+      ],
+      failsAt: "focus-closed-record",
+      lotekCheck: { not: NO_NAME_REQUIRED("a <div>, which is generic") },
+    },
+    {
+      name: "the record open from the server",
+      replace: [
+        '<details class="lt-table__opener"><summary>LR-2079-0112',
+        '<details class="lt-table__opener" open><summary>LR-2079-0112',
+      ],
+      failsAt: "focus-closed-record",
+    },
+  ],
+}
+
 /** A tag that can be chosen is a button, and aria-pressed says whether it is. */
 const tag: Contract = {
   component: "tag",
@@ -2663,6 +2734,7 @@ export const CONTRACTS: Contract[] = [
   errorSummary,
   errorSummaryWithoutFocus,
   popover,
+  rows,
   term,
   toast,
   toastWithoutRegion,

@@ -409,6 +409,18 @@ const COMPONENTS: Record<string, Case[]> = {
       opened: 'lt-suggestion input[aria-expanded="true"]',
     },
   ],
+  rows: [
+    {
+      markup: `<lt-rows><table class="lt-table">
+        <thead><tr><th scope="col">Reference</th><th scope="col">Recovered</th><th scope="col" data-align="end">Offer</th></tr></thead>
+        <tbody id="narrow-record">
+          <tr><th scope="rowgroup"><details class="lt-table__opener" open><summary>LR-2079-0112</summary></details></th><td>4 March 2079</td><td data-align="end">EB 7,150</td></tr>
+          <tr><td colspan="3"><div class="lt-table__content"><p>${LONG}</p></div></td></tr>
+        </tbody>
+      </table></lt-rows>`,
+      opened: "#narrow-record .lt-table__content",
+    },
+  ],
   tabs: [
     {
       markup: `<lt-tabs>

@@ -538,6 +538,8 @@
     .lt-switch-row,
     .lt-table,
     .lt-table-scroll,
+    .lt-table__content,
+    .lt-table__opener,
     .lt-table__select,
     .lt-table__sort,
     .lt-tabs__list,
@@ -557,6 +559,7 @@
     lt-tabs,
     lt-error-summary,
     lt-popover,
+    lt-rows,
     lt-term,
     lt-suggestion,
     lt-dialog,
@@ -568,6 +571,7 @@
     .lt-file-upload-list li,
     .lt-pagination *,
     .lt-select option,
+    .lt-table__opener > summary,
     .lt-tabs__list a,
     lt-field > label
   )[hidden]:not([hidden="until-found" i]) {

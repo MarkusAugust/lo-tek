@@ -4,6 +4,7 @@ import type { LtDialog } from "./frame/dialog/lt-dialog.js"
 import type { LtErrorSummary } from "./frame/error-summary/lt-error-summary.js"
 import type { LtField } from "./frame/field/lt-field.js"
 import type { LtPopover } from "./frame/popover/lt-popover.js"
+import type { LtRows } from "./frame/rows/lt-rows.js"
 import type { LtSessionTimeout } from "./frame/session-timeout/lt-session-timeout.js"
 import type { LtSuggestion } from "./frame/suggestion/lt-suggestion.js"
 import type { LtTabs } from "./frame/tabs/lt-tabs.js"
@@ -61,6 +62,7 @@ declare global {
     "lt-error-summary": LtErrorSummary
     "lt-field": LtField
     "lt-popover": LtPopover
+    "lt-rows": LtRows
     "lt-session-timeout": LtSessionTimeout
     "lt-suggestion": LtSuggestion
     "lt-tabs": LtTabs

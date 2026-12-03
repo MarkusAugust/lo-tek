@@ -234,6 +234,15 @@ them under "Brytende".
   while the rest scrolls. A long and wide table goes in a container with
   `data-axis="both"`. A link that gets focus is scrolled out from behind the
   headings, and in a small window they let go.
+- **Rows in a table can open,** with anything in them, another table included.
+  One `<tbody>` is one record. The opener is a `<details>` with
+  `lt-table__opener` in a cell of its first row, and what opens is in
+  `lt-table__content` in the next. It works without JavaScript.
+- **`<lt-rows>`**, optional, around such a table. The records the reader has
+  opened stay open, with the focus, when the server writes the table again.
+  Find in page, a link, and a form that stops on a field open the record they
+  need, and there are `openAll()` and `closeAll()`. It is registered with
+  `defineLtRows()` from `@lo-tek/interfaces/rows`, and with `defineLt()`.
 - **Rows can be chosen.** `lt-table__select` is a label that fills a cell with
   the checkbox in it. The row takes a colour when the box is ticked, with no
   script.

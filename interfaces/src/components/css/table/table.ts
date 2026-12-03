@@ -7,6 +7,11 @@ export const TABLE_SCROLL_CLASS = "lt-table-scroll" as const
 /** The label that fills the cell with the box that chooses a row. */
 export const TABLE_SELECT_CLASS = "lt-table__select" as const
 
+/** The `<details>` in a cell that opens the rest of its `<tbody>`. */
+export const TABLE_OPENER_CLASS = "lt-table__opener" as const
+/** What opens: the `<div>` in the one cell of the record's second row. */
+export const TABLE_CONTENT_CLASS = "lt-table__content" as const
+
 export const tableVariants = ["default", "striped"] as const
 
 export type TableVariant = (typeof tableVariants)[number]
@@ -71,6 +76,10 @@ export const table = Object.assign(
     scroll: TABLE_SCROLL_CLASS,
     /** The class on the label around the box that chooses a row. */
     select: TABLE_SELECT_CLASS,
+    /** The class on the `<details>` that opens a record. */
+    opener: TABLE_OPENER_CLASS,
+    /** The class on the `<div>` with what opens. Anything can be in it. */
+    content: TABLE_CONTENT_CLASS,
     densities: tableDensities,
     isDensity: createGuard(tableDensities),
     variants: tableVariants,

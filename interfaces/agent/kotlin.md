@@ -100,7 +100,7 @@ $content
 """
 ```
 
-`lotek.css` is 125 kB, 16 kB compressed, has every component, and is nearly
+`lotek.css` is 129 kB, 17 kB compressed, has every component, and is nearly
 always the right choice. If you want only the stylesheets the pages use,
 `tokens.css` defines all the variables, and all the other stylesheets build on
 it. It must be loaded, and comes first out of habit: the order between it and
@@ -109,7 +109,7 @@ tables below, each under `LotekWebJar.ROOT`.
 
 ## 2. What exists
 
-36 CSS components and 10 web components, and this is the whole list. The
+36 CSS components and 11 web components, and this is the whole list. The
 classes are `lt-` + kebab-case. Variants are always `data-*` attributes, never
 classes of their own: `data-variant="secondary"`, not `lt-button--secondary`.
 The default variant has no attribute.
@@ -149,7 +149,7 @@ The default variant has no attribute.
 | `lt-sr-only` | any tag | `${LotekWebJar.ROOT}/src/components/css/sr-only/sr-only.css` | none |
 | `lt-steps` | `<ol>` | `${LotekWebJar.ROOT}/src/components/css/steps/steps.css` | none |
 | `lt-switch`<br>`lt-switch-row` | `<input type="checkbox">`<br>`<div>` | `${LotekWebJar.ROOT}/src/components/css/switch/switch.css` | none |
-| `lt-table`<br>`lt-table-scroll`<br>`lt-table__select`<br>`lt-table__sort` | `<table>`<br>`<div>`<br>`<label>`<br>`<button>`, `<a href>` | `${LotekWebJar.ROOT}/src/components/css/table/table.css` | `data-variant`: striped<br>`data-density`: compact<br>`data-hoverable` (flag)<br>`data-sticky` (flag)<br>`data-axis`: both |
+| `lt-table`<br>`lt-table__content`<br>`lt-table-scroll`<br>`lt-table__select`<br>`lt-table__sort`<br>`lt-table__opener` | `<table>`<br>`<div>`<br>`<div>`<br>`<label>`<br>`<button>`, `<a href>`<br>`<details>` | `${LotekWebJar.ROOT}/src/components/css/table/table.css` | `data-variant`: striped<br>`data-density`: compact<br>`data-hoverable` (flag)<br>`data-sticky` (flag)<br>`data-axis`: both |
 | `lt-tag` | `<span>`, `<button>`, `<li>` | `${LotekWebJar.ROOT}/src/components/css/tag/tag.css` | `data-variant`: filled<br>`data-selectable` (flag) |
 | `lt-textarea` | `<textarea>` | `${LotekWebJar.ROOT}/src/components/css/textarea/textarea.css` | `data-state`: invalid, success |
 | `lt-toggle-group`<br>`lt-toggle-group__option` | `<fieldset>`<br>`<label>` | `${LotekWebJar.ROOT}/src/components/css/toggle-group/toggle-group.css` | none |
@@ -344,6 +344,7 @@ Three rules apply to all of them:
 | `<lt-tabs>` | frame | `${LotekWebJar.ROOT}/src/components/frame/tabs/tabs.css` | `defineLtTabs()` from `${LotekWebJar.ROOT}/dist/components/frame/tabs/lt-tabs.js` | `server-controlled` (flag)<br>`activation`: manual, automatic | `tab-select` (index) | `lt-tabs__list` on `<ul>`<br>`lt-tabs__panel` on `<section>`, `<div>` |
 | `<lt-error-summary>` | frame | `${LotekWebJar.ROOT}/src/components/frame/error-summary/error-summary.css` | `defineLtErrorSummary()` from `${LotekWebJar.ROOT}/dist/components/frame/error-summary/lt-error-summary.js` | `data-autofocus`: false, true<br>`hidden` (flag) | none | `lt-error-summary` on `<lt-error-summary>`<br>`lt-error-summary__title` on `<h1>`, `<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>` |
 | `<lt-popover>` | frame | `${LotekWebJar.ROOT}/src/components/frame/popover/popover.css` | `defineLtPopover()` from `${LotekWebJar.ROOT}/dist/components/frame/popover/lt-popover.js` | `open` (flag)<br>`placement`: bottom-start, bottom-end, top-start, top-end<br>`server-controlled` (flag) | `popover-toggle` (open) | `lt-popover` on `<ul>`, `<div>` |
+| `<lt-rows>` | frame | `${LotekWebJar.ROOT}/src/components/frame/rows/rows.css` | `defineLtRows()` from `${LotekWebJar.ROOT}/dist/components/frame/rows/lt-rows.js` | `server-controlled` (flag) | none | none |
 | `<lt-term>` | frame | `${LotekWebJar.ROOT}/src/components/frame/term/term.css` | `defineLtTerm()` from `${LotekWebJar.ROOT}/dist/components/frame/term/lt-term.js` | none | none | `lt-term` on `<a href>`<br>`lt-term__entry` on `<div>` |
 | `<lt-suggestion>` | frame | `${LotekWebJar.ROOT}/src/components/frame/suggestion/suggestion.css` | `defineLtSuggestion()` from `${LotekWebJar.ROOT}/dist/components/frame/suggestion/lt-suggestion.js` | `prefiltered` (flag)<br>`count-none` (text)<br>`count-zero` (text)<br>`count-one` (text)<br>`count-two` (text)<br>`count-few` (text)<br>`count-many` (text)<br>`count-other` (text)<br>`server-controlled` (flag) | `suggestion-select` (value, label) | `lt-suggestion__list` on `<ul>`<br>`lt-suggestion__empty` on `<p>`<br>`lt-suggestion__option` on `<li>`<br>`lt-suggestion__value` on `<input type="hidden">` |
 | `<lt-dialog>` | frame | `${LotekWebJar.ROOT}/src/components/frame/dialog/dialog.css` | `defineLtDialog()` from `${LotekWebJar.ROOT}/dist/components/frame/dialog/lt-dialog.js` | `open` (flag)<br>`server-controlled` (flag) | `dialog-toggle` (open, returnValue) | `lt-dialog` on `<dialog>` (`data-color`: brand, info, success, warning, danger)<br>`lt-dialog__body` on `<div>`<br>`lt-dialog__title` on `<h1>`, `<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>`<br>`lt-dialog__footer` on `<form>`, `<div>`<br>`lt-dialog__header` on `<div>`<br>`lt-dialog__subtitle` on `<p>` |

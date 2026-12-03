@@ -335,6 +335,14 @@
     },
     {
       "category": "frame",
+      "name": "rows",
+      "files": [
+        "lt-rows.ts",
+        "rows.css"
+      ]
+    },
+    {
+      "category": "frame",
       "name": "session-timeout",
       "files": [
         "lt-session-timeout.ts",

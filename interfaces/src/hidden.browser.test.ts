@@ -49,6 +49,7 @@ const CHILDREN_WITH_DISPLAY = [
   ".lt-pagination button",
   '.lt-pagination span[aria-disabled="true"]',
   '.lt-select[data-picker="styled"] option',
+  ".lt-table__opener > summary",
   ".lt-tabs__list a",
   ':where(lt-field:not(:defined):has(input:not([type="hidden"]), textarea, select)) > label:first-of-type',
 ]

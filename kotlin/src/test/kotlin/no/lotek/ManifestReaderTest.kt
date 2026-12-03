@@ -467,7 +467,7 @@ class ManifestReaderTest {
 
         val table = Lotek.manifest.classes.getValue("lt-table")
         assertEquals(ManifestPartContent.PARTS, table.content)
-        assertEquals(listOf("caption", "head", "body", "foot", "select", "sort"), table.parts.keys.toList())
+        assertEquals(listOf("caption", "head", "body", "foot", "select", "opener", "content", "sort"), table.parts.keys.toList())
         assertTrue(table.parts.getValue("caption").optional)
         assertEquals("lt-table", Lotek.manifest.classes.getValue("lt-table__sort").partOf)
         assertEquals(ManifestPartContent.TEXT, Lotek.manifest.classes.getValue("lt-button").content)

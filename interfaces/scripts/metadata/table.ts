@@ -84,6 +84,22 @@ export const table: ComponentDoc = {
           multiple: true,
           optional: true,
         },
+        opener: {
+          selector: ".lt-table__opener",
+          description:
+            "A `<details>` with only its `<summary>`, in a cell of the first row of a `<tbody>`. It opens the other rows of that `<tbody>`.",
+          content: "free",
+          multiple: true,
+          optional: true,
+        },
+        content: {
+          selector: "td > .lt-table__content",
+          description:
+            "What opens, in the one cell of the second row of the `<tbody>`. The cell spans the columns. It can hold anything, also another table.",
+          content: "free",
+          multiple: true,
+          optional: true,
+        },
         sort: {
           selector: "th > .lt-table__sort",
           description:
@@ -103,6 +119,16 @@ export const table: ComponentDoc = {
       content: "free",
       partOf: "lt-table",
       tags: [{ tag: "label" }],
+    },
+    "lt-table__opener": {
+      content: "free",
+      partOf: "lt-table",
+      tags: [{ tag: "details" }],
+    },
+    "lt-table__content": {
+      content: "free",
+      partOf: "lt-table",
+      tags: [{ tag: "div" }],
     },
     "lt-table-scroll": {
       content: "parts",

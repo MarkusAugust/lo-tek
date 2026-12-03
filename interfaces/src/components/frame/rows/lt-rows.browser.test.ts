@@ -1,0 +1,436 @@
+/// <reference path="../../../types/css.d.ts" />
+
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { server, userEvent } from "vitest/browser"
+
+import {
+  expectNoAccessibilityViolations,
+  mount,
+  waitForPaint,
+} from "../../../testing/a11y"
+import { recipePage } from "../../../testing/recipe-pages"
+import { blocks } from "../../../testing/recipes"
+import { REPLACEMENTS, replace } from "../../../testing/update"
+import { table } from "../../css/table/table"
+import { defineLtRows, type LtRows } from "./lt-rows"
+
+import "../../../tokens/tokens.css"
+import "../../css/sr-only/sr-only.css"
+import "../../css/table/table.css"
+import "./rows.css"
+
+const get = <T extends HTMLElement = HTMLElement>(selector: string): T => {
+  const found = document.querySelector<T>(selector)
+  if (!found) throw new Error(`Missing ${selector}`)
+  return found
+}
+
+/** One record, as the page writes it. `a` is the id and the heading. */
+const record = (
+  a: string,
+  {
+    open = false,
+    content = `<p>About ${a}</p><input id="${a}-field" aria-label="Note ${a}">`,
+    attributes = "",
+  } = {},
+) => `
+  <tbody id="${a}">
+    <tr>
+      <th scope="rowgroup"><details class="lt-table__opener" ${attributes} ${open ? "open" : ""}><summary>${a}</summary></details></th>
+      <td>4 March</td>
+    </tr>
+    <tr><td colspan="2"><div class="lt-table__content">${content}</div></td></tr>
+  </tbody>`
+
+const list = (...records: string[]) =>
+  `<table class="lt-table" id="list"><caption>Recoveries</caption><thead><tr><th scope="col">Reference</th><th scope="col">Recovered</th></tr></thead>${records.join("")}</table>`
+
+const opener = (id: string) =>
+  get<HTMLDetailsElement>(`#${id} > tr > * > .lt-table__opener`)
+const summary = (id: string) =>
+  get(`#${id} > tr > * > .lt-table__opener > summary`)
+const content = (id: string) => get(`#${id} > tr > td > .lt-table__content`)
+/** Whether the reader sees the content: it has a height. */
+const shown = (id: string) => content(id).getBoundingClientRect().height > 10
+const rows = () => get<LtRows>("lt-rows")
+/** An observer has run, and so has what it asked for in the next frame. */
+const settled = async () => {
+  await waitForPaint()
+  await new Promise((resolve) => setTimeout(resolve, 60))
+}
+
+describe("rows that open, without the web component", () => {
+  it("shows the rest of the record when the opener is pressed", async () => {
+    mount(list(record("A"), record("B")))
+    expect([shown("A"), shown("B")]).toEqual([false, false])
+
+    await userEvent.click(summary("A"))
+    expect([shown("A"), shown("B")]).toEqual([true, false])
+
+    await userEvent.click(summary("A"))
+    expect(shown("A")).toBe(false)
+  })
+
+  it("opens with Enter and with Space", async () => {
+    mount(list(record("A")))
+    summary("A").focus()
+    await userEvent.keyboard("{Enter}")
+    expect(shown("A")).toBe(true)
+    await userEvent.keyboard(" ")
+    expect(shown("A")).toBe(false)
+  })
+
+  it("can be pressed anywhere in the opener's cell", () => {
+    mount(list(record("A")))
+    const cell = (
+      summary("A").closest("th") as HTMLElement
+    ).getBoundingClientRect()
+    const box = summary("A").getBoundingClientRect()
+
+    expect(box.width).toBeCloseTo(cell.width, 0)
+    // The line under the row is the cell's.
+    expect(cell.height - box.height).toBeLessThanOrEqual(1.5)
+  })
+
+  it("leaves a closed record no taller than a plain row", () => {
+    mount(
+      `${list(record("A"))}<table class="lt-table"><tbody><tr id="plain"><th scope="row">A</th><td>4 March</td></tr></tbody></table>`,
+    )
+    const height = (element: Element) => element.getBoundingClientRect().height
+    expect(height(get("#A"))).toBeCloseTo(height(get("#plain")), 0)
+  })
+
+  it("keeps a record in a table in the content to itself", () => {
+    mount(
+      list(
+        record("A", {
+          open: true,
+          content: `<table class="lt-table">${record("inner")}</table>`,
+        }),
+      ),
+    )
+    expect([shown("A"), shown("inner")]).toEqual([true, false])
+    opener("inner").open = true
+    expect([shown("A"), shown("inner")]).toEqual([true, true])
+    opener("A").open = false
+    expect(opener("inner").open).toBe(true)
+  })
+
+  it("stripes by record", () => {
+    mount(
+      list(record("A"), record("B"), record("C")).replace(
+        'class="lt-table"',
+        'class="lt-table" data-variant="striped"',
+      ),
+    )
+    const surface = (id: string) =>
+      getComputedStyle(get(`#${id} > tr`)).backgroundColor
+    expect(surface("B")).not.toBe(surface("A"))
+    expect(surface("C")).toBe(surface("A"))
+  })
+
+  it("does not let wide content stretch the table", () => {
+    mount(
+      `<div style="inline-size: 300px">${list(record("A", { open: true, content: '<div class="lt-table-scroll" tabindex="0" role="region" aria-label="Items"><div style="inline-size: 2000px">Wide</div></div>' }))}</div>`,
+    )
+    expect(get("#list").getBoundingClientRect().width).toBe(300)
+    expect(get(".lt-table-scroll").scrollWidth).toBe(2000)
+  })
+
+  it("has the classes from the builder function", () => {
+    expect([table.opener, table.content]).toEqual([
+      "lt-table__opener",
+      "lt-table__content",
+    ])
+  })
+})
+
+describe("lt-rows", () => {
+  beforeAll(() => defineLtRows())
+
+  const page = (...records: string[]) =>
+    mount(
+      `<button type="button" id="outside">Outside</button><lt-rows>${list(...records)}</lt-rows>`,
+    )
+
+  for (const way of REPLACEMENTS)
+    describe(`an update by ${way}`, () => {
+      it("leaves what the reader opened open, and the rest closed", async () => {
+        page(record("A"), record("B"))
+        await userEvent.click(summary("A"))
+
+        replace(way, "list", list(record("A"), record("B")))
+        await settled()
+
+        expect([shown("A"), shown("B")]).toEqual([true, false])
+      })
+
+      it("leaves what the reader closed closed", async () => {
+        page(record("A", { open: true }))
+        await userEvent.click(summary("A"))
+        expect(shown("A")).toBe(false)
+
+        replace(way, "list", list(record("A", { open: true })))
+        await settled()
+
+        expect(shown("A")).toBe(false)
+      })
+
+      it("finds the record again in another order", async () => {
+        page(record("A"), record("B"))
+        await userEvent.click(summary("B"))
+
+        replace(way, "list", list(record("C"), record("B"), record("A")))
+        await settled()
+
+        expect(["A", "B", "C"].map(shown)).toEqual([false, true, false])
+      })
+
+      it("follows the server when it says something new", async () => {
+        page(record("A"), record("B"))
+        await userEvent.click(summary("B"))
+
+        replace(way, "list", list(record("A", { open: true }), record("B")))
+        await settled()
+        expect([shown("A"), shown("B")]).toEqual([true, true])
+
+        // And closes what it opened itself.
+        replace(way, "list", list(record("A"), record("B")))
+        await settled()
+        expect([shown("A"), shown("B")]).toEqual([false, true])
+      })
+
+      it("follows the server every time with server-controlled", async () => {
+        page(record("A"))
+        rows().setAttribute("server-controlled", "")
+        await userEvent.click(summary("A"))
+        expect(shown("A")).toBe(true)
+
+        replace(way, "list", list(record("A")))
+        await settled()
+
+        expect(shown("A")).toBe(false)
+      })
+
+      it("keeps the focus in a field in the record", async () => {
+        page(record("A"), record("B"))
+        await userEvent.click(summary("A"))
+        get("#A-field").focus()
+
+        replace(way, "list", list(record("A"), record("B")))
+        await settled()
+
+        expect(document.activeElement?.id).toBe("A-field")
+      })
+
+      it("leaves a reader who is somewhere else alone", async () => {
+        page(record("A"))
+        await userEvent.click(summary("A"))
+        get("#A-field").focus()
+        get("#outside").focus()
+
+        replace(way, "list", list(record("A")))
+        await settled()
+
+        expect(document.activeElement?.id).toBe("outside")
+      })
+    })
+
+  it("moves the focus to the opener when what had it is gone", async () => {
+    page(record("A"))
+    await userEvent.click(summary("A"))
+    get("#A-field").focus()
+
+    replace("outerHTML", "list", list(record("A", { content: "<p>Sent</p>" })))
+    await settled()
+
+    expect(document.activeElement).toBe(summary("A"))
+  })
+
+  it("does not take the focus back when the reader left with a press on the page", async () => {
+    page(record("A"))
+    await userEvent.click(summary("A"))
+    get("#A-field").focus()
+    ;(document.activeElement as HTMLElement).blur()
+    await settled()
+
+    replace("outerHTML", "list", list(record("A")))
+    await settled()
+
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it("takes a change the app makes for the app's, also right after a press it stopped", async () => {
+    page(record("A"))
+    summary("A").addEventListener("click", (event) => event.preventDefault(), {
+      once: true,
+    })
+    await userEvent.click(summary("A"))
+    expect(shown("A")).toBe(false)
+    await settled()
+
+    opener("A").open = true
+    await settled()
+    // The server's word, so the server takes it back.
+    replace("Datastar", "list", list(record("A")))
+    await settled()
+    expect(shown("A")).toBe(false)
+  })
+
+  it("opens and closes every record in its own table", async () => {
+    page(
+      record("A", {
+        content: `<table class="lt-table">${record("inner")}</table>`,
+      }),
+      record("B"),
+    )
+    rows().openAll()
+    expect(["A", "B"].map(shown)).toEqual([true, true])
+    expect(shown("inner")).toBe(false)
+
+    replace(
+      "Datastar",
+      "list",
+      list(
+        record("A", {
+          content: `<table class="lt-table">${record("inner")}</table>`,
+        }),
+        record("B"),
+      ),
+    )
+    await settled()
+    expect(["A", "B"].map(shown)).toEqual([true, true])
+
+    rows().closeAll()
+    expect(["A", "B"].map(shown)).toEqual([false, false])
+  })
+
+  it("takes the focus out of a record closeAll() closes", async () => {
+    page(record("A"), record("B"))
+    rows().openAll()
+    get("#B-field").focus()
+    rows().closeAll()
+    expect(document.activeElement).toBe(summary("B"))
+  })
+
+  it("lets the browser have one open at a time", async () => {
+    const one = { attributes: 'name="one"' }
+    page(record("A", one), record("B", one))
+    await userEvent.click(summary("A"))
+    await userEvent.click(summary("B"))
+    await settled()
+    expect(["A", "B"].map(shown)).toEqual([false, true])
+
+    replace("Datastar", "list", list(record("A", one), record("B", one)))
+    await settled()
+    expect(["A", "B"].map(shown)).toEqual([false, true])
+  })
+
+  it("marks closed content for find in page, and keeps its row out of the tree", async () => {
+    page(record("A"))
+    await settled()
+    const row = content("A").closest("tr")
+    expect(content("A").getAttribute("hidden")).toBe("until-found")
+    expect(row?.getAttribute("aria-hidden")).toBe("true")
+
+    await userEvent.click(summary("A"))
+    await settled()
+    expect(content("A").hasAttribute("hidden")).toBe(false)
+    expect(row?.hasAttribute("aria-hidden")).toBe(false)
+  })
+
+  it("opens the record for what find in page found", async () => {
+    page(record("A"))
+    await settled()
+    content("A").dispatchEvent(new Event("beforematch", { bubbles: true }))
+    await settled()
+    expect(opener("A").open).toBe(true)
+    expect(shown("A")).toBe(true)
+  })
+
+  it("opens the record a form stops on a field in", async () => {
+    mount(
+      `<form><lt-rows>${list(record("A", { content: '<input id="required" required aria-label="Remark">' }))}</lt-rows></form>`,
+    )
+    await settled()
+    get<HTMLFormElement>("form").requestSubmit()
+    await settled()
+    expect(shown("A")).toBe(true)
+    expect(document.activeElement?.id).toBe("required")
+  })
+
+  describe("a link", () => {
+    afterEach(() =>
+      history.replaceState(null, "", location.pathname + location.search),
+    )
+
+    for (const [what, hash] of [
+      ["to something in a closed record", "#A-field"],
+      ["to the record", "#A"],
+    ])
+      it(`${what} opens it`, async () => {
+        page(record("A"), record("B"))
+        await settled()
+        location.hash = hash
+        await settled()
+        expect(["A", "B"].map(shown)).toEqual([true, false])
+      })
+  })
+
+  it("says so when there is no table, and when a record has no id", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    try {
+      mount(`<lt-rows><p>Nothing</p></lt-rows>`)
+      await vi.waitFor(() =>
+        expect(warn.mock.calls.flat().join()).toContain("found no <table>"),
+      )
+      warn.mockClear()
+      mount(`<lt-rows>${list(record("A").replace('id="A"', ""))}</lt-rows>`)
+      await vi.waitFor(() =>
+        expect(warn.mock.calls.flat().join()).toContain("has no id"),
+      )
+      warn.mockClear()
+      mount("<lt-rows></lt-rows>")
+      page(record("A"))
+      await settled()
+      await settled()
+      expect(warn).not.toHaveBeenCalled()
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it("is a box to nobody", () => {
+    page(record("A"))
+    expect(getComputedStyle(rows()).display).toBe("contents")
+  })
+
+  it("works as the page's recipe is written", async () => {
+    const recipe = blocks(recipePage("rows"), {
+      tab: "Plain HTML",
+      lang: "html",
+    }).find((b) => b.includes("<lt-rows>"))
+    if (!recipe) throw new Error("the page has no recipe with <lt-rows>")
+    mount(recipe.replace(/<script[\s\S]*<\/script>/, ""))
+    await userEvent.click(summary("LR-2079-0112"))
+    expect(["LR-2079-0112", "LR-2079-0113"].map(shown)).toEqual([true, false])
+    await waitForPaint()
+    await expectNoAccessibilityViolations()
+  })
+
+  it.skipIf(server.browser === "firefox")(
+    "opens four hundred records without being felt",
+    async () => {
+      page(
+        ...Array.from({ length: 400 }, (_, i) =>
+          record(`r${i}`, { content: "<p>Text</p>" }),
+        ),
+      )
+      await settled()
+      const start = performance.now()
+      rows().openAll()
+      await waitForPaint()
+      expect(performance.now() - start).toBeLessThan(1500)
+    },
+  )
+})

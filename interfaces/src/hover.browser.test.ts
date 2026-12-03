@@ -83,6 +83,11 @@ const CASES: Case[] = [
     selector: ".lt-table td",
   },
   {
+    rule: ".lt-table__opener > summary:hover",
+    markup: `<table class="lt-table"><tbody><tr><th scope="rowgroup"><details class="lt-table__opener"><summary>LR-2079-0112</summary></details></th></tr><tr><td><div class="lt-table__content">Text</div></td></tr></tbody></table>`,
+    selector: ".lt-table__opener > summary",
+  },
+  {
     rule: ".lt-table__sort:hover",
     markup: `<table class="lt-table"><thead><tr><th scope="col" aria-sort="ascending"><button type="button" class="lt-table__sort">Date</button></th></tr></thead></table>`,
     selector: ".lt-table__sort",
