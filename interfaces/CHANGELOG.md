@@ -314,6 +314,8 @@ them under "Brytende".
   your stream, and copy the new `data-on:datastar-fetch__document` with it.
   With the old one a stream the server refuses, as with a 401, was shown as
   a lost connection.
+- **`lotek check` reports `lt-progress` without a name,** which the page has
+  always asked for.
 - **The form pattern does not lose a press on the submit button.** The press
   leaves the last field, and the error message it brought moved the button
   away before the release. A press on a button in the form no longer takes
