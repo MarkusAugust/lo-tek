@@ -2623,8 +2623,8 @@ const rows: Contract = {
     {
       name: "close",
       do: [{ press: "Enter" }],
+      // Not `changes`: it is an event that a state turned on.
       focus: { role: "button", name: "LR-2079-0112", notStates: ["expanded"] },
-      changes: { states: ["expanded"] },
       nodes: [{ element: "#LR-2079-0112 p", ignored: true }],
     },
   ],

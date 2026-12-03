@@ -542,9 +542,13 @@ describe("lt-rows", () => {
       const sends = form()
       await settled()
       get("#elsewhere").addEventListener("input", () => sends.checkValidity())
-      await userEvent.click(get("#elsewhere"))
+      // Not a click: Firefox still shows the message from the test before, and
+      // that takes the first one, with the component or without.
+      const typed = get<HTMLInputElement>("#elsewhere")
+      typed.focus()
       await userEvent.keyboard("x")
       await settled()
+      expect(typed.value).toBe("x")
       expect([shown("A"), shown("B")]).toEqual([false, false])
       expect(document.activeElement?.id).toBe("elsewhere")
     })

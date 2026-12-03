@@ -394,7 +394,10 @@ describe("the container around a wide table", () => {
     const container = get(".lt-table-scroll")
     container.scrollTo(100, 100)
     expect(container.clientHeight).toBeLessThanOrEqual(200)
-    expect([container.scrollLeft, container.scrollTop]).toEqual([100, 100])
+    // Firefox scrolls in whole pixels of the screen, and gives 99.55.
+    expect([container.scrollLeft, container.scrollTop].map(Math.round)).toEqual(
+      [100, 100],
+    )
   })
 
   it("is as wide as its table in a cell", () => {

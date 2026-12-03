@@ -385,7 +385,7 @@ defineLtRows()
 - **The `<details>` holds its `<summary>` and nothing else.** What opens is in the next row, where it can be as wide as the table.
 - **`scope="rowgroup"`** on the heading says that it is the heading of everything in the `<tbody>`, the content included.
 - **`colspan`** is the number of columns in the table.
-- **`<lt-rows>` goes around the container that scrolls,** when there is one, and outside what the server sends again.
+- **`<lt-rows>` goes around the container that scrolls,** and outside what the server sends again. A table that can be wider than a phone needs [the container](../table/#wide-tables), and three columns are enough: Firefox does not break a reference at its hyphens. What opens keeps to the width of the container.
 - To open a record from the server, write `open` on its `<details>`.
 
 Only the opener opens the record, and not a press anywhere in the row. The reader can mark the text in the other cells, and a row can have a checkbox, a link and a menu of its own.
