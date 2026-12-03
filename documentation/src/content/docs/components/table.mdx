@@ -302,7 +302,7 @@ The box that chooses a row is in a cell of its own, in a label that fills the ce
   <caption>Recoveries</caption>
   <thead>
     <tr>
-      <td><span class="lt-sr-only">Choose</span></td>
+      <td><span class="lt-table__select"><span class="lt-sr-only">Choose</span></span></td>
       <th scope="col">Reference</th>
       <th scope="col" data-align="end">Offer</th>
     </tr>
@@ -403,7 +403,7 @@ A row can open to show more about it, with anything in it. One `<tbody>` is one 
 
 ## A table in a cell
 
-What is in a cell can be anything, also another table. The styles reach the table they stand on and no further, so a table in a cell looks as it does alone, with `lt-table` or without. Put a wide one in its own `.lt-table-scroll`, so it does not decide how wide the outer one is.
+What is in a cell can be anything, also another table. The styles reach the table they stand on and no further, so a table in a cell looks as it does alone, with `lt-table` or without. A wide one makes its column wide: put it in a [record that opens](#rows-that-open), where it has the width of the whole table and scrolls in a `.lt-table-scroll` of its own.
 
 ## A denser table
 
@@ -443,7 +443,7 @@ Leave the font size alone. `--lt-font-size-m` in the table is the same as the bo
 | `.lt-table-scroll` | The container that lets a wide table scroll |
 | `.lt-table__sort` | The button in a sortable column header. The arrow is `::after`. |
 | `.lt-table__opener`, `.lt-table__content` | The opener and the content of a row that opens, see [Rows](../rows/) |
-| `.lt-table__select` | The label around the box that chooses a row. The line at the start of the row is `::after`. |
+| `.lt-table__select` | In the heading a `<span>`, unless there is a box for all of them. In the rows the label around the box that chooses a row. The line at the start of the row is `::after`. |
 
 | Variable | Default |
 | --- | --- |

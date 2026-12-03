@@ -95,7 +95,7 @@ The default variant has no attribute.
 | `lt-sr-only` | any tag | `@lo-tek/interfaces/sr-only.css` | none |
 | `lt-steps` | `<ol>` | `@lo-tek/interfaces/steps.css` | none |
 | `lt-switch`<br>`lt-switch-row` | `<input type="checkbox">`<br>`<div>` | `@lo-tek/interfaces/switch.css` | none |
-| `lt-table`<br>`lt-table__content`<br>`lt-table-scroll`<br>`lt-table__select`<br>`lt-table__sort`<br>`lt-table__opener` | `<table>`<br>`<div>`<br>`<div>`<br>`<label>`<br>`<button>`, `<a href>`<br>`<details>` | `@lo-tek/interfaces/table.css` | `data-variant`: striped<br>`data-density`: compact<br>`data-hoverable` (flag)<br>`data-sticky` (flag)<br>`data-axis`: both |
+| `lt-table`<br>`lt-table__content`<br>`lt-table__opener`<br>`lt-table-scroll`<br>`lt-table__select`<br>`lt-table__sort` | `<table>`<br>`<div>`<br>`<details>`<br>`<div>`<br>`<label>`, `<span>`<br>`<button>`, `<a href>` | `@lo-tek/interfaces/table.css` | `data-variant`: striped<br>`data-density`: compact<br>`data-hoverable` (flag)<br>`data-sticky` (flag)<br>`data-axis`: both |
 | `lt-tag` | `<span>`, `<button>`, `<li>` | `@lo-tek/interfaces/tag.css` | `data-variant`: filled<br>`data-selectable` (flag) |
 | `lt-textarea` | `<textarea>` | `@lo-tek/interfaces/textarea.css` | `data-state`: invalid, success |
 | `lt-toggle-group`<br>`lt-toggle-group__option` | `<fieldset>`<br>`<label>` | `@lo-tek/interfaces/toggle-group.css` | none |

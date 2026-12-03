@@ -322,6 +322,16 @@ const UNOBSERVED: Record<
         "read only for the warning about a control replaced with another id",
     },
   ],
+  "rows/lt-rows.ts": [
+    {
+      attribute: "href",
+      reason: "read when a link is pressed",
+    },
+    {
+      attribute: "type",
+      reason: "read when a button is pressed",
+    },
+  ],
   "session-timeout/lt-session-timeout.ts": [
     {
       attribute: "method",

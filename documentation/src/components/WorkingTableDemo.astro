@@ -38,9 +38,17 @@ import Preview from "./Preview.astro"
 			margin: 0;
 		}
 
-		#demo-register-root .lt-table {
-			min-inline-size: 46rem;
+		#demo-register-root .lt-table-scroll {
 			--lt-table-scroll-height: 24rem;
+		}
+
+		#demo-register-root .lt-table-scroll > .lt-table {
+			min-inline-size: 42rem;
+		}
+
+		/* The column that stays. On a phone it takes the room from the rest. */
+		#demo-register-root [data-column="reference"] {
+			inline-size: 10rem;
 		}
 
 		/* A reference is one word, and breaks at its hyphens otherwise. */
@@ -64,7 +72,7 @@ import Preview from "./Preview.astro"
 				type="search"
 				id="demo-register-term"
 				name="q"
-				placeholder="Reference, condition or handler"
+				placeholder="Reference or handler"
 			/>
 		</form>
 

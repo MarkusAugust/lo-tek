@@ -171,6 +171,8 @@ defineLtRows()
     ```
 
     React keeps the `<details>` and its state through a new render by itself, so `<lt-rows>` is there for find in page and links, and can be left out. The children are rendered also while the record is closed, and keep their state. To leave them out until it opens, keep `open` from `onToggle` on the `<details>` in state.
+
+    `<lt-rows>` marks the closed content with `hidden="until-found"`. On a page React renders on the server, that must wait until React has hydrated, or React reports attributes it did not write: call `defineLtRows()` in a `useEffect` at the root, or leave `<lt-rows>` out.
   </TabItem>
   <TabItem label="Astro">
     ```astro
@@ -305,37 +307,31 @@ defineLtRows()
 
     The server sends the table again with `datastar-patch-elements`, as it would be for someone who has just arrived. The records the reader has opened stay open with the new content, and the focus stays where it was. Without `<lt-rows>` the morph removes `open`, which the server did not send, and the record closes under the reader.
 
-    To fetch the content when the record opens, put the request on the `<details>`, which sends `toggle`: `data-on:toggle__once="@get('/recoveries/LR-2079-0113')"`.
+    To fetch the content when the record opens, put the request on the `<details>`, which sends `toggle`: `data-on:toggle="el.open && @get('/recoveries/LR-2079-0113')"`. Without `__once`: an update of the table writes over the content that was fetched, and a record that is put back open after it sends `toggle` again, so the content is fetched anew.
   </TabItem>
   <TabItem label="kotlinx.html">
-    On a Kotlin or Java server, with kotlinx.html and `lo-tek-kotlinx-html`. `content` is a function, so a record can hold anything, as `children` does in React. kotlinx.html has `rowgroup` in `ThScope.rowGroup`.
+    On a Kotlin or Java server, with kotlinx.html and `lo-tek-kotlinx-html`. `content` is a function, so a record can hold anything, as `children` does in React. kotlinx.html has no `details` in a `th`, so `ltTableOpener` writes the opener.
 
     ```kotlin
     import kotlinx.html.*
     import no.lotek.*
     import no.lotek.html.lt
     import no.lotek.html.ltRows
+    import no.lotek.html.ltTableOpener
 
-    fun TABLE.recovery(reference: String, recovered: String, offer: String, content: FlowContent.() -> Unit) {
-        tbody {
-            id = reference
-            tr {
-                th(ThScope.rowGroup) {
-                    details { lt(Lt.table.opener); summary { +reference } }
-                }
-                td { +recovered }
-                td { attributes["data-align"] = "end"; +offer }
-            }
-            tr {
-                td {
-                    colSpan = "3"
-                    div { lt(Lt.table.content); content() }
-                }
-            }
-        }
-    }
+    /** [content] is what opens: anything, as `children` in React. */
+    data class Recovery(val reference: String, val recovered: String, val offer: String, val content: FlowContent.() -> Unit)
 
-    fun FlowContent.recoveries() {
+    fun FlowContent.recoveries(
+        recoveries: List<Recovery> = listOf(
+            Recovery("LR-2079-0112", "4 March 2079", "EB 7,150") {
+                p { +"Two items removed intact. Next of kin: not found." }
+            },
+            Recovery("LR-2079-0113", "4 April 2079", "EB 2,750") {
+                p { +"One item, dented. The offer stands for three days." }
+            },
+        ),
+    ) {
         ltRows {
             table {
                 lt(Lt.table())
@@ -347,11 +343,23 @@ defineLtRows()
                         th(ThScope.col) { attributes["data-align"] = "end"; +"Offer" }
                     }
                 }
-                recovery("LR-2079-0112", "4 March 2079", "EB 7,150") {
-                    p { +"Two items removed intact. Next of kin: not found." }
-                }
-                recovery("LR-2079-0113", "4 April 2079", "EB 2,750") {
-                    p { +"One item, dented. The offer stands for three days." }
+                for (recovery in recoveries) {
+                    tbody {
+                        id = recovery.reference
+                        tr {
+                            th(ThScope.rowGroup) {
+                                ltTableOpener { +recovery.reference }
+                            }
+                            td { +recovery.recovered }
+                            td { attributes["data-align"] = "end"; +recovery.offer }
+                        }
+                        tr {
+                            td {
+                                colSpan = "3"
+                                div { lt(Lt.table.content); recovery.content(this) }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -377,6 +385,7 @@ defineLtRows()
 - **The `<details>` holds its `<summary>` and nothing else.** What opens is in the next row, where it can be as wide as the table.
 - **`scope="rowgroup"`** on the heading says that it is the heading of everything in the `<tbody>`, the content included.
 - **`colspan`** is the number of columns in the table.
+- **`<lt-rows>` goes around the container that scrolls,** when there is one, and outside what the server sends again.
 - To open a record from the server, write `open` on its `<details>`.
 
 Only the opener opens the record, and not a press anywhere in the row. The reader can mark the text in the other cells, and a row can have a checkbox, a link and a menu of its own.
@@ -402,7 +411,7 @@ A table in a record looks as it does alone, and can have records of its own:
 </div>
 ```
 
-The content takes the width there is and asks for none, so a wide table in it scrolls in its own container. If its records are to survive an update too, put another `<lt-rows>` around it.
+The content takes the width there is and asks for none, so a wide table in it scrolls in its own container. If its records are to survive an update too, put another `<lt-rows>` around it. That one is inside what the outer table sends again, so it keeps its records through a morph, and not when the nodes are replaced.
 
 ## Open all
 
@@ -424,6 +433,8 @@ To have one record open at a time, give every `<details>` the same `name`, which
 ## Who decides what is open
 
 The reader does, until the server says something new. A table sent again with the record closed, as it was the first time, is not news, and the record stays open. One sent with `open` on a record that came without it is news, and the record opens.
+
+A script of your own that closes a record the reader opened, with `details.open = false`, is followed, and the record stays closed through the next update.
 
 With `server-controlled` on `<lt-rows>` the server's word counts every time. Then the server has to know what the reader opened, and the `toggle` event on the `<details>` tells it.
 

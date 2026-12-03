@@ -84,7 +84,9 @@
 
   /* The heading over a group of rows, alone in its row. One with cells beside
      it is the heading of a record. */
-  .lt-table > tbody > tr > [scope="rowgroup"]:only-child {
+  .lt-table > tbody
+    > tr
+    > [scope="rowgroup"]:only-child:not(:has(> .lt-table__opener)) {
     background: var(--lt-color-neutral-surface);
   }
 
@@ -137,8 +139,9 @@
 
   .lt-table > * > tr > :has(> .lt-table__select) {
     position: relative;
-    /* As narrow as the box and its room allow. */
-    inline-size: 0;
+    /* As narrow as the box and its room allow. Not 0: WebKit takes that for no
+       width, and shared the width of a record that opened out on it too. */
+    inline-size: 1px;
     padding: 0;
   }
 
@@ -152,9 +155,21 @@
     /* Not from the page's variable: the row heading beside it sticks this far
        in, and a shorthand cannot be taken apart. */
     padding-inline: var(--lt-table-room-inline);
-    cursor: pointer;
     /* Shift and a click choose a range, and must not mark the text too. */
     user-select: none;
+  }
+
+  /* In the heading it can be a <span> with hidden text, when there is no box
+     for all of them. */
+  label.lt-table__select {
+    cursor: pointer;
+  }
+
+  /* Over the label's surface below. Firefox does nothing with a press on a
+     label while Shift is held, and a press on the box itself must count. */
+  .lt-table__select > input {
+    position: relative;
+    z-index: 1;
   }
 
   /* The label fills the cell, however high the row is, and carries the line. */
@@ -359,11 +374,12 @@
     }
   }
 
-  /* Stripes and hover go by record, and not by row. */
-  .lt-table[data-variant="striped"] > tbody:nth-of-type(even):has(
-      > tr > * > .lt-table__opener
+  /* Stripes and hover go by record, and not by row. `:where()` keeps the
+     stripe under what says something: open, chosen and under the mouse. */
+  .lt-table[data-variant="striped"] > tbody:where(
+      :nth-of-type(even):has(> tr > * > .lt-table__opener)
     )
-    > tr:first-child {
+    > tr:where(:first-child) {
     background: var(--lt-color-neutral-surface);
   }
 
@@ -449,6 +465,10 @@
      things beside each other does. */
   .lt-table-scroll:has(> .lt-table > tbody > tr > td > .lt-table__content) {
     container-type: inline-size;
+    /* What it asks for where its width comes from its content, as beside
+       something else in a flex row. Measured, it has none of its own to say,
+       and the table was gone. */
+    contain-intrinsic-inline-size: 40rem;
   }
 
   /* The headings that stay. Only on a screen: paper does not scroll, and a browser
@@ -569,12 +589,6 @@
   .lt-table-scroll[data-axis="both"] {
     overflow-y: auto;
     max-block-size: var(--lt-table-scroll-height, 80dvh);
-  }
-
-  /* A container in a cell takes the width it gets. Without this the widest
-     table inside decided how wide the outer one became. */
-  .lt-table > * > tr > * .lt-table-scroll {
-    contain: inline-size;
   }
 
   /* Paper: everything is printed, not what happened to be in view. */

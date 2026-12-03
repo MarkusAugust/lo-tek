@@ -23,12 +23,13 @@ The reader finds the row by its reference, so that column is first and stays in 
 ```html
 <div class="lt-table-scroll" data-axis="both" tabindex="0" role="region" aria-label="Recoveries">
   <table class="lt-table" data-sticky data-density="compact">
+    <caption class="lt-sr-only">Recoveries</caption>
     …
   </table>
 </div>
 ```
 
-Give the table the width its columns need, with `min-inline-size`, and let the container scroll. Without it the browser squeezes the columns first, and a reference breaks at its hyphens. `white-space: nowrap` on the reference keeps it whole.
+Give the table the width its columns need, with `min-inline-size`, and let the container scroll. Without it the browser squeezes the columns first, and a reference breaks at its hyphens. `white-space: nowrap` on the reference keeps it whole. Give the reference a width too: it stays in view, and on a phone it takes the room from the rest.
 
 To leave a column out on a narrow screen, hide it by its number, in the heading and the rows alike. The value is then gone for everyone there, so it must also stand in the record that opens:
 
@@ -57,7 +58,7 @@ The box in each row is the state. The row takes its colour from it, a form posts
  */
 export function chooseRows(table, changed = () => {}) {
   const BOX = ":scope > * > .lt-table__select > input"
-  const all = table.tHead.querySelector(".lt-table__select > input")
+  const all = table.tHead?.querySelector(".lt-table__select > input")
   const boxes = () =>
     [...table.tBodies]
       .flatMap((body) => [...body.rows])
@@ -68,14 +69,26 @@ export function chooseRows(table, changed = () => {}) {
   function update() {
     const every = boxes()
     const chosen = every.filter((box) => box.checked)
-    all.checked = every.length > 0 && chosen.length === every.length
-    all.indeterminate = chosen.length > 0 && chosen.length < every.length
+    if (all) {
+      all.checked = every.length > 0 && chosen.length === every.length
+      all.indeterminate = chosen.length > 0 && chosen.length < every.length
+    }
     changed(chosen)
   }
 
   // Shift and Space on a box give a click with `shiftKey` too, so the range
   // works from the keyboard without a line of its own.
   table.addEventListener("click", (event) => {
+    // Firefox does nothing with a press on a label while Shift is held. So the
+    // label passes the press on to its box, in every browser.
+    const label = event.target.closest(".lt-table__select")
+    if (event.shiftKey && label?.control && event.target !== label.control) {
+      event.preventDefault()
+      label.control.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, shiftKey: true }),
+      )
+      return
+    }
     const every = boxes()
     const to = every.indexOf(event.target)
     if (to < 0) return
@@ -110,7 +123,7 @@ const choosing = chooseRows(document.querySelector("#recoveries"), (chosen) => {
 choosing.update()
 ```
 
-The box over the column is partly ticked when some of the rows are chosen. It is about the rows on the page. If there are more pages, say so: "Choose the 50 on this page".
+The box over the column is partly ticked when some of the rows are chosen. It is about the rows on the page. If there are more pages, say so: "Choose the 50 on this page". A row that a search takes away is no longer chosen, or the action would reach rows the reader cannot see.
 
 **The actions stand in a bar over the table, also when nothing is chosen.** A bar that appears pushes the table down, under the pointer of someone about to choose the next row. Here the button is there and disabled, and the count is in an element with `role="status"`:
 
@@ -130,7 +143,7 @@ Someone else releases a recovery, and the server sends the table again. What the
 | What | How |
 | --- | --- |
 | The records they have opened | [`<lt-rows>`](../../components/rows/) around the table, outside what is sent again |
-| The rows they have chosen | With a morph the boxes keep their state. When the rows are replaced, tick them again from the values, as the demo does, and call `update()` |
+| The rows they have chosen | Datastar's morph leaves the boxes as they are. idiomorph, in htmx, sets them as the server sent them, and replaced rows are new: tick them again from the values, as the demo does. Call `update()` after either |
 | The place they are | The container that scrolls stays, and only what is in it is replaced |
 | The focus | A morph keeps it. Sorting leaves the headings alone, so the button that was pressed keeps it |
 

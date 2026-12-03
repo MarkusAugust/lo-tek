@@ -397,17 +397,20 @@ describe("the container around a wide table", () => {
     expect([container.scrollLeft, container.scrollTop]).toEqual([100, 100])
   })
 
-  it("does not let a table in a cell decide how wide the outer one is", () => {
-    const scroll = (content: string) =>
-      `<div class="lt-table-scroll" tabindex="0" role="region" aria-label="Items">${content}</div>`
+  it("is as wide as its table in a cell", () => {
+    // Told to ask for no width, it was 16 pixels beside a cell with text.
     mount(`
-      <div style="inline-size: 300px">
-        ${scroll(`<table class="lt-table" id="outer"><tbody><tr><td>
-          ${scroll('<table class="lt-table" style="inline-size: 3000px"><tbody><tr><td>Item</td></tr></tbody></table>')}
-        </td></tr></tbody></table>`)}
+      <div style="inline-size: 700px">
+        <table class="lt-table"><tbody><tr>
+          <th scope="row">LR-2079-0112</th>
+          <td>Two items removed intact, and the next of kin was not found</td>
+          <td><div class="lt-table-scroll" tabindex="0" role="region" aria-label="Items">
+            <table class="lt-table"><tbody><tr><th scope="row">Link</th><td>1,800</td></tr></tbody></table>
+          </div></td>
+        </tr></tbody></table>
       </div>
     `)
-    expect(box("#outer").width).toBe(300)
+    expect(get(".lt-table-scroll").clientWidth).toBeGreaterThan(100)
   })
 })
 
@@ -487,9 +490,20 @@ describe("headings that stay in view", () => {
         )
         expect(start("corner")).toBe(before.corner)
         expect(start("r20")).toBe(before.row)
-        // A cell that is not a heading has gone under.
-        expect(box("#a20").top).not.toBe(box("#r20").top - 600)
+        // The cells beside the headings have gone under them.
+        const cell = box("#a20")
+        const edge = box("#r20")
+        if (direction === "ltr") expect(cell.left).toBeLessThan(edge.right)
+        else expect(cell.right).toBeGreaterThan(edge.left)
       })
+
+  it("keeps the heading over the rows' names without a box for all of them", () => {
+    const container = register({ select: true })
+    get("#headings > td").innerHTML =
+      '<span class="lt-table__select"><span class="lt-sr-only">Choose</span></span>'
+    container.scrollTo(500, 0)
+    expect(Math.round(box("#corner").left)).toBe(Math.round(box("#r2").left))
+  })
 
   it("gives the cells over moving content a surface, the row's own", () => {
     register()
@@ -590,6 +604,13 @@ describe("choosing rows", () => {
       getComputedStyle(get("#first .lt-table__select"), "::after")
         .borderInlineStartWidth,
     ).toBe("3px")
+  })
+
+  it("lets the box itself take the press, for Firefox with Shift", () => {
+    const { left, top, width, height } = box("#box")
+    expect(document.elementFromPoint(left + width / 2, top + height / 2)).toBe(
+      get("#box"),
+    )
   })
 
   it("has the class from the builder function", () => {

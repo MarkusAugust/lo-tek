@@ -195,6 +195,8 @@ them under "Brytende".
   `border-collapse: separate` instead of `collapse`, so a line stays with a
   heading that stays in view. No row moves more than a pixel. Vertical borders
   you have drawn on the cells yourself become double: draw them on one side.
+  A border on a `<tr>` or a `<tbody>` is no longer drawn, since only cells have
+  borders in this model: put it on the cells of the row.
 - **The table's styles do not reach a table in one of its cells.** They go by
   child combinators. A plain `<table>` in a cell lost its own look before, and
   now keeps it. If you relied on the styles coming along, put `lt-table` on
@@ -204,8 +206,9 @@ them under "Brytende".
   The height is then `--lt-table-scroll-height`, 80 % of the window.
 - **A table looks slightly different.** The row heading has the weight of the
   column heading, 600, where it had the browser's 700. There is a line over
-  the sums in `<tfoot>` and between groups of rows in several `<tbody>`, and
-  one strong line under two rows of headings. The column headings stand at the
+  the sums in `<tfoot>`, which are 600 too, and between groups of rows in
+  several `<tbody>`, and one strong line under two rows of headings. A heading
+  with `scope="rowgroup"` alone in its row has a surface. The column headings stand at the
   bottom of their row. In `.lt-table-scroll` a `td` with `data-align="end"`
   keeps its amount on one line; set `white-space: normal` on a cell with prose
   in it.
@@ -242,7 +245,8 @@ them under "Brytende".
   opened stay open, with the focus, when the server writes the table again.
   Find in page, a link, and a form that stops on a field open the record they
   need, and there are `openAll()` and `closeAll()`. It is registered with
-  `defineLtRows()` from `@lo-tek/interfaces/rows`, and with `defineLt()`.
+  `defineLtRows()` from `@lo-tek/interfaces/rows`, and with `defineLt()`. In
+  Kotlin it is `ltRows`, and `ltTableOpener` writes the opener in a cell.
 - **Rows can be chosen.** `lt-table__select` is a label that fills a cell with
   the checkbox in it. The row takes a colour when the box is ticked, with no
   script.

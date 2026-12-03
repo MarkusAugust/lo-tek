@@ -11,6 +11,11 @@ import kotlinx.html.dt
 import kotlinx.html.id
 import kotlinx.html.p
 import kotlinx.html.stream.createHTML
+import kotlinx.html.table
+import kotlinx.html.tbody
+import kotlinx.html.td
+import kotlinx.html.th
+import kotlinx.html.tr
 import no.lotek.Lotek
 import no.lotek.Lt
 
@@ -37,6 +42,23 @@ class ElementsTest {
                 ?: error("Not one empty element: $html")
         }
         assertEquals(Lotek.manifest.elements.keys.sorted(), tags.sorted())
+    }
+
+    @Test
+    fun `the opener of a row stands in the heading or in another cell`() {
+        val html = createHTML(prettyPrint = false).table {
+            tbody {
+                tr {
+                    th { ltTableOpener { +"LR-2079-0112" } }
+                    td { ltTableOpener(open = true) { +"Denied" } }
+                }
+            }
+        }
+        assertEquals(
+            "<table><tbody><tr><th><details class=\"lt-table__opener\"><summary>LR-2079-0112</summary></details></th>" +
+                "<td><details class=\"lt-table__opener\" open=\"open\"><summary>Denied</summary></details></td></tr></tbody></table>",
+            html,
+        )
     }
 
     @Test

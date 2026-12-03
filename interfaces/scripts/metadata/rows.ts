@@ -18,9 +18,10 @@ export const rows: ComponentDoc = {
   ),
   parts: parts(LT_ROWS_PARTS, {
     table: {
-      description: "The table, in its own container or directly.",
+      description:
+        "The table, in its own container or directly. The first one counts. A table in the content of a record is the content's.",
       content: "free",
-      unique: true,
+      multiple: true,
     },
     opener: {
       description:

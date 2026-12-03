@@ -79,7 +79,7 @@ export const table: ComponentDoc = {
         select: {
           selector: ".lt-table__select",
           description:
-            "The label that fills a cell with the checkbox that chooses the row.",
+            "The label that fills a cell with the checkbox that chooses the row. In the heading, without a box for all of them, a `<span>` with hidden text.",
           content: "free",
           multiple: true,
           optional: true,
@@ -118,7 +118,7 @@ export const table: ComponentDoc = {
     "lt-table__select": {
       content: "free",
       partOf: "lt-table",
-      tags: [{ tag: "label" }],
+      tags: [{ tag: "label" }, { tag: "span" }],
     },
     "lt-table__opener": {
       content: "free",

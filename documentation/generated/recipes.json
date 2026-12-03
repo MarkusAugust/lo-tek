@@ -4548,7 +4548,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\nimport no.lotek.html.ltRows\n\nfun TABLE.recovery(reference: String, recovered: String, offer: String, content: FlowContent.() -> Unit) {\n    tbody {\n        id = reference\n        tr {\n            th(ThScope.rowGroup) {\n                details { lt(Lt.table.opener); summary { +reference } }\n            }\n            td { +recovered }\n            td { attributes[\"data-align\"] = \"end\"; +offer }\n        }\n        tr {\n            td {\n                colSpan = \"3\"\n                div { lt(Lt.table.content); content() }\n            }\n        }\n    }\n}\n\nfun FlowContent.recoveries() {\n    ltRows {\n        table {\n            lt(Lt.table())\n            caption { +\"Recoveries\" }\n            thead {\n                tr {\n                    th(ThScope.col) { +\"Reference\" }\n                    th(ThScope.col) { +\"Recovered\" }\n                    th(ThScope.col) { attributes[\"data-align\"] = \"end\"; +\"Offer\" }\n                }\n            }\n            recovery(\"LR-2079-0112\", \"4 March 2079\", \"EB 7,150\") {\n                p { +\"Two items removed intact. Next of kin: not found.\" }\n            }\n            recovery(\"LR-2079-0113\", \"4 April 2079\", \"EB 2,750\") {\n                p { +\"One item, dented. The offer stands for three days.\" }\n            }\n        }\n    }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\nimport no.lotek.html.ltRows\nimport no.lotek.html.ltTableOpener\n\n/** [content] is what opens: anything, as `children` in React. */\ndata class Recovery(val reference: String, val recovered: String, val offer: String, val content: FlowContent.() -> Unit)\n\nfun FlowContent.recoveries(\n    recoveries: List<Recovery> = listOf(\n        Recovery(\"LR-2079-0112\", \"4 March 2079\", \"EB 7,150\") {\n            p { +\"Two items removed intact. Next of kin: not found.\" }\n        },\n        Recovery(\"LR-2079-0113\", \"4 April 2079\", \"EB 2,750\") {\n            p { +\"One item, dented. The offer stands for three days.\" }\n        },\n    ),\n) {\n    ltRows {\n        table {\n            lt(Lt.table())\n            caption { +\"Recoveries\" }\n            thead {\n                tr {\n                    th(ThScope.col) { +\"Reference\" }\n                    th(ThScope.col) { +\"Recovered\" }\n                    th(ThScope.col) { attributes[\"data-align\"] = \"end\"; +\"Offer\" }\n                }\n            }\n            for (recovery in recoveries) {\n                tbody {\n                    id = recovery.reference\n                    tr {\n                        th(ThScope.rowGroup) {\n                            ltTableOpener { +recovery.reference }\n                        }\n                        td { +recovery.recovered }\n                        td { attributes[\"data-align\"] = \"end\"; +recovery.offer }\n                    }\n                    tr {\n                        td {\n                            colSpan = \"3\"\n                            div { lt(Lt.table.content); recovery.content(this) }\n                        }\n                    }\n                }\n            }\n        }\n    }\n}"
             },
             {
               "lang": "kotlin",
@@ -4590,17 +4590,25 @@
         "open",
         "onToggle",
         "<details>",
+        "<lt-rows>",
+        "hidden=\"until-found\"",
+        "defineLtRows()",
+        "useEffect",
+        "<lt-rows>",
         "datastar-patch-elements",
         "<lt-rows>",
         "open",
         "<details>",
         "toggle",
-        "data-on:toggle__once=\"@get('/recoveries/LR-2079-0113')\"",
+        "data-on:toggle=\"el.open && @get('/recoveries/LR-2079-0113')\"",
+        "__once",
+        "toggle",
         "lo-tek-kotlinx-html",
         "content",
         "children",
-        "rowgroup",
-        "ThScope.rowGroup",
+        "details",
+        "th",
+        "ltTableOpener",
         "<tbody>",
         "<tbody>",
         "<tbody>",
@@ -4610,6 +4618,7 @@
         "scope=\"rowgroup\"",
         "<tbody>",
         "colspan",
+        "<lt-rows>",
         "open",
         "<details>",
         "data-variant=\"striped\"",
@@ -4620,6 +4629,7 @@
         "<details>",
         "name",
         "open",
+        "details.open = false",
         "server-controlled",
         "<lt-rows>",
         "toggle",
@@ -6138,7 +6148,7 @@
         {
           "section": "Choosing rows",
           "recipe": false,
-          "code": "\n<table class=\"lt-table\">\n<caption>Recoveries</caption>\n<thead>\n  <tr>\n    <td><span class=\"lt-sr-only\">Choose</span></td>\n    <th scope=\"col\">Reference</th>\n    <th scope=\"col\" data-align=\"end\">Offer</th>\n  </tr>\n</thead>\n<tbody>\n  <tr>\n    <td>\n      <label class=\"lt-table__select\">\n        <input class=\"lt-checkbox\" type=\"checkbox\" name=\"recovery\" value=\"LR-2079-0112\" checked />\n        <span class=\"lt-sr-only\">Choose LR-2079-0112</span>\n      </label>\n    </td>\n    <th scope=\"row\">LR-2079-0112</th>\n    <td data-align=\"end\">EB 7,150</td>\n  </tr>\n  <tr>\n    <td>\n      <label class=\"lt-table__select\">\n        <input class=\"lt-checkbox\" type=\"checkbox\" name=\"recovery\" value=\"LR-2079-0113\" />\n        <span class=\"lt-sr-only\">Choose LR-2079-0113</span>\n      </label>\n    </td>\n    <th scope=\"row\">LR-2079-0113</th>\n    <td data-align=\"end\">EB 2,750</td>\n  </tr>\n</tbody>\n</table>\n",
+          "code": "\n<table class=\"lt-table\">\n<caption>Recoveries</caption>\n<thead>\n  <tr>\n    <td><span class=\"lt-table__select\"><span class=\"lt-sr-only\">Choose</span></span></td>\n    <th scope=\"col\">Reference</th>\n    <th scope=\"col\" data-align=\"end\">Offer</th>\n  </tr>\n</thead>\n<tbody>\n  <tr>\n    <td>\n      <label class=\"lt-table__select\">\n        <input class=\"lt-checkbox\" type=\"checkbox\" name=\"recovery\" value=\"LR-2079-0112\" checked />\n        <span class=\"lt-sr-only\">Choose LR-2079-0112</span>\n      </label>\n    </td>\n    <th scope=\"row\">LR-2079-0112</th>\n    <td data-align=\"end\">EB 7,150</td>\n  </tr>\n  <tr>\n    <td>\n      <label class=\"lt-table__select\">\n        <input class=\"lt-checkbox\" type=\"checkbox\" name=\"recovery\" value=\"LR-2079-0113\" />\n        <span class=\"lt-sr-only\">Choose LR-2079-0113</span>\n      </label>\n    </td>\n    <th scope=\"row\">LR-2079-0113</th>\n    <td data-align=\"end\">EB 2,750</td>\n  </tr>\n</tbody>\n</table>\n",
           "styles": [
             "table",
             "checkbox",
@@ -6290,6 +6300,7 @@
         ".lt-table__opener",
         ".lt-table__content",
         ".lt-table__select",
+        "<span>",
         "::after",
         "--lt-table-cell-padding",
         "var(--lt-spacing-2) var(--lt-spacing-3)",
@@ -9652,7 +9663,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<div class=\"lt-table-scroll\" data-axis=\"both\" tabindex=\"0\" role=\"region\" aria-label=\"Recoveries\">\n  <table class=\"lt-table\" data-sticky data-density=\"compact\">\n    …\n  </table>\n</div>",
+          "code": "<div class=\"lt-table-scroll\" data-axis=\"both\" tabindex=\"0\" role=\"region\" aria-label=\"Recoveries\">\n  <table class=\"lt-table\" data-sticky data-density=\"compact\">\n    <caption class=\"lt-sr-only\">Recoveries</caption>\n    …\n  </table>\n</div>",
           "section": "The order of the columns"
         },
         {
@@ -9664,7 +9675,7 @@
         {
           "lang": "js",
           "meta": null,
-          "code": "/**\n * All the rows on the page with one box, and a range with Shift.\n *\n * The boxes are the state. Nothing is written on the rows, so a form posts the\n * choice, and a server may send the rows again: call `update()` after that.\n * `tBodies` and `rows` hold this table's own rows, so a box in a table in the\n * content of a row is never counted and never changed.\n */\nexport function chooseRows(table, changed = () => {}) {\n  const BOX = \":scope > * > .lt-table__select > input\"\n  const all = table.tHead.querySelector(\".lt-table__select > input\")\n  const boxes = () =>\n    [...table.tBodies]\n      .flatMap((body) => [...body.rows])\n      .map((row) => row.querySelector(BOX))\n      .filter((box) => box && !box.disabled)\n  let from\n\n  function update() {\n    const every = boxes()\n    const chosen = every.filter((box) => box.checked)\n    all.checked = every.length > 0 && chosen.length === every.length\n    all.indeterminate = chosen.length > 0 && chosen.length < every.length\n    changed(chosen)\n  }\n\n  // Shift and Space on a box give a click with `shiftKey` too, so the range\n  // works from the keyboard without a line of its own.\n  table.addEventListener(\"click\", (event) => {\n    const every = boxes()\n    const to = every.indexOf(event.target)\n    if (to < 0) return\n    const start = every.indexOf(from)\n    if (event.shiftKey && start >= 0) {\n      const range = every.slice(Math.min(start, to), Math.max(start, to) + 1)\n      for (const box of range) box.checked = event.target.checked\n    }\n    from = event.target\n  })\n\n  table.addEventListener(\"change\", (event) => {\n    if (event.target === all) {\n      for (const box of boxes()) box.checked = all.checked\n    } else if (!boxes().includes(event.target)) return\n    update()\n  })\n\n  update()\n  return { update }\n}",
+          "code": "/**\n * All the rows on the page with one box, and a range with Shift.\n *\n * The boxes are the state. Nothing is written on the rows, so a form posts the\n * choice, and a server may send the rows again: call `update()` after that.\n * `tBodies` and `rows` hold this table's own rows, so a box in a table in the\n * content of a row is never counted and never changed.\n */\nexport function chooseRows(table, changed = () => {}) {\n  const BOX = \":scope > * > .lt-table__select > input\"\n  const all = table.tHead?.querySelector(\".lt-table__select > input\")\n  const boxes = () =>\n    [...table.tBodies]\n      .flatMap((body) => [...body.rows])\n      .map((row) => row.querySelector(BOX))\n      .filter((box) => box && !box.disabled)\n  let from\n\n  function update() {\n    const every = boxes()\n    const chosen = every.filter((box) => box.checked)\n    if (all) {\n      all.checked = every.length > 0 && chosen.length === every.length\n      all.indeterminate = chosen.length > 0 && chosen.length < every.length\n    }\n    changed(chosen)\n  }\n\n  // Shift and Space on a box give a click with `shiftKey` too, so the range\n  // works from the keyboard without a line of its own.\n  table.addEventListener(\"click\", (event) => {\n    // Firefox does nothing with a press on a label while Shift is held. So the\n    // label passes the press on to its box, in every browser.\n    const label = event.target.closest(\".lt-table__select\")\n    if (event.shiftKey && label?.control && event.target !== label.control) {\n      event.preventDefault()\n      label.control.dispatchEvent(\n        new MouseEvent(\"click\", { bubbles: true, shiftKey: true }),\n      )\n      return\n    }\n    const every = boxes()\n    const to = every.indexOf(event.target)\n    if (to < 0) return\n    const start = every.indexOf(from)\n    if (event.shiftKey && start >= 0) {\n      const range = every.slice(Math.min(start, to), Math.max(start, to) + 1)\n      for (const box of range) box.checked = event.target.checked\n    }\n    from = event.target\n  })\n\n  table.addEventListener(\"change\", (event) => {\n    if (event.target === all) {\n      for (const box of boxes()) box.checked = all.checked\n    } else if (!boxes().includes(event.target)) return\n    update()\n  })\n\n  update()\n  return { update }\n}",
           "section": "Choosing rows"
         },
         {

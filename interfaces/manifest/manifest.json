@@ -257,9 +257,9 @@
       "parts": {
         "table": {
           "selector": "table",
-          "description": "The table, in its own container or directly.",
+          "description": "The table, in its own container or directly. The first one counts. A table in the content of a record is the content's.",
           "content": "free",
-          "unique": true
+          "multiple": true
         },
         "opener": {
           "selector": ".lt-table__opener",
@@ -1810,7 +1810,7 @@
         },
         "select": {
           "selector": ".lt-table__select",
-          "description": "The label that fills a cell with the checkbox that chooses the row.",
+          "description": "The label that fills a cell with the checkbox that chooses the row. In the heading, without a box for all of them, a `<span>` with hidden text.",
           "content": "free",
           "multiple": true,
           "optional": true
@@ -1881,6 +1881,20 @@
       ],
       "attributes": {}
     },
+    "lt-table__opener": {
+      "component": "table",
+      "title": "Table",
+      "description": "A table for data in rows and columns. CSS component with no JavaScript.",
+      "link": "https://lo-tek.sobernetics.no/components/table/",
+      "content": "free",
+      "partOf": "lt-table",
+      "tags": [
+        {
+          "tag": "details"
+        }
+      ],
+      "attributes": {}
+    },
     "lt-table-scroll": {
       "component": "table",
       "title": "Table",
@@ -1919,6 +1933,9 @@
       "tags": [
         {
           "tag": "label"
+        },
+        {
+          "tag": "span"
         }
       ],
       "attributes": {}
@@ -1939,20 +1956,6 @@
           "requires": [
             "href"
           ]
-        }
-      ],
-      "attributes": {}
-    },
-    "lt-table__opener": {
-      "component": "table",
-      "title": "Table",
-      "description": "A table for data in rows and columns. CSS component with no JavaScript.",
-      "link": "https://lo-tek.sobernetics.no/components/table/",
-      "content": "free",
-      "partOf": "lt-table",
-      "tags": [
-        {
-          "tag": "details"
         }
       ],
       "attributes": {}

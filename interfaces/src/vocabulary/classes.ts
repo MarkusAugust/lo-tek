@@ -1179,7 +1179,7 @@ export const classes: Classes = {
       },
       "select": {
         "selector": ".lt-table__select",
-        "description": "The label that fills a cell with the checkbox that chooses the row.",
+        "description": "The label that fills a cell with the checkbox that chooses the row. In the heading, without a box for all of them, a `<span>` with hidden text.",
         "content": "free",
         "multiple": true,
         "optional": true
@@ -1248,6 +1248,20 @@ export const classes: Classes = {
     ],
     "attributes": {}
   },
+  "lt-table__opener": {
+    "component": "table",
+    "title": "Table",
+    "description": "A table for data in rows and columns. CSS component with no JavaScript.",
+    "link": "https://lo-tek.sobernetics.no/components/table/",
+    "content": "free",
+    "partOf": "lt-table",
+    "tags": [
+      {
+        "tag": "details"
+      }
+    ],
+    "attributes": {}
+  },
   "lt-table-scroll": {
     "component": "table",
     "title": "Table",
@@ -1285,6 +1299,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "label"
+      },
+      {
+        "tag": "span"
       }
     ],
     "attributes": {}
@@ -1305,20 +1322,6 @@ export const classes: Classes = {
         "requires": [
           "href"
         ]
-      }
-    ],
-    "attributes": {}
-  },
-  "lt-table__opener": {
-    "component": "table",
-    "title": "Table",
-    "description": "A table for data in rows and columns. CSS component with no JavaScript.",
-    "link": "https://lo-tek.sobernetics.no/components/table/",
-    "content": "free",
-    "partOf": "lt-table",
-    "tags": [
-      {
-        "tag": "details"
       }
     ],
     "attributes": {}

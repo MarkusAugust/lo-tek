@@ -203,9 +203,9 @@ export const elements: Elements = {
     "parts": {
       "table": {
         "selector": "table",
-        "description": "The table, in its own container or directly.",
+        "description": "The table, in its own container or directly. The first one counts. A table in the content of a record is the content's.",
         "content": "free",
-        "unique": true
+        "multiple": true
       },
       "opener": {
         "selector": ".lt-table__opener",
