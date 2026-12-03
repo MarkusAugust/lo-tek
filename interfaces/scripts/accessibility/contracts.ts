@@ -2408,6 +2408,8 @@ const spinner: Contract = {
       name: "the ring not hidden",
       replace: [' aria-hidden="true"></span>', "></span>"],
       failsAt: "read-the-status",
+      // Safari leaves an empty <span> out of the tree by itself.
+      engines: ["chromium", "firefox"],
     },
   ],
 }
@@ -2519,6 +2521,8 @@ const table: Contract = {
         '<td data-align="end">Offer</td>',
       ],
       failsAt: "read-the-table",
+      // AX gives every cell the same role (`AX_ROLES`).
+      engines: ["chromium", "firefox"],
     },
   ],
 }
@@ -2693,8 +2697,10 @@ const tooltip: Contract = {
   example: 0,
   steps: [
     {
+      // The fixture has the stylesheet in the body, so the bubble can be drawn
+      // before it, and then it fades out, which takes 120 ms.
       name: "before-focus",
-      do: [],
+      do: [{ pause: 300 }],
       nodes: [{ element: ".lt-tooltip__bubble", ignored: true }],
     },
     {

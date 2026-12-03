@@ -92,8 +92,17 @@ export function fixture(
     named.length === 0
       ? ""
       : `<script>${JSON.stringify(named)}.forEach((s, i) => { const e = document.querySelector(s); if (e && !e.id) e.id = "lotek-node-" + i })</script>`
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${clock}<title>${contract.component}</title></head><body>\n${html}\n${ids}${barrier}\n</body></html>`
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${clock}<title>${pageTitle(contract, mutation)}</title></head><body>\n${html}\n${ids}${barrier}\n</body></html>`
 }
+
+/**
+ * The page's title, which is how a platform tells one page from another. Each
+ * run has its own: Safari keeps the tree of the page before, and with the same
+ * title on both the check read the last step of one run as the first of the
+ * next. Without spaces, as the recorder's commands are split by them.
+ */
+export const pageTitle = (contract: Contract, mutation?: number) =>
+  `${contract.component}-${CONTRACTS.indexOf(contract)}${mutation === undefined ? "" : `-${mutation}`}`
 
 /** The fixtures and the package, on 127.0.0.1, on a free port the system picks. */
 export function serve() {

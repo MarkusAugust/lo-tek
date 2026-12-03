@@ -21,7 +21,7 @@ import {
   type Named,
   type Step,
 } from "./contract"
-import { PACKAGE, type serve } from "./fixture"
+import { PACKAGE, pageTitle, type serve } from "./fixture"
 import {
   type Engine,
   hasToken,
@@ -152,10 +152,14 @@ function rolesFor(
   engine: Engine,
   role: Expected["role"],
   at: string,
+  on?: string,
 ) {
   const deviation = KNOWN_ROLE_DEVIATIONS.find(
     (d) =>
-      d.engine === engine && d.role === role && (!d.at || d.at.includes(at)),
+      d.engine === engine &&
+      d.role === role &&
+      (!d.at || d.at.includes(at)) &&
+      (!d.on || (on !== undefined && d.on.includes(on))),
   )
   const spec: string[] = [...platform.roles[role]]
   return {
@@ -183,12 +187,14 @@ function roleProblem(
   at: string,
   expected: Expected,
   node: PlatformNode,
+  on?: string,
 ): string | undefined {
   const { accepted, spec, deviation } = rolesFor(
     platform,
     engine,
     expected.role,
     at,
+    on,
   )
   if (accepted.includes(node.role)) return undefined
   if (deviation && spec.includes(node.role))
@@ -218,15 +224,15 @@ function compare(
   if (node.unreadable)
     return [`${what} ${platform.name} could not read ${node.unreadable}`]
   const problems: string[] = []
-  const wrongRole = roleProblem(platform, engine, at, expected, node)
-  if (wrongRole) problems.push(wrongRole)
-  // Which node a name deviation is for: the focus (and the core's view of
+  // Which node a deviation is for: the focus (and the core's view of
   // it) has none, the ancestor "within", a named element its selector.
   const on = what.startsWith("within")
     ? "within"
     : what.startsWith("node ")
       ? what.slice("node ".length, -":".length)
       : undefined
+  const wrongRole = roleProblem(platform, engine, at, expected, node, on)
+  if (wrongRole) problems.push(wrongRole)
   const wrongName = KNOWN_DEVIATIONS.find(
     (d) => d.engine === engine && d.at === at && "name" in d && d.on === on,
   )
@@ -314,7 +320,7 @@ async function named(
   engine: Engine,
   page: PageHandle,
   rec: Recorder,
-  contract: Contract,
+  title: string,
   at: string,
   step: string,
   nodes: Named[],
@@ -342,7 +348,7 @@ async function named(
     }
     const found = await waiting(
       `${platform.name} to find #${element.id} at ${step}`,
-      rec.node(step, contract.component, element.id),
+      rec.node(step, title, element.id),
     )
     if (n.ignored) {
       if (found.node)
@@ -460,11 +466,13 @@ type Run = {
   platform: Platform
   engine: Engine
   page: PageHandle
+  /** The page's title, which no other run's page has. */
+  title: string
   rec: Recorder
 }
 
 async function step(
-  { platform, engine, page, rec }: Run,
+  { platform, engine, page, title, rec }: Run,
   contract: Contract,
   s: Step,
   n: number,
@@ -609,7 +617,7 @@ async function step(
       engine,
       page,
       rec,
-      contract,
+      title,
       at,
       s.name,
       s.nodes,
@@ -733,6 +741,7 @@ async function run(
       "a new page",
       browser.newPage({ clock: contract.clock === true }),
     )
+    const title = pageTitle(contract, mutation)
     const loadFrom = rec.cursor()
     const status = await page.goto(server.url(contract, mutation))
     if (status !== 200)
@@ -745,11 +754,11 @@ async function run(
      * document, and was never announced. So the first step waits for the
      * browser's own word, through the platform.
      */
-    await rec.loaded(loadFrom, contract.component)
+    await rec.loaded(loadFrom, title)
     let cursor = rec.cursor()
     for (const [n, s] of contract.steps.entries()) {
       cursor = await step(
-        { platform, engine, page, rec },
+        { platform, engine, page, title, rec },
         contract,
         s,
         n,
