@@ -9,6 +9,7 @@ import {
   waitForPaint,
 } from "../../../testing/a11y"
 import { contrastRatio, rgb } from "../../../testing/color"
+import { pixel } from "../../../testing/pixel"
 import { toggleGroup } from "./toggle-group"
 
 import "../../../tokens/tokens.css"
@@ -190,4 +191,96 @@ describe("the focus ring after an arrow key", () => {
       })
     },
   )
+})
+
+describe("a toggle group with too little room", () => {
+  const LINE = "rgb(255, 0, 0)"
+
+  function wrapped(direction: string) {
+    mount(`
+      <div dir="${direction}" style="inline-size: 180px; --lt-color-neutral-border: ${LINE}">
+        <fieldset class="lt-toggle-group">
+          <legend class="lt-sr-only">Lease</legend>
+          ${["One", "Six", "Twelve"]
+            .map(
+              (text, i) => `<label class="lt-toggle-group__option">
+                <input type="radio" name="lease" value="${i}" /> ${text}
+              </label>`,
+            )
+            .join("")}
+        </fieldset>
+      </div>
+    `)
+    const group = document.querySelector("fieldset") as HTMLElement
+    const options = [
+      ...document.querySelectorAll<HTMLElement>(".lt-toggle-group__option"),
+    ]
+    return { group, options }
+  }
+
+  for (const direction of ["ltr", "rtl"]) {
+    it(`fills every row out to the frame (${direction})`, () => {
+      const { group, options } = wrapped(direction)
+      const [first, second, third] = options.map((o) =>
+        o.getBoundingClientRect(),
+      )
+      const frame = group.getBoundingClientRect()
+
+      // The test is of a group that wraps.
+      expect(third.top).toBeGreaterThan(first.top)
+      expect(second.top).toBe(first.top)
+
+      // The row with one option has no empty corner beside it.
+      expect(third.left).toBeCloseTo(frame.left + 1, 0)
+      expect(third.right).toBeCloseTo(frame.right - 1, 0)
+      // There is room for a line between the rows, and between the options.
+      expect(third.top - first.bottom).toBeCloseTo(1, 0)
+      expect(
+        Math.max(first.left, second.left) - Math.min(first.right, second.right),
+      ).toBeCloseTo(1, 0)
+    })
+
+    it(`has a line between the rows and none inside the frame (${direction})`, async () => {
+      // Twice the size, so a line is not blended with what is beside it when
+      // the runner scales the page.
+      const { group, options } = wrapped(direction)
+      ;(group.parentElement as HTMLElement).style.zoom = "2"
+      await waitForPaint()
+      const frame = group.getBoundingClientRect()
+      const isLine = async (x: number, y: number) => {
+        const [r, g, b] = await pixel(
+          group,
+          (x - frame.left) / frame.width,
+          (y - frame.top) / frame.height,
+        )
+        return r > 200 && g < 120 && b < 120
+      }
+      const [first, , third] = options.map((o) => o.getBoundingClientRect())
+      const middle = (third.top + third.bottom) / 2
+
+      expect(third.top).toBeGreaterThan(first.top)
+      expect(
+        await isLine(third.right - 20, (first.bottom + third.top) / 2),
+        "between the rows",
+      ).toBe(true)
+      // Where the second row starts, the only line is the frame.
+      expect(
+        await isLine(
+          direction === "ltr" ? third.left + 1 : third.right - 1,
+          middle,
+        ),
+        "beside the frame",
+      ).toBe(false)
+    })
+  }
+
+  it("is no wider than its options when there is room", () => {
+    const { group, options } = wrapped("ltr")
+    ;(group.parentElement as HTMLElement).style.inlineSize = "900px"
+
+    const frame = group.getBoundingClientRect()
+    const last = options[options.length - 1].getBoundingClientRect()
+    expect(frame.width).toBeLessThan(400)
+    expect(last.right).toBeCloseTo(frame.right - 1, 0)
+  })
 })

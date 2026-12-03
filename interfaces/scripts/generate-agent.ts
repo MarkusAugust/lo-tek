@@ -298,7 +298,8 @@ const THEME = (recipe: Recipe) => `### Light and dark
 
 Without you doing anything, the colours follow the device's setting. A page
 that wants to decide for itself sets \`data-theme="light"\` or
-\`data-theme="dark"\` on \`<html>\`.
+\`data-theme="dark"\` on \`<html>\`. On paper the colours are always light. A
+dark rule of your own goes in \`@media screen\`, or it is printed too.
 
 The attribute is a **theme boundary** and works on any element, not only on
 the root. One theme can sit inside another, both ways.
@@ -1348,6 +1349,19 @@ validation from it, \`data-bind:codename\` binds the field both ways, and
 None of the React pitfalls exist here. Datastar works directly on the
 attributes.`,
     extra: `## 6. HTML from the server
+
+A stream that keeps the page up to date is opened so that it comes back
+however it ended:
+
+\`\`\`html
+<main data-init="@get('/relays', {retry: 'always', retryMaxCount: Infinity})">…</main>
+\`\`\`
+
+By default Datastar takes a stream the server closed in order, as on a deploy,
+as finished: the page looks right and stops updating, and
+\`<lt-connection-status>\` says nothing. Otherwise it gives up after ten
+attempts. On every new stream, send what the page shows first: it replaces
+what was missed, and it takes the bar away.
 
 Datastar can let the server send HTML as the page runs, over Server-Sent
 Events. A web component upgrades itself when it is inserted into the

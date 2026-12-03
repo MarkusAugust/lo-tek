@@ -223,6 +223,15 @@ import Preview from "./Preview.astro"
 		return errors.length
 	}
 
+	// A press on a button leaves the field, and the message that came then
+	// moved the button away between the press and the release. The browser saw
+	// no click, and the form was not sent. Here the press does not take focus,
+	// so the field is not left, and the submit checks every field anyway.
+	form?.addEventListener("mousedown", (event) => {
+		if (event.target instanceof Element && event.target.closest("button"))
+			event.preventDefault()
+	})
+
 	for (const field of fields) {
 		// While the user types we say nothing new, but an error message that
 		// is already there disappears as soon as the field is correct.

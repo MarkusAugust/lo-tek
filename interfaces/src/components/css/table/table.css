@@ -148,6 +148,11 @@
   /* A table wider than the screen must be scrollable, and that area must be
      reachable with the keyboard. Hence tabindex="0" on the container. */
   .lt-table-scroll {
+    /* `.lt-sr-only` is `position: absolute`, and the header of a column of
+       buttons is usually just that. Without a position here the hidden text
+       was placed against the page, outside the box that scrolls, and the
+       whole page could be dragged sideways. */
+    position: relative;
     overflow-x: auto;
     max-inline-size: 100%;
   }

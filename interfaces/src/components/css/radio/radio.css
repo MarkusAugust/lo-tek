@@ -81,6 +81,16 @@
     line-height: var(--lt-line-height-default);
   }
 
+  /* A button taller than a line has the first line of its label at its
+     middle. At the default size the label is the taller one, and stays. */
+  :where(.lt-radio-row) > label {
+    margin-block-start: max(
+      0px,
+      (var(--lt-radio-size, var(--lt-spacing-5)) - 1lh) /
+      2
+    );
+  }
+
   /* High contrast: the dot is a gradient, and gradients are removed in the
      mode. The browser's own radio button is drawn correctly in every
      theme. */

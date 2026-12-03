@@ -287,7 +287,39 @@ Opening the dialog **must** be a call. `showModal()` moves focus inside, keeps i
 
 `<form method="dialog">` closes the dialog when a button is pressed, and puts the button's `value` in `dialog.returnValue`. Then you need no listeners on the buttons, and Enter works as expected. A button with `formmethod="post"` submits the form to its `formaction` instead, and the dialog stays open until the next page arrives, as "Cancel the job" does in the Plain HTML and Astro recipes. In the React, Datastar and kotlinx.html recipes it closes the dialog with `value="cancel"`, and the app or the server cancels the job.
 
+That footer is for a question with buttons only. When the dialog asks for something to be typed, see [A field in the dialog](#a-field-in-the-dialog).
+
 Escape closes the dialog on its own. To prevent that, for example in the middle of a save, cancel the `cancel` event. Do it rarely: a dialog that cannot be closed is a trap.
+
+## A field in the dialog
+
+Enter in a field presses the first button that submits its form. In the footer above that is "Keep the job", so the dialog would close and what the user typed would be gone. Give the field a form of its own in the body, and let only the button that sends it belong to that form:
+
+```html
+<button class="lt-button" type="button" id="open-note">Add a note</button>
+
+<dialog class="lt-dialog" id="note" aria-labelledby="note-title">
+  <h2 class="lt-dialog__title" id="note-title">Add a note to job 222-0481</h2>
+  <div class="lt-dialog__body">
+    <form id="note-form" method="post" action="/jobs/222-0481/notes">
+      <label class="lt-label" for="note-text">Note</label>
+      <input class="lt-input" id="note-text" name="note" required />
+    </form>
+  </div>
+  <div class="lt-dialog__footer">
+    <button class="lt-button" data-variant="secondary" type="button" id="close-note">Cancel</button>
+    <button class="lt-button" form="note-form">Add the note</button>
+  </div>
+</dialog>
+
+<script type="module">
+  const note = document.getElementById("note")
+  document.getElementById("open-note").addEventListener("click", () => note.showModal())
+  document.getElementById("close-note").addEventListener("click", () => note.close())
+</script>
+```
+
+The form is inside the body and not around it and the button row: the body scrolls only when it is a direct child of the dialog. The `form` attribute ties the button to the form from where it stands.
 
 ## Without showModal()
 

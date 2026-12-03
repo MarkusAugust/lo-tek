@@ -49,7 +49,11 @@ const SHEETS: Array<{ name: string; text: string }> = Object.entries(
   )
   .map(([name, target]) => ({
     name: name.slice(2),
-    text: readFileSync(join(PACKAGE, target as string), "utf8"),
+    // A class named in a comment is not one the sheet defines.
+    text: readFileSync(join(PACKAGE, target as string), "utf8").replace(
+      /\/\*[\s\S]*?\*\//g,
+      "",
+    ),
   }))
   .sort((a, b) => a.name.localeCompare(b.name))
 

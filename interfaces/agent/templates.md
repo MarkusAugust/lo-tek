@@ -58,7 +58,7 @@ One link in the page template, with all the components:
 ```
 
 Or from your own server, if you copy the file into your static assets.
-`lotek.css` is 119 kB, 15 kB compressed, has everything flattened without
+`lotek.css` is 120 kB, 15 kB compressed, has everything flattened without
 `@import`, and is the fastest option when you link.
 
 If you want only the stylesheets the pages actually use, `tokens.css` defines
@@ -163,7 +163,8 @@ meant to be read.
 
 Without you doing anything, the colours follow the device's setting. A page
 that wants to decide for itself sets `data-theme="light"` or
-`data-theme="dark"` on `<html>`.
+`data-theme="dark"` on `<html>`. On paper the colours are always light. A dark
+rule of your own goes in `@media screen`, or it is printed too.
 
 The attribute is a **theme boundary** and works on any element, not only on
 the root. One theme can sit inside another, both ways.

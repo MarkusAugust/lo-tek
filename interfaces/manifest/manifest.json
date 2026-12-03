@@ -9104,6 +9104,7 @@
         "--lt-checkbox-radius": "var(--lt-spacing-1)"
       },
       "connection-status": {
+        "--lt-connection-status-top": "0",
         "--lt-connection-status-layer": "1000",
         "--lt-connection-status-padding": "var(--lt-spacing-2) var(--lt-spacing-4)"
       },

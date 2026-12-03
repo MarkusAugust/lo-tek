@@ -11,6 +11,7 @@ import { table, tableSort, tableSortDirections } from "./table"
 
 import "../../../tokens/tokens.css"
 import "./table.css"
+import "../sr-only/sr-only.css"
 
 describe("lt-table", () => {
   beforeEach(() => {
@@ -191,5 +192,29 @@ describe("sortable columns", () => {
   it("has no accessibility violations", async () => {
     await waitForPaint()
     await expectNoAccessibilityViolations()
+  })
+})
+
+describe("hidden text in a table that scrolls", () => {
+  it("scrolls with the table and not with the page", () => {
+    // The header of a column of buttons is usually `.lt-sr-only`, which is
+    // `position: absolute`. The container was not positioned, so the text was
+    // placed against the page, and the page could be dragged sideways.
+    mount(`
+      <div style="inline-size: 200px">
+        <div class="lt-table-scroll" tabindex="0" role="region" aria-label="Offers">
+          <table class="lt-table" style="inline-size: 3000px">
+            <thead><tr><th scope="col">Item</th><th scope="col"><span class="lt-sr-only">Actions</span></th></tr></thead>
+            <tbody><tr><td>Smartgun link</td><td><button type="button">Sell<span class="lt-sr-only"> the smartgun link</span></button></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    `)
+
+    const page = document.documentElement
+    expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
+    // The table is still there to scroll to.
+    const container = document.querySelector(".lt-table-scroll") as HTMLElement
+    expect(container.scrollWidth).toBeGreaterThanOrEqual(3000)
   })
 })

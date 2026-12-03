@@ -610,7 +610,7 @@
         {
           "lang": "css",
           "meta": null,
-          "code": ".lt-accordion summary::after {\n\tcontent: \"+\";\n\tinline-size: auto;\n\tblock-size: auto;\n\tborder: 0;\n\ttransform: none;\n}\n\n@supports (content: \"/\" / \"\") {\n\t.lt-accordion summary::after {\n\t\tcontent: \"+\" / \"\";\n\t}\n}",
+          "code": ".lt-accordion > summary::after {\n\tcontent: \"+\";\n\tinline-size: auto;\n\tblock-size: auto;\n\tborder: 0;\n\ttransform: none;\n}\n\n@supports (content: \"/\" / \"\") {\n\t.lt-accordion > summary::after {\n\t\tcontent: \"+\" / \"\";\n\t}\n}",
           "section": "Classes you can style"
         }
       ],
@@ -660,7 +660,7 @@
         "border",
         "transform",
         "<summary>",
-        ".lt-accordion[open] summary::after",
+        ".lt-accordion[open] > summary::after",
         "<summary>",
         "<summary>"
       ]
@@ -1527,7 +1527,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- The stylesheets the page needs. Without a build step it is `<link>`, not\n     `import`: a browser does not resolve a package name. -->\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/standalone/connection-status/connection-status.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtConnectionStatus } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/standalone/connection-status/lt-connection-status.js\"\n\n  defineLtConnectionStatus()\n</script>\n\n<!-- Datastar itself, after the registration: module scripts run in the\n     order they stand, so no request goes out before the web component\n     exists. Without it the `data-` attributes below do nothing. -->\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n\n<!-- Datastar sends `datastar-fetch` on the document for every request.\n     `retrying`: the request got no answer. `error`: an answer of 400 or\n     more, with its status; 502, 503 and 504 come from a gateway whose\n     server is gone, any other is a server that is there. A patch arrived,\n     so the stream is alive; `finished` is no good as a sign, since it also\n     comes after an error. An answer without content, like 204, or with\n     `text/javascript`, says neither, and the next patch clears the bar. -->\n<lt-connection-status class=\"lt-connection-status\" role=\"status\" aria-live=\"polite\" data-ignore-morph\n                      data-on:datastar-fetch__document=\"evt.detail.type === 'retrying' || [502, 503, 504].includes(+evt.detail.argsRaw.status) ? el.reportFailure() : (evt.detail.type === 'error' || evt.detail.type.startsWith('datastar-patch')) && el.reportSuccess()\"></lt-connection-status>"
+              "code": "<!-- The stylesheets the page needs. Without a build step it is `<link>`, not\n     `import`: a browser does not resolve a package name. -->\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/standalone/connection-status/connection-status.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtConnectionStatus } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/standalone/connection-status/lt-connection-status.js\"\n\n  defineLtConnectionStatus()\n</script>\n\n<!-- Datastar itself, after the registration: module scripts run in the\n     order they stand, so no request goes out before the web component\n     exists. Without it the `data-` attributes below do nothing. -->\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n\n<!-- Datastar sends `datastar-fetch` on the document for every request.\n     `retrying`: the request got no answer, or the stream ended. `error`:\n     an answer of 400 or more, with its status; 502, 503 and 504 come from\n     a gateway whose server is gone, any other is a server that is there.\n     A stream that is refused sends `retrying` right after its `error`, and\n     `refused` keeps that one from counting as a lost line. A patch arrived,\n     so the stream is alive; `finished` is no good as a sign, since it also\n     comes after an error. An answer without content, like 204, or with\n     `text/javascript`, says neither, and the next patch clears the bar. -->\n<lt-connection-status class=\"lt-connection-status\" role=\"status\" aria-live=\"polite\" data-ignore-morph\n                      data-on:datastar-fetch__document=\"const gone = [502, 503, 504].includes(+evt.detail.argsRaw.status), refused = evt.detail.type === 'error' && !gone; refused && (el.refused = true, setTimeout(() => el.refused = false)); gone || (evt.detail.type === 'retrying' && !el.refused) ? el.reportFailure() : (refused || evt.detail.type.startsWith('datastar-patch')) && el.reportSuccess()\"></lt-connection-status>"
             }
           ],
           "setup": {
@@ -1549,7 +1549,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\nimport no.lotek.html.ltConnectionStatus\n\nfun FlowContent.connection() {\n    ltConnectionStatus {\n        lt(Lt.connectionStatus())\n        // `retrying`: the request got no answer. `error`: an answer of 400 or\n        // more; 502, 503 and 504 come from a gateway whose server is gone,\n        // any other is a server that is there. A patch: the stream is alive.\n        attributes[\"data-on:datastar-fetch__document\"] =\n            \"evt.detail.type === 'retrying' || [502, 503, 504].includes(+evt.detail.argsRaw.status) ? el.reportFailure() : (evt.detail.type === 'error' || evt.detail.type.startsWith('datastar-patch')) && el.reportSuccess()\"\n    }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\nimport no.lotek.html.ltConnectionStatus\n\nfun FlowContent.connection() {\n    ltConnectionStatus {\n        lt(Lt.connectionStatus())\n        // `retrying`: the request got no answer, or the stream ended.\n        // `error`: an answer of 400 or more; 502, 503 and 504 come from a\n        // gateway whose server is gone, any other is a server that is there,\n        // and the `retrying` right after it is no lost line. A patch: the\n        // stream is alive.\n        attributes[\"data-on:datastar-fetch__document\"] =\n            \"const gone = [502, 503, 504].includes(+evt.detail.argsRaw.status), refused = evt.detail.type === 'error' && !gone; refused && (el.refused = true, setTimeout(() => el.refused = false)); gone || (evt.detail.type === 'retrying' && !el.refused) ? el.reportFailure() : (refused || evt.detail.type.startsWith('datastar-patch')) && el.reportSuccess()\"\n    }\n}"
             },
             {
               "lang": "kotlin",
@@ -1569,6 +1569,12 @@
           "section": null
         },
         {
+          "lang": "html",
+          "meta": null,
+          "code": "<main data-init=\"@get('/relays', {retry: 'always', retryMaxCount: Infinity})\">\n  <p id=\"relays\">12 relays are up.</p>\n</main>",
+          "section": "A Datastar stream that comes back"
+        },
+        {
           "lang": "ts",
           "meta": null,
           "code": "const connection = document.querySelector(\"lt-connection-status\")\nif (!connection) throw new Error(\"element not found\")\n\nlet response\ntry {\n  response = await fetch(\"/api/routes\", { method: \"POST\", body })\n} catch {}\nif (response && ![502, 503, 504].includes(response.status)) connection.reportSuccess()\nelse connection.reportFailure()",
@@ -1578,6 +1584,12 @@
           "lang": "css",
           "meta": null,
           "code": ".lt-connection-status__bar {\n  --lt-connection-status-layer: 9999;\n}",
+          "section": "Classes you can style"
+        },
+        {
+          "lang": "css",
+          "meta": null,
+          "code": ":root {\n  --lt-connection-status-top: 3.5rem;\n}",
           "section": "Classes you can style"
         }
       ],
@@ -1592,6 +1604,8 @@
         "Lt.connectionStatus()",
         "data-ignore-morph",
         "data-on",
+        "retry: 'always'",
+        "retryMaxCount",
         "data-ignore-morph",
         "connection-lost",
         "navigator.onLine",
@@ -1612,6 +1626,8 @@
         ".lt-connection-status__bar",
         "data-state=\"offline\"",
         "data-state=\"online\"",
+        "--lt-connection-status-top",
+        "0",
         "--lt-connection-status-layer",
         "1000",
         "--lt-connection-status-padding",
@@ -1775,6 +1791,12 @@
           "section": null
         },
         {
+          "lang": "html",
+          "meta": null,
+          "code": "<button class=\"lt-button\" type=\"button\" id=\"open-note\">Add a note</button>\n\n<dialog class=\"lt-dialog\" id=\"note\" aria-labelledby=\"note-title\">\n  <h2 class=\"lt-dialog__title\" id=\"note-title\">Add a note to job 222-0481</h2>\n  <div class=\"lt-dialog__body\">\n    <form id=\"note-form\" method=\"post\" action=\"/jobs/222-0481/notes\">\n      <label class=\"lt-label\" for=\"note-text\">Note</label>\n      <input class=\"lt-input\" id=\"note-text\" name=\"note\" required />\n    </form>\n  </div>\n  <div class=\"lt-dialog__footer\">\n    <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\" id=\"close-note\">Cancel</button>\n    <button class=\"lt-button\" form=\"note-form\">Add the note</button>\n  </div>\n</dialog>\n\n<script type=\"module\">\n  const note = document.getElementById(\"note\")\n  document.getElementById(\"open-note\").addEventListener(\"click\", () => note.showModal())\n  document.getElementById(\"close-note\").addEventListener(\"click\", () => note.close())\n</script>",
+          "section": "A field in the dialog"
+        },
+        {
           "lang": "js",
           "meta": null,
           "code": "import { defineLtDialog } from \"@lo-tek/interfaces/dialog\"\n\ndefineLtDialog()",
@@ -1869,6 +1891,7 @@
         "formaction",
         "value=\"cancel\"",
         "cancel",
+        "form",
         "showModal()",
         "showModal()",
         "showModal()",
@@ -7152,13 +7175,13 @@
         {
           "lang": "css",
           "meta": null,
-          "code": ":root {\n\t--lt-color-accent-fill: #7c3aed;\n}\n\n@media (prefers-color-scheme: dark) {\n\t:root:not([data-theme=\"light\"]) {\n\t\t--lt-color-accent-fill: #c4b5fd;\n\t}\n}\n\n[data-theme=\"light\"] {\n\t--lt-color-accent-fill: #7c3aed;\n}\n\n[data-theme=\"dark\"] {\n\t--lt-color-accent-fill: #c4b5fd;\n}",
+          "code": ":root {\n\t--lt-color-accent-fill: #7c3aed;\n}\n\n@media screen and (prefers-color-scheme: dark) {\n\t:root:not([data-theme=\"light\"]) {\n\t\t--lt-color-accent-fill: #c4b5fd;\n\t}\n}\n\n[data-theme=\"light\"] {\n\t--lt-color-accent-fill: #7c3aed;\n}\n\n@media screen {\n\t[data-theme=\"dark\"] {\n\t\t--lt-color-accent-fill: #c4b5fd;\n\t}\n}",
           "section": "Light and dark"
         },
         {
           "lang": "css",
           "meta": null,
-          "code": "[data-theme=\"light\"],\n:root:has(.lt-theme-control[value=\"light\"]:checked) {\n\t--lt-color-accent-fill: #7c3aed;\n}\n\n[data-theme=\"dark\"],\n:root:has(.lt-theme-control[value=\"dark\"]:checked) {\n\t--lt-color-accent-fill: #c4b5fd;\n}",
+          "code": "[data-theme=\"light\"],\n:root:has(.lt-theme-control[value=\"light\"]:checked) {\n\t--lt-color-accent-fill: #7c3aed;\n}\n\n@media screen {\n\t[data-theme=\"dark\"],\n\t:root:has(.lt-theme-control[value=\"dark\"]:checked) {\n\t\t--lt-color-accent-fill: #c4b5fd;\n\t}\n}",
           "section": "Light and dark"
         },
         {
@@ -7290,6 +7313,7 @@
         "data-theme",
         "data-theme",
         "[data-theme=\"light\"]",
+        "screen",
         ":root",
         "compact-panel",
         ":root",
@@ -7526,6 +7550,8 @@
         "var(--lt-spacing-5)",
         "--lt-session-timeout-radius",
         "var(--lt-spacing-1)",
+        "--lt-connection-status-top",
+        "0",
         "--lt-connection-status-layer",
         "1000",
         "--lt-connection-status-padding",
@@ -7566,7 +7592,7 @@
         "lotek-manifest.json",
         "check",
         "--manifest",
-        "host-element.ts",
+        "lotek-host-element.ts",
         "npx @lo-tek/interfaces takeover",
         "--overwrite"
       ]
@@ -8994,6 +9020,12 @@
       "examples": [],
       "rest": [
         {
+          "lang": "js",
+          "meta": null,
+          "code": "form.addEventListener(\"mousedown\", (event) => {\n  if (event.target.closest(\"button\")) event.preventDefault()\n})",
+          "section": "When to validate"
+        },
+        {
           "lang": "html",
           "meta": null,
           "code": "<label class=\"lt-label\" data-required=\"symbol\" for=\"fixer\">Fixer's address</label>\n<input\n  class=\"lt-input\"\n  id=\"fixer\"\n  type=\"email\"\n  required\n  data-state=\"invalid\"\n  aria-invalid=\"true\"\n  aria-describedby=\"fixer-help fixer-error\"\n/>\n<p class=\"lt-help-text\" id=\"fixer-help\">The board writes to the fixer, never to the crew.</p>\n<p class=\"lt-error-text\" id=\"fixer-error\">Enter the full address, for example fixer@relay.example.</p>",
@@ -9019,6 +9051,7 @@
         }
       ],
       "inline": [
+        "mousedown",
         "role=\"alert\"",
         "data-state",
         "aria-invalid",

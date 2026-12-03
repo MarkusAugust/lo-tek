@@ -43,9 +43,9 @@ type Case = {
 
 const CASES: Case[] = [
   {
-    rule: ".lt-accordion summary:hover",
+    rule: ".lt-accordion > summary:hover",
     markup: `<details class="lt-accordion"><summary>Terms</summary><div class="lt-accordion__content">Text</div></details>`,
-    selector: ".lt-accordion summary",
+    selector: ".lt-accordion > summary",
   },
   {
     rule: ".lt-button:hover",

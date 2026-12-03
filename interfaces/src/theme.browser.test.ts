@@ -343,7 +343,10 @@ describe.skipIf(server.browser !== "chromium")(
     afterEach(async () => {
       // The emulation applies to the whole page and would otherwise carry
       // over into the tests that run after this file.
-      await cdp().send("Emulation.setEmulatedMedia", { features: [] })
+      await cdp().send("Emulation.setEmulatedMedia", {
+        media: "",
+        features: [],
+      })
       cleanUp()
     })
 
@@ -392,6 +395,37 @@ describe.skipIf(server.browser !== "chromium")(
       document.documentElement.setAttribute("data-theme", "light")
       await setSystemTheme("dark")
       expect(token(get("outside"))).toBe(LIGHT)
+    })
+
+    it("prints light, also from the dark theme", async () => {
+      /*
+       * A browser leaves the backgrounds out on paper and keeps the text
+       * colour, so a page in the dark theme came out pale grey on white.
+       * Whoever chose the theme chose it for the screen.
+       */
+      const print = (scheme: "light" | "dark") =>
+        cdp().send("Emulation.setEmulatedMedia", {
+          media: "print",
+          features: [{ name: "prefers-color-scheme", value: scheme }],
+        })
+      document.body.innerHTML = `
+        <p id="outside">outside</p>
+        <div data-theme="dark"><p id="inside">inside</p></div>
+      `
+      await print("dark")
+      expect(token(get("outside")), "the system's dark theme").toBe(LIGHT)
+      expect(token(get("inside")), "a dark section").toBe(LIGHT)
+
+      document.documentElement.setAttribute("data-theme", "dark")
+      await waitForPaint()
+      expect(token(get("outside")), "data-theme on html").toBe(LIGHT)
+      expect(
+        getComputedStyle(document.documentElement).colorScheme,
+      ).not.toContain("dark")
+      document.documentElement.removeAttribute("data-theme")
+
+      choose("dark")
+      expect(token(get("outside")), "the theme picker").toBe(LIGHT)
     })
 
     it("leaves color-scheme on html alone in both modes", async () => {

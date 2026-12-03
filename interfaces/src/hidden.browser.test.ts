@@ -42,7 +42,7 @@ const TAGS = [
 
 /** The rules that give a child without a class `display`. Each is covered by `CHILDREN`. */
 const CHILDREN_WITH_DISPLAY = [
-  ".lt-accordion summary",
+  ".lt-accordion > summary",
   ".lt-breadcrumbs li",
   ".lt-file-upload-list li",
   ".lt-pagination a",
