@@ -17,10 +17,10 @@
  */
 
 import type {
-  Anatomy,
-  DefaultText,
-  Name,
-  Tag,
+  ManifestAnatomy,
+  ManifestDefaultText,
+  ManifestName,
+  ManifestTag,
 } from "../../src/vocabulary/types.js"
 
 /** An allowed value, with what it means. */
@@ -88,7 +88,7 @@ export type PartDoc = {
    */
   stableId?: true
   /** LO-TEK demands a name for the part. See `Name`. */
-  name?: Name
+  name?: ManifestName
 }
 
 /**
@@ -117,9 +117,9 @@ export type ElementDoc = {
   /** Empty for the elements that create all their content themselves. */
   parts: Record<string, PartDoc>
   /** LO-TEK demands a name for the element itself. */
-  name?: Name
+  name?: ManifestName
   /** The texts the element writes itself, from `TEXT_PLACES`. */
-  texts?: Record<string, DefaultText>
+  texts?: Record<string, ManifestDefaultText>
   /**
    * Attributes removed from the element, with what applies instead.
    * `lotek check` reports them with the message, so a template from an older
@@ -190,9 +190,9 @@ export type ClassDoc = {
   /** The class this one is a part of. */
   partOf?: string
   /** LO-TEK demands a name for the element with the class. */
-  name?: Name
+  name?: ManifestName
   /** The tags the class can be on, the first being the one to write. */
-  tags?: readonly Tag[]
+  tags?: readonly ManifestTag[]
 }
 
 /** A row in a form: the control and the label side by side. */
@@ -243,7 +243,7 @@ export type ComponentDoc = {
   /** The `<lt-…>` element, for the frame components and the standalone ones. */
   element?: ElementBase
   /** The name LO-TEK demands for the element itself. */
-  name?: Name
+  name?: ManifestName
   /** The parts the element finds in the markup. */
   parts?: Record<string, PartDoc>
   /** The classes the component's stylesheet has, by name. See `ClassDoc`. */
@@ -255,7 +255,7 @@ export type ComponentDoc = {
    * to what a design tool must do with it. See `anatomy` in
    * `manifest/manifest.schema.json`.
    */
-  anatomies?: Record<string, Anatomy>
+  anatomies?: Record<string, ManifestAnatomy>
   /**
    * Which part of a frame component each set from a builder function fills,
    * by the name of the function: `field.control` is the control in

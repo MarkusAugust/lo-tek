@@ -140,20 +140,22 @@ defineLtConnectionStatus()
             src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
 
     <!-- Datastar sends `datastar-fetch` on the document for every request.
-         `retrying`: the request got no answer. `error`: an answer of 400 or
-         more, with its status; 502, 503 and 504 come from a gateway whose
-         server is gone, any other is a server that is there. A patch arrived,
+         `retrying`: the request got no answer, or the stream ended. `error`:
+         an answer of 400 or more, with its status; 502, 503 and 504 come from
+         a gateway whose server is gone, any other is a server that is there.
+         A stream that is refused sends `retrying` right after its `error`, and
+         `refused` keeps that one from counting as a lost line. A patch arrived,
          so the stream is alive; `finished` is no good as a sign, since it also
          comes after an error. An answer without content, like 204, or with
          `text/javascript`, says neither, and the next patch clears the bar. -->
     <lt-connection-status class="lt-connection-status" role="status" aria-live="polite" data-ignore-morph
-                          data-on:datastar-fetch__document="evt.detail.type === 'retrying' || [502, 503, 504].includes(+evt.detail.argsRaw.status) ? el.reportFailure() : (evt.detail.type === 'error' || evt.detail.type.startsWith('datastar-patch')) && el.reportSuccess()"></lt-connection-status>
+                          data-on:datastar-fetch__document="const gone = [502, 503, 504].includes(+evt.detail.argsRaw.status), refused = evt.detail.type === 'error' && !gone; refused && (el.refused = true, setTimeout(() => el.refused = false)); gone || (evt.detail.type === 'retrying' && !el.refused) ? el.reportFailure() : (refused || evt.detail.type.startsWith('datastar-patch')) && el.reportSuccess()"></lt-connection-status>
     ```
 
-    Datastar keeps a long-lived stream open to the server. If it drops, the page looks right but stops updating. The browser only reports when the machine loses the network, not when the server stops answering, so `data-on` tells the web component about every request that went wrong, through `reportFailure()` and `reportSuccess()`. The page has no script of its own, and the web component knows nothing about Datastar.
+    Datastar keeps a long-lived stream open to the server. If it drops, the page looks right but stops updating. The stream itself has to be opened so that it comes back, see [A Datastar stream that comes back](#a-datastar-stream-that-comes-back). The browser only reports when the machine loses the network, not when the server stops answering, so `data-on` tells the web component about every request that went wrong, through `reportFailure()` and `reportSuccess()`. The page has no script of its own, and the web component knows nothing about Datastar.
   </TabItem>
   <TabItem label="kotlinx.html">
-    On a Kotlin or Java server, with kotlinx.html and `lo-tek-kotlinx-html`, and the Datastar recipe. `Lt.connectionStatus()` gives the bar its role and `data-ignore-morph`, and the bar shows by itself when the browser loses the network. That the server stopped answering, only whoever sends the requests can tell, and here that is Datastar: `data-on` passes it on to the web component, as in the Datastar tab. The page has no script of its own.
+    On a Kotlin or Java server, with kotlinx.html and `lo-tek-kotlinx-html`, and the Datastar recipe. `Lt.connectionStatus()` gives the bar its role and `data-ignore-morph`, and the bar shows by itself when the browser loses the network. That the server stopped answering, only whoever sends the requests can tell, and here that is Datastar: `data-on` passes it on to the web component, as in the Datastar tab. The page has no script of its own. The stream is opened as described in [A Datastar stream that comes back](#a-datastar-stream-that-comes-back).
 
     ```kotlin
     import kotlinx.html.*
@@ -164,11 +166,13 @@ defineLtConnectionStatus()
     fun FlowContent.connection() {
         ltConnectionStatus {
             lt(Lt.connectionStatus())
-            // `retrying`: the request got no answer. `error`: an answer of 400 or
-            // more; 502, 503 and 504 come from a gateway whose server is gone,
-            // any other is a server that is there. A patch: the stream is alive.
+            // `retrying`: the request got no answer, or the stream ended.
+            // `error`: an answer of 400 or more; 502, 503 and 504 come from a
+            // gateway whose server is gone, any other is a server that is there,
+            // and the `retrying` right after it is no lost line. A patch: the
+            // stream is alive.
             attributes["data-on:datastar-fetch__document"] =
-                "evt.detail.type === 'retrying' || [502, 503, 504].includes(+evt.detail.argsRaw.status) ? el.reportFailure() : (evt.detail.type === 'error' || evt.detail.type.startsWith('datastar-patch')) && el.reportSuccess()"
+                "const gone = [502, 503, 504].includes(+evt.detail.argsRaw.status), refused = evt.detail.type === 'error' && !gone; refused && (el.refused = true, setTimeout(() => el.refused = false)); gone || (evt.detail.type === 'retrying' && !el.refused) ? el.reportFailure() : (refused || evt.detail.type.startsWith('datastar-patch')) && el.reportSuccess()"
         }
     }
     ```
@@ -187,6 +191,20 @@ defineLtConnectionStatus()
     ```
   </TabItem>
 </Tabs>
+
+## A Datastar stream that comes back
+
+```html
+<main data-init="@get('/relays', {retry: 'always', retryMaxCount: Infinity})">
+  <p id="relays">12 relays are up.</p>
+</main>
+```
+
+`retry: 'always'` opens the stream again however it ended. Without it, Datastar takes a stream the server closed in order, as on a deploy, as finished: no request is left to fail, so the page stops updating and the bar says nothing. `retryMaxCount` is 10 by default, some minutes of trying.
+
+Let the server send what the page shows first on every new stream. It replaces what was missed while the line was down, and it is the patch that takes the bar away.
+
+A server that refuses the stream, as with a 401 when the session has ended, is there, so the bar stays away, and Datastar tries again at most every 30 seconds. Tell the user in another way, such as answering the stream with a patch that asks them to sign in.
 
 ## Why it creates the content itself
 
@@ -242,6 +260,7 @@ The component also listens to the browser's `offline` and `online`, so a network
 
 | Variable | Fallback |
 | --- | --- |
+| `--lt-connection-status-top` | `0` |
 | `--lt-connection-status-layer` | `1000` |
 | `--lt-connection-status-padding` | `var(--lt-spacing-2) var(--lt-spacing-4)` |
 
@@ -250,6 +269,15 @@ The component also listens to the browser's `offline` and `online`, so a network
   --lt-connection-status-layer: 9999;
 }
 ```
+
+The bar stands at the top of the window, over whatever is there. If the app has a header that stays in view, put the bar under it, so the header can still be used while the connection is down:
+
+```css
+:root {
+  --lt-connection-status-top: 3.5rem;
+}
+```
+
 ## Accessibility
 
 <ScreenReaderContract component="connection-status" />

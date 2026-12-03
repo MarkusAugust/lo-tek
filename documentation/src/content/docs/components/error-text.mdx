@@ -4,6 +4,7 @@ description: Error message below a form field. A CSS component with one class an
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 The message shown when a field cannot be submitted as it stands. It belongs right below the field, not at the top of the page. If the text should explain what the field expects before the user has done anything, use [Help Text](../help-text/).
 
@@ -113,6 +114,8 @@ The warning stands alone here, to show the colour. On a page it is wired to its 
 See [Customising](../../customising/) for how the layer works.
 
 ## Accessibility
+
+<ScreenReaderContract component="error-text" />
 
 - Show the error when the user has left the field, not while they are typing.
 - If the message appears while the page is otherwise still, put `role="alert"` on the element.

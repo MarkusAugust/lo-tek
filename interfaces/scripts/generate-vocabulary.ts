@@ -35,12 +35,12 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { lt } from "../src/index.js"
 import type {
-  Attribute,
   Classes,
   ClassInfo,
-  CssText,
   Elements,
-  Tag,
+  ManifestAttribute,
+  ManifestCssText,
+  ManifestTag,
 } from "../src/vocabulary/types.js"
 import { flagsFor, readBuilderFunctions, setsOf } from "./builder-functions.js"
 import { SAMPLE } from "./builder-sample.js"
@@ -481,7 +481,7 @@ export function liveTemplates(): string {
 export function diagnosticsData(): Elements {
   const out: Elements = {}
   for (const element of elements) {
-    const attributes: Record<string, Attribute> = {}
+    const attributes: Record<string, ManifestAttribute> = {}
     for (const [name, doc] of Object.entries(element.attributes)) {
       attributes[name] = {
         ...(typeof doc.value === "object"
@@ -544,6 +544,8 @@ const OPTION_LISTS: Record<string, string> = {
   states: "state",
   types: "type",
   pickers: "picker",
+  densities: "density",
+  axes: "axis",
   // `lt.label({ required: "text" })`: the list is called markers, the option required.
   markers: "required",
 }
@@ -607,9 +609,9 @@ const STRUCTURAL = [":not(", ":has("]
 function textsInCss(
   css: string,
   file: string,
-): { name: string; text: CssText }[] {
+): { name: string; text: ManifestCssText }[] {
   const clean = css.replace(/\/\*[\s\S]*?\*\//g, "")
-  const out: { name: string; text: CssText }[] = []
+  const out: { name: string; text: ManifestCssText }[] = []
   const rule = /([^{}]+)\{([^{}]*)\}/g
   const attributeIn = /\[([\w-]+)(?:=(?:"([^"]*)"|'([^']*)'))?\]/
   const notIn = /:not\(((?:[^()]|\([^()]*\))*)\)/g
@@ -657,7 +659,7 @@ function textsInCss(
           : {}
       const subject = compounds[compounds.length - 1] ?? ""
       let name = classIn(subject)
-      let text: CssText | undefined
+      let text: ManifestCssText | undefined
       let missing = "no class, and no list with the class before it"
       if (name) {
         // An attribute inside `:has()` is on another element.
@@ -900,7 +902,7 @@ export function classesData(): Classes {
       .filter(([, types]) => types.size === 1 && !types.has(""))
       .map(([name, types]) => [name, [...types][0]]),
   )
-  const withTypes = (name: string, tags: readonly Tag[] | undefined) =>
+  const withTypes = (name: string, tags: readonly ManifestTag[] | undefined) =>
     tags?.map((t) =>
       t.tag === "input" && !t.attributes?.type && inputTypes.has(name)
         ? {

@@ -23,6 +23,10 @@
       --lt-popover-width,
       min(20rem, calc(100vw - var(--lt-spacing-8)))
     );
+    /* The panel is fixed, so what stuck out below the window could not be
+       scrolled to. It scrolls in itself instead, as the term's card does. */
+    max-block-size: calc(100dvh - var(--lt-spacing-4));
+    overflow-y: auto;
     padding: var(--lt-popover-padding, var(--lt-spacing-3));
     font-family: inherit;
     font-size: var(--lt-font-size-m);

@@ -41,7 +41,7 @@ describe("right to left", () => {
 
     mount(`
       <input class="lt-input lt-search" type="search" id="search" />
-      <input class="lt-input" type="date" data-variant="date" id="date" />
+      <input class="lt-input" type="date" id="date" />
       <input class="lt-switch" type="checkbox" role="switch" id="off" />
       <input class="lt-switch" type="checkbox" role="switch" id="on" checked />
       <select class="lt-select" id="list"><option>Option</option></select>

@@ -4,6 +4,7 @@ description: A line between parts of the content. A CSS component with one class
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 The class goes on a plain `<hr>`. The browser's own rule has both a border and a height, and both have to be reset before the colour from the tokens is the only one shown. It also has auto margins at the sides, which in a flex column make the line 0 pixels wide. The class resets them, so the line fills the width.
 
@@ -96,6 +97,8 @@ If it separates two real parts of the page, it should stay in the accessibility 
 `--lt-divider-space` is the space above and below the line. See [Customising](../../customising/).
 
 ## Accessibility
+
+<ScreenReaderContract component="divider" />
 
 - Do not use a line where a heading belongs. A heading says what is coming; a line only says that something has ended.
 - A line between every item in a list is noise to someone listening to the page. Use `aria-hidden="true"`, or leave it out.

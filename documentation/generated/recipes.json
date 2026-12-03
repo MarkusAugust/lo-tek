@@ -7,6 +7,7 @@
       "lt-error-summary": "defineLtErrorSummary",
       "lt-field": "defineLtField",
       "lt-popover": "defineLtPopover",
+      "lt-rows": "defineLtRows",
       "lt-session-timeout": "defineLtSessionTimeout",
       "lt-suggestion": "defineLtSuggestion",
       "lt-tabs": "defineLtTabs",
@@ -90,6 +91,7 @@
         "box-shadow",
         "Highlight",
         "HighlightText",
+        "Highlight",
         "Highlight",
         "Highlight",
         "Highlight",
@@ -482,6 +484,12 @@
         "customElements.define",
         "--lt-*",
         "@lo-tek/interfaces",
+        "--out",
+        "lotek-shared.ts",
+        "lotek-host-element.ts",
+        "lotek-default-texts.ts",
+        "--overwrite",
+        "lotek-shared.ts.old",
         "lotek-manifest.json",
         "check",
         "--manifest",
@@ -489,9 +497,13 @@
         "lt-",
         "app-button",
         "--manifest",
+        "exports",
+        "lt.setAttributes",
+        "/react",
         "--out=<folder>",
         "src/lotek",
-        "--overwrite=yes",
+        "--overwrite",
+        ".old",
         "check",
         "takeover",
         "--manifest=<file>",
@@ -508,12 +520,12 @@
         "--brand1",
         "--brand2",
         "--brand3",
-        "--font",
+        "--font-family",
         "--button-radius",
         "--field-radius",
         "--surface-radius",
-        "--button-border",
-        "--button-weight",
+        "--button-border-width",
+        "--button-font-weight",
         "--out=<file>",
         "--lt-color-*",
         "theme",
@@ -600,7 +612,7 @@
         {
           "lang": "css",
           "meta": null,
-          "code": ".lt-accordion summary::after {\n\tcontent: \"+\";\n\tinline-size: auto;\n\tblock-size: auto;\n\tborder: 0;\n\ttransform: none;\n}\n\n@supports (content: \"/\" / \"\") {\n\t.lt-accordion summary::after {\n\t\tcontent: \"+\" / \"\";\n\t}\n}",
+          "code": ".lt-accordion > summary::after {\n\tcontent: \"+\";\n\tinline-size: auto;\n\tblock-size: auto;\n\tborder: 0;\n\ttransform: none;\n}\n\n@supports (content: \"/\" / \"\") {\n\t.lt-accordion > summary::after {\n\t\tcontent: \"+\" / \"\";\n\t}\n}",
           "section": "Classes you can style"
         }
       ],
@@ -650,7 +662,7 @@
         "border",
         "transform",
         "<summary>",
-        ".lt-accordion[open] summary::after",
+        ".lt-accordion[open] > summary::after",
         "<summary>",
         "<summary>"
       ]
@@ -1517,7 +1529,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- The stylesheets the page needs. Without a build step it is `<link>`, not\n     `import`: a browser does not resolve a package name. -->\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/standalone/connection-status/connection-status.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtConnectionStatus } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/standalone/connection-status/lt-connection-status.js\"\n\n  defineLtConnectionStatus()\n</script>\n\n<!-- Datastar itself, after the registration: module scripts run in the\n     order they stand, so no request goes out before the web component\n     exists. Without it the `data-` attributes below do nothing. -->\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n\n<!-- Datastar sends `datastar-fetch` on the document for every request.\n     `retrying`: the request got no answer. `error`: an answer of 400 or\n     more, with its status; 502, 503 and 504 come from a gateway whose\n     server is gone, any other is a server that is there. A patch arrived,\n     so the stream is alive; `finished` is no good as a sign, since it also\n     comes after an error. An answer without content, like 204, or with\n     `text/javascript`, says neither, and the next patch clears the bar. -->\n<lt-connection-status class=\"lt-connection-status\" role=\"status\" aria-live=\"polite\" data-ignore-morph\n                      data-on:datastar-fetch__document=\"evt.detail.type === 'retrying' || [502, 503, 504].includes(+evt.detail.argsRaw.status) ? el.reportFailure() : (evt.detail.type === 'error' || evt.detail.type.startsWith('datastar-patch')) && el.reportSuccess()\"></lt-connection-status>"
+              "code": "<!-- The stylesheets the page needs. Without a build step it is `<link>`, not\n     `import`: a browser does not resolve a package name. -->\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/standalone/connection-status/connection-status.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtConnectionStatus } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/standalone/connection-status/lt-connection-status.js\"\n\n  defineLtConnectionStatus()\n</script>\n\n<!-- Datastar itself, after the registration: module scripts run in the\n     order they stand, so no request goes out before the web component\n     exists. Without it the `data-` attributes below do nothing. -->\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n\n<!-- Datastar sends `datastar-fetch` on the document for every request.\n     `retrying`: the request got no answer, or the stream ended. `error`:\n     an answer of 400 or more, with its status; 502, 503 and 504 come from\n     a gateway whose server is gone, any other is a server that is there.\n     A stream that is refused sends `retrying` right after its `error`, and\n     `refused` keeps that one from counting as a lost line. A patch arrived,\n     so the stream is alive; `finished` is no good as a sign, since it also\n     comes after an error. An answer without content, like 204, or with\n     `text/javascript`, says neither, and the next patch clears the bar. -->\n<lt-connection-status class=\"lt-connection-status\" role=\"status\" aria-live=\"polite\" data-ignore-morph\n                      data-on:datastar-fetch__document=\"const gone = [502, 503, 504].includes(+evt.detail.argsRaw.status), refused = evt.detail.type === 'error' && !gone; refused && (el.refused = true, setTimeout(() => el.refused = false)); gone || (evt.detail.type === 'retrying' && !el.refused) ? el.reportFailure() : (refused || evt.detail.type.startsWith('datastar-patch')) && el.reportSuccess()\"></lt-connection-status>"
             }
           ],
           "setup": {
@@ -1539,7 +1551,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\nimport no.lotek.html.ltConnectionStatus\n\nfun FlowContent.connection() {\n    ltConnectionStatus {\n        lt(Lt.connectionStatus())\n        // `retrying`: the request got no answer. `error`: an answer of 400 or\n        // more; 502, 503 and 504 come from a gateway whose server is gone,\n        // any other is a server that is there. A patch: the stream is alive.\n        attributes[\"data-on:datastar-fetch__document\"] =\n            \"evt.detail.type === 'retrying' || [502, 503, 504].includes(+evt.detail.argsRaw.status) ? el.reportFailure() : (evt.detail.type === 'error' || evt.detail.type.startsWith('datastar-patch')) && el.reportSuccess()\"\n    }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\nimport no.lotek.html.ltConnectionStatus\n\nfun FlowContent.connection() {\n    ltConnectionStatus {\n        lt(Lt.connectionStatus())\n        // `retrying`: the request got no answer, or the stream ended.\n        // `error`: an answer of 400 or more; 502, 503 and 504 come from a\n        // gateway whose server is gone, any other is a server that is there,\n        // and the `retrying` right after it is no lost line. A patch: the\n        // stream is alive.\n        attributes[\"data-on:datastar-fetch__document\"] =\n            \"const gone = [502, 503, 504].includes(+evt.detail.argsRaw.status), refused = evt.detail.type === 'error' && !gone; refused && (el.refused = true, setTimeout(() => el.refused = false)); gone || (evt.detail.type === 'retrying' && !el.refused) ? el.reportFailure() : (refused || evt.detail.type.startsWith('datastar-patch')) && el.reportSuccess()\"\n    }\n}"
             },
             {
               "lang": "kotlin",
@@ -1559,6 +1571,12 @@
           "section": null
         },
         {
+          "lang": "html",
+          "meta": null,
+          "code": "<main data-init=\"@get('/relays', {retry: 'always', retryMaxCount: Infinity})\">\n  <p id=\"relays\">12 relays are up.</p>\n</main>",
+          "section": "A Datastar stream that comes back"
+        },
+        {
           "lang": "ts",
           "meta": null,
           "code": "const connection = document.querySelector(\"lt-connection-status\")\nif (!connection) throw new Error(\"element not found\")\n\nlet response\ntry {\n  response = await fetch(\"/api/routes\", { method: \"POST\", body })\n} catch {}\nif (response && ![502, 503, 504].includes(response.status)) connection.reportSuccess()\nelse connection.reportFailure()",
@@ -1568,6 +1586,12 @@
           "lang": "css",
           "meta": null,
           "code": ".lt-connection-status__bar {\n  --lt-connection-status-layer: 9999;\n}",
+          "section": "Classes you can style"
+        },
+        {
+          "lang": "css",
+          "meta": null,
+          "code": ":root {\n  --lt-connection-status-top: 3.5rem;\n}",
           "section": "Classes you can style"
         }
       ],
@@ -1582,6 +1606,8 @@
         "Lt.connectionStatus()",
         "data-ignore-morph",
         "data-on",
+        "retry: 'always'",
+        "retryMaxCount",
         "data-ignore-morph",
         "connection-lost",
         "navigator.onLine",
@@ -1602,6 +1628,8 @@
         ".lt-connection-status__bar",
         "data-state=\"offline\"",
         "data-state=\"online\"",
+        "--lt-connection-status-top",
+        "0",
         "--lt-connection-status-layer",
         "1000",
         "--lt-connection-status-padding",
@@ -1765,6 +1793,12 @@
           "section": null
         },
         {
+          "lang": "html",
+          "meta": null,
+          "code": "<button class=\"lt-button\" type=\"button\" id=\"open-note\">Add a note</button>\n\n<dialog class=\"lt-dialog\" id=\"note\" aria-labelledby=\"note-title\">\n  <h2 class=\"lt-dialog__title\" id=\"note-title\">Add a note to job 222-0481</h2>\n  <div class=\"lt-dialog__body\">\n    <form id=\"note-form\" method=\"post\" action=\"/jobs/222-0481/notes\">\n      <label class=\"lt-label\" for=\"note-text\">Note</label>\n      <input class=\"lt-input\" id=\"note-text\" name=\"note\" required />\n    </form>\n  </div>\n  <div class=\"lt-dialog__footer\">\n    <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\" id=\"close-note\">Cancel</button>\n    <button class=\"lt-button\" form=\"note-form\">Add the note</button>\n  </div>\n</dialog>\n\n<script type=\"module\">\n  const note = document.getElementById(\"note\")\n  document.getElementById(\"open-note\").addEventListener(\"click\", () => note.showModal())\n  document.getElementById(\"close-note\").addEventListener(\"click\", () => note.close())\n</script>",
+          "section": "A field in the dialog"
+        },
+        {
           "lang": "js",
           "meta": null,
           "code": "import { defineLtDialog } from \"@lo-tek/interfaces/dialog\"\n\ndefineLtDialog()",
@@ -1859,6 +1893,7 @@
         "formaction",
         "value=\"cancel\"",
         "cancel",
+        "form",
         "showModal()",
         "showModal()",
         "showModal()",
@@ -3300,7 +3335,7 @@
         {
           "section": "Date and time",
           "recipe": false,
-          "code": "\n<label class=\"lt-label\" for=\"date\">Deliver by</label>\n<input class=\"lt-input\" id=\"date\" data-variant=\"date\" type=\"date\" value=\"2079-05-31\" />\n\n<label class=\"lt-label\" for=\"time\">Hour of delivery</label>\n<input class=\"lt-input\" id=\"time\" data-variant=\"time\" type=\"time\" value=\"03:00\" />\n",
+          "code": "\n<label class=\"lt-label\" for=\"date\">Deliver by</label>\n<input class=\"lt-input\" id=\"date\" type=\"date\" value=\"2079-05-31\" />\n\n<label class=\"lt-label\" for=\"time\">Hour of delivery</label>\n<input class=\"lt-input\" id=\"time\" type=\"time\" value=\"03:00\" />\n",
           "styles": [
             "input",
             "label"
@@ -3369,13 +3404,7 @@
         "success",
         "data-state",
         "aria-invalid=\"true\"",
-        "data-variant",
         "type",
-        "data-variant",
-        "type",
-        "data-variant",
-        "type",
-        "lt.input({ type: \"date\" })",
         "date",
         "time",
         "datetime-local",
@@ -3383,7 +3412,7 @@
         "type=\"date\"",
         ".lt-input",
         "data-state",
-        "data-variant",
+        "type",
         "--lt-input-width",
         "100%",
         "--lt-input-padding",
@@ -4393,6 +4422,234 @@
         "var(--lt-spacing-5)",
         "--lt-color-accent-content",
         "name"
+      ]
+    },
+    {
+      "path": "components/rows.mdx",
+      "tabs": [
+        {
+          "label": "Try it",
+          "group": 0,
+          "section": "How to use it",
+          "blocks": [],
+          "setup": null
+        },
+        {
+          "label": "Plain HTML",
+          "group": 0,
+          "section": "How to use it",
+          "blocks": [
+            {
+              "lang": "html",
+              "meta": null,
+              "code": "<!-- The stylesheets the page needs. Without a build step it is `<link>`,\n     not `import`: a browser does not resolve a package name. -->\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/table/table.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/rows/rows.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->"
+            },
+            {
+              "lang": "html",
+              "meta": null,
+              "code": "<lt-rows>\n  <table class=\"lt-table\">\n    <caption>Recoveries</caption>\n    <thead>\n      <tr>\n        <th scope=\"col\">Reference</th>\n        <th scope=\"col\">Recovered</th>\n        <th scope=\"col\" data-align=\"end\">Offer</th>\n      </tr>\n    </thead>\n    <!-- One <tbody> per record, with an id made from the data. The first row\n         is always shown, and the opener is in one of its cells. -->\n    <tbody id=\"LR-2079-0112\">\n      <tr>\n        <th scope=\"rowgroup\">\n          <details class=\"lt-table__opener\"><summary>LR-2079-0112</summary></details>\n        </th>\n        <td>4 March 2079</td>\n        <td data-align=\"end\">EB 7,150</td>\n      </tr>\n      <!-- What opens: one cell across the columns, with anything in it. -->\n      <tr>\n        <td colspan=\"3\">\n          <div class=\"lt-table__content\">\n            <p>Two items removed intact. Next of kin: not found.</p>\n          </div>\n        </td>\n      </tr>\n    </tbody>\n    <tbody id=\"LR-2079-0113\">\n      <tr>\n        <th scope=\"rowgroup\">\n          <details class=\"lt-table__opener\"><summary>LR-2079-0113</summary></details>\n        </th>\n        <td>4 April 2079</td>\n        <td data-align=\"end\">EB 2,750</td>\n      </tr>\n      <tr>\n        <td colspan=\"3\">\n          <div class=\"lt-table__content\">\n            <p>One item, dented. The offer stands for three days.</p>\n          </div>\n        </td>\n      </tr>\n    </tbody>\n  </table>\n</lt-rows>\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtRows } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/rows/lt-rows.js\"\n\n  defineLtRows()\n</script>"
+            }
+          ],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "rows.css",
+              "table.css"
+            ],
+            "register": [
+              "defineLtRows"
+            ],
+            "datastar": false
+          }
+        },
+        {
+          "label": "React",
+          "group": 0,
+          "section": "How to use it",
+          "blocks": [
+            {
+              "lang": "ts",
+              "meta": null,
+              "code": "// src/lotek.d.ts, gives <lt-rows> types in JSX\nimport \"@lo-tek/interfaces/react-jsx\""
+            },
+            {
+              "lang": "tsx",
+              "meta": null,
+              "code": "// main.tsx, runs once when the app starts\nimport { defineLtRows } from \"@lo-tek/interfaces/rows\"\nimport \"@lo-tek/interfaces/rows.css\"\n\ndefineLtRows()"
+            },
+            {
+              "lang": "tsx",
+              "meta": null,
+              "code": "import type { ReactNode } from \"react\"\nimport { lt } from \"@lo-tek/interfaces/react\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/table.css\"\n\ntype RecoveryProps = {\n  reference: string\n  recovered: string\n  offer: string\n  /** What opens. Anything, also another table. */\n  children: ReactNode\n}\n\nfunction Recovery({ reference, recovered, offer, children }: RecoveryProps) {\n  return (\n    <tbody id={reference}>\n      <tr>\n        <th scope=\"rowgroup\">\n          <details className={lt.table.opener}><summary>{reference}</summary></details>\n        </th>\n        <td>{recovered}</td>\n        <td data-align=\"end\">{offer}</td>\n      </tr>\n      <tr>\n        <td colSpan={3}>\n          <div className={lt.table.content}>{children}</div>\n        </td>\n      </tr>\n    </tbody>\n  )\n}\n\nexport function Recoveries() {\n  return (\n    <lt-rows>\n      <table {...lt.table()}>\n        <caption>Recoveries</caption>\n        <thead>\n          <tr>\n            <th scope=\"col\">Reference</th>\n            <th scope=\"col\">Recovered</th>\n            <th scope=\"col\" data-align=\"end\">Offer</th>\n          </tr>\n        </thead>\n        <Recovery reference=\"LR-2079-0112\" recovered=\"4 March 2079\" offer=\"EB 7,150\">\n          <p>Two items removed intact. Next of kin: not found.</p>\n        </Recovery>\n        <Recovery reference=\"LR-2079-0113\" recovered=\"4 April 2079\" offer=\"EB 2,750\">\n          <p>One item, dented. The offer stands for three days.</p>\n        </Recovery>\n      </table>\n    </lt-rows>\n  )\n}"
+            }
+          ],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "table.css",
+              "rows.css"
+            ],
+            "register": [
+              "defineLtRows"
+            ],
+            "datastar": false
+          }
+        },
+        {
+          "label": "Astro",
+          "group": 0,
+          "section": "How to use it",
+          "blocks": [
+            {
+              "lang": "astro",
+              "meta": null,
+              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/table.css\"\nimport \"@lo-tek/interfaces/rows.css\"\n\nconst recoveries = [\n  {\n    reference: \"LR-2079-0112\",\n    recovered: \"4 March 2079\",\n    offer: \"EB 7,150\",\n    note: \"Two items removed intact. Next of kin: not found.\",\n  },\n  {\n    reference: \"LR-2079-0113\",\n    recovered: \"4 April 2079\",\n    offer: \"EB 2,750\",\n    note: \"One item, dented. The offer stands for three days.\",\n  },\n]\n---\n\n<lt-rows>\n  <table {...lt.table()}>\n    <caption>Recoveries</caption>\n    <thead>\n      <tr>\n        <th scope=\"col\">Reference</th>\n        <th scope=\"col\">Recovered</th>\n        <th scope=\"col\" data-align=\"end\">Offer</th>\n      </tr>\n    </thead>\n    {recoveries.map((recovery) => (\n      <tbody id={recovery.reference}>\n        <tr>\n          <th scope=\"rowgroup\">\n            <details class={lt.table.opener}><summary>{recovery.reference}</summary></details>\n          </th>\n          <td>{recovery.recovered}</td>\n          <td data-align=\"end\">{recovery.offer}</td>\n        </tr>\n        <tr>\n          <td colspan=\"3\">\n            <div class={lt.table.content}><p>{recovery.note}</p></div>\n          </td>\n        </tr>\n      </tbody>\n    ))}\n  </table>\n</lt-rows>\n\n<script>\n  import { defineLtRows } from \"@lo-tek/interfaces/rows\"\n  defineLtRows()\n</script>"
+            }
+          ],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "rows.css",
+              "table.css"
+            ],
+            "register": [
+              "defineLtRows"
+            ],
+            "datastar": false
+          }
+        },
+        {
+          "label": "Datastar",
+          "group": 0,
+          "section": "How to use it",
+          "blocks": [
+            {
+              "lang": "html",
+              "meta": null,
+              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/table/table.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/rows/rows.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->\n\n<!-- The host stands outside what the server sends again. Here that is the\n     table, by its id. -->\n<lt-rows>\n  <table class=\"lt-table\" id=\"recoveries\">\n    <caption>Recoveries</caption>\n    <thead>\n      <tr>\n        <th scope=\"col\">Reference</th>\n        <th scope=\"col\">Recovered</th>\n        <th scope=\"col\" data-align=\"end\">Offer</th>\n      </tr>\n    </thead>\n    <!-- One <tbody> per record, with an id made from the data. The first row\n         is always shown, and the opener is in one of its cells. -->\n    <tbody id=\"LR-2079-0112\">\n      <tr>\n        <th scope=\"rowgroup\">\n          <details class=\"lt-table__opener\"><summary>LR-2079-0112</summary></details>\n        </th>\n        <td>4 March 2079</td>\n        <td data-align=\"end\">EB 7,150</td>\n      </tr>\n      <!-- What opens: one cell across the columns, with anything in it. -->\n      <tr>\n        <td colspan=\"3\">\n          <div class=\"lt-table__content\">\n            <p>Two items removed intact. Next of kin: not found.</p>\n          </div>\n        </td>\n      </tr>\n    </tbody>\n    <tbody id=\"LR-2079-0113\">\n      <tr>\n        <th scope=\"rowgroup\">\n          <details class=\"lt-table__opener\"><summary>LR-2079-0113</summary></details>\n        </th>\n        <td>4 April 2079</td>\n        <td data-align=\"end\">EB 2,750</td>\n      </tr>\n      <tr>\n        <td colspan=\"3\">\n          <div class=\"lt-table__content\">\n            <p>One item, dented. The offer stands for three days.</p>\n          </div>\n        </td>\n      </tr>\n    </tbody>\n  </table>\n</lt-rows>\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtRows } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/rows/lt-rows.js\"\n\n  defineLtRows()\n</script>\n\n<!-- Datastar itself, after the registration: module scripts run in the\n     order they stand, so no request goes out before the web components\n     exist. -->\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>"
+            }
+          ],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "rows.css",
+              "table.css"
+            ],
+            "register": [
+              "defineLtRows"
+            ],
+            "datastar": true
+          }
+        },
+        {
+          "label": "kotlinx.html",
+          "group": 0,
+          "section": "How to use it",
+          "blocks": [
+            {
+              "lang": "kotlin",
+              "meta": null,
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\nimport no.lotek.html.ltRows\nimport no.lotek.html.ltTableOpener\n\n/** [content] is what opens: anything, as `children` in React. */\ndata class Recovery(val reference: String, val recovered: String, val offer: String, val content: FlowContent.() -> Unit)\n\nfun FlowContent.recoveries(\n    recoveries: List<Recovery> = listOf(\n        Recovery(\"LR-2079-0112\", \"4 March 2079\", \"EB 7,150\") {\n            p { +\"Two items removed intact. Next of kin: not found.\" }\n        },\n        Recovery(\"LR-2079-0113\", \"4 April 2079\", \"EB 2,750\") {\n            p { +\"One item, dented. The offer stands for three days.\" }\n        },\n    ),\n) {\n    ltRows {\n        table {\n            lt(Lt.table())\n            caption { +\"Recoveries\" }\n            thead {\n                tr {\n                    th(ThScope.col) { +\"Reference\" }\n                    th(ThScope.col) { +\"Recovered\" }\n                    th(ThScope.col) { attributes[\"data-align\"] = \"end\"; +\"Offer\" }\n                }\n            }\n            for (recovery in recoveries) {\n                tbody {\n                    id = recovery.reference\n                    tr {\n                        th(ThScope.rowGroup) {\n                            ltTableOpener { +recovery.reference }\n                        }\n                        td { +recovery.recovered }\n                        td { attributes[\"data-align\"] = \"end\"; +recovery.offer }\n                    }\n                    tr {\n                        td {\n                            colSpan = \"3\"\n                            div { lt(Lt.table.content); recovery.content(this) }\n                        }\n                    }\n                }\n            }\n        }\n    }\n}"
+            },
+            {
+              "lang": "kotlin",
+              "meta": null,
+              "code": "// Once for the whole app, in the page template. Not once per component.\nhead { link(rel = \"stylesheet\", href = LotekWebJar.CSS) }\nbody {\n    recoveries()\n    script(type = \"module\") { unsafe { +\"import { defineLt } from \\\"${LotekWebJar.REGISTER}\\\"; defineLt()\" } }\n}"
+            }
+          ],
+          "setup": null
+        }
+      ],
+      "examples": [],
+      "rest": [
+        {
+          "lang": "ts",
+          "meta": null,
+          "code": "// main.ts, runs once when the app starts\nimport { defineLtRows } from \"@lo-tek/interfaces/rows\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/table.css\"\nimport \"@lo-tek/interfaces/rows.css\"\n\ndefineLtRows()",
+          "section": null
+        },
+        {
+          "lang": "html",
+          "meta": null,
+          "code": "<div class=\"lt-table__content\">\n  <div class=\"lt-table-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"Items in LR-2079-0112\">\n    <table class=\"lt-table\">\n      <caption>Items</caption>\n      <thead><tr><th scope=\"col\">Item</th><th scope=\"col\" data-align=\"end\">Offer</th></tr></thead>\n      <tbody>\n        <tr><th scope=\"row\">Smartgun link, left eye</th><td data-align=\"end\">EB 1,800</td></tr>\n        <tr><th scope=\"row\">Boosted reflexes</th><td data-align=\"end\">EB 4,400</td></tr>\n      </tbody>\n    </table>\n  </div>\n</div>",
+          "section": "A table in the content"
+        },
+        {
+          "lang": "html",
+          "meta": null,
+          "code": "<button class=\"lt-button\" data-variant=\"secondary\" type=\"button\" id=\"open-all\">Open all</button>\n\n<script type=\"module\">\n  const rows = document.querySelector(\"lt-rows\")\n  document.getElementById(\"open-all\").addEventListener(\"click\", () => rows.openAll())\n</script>",
+          "section": "Open all"
+        }
+      ],
+      "inline": [
+        "<details>",
+        "<lt-rows>",
+        "openAll()",
+        "closeAll()",
+        "<details>",
+        "<lt-rows>",
+        "open",
+        "onToggle",
+        "<details>",
+        "<lt-rows>",
+        "hidden=\"until-found\"",
+        "defineLtRows()",
+        "useEffect",
+        "<lt-rows>",
+        "datastar-patch-elements",
+        "<lt-rows>",
+        "open",
+        "<details>",
+        "toggle",
+        "data-on:toggle=\"el.open && @get('/recoveries/LR-2079-0113')\"",
+        "__once",
+        "toggle",
+        "lo-tek-kotlinx-html",
+        "content",
+        "children",
+        "details",
+        "th",
+        "ltTableOpener",
+        "<tbody>",
+        "<tbody>",
+        "<tbody>",
+        "<summary>Denied<span class=\"lt-sr-only\">, LR-2079-0112</span></summary>",
+        "<details>",
+        "<summary>",
+        "scope=\"rowgroup\"",
+        "<tbody>",
+        "colspan",
+        "<lt-rows>",
+        "open",
+        "<details>",
+        "data-variant=\"striped\"",
+        "data-sticky",
+        "data-density",
+        "<lt-rows>",
+        "closeAll()",
+        "<details>",
+        "name",
+        "open",
+        "details.open = false",
+        "server-controlled",
+        "<lt-rows>",
+        "toggle",
+        "<details>",
+        "server-controlled",
+        "openAll()",
+        "closeAll()",
+        "toggle",
+        "<details>",
+        ".lt-table__opener",
+        "<details>",
+        "::after",
+        "<summary>",
+        ".lt-table__content",
+        "--lt-table-content-padding",
+        "var(--lt-spacing-3) var(--lt-spacing-3) var(--lt-spacing-5)",
+        "table.css",
+        "<lt-rows>",
+        "rows.css"
       ]
     },
     {
@@ -5626,7 +5883,7 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { useState } from \"react\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\nexport function AutoRenewSwitch({ initial }: { initial: boolean }) {\n  const [on, setOn] = useState(initial)\n  const [saving, setSaving] = useState(false)\n  const [status, setStatus] = useState(\"\")\n\n  async function changed(value: boolean) {\n    // While a save is in progress, the switch stays where the state says.\n    // `disabled` would block it the same way, but take focus from it.\n    if (saving) return\n\n    // Flip at once, so the switch does not lag behind the finger.\n    setOn(value)\n    setSaving(true)\n    setStatus(\"\")\n\n    try {\n      const response = await fetch(\"/api/subscription\", {\n        method: \"PUT\",\n        headers: { \"content-type\": \"application/json\" },\n        body: JSON.stringify({ autoRenew: value }),\n      })\n      // A redirect, as to the log-in page when the session has run out, is\n      // followed to a page that is ok, but nothing was saved.\n      if (!response.ok || response.redirected) throw new Error(response.statusText)\n      setStatus(value ? \"Auto-renew is on.\" : \"Auto-renew is off. Your walls expire with the subscription.\")\n    } catch {\n      // Back to where it was. The switch promised something it did not keep.\n      setOn(!value)\n      setStatus(\"Could not save. Try again.\")\n    } finally {\n      setSaving(false)\n    }\n  }\n\n  return (\n    <>\n      <div className={lt.switch.row}>\n        <input\n          {...lt.switch()}\n          id=\"auto-renew\"\n          checked={on}\n          onChange={(e) => changed(e.currentTarget.checked)}\n        />\n        <label {...lt.label()} htmlFor=\"auto-renew\">Auto-renew</label>\n      </div>\n      <p {...lt.helpText()} role=\"status\">{status}</p>\n    </>\n  )\n}"
+              "code": "import { useState } from \"react\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\nexport function AutoRenewSwitch({ initial }: { initial: boolean }) {\n  const [on, setOn] = useState(initial)\n  const [saving, setSaving] = useState(false)\n  const [status, setStatus] = useState(\"\")\n\n  async function changed(value: boolean) {\n    // While a save is in progress, the switch stays where the state says.\n    // `disabled` would block it the same way, but take focus from it.\n    if (saving) return\n\n    // Flip at once, so the switch does not lag behind the finger.\n    setOn(value)\n    setSaving(true)\n    setStatus(\"\")\n\n    try {\n      const response = await fetch(\"/api/subscription\", {\n        method: \"PUT\",\n        headers: { \"content-type\": \"application/json\" },\n        body: JSON.stringify({ autoRenew: value }),\n      })\n      // A redirect, as to the log-in page when the session has run out, is\n      // followed to a page that is ok, but nothing was saved.\n      if (!response.ok || response.redirected) throw new Error(response.statusText)\n      setStatus(value ? \"Auto-renew is on.\" : \"Auto-renew is off. Your walls expire with the subscription.\")\n    } catch {\n      // Back to where it was. The switch promised something it did not keep.\n      setOn(!value)\n      setStatus(\"Could not save. Try again.\")\n    } finally {\n      setSaving(false)\n    }\n  }\n\n  return (\n    <>\n      <div className={lt.switchControl.row}>\n        <input\n          {...lt.switchControl()}\n          id=\"auto-renew\"\n          checked={on}\n          onChange={(e) => changed(e.currentTarget.checked)}\n        />\n        <label {...lt.label()} htmlFor=\"auto-renew\">Auto-renew</label>\n      </div>\n      <p {...lt.helpText()} role=\"status\">{status}</p>\n    </>\n  )\n}"
             }
           ],
           "setup": {
@@ -5670,7 +5927,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.autoRenew(on: Boolean = false) {\n    // autocomplete=\"off\" stands on the form, since HTML does not allow it on\n    // a checkbox. Without it Firefox keeps the state from before a reload\n    // over the one the server rendered, until Datastar has loaded.\n    form {\n        autoComplete = false\n        div {\n            lt(Lt.switch.row)\n            attributes[\"data-signals\"] = \"{renew: $on, status: ''}\"\n            input {\n                lt(Lt.`switch`())\n                id = \"auto-renew\"\n                checked = on\n                attributes[\"data-bind:renew\"] = \"\"\n                attributes[\"data-on:change\"] = \"@put('/api/subscription')\"\n            }\n            label { lt(Lt.label()); htmlFor = \"auto-renew\"; +\"Auto-renew\" }\n        }\n    }\n    // `\\$status` is Datastar's signal, not a Kotlin template.\n    p { lt(Lt.helpText()); attributes[\"role\"] = \"status\"; attributes[\"data-text\"] = \"\\$status\" }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.autoRenew(on: Boolean = false) {\n    // autocomplete=\"off\" stands on the form, since HTML does not allow it on\n    // a checkbox. Without it Firefox keeps the state from before a reload\n    // over the one the server rendered, until Datastar has loaded.\n    form {\n        autoComplete = false\n        div {\n            lt(Lt.switchControl.row)\n            attributes[\"data-signals\"] = \"{renew: $on, status: ''}\"\n            input {\n                lt(Lt.switchControl())\n                id = \"auto-renew\"\n                checked = on\n                attributes[\"data-bind:renew\"] = \"\"\n                attributes[\"data-on:change\"] = \"@put('/api/subscription')\"\n            }\n            label { lt(Lt.label()); htmlFor = \"auto-renew\"; +\"Auto-renew\" }\n        }\n    }\n    // `\\$status` is Datastar's signal, not a Kotlin template.\n    p { lt(Lt.helpText()); attributes[\"role\"] = \"status\"; attributes[\"data-text\"] = \"\\$status\" }\n}"
             },
             {
               "lang": "json",
@@ -5702,12 +5959,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<div className={lt.switch.row}>\n  <input {...lt.switch()} id=\"auto-renew\" />\n  <label {...lt.label()} htmlFor=\"auto-renew\">Auto-renew</label>\n</div>"
+              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<div className={lt.switchControl.row}>\n  <input {...lt.switchControl()} id=\"auto-renew\" />\n  <label {...lt.label()} htmlFor=\"auto-renew\">Auto-renew</label>\n</div>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst toggle = document.querySelector<HTMLInputElement>(\"#auto-renew\")\n\n// The server sent a checkbox. Now it is a switch.\nlt.setAttributes(toggle, lt.switch())\n\n// A setting the user is not allowed to change.\nlt.setAttributes(toggle, lt.switch({ disabled: true }))"
+              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst toggle = document.querySelector<HTMLInputElement>(\"#auto-renew\")\n\n// The server sent a checkbox. Now it is a switch.\nlt.setAttributes(toggle, lt.switchControl())\n\n// A setting the user is not allowed to change.\nlt.setAttributes(toggle, lt.switchControl({ disabled: true }))"
             },
             {
               "lang": "ts",
@@ -5741,11 +5998,12 @@
         "for",
         "type",
         "role",
-        "lt.switch.row",
+        "lt.switchControl.row",
         "disabled",
-        "lt",
         "switchControl",
         "switch",
+        "switch",
+        "lt",
         "fetch",
         "disabled",
         "@put",
@@ -5796,7 +6054,7 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<div className={lt.table.scroll} tabIndex={0} role=\"region\" aria-label=\"Appraisal\">\n  <table {...lt.table({ variant: \"striped\" })}>\n    <caption>Appraisal LR-2079-0112</caption>\n    <thead><tr><th scope=\"col\">Item</th></tr></thead>\n    <tbody><tr><th scope=\"row\">Boosted reflexes</th></tr></tbody>\n  </table>\n</div>"
+              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<div {...lt.tableScroll({ label: \"Appraisal\" })}>\n  <table {...lt.table({ variant: \"striped\" })}>\n    <caption>Appraisal LR-2079-0112</caption>\n    <thead><tr><th scope=\"col\">Item</th></tr></thead>\n    <tbody><tr><th scope=\"row\">Boosted reflexes</th></tr></tbody>\n  </table>\n</div>"
             },
             {
               "lang": "ts",
@@ -5823,7 +6081,7 @@
         {
           "section": "Sortable columns",
           "recipe": false,
-          "code": "\n<table class=\"lt-table\">\n<caption>Recovery orders<span class=\"lt-sr-only\">, columns with a button can be sorted</span></caption>\n<thead>\n  <tr>\n    <th scope=\"col\">\n      <button type=\"button\" class=\"lt-table__sort\">Reference</button>\n    </th>\n    <th scope=\"col\" aria-sort=\"descending\">\n      <button type=\"button\" class=\"lt-table__sort\">Recovered</button>\n    </th>\n    <th scope=\"col\" data-align=\"end\">Offer</th>\n  </tr>\n</thead>\n<tbody>\n  <tr>\n    <th scope=\"row\">LR-2079-0113</th>\n    <td>4 April</td>\n    <td data-align=\"end\">EB 2,750</td>\n  </tr>\n  <tr>\n    <th scope=\"row\">LR-2079-0112</th>\n    <td>4 March</td>\n    <td data-align=\"end\">EB 7,150</td>\n  </tr>\n</tbody>\n</table>\n",
+          "code": "\n<table class=\"lt-table\">\n<caption>Recovery orders <span class=\"lt-sr-only\">(columns with a button can be sorted)</span></caption>\n<thead>\n  <tr>\n    <th scope=\"col\">\n      <button type=\"button\" class=\"lt-table__sort\">Reference</button>\n    </th>\n    <th scope=\"col\" aria-sort=\"descending\">\n      <button type=\"button\" class=\"lt-table__sort\">Recovered</button>\n    </th>\n    <th scope=\"col\" data-align=\"end\">Offer</th>\n  </tr>\n</thead>\n<tbody>\n  <tr>\n    <th scope=\"row\">LR-2079-0113</th>\n    <td>4 April</td>\n    <td data-align=\"end\">EB 2,750</td>\n  </tr>\n  <tr>\n    <th scope=\"row\">LR-2079-0112</th>\n    <td>4 March</td>\n    <td data-align=\"end\">EB 7,150</td>\n  </tr>\n</tbody>\n</table>\n",
           "styles": [
             "table",
             "sr-only"
@@ -5869,15 +6127,84 @@
           }
         },
         {
-          "section": "Classes you can style",
+          "section": "Groups of rows and sums",
           "recipe": false,
-          "code": "\n<table class=\"lt-table compact\">\n<caption>Appraisal LR-2079-0112</caption>\n<thead>\n  <tr>\n    <th scope=\"col\">Item</th>\n    <th scope=\"col\" data-align=\"end\">Offer</th>\n  </tr>\n</thead>\n<tbody>\n  <tr>\n    <th scope=\"row\">Smartgun link, left eye</th>\n    <td data-align=\"end\">EB 1,800</td>\n  </tr>\n  <tr>\n    <th scope=\"row\">Subdermal plating, torso</th>\n    <td data-align=\"end\">EB 950</td>\n  </tr>\n</tbody>\n</table>\n",
+          "code": "\n<table class=\"lt-table\">\n<caption>Appraisal LR-2079-0112, in EB</caption>\n<thead>\n  <tr>\n    <th scope=\"col\" rowspan=\"2\">Item</th>\n    <th scope=\"colgroup\" colspan=\"2\">Value</th>\n  </tr>\n  <tr>\n    <th scope=\"col\" data-align=\"end\">Appraised</th>\n    <th scope=\"col\" data-align=\"end\">Street</th>\n  </tr>\n</thead>\n<tbody>\n  <tr><th scope=\"rowgroup\" colspan=\"3\">Head</th></tr>\n  <tr>\n    <th scope=\"row\">Smartgun link, left eye</th>\n    <td data-align=\"end\">1,800</td>\n    <td data-align=\"end\">2,600</td>\n  </tr>\n</tbody>\n<tbody>\n  <tr><th scope=\"rowgroup\" colspan=\"3\">Torso</th></tr>\n  <tr>\n    <th scope=\"row\">Subdermal plating</th>\n    <td data-align=\"end\">950</td>\n    <td data-align=\"end\">1,200</td>\n  </tr>\n</tbody>\n<tfoot>\n  <tr>\n    <th scope=\"row\">Sum</th>\n    <td data-align=\"end\">2,750</td>\n    <td data-align=\"end\">3,800</td>\n  </tr>\n</tfoot>\n</table>\n",
+          "styles": [
+            "table"
+          ],
+          "layout": "stack",
+          "maxWidth": "34rem",
+          "ts": [],
+          "kotlin": [],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "table.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
+        },
+        {
+          "section": "Choosing rows",
+          "recipe": false,
+          "code": "\n<table class=\"lt-table\">\n<caption>Recoveries</caption>\n<thead>\n  <tr>\n    <td><span class=\"lt-table__select\"><span class=\"lt-sr-only\">Choose</span></span></td>\n    <th scope=\"col\">Reference</th>\n    <th scope=\"col\" data-align=\"end\">Offer</th>\n  </tr>\n</thead>\n<tbody>\n  <tr>\n    <td>\n      <label class=\"lt-table__select\">\n        <input class=\"lt-checkbox\" type=\"checkbox\" name=\"recovery\" value=\"LR-2079-0112\" checked />\n        <span class=\"lt-sr-only\">Choose LR-2079-0112</span>\n      </label>\n    </td>\n    <th scope=\"row\">LR-2079-0112</th>\n    <td data-align=\"end\">EB 7,150</td>\n  </tr>\n  <tr>\n    <td>\n      <label class=\"lt-table__select\">\n        <input class=\"lt-checkbox\" type=\"checkbox\" name=\"recovery\" value=\"LR-2079-0113\" />\n        <span class=\"lt-sr-only\">Choose LR-2079-0113</span>\n      </label>\n    </td>\n    <th scope=\"row\">LR-2079-0113</th>\n    <td data-align=\"end\">EB 2,750</td>\n  </tr>\n</tbody>\n</table>\n",
+          "styles": [
+            "table",
+            "checkbox",
+            "sr-only"
+          ],
+          "layout": "stack",
+          "maxWidth": "34rem",
+          "ts": [
+            {
+              "lang": "tsx",
+              "meta": null,
+              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<td>\n  <label className={lt.table.select}>\n    <input {...lt.checkbox()} name=\"recovery\" value={order.reference} />\n    <span {...lt.srOnly()}>Choose {order.reference}</span>\n  </label>\n</td>"
+            }
+          ],
+          "kotlin": [],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "table.css",
+              "sr-only.css",
+              "checkbox.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
+        },
+        {
+          "section": "Rows that open",
+          "recipe": false,
+          "code": "\n<table class=\"lt-table\">\n<caption>Recoveries</caption>\n<thead>\n  <tr>\n    <th scope=\"col\">Reference</th>\n    <th scope=\"col\" data-align=\"end\">Offer</th>\n  </tr>\n</thead>\n<tbody id=\"LR-2079-0112\">\n  <tr>\n    <th scope=\"rowgroup\">\n      <details class=\"lt-table__opener\" open><summary>LR-2079-0112</summary></details>\n    </th>\n    <td data-align=\"end\">EB 7,150</td>\n  </tr>\n  <tr>\n    <td colspan=\"2\">\n      <div class=\"lt-table__content\">\n        <p>Two items removed intact. Next of kin: not found.</p>\n      </div>\n    </td>\n  </tr>\n</tbody>\n<tbody id=\"LR-2079-0113\">\n  <tr>\n    <th scope=\"rowgroup\">\n      <details class=\"lt-table__opener\"><summary>LR-2079-0113</summary></details>\n    </th>\n    <td data-align=\"end\">EB 2,750</td>\n  </tr>\n  <tr>\n    <td colspan=\"2\">\n      <div class=\"lt-table__content\">\n        <p>One item, dented. The offer stands for three days.</p>\n      </div>\n    </td>\n  </tr>\n</tbody>\n</table>\n",
+          "styles": [
+            "table"
+          ],
+          "layout": "stack",
+          "maxWidth": "34rem",
+          "ts": [],
+          "kotlin": [],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "table.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
+        },
+        {
+          "section": "A denser table",
+          "recipe": false,
+          "code": "\n<table class=\"lt-table\" data-density=\"compact\">\n<caption>Appraisal LR-2079-0112</caption>\n<thead>\n  <tr>\n    <th scope=\"col\">Item</th>\n    <th scope=\"col\" data-align=\"end\">Offer</th>\n  </tr>\n</thead>\n<tbody>\n  <tr>\n    <th scope=\"row\">Smartgun link, left eye</th>\n    <td data-align=\"end\">EB 1,800</td>\n  </tr>\n  <tr>\n    <th scope=\"row\">Subdermal plating, torso</th>\n    <td data-align=\"end\">EB 950</td>\n  </tr>\n</tbody>\n</table>\n",
           "styles": [
             "table"
           ],
           "layout": "stack",
           "maxWidth": "30rem",
-          "customCss": "\n.compact {\n--lt-table-cell-padding: var(--lt-spacing-1) var(--lt-spacing-2);\n}\n",
           "ts": [],
           "kotlin": [],
           "setup": {
@@ -5896,6 +6223,12 @@
           "meta": null,
           "code": "<div class=\"lt-table-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"Appraisal\">\n  <table class=\"lt-table\">\n    <caption>Appraisal LR-2079-0112</caption>\n    …\n  </table>\n</div>",
           "section": "Wide tables"
+        },
+        {
+          "lang": "html",
+          "meta": null,
+          "code": "<div class=\"lt-table-scroll\" data-axis=\"both\" tabindex=\"0\" role=\"region\" aria-label=\"Recoveries\">\n  <table class=\"lt-table\" data-sticky>\n    <caption>Recoveries</caption>\n    …\n  </table>\n</div>",
+          "section": "Headings that stay in view"
         }
       ],
       "inline": [
@@ -5910,12 +6243,16 @@
         "@lo-tek/interfaces",
         "class",
         "for",
+        "lt.tableScroll()",
         "lt.table.scroll",
         "lo-tek-kotlinx-html",
         "Lt",
         "data-variant=\"striped\"",
         "data-hoverable",
+        "data-density=\"compact\"",
+        "data-sticky",
         "data-align=\"end\"",
+        ".lt-table-scroll",
         "tabular-nums",
         "aria-sort",
         "<th>",
@@ -5931,17 +6268,54 @@
         "<a>",
         "lt.tableSort({ link: true }).button",
         "<body>",
+        "<tbody>",
+        "<tfoot>",
         "tabindex=\"0\"",
         "role=\"region\"",
+        "lt.tableScroll({ label: \"Appraisal\" })",
+        "data-axis=\"both\"",
+        "axis: \"both\"",
+        "max-block-size",
+        "data-sticky",
+        "data-sticky",
+        "data-sticky",
+        "data-axis=\"both\"",
+        "data-sticky",
+        "--lt-table-sticky-offset",
+        "--lt-table-surface",
+        "lt.table.select",
+        "<tbody>",
+        "<details>",
+        "<lt-rows>",
+        "lt-table",
+        ".lt-table-scroll",
+        "data-density=\"compact\"",
+        "--lt-table-cell-padding",
+        ":root",
+        "--lt-font-size-m",
         ".lt-table",
         "data-variant",
         ".lt-table-scroll",
         ".lt-table__sort",
         "::after",
+        ".lt-table__opener",
+        ".lt-table__content",
+        ".lt-table__select",
+        "<span>",
+        "::after",
         "--lt-table-cell-padding",
         "var(--lt-spacing-2) var(--lt-spacing-3)",
-        "data-size",
-        "--lt-font-size-m",
+        "data-density=\"compact\"",
+        "--lt-table-content-padding",
+        "var(--lt-spacing-3) var(--lt-spacing-3) var(--lt-spacing-5)",
+        "--lt-table-scroll-height",
+        "80dvh",
+        "data-axis=\"both\"",
+        "--lt-table-sticky-offset",
+        "0",
+        "--lt-table-surface",
+        "var(--lt-color-neutral-canvas)",
+        "data-sticky",
         "<th scope=\"col\">",
         "<th scope=\"row\">",
         "<caption>",
@@ -7147,13 +7521,13 @@
         {
           "lang": "css",
           "meta": null,
-          "code": ":root {\n\t--lt-color-accent-fill: #7c3aed;\n}\n\n@media (prefers-color-scheme: dark) {\n\t:root:not([data-theme=\"light\"]) {\n\t\t--lt-color-accent-fill: #c4b5fd;\n\t}\n}\n\n[data-theme=\"light\"] {\n\t--lt-color-accent-fill: #7c3aed;\n}\n\n[data-theme=\"dark\"] {\n\t--lt-color-accent-fill: #c4b5fd;\n}",
+          "code": ":root {\n\t--lt-color-accent-fill: #7c3aed;\n}\n\n@media screen and (prefers-color-scheme: dark) {\n\t:root:not([data-theme=\"light\"]) {\n\t\t--lt-color-accent-fill: #c4b5fd;\n\t}\n}\n\n[data-theme=\"light\"] {\n\t--lt-color-accent-fill: #7c3aed;\n}\n\n@media screen {\n\t[data-theme=\"dark\"] {\n\t\t--lt-color-accent-fill: #c4b5fd;\n\t}\n}",
           "section": "Light and dark"
         },
         {
           "lang": "css",
           "meta": null,
-          "code": "[data-theme=\"light\"],\n:root:has(.lt-theme-control[value=\"light\"]:checked) {\n\t--lt-color-accent-fill: #7c3aed;\n}\n\n[data-theme=\"dark\"],\n:root:has(.lt-theme-control[value=\"dark\"]:checked) {\n\t--lt-color-accent-fill: #c4b5fd;\n}",
+          "code": "[data-theme=\"light\"],\n:root:has(.lt-theme-control[value=\"light\"]:checked) {\n\t--lt-color-accent-fill: #7c3aed;\n}\n\n@media screen {\n\t[data-theme=\"dark\"],\n\t:root:has(.lt-theme-control[value=\"dark\"]:checked) {\n\t\t--lt-color-accent-fill: #c4b5fd;\n\t}\n}",
           "section": "Light and dark"
         },
         {
@@ -7189,7 +7563,7 @@
         {
           "lang": "text",
           "meta": null,
-          "code": "Copied button to src/ui/button/\n  button.css\n  button.ts\n  lotek-manifest.json\n\nThe component is now yours. Updates to @lo-tek/interfaces do not touch it.\n\nThe copy is called app-button, and can sit next to the original.\nSwitch to the new name in the markup where the copy is to be used. The variables\nfrom the theme (--lt-*) are the same.\n\nReferences out of the folder now point at the package:\n  ../shared.js → @lo-tek/interfaces/shared\n\nThese imports load the original, and can be removed when nothing uses it:\n  @lo-tek/interfaces/button\n  @lo-tek/interfaces/button.css\n\nCheck the markup for the copy with:\n  lotek check --manifest=src/ui/button/lotek-manifest.json <files…>",
+          "code": "Copied button to src/ui/button/\n  button.css\n  button.ts\n  lotek-manifest.json\n\nWrote src/ui/lotek-shared.ts, which the copy is built on, for the copies in the folder.\n\nThe component is now yours. Updates of @lo-tek/interfaces do not touch it.\n\nThe copy is called app-button, and can sit next to the original.\nSwitch to the new name in the markup where the copy is used. The\nvariables from the theme (--lt-*) are the same.\n\nThese imports load the original, and can be removed when nothing uses it:\n  @lo-tek/interfaces/button\n  @lo-tek/interfaces/button.css\n\nCheck the markup for the copy with:\n  lotek check --manifest=src/ui/button/lotek-manifest.json <files…>",
           "section": "When CSS is not enough"
         }
       ],
@@ -7285,6 +7659,7 @@
         "data-theme",
         "data-theme",
         "[data-theme=\"light\"]",
+        "screen",
         ":root",
         "compact-panel",
         ":root",
@@ -7326,6 +7701,14 @@
         "2px",
         "--lt-table-cell-padding",
         "var(--lt-spacing-2) var(--lt-spacing-3)",
+        "--lt-table-content-padding",
+        "var(--lt-spacing-3) var(--lt-spacing-3) var(--lt-spacing-5)",
+        "--lt-table-scroll-height",
+        "80dvh",
+        "--lt-table-sticky-offset",
+        "0",
+        "--lt-table-surface",
+        "var(--lt-color-neutral-canvas)",
         "--lt-list-gap",
         "var(--lt-spacing-1)",
         "var(--lt-spacing-2)",
@@ -7521,6 +7904,8 @@
         "var(--lt-spacing-5)",
         "--lt-session-timeout-radius",
         "var(--lt-spacing-1)",
+        "--lt-connection-status-top",
+        "0",
         "--lt-connection-status-layer",
         "1000",
         "--lt-connection-status-padding",
@@ -7561,8 +7946,9 @@
         "lotek-manifest.json",
         "check",
         "--manifest",
+        "lotek-host-element.ts",
         "npx @lo-tek/interfaces takeover",
-        "--overwrite=yes"
+        "--overwrite"
       ]
     },
     {
@@ -8173,25 +8559,6 @@
         "computeFieldAttributes",
         "lt.field",
         "<lt-field>",
-        "@lo-tek/interfaces/host-element",
-        "lotek takeover",
-        "HostElement",
-        "defineElement",
-        "setAttr",
-        "setFlag",
-        "setText",
-        "addClass",
-        "ownership()",
-        "WRITTEN",
-        "watcher()",
-        "restoreModalOpen()",
-        "ownParts()",
-        "derivedParts()",
-        "nameFromHeading()",
-        "hasName()",
-        "warnAboutMarkup()",
-        "whenUpgraded()",
-        "READS",
         "@lo-tek/interfaces/tokens",
         "cssTokens",
         "colorTokens",
@@ -8217,10 +8584,6 @@
         "define",
         "lt",
         "class=\"lt-button\" data-variant=\"secondary\"",
-        "data-*",
-        "aria-*",
-        "--lt-*",
-        "exports",
         "npm install",
         "^",
         "^",
@@ -8286,6 +8649,8 @@
         "popover.css",
         "<lt-suggestion>",
         "suggestion.css",
+        "<lt-rows>",
+        "rows.css",
         "<lt-dialog>",
         "dialog.css",
         "<lt-toast>",
@@ -8547,6 +8912,10 @@
         "assertLotek",
         "assertLotek(html, css = listOf(stylesheet))",
         "Lotek.diagnosePage(html, css)",
+        "Lotek.inspectStyles(css)",
+        "classes",
+        "attributes",
+        "imports",
         "diagnoseMarkup",
         "diagnosePage",
         "manifest",
@@ -8585,6 +8954,7 @@
         "IllegalArgumentException",
         "inspectTheme",
         "problems",
+        "Lotek.checkTheme(css)",
         "blocks",
         "declarations",
         "promises",
@@ -8770,6 +9140,7 @@
         "<lt-field>",
         "lt.field()",
         "showModal()",
+        "<lt-rows>",
         "<lt-field>",
         "<lt-tabs>",
         "aria-selected",
@@ -8787,6 +9158,10 @@
         "tabindex=\"-1\"",
         "<lt-dialog>",
         "showModal()",
+        "<lt-rows>",
+        "lt.table()",
+        "openAll()",
+        "closeAll()",
         "<lt-toast>",
         "<lt-connection-status>",
         "<lt-field>",
@@ -8843,6 +9218,9 @@
         "open",
         "<dialog>",
         "showModal()",
+        "<lt-rows>",
+        "open",
+        "<details>",
         "data-preserve-attr",
         "data-preserve-attr",
         "data-*",
@@ -8864,6 +9242,9 @@
         "<lt-suggestion>",
         "for",
         "<lt-popover>",
+        "<lt-rows>",
+        "<tbody>",
+        "<tbody>",
         "lt.tabs({ id: \"file\", keys: [\"claim\", \"attachments\"], label })",
         "file-attachments",
         "file-attachments-heading",
@@ -8958,7 +9339,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<lt-field>\n  <label class=\"lt-label\" for=\"deliver-by\">Deliver by</label>\n  <input class=\"lt-input\" data-variant=\"date\" id=\"deliver-by\"\n         name=\"deliver-by\" type=\"date\"\n         min=\"2079-01-01\" max=\"2079-12-31\">\n  <p class=\"lt-help-text\">Type the date as 31/05/2079, or pick it in the calendar.</p>\n</lt-field>",
+          "code": "<lt-field>\n  <label class=\"lt-label\" for=\"deliver-by\">Deliver by</label>\n  <input class=\"lt-input\" id=\"deliver-by\"\n         name=\"deliver-by\" type=\"date\"\n         min=\"2079-01-01\" max=\"2079-12-31\">\n  <p class=\"lt-help-text\">Type the date as 31/05/2079, or pick it in the calendar.</p>\n</lt-field>",
           "section": "The markup"
         },
         {
@@ -9006,6 +9387,12 @@
       "examples": [],
       "rest": [
         {
+          "lang": "js",
+          "meta": null,
+          "code": "form.addEventListener(\"mousedown\", (event) => {\n  if (event.target.closest(\"button\")) event.preventDefault()\n})",
+          "section": "When to validate"
+        },
+        {
           "lang": "html",
           "meta": null,
           "code": "<label class=\"lt-label\" data-required=\"symbol\" for=\"fixer\">Fixer's address</label>\n<input\n  class=\"lt-input\"\n  id=\"fixer\"\n  type=\"email\"\n  required\n  data-state=\"invalid\"\n  aria-invalid=\"true\"\n  aria-describedby=\"fixer-help fixer-error\"\n/>\n<p class=\"lt-help-text\" id=\"fixer-help\">The board writes to the fixer, never to the crew.</p>\n<p class=\"lt-error-text\" id=\"fixer-error\">Enter the full address, for example fixer@relay.example.</p>",
@@ -9031,6 +9418,7 @@
         }
       ],
       "inline": [
+        "mousedown",
         "role=\"alert\"",
         "data-state",
         "aria-invalid",
@@ -9279,6 +9667,63 @@
         "color-scheme",
         "<html>",
         "@layer lotek"
+      ]
+    },
+    {
+      "path": "patterns/working-table.mdx",
+      "tabs": [],
+      "examples": [],
+      "rest": [
+        {
+          "lang": "html",
+          "meta": null,
+          "code": "<div class=\"lt-table-scroll\" data-axis=\"both\" tabindex=\"0\" role=\"region\" aria-label=\"Recoveries\">\n  <table class=\"lt-table\" data-sticky data-density=\"compact\">\n    <caption class=\"lt-sr-only\">Recoveries</caption>\n    …\n  </table>\n</div>",
+          "section": "The order of the columns"
+        },
+        {
+          "lang": "css",
+          "meta": null,
+          "code": "@media (width < 30rem) {\n  .recoveries > * > tr > :nth-child(4) {\n    display: none;\n  }\n}",
+          "section": "The order of the columns"
+        },
+        {
+          "lang": "js",
+          "meta": null,
+          "code": "/**\n * All the rows on the page with one box, and a range with Shift.\n *\n * The boxes are the state. Nothing is written on the rows, so a form posts the\n * choice, and a server may send the rows again: call `update()` after that.\n * `tBodies` and `rows` hold this table's own rows, so a box in a table in the\n * content of a row is never counted and never changed.\n */\nexport function chooseRows(table, changed = () => {}) {\n  const BOX = \":scope > * > .lt-table__select > input\"\n  const all = table.tHead?.querySelector(\".lt-table__select > input\")\n  const boxes = () =>\n    [...table.tBodies]\n      .flatMap((body) => [...body.rows])\n      .map((row) => row.querySelector(BOX))\n      .filter((box) => box && !box.disabled)\n  let from\n\n  function update() {\n    const every = boxes()\n    const chosen = every.filter((box) => box.checked)\n    if (all) {\n      all.checked = every.length > 0 && chosen.length === every.length\n      all.indeterminate = chosen.length > 0 && chosen.length < every.length\n    }\n    changed(chosen)\n  }\n\n  // Shift and Space on a box give a click with `shiftKey` too, so the range\n  // works from the keyboard without a line of its own.\n  table.addEventListener(\"click\", (event) => {\n    // Firefox does nothing with a press on a label while Shift is held. So the\n    // label passes the press on to its box, in every browser.\n    const label = event.target.closest(\".lt-table__select\")\n    if (event.shiftKey && label?.control && event.target !== label.control) {\n      event.preventDefault()\n      label.control.dispatchEvent(\n        new MouseEvent(\"click\", { bubbles: true, shiftKey: true }),\n      )\n      return\n    }\n    const every = boxes()\n    const to = every.indexOf(event.target)\n    if (to < 0) return\n    const start = every.indexOf(from)\n    if (event.shiftKey && start >= 0) {\n      const range = every.slice(Math.min(start, to), Math.max(start, to) + 1)\n      for (const box of range) box.checked = event.target.checked\n    }\n    from = event.target\n  })\n\n  table.addEventListener(\"change\", (event) => {\n    if (event.target === all) {\n      for (const box of boxes()) box.checked = all.checked\n    } else if (!boxes().includes(event.target)) return\n    update()\n  })\n\n  update()\n  return { update }\n}",
+          "section": "Choosing rows"
+        },
+        {
+          "lang": "js",
+          "meta": null,
+          "code": "import { chooseRows } from \"./choose-rows.js\"\n\nconst choosing = chooseRows(document.querySelector(\"#recoveries\"), (chosen) => {\n  document.querySelector(\"#release\").disabled = chosen.length === 0\n})\n\n// After the rows have been sent or drawn again:\nchoosing.update()",
+          "section": "Choosing rows"
+        },
+        {
+          "lang": "html",
+          "meta": null,
+          "code": "<div class=\"bar\">\n  <p class=\"lt-paragraph\" role=\"status\">3 chosen of 24 recoveries</p>\n  <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\">Release the chosen</button>\n</div>",
+          "section": "Choosing rows"
+        },
+        {
+          "lang": "css",
+          "meta": null,
+          "code": ".recoveries > tfoot {\n  position: sticky;\n  inset-block-end: 0;\n  z-index: 2;\n}",
+          "section": "A sum that stays in view"
+        }
+      ],
+      "inline": [
+        "min-inline-size",
+        "white-space: nowrap",
+        "<thead>",
+        "display: none",
+        "role=\"status\"",
+        "<lt-rows>",
+        "update()",
+        "aria-hidden=\"true\"",
+        "aria-busy=\"true\"",
+        "data-sticky",
+        "aria-sort",
+        "role=\"grid\""
       ]
     },
     {
@@ -9734,7 +10179,7 @@
         "lt.button({ variant })",
         "disabled",
         "type=\"submit\"",
-        "lt.switch()",
+        "lt.switchControl()",
         "disabled",
         "disabled",
         "lt.spinner()",
@@ -9886,7 +10331,7 @@
         {
           "lang": "bash",
           "meta": null,
-          "code": "npx @lo-tek/interfaces theme \\\n  --font=\"Helvetica, Arial, sans-serif\" \\\n  --button-radius=2.75rem \\\n  --out=theme.css",
+          "code": "npx @lo-tek/interfaces theme \\\n  --font-family=\"Helvetica, Arial, sans-serif\" \\\n  --button-radius=2.75rem \\\n  --out=theme.css",
           "section": "Typography and shape"
         },
         {
@@ -9980,12 +10425,12 @@
         "fill",
         "lotek check-theme",
         "tokens.css",
-        "--font",
+        "--font-family",
         "--button-radius",
         "--field-radius",
         "--surface-radius",
-        "--button-border",
-        "--button-weight",
+        "--button-border-width",
+        "--button-font-weight",
         "$schema",
         "@lo-tek/interfaces/theme.schema.json",
         "lotek.theme.json",
@@ -10082,6 +10527,8 @@
         "color-contract.json",
         "checkTheme",
         "@lo-tek/interfaces/theme-check",
+        "inspectTheme",
+        "lotek check-theme",
         "lotek check-theme",
         "@lo-tek/interfaces/contract",
         "@lo-tek/interfaces/matrix",

@@ -14,7 +14,7 @@ use crate::output::{error, fail, log, shown};
 use crate::{refuse_unknown_flags, refuse_without_value, Arguments};
 use lotek_core::json::{parse, Json};
 use lotek_core::theme::contract::contract;
-use lotek_core::theme::{build_theme, check_recipe, Brand, RecipeKind};
+use lotek_core::theme::{block_value_keys, build_theme, check_recipe, Brand, RecipeKind};
 
 /// The order the colour flags are listed in, as in `lotek --help`. Which
 /// families exist is the contract's to say, not this list's.
@@ -22,15 +22,31 @@ const SHOWN: [&str; 9] = [
     "accent", "danger", "success", "warning", "neutral", "visited", "brand1", "brand2", "brand3",
 ];
 
-const TYPOGRAPHY_FLAGS: [(&str, &str); 1] = [("font", "fontFamily")];
+/// The flags for the keys in `typography` and `shape` that hold one value,
+/// as the flag, the block and the key. The flag is the key, written with
+/// hyphens: `buttonBorderWidth` is `--button-border-width`. Which keys there
+/// are is the core's to say. The weights and the line heights are blocks of
+/// their own, and are set only from a file.
+fn block_flags() -> Vec<(String, &'static str, &'static str)> {
+    block_value_keys()
+        .into_iter()
+        .map(|(block, key)| (hyphenated(key), block, key))
+        .collect()
+}
 
-const SHAPE_FLAGS: [(&str, &str); 5] = [
-    ("button-radius", "buttonRadius"),
-    ("field-radius", "fieldRadius"),
-    ("surface-radius", "surfaceRadius"),
-    ("button-border", "buttonBorderWidth"),
-    ("button-weight", "buttonFontWeight"),
-];
+/// `buttonBorderWidth` as `button-border-width`.
+fn hyphenated(key: &str) -> String {
+    let mut flag = String::new();
+    for c in key.chars() {
+        if c.is_ascii_uppercase() {
+            flag.push('-');
+            flag.push(c.to_ascii_lowercase());
+        } else {
+            flag.push(c);
+        }
+    }
+    flag
+}
 
 type Object = Vec<(String, Json)>;
 
@@ -131,12 +147,12 @@ pub fn run(arguments: &[String]) {
     // text. A family the contract has and `SHOWN` lacks comes after them.
     let contract = contract();
     let families = || contract.families.iter().map(String::as_str);
+    let flags = block_flags();
     let known: Vec<&str> = SHOWN
         .into_iter()
         .filter(|shown| families().any(|family| family == *shown))
         .chain(families().filter(|family| !SHOWN.contains(family)))
-        .chain(TYPOGRAPHY_FLAGS.iter().map(|(n, _)| *n))
-        .chain(SHAPE_FLAGS.iter().map(|(n, _)| *n))
+        .chain(flags.iter().map(|(flag, _, _)| flag.as_str()))
         .chain(["out"])
         .collect();
     refuse_unknown_flags(&arguments, &known);
@@ -149,13 +165,10 @@ pub fn run(arguments: &[String]) {
             set(&mut input, family, Json::String(v.to_string()));
         }
     }
-    for (block, flags) in [
-        ("typography", &TYPOGRAPHY_FLAGS[..]),
-        ("shape", &SHAPE_FLAGS[..]),
-    ] {
+    for block in ["typography", "shape"] {
         let mut keys = keys_of(from_file.get(block));
         let mut flagged = false;
-        for (flag, key) in flags {
+        for (flag, _, key) in flags.iter().filter(|(_, of, _)| *of == block) {
             if let Some(v) = arguments.flag(flag) {
                 set(&mut keys, key, Json::String(v.to_string()));
                 flagged = true;
@@ -212,5 +225,54 @@ pub fn run(arguments: &[String]) {
             ));
         }
         None => log(&theme.css),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_flag_is_its_recipe_key_written_with_hyphens() {
+        assert_eq!(
+            block_flags(),
+            [
+                ("font-family".to_string(), "typography", "fontFamily"),
+                ("button-radius".to_string(), "shape", "buttonRadius"),
+                ("field-radius".to_string(), "shape", "fieldRadius"),
+                ("surface-radius".to_string(), "shape", "surfaceRadius"),
+                (
+                    "button-border-width".to_string(),
+                    "shape",
+                    "buttonBorderWidth"
+                ),
+                (
+                    "button-font-weight".to_string(),
+                    "shape",
+                    "buttonFontWeight"
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_help_lists_every_flag_of_theme_and_no_other() {
+        let section = crate::HELP
+            .split("\n  theme ")
+            .nth(1)
+            .expect("the help has a section for theme");
+        let section = &section[..section.find("\n\n").unwrap_or(section.len())];
+        let listed: Vec<String> = section
+            .lines()
+            .filter_map(|line| line.trim().strip_prefix("--"))
+            .filter_map(|line| line.split_once('=').map(|(name, _)| name.to_string()))
+            .collect();
+        let known: Vec<String> = SHOWN
+            .iter()
+            .map(|family| family.to_string())
+            .chain(block_flags().into_iter().map(|(flag, _, _)| flag))
+            .chain(["out".to_string()])
+            .collect();
+        assert_eq!(listed, known);
     }
 }

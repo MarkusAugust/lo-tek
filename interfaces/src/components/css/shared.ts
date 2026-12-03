@@ -11,23 +11,31 @@
  *
  * `attributes()` drops the keys without a value, and with them the record of
  * which attributes the builder function has a say in. `setAttributes` needs
- * exactly that: `lt.switch()` manages `disabled` and must be able to remove
- * it, while `lt.button()` has never written it and must leave it alone. The
- * list is kept in a map beside the object, not on it, so spreading, JSON and
- * React see the same as before.
+ * exactly that: `lt.switchControl()` manages `disabled` and must be able to remove
+ * it, while `lt.button()` has never written it and must leave it alone.
+ *
+ * The list is on the set, under a key that is not enumerable, so spreading,
+ * `Object.keys`, JSON and React see the same as before. It is not in a map
+ * in this module: a copy from `lotek takeover` has its own copy of this
+ * file, and the package's `setAttributes` and `/react` must read the sets the
+ * copy makes, and the other way round. Two versions of the package in one
+ * app read each other's sets the same way. `Symbol.for` gives the same key in
+ * every module, so the name of the key can never change: a copy made today
+ * reads it as it is spelled here.
  */
-const managed = new WeakMap<object, readonly string[]>()
+const MANAGED = Symbol.for("lotek.managed")
 
 /** The names the set manages, or `undefined` for a set we did not create. */
 export function managedNames(set: object): readonly string[] | undefined {
-  return managed.get(set)
+  const names = (set as { [MANAGED]?: unknown })[MANAGED]
+  return Array.isArray(names) ? names : undefined
 }
 
 /**
  * Gives a set rewritten from another the same managed names.
  *
  * `/react` renames `class` to `className` in a new object, and the new object
- * was not in the map. `lt.setAttributes` from there then only cleaned up
+ * had no list. `lt.setAttributes` from there then only cleaned up
  * `data-*`, and `aria-invalid` stayed after the field was corrected. The
  * names are given as they are spelled in the new set.
  *
@@ -35,7 +43,12 @@ export function managedNames(set: object): readonly string[] | undefined {
  * set from `lt.*` is already managed.
  */
 export function rememberManaged(set: object, names: readonly string[]): void {
-  managed.set(set, names)
+  Object.defineProperty(set, MANAGED, {
+    value: names,
+    enumerable: false,
+    configurable: true,
+    writable: true,
+  })
 }
 
 /**
@@ -59,9 +72,9 @@ export function attributes<T extends Record<string, unknown>>(
   }
   const names = new Set(Object.keys(values))
   for (const set of based) {
-    for (const name of managed.get(set) ?? []) names.add(name)
+    for (const name of managedNames(set) ?? []) names.add(name)
   }
-  managed.set(result, [...names])
+  rememberManaged(result, [...names])
   return result
 }
 

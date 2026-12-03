@@ -191,6 +191,38 @@ export const elements: Elements = {
       }
     }
   },
+  "lt-rows": {
+    "link": "https://lo-tek.sobernetics.no/components/rows/",
+    "description": "Goes around a table whose rows open, and keeps the ones the reader has opened open when the server writes the table again. It also opens a closed record for find in page, for a link to something in it and for a form that stops on a field in it. The rows open without it.",
+    "attributes": {
+      "server-controlled": {
+        "type": "flag",
+        "description": "The server decides what is open. The component does not put `open` back when an update from the server removes it."
+      }
+    },
+    "parts": {
+      "table": {
+        "selector": "table",
+        "description": "The table, in its own container or directly. The first one counts. A table in the content of a record is the content's.",
+        "content": "free",
+        "multiple": true
+      },
+      "opener": {
+        "selector": ".lt-table__opener",
+        "description": "The `<details>` in the first row of each `<tbody>` that opens. The `<tbody>` needs an id from the server, made from the data, so the record is found again after an update.",
+        "content": "free",
+        "multiple": true,
+        "optional": true
+      },
+      "content": {
+        "selector": ".lt-table__content",
+        "description": "What opens, in the second row of the same `<tbody>`. It can hold anything.",
+        "content": "free",
+        "multiple": true,
+        "optional": true
+      }
+    }
+  },
   "lt-term": {
     "link": "https://lo-tek.sobernetics.no/components/term/",
     "description": "A word in the text that shows its glossary entry in a card by the word. A link to the entry's id is enough; the component sets the class, `aria-details` and `aria-expanded` on the link, and shows the entry itself in the top layer while the card is open. Without JavaScript the word is a link to the glossary.",

@@ -18,7 +18,10 @@ import { DEFAULT_TEXTS } from "../src/components/default-texts.js"
 import { LT_SUGGESTION_TAG } from "../src/components/frame/suggestion/lt-suggestion.js"
 import { LT_CONNECTION_STATUS_TAG } from "../src/components/standalone/connection-status/lt-connection-status.js"
 import { LT_TOAST_TAG } from "../src/components/standalone/toast/lt-toast.js"
-import type { Anatomy, DefaultText } from "../src/vocabulary/types.js"
+import type {
+  ManifestAnatomy,
+  ManifestDefaultText,
+} from "../src/vocabulary/types.js"
 import { accordion } from "./metadata/accordion.js"
 import { alert } from "./metadata/alert.js"
 import { avatar } from "./metadata/avatar.js"
@@ -47,6 +50,7 @@ import { paragraph } from "./metadata/paragraph.js"
 import { popover } from "./metadata/popover.js"
 import { progress } from "./metadata/progress.js"
 import { radio } from "./metadata/radio.js"
+import { rows } from "./metadata/rows.js"
 import { search } from "./metadata/search.js"
 import { select } from "./metadata/select.js"
 import { sessionTimeout } from "./metadata/session-timeout.js"
@@ -121,6 +125,7 @@ export const COMPONENTS: Record<string, ComponentDoc> = {
   tabs,
   "error-summary": errorSummary,
   popover,
+  rows,
   term,
   suggestion,
   dialog,
@@ -167,7 +172,7 @@ export const TEXT_PLACES: Record<
 function textsOf(
   tag: string,
   attributes: string[],
-): { texts?: Record<string, DefaultText> } {
+): { texts?: Record<string, ManifestDefaultText> } {
   const rows = Object.entries(TEXT_PLACES).filter(([, p]) => p.element === tag)
   if (rows.length === 0) return {}
   for (const [key, place] of rows)
@@ -226,7 +231,7 @@ export const classDocs: Record<string, ClassDoc> = together("classes", {
   "tokens.css": TOKEN_CLASSES,
 })
 
-export const BUILDER_ANATOMIES: Record<string, Anatomy> = together(
+export const BUILDER_ANATOMIES: Record<string, ManifestAnatomy> = together(
   "anatomies",
   each((component) => component.anatomies),
 )

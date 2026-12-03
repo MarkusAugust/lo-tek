@@ -9,10 +9,10 @@
 
 import { expect, test } from "bun:test"
 import { renderAnatomy } from "../src/anatomy/index.js"
-import type { Anatomy, Manifest } from "../src/vocabulary/types.js"
+import type { Manifest, ManifestAnatomy } from "../src/vocabulary/types.js"
 
 /** A manifest with one builder function, `box`, and its anatomy. */
-const manifestWith = (anatomy: Anatomy): Manifest => ({
+const manifestWith = (anatomy: ManifestAnatomy): Manifest => ({
   schemaVersion: 1,
   version: "0.0.0",
   elements: {},
@@ -28,7 +28,7 @@ const manifestWith = (anatomy: Anatomy): Manifest => ({
     components: {},
   },
 })
-const from = (source: string): Anatomy => ({
+const from = (source: string): ManifestAnatomy => ({
   holes: {},
   nodes: [{ tag: "div", from: [source] }],
 })
@@ -90,7 +90,7 @@ test("a value in the set that is no function is not one either", () => {
 })
 
 /** A dialog-like box: a header that can go, and a subtitle only with it. */
-const withHeader: Anatomy = {
+const withHeader: ManifestAnatomy = {
   holes: {},
   nodes: [
     {
@@ -108,7 +108,7 @@ const withHeader: Anatomy = {
     },
   ],
 }
-const parts = (anatomy: Anatomy, given?: Record<string, boolean>) =>
+const parts = (anatomy: ManifestAnatomy, given?: Record<string, boolean>) =>
   renderAnatomy(manifestWith(anatomy), "box", { id: "c1", parts: given }, {})
 
 test("a node that requires another is there only with it", () => {
@@ -123,7 +123,7 @@ test("a node that requires another is there only with it", () => {
 })
 
 test("the required node is found wherever it stands, also as an alternative of a choice below", () => {
-  const deep: Anatomy = {
+  const deep: ManifestAnatomy = {
     holes: {},
     nodes: [
       {
@@ -156,7 +156,7 @@ test("the required node is found wherever it stands, also as an alternative of a
 })
 
 test("a node that requires a name no node has is never there", () => {
-  const alone: Anatomy = {
+  const alone: ManifestAnatomy = {
     holes: {},
     nodes: [
       {
@@ -171,7 +171,7 @@ test("a node that requires a name no node has is never there", () => {
 })
 
 test("with a name used twice, the first node by that name is the one required", () => {
-  const twice: Anatomy = {
+  const twice: ManifestAnatomy = {
     holes: {},
     nodes: [
       {
@@ -189,7 +189,7 @@ test("with a name used twice, the first node by that name is the one required", 
 })
 
 /** A box whose `disabled` option is on exactly when the choice takes `off`. */
-const bound: Anatomy = {
+const bound: ManifestAnatomy = {
   holes: {},
   options: { disabled: { choice: "state", alternative: "off" } },
   nodes: [
@@ -221,7 +221,7 @@ test("left out, a choice takes its first alternative, and the bound option follo
 })
 
 test("an option bound to a choice no node has is off", () => {
-  const nowhere: Anatomy = {
+  const nowhere: ManifestAnatomy = {
     ...bound,
     options: { disabled: { choice: "gone", alternative: "off" } },
   }

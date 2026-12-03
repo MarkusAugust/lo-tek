@@ -245,7 +245,7 @@ export function readBuilderFunctions(): BuilderFunction[] {
    * than through the checker, which takes `@` in an example, like an address
    * with `@` in it, for a tag and cuts the comment there. A function listed
    * in `lt` has its comment where it is declared, also one listed under
-   * another name, as `switch: switchControl`; a declaration without one, as
+   * another name. A declaration without one, as
    * `computeFieldAttributes`, has it on the property in `lt`, and so does a
    * shorthand whose declaration has none.
    */

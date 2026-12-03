@@ -80,17 +80,17 @@ import {
 import { classes } from "../src/vocabulary/classes.js"
 import { elements } from "../src/vocabulary/elements.js"
 import type {
-  Anatomy,
-  AnatomyForbidden,
-  AnatomyNode,
   Classes,
   Elements,
   Manifest,
+  ManifestAnatomy,
+  ManifestAnatomyForbidden,
+  ManifestAnatomyNode,
   ManifestClass,
   ManifestClassAttribute,
-  Table,
-  TableAttributes,
-  Tables,
+  ManifestTable,
+  ManifestTableAttributes,
+  ManifestTables,
 } from "../src/vocabulary/types.js"
 import {
   type BuilderFunction as Base,
@@ -145,7 +145,7 @@ export type Input = {
   /** `BUILDER_PARTS` in `metadata.ts`. */
   parts: Record<string, Record<string, BuilderPart | null>>
   /** `BUILDER_ANATOMIES` in `metadata.ts`. */
-  anatomies: Record<string, Anatomy>
+  anatomies: Record<string, ManifestAnatomy>
   tokens: {
     /** The tokens with a fixed value, by their CSS name. */
     css: Record<string, string>
@@ -242,11 +242,11 @@ export function fromPackage(): Input {
 }
 
 type BuilderFunction = Base & {
-  anatomy?: Anatomy
+  anatomy?: ManifestAnatomy
   /** The page the builder function is documented on. */
   docs?: string
   parts?: Record<string, BuilderPart>
-  table?: Tables
+  table?: ManifestTables
   classes?: Record<string, string>
 }
 
@@ -397,8 +397,8 @@ function buildCases(
  * `{ "aria-labelledby": "{titleId}" }` in `dialog`. A builder function that
  * returns several sets, such as `dialog` and `popover`, gets one table per set.
  */
-type Attributes = TableAttributes
-type TableOption = Table["options"][string]
+type Attributes = ManifestTableAttributes
+type TableOption = ManifestTable["options"][string]
 
 const asText = (values: Record<string, unknown>): Record<string, string> =>
   Object.fromEntries(
@@ -440,7 +440,7 @@ function tableFor(
   own: Case[],
   baseOptions: Record<string, unknown>,
   pick: (result: unknown) => Record<string, unknown>,
-): Table | undefined {
+): ManifestTable | undefined {
   const required = Object.entries(baseOptions).map(
     ([k, v]) => [k, String(v)] as [string, string],
   )
@@ -484,7 +484,10 @@ function tableFor(
     options[v.name] = entry
   }
 
-  const table: Table = { base: withPlaceholders(base, required), options }
+  const table: ManifestTable = {
+    base: withPlaceholders(base, required),
+    options,
+  }
   for (const t of own) {
     const expected = sorted(asText(pick(t.expected)))
     if (!equal(apply(table, b, t.options), expected)) return undefined
@@ -492,7 +495,7 @@ function tableFor(
   return table
 }
 
-function tables(b: BuilderFunction, cases: Case[]): Tables | undefined {
+function tables(b: BuilderFunction, cases: Case[]): ManifestTables | undefined {
   const own = cases.filter((t) => t.builder === b.name)
   if (own.length === 0 || own.some((t) => t.throws)) return undefined
   // The base is the required options with their first trial value, and no others.
@@ -509,7 +512,7 @@ function tables(b: BuilderFunction, cases: Case[]): Tables | undefined {
     return table && { kind: "attributes", table }
   }
   if (b.returns.kind !== "group") return undefined
-  const fields: Record<string, Table> = {}
+  const fields: Record<string, ManifestTable> = {}
   for (const [name, field] of Object.entries(b.returns.fields)) {
     if (field.kind !== "attributes" || field.optional) return undefined
     const table = tableFor(
@@ -526,7 +529,7 @@ function tables(b: BuilderFunction, cases: Case[]): Tables | undefined {
 
 /** The result the table gives for the options. Used to check it. */
 function apply(
-  t: Table,
+  t: ManifestTable,
   b: BuilderFunction,
   options: Record<string, unknown>,
 ): Record<string, string> {
@@ -571,7 +574,7 @@ function apply(
  * hole that takes other elements stands in a link or a button. One that
  * does stops the build, so it is not answered wrongly.
  */
-const FORBIDDEN: Record<string, AnatomyForbidden> = {
+const FORBIDDEN: Record<string, ManifestAnatomyForbidden> = {
   form: {
     tags: ["form"],
     why: "A form cannot be inside another form: the browser drops the inner <form>.",
@@ -586,9 +589,9 @@ const UNANSWERED = ["a", "button"]
  */
 function withForbidden(
   builder: string,
-  anatomy: Anatomy,
+  anatomy: ManifestAnatomy,
   anatomies: Input["anatomies"],
-): Anatomy {
+): ManifestAnatomy {
   const around = new Map<string, Set<string>>()
   for (const place of holesOf(anatomy))
     around.set(
@@ -935,6 +938,16 @@ function tokensOf({ tokens, components }: Input) {
           .slice(pattern.lastIndex, i - 1)
           .trim()
           .replace(/\s+/g, " ")
+          // A variable the stylesheet sets itself, and reads without a
+          // fallback, is inner: `data-density` sets the table's. The default
+          // is what it is first set to, which is what applies without it.
+          .replace(
+            /var\((--lt-[a-z0-9-]+)\)/g,
+            (read, inner: string) =>
+              (TOKEN_KINDS.has(inner.split("-")[3])
+                ? undefined
+                : css.match(new RegExp(`${inner}:\\s*([^;]+);`))?.[1]) ?? read,
+          )
         const owner = ownerOf(variable, name)
         componentVariables[owner] ??= {}
         componentVariables[owner][variable] ??= fallback
@@ -996,14 +1009,14 @@ const ANNOTATE = {
  * around it, which its settings are keyed by.
  */
 type WrittenPlace = {
-  node: AnatomyNode
+  node: ManifestAnatomyNode
   named?: string
   group?: string
   choices: Record<string, string>
   parts: Record<string, boolean>
   options: Record<string, boolean>
 }
-const placesOf = (anatomy: Anatomy): WrittenPlace[] =>
+const placesOf = (anatomy: ManifestAnatomy): WrittenPlace[] =>
   [...nodesOf(anatomy)].map((place) => {
     const made: WrittenPlace = {
       node: place.node,

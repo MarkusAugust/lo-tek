@@ -14,7 +14,10 @@
     margin-block-start: var(--lt-spacing-2);
   }
 
-  .lt-accordion summary {
+  /* Only the panel's own summary. With a descendant selector a closed
+     accordion inside an open one showed the open arrow, and one inside a
+     ghost lost its spacing. */
+  .lt-accordion > summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -31,11 +34,11 @@
     list-style: none;
   }
 
-  .lt-accordion summary::-webkit-details-marker {
+  .lt-accordion > summary::-webkit-details-marker {
     display: none;
   }
 
-  .lt-accordion summary::after {
+  .lt-accordion > summary::after {
     content: "";
     inline-size: var(--lt-spacing-2);
     block-size: var(--lt-spacing-2);
@@ -45,7 +48,7 @@
     transform: rotate(45deg) translate(-2px, -2px);
   }
 
-  .lt-accordion[open] summary::after {
+  .lt-accordion[open] > summary::after {
     transform: rotate(225deg) translate(-2px, -2px);
   }
 
@@ -53,19 +56,19 @@
      is physical. Without these the arrow pointed sideways: left when closed
      and right when open. The angle and the offset are flipped, so it points
      down and up as it otherwise does. */
-  .lt-accordion summary:dir(rtl)::after {
+  .lt-accordion > summary:dir(rtl)::after {
     transform: rotate(-45deg) translate(2px, -2px);
   }
 
-  .lt-accordion[open] summary:dir(rtl)::after {
+  .lt-accordion[open] > summary:dir(rtl)::after {
     transform: rotate(-225deg) translate(2px, -2px);
   }
 
-  .lt-accordion summary:hover {
+  .lt-accordion > summary:hover {
     background: var(--lt-color-neutral-surface);
   }
 
-  .lt-accordion summary:focus-visible {
+  .lt-accordion > summary:focus-visible {
     outline: var(--lt-focus-ring);
     outline-offset: -2px;
   }
@@ -74,7 +77,7 @@
      place in the document outline. Without this it got the browser's margin
      and size, and the row became taller and the text larger than without a
      heading. `:where` lets a class from Heading on the heading win. */
-  :where(.lt-accordion summary) > :where(h2, h3, h4, h5, h6) {
+  :where(.lt-accordion > summary) > :where(h2, h3, h4, h5, h6) {
     margin: 0;
     font: inherit;
   }
@@ -112,7 +115,7 @@
 
   /* The room is the variable's fallback, and not set on the panel, so
      `--lt-accordion-padding-inline` still reaches it from an ancestor. */
-  .lt-accordion[data-variant="ghost"] summary {
+  .lt-accordion[data-variant="ghost"] > summary {
     padding: var(
       --lt-accordion-padding,
       var(--lt-spacing-3)
@@ -120,7 +123,7 @@
     );
   }
 
-  .lt-accordion[data-variant="ghost"] .lt-accordion__content {
+  .lt-accordion[data-variant="ghost"] > .lt-accordion__content {
     padding-inline: var(--lt-accordion-padding-inline, var(--lt-spacing-2));
   }
 }

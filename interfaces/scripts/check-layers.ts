@@ -123,6 +123,18 @@ const SHARED = new Set([
   "src/components/default-texts.ts",
 ])
 
+/**
+ * Not entry points, and still within reach of every component: `lotek
+ * takeover` gives a copy its own of each it uses, next to it, so a copy
+ * never reaches into the package for them. The list is the command's
+ * (`SUPPORT` in cli/src/takeover.rs).
+ */
+const COPIED_WITH_A_COPY = new Set([
+  "src/components/host-element.ts",
+  "src/components/css/shared.ts",
+  "src/components/default-texts.ts",
+])
+
 /** React and the packages that come with it, in any form. */
 const REACT =
   /^(?:react(?:-[a-z-]+)?|scheduler|preact|@types\/react(?:-[a-z-]+)?)(?:\/|$)/
@@ -188,9 +200,9 @@ export function readLayers(
         report("a Node built-in is imported only in src/wasi-host.ts")
       if (!i.file) continue
       // `lotek takeover` copies a component folder and rewrites what it
-      // takes from outside the folder to the entry point in exports, so a
-      // file exports does not point at would be a path the consumer does not
-      // have. The web component's own module is in exports too, for its
+      // takes from outside the folder to the entry point in exports, or to
+      // the copy's own support file, so any other file would be a path the
+      // consumer does not have. The web component's own module is in exports too, for its
       // defineLt*, but what another component may share is its contract,
       // such as field-core.ts, never the class.
       const webComponent =
@@ -208,10 +220,11 @@ export function readLayers(
         !i.file.startsWith("src/testing/") &&
         !ENTRY_POINTS.has(i.file) &&
         !cssReachesUp &&
-        (/\/lt-[^/]+\.ts$/.test(i.file) || !exported.has(i.file))
+        (/\/lt-[^/]+\.ts$/.test(i.file) ||
+          (!exported.has(i.file) && !COPIED_WITH_A_COPY.has(i.file)))
       )
         report(
-          "a component reaches outside its folder only to a file exports points at, never another web component (lt-*.ts)",
+          "a component reaches outside its folder only to a file exports points at, or to one takeover copies with it (host-element.ts, shared.ts, default-texts.ts), never another web component (lt-*.ts)",
         )
       if (i.file.startsWith("src/testing/"))
         report("code that ships imports nothing from src/testing/")
@@ -262,9 +275,44 @@ export function selfTest(): string[] {
         path: "src/components/frame/suggestion/lt-suggestion.ts",
         line: 2,
         text: 'import { LtField } from "../field/lt-field.js"',
-        rule: "a component reaches outside its folder only to a file exports points at, never another web component (lt-*.ts)",
+        rule: "a component reaches outside its folder only to a file exports points at, or to one takeover copies with it (host-element.ts, shared.ts, default-texts.ts), never another web component (lt-*.ts)",
       },
     ],
+  )
+
+  expect(
+    "host-element.ts is in reach without an entry point, since a copy gets its own",
+    checkLayers(
+      [
+        {
+          path: "src/components/frame/dialog/lt-dialog.ts",
+          text: 'import { HostElement } from "../../host-element.js"\n',
+        },
+        { path: "src/components/host-element.ts", text: "" },
+      ],
+      new Set(),
+    ),
+    [],
+  )
+
+  expect(
+    "shared.ts and default-texts.ts are in reach without an entry point, since a copy gets its own",
+    checkLayers(
+      [
+        {
+          path: "src/components/standalone/toast/lt-toast.ts",
+          text: 'import { DEFAULT_TEXTS } from "../../default-texts.js"\n',
+        },
+        {
+          path: "src/components/css/button/button.ts",
+          text: 'import { attributes } from "../shared.js"\n',
+        },
+        { path: "src/components/default-texts.ts", text: "" },
+        { path: "src/components/css/shared.ts", text: "" },
+      ],
+      new Set(),
+    ),
+    [],
   )
 
   expect(
@@ -284,7 +332,7 @@ export function selfTest(): string[] {
         path: "src/components/standalone/toast/lt-toast.ts",
         line: 1,
         text: 'void import("../../frame/dialog/lt-dialog.js")',
-        rule: "a component reaches outside its folder only to a file exports points at, never another web component (lt-*.ts)",
+        rule: "a component reaches outside its folder only to a file exports points at, or to one takeover copies with it (host-element.ts, shared.ts, default-texts.ts), never another web component (lt-*.ts)",
       },
     ],
   )
@@ -451,13 +499,13 @@ export function selfTest(): string[] {
         path: "src/components/frame/suggestion/suggestion.ts",
         line: 1,
         text: 'import { x } from "../../css/label/internal.js"',
-        rule: "a component reaches outside its folder only to a file exports points at, never another web component (lt-*.ts)",
+        rule: "a component reaches outside its folder only to a file exports points at, or to one takeover copies with it (host-element.ts, shared.ts, default-texts.ts), never another web component (lt-*.ts)",
       },
       {
         path: "src/components/css/search/search.ts",
         line: 1,
         text: 'import { y } from "../input/helper.js"',
-        rule: "a component reaches outside its folder only to a file exports points at, never another web component (lt-*.ts)",
+        rule: "a component reaches outside its folder only to a file exports points at, or to one takeover copies with it (host-element.ts, shared.ts, default-texts.ts), never another web component (lt-*.ts)",
       },
     ],
   )

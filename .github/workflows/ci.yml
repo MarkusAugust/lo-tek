@@ -102,7 +102,7 @@ jobs:
             # them. A recipe that changed shape broke two of them unseen. And
             # this workflow and its shared setup, which run them.
             frame=false
-            if grep -qE '^(\.github/workflows/ci\.yml$|\.github/actions/|interfaces/src/components/frame/|interfaces/src/components/host-element\.ts$|interfaces/src/testing/|interfaces/vitest(\.model)?\.config\.ts$|interfaces/scripts/(extract-)?recipes\.ts$|documentation/src/content/docs/components/(dialog|error-summary|field|popover|session-timeout|suggestion|tabs|term)\.mdx$)' <<<"$changed"; then
+            if grep -qE '^(\.github/workflows/ci\.yml$|\.github/actions/|interfaces/src/components/frame/|interfaces/src/components/host-element\.ts$|interfaces/src/testing/|interfaces/vitest(\.model)?\.config\.ts$|interfaces/scripts/(extract-)?recipes\.ts$|documentation/src/content/docs/components/(dialog|error-summary|field|popover|rows|session-timeout|suggestion|tabs|term)\.mdx$)' <<<"$changed"; then
               frame=true
             fi
           fi

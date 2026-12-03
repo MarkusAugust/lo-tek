@@ -425,7 +425,7 @@ const cases: Case[] = [
     expected: `<fieldset class="lt-fieldset"><legend class="lt-legend" data-required="symbol">Who takes the job?</legend><p>The fields.</p></fieldset>`,
   },
   {
-    builder: "switch",
+    builder: "switchControl",
     instance: {
       id: "renew",
       holes: {

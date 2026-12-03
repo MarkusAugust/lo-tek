@@ -156,7 +156,7 @@ The override under "Your own colours" applies to both themes. If you want differ
 	--lt-color-accent-fill: #7c3aed;
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
 	:root:not([data-theme="light"]) {
 		--lt-color-accent-fill: #c4b5fd;
 	}
@@ -166,8 +166,10 @@ The override under "Your own colours" applies to both themes. If you want differ
 	--lt-color-accent-fill: #7c3aed;
 }
 
-[data-theme="dark"] {
-	--lt-color-accent-fill: #c4b5fd;
+@media screen {
+	[data-theme="dark"] {
+		--lt-color-accent-fill: #c4b5fd;
+	}
 }
 ```
 
@@ -179,15 +181,21 @@ If you use the [theme picker](#letting-the-user-choose), the last two blocks nee
 	--lt-color-accent-fill: #7c3aed;
 }
 
-[data-theme="dark"],
-:root:has(.lt-theme-control[value="dark"]:checked) {
-	--lt-color-accent-fill: #c4b5fd;
+@media screen {
+	[data-theme="dark"],
+	:root:has(.lt-theme-control[value="dark"]:checked) {
+		--lt-color-accent-fill: #c4b5fd;
+	}
 }
 ```
 
 The picker does not set `data-theme`, because CSS cannot write an attribute. Without the selector, none of your blocks matched when the user chose a theme, and LO-TEK's own colour remained.
 
 All four blocks are needed. The two `data-theme` blocks each declare their value directly on the element that carries the attribute, and a declaration on the element itself wins over a value it inherits, whatever layer the inherited value came from. If you leave out `[data-theme="light"]`, LO-TEK's own colour applies inside a light theme boundary while yours applies elsewhere on the page.
+
+### On paper
+
+The dark theme applies to the screen. A browser leaves the backgrounds out when it prints and keeps the colour of the text, so a page in the dark theme would come out pale grey on white. On paper LO-TEK's own theme and a [generated one](../your-own-theme/) are therefore light, whoever chose the dark one. That is what `screen` is for in the rules above; write it in your own too.
 
 ## Shape and size
 
@@ -259,6 +267,10 @@ The table below is a reference of every variable there is. What each one does, a
 | `--lt-spinner-size` | `var(--lt-spacing-6)` |
 | `--lt-spinner-thickness` | `2px` |
 | `--lt-table-cell-padding` | `var(--lt-spacing-2) var(--lt-spacing-3)` |
+| `--lt-table-content-padding` | `var(--lt-spacing-3) var(--lt-spacing-3) var(--lt-spacing-5)` |
+| `--lt-table-scroll-height` | `80dvh` |
+| `--lt-table-sticky-offset` | `0` |
+| `--lt-table-surface` | `var(--lt-color-neutral-canvas)` |
 | `--lt-list-gap` | `var(--lt-spacing-1)`, but `var(--lt-spacing-2)` in `divided` |
 | `--lt-tag-padding` | `var(--lt-spacing-0-5) var(--lt-spacing-2)` |
 | `--lt-tag-radius` | `var(--lt-spacing-1)` |
@@ -355,6 +367,7 @@ The table below is a reference of every variable there is. What each one does, a
 | `--lt-session-timeout-width` | `26rem` |
 | `--lt-session-timeout-padding` | `var(--lt-spacing-5)` |
 | `--lt-session-timeout-radius` | `var(--lt-spacing-1)` |
+| `--lt-connection-status-top` | `0`, the distance from the top of the window |
 | `--lt-connection-status-layer` | `1000` |
 | `--lt-connection-status-padding` | `var(--lt-spacing-2) var(--lt-spacing-4)` |
 
@@ -429,7 +442,7 @@ Variables and the layer cover the appearance. They do not cover making the compo
 npx @lo-tek/interfaces takeover button --out=src/ui
 ```
 
-The command copies the component's files into your project, gives the copy its own name, and rewrites the references out of the folder, so that the copy works where it ends up:
+The command copies the component's files into your project, gives the copy its own name, and writes what the copy is built on next to it, so that the copy works where it ends up:
 
 ```text
 Copied button to src/ui/button/
@@ -437,14 +450,13 @@ Copied button to src/ui/button/
   button.ts
   lotek-manifest.json
 
-The component is now yours. Updates to @lo-tek/interfaces do not touch it.
+Wrote src/ui/lotek-shared.ts, which the copy is built on, for the copies in the folder.
+
+The component is now yours. Updates of @lo-tek/interfaces do not touch it.
 
 The copy is called app-button, and can sit next to the original.
-Switch to the new name in the markup where the copy is to be used. The variables
-from the theme (--lt-*) are the same.
-
-References out of the folder now point at the package:
-  ../shared.js → @lo-tek/interfaces/shared
+Switch to the new name in the markup where the copy is used. The
+variables from the theme (--lt-*) are the same.
 
 These imports load the original, and can be removed when nothing uses it:
   @lo-tek/interfaces/button
@@ -458,8 +470,8 @@ The copy is called `app-button` in the classes, the tags and the selectors, so i
 
 `lotek-manifest.json` holds the classes, the elements and the valid values of the copy, under the new name. If you give it to `check` with `--manifest`, the markup for the copy is checked as strictly as the rest of LO-TEK. If you add a variant to the copy, write it into the fragment too. See [takeover](../command-line/#takeover).
 
-What you give up is the updates. Fixes and improvements in the package do not reach the copy, and from then on maintaining it is up to you. Use the command on the one component that needs it, not on all of them.
+What you give up is the updates. Fixes and improvements in the package do not reach the copy, and from then on maintaining it is up to you. The folder with the copies also gets its own `lotek-host-element.ts`, the base the web components are built on, so fixes there reach a copy of one only when you take it over again. Use the command on the one component that needs it, not on all of them.
 
 Accessibility becomes your responsibility. Our tests run against the package, not against your copy, so an accessibility statement that refers to the design system does not cover a component you have taken over and changed.
 
-`npx @lo-tek/interfaces takeover` without a name lists the components. The copy is not overwritten if the folder already exists, unless you add `--overwrite=yes`.
+`npx @lo-tek/interfaces takeover` without a name lists the components. The copy is not overwritten if the folder already exists, unless you add `--overwrite`.

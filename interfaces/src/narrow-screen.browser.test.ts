@@ -155,7 +155,7 @@ const COMPONENTS: Record<string, Case[]> = {
   ],
   input: [
     { markup: `<input class="lt-input" value="${LONG}" />` },
-    { markup: `<input class="lt-input" type="date" data-variant="date" />` },
+    { markup: `<input class="lt-input" type="date" />` },
   ],
   label: [
     {
@@ -407,6 +407,20 @@ const COMPONENTS: Record<string, Case[]> = {
       // The component must have opened the list. A list it never recognised
       // also has no `hidden`, so it is the field that is asked.
       opened: 'lt-suggestion input[aria-expanded="true"]',
+    },
+  ],
+  rows: [
+    {
+      // In the container, as any table that can be wider than a phone:
+      // Firefox does not break the reference at its hyphens.
+      markup: `<lt-rows><div class="lt-table-scroll" tabindex="0"><table class="lt-table">
+        <thead><tr><th scope="col">Reference</th><th scope="col">Recovered</th><th scope="col" data-align="end">Offer</th></tr></thead>
+        <tbody id="narrow-record">
+          <tr><th scope="rowgroup"><details class="lt-table__opener" open><summary>LR-2079-0112</summary></details></th><td>4 March 2079</td><td data-align="end">EB 7,150</td></tr>
+          <tr><td colspan="3"><div class="lt-table__content"><p>${LONG}</p></div></td></tr>
+        </tbody>
+      </table></div></lt-rows>`,
+      opened: "#narrow-record .lt-table__content",
     },
   ],
   tabs: [

@@ -24,10 +24,11 @@ export type Role = "surface" | "borderSubtle" | "border" | "borderStrong" | "fil
 /** Light or dark. A theme is one or the other, never both. */
 export type Appearance = "light" | "dark"
 
-type Spec = { lightness: Record<Appearance, number>; chroma: number }
+/** The lightness in each appearance, and the share of the brand colour's chroma, of a role or a layer. */
+export type RoleSpec = { lightness: Record<Appearance, number>; chroma: number }
 
 /** Lightness and chroma share per role, in each appearance. */
-export const ROLES: Record<Role, Spec> = {
+export const ROLES: Record<Role, RoleSpec> = {
   "surface": {
     "lightness": {
       "light": 0.96,
@@ -94,7 +95,7 @@ export const ROLES: Record<Role, Spec> = {
 }
 
 /** The page and the raised surface, which only the neutral family has. */
-export const NEUTRAL_LAYERS: Record<"canvas" | "raised", Spec> = {
+export const NEUTRAL_LAYERS: Record<"canvas" | "raised", RoleSpec> = {
   "canvas": {
     "lightness": {
       "light": 1,

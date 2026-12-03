@@ -1,8 +1,17 @@
+/*
+ * Every rule goes by child combinators from `.lt-table`, so a table in a cell
+ * is never reached, whether it has the class or not: what is in a cell can be
+ * anything, another table included. `.lt-table > * > tr > *` weighs (0,1,1).
+ */
 @layer lotek {
   .lt-table {
     box-sizing: border-box;
     inline-size: 100%;
-    border-collapse: collapse;
+    /* Not `collapse`. A collapsed border belongs to the table and not to the
+       cell, so the line under the headings scrolled away from under a heading
+       row that stays in view. */
+    border-collapse: separate;
+    border-spacing: 0;
     font-family: inherit;
     font-size: var(--lt-font-size-m);
     line-height: var(--lt-line-height-default);
@@ -10,46 +19,168 @@
     /* Numbers stacked under each other must have the same width per digit,
        or the column cannot be read downwards. */
     font-variant-numeric: tabular-nums;
+    /* The room in the cells, and the stylesheet's own to set: a page sets
+       `--lt-table-cell-padding`. Every table sets the two itself, so a table
+       in the cell of a dense one has its own. */
+    --lt-table-room-block: var(--lt-spacing-2);
+    --lt-table-room-inline: var(--lt-spacing-3);
   }
 
-  .lt-table caption {
+  .lt-table[data-density="compact"] {
+    --lt-table-room-block: var(--lt-spacing-1);
+    --lt-table-room-inline: var(--lt-spacing-2);
+  }
+
+  .lt-table > caption {
     text-align: start;
     font-weight: var(--lt-font-weight-semibold);
     padding-block-end: var(--lt-spacing-2);
   }
 
-  .lt-table th,
-  .lt-table td {
+  /* `> tr` too: a table made by a script can have rows without a `<tbody>`. */
+  .lt-table > tr > *,
+  .lt-table > * > tr > * {
     padding: var(
       --lt-table-cell-padding,
-      var(--lt-spacing-2) var(--lt-spacing-3)
+      var(--lt-table-room-block) var(--lt-table-room-inline)
     );
     text-align: start;
     vertical-align: top;
     border-block-end: 1px solid var(--lt-color-neutral-border-subtle);
   }
 
-  .lt-table thead th {
+  /* A row is not split between two sheets of paper. */
+  .lt-table > * > tr {
+    break-inside: avoid;
+  }
+
+  .lt-table > tbody > tr:has(> td > .lt-table__content) {
+    break-inside: auto;
+  }
+
+  /* The browser's own weight for a row heading is 700, one step heavier than
+     the column heading above it. */
+  .lt-table > * > tr > th {
     font-weight: var(--lt-font-weight-semibold);
+  }
+
+  /* The strong line is under the last heading row only, and under a
+     heading that spans down to it. A heading that wraps sits by its column. */
+  .lt-table > thead > tr > * {
+    vertical-align: bottom;
+  }
+
+  .lt-table > thead > tr:last-child > *,
+  .lt-table > thead > tr > [rowspan] {
     border-block-end: 2px solid var(--lt-color-neutral-border-strong);
   }
 
-  .lt-table tbody tr:last-child th,
-  .lt-table tbody tr:last-child td {
+  /* The last row of the last group, so groups of rows keep the line between
+     them. With the sums under it, the line over them is enough. */
+  .lt-table > tbody:last-of-type > tr:last-child > *,
+  .lt-table > tfoot > tr:last-child > * {
     border-block-end: 0;
   }
 
-  .lt-table[data-variant="striped"] tbody tr:nth-child(even) {
+  /* The heading over a group of rows, alone in its row. One with cells beside
+     it is the heading of a record. */
+  .lt-table > tbody
+    > tr
+    > [scope="rowgroup"]:only-child:not(:has(> .lt-table__opener)) {
     background: var(--lt-color-neutral-surface);
   }
 
-  .lt-table[data-hoverable] tbody tr:hover {
+  /* The sums. */
+  .lt-table > tfoot > tr > * {
+    font-weight: var(--lt-font-weight-semibold);
+  }
+
+  .lt-table > tfoot > tr:first-child > * {
+    border-block-start: 2px solid var(--lt-color-neutral-border-strong);
+  }
+
+  .lt-table > * > tr > [data-align="end"] {
+    text-align: end;
+  }
+
+  /* An amount is one word: "EB 1,800" broke after "EB" in a narrow table.
+     Only where the table can be scrolled: without a container there is no
+     other place to take the room from, and the whole page became wider than
+     a phone. */
+  .lt-table-scroll > .lt-table > :is(tbody, tfoot) > tr > td[data-align="end"] {
+    white-space: nowrap;
+  }
+
+  /* Headings that stay in view. The cells over moving content need a
+     surface of their own, and take the row's: so stripes, hover and chosen
+     rows below show through without a rule for each. */
+  .lt-table[data-sticky] {
+    isolation: isolate;
+  }
+
+  .lt-table[data-sticky] > * > tr {
+    background: var(--lt-table-surface, var(--lt-color-neutral-canvas));
+  }
+
+  .lt-table[data-variant="striped"] > tbody > tr:nth-child(even) {
+    background: var(--lt-color-neutral-surface);
+  }
+
+  .lt-table[data-hoverable] > tbody > tr:hover {
     background: var(--lt-color-accent-surface);
   }
 
-  .lt-table td[data-align="end"],
-  .lt-table th[data-align="end"] {
-    text-align: end;
+  /* Chosen rows. The box is the state, so a form posts it and nothing
+     can drift apart. The row is tinted, the box is ticked, and the line at
+     the start is there for whoever sees neither colour. */
+  .lt-table > tbody > tr:has(> * > .lt-table__select > :checked) {
+    background: var(--lt-color-accent-surface);
+  }
+
+  .lt-table > * > tr > :has(> .lt-table__select) {
+    position: relative;
+    /* As narrow as the box and its room allow. Not 0: WebKit takes that for no
+       width, and shared the width of a record that opened out on it too. */
+    inline-size: 1px;
+    padding: 0;
+  }
+
+  .lt-table__select {
+    display: flex;
+    align-items: center;
+    /* As high as the first line of the text beside it. */
+    block-size: 1lh;
+    box-sizing: content-box;
+    padding: var(--lt-table-cell-padding, var(--lt-table-room-block));
+    /* Not from the page's variable: the row heading beside it sticks this far
+       in, and a shorthand cannot be taken apart. */
+    padding-inline: var(--lt-table-room-inline);
+    /* Shift and a click choose a range, and must not mark the text too. */
+    user-select: none;
+  }
+
+  /* In the heading it can be a <span> with hidden text, when there is no box
+     for all of them. */
+  label.lt-table__select {
+    cursor: pointer;
+  }
+
+  /* Over the label's surface below. Firefox does nothing with a press on a
+     label while Shift is held, and a press on the box itself must count. */
+  .lt-table__select > input {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* The label fills the cell, however high the row is, and carries the line. */
+  .lt-table__select::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .lt-table > tbody > tr > * > .lt-table__select:has(> :checked)::after {
+    border-inline-start: 3px solid var(--lt-color-accent-fill);
   }
 
   /*
@@ -59,7 +190,7 @@
    * pressed. Without that the header got padding from both the cell and the
    * button, and became taller and shifted against the cells below.
    */
-  .lt-table th:has(> .lt-table__sort) {
+  .lt-table > * > tr > :has(> .lt-table__sort) {
     padding: 0;
   }
 
@@ -72,7 +203,7 @@
     margin: 0;
     padding: var(
       --lt-table-cell-padding,
-      var(--lt-spacing-2) var(--lt-spacing-3)
+      var(--lt-table-room-block) var(--lt-table-room-inline)
     );
     font: inherit;
     color: inherit;
@@ -85,7 +216,7 @@
     cursor: pointer;
   }
 
-  .lt-table th[data-align="end"] > .lt-table__sort {
+  .lt-table > thead > tr > [data-align="end"] > .lt-table__sort {
     justify-content: flex-end;
   }
 
@@ -119,14 +250,297 @@
       center / contain no-repeat;
   }
 
-  .lt-table th[aria-sort="ascending"] > .lt-table__sort::after {
+  .lt-table > thead > tr > [aria-sort="ascending"] > .lt-table__sort::after {
     background-color: currentColor;
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 3 14 11H2z'/%3E%3C/svg%3E");
   }
 
-  .lt-table th[aria-sort="descending"] > .lt-table__sort::after {
+  .lt-table > thead > tr > [aria-sort="descending"] > .lt-table__sort::after {
     background-color: currentColor;
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 13 2 5H14z'/%3E%3C/svg%3E");
+  }
+
+  /* The arrow comes before the text in a right-aligned column, so the text
+     ends where the numbers below end. */
+  .lt-table > thead > tr > [data-align="end"] > .lt-table__sort::after {
+    order: -1;
+  }
+
+  /*
+   * Rows that open. One `<tbody>` is one record: its first row is always
+   * shown, and the rest of it is what opens. The opener is a `<details>` in
+   * any cell of the first row, so the browser has the keys and the state, and
+   * a page without JavaScript works.
+   *
+   * Every selector takes one step at a time from the body to the opener. What
+   * is in the content can be anything, also a table with records of its own,
+   * and that one answers for itself.
+   *
+   * Closed, the rest of the record is not shown. `<lt-rows>` marks the content
+   * with `hidden="until-found"`, so find in page reaches it, and then the row
+   * stays, with no height.
+   */
+  .lt-table > tbody:has(> tr:first-child > * > .lt-table__opener:not([open]))
+    > tr:not(:first-child):not(
+      :has(> td > .lt-table__content[hidden="until-found"])
+    ) {
+    display: none;
+  }
+
+  /* The opener fills its cell, as the sort button fills the header, so the
+     whole cell can be pressed and the text stays where it would be. The
+     content gives up the cell's room for its own. */
+  .lt-table > tbody
+    > tr
+    > :is(:has(> .lt-table__opener), :has(> .lt-table__content)) {
+    padding: 0;
+  }
+
+  .lt-table > tbody > tr > td:has(> .lt-table__content[hidden]) {
+    border-block-end: 0;
+  }
+
+  /* `inline`, so a table copied as text keeps one line per record. A block in
+     the cell became a line break in the middle of it. */
+  .lt-table__opener {
+    display: inline;
+  }
+
+  .lt-table__opener > summary {
+    box-sizing: border-box;
+    display: inline-flex;
+    vertical-align: top;
+    align-items: start;
+    gap: var(--lt-spacing-2);
+    inline-size: 100%;
+    padding: var(
+      --lt-table-cell-padding,
+      var(--lt-table-room-block) var(--lt-table-room-inline)
+    );
+    font-weight: var(--lt-font-weight-semibold);
+    color: var(--lt-color-accent-text);
+    cursor: pointer;
+    /* The browser's triangle differs in each of them. */
+    list-style: none;
+  }
+
+  .lt-table__opener > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* After the text, as in the sort button, and as high as a line, so it is by
+     the first line of a long text. Down when closed, up when open. */
+  .lt-table__opener > summary::after {
+    content: "";
+    flex: none;
+    inline-size: var(--lt-spacing-4);
+    block-size: 1lh;
+    background-color: currentColor;
+    mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='m3.5 6 4.5 4.5L12.5 6'/%3E%3C/svg%3E")
+      center / var(--lt-spacing-4) no-repeat;
+    transition: rotate 120ms ease;
+  }
+
+  .lt-table__opener[open] > summary::after {
+    rotate: 180deg;
+  }
+
+  .lt-table > tbody > tr > [data-align="end"] > .lt-table__opener > summary {
+    justify-content: flex-end;
+  }
+
+  .lt-table
+    > tbody
+    > tr
+    > [data-align="end"]
+    > .lt-table__opener
+    > summary::after {
+    order: -1;
+  }
+
+  .lt-table__opener > summary:hover {
+    background: var(--lt-color-neutral-surface);
+  }
+
+  .lt-table__opener > summary:focus-visible {
+    outline: var(--lt-focus-ring);
+    outline-offset: -2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lt-table__opener > summary::after {
+      transition: none;
+    }
+  }
+
+  /* Stripes and hover go by record, and not by row. `:where()` keeps the
+     stripe under what says something: open, chosen and under the mouse. */
+  .lt-table[data-variant="striped"] > tbody:where(
+      :nth-of-type(even):has(> tr > * > .lt-table__opener)
+    )
+    > tr:where(:first-child) {
+    background: var(--lt-color-neutral-surface);
+  }
+
+  .lt-table:is([data-variant="striped"], [data-hoverable])
+    > tbody:has(> tr > * > .lt-table__opener)
+    > tr:not(:first-child) {
+    background: none;
+  }
+
+  /* Open, the record is one piece: its first row has the accent's surface, and
+     a line runs down the start of all of it. The content keeps the page's own
+     surface, so a field or a tag in it has the one it was made for.
+
+     From the row and not from the `<tbody>`: in WebKit a rule that goes from
+     `tbody:has(…)` down to the cells took a second to open four hundred
+     records, and one from `tr:has(…)` takes a twentieth of that. */
+  .lt-table > tbody > tr:has(> * > .lt-table__opener[open]) {
+    background: var(--lt-color-accent-surface);
+  }
+
+  .lt-table > tbody > tr:has(> * > .lt-table__opener[open]) > * {
+    border-block-end: 0;
+  }
+
+  .lt-table
+    > tbody
+    > tr:has(> * > .lt-table__opener[open])
+    > :is(th, td):first-child {
+    box-shadow: inset 3px 0 0 var(--lt-color-accent-fill);
+  }
+
+  .lt-table:dir(rtl)
+    > tbody
+    > tr:has(> * > .lt-table__opener[open])
+    > :is(th, td):first-child {
+    box-shadow: inset -3px 0 0 var(--lt-color-accent-fill);
+  }
+
+  /* The last record closed: its first row is the table's last line. */
+  .lt-table > tbody:last-of-type
+    > tr:has(> * > .lt-table__opener:not([open]))
+    > * {
+    border-block-end: 0;
+  }
+
+  /* The content takes the room it is given and asks for none: without
+     `contain` a wide table in it stretched the table around it. In a table
+     that scrolls sideways it stays in the part that is seen. */
+  .lt-table__content {
+    box-sizing: border-box;
+    contain: inline-size;
+    position: sticky;
+    inset-inline-start: 0;
+    max-inline-size: 100cqi;
+    /* The line goes on down. Only an open record shows its content. */
+    border-inline-start: 3px solid var(--lt-color-accent-fill);
+    padding: var(
+      --lt-table-content-padding,
+      var(--lt-spacing-3) var(--lt-spacing-3) var(--lt-spacing-5)
+    );
+    background: var(--lt-table-surface, var(--lt-color-neutral-canvas));
+    /* What the cell hands down, and the content is no cell. */
+    text-align: start;
+    white-space: normal;
+    font-variant-numeric: normal;
+  }
+
+  .lt-table__content[hidden] {
+    padding: 0;
+    border: 0;
+  }
+
+  .lt-table__content > :first-child {
+    margin-block-start: 0;
+  }
+
+  .lt-table__content > :last-child {
+    margin-block-end: 0;
+  }
+
+  /* What 100cqi above is of. Only with something to measure for: a container
+     that is measured takes no width from its content, and a table in a row of
+     things beside each other does. */
+  .lt-table-scroll:has(> .lt-table > tbody > tr > td > .lt-table__content) {
+    container-type: inline-size;
+    /* What it asks for where its width comes from its content, as beside
+       something else in a flex row. Measured, it has none of its own to say,
+       and the table was gone. */
+    contain-intrinsic-inline-size: 40rem;
+  }
+
+  /* The headings that stay. Only on a screen: paper does not scroll, and a browser
+     repeats `<thead>` on each sheet by itself. Not on a low window either,
+     a telephone on its side or a page at 400 %, where the headings would
+     take the room the rows need. */
+  @media screen and (min-height: 20rem) {
+    .lt-table[data-sticky] > thead {
+      position: sticky;
+      inset-block-start: var(--lt-table-sticky-offset, 0);
+      z-index: 2;
+    }
+
+    /* A link or a field that gets focus behind the headings is scrolled out
+       from under them. Two rows of headings fit in 6rem, and too much only
+       puts it a little further down. It reaches into a table in a cell on
+       purpose: what is there is hidden behind the same headings. */
+    .lt-table[data-sticky] > :is(tbody, tfoot)
+      :is(a, button, input, select, textarea, summary, [tabindex]) {
+      scroll-margin-block-start: calc(
+        var(--lt-table-sticky-offset, 0px) +
+        6rem
+      );
+      scroll-margin-block-end: var(--lt-spacing-4);
+    }
+  }
+
+  /* Sideways, not in a window under 20rem either: at 200 % text the row
+     heading would be all there is room for. */
+  @media screen and (min-width: 20rem) {
+    /* The row heading, and the corner above it. The corner is in the first
+       row of headings only: a row under one whose first cell spans down
+       starts with another column. */
+    .lt-table[data-sticky] > :is(tbody, tfoot)
+      > tr
+      > th:first-child:not([scope="rowgroup"]:only-child),
+    .lt-table[data-sticky] > thead > tr:first-child > :first-child,
+    .lt-table[data-sticky] > * > tr > :has(> .lt-table__select) + * {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: inherit;
+      /* The line the other columns go in under. */
+      border-inline-end: 1px solid var(--lt-color-neutral-border-subtle);
+    }
+
+    /* The box before the row heading, when rows can be chosen. */
+    .lt-table[data-sticky] > :is(thead, tbody, tfoot)
+      > tr
+      > :first-child:has(> .lt-table__select) {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: inherit;
+      border-inline-end: 0;
+    }
+
+    .lt-table[data-sticky] > * > tr > :has(> .lt-table__select) + * {
+      inset-inline-start: calc(
+        var(--lt-checkbox-size, var(--lt-spacing-5)) +
+        2 *
+        var(--lt-table-room-inline)
+      );
+    }
+
+    .lt-table[data-sticky]
+      > :is(tbody, tfoot)
+      > tr
+      > td:not(:first-child)
+      :is(a, button, input, select, textarea, summary, [tabindex]) {
+      scroll-margin-inline-start: 12rem;
+    }
   }
 
   /* High contrast: the mode forces the background colour to the surface
@@ -134,26 +548,73 @@
      is left alone, so it is drawn in the system text colour. */
   @media (forced-colors: active) {
     .lt-table__sort::after,
-    .lt-table th[aria-sort] > .lt-table__sort::after {
+    .lt-table > thead > tr > [aria-sort] > .lt-table__sort::after {
+      background-color: CanvasText;
+    }
+
+    .lt-table > tbody > tr > * > .lt-table__select:has(> :checked)::after {
+      border-inline-start-color: Highlight;
+    }
+
+    .lt-table__opener > summary::after {
       background-color: CanvasText;
     }
   }
 
-  /* The arrow comes before the text in a right-aligned column, so the text
-     ends where the numbers below end. */
-  .lt-table th[data-align="end"] > .lt-table__sort::after {
-    order: -1;
-  }
-
   /* A table wider than the screen must be scrollable, and that area must be
-     reachable with the keyboard. Hence tabindex="0" on the container. */
+     reachable with the keyboard. Hence tabindex="0" on the container.
+
+     It scrolls sideways and no other way. With `overflow-y` left alone it
+     scrolled both, by accident, and headings in it could never follow the
+     page. With `clip` the newest browsers let them. In the others `clip`
+     becomes `hidden`, and nothing differs: the container is as high as the
+     table. */
   .lt-table-scroll {
+    /* `.lt-sr-only` is `position: absolute`, and the header of a column of
+       buttons is usually just that. Without a position here the hidden text
+       was placed against the page, outside the box that scrolls, and the
+       whole page could be dragged sideways. */
+    position: relative;
     overflow-x: auto;
+    overflow-y: clip;
     max-inline-size: 100%;
   }
 
   .lt-table-scroll:focus-visible {
     outline: var(--lt-focus-ring);
     outline-offset: 2px;
+  }
+
+  /* Its own height, and scrolling both ways inside it. */
+  .lt-table-scroll[data-axis="both"] {
+    overflow-y: auto;
+    max-block-size: var(--lt-table-scroll-height, 80dvh);
+  }
+
+  /* Paper: everything is printed, not what happened to be in view. */
+  @media print {
+    .lt-table-scroll,
+    .lt-table-scroll[data-axis="both"] {
+      overflow: visible;
+      max-block-size: none;
+    }
+
+    /* A browser repeats the headings on each sheet, but Chromium leaves a
+       `<button>` out of all but the first, and the sorted columns stood
+       without a heading. Without a box of its own the text is the cell's. */
+    .lt-table__sort {
+      display: contents;
+    }
+
+    .lt-table__sort::after {
+      display: none;
+    }
+
+    .lt-table > * > tr > :has(> .lt-table__sort) {
+      padding: var(
+        --lt-table-cell-padding,
+        var(--lt-table-room-block) var(--lt-table-room-inline)
+      );
+    }
   }
 }

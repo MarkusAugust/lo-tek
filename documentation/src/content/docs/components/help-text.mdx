@@ -4,6 +4,7 @@ description: Explanatory text below a form field. A CSS component with one class
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 The small text below a field that explains what the system expects. If the text is an error message, use [Error Text](../error-text/).
 
@@ -109,6 +110,8 @@ The texts stand alone here, to show the colours. On a page each one is wired to 
 See [Customising](../../customising/) for how the layer works.
 
 ## Accessibility
+
+<ScreenReaderContract component="help-text" />
 
 - Without `aria-describedby` the text is invisible to screen readers. The wiring is the whole point.
 - Keep it short. It is read out right after the label every time the field gets focus.

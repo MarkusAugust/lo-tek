@@ -2,10 +2,10 @@ package no.lotek.intellij.kotlin
 
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
-import no.lotek.Builder
 import no.lotek.Lotek
-import no.lotek.OptionType
-import no.lotek.Returns
+import no.lotek.ManifestBuilder
+import no.lotek.ManifestBuilderOptionType
+import no.lotek.ManifestBuilderReturns
 import org.jetbrains.kotlin.psi.KtArrayAccessExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
@@ -30,7 +30,7 @@ internal const val LT = "no.lotek.Lt."
 internal const val LT_EXTENSION = "no.lotek.html.lt"
 
 /** The builder functions in the manifest of the plugin, by name. */
-internal val builders: Map<String, Builder> by lazy { Lotek.manifest.builders.associateBy { it.name } }
+internal val builders: Map<String, ManifestBuilder> by lazy { Lotek.manifest.builders.associateBy { it.name } }
 
 /**
  * The builder functions that point at an error text: those with a flag
@@ -48,8 +48,8 @@ internal val withWarning: Set<String> by lazy { withFlagAndPart("warning") }
 private fun withFlagAndPart(name: String): Set<String> =
     builders.values
         .filter { b ->
-            b.options.any { it.name == name && it.type == OptionType.Flag } &&
-                (b.returns as? Returns.Group)?.fields?.containsKey(name) == true
+            b.options.any { it.name == name && it.type == ManifestBuilderOptionType.Flag } &&
+                (b.returns as? ManifestBuilderReturns.Group)?.fields?.containsKey(name) == true
         }.map { it.name }
         .toSet()
 

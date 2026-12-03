@@ -289,6 +289,36 @@ object Lotek {
     }
 
     /**
+     * Only the problems of [inspectTheme], for anyone who does not need the
+     * counts, as `checkTheme` in TypeScript. Empty when every promise holds.
+     */
+    fun checkTheme(css: String): List<ThemeProblem> = inspectTheme(css).problems
+
+    /**
+     * The classes and attribute values a style sheet styles, and the URLs it
+     * imports, read with the core's CSS reader, as `inspectStyles` in
+     * TypeScript. Needs neither the manifest nor the colour contract, and
+     * answers CSS it cannot read with what it did read.
+     */
+    fun inspectStyles(css: String): StylesReport {
+        val (_, answer) = withCore { it.callWithStatus(INSPECT_STYLES, css) }
+        val report = Json.parse(answer) as Map<*, *>
+        return StylesReport(
+            classes = (report["classes"] as List<*>).map { it as String },
+            attributes =
+                (report["attributes"] as List<*>).map { a ->
+                    val m = a as Map<*, *>
+                    StylesAttribute(
+                        className = m["class"] as String,
+                        attribute = m["attribute"] as String,
+                        value = m["value"] as String?,
+                    )
+                },
+            imports = (report["imports"] as List<*>).map { it as String },
+        )
+    }
+
+    /**
      * What there is to write at [offset] in a template: the classes inside a
      * class attribute, the values of an attribute, and the `<lt-…>` elements
      * and their attributes. [offset] counts as a Kotlin string does, in
@@ -417,6 +447,7 @@ object Lotek {
     private const val RECIPE_BRANDS = "recipe_brands_raw"
     private const val SUGGEST_PALETTES = "suggest_palettes_raw"
     private const val INSPECT_THEME = "inspect_theme_raw"
+    private const val INSPECT_STYLES = "inspect_styles_raw"
     private const val COMPLETE = "complete_raw"
     private const val HOVER = "hover_raw"
 
@@ -545,7 +576,7 @@ data class Finding(
 /**
  * A theme built by [Lotek.buildTheme]: the tokens per scheme, the promises
  * that break, what became of the brand colours, and the CSS, the same fields
- * as `CoreTheme` in TypeScript.
+ * as `Theme` in TypeScript.
  */
 data class Theme(
     /** Every `--lt-color-*` token with its value in the light scheme. */
@@ -597,7 +628,7 @@ data class ThemeBrand(
 )
 
 /**
- * The palettes for a recipe, the same fields as `Palettes` in TypeScript.
+ * The palettes for a recipe, the same fields as `ThemePalettes` in TypeScript.
  * [from] is the accent they are built on, as `#rrggbb`: the recipe's, or
  * LO-TEK's own when the recipe gives none.
  */
@@ -621,7 +652,7 @@ data class ThemePaletteColor(
     val kept: Boolean,
 )
 
-/** The fill a brand colour got in one scheme, the same fields as `BrandFill` in TypeScript. */
+/** The fill a brand colour got in one scheme, the same fields as `ThemeBrandFill` in TypeScript. */
 data class ThemeBrandFill(
     /** The value of `--lt-color-<family>-fill`. */
     val fill: String,
@@ -639,7 +670,7 @@ data class ThemeViolation(
     val required: Double,
 )
 
-/** What [Lotek.inspectTheme] found, the same fields as `CoreThemeReport` in TypeScript. */
+/** What [Lotek.inspectTheme] found, the same fields as `ThemeReport` in TypeScript. */
 data class ThemeReport(
     val problems: List<ThemeProblem>,
     /** Blocks that were actually read. */
@@ -670,6 +701,24 @@ data class ThemeVerdict(
 data class ThemeProblem(
     val selector: String,
     val message: String,
+)
+
+/** What [Lotek.inspectStyles] found in a style sheet, the same fields as `StylesReport` in TypeScript. */
+data class StylesReport(
+    /** Every class that appears in a selector. */
+    val classes: List<String>,
+    /** Every class with an attribute, and the value when the selector requires one. */
+    val attributes: List<StylesAttribute>,
+    /** The URLs in `@import`. */
+    val imports: List<String>,
+)
+
+/** A class with an attribute in a selector, and the value when the selector requires one, as `StylesAttribute` in TypeScript. */
+data class StylesAttribute(
+    /** The class, which is `class` in TypeScript, a word Kotlin keeps for itself. */
+    val className: String,
+    val attribute: String,
+    val value: String?,
 )
 
 /** One edit in a fix: replace the text from `start` to `end` with `text`. */

@@ -17,6 +17,7 @@ import { defineLtDialog } from "./components/frame/dialog/lt-dialog.js"
 import { defineLtErrorSummary } from "./components/frame/error-summary/lt-error-summary.js"
 import { defineLtField } from "./components/frame/field/lt-field.js"
 import { defineLtPopover } from "./components/frame/popover/lt-popover.js"
+import { defineLtRows } from "./components/frame/rows/lt-rows.js"
 import { defineLtSessionTimeout } from "./components/frame/session-timeout/lt-session-timeout.js"
 import { defineLtSuggestion } from "./components/frame/suggestion/lt-suggestion.js"
 import { defineLtTabs } from "./components/frame/tabs/lt-tabs.js"
@@ -42,4 +43,5 @@ export function defineLt(): void {
   defineLtSessionTimeout()
   defineLtConnectionStatus()
   defineLtTerm()
+  defineLtRows()
 }

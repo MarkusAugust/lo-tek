@@ -42,13 +42,14 @@ const TAGS = [
 
 /** The rules that give a child without a class `display`. Each is covered by `CHILDREN`. */
 const CHILDREN_WITH_DISPLAY = [
-  ".lt-accordion summary",
+  ".lt-accordion > summary",
   ".lt-breadcrumbs li",
   ".lt-file-upload-list li",
   ".lt-pagination a",
   ".lt-pagination button",
   '.lt-pagination span[aria-disabled="true"]',
   '.lt-select[data-picker="styled"] option',
+  ".lt-table__opener > summary",
   ".lt-tabs__list a",
   ':where(lt-field:not(:defined):has(input:not([type="hidden"]), textarea, select)) > label:first-of-type',
 ]

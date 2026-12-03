@@ -19,6 +19,7 @@ export {
   LOTEK_BRANDS,
   lightCells,
   type MatrixToken,
+  type Role,
 } from "./matrix-cells.js"
 
 /** The role name as it is written in CSS. `textSubtle` becomes `text-subtle`. */

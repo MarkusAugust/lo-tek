@@ -8,13 +8,13 @@
  */
 
 import type {
-  Anatomy,
-  AnatomyNode,
-  Attribute,
-  Builder,
   Manifest,
+  ManifestAnatomy,
+  ManifestAnatomyNode,
+  ManifestAttribute,
+  ManifestBuilder,
   ManifestClass,
-  Part,
+  ManifestPart,
 } from "../src/vocabulary/manifest.js"
 
 // A manifest with only what the schema requires, and with everything it has
@@ -68,17 +68,25 @@ const withoutTokens: Manifest = {
 const unknownField: Manifest = { ...smallest, language: "en" }
 
 // A closed list is one of its values.
-const part: Part = { selector: "input", description: "", content: "none" }
-// @ts-expect-error content is text, free, parts or none
-const wrongContent: Part = { selector: "p", description: "", content: "html" }
+const part: ManifestPart = {
+  selector: "input",
+  description: "",
+  content: "none",
+}
+const wrongContent: ManifestPart = {
+  selector: "p",
+  description: "",
+  // @ts-expect-error content is text, free, parts or none
+  content: "html",
+}
 // @ts-expect-error a flag that is there is true, and off is left out
-const flagOff: Part = { ...part, optional: false }
+const flagOff: ManifestPart = { ...part, optional: false }
 
 // A oneOf is one of its alternatives.
-const flag: Attribute = { type: "flag" }
-const values: Attribute = { type: "values", values: ["a"] }
+const flag: ManifestAttribute = { type: "flag" }
+const values: ManifestAttribute = { type: "values", values: ["a"] }
 // @ts-expect-error a closed list has its values
-const valuesWithout: Attribute = { type: "values" }
+const valuesWithout: ManifestAttribute = { type: "values" }
 
 // A class attribute is a list of values or a flag.
 const box: ManifestClass = {
@@ -98,15 +106,15 @@ const neither: ManifestClass = { ...box, attributes: { "data-x": {} } }
 
 // A tag is one, or a list to choose from, and null removes an attribute in a
 // table.
-const node: AnatomyNode = {
+const node: ManifestAnatomyNode = {
   tag: ["h2", "h3"],
   from: ["card.title"],
   attributes: { id: { hole: "titleId" }, role: "heading" },
   children: [{ hole: "title" }, { tag: "span" }],
 }
 // @ts-expect-error a tag is text
-const numberedTag: AnatomyNode = { tag: 2 }
-const builder: Builder = {
+const numberedTag: ManifestAnatomyNode = { tag: 2 }
+const builder: ManifestBuilder = {
   name: "box",
   options: [{ name: "variant", required: false, type: { kind: "flag" } }],
   returns: { kind: "list", of: { kind: "attributes" } },
@@ -120,31 +128,31 @@ const builder: Builder = {
 }
 // An option that is an id which must be the same on every render says so,
 // and one that is not says nothing.
-const withStableId: Builder = {
+const withStableId: ManifestBuilder = {
   ...builder,
   options: [
     { name: "id", required: true, type: { kind: "text" }, stableId: true },
   ],
 }
-const notStable: Builder = {
+const notStable: ManifestBuilder = {
   ...builder,
   options: [
     // @ts-expect-error a flag that is there is true, and off is left out
     { name: "id", required: true, type: { kind: "text" }, stableId: false },
   ],
 }
-const optionWithout: Builder = {
+const optionWithout: ManifestBuilder = {
   ...builder,
   // @ts-expect-error an option says whether it is required
   options: [{ name: "variant", type: { kind: "flag" } }],
 }
 
 // An anatomy has exactly one root.
-const anatomy: Anatomy = { holes: {}, nodes: [node] }
+const anatomy: ManifestAnatomy = { holes: {}, nodes: [node] }
 // @ts-expect-error two roots
-const twoRoots: Anatomy = { holes: {}, nodes: [node, node] }
+const twoRoots: ManifestAnatomy = { holes: {}, nodes: [node, node] }
 // @ts-expect-error no root
-const noRoot: Anatomy = { holes: {}, nodes: [] }
+const noRoot: ManifestAnatomy = { holes: {}, nodes: [] }
 
 export const accepted = [
   smallest,

@@ -24,6 +24,7 @@ import {
   AX_CHANGES,
   AX_EVENTS,
   AX_LIVE,
+  AX_PROPERTIES,
   AX_ROLES,
   AX_STATES,
   type Politeness,
@@ -32,6 +33,7 @@ import {
   type Announcement,
   type BrowserHandle,
   type Focused,
+  type Found,
   type PageHandle,
   type Platform,
   type PlatformNode,
@@ -43,6 +45,7 @@ export const AX: Platform = {
   name: "AX",
   roles: AX_ROLES,
   states: AX_STATES,
+  properties: AX_PROPERTIES,
   changeEvent: (change) =>
     AX_CHANGES[change] ?? `no AX notification for ${change}`,
   isDocument: (role) => role === "AXWebArea",
@@ -55,6 +58,7 @@ export class SetupFailure extends Error {}
 
 type AxNode = PlatformNode & {
   id: string
+  attributes: Record<string, string>
   live?: string
   unreadable?: unknown
 }
@@ -75,6 +79,12 @@ type Answer = {
   node: AxNode | null
   ancestors: AxNode[]
   frontmost: string
+}
+type NodeAnswer = {
+  kind: "node"
+  tag: string
+  node: AxNode | null
+  document: string
 }
 
 /**
@@ -154,6 +164,8 @@ function platformNode(node: AxNode): PlatformNode {
         ? node.description
         : `<unreadable AXCustomContent: ${JSON.stringify(node.unreadable)}>`,
     states: node.states,
+    attributes: node.attributes,
+    text: node.text,
   }
 }
 
@@ -168,6 +180,7 @@ export async function recorder(): Promise<
   helpers.add(child)
   const events: AxEvent[] = []
   const answers: Answer[] = []
+  const nodeAnswers: NodeAnswer[] = []
   let ready: { safari: string; macos: string; registered: string[] } | undefined
   // Once Safari has stopped the automation, or the recorder has gone, every
   // wait fails at once, with the reason.
@@ -186,6 +199,7 @@ export async function recorder(): Promise<
     if (message.kind === "ready") ready = message
     else if (message.kind === "event") events.push(message)
     else if (message.kind === "focused") answers.push(message)
+    else if (message.kind === "node") nodeAnswers.push(message)
     else if (message.kind === "interrupted")
       gone ??= `interrupted: ${message.reason}`
     else if (message.kind === "error") gone ??= message.message
@@ -263,6 +277,20 @@ export async function recorder(): Promise<
         ancestors: answer.ancestors.map(platformNode),
       }
     },
+    node: async (step, title, id): Promise<Found> => {
+      const tag = `q${++asked}`
+      child.stdin.write(`node ${tag} ${title} ${id}\n`)
+      child.stdin.flush()
+      const answer = await until(
+        () => nodeAnswers.find((a) => a.tag === tag),
+        step,
+        "the-node",
+      )
+      return {
+        node: answer.node && platformNode(answer.node),
+        document: answer.document,
+      }
+    },
     // The recorder asks the tree each time, so there is no last focus to forget.
     forget: () => {},
     // Only the barrier's own node: Safari puts the marker into other
@@ -292,6 +320,8 @@ export async function recorder(): Promise<
      */
     loaded: async (from, title) => {
       page = title
+      child.stdin.write("park\n")
+      child.stdin.flush()
       try {
         await until(
           () => events.find((e, i) => i >= from && e.type === "AXLoadComplete"),

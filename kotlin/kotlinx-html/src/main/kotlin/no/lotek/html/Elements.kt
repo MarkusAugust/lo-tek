@@ -1,14 +1,20 @@
 package no.lotek.html
 
+import kotlinx.html.DETAILS
 import kotlinx.html.DL
 import kotlinx.html.FlowContent
 import kotlinx.html.FlowOrPhrasingContent
 import kotlinx.html.HTMLTag
 import kotlinx.html.HtmlBlockTag
 import kotlinx.html.HtmlInlineTag
+import kotlinx.html.SUMMARY
+import kotlinx.html.TD
+import kotlinx.html.TH
 import kotlinx.html.TagConsumer
 import kotlinx.html.div
+import kotlinx.html.summary
 import kotlinx.html.visit
+import no.lotek.Lt
 
 /**
  * A LO-TEK web component, such as `<lt-field>`, as a tag in kotlinx.html.
@@ -66,6 +72,30 @@ fun DL.ltTermEntry(entry: Map<String, String>, block: DL.() -> Unit) {
         list.block()
     }
 }
+
+/** `<lt-rows>`: keeps the rows the reader has opened in a table open when the server writes it again. */
+fun FlowContent.ltRows(block: LtElement.() -> Unit = {}) = element("lt-rows", block)
+
+private fun opener(consumer: TagConsumer<*>, open: Boolean, block: SUMMARY.() -> Unit) =
+    DETAILS(emptyMap(), consumer).visit {
+        lt(Lt.table.opener)
+        if (open) attributes["open"] = "open"
+        summary { block() }
+    }
+
+/**
+ * The opener of a row that opens, in the heading of the row: `<details>` with
+ * the class from `Lt.table.opener` and its `<summary>`, which [block] fills.
+ * kotlinx.html has no `details` in a `th`, though HTML does.
+ *
+ * ```kotlin
+ * th(ThScope.rowGroup) { ltTableOpener { +"LR-2079-0112" } }
+ * ```
+ */
+fun TH.ltTableOpener(open: Boolean = false, block: SUMMARY.() -> Unit) = opener(consumer, open, block)
+
+/** The opener of a row that opens, in another cell than the heading. */
+fun TD.ltTableOpener(open: Boolean = false, block: SUMMARY.() -> Unit) = opener(consumer, open, block)
 
 /** `<lt-suggestion>`: a field with a suggestion list. */
 fun FlowContent.ltSuggestion(block: LtElement.() -> Unit = {}) = element("lt-suggestion", block)

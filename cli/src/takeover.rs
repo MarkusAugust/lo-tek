@@ -10,15 +10,20 @@
 //!
 //! Three things are done to the copy:
 //!
-//! - The references out of the folder are rewritten. `../shared.js` does not
-//!   exist where the copy ends up, and becomes `@lo-tek/interfaces/shared`,
-//!   which still works and shows what the copy takes from the package.
+//! - The references out of the folder are rewritten. `../input/input.css`
+//!   does not exist where the copy ends up, and becomes
+//!   `@lo-tek/interfaces/input.css`, which still works and shows what the copy
+//!   takes from the package.
 //! - The copy gets a new name: `lt-button` becomes `app-button` in classes,
 //!   tags, `define` and selectors. What you take over is yours, and it can
 //!   sit next to the original without the order deciding which one wins.
 //!   The `--lt-*` variables are kept, so the theme works as before.
 //! - A fragment of the manifest is written next to it, with the new names, so
 //!   `lotek check --manifest=…` checks the markup for the copy too.
+//!
+//! A copy also gets its own `lotek-shared.ts`, and `lotek-host-element.ts`
+//! and `lotek-default-texts.ts` when it uses them, once per folder in
+//! `--out`, since the package does not export them (see [`SUPPORT`]).
 //!
 //! What the copy is called is the core's (`lotek_core::takeover`), since the
 //! check must recognise the same names. The files, the references and the
@@ -93,6 +98,36 @@ pub fn components() -> Vec<Component> {
 /// The file with the fragment of the manifest, in the copy's folder.
 pub const FRAGMENT: &str = "lotek-manifest.json";
 
+/// What the components are built on, in the package: the web components'
+/// base class, what the builder functions share, and the texts the web
+/// components write into the page. None is an entry point: a copy gets its
+/// own of each it uses, once per folder in `--out`, next to the copies, and
+/// imports it from there as `../lotek-<file>.js`. So the copy does not
+/// depend on the package's internals, and an upgrade of the package does not
+/// change what it is built on. The prefix keeps them apart from the
+/// project's own files: `--out=src/ui` is a folder a project uses for other
+/// things, and may well have a `shared.ts`.
+pub const SUPPORT: [&str; 3] = [
+    "src/components/host-element.ts",
+    "src/components/css/shared.ts",
+    "src/components/default-texts.ts",
+];
+
+/// The name of the copy's own support file, in the folder in `--out`:
+/// "src/components/host-element.ts" is "lotek-host-element.ts".
+fn support_name(path: &str) -> String {
+    format!("lotek-{}", path.rsplit('/').next().unwrap_or(path))
+}
+
+/// How a copy imports a support file, from its own folder one level down.
+fn support_import(path: &str) -> String {
+    format!("../{}", support_name(path).replace(".ts", ".js"))
+}
+
+/// The types of the events, which `host-element.ts` re-exports. They are the
+/// package's, and its main entry exports them.
+const EVENTS: &str = "src/components/events.ts";
+
 /// A file in the package.
 pub struct SourceFile {
     /// The path in the package, like "src/components/css/button/button.ts".
@@ -116,6 +151,8 @@ pub struct PlannedFile {
 
 pub struct Plan {
     pub files: Vec<PlannedFile>,
+    /// The copy's own support files, those a file of the copy imports.
+    pub support: Vec<PlannedFile>,
     /// Packages the copy needs in the project. Empty today: the package has no
     /// dependencies, but a consumer should be told at once if a component one
     /// day takes something from outside.
@@ -273,6 +310,17 @@ pub fn rewrite_references(
         if own_files.contains(&target) || own_files.contains(&as_source) {
             continue;
         }
+        // A support file is the copy's own, next to it, and not the
+        // package's: none of them is an entry point.
+        if SUPPORT.contains(&as_source.as_str()) {
+            content.push_str(&file.content[copied..reference.start]);
+            content.push_str(&reference.lead);
+            content.push(reference.quote);
+            content.push_str(&support_import(&as_source));
+            content.push(reference.quote);
+            copied = reference.end;
+            continue;
+        }
         let Some(entry) = lookup(entries, &target).or_else(|| lookup(entries, &as_source)) else {
             continue;
         };
@@ -300,12 +348,40 @@ pub fn rewrite_references(
     }
 }
 
-/// Puts together the whole plan for one component.
-pub fn plan_takeover(files: &[SourceFile], entries: &[(String, String)]) -> Plan {
+/// Puts together the whole plan for one component. `support` is the
+/// package's support files ([`SUPPORT`]), which the copy gets its own of
+/// when it imports them.
+pub fn plan_takeover(
+    files: &[SourceFile],
+    entries: &[(String, String)],
+    support: &[SourceFile],
+) -> Plan {
     let own: Vec<String> = files.iter().map(|f| f.path.clone()).collect();
     let planned: Vec<PlannedFile> = files
         .iter()
         .map(|f| rewrite_references(f, entries, &own))
+        .collect();
+    // The one reference out of a support file, the types of the events in
+    // `host-element.ts`, goes to the main entry, which exports them.
+    let mut with_events = entries.to_vec();
+    if let Some(main) = lookup(entries, "src/index.ts") {
+        with_events.push((EVENTS.to_string(), main.to_string()));
+    }
+    let support: Vec<PlannedFile> = support
+        .iter()
+        .filter(|s| {
+            let import = support_import(&s.path);
+            planned.iter().any(|file| {
+                references(&file.content)
+                    .iter()
+                    .any(|r| r.specifier == import)
+            })
+        })
+        .map(|s| {
+            let mut file = rewrite_references(s, &with_events, std::slice::from_ref(&s.path));
+            file.name = support_name(&s.path);
+            file
+        })
         .collect();
 
     let mut dependencies: Vec<String> = Vec::new();
@@ -338,25 +414,74 @@ pub fn plan_takeover(files: &[SourceFile], entries: &[(String, String)]) -> Plan
     }
     Plan {
         files: planned,
+        support,
         dependencies,
         kept_imports: kept,
         replaced_entries: replaced,
     }
 }
 
+/// What becomes of a support file of the copy, such as `host-element.ts`, in
+/// the folder in `--out`.
+#[derive(Debug, PartialEq)]
+pub enum SupportWrite {
+    /// Written, since there was none.
+    Write,
+    /// The one there is the same, and is left.
+    Same,
+    /// The one there differs, changed or from another version, and is left
+    /// as it is without `--overwrite`: the copies there are built on it.
+    Kept,
+    /// The one there differed, and `--overwrite` replaced it. Every copy in
+    /// the folder is built on it, so the run says so, and keeps the old text
+    /// next to it.
+    Replaced,
+}
+
+/// Whether two texts are the same apart from the line endings: a copy
+/// committed with Git's `core.autocrlf` comes back with CRLF on Windows.
+fn same_text(a: &str, b: &str) -> bool {
+    a.replace("\r\n", "\n") == b.replace("\r\n", "\n")
+}
+
+pub fn support_write(existing: Option<&str>, planned: &str, overwrite: bool) -> SupportWrite {
+    match existing {
+        None => SupportWrite::Write,
+        Some(text) if same_text(text, planned) => SupportWrite::Same,
+        Some(_) if overwrite => SupportWrite::Replaced,
+        Some(_) => SupportWrite::Kept,
+    }
+}
+
+/// Where a replaced support file is kept, as `lotek-shared.ts.old`: not a
+/// `.ts` file, so no build picks it up.
+fn kept_name(name: &str) -> String {
+    format!("{name}.old")
+}
+
+/// "a", "a and b", "a, b and c".
+fn listed(items: &[String]) -> String {
+    match items {
+        [] => String::new(),
+        [one] => one.clone(),
+        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+    }
+}
+
 pub fn run(arguments: &[String]) {
-    let parsed = Arguments::read(arguments);
+    let mut parsed = Arguments::read(arguments);
+    let overwrite = parsed.switch("overwrite");
     // As in `agent`: `--out src/ui` without an equals sign was read as two
     // file names, and the copy quietly ended up in the default folder.
     refuse_without_value(&parsed);
-    refuse_unknown_flags(&parsed, &["out", "overwrite"]);
+    refuse_unknown_flags(&parsed, &["out"]);
 
     let name = parsed.files.first().map(String::as_str);
     let all_components = components();
     let Some(component) = name.and_then(|n| all_components.iter().find(|c| c.name == n)) else {
         let all: Vec<&str> = all_components.iter().map(|c| c.name.as_str()).collect();
         fail(&format!(
-            "{}Usage: lotek takeover <component> [--out=<folder>] [--overwrite=yes]\nFull overview: lotek --help\n\nComponents:\n  {}\n",
+            "{}Usage: lotek takeover <component> [--out=<folder>] [--overwrite]\nFull overview: lotek --help\n\nComponents:\n  {}\n",
             name.map_or(String::new(), |n| format!("No component is called \"{n}\".\n\n")),
             all.join(", ")
         ));
@@ -365,9 +490,9 @@ pub fn run(arguments: &[String]) {
     let base = parsed.flag("out").unwrap_or("src/lotek");
     let target = std::path::Path::new(base).join(&component.name);
     let shown = shown(&target.display().to_string());
-    if target.exists() && parsed.flag("overwrite") != Some("yes") {
+    if target.exists() && !overwrite {
         fail(&format!(
-            "{shown} already exists.\n\nIf you have changed the copy, the changes will be lost. Run with --overwrite=yes if it should be replaced.\n"
+            "{shown} already exists.\n\nIf you have changed the copy, the changes will be lost. Run with --overwrite if it should be replaced.\n"
         ));
     }
 
@@ -396,7 +521,14 @@ pub fn run(arguments: &[String]) {
             content,
         })
         .collect();
-    let plan = plan_takeover(&files, &entries);
+    let support: Vec<SourceFile> = SUPPORT
+        .iter()
+        .map(|path| SourceFile {
+            path: path.to_string(),
+            content: crate::package::read(path),
+        })
+        .collect();
+    let plan = plan_takeover(&files, &entries, &support);
     let names = own_names(&manifest, &component.name);
 
     if let Err(e) = std::fs::create_dir_all(&target) {
@@ -421,11 +553,73 @@ pub fn run(arguments: &[String]) {
             fragment(&manifest, &component.name, &names).to_pretty()
         ),
     );
+    let written: Vec<(String, SupportWrite)> = plan
+        .support
+        .iter()
+        .map(|file| {
+            let path = std::path::Path::new(base).join(&file.name);
+            let path_shown = crate::output::shown(&path.display().to_string());
+            let existing = std::fs::read_to_string(&path).ok();
+            let action = support_write(existing.as_deref(), &file.content, overwrite);
+            if action == SupportWrite::Replaced {
+                let kept = std::path::Path::new(base).join(kept_name(&file.name));
+                if let Err(e) = std::fs::write(&kept, existing.unwrap_or_default()) {
+                    fail(&format!(
+                        "Could not keep the old {path_shown} as {}: {e}",
+                        crate::output::shown(&kept.display().to_string())
+                    ));
+                }
+            }
+            if matches!(action, SupportWrite::Write | SupportWrite::Replaced) {
+                if let Err(e) = std::fs::write(&path, &file.content) {
+                    fail(&format!("Could not write {path_shown}: {e}"));
+                }
+            }
+            (path_shown, action)
+        })
+        .collect();
 
     let new_names: Vec<String> = names.iter().map(|n| renamed(n)).collect();
     let mut lines = vec![format!("Copied {} to {shown}/", component.name)];
     lines.extend(plan.files.iter().map(|f| format!("  {}", f.name)));
     lines.push(format!("  {FRAGMENT}"));
+    let with = |wanted: SupportWrite| -> Vec<String> {
+        written
+            .iter()
+            .filter(|(_, action)| *action == wanted)
+            .map(|(path, _)| path.clone())
+            .collect()
+    };
+    let fresh = with(SupportWrite::Write);
+    if !fresh.is_empty() {
+        lines.push(String::new());
+        lines.push(format!(
+            "Wrote {}, which the copy is built on, for the copies in the folder.",
+            listed(&fresh)
+        ));
+    }
+    let same = with(SupportWrite::Same);
+    if !same.is_empty() {
+        lines.push(String::new());
+        lines.push(format!(
+            "The copy is built on {}, which {} already there.",
+            listed(&same),
+            if same.len() == 1 { "is" } else { "are" }
+        ));
+    }
+    for path in with(SupportWrite::Replaced) {
+        lines.push(String::new());
+        lines.push(format!(
+            "Replaced {path}, which differed from the one in {package_name}, because of --overwrite. Every copy in the folder is built on it. The old one is kept as {}: bring back what you had changed from there.",
+            kept_name(&path)
+        ));
+    }
+    for path in with(SupportWrite::Kept) {
+        lines.push(String::new());
+        lines.push(format!(
+            "{path} differs from the one in {package_name}, changed or from another version, and was left as it is. The copy is built on it. Run with --overwrite to replace it."
+        ));
+    }
     lines.push(String::new());
     lines.push(format!(
         "The component is now yours. Updates of {package_name} do not touch it."
@@ -479,7 +673,6 @@ mod tests {
         parse(
             r#"{
                 ".": {"import": "./dist/index.js"},
-                "./shared": {"import": "./dist/components/css/shared.js"},
                 "./input": {"import": "./dist/components/css/input/input.js"},
                 "./suggestion": {"import": "./dist/components/frame/suggestion/lt-suggestion.js"},
                 "./field-core": {"import": "./dist/components/frame/field/field-core.js"},
@@ -509,8 +702,8 @@ mod tests {
     fn leads_an_entry_point_back_to_its_source() {
         let e = entries();
         assert_eq!(
-            lookup(&e, "src/components/css/shared.ts"),
-            Some("@lo-tek/interfaces/shared")
+            lookup(&e, "src/components/css/input/input.ts"),
+            Some("@lo-tek/interfaces/input")
         );
         assert_eq!(
             lookup(&e, "src/components/css/button/button.css"),
@@ -535,20 +728,20 @@ mod tests {
 
     #[test]
     fn rewrites_references_out_of_the_folder() {
-        let path = "src/components/css/button/button.ts";
+        let path = "src/components/css/search/search.ts";
         let planned = rewrite_references(
-            &file(path, "import { attributes } from \"../shared.js\"\n"),
+            &file(path, "import { input } from \"../input/input.js\"\n"),
             &entries(),
             &own(&[path]),
         );
         assert!(planned
             .content
-            .contains("from \"@lo-tek/interfaces/shared\""));
+            .contains("from \"@lo-tek/interfaces/input\""));
         assert_eq!(
             planned.rewrites,
             [Rewrite {
-                from: "../shared.js".into(),
-                to: "@lo-tek/interfaces/shared".into()
+                from: "../input/input.js".into(),
+                to: "@lo-tek/interfaces/input".into()
             }]
         );
     }
@@ -576,18 +769,18 @@ mod tests {
     fn rewrites_out_of_the_folder_even_when_the_file_name_is_there() {
         let planned = rewrite_references(
             &file(
-                "src/components/css/accordion/accordion.ts",
-                "import { attributes } from \"../shared.js\"\n",
+                "src/components/css/search/search.ts",
+                "import { input } from \"../input/input.js\"\n",
             ),
             &entries(),
             &own(&[
-                "src/components/css/accordion/accordion.ts",
-                "src/components/css/accordion/shared.ts",
+                "src/components/css/search/search.ts",
+                "src/components/css/search/input.ts",
             ]),
         );
         assert!(planned
             .content
-            .contains("from \"@lo-tek/interfaces/shared\""));
+            .contains("from \"@lo-tek/interfaces/input\""));
     }
 
     #[test]
@@ -609,13 +802,202 @@ mod tests {
         let plan = plan_takeover(
             &[file(
                 "src/components/frame/suggestion/lt-suggestion.ts",
-                "import { thing } from \"a-library\"\nimport { attributes } from \"../../css/shared.js\"\n",
+                "import { thing } from \"a-library\"\nimport { input } from \"../../css/input/input.js\"\n",
             )],
             &entries(),
+            &support(),
         );
         assert_eq!(plan.dependencies, ["a-library"]);
-        assert_eq!(plan.kept_imports, ["@lo-tek/interfaces/shared"]);
+        assert_eq!(plan.kept_imports, ["@lo-tek/interfaces/input"]);
         assert_eq!(plan.replaced_entries, ["@lo-tek/interfaces/suggestion"]);
+    }
+
+    fn support() -> Vec<SourceFile> {
+        vec![
+            file(
+                SUPPORT[0],
+                "export const HostElement = 1\nexport type { LtEventMap } from \"./events.js\"\n",
+            ),
+            file(SUPPORT[1], "export function attributes() {}\n"),
+            file(SUPPORT[2], "export const DEFAULT_TEXTS = {}\n"),
+        ]
+    }
+
+    fn names(plan: &Plan) -> Vec<&str> {
+        plan.support.iter().map(|f| f.name.as_str()).collect()
+    }
+
+    #[test]
+    fn a_copy_of_a_web_component_imports_its_own_host_element() {
+        let plan = plan_takeover(
+            &[file(
+                "src/components/frame/dialog/lt-dialog.ts",
+                "import { HostElement } from \"../../host-element.js\"\n",
+            )],
+            &entries(),
+            &support(),
+        );
+        assert!(plan.files[0]
+            .content
+            .contains("from \"../lotek-host-element.js\""));
+        assert!(plan.kept_imports.is_empty(), "{:?}", plan.kept_imports);
+        assert_eq!(names(&plan), ["lotek-host-element.ts"]);
+        // The types of the events stay the package's, from its main entry.
+        let host = &plan.support[0].content;
+        assert!(host.contains("from \"@lo-tek/interfaces\""));
+        assert!(!host.contains("./events.js"));
+    }
+
+    #[test]
+    fn a_copy_of_a_builder_imports_its_own_shared() {
+        // `./shared` is not an entry point, so it can change without a new
+        // major version, and the copy must not take it from the package.
+        let path = "src/components/css/button/button.ts";
+        let plan = plan_takeover(
+            &[file(path, "import { attributes } from \"../shared.js\"\n")],
+            &entries(),
+            &support(),
+        );
+        assert!(plan.files[0]
+            .content
+            .contains("from \"../lotek-shared.js\""));
+        assert!(plan.files[0].rewrites.is_empty());
+        assert!(plan.kept_imports.is_empty(), "{:?}", plan.kept_imports);
+        assert_eq!(names(&plan), ["lotek-shared.ts"]);
+    }
+
+    #[test]
+    fn a_copy_two_levels_down_imports_its_own_shared_and_texts() {
+        let plan = plan_takeover(
+            &[file(
+                "src/components/standalone/toast/lt-toast.ts",
+                "import { attributes } from \"../../css/shared.js\"\nimport { DEFAULT_TEXTS } from \"../../default-texts.js\"\n",
+            )],
+            &entries(),
+            &support(),
+        );
+        let content = &plan.files[0].content;
+        assert!(content.contains("from \"../lotek-shared.js\""), "{content}");
+        assert!(
+            content.contains("from \"../lotek-default-texts.js\""),
+            "{content}"
+        );
+        assert_eq!(names(&plan), ["lotek-shared.ts", "lotek-default-texts.ts"]);
+    }
+
+    #[test]
+    fn a_copy_gets_only_the_support_files_it_uses() {
+        let plan = plan_takeover(
+            &[file(
+                "src/components/css/divider/divider.css",
+                "@layer lotek {}\n",
+            )],
+            &entries(),
+            &support(),
+        );
+        assert!(plan.support.is_empty());
+    }
+
+    #[test]
+    fn keeps_a_support_file_that_has_been_changed() {
+        assert_eq!(support_write(None, "a", false), SupportWrite::Write);
+        assert_eq!(support_write(Some("a"), "a", false), SupportWrite::Same);
+        assert_eq!(support_write(Some("b"), "a", false), SupportWrite::Kept);
+        // Replacing one that differs is said, not silent.
+        assert_eq!(support_write(Some("b"), "a", true), SupportWrite::Replaced);
+        assert_eq!(support_write(Some("a"), "a", true), SupportWrite::Same);
+    }
+
+    #[test]
+    fn a_support_file_with_other_line_endings_is_the_same() {
+        // Git with core.autocrlf checks the copy out with CRLF on Windows.
+        let planned = "export const HostElement = 1\nexport type { LtEventMap } from \"@lo-tek/interfaces\"\n";
+        let checked_out = planned.replace('\n', "\r\n");
+        assert_eq!(
+            support_write(Some(&checked_out), planned, false),
+            SupportWrite::Same
+        );
+        assert_eq!(
+            support_write(Some(&checked_out), planned, true),
+            SupportWrite::Same
+        );
+        let changed = format!("{checked_out}// mine\r\n");
+        assert_eq!(
+            support_write(Some(&changed), planned, false),
+            SupportWrite::Kept
+        );
+    }
+
+    #[test]
+    fn lists_names_as_a_sentence() {
+        let l = |items: &[&str]| listed(&items.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+        assert_eq!(l(&["a"]), "a");
+        assert_eq!(l(&["a", "b"]), "a and b");
+        assert_eq!(l(&["a", "b", "c"]), "a, b and c");
+    }
+
+    #[test]
+    fn every_copy_points_into_its_folder_its_support_files_or_an_entry_point() {
+        let package = parse(&crate::package::read("package.json")).unwrap();
+        let entries = entry_points("@lo-tek/interfaces", package.get("exports").unwrap());
+        let support: Vec<SourceFile> = SUPPORT
+            .iter()
+            .map(|path| SourceFile {
+                path: path.to_string(),
+                content: crate::package::read(path),
+            })
+            .collect();
+        let imports: Vec<String> = SUPPORT.iter().map(|p| support_import(p)).collect();
+        let mut with_host = 0;
+        let mut with_shared = 0;
+        for component in components() {
+            let folder = format!("src/components/{}/{}", component.category, component.name);
+            let files: Vec<SourceFile> = component
+                .files()
+                .into_iter()
+                .map(|(name, content)| SourceFile {
+                    path: format!("{folder}/{name}"),
+                    content,
+                })
+                .collect();
+            let plan = plan_takeover(&files, &entries, &support);
+            with_host += usize::from(
+                plan.support
+                    .iter()
+                    .any(|f| f.name == "lotek-host-element.ts"),
+            );
+            with_shared += usize::from(plan.support.iter().any(|f| f.name == "lotek-shared.ts"));
+            let own_support: Vec<&str> = plan.support.iter().map(|f| f.name.as_str()).collect();
+            let mut planned: Vec<&PlannedFile> = plan.files.iter().collect();
+            planned.extend(plan.support.iter());
+            for file in planned {
+                for reference in references(&file.content) {
+                    let s = reference.specifier;
+                    let fine = if own_support.contains(&file.name.as_str()) {
+                        !s.starts_with('.')
+                    } else {
+                        s.starts_with("./") || imports.contains(&s) || !s.starts_with('.')
+                    };
+                    assert!(fine, "{}/{} points to {s}", component.name, file.name);
+                    for internal in ["host-element", "shared", "default-texts"] {
+                        assert!(
+                            !s.contains(&format!("interfaces/{internal}")),
+                            "{}/{} imports {s}",
+                            component.name,
+                            file.name
+                        );
+                    }
+                }
+            }
+        }
+        assert!(
+            with_host >= 10,
+            "only {with_host} copies have a host-element.ts"
+        );
+        assert!(
+            with_shared >= 40,
+            "only {with_shared} copies have a shared.ts"
+        );
     }
 
     #[test]

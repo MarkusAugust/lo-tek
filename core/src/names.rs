@@ -27,6 +27,10 @@ use crate::types::*;
 
 const ICON_LINK: &str = "https://lo-tek.sobernetics.no/components/icon/";
 
+/// Elements whose content is never what a screen reader is given, so one
+/// that is empty is not waiting to be filled: its name must be there now.
+const NEVER_FILLED: &[&str] = &["progress"];
+
 /// The roles of the fields: their name is a label.
 const FIELDS: &[&str] = &[
     "checkbox",
@@ -209,8 +213,13 @@ pub(crate) fn check_names(
         if !name_required(role) {
             continue;
         }
-        // Empty: filled later, by the server or a script.
-        if names.empty(i) {
+        // Empty: filled later, by the server or a script, as a dialog or a
+        // region a patch fills, whose name may come with the content. Not
+        // an element that never has content to fill: a <progress> has only
+        // fallback content, which is not rendered and never names it.
+        // (<meter> is the same, but the core maps no role to the element
+        // yet, so it never gets here.)
+        if names.empty(i) && !NEVER_FILLED.contains(&node.name.as_str()) {
             continue;
         }
         if names.name(i) != Name::Missing {
@@ -332,7 +341,24 @@ fn finding(
             true,
         ))
     };
-    let field = FIELDS.contains(&role) && matches!(tag, "input" | "select" | "textarea");
+    // A file field is a button in the tree (HTML-AAM 3.5.64), but a void
+    // <input> with nothing inside to name it: its advice is a field's.
+    let file = tag == "input"
+        && value(node, "type")
+            .and_then(|a| a.non_empty_value())
+            .is_some_and(|t| lossy(t).trim().eq_ignore_ascii_case("file"));
+    let field = (FIELDS.contains(&role) || file) && matches!(tag, "input" | "select" | "textarea");
+    let label_for = |id: &str| {
+        let start = node.name_start - 1;
+        let indent = indent_before(source, start);
+        Fix::one(
+            "Add a label".into(),
+            start,
+            start,
+            format!("<label for=\"{id}\">Label</label>{indent}"),
+            true,
+        )
+    };
     let icon = has_icon;
     let (message, fix) = if let (Some((kind, k, from)), false) = (part, field) {
         let host = if kind.element {
@@ -384,22 +410,22 @@ fn finding(
         }
     } else if field {
         let id = value(node, "id").and_then(|a| a.non_empty_value());
-        let fix = id.map(|id| {
-            let start = node.name_start - 1;
-            let indent = indent_before(source, start);
-            Fix::one(
-                "Add a label".into(),
-                start,
-                start,
-                format!("<label for=\"{}\">Label</label>{indent}", lossy(id)),
-                true,
-            )
-        });
         (
             format!(
                 "<{tag}> has no label: no <label for> pointing at it, no <label> around it, and no aria-label or aria-labelledby. A screen reader announces the field without a name. {HOW}"
             ),
-            fix,
+            id.map(|id| label_for(&lossy(id))),
+        )
+    } else if tag == "progress" {
+        let id = value(node, "id").and_then(|a| a.non_empty_value());
+        (
+            format!(
+                "<{tag}> has no name: no <label for> pointing at it, no <label> around it, and no aria-label, aria-labelledby or title. A screen reader reads how far it has got without saying what it is about. Give it aria-label, or an id and a <label for> pointing at it."
+            ),
+            match id {
+                Some(id) => Some(label_for(&lossy(id))),
+                None => aria_label("Describe it"),
+            },
         )
     } else if matches!(role, "button" | "link") && icon {
         (

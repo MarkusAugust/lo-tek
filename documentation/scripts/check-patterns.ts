@@ -11,10 +11,11 @@
  * Run with: bun run test:docs (build first)
  */
 
+import { readFileSync } from "node:fs"
 import { site } from "./site"
 
-// The five pages below, each opened by its own steps.
-const s = await site({ pages: 5 })
+// the six pages below, each opened by its own steps.
+const s = await site({ pages: 6 })
 const page = s.page
 
 const code = await s.run(async () => {
@@ -135,6 +136,148 @@ const code = await s.run(async () => {
     expect(
       afterBlur.links === 1,
       `the summary shows ${afterBlur.links} errors after blur, expected 1`,
+    )
+  }
+
+  // The form: a press on the button leaves the field, and the message that
+  // comes then must not move the button before the release. The press was
+  // lost, and the form was not sent.
+  {
+    await s.open("/patterns/form/")
+    const field = page.locator("#demo-fixer")
+    const button = page.locator("#demo-order button[type=submit]")
+    await button.scrollIntoViewIfNeeded()
+    await field.click()
+    await page.keyboard.type("fixer@")
+    const before = await button.boundingBox()
+    if (!before) throw new Error("the form demo has no submit button")
+    // At the top edge, where a small move is enough to lose the press.
+    await page.mouse.move(before.x + 20, before.y + 5)
+    await page.mouse.down()
+    const held = await button.boundingBox()
+    await page.mouse.up()
+    expect(
+      held?.y === before.y,
+      "The form: the button moves while it is pressed",
+    )
+    // Only a submission marks the field nobody has touched.
+    await page
+      .waitForFunction(
+        () =>
+          document
+            .getElementById("demo-form")
+            ?.shadowRoot?.getElementById("demo-deliver-by")
+            ?.getAttribute("aria-invalid") === "true",
+        undefined,
+        { timeout: 2000 },
+      )
+      .catch(() =>
+        s.fail(
+          "The form: a press on the button right after a half-written address is lost",
+        ),
+      )
+  }
+
+  // The register: the script on the page is the one the demo runs, and the
+  // demo does what the page says.
+  {
+    const fence = readFileSync(
+      new URL(
+        "../src/content/docs/patterns/working-table.mdx",
+        import.meta.url,
+      ),
+      "utf8",
+    ).match(/```js\n(\/\*\*\n \* All the rows[\s\S]*?)```/)?.[1]
+    const script = readFileSync(
+      new URL("../src/components/choose-rows.js", import.meta.url),
+      "utf8",
+    )
+    expect(
+      fence === script,
+      "The register: the script on the page is not src/components/choose-rows.js",
+    )
+
+    await s.open("/patterns/working-table/")
+    const root = page.locator("#demo-register")
+    const boxes = root.locator("tbody .lt-table__select")
+    const status = root.locator("#demo-register-status")
+    const text = async () => (await status.textContent())?.trim()
+    await boxes.nth(1).click()
+    await boxes.nth(4).click({ modifiers: ["Shift"] })
+    expect(
+      (await text()) === "4 chosen of 24 recoveries",
+      `The register: a range with Shift gives "${await text()}"`,
+    )
+
+    // A record stays open, and the chosen stay chosen, when the rows are drawn
+    // again in another order.
+    const opener = root.locator("#register-LR-2079-0110 summary")
+    await opener.click()
+    await root.locator(".lt-table__sort", { hasText: "Offer" }).click()
+    await page.waitForTimeout(200)
+    expect(
+      await root
+        .locator("#register-LR-2079-0110 .lt-table__content")
+        .isVisible(),
+      "The register: a record the reader opened closes when the rows are sorted",
+    )
+    expect(
+      (await text()) === "4 chosen of 24 recoveries",
+      `The register: after sorting the status is "${await text()}"`,
+    )
+
+    await root.locator("thead .lt-table__select").click()
+    expect(
+      (await text()) === "24 chosen of 24 recoveries",
+      `The register: choosing all gives "${await text()}"`,
+    )
+    await root.locator("thead .lt-table__select").click()
+    await boxes.first().click()
+    await root.locator("#demo-release").click()
+    expect(
+      (await text()) === "Released 1 recovery",
+      `The register: releasing one says "${await text()}"`,
+    )
+
+    await root.locator("#demo-register-term").fill("does not exist")
+    await page.waitForTimeout(500)
+    expect(
+      await root.getByText("No recoveries match").isVisible(),
+      "The register: a search without hits does not say so",
+    )
+    await root.getByText("Clear the search").click()
+    for (let i = 0; i < 3; i++) {
+      await root.locator("#demo-fetch").click()
+      await page.waitForTimeout(800)
+    }
+    expect(
+      await root.getByText("Could not fetch the recoveries").isVisible(),
+      "The register: the third fetch does not show the failure",
+    )
+    expect(
+      (await root.locator("tbody").count()) === 23,
+      "The register: the old rows are gone when a fetch fails",
+    )
+
+    // An empty register is not a search without hits: there is no search to
+    // clear, and the reader needs another way on.
+    await root.locator("thead .lt-table__select").click()
+    await root.locator("#demo-release").click()
+    expect(
+      await root.getByText("Every recovery has been released").isVisible(),
+      "The register: with everything released it does not say so",
+    )
+    const back = root.getByRole("button", { name: "Bring them back" })
+    expect(
+      (await back.count()) === 1 &&
+        (await back.evaluate((b) => b.matches(":focus"))),
+      "The register: with everything released the focus is not on the way back",
+    )
+    if (await back.count()) await back.click()
+    expect(
+      (await root.locator("tbody").count()) === 24 &&
+        (await text()) === "24 recoveries",
+      `The register: after bringing them back there are ${await root.locator("tbody").count()} rows, and it says "${await text()}"`,
     )
   }
 

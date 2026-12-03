@@ -341,13 +341,18 @@ describe("the fallbacks the components have", () => {
      * the consumer's to set and is empty until they do. The kind in the name
      * tells them apart: `--lt-color-*` is a token, `--lt-<component>-*` is
      * not.
+     *
+     * Nor does a variable the stylesheet always sets itself, in the rule for
+     * the component's own class, as the table sets the room in its cells. One
+     * set in a variant alone is empty without the variant, and needs one.
      */
-    const without = [
-      ...onlyRules(source).matchAll(/var\(\s*(--lt-[\w-]+)\s*([,)])/g),
-    ]
+    const rules = onlyRules(source)
+    const setHere = (name: string) =>
+      new RegExp(`(^|[}\\s])\\.lt-[\\w-]+\\s*\\{[^{}]*${name}:`).test(rules)
+    const without = [...rules.matchAll(/var\(\s*(--lt-[\w-]+)\s*([,)])/g)]
       .filter((match) => match[2] === ")")
       .map((match) => match[1])
-      .filter((name) => !isToken(name))
+      .filter((name) => !isToken(name) && !setHere(name))
 
     expect([...new Set(without)]).toEqual([])
   })
@@ -519,9 +524,17 @@ describe("every allowed value exists in the CSS", () => {
     ["sizes", "size", "data-size"],
     ["states", "state", "data-state"],
     ["pickers", "picker", "data-picker"],
+    ["densities", "density", "data-density"],
+    ["axes", "axis", "data-axis"],
     ["markers", "required", "data-required"],
-    ["types", "type", "data-variant"],
+    ["types", "type", "type"],
   ]
+
+  /*
+   * `type` is HTML's own attribute, and every value is written. Only these
+   * get a look from LO-TEK, the icon; the other types keep the browser's.
+   */
+  const TYPES_WITH_A_LOOK = ["date", "time", "datetime-local"]
 
   type BuilderFunction = ((
     options?: Record<string, unknown>,
@@ -581,7 +594,10 @@ describe("every allowed value exists in the CSS", () => {
         // kinds: the default, which the CSS already has, and values that are
         // not meant to look different, like `input.types=text`, where only a
         // few types get an icon.
-        if (out === undefined) {
+        if (
+          out === undefined ||
+          (attribute === "type" && !TYPES_WITH_A_LOOK.includes(String(v)))
+        ) {
           skipped.push(`${name}.${list}=${v}`)
           continue
         }

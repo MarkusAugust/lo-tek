@@ -3,7 +3,8 @@
     box-sizing: border-box;
     display: inline-flex;
     flex-wrap: wrap;
-    gap: 0;
+    /* The room for the lines between the options, which they draw. */
+    gap: 1px;
     margin: 0;
     padding: 0;
     border: 1px solid var(--lt-color-neutral-border);
@@ -13,6 +14,10 @@
   }
 
   .lt-toggle-group__option {
+    position: relative;
+    /* The frame is round the whole group. When it wraps, each row reaches
+       out to it, or a row with one option left an empty corner. */
+    flex-grow: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -27,8 +32,20 @@
     cursor: pointer;
   }
 
-  .lt-toggle-group__option + .lt-toggle-group__option {
-    border-inline-start: 1px solid var(--lt-color-neutral-border);
+  /* The line before the option and the one above it, outside its box. In the
+     first place of a row, and in the first row, the line falls on the frame
+     and is clipped away, however the options wrap. A border on every option
+     but the first gave no line between the rows, and one beside the frame
+     where a row began. */
+  .lt-toggle-group__option::before {
+    content: "";
+    position: absolute;
+    inset-block: -1px 0;
+    inset-inline: -1px 0;
+    border: 0 solid var(--lt-color-neutral-border);
+    border-block-start-width: 1px;
+    border-inline-start-width: 1px;
+    pointer-events: none;
   }
 
   /* The radio button sits inside the label and is shrunk away visually. It

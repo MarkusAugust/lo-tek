@@ -30,11 +30,12 @@ for await (const file of new Bun.Glob("src/components/**/*.css").scan({
  * itself, so a new child missing here fails there.
  */
 const CHILDREN = [
-  ".lt-accordion summary",
+  ".lt-accordion > summary",
   ".lt-breadcrumbs li",
   ".lt-file-upload-list li",
   ".lt-pagination *",
   ".lt-select option",
+  ".lt-table__opener > summary",
   ".lt-tabs__list a",
   // The label `label.css` styles in a field that is not registered yet.
   "lt-field > label",
@@ -210,12 +211,18 @@ const derivedLines = DERIVED.map((name) => {
  * the response is back. The order is tested in all three engines in
  * `theme.browser.test.ts`, not worked out here.
  */
+/*
+ * The dark theme is for the screen, both where the system chooses it and
+ * where a person does. A browser leaves the backgrounds out on paper and
+ * keeps the text colour, so a page in the dark theme was printed as pale grey
+ * on white. On paper nothing here matches, and the values from `:root` apply.
+ */
 const control = (theme: string) =>
   `:root:has(.lt-theme-control[value="${theme}"]:checked)`
 
 lines.push(
   "",
-  "  @media (prefers-color-scheme: dark) {",
+  "  @media screen and (prefers-color-scheme: dark) {",
   '    :root:not([data-theme="light"]) {',
   ...darkLines,
   ...derivedLines,
@@ -233,12 +240,14 @@ lines.push(
   ...derivedLines.map((l) => l.slice(2)),
   "  }",
   "",
-  '  [data-theme="dark"],',
-  `  ${control("dark")} {`,
-  "    color-scheme: dark;",
+  "  @media screen {",
+  '    [data-theme="dark"],',
+  `    ${control("dark")} {`,
+  "      color-scheme: dark;",
   "",
-  ...darkLines.map((l) => l.slice(2)),
-  ...derivedLines.map((l) => l.slice(2)),
+  ...darkLines,
+  ...derivedLines,
+  "    }",
   "  }",
   "",
   /*

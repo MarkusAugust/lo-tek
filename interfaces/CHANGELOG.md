@@ -1,28 +1,328 @@
 # Changes in @lo-tek/interfaces
 
-Version numbers follow [semantic versioning](https://semver.org/). The
-public API is larger than the functions the package exports, so these count
-as breaking changes and require a new major version:
+Version numbers follow [semantic versioning](https://semver.org/). This is
+the one place that says what a version promises: the READMEs, the
+documentation and the licence point here.
 
-- a class name, a `data-*` attribute or an allowed value that disappears or
-  changes meaning,
-- any other attribute a builder function writes, `aria-*` included, that
-  disappears or changes meaning. What the builder functions write ends up in
-  the consumer's markup, where it can be styled and tested against. What a
-  web component sets in the browser is not API in the same way: it is
-  behaviour, and is fixed as behaviour,
-- a `part` name in a component with shadow DOM,
-- a token name or an `--lt-*` variable,
-- a function or a type in `lt`,
-- an entry in `exports` in `package.json`.
+From 1.0.0, these change only in a new major version:
 
-New components, new optional attributes, new attributes a builder function
-adds, and fixes that do not change markup come in a new minor version.
-Before 1.0 a minor version can also contain breaking changes, and they are
-listed under a heading of their own, "Breaking". Versions up to and
-including 0.36.0 were written in Norwegian, and list them under "Brytende".
+- the markup and the CSS: the `lt-*` tag names, the attributes and events
+  of the elements, the class names, the `data-*` attributes and their
+  values, the `part` names, the token names and `--lt-*` variables, and the
+  names of the cascade layers,
+- what a builder function writes, `aria-*` included. It ends up in the
+  consumer's markup, where it can be styled and tested against. What a web
+  component sets in the browser is behaviour, and is fixed as behaviour,
+- every entry in `exports` in `package.json`, and every named export of
+  each, functions and types alike: `lt` and the builder functions,
+  `buildTheme`, `checkTheme` and `inspectTheme`, `Core` and `diagnosePage`,
+  `renderAnatomy`, `setAttributes`, the `Lt*` types for JSX, and the rest,
+- in Kotlin, every public declaration in the packages `no.lotek` and
+  `no.lotek.html`: `Lotek` and its operations on the core, the generated
+  `Lt` with its nested types and enums, `Tag.lt` for kotlinx.html,
+  `assertLotek`, `Anatomies` and the types they take and give,
+- the file formats: the manifest and the theme recipe, as their schemas
+  describe them,
+- the key `Symbol.for("lotek.managed")`, under which a set of attributes
+  carries the names it manages. A copy from `lotek takeover` and the
+  package read each other's sets by it, so a copy made with one version
+  works with the next,
+- the command line: the commands and their flags,
+- the Gradle plugin: its id, its tasks and its extension.
+
+The names of the elements' attributes follow one rule, and new ones follow
+it too. An attribute that ends in `-label` is the accessible name of a
+control, as `close-label` on `lt-toast`. One that ends in `-text` is a
+message the element shows or announces, as `offline-text` and
+`online-text` on `lt-connection-status`. The `count-*` attributes on
+`lt-suggestion` are the plural forms of one message, named after the
+plural categories. `data-autofocus` on `lt-error-summary` is a `data-*`
+attribute on purpose: `autofocus` is a boolean property of every element,
+React 19 sets it as the property rather than the attribute, and
+`autofocus="false"` could then not turn the focus off.
+
+The events are named after the element and what happened, as
+`toast-dismiss` and `tab-select`, without `lt-` in front. A browser's own
+events never have a hyphen in their name, so a name with one cannot be
+taken by a future event of the platform.
+
+Taking one of these away, renaming it or changing what it means is
+breaking. Adding is not: a new component, attribute, value, option, flag,
+operation on `Core` or field in a result comes in a minor version, as do
+fixes that do not change the markup. So code that implements `Core` itself
+must expect a new operation in a minor version, and code that reads a
+result must accept a field it does not know. A result is for reading: a new
+field changes the constructor of its class in Kotlin.
+
+Not covered: the rule ids of `lotek check` and what each rule reports,
+since a check gets better by finding more, and the wording of a message,
+which is for a person and not for code to decide on.
+
+Before 1.0 a minor version can also contain breaking changes. They are
+listed under a heading of their own, "Breaking", with what a consumer must
+do. Versions up to and including 0.36.0 were written in Norwegian, and list
+them under "Brytende".
 
 ## Unreleased
+
+## 0.50.0 (2026-12-03)
+
+### Breaking
+
+- **The types of the theme have one set of names, the same in TypeScript
+  and Kotlin.** Each is declared once, and exported from
+  `@lo-tek/interfaces/diagnostics`, where `Core` answers with them, as well
+  as from `@lo-tek/interfaces/theme` or `@lo-tek/interfaces/theme-check`.
+  Rename them in TypeScript; the fields are the same. Kotlin had these
+  names already.
+
+  | Before | Now |
+  | --- | --- |
+  | `CoreTheme` (`./diagnostics`), `Theme` (`./theme`) | `Theme` |
+  | `Brand` | `ThemeBrand` |
+  | `BrandFill` | `ThemeBrandFill` |
+  | `Palettes` | `ThemePalettes` |
+  | `Palette` | `ThemePalette` |
+  | `PaletteColor` | `ThemePaletteColor` |
+  | `Violation` | `ThemeViolation` |
+  | `CoreThemeReport` (`./diagnostics`), `ThemeReport` (`./theme-check`) | `ThemeReport` |
+  | `CoreThemeReport["verdict"]` | `ThemeVerdict` |
+
+  `RecipeProblem`, `RecipeValue`, `ThemeProblem` and `Edit` are now
+  exported from `./diagnostics` too.
+- **A flag of `lotek theme` is its key in the recipe, written with
+  hyphens.** Three flags change name:
+
+  | Before | Now | The key |
+  | --- | --- | --- |
+  | `--font` | `--font-family` | `typography.fontFamily` |
+  | `--button-border` | `--button-border-width` | `shape.buttonBorderWidth` |
+  | `--button-weight` | `--button-font-weight` | `shape.buttonFontWeight` |
+
+  The old names stop the run as unknown flags. The command takes its flags
+  from the keys the core knows, so a key that holds one value gets its flag
+  by the same rule. The weights and the line heights are still set only
+  from a file.
+- **`lotek takeover --overwrite` takes no value.** Write `--overwrite`
+  where you wrote `--overwrite=yes`. A flag that is on or off is written
+  without a value, like `--rendered` on `lotek check`, and one with a value
+  is refused, so `--overwrite=no` cannot overwrite.
+- **`@lo-tek/interfaces/host-element`, `/shared` and `/default-texts` are
+  gone from `exports`, and a copy from `lotek takeover` has its own
+  support files.** What the web components are built on, what the builder
+  functions share and the texts the web components write into the page are
+  internal. The command writes `lotek-host-element.ts`, `lotek-shared.ts`
+  and `lotek-default-texts.ts`, those the copy uses, once into the folder in
+  `--out`, next to the copies, which import them as
+  `../lotek-host-element.js` and so on. The prefix keeps them apart from
+  the project's own files in that folder. The copies in one folder share
+  them, and one that differs is replaced only with `--overwrite`, which
+  keeps the old one as `lotek-shared.ts.old`. A copy taken over earlier
+  imports `@lo-tek/interfaces/shared` or `/host-element`, which no longer
+  resolve: take it over again with `--overwrite`. A fix in a support file
+  reaches a copy only when it is taken over again. The copy has its own
+  `lotek-host-element.ts`, so it does not share with the package's
+  components the memory of who wrote an attribute: a node moved between a
+  copy and a component from the package does not bring it along. What a
+  set of attributes manages is read across them, so `lt.setAttributes` and
+  `/react` clean up after a copy's sets as after the package's.
+- **The main entry no longer gives the helpers in `shared.ts`,** such as
+  `attributes`, `createGuard`, `idOrFallback`, `managedNames` and
+  `warnOnce`. It gives what the documentation names: the types
+  `FieldState`, `NonDefaultFieldState` and `RequiredMarker`, and
+  `createFieldId`. To translate a text, use the element's attribute, as
+  `close-label` on `lt-toast`, not `DEFAULT_TEXTS`.
+- **`lt.switch` is `lt.switchControl`, the name the function already had
+  as an import.** One function had two names, since `switch` is a reserved
+  word in JavaScript and cannot be imported by its name. Write
+  `lt.switchControl()` and `lt.switchControl.row`, and in Kotlin
+  `Lt.switchControl()` and `Lt.switchControl.row` for `` Lt.`switch`() ``
+  and `Lt.switch.row`, and `Lt.SwitchControlClasses` for the type
+  `Lt.SwitchClasses`. The builder is `switchControl` in the manifest too,
+  in `builders` and in the anatomy. The classes are the same, `lt-switch`
+  and `lt-switch-row`, and so is the entry point, `@lo-tek/interfaces/switch`.
+- **`ThemeInput` is `ThemeRecipe`,** the word the documentation, the schema
+  and `checkRecipe` use for what `buildTheme` takes. Rename the type where
+  you name it; the keys are the same.
+- **`CoreStyles` is `StylesReport`,** named after what it is, as
+  `ThemeReport` is: what `inspectStyles` found in a style sheet. Each of its
+  `attributes` has a type of its own, `StylesAttribute`. Both are exported
+  from `@lo-tek/interfaces/diagnostics`. Rename the type where you name it;
+  the fields are the same.
+- **Every type of the manifest is named with `Manifest` in front, and is
+  exported from `@lo-tek/interfaces/diagnostics`** next to `Manifest`.
+  None of them was exported before, so only code that reached into the
+  package's files names them; rename there: `Element` is `ManifestElement`,
+  `Attribute` is `ManifestAttribute`, `Builder` is `ManifestBuilder`,
+  `Anatomy` is `ManifestAnatomy`, and so on for `Part`, `Name`, `Tag`,
+  `Table`, `Tables`, `TableAttributes`, `CssText`, `DefaultText`,
+  `ElementEvent`, `BuilderOptionType`, `BuilderReturns` and the
+  `Anatomy…` types. `ManifestClass`, `ManifestClassAttribute` and
+  `ManifestTokens` keep their names. The schema and its `$defs` are
+  unchanged.
+- **Kotlin's manifest model has the names TypeScript has, with `Manifest`
+  in front.** Rename where you name a type from `Lotek.manifest`:
+
+  | Before | Now |
+  | --- | --- |
+  | `Name`, `DefaultText`, `CssText`, `Part`, `ElementEvent`, `Builder` | `ManifestName`, `ManifestDefaultText`, `ManifestCssText`, `ManifestPart`, `ManifestElementEvent`, `ManifestBuilder` |
+  | `ElementAttribute`, `ClassTag`, `ClassAttribute` | `ManifestAttribute`, `ManifestTag`, `ManifestClassAttribute` |
+  | `OptionType`, `Returns` | `ManifestBuilderOptionType`, `ManifestBuilderReturns` |
+  | `Anatomy`, `AnatomyNode`, `AnatomyHole`, `AnatomyChoice`, `AnatomyChild`, `AnatomyOption`, `AnatomyHoleDeclaration`, `AnatomyForbidden` | the same with `Manifest` in front |
+  | the types Kotlin alone has: `AttributeType`, `PartContent`, `BuilderPart`, `BuilderOption`, `Rulebooks`, `RulebookDependency`, `AnatomyRepeat`, `AnatomyOnly`, `AnatomyAttribute`, `HoleContent`, `HoleKind` | the same with `Manifest` in front |
+
+  The types nested in them, such as `ManifestBuilderReturns.Group`, keep
+  their names. `Manifest`, `ManifestElement`, `ManifestClass`,
+  `ManifestTokens` and `ManifestColors` are unchanged.
+- **The types of `@lo-tek/interfaces/react-jsx` are exported, with `Lt` in
+  front:** `LtFlag`, `LtHostAttributes` and `LtServerControlled`. They had
+  no export, so nothing to rename for code that only writes JSX.
+
+- **A date or time field gets its icon from `type`, and `data-variant` on
+  `.lt-input` is gone.** `<input class="lt-input" type="date">` written by
+  hand now has the calendar icon without anything else, and a field that
+  looks like a date field always opens the browser's picker. Two fields
+  change look:
+  - A `type="date"`, `"time"` or `"datetime-local"` field written without
+    `data-variant`, which kept the browser's own button, now has LO-TEK's
+    icon like the others.
+  - A field with `data-variant="date"` and another `type`, such as a
+    `type="text"` field for a date picker of your own, loses the icon. The
+    icon opened nothing there; give such a field an icon of your own.
+
+  `data-variant` is no longer read on `.lt-input` and can be removed.
+  `lt.input()` no longer returns it, and the type `TypeWithIcon` is gone.
+
+- **The table draws the lines between its cells.** `lt-table` is
+  `border-collapse: separate` instead of `collapse`, so a line stays with a
+  heading that stays in view. No row moves more than a pixel. Vertical borders
+  you have drawn on the cells yourself become double: draw them on one side.
+  A border on a `<tr>` or a `<tbody>` is no longer drawn, since only cells have
+  borders in this model: put it on the cells of the row.
+- **The table's styles do not reach a table in one of its cells.** They go by
+  child combinators. A plain `<table>` in a cell lost its own look before, and
+  now keeps it. If you relied on the styles coming along, put `lt-table` on
+  the inner table.
+- **`.lt-table-scroll` scrolls sideways only.** If you have given it a height
+  of its own, add `data-axis="both"`, or the rows below the edge are cut off.
+  The height is then `--lt-table-scroll-height`, 80 % of the window.
+- **A table looks slightly different.** The row heading has the weight of the
+  column heading, 600, where it had the browser's 700. There is a line over
+  the sums in `<tfoot>`, which are 600 too, and between groups of rows in
+  several `<tbody>`, and one strong line under two rows of headings. A heading
+  with `scope="rowgroup"` alone in its row has a surface. The column headings stand at the
+  bottom of their row. In `.lt-table-scroll` a `td` with `data-align="end"`
+  keeps its amount on one line; set `white-space: normal` on a cell with prose
+  in it.
+
+### Added
+
+- **Every type an entry point is written with can be imported from that
+  entry point.** `FieldState`, `NonDefaultFieldState` and `RequiredMarker`
+  from the entries of the field components and `./field-core`,
+  `PopoverPlacement` from `./popover`, `Family`, `MatrixToken` and `Role`
+  from `./tokens`, `Role` from `./matrix`, `RoleSpec`, the lightness and
+  chroma of a role, from `./contract`, and the manifest's types from
+  `./anatomy` as from `./diagnostics`. The package's build holds every
+  entry point to this.
+- **`Lotek.checkTheme(css)` in Kotlin**, which TypeScript had: only the
+  problems of `Lotek.inspectTheme(css)`, a list that is empty when every
+  promise holds.
+- **`Lotek.inspectStyles(css)` in Kotlin**, which TypeScript had: the
+  classes, the attributes and their values, and the imports a style sheet
+  has, read with the core's CSS reader. The answer is a `StylesReport`, with
+  the same name and fields as in TypeScript, except that the class of a
+  `StylesAttribute` is `className`, since `class` is a word Kotlin keeps
+  for itself.
+- **A table can keep its headings in view.** `data-sticky`, or
+  `lt.table({ sticky: true })`, holds the heading row and the row headings
+  while the rest scrolls. A long and wide table goes in a container with
+  `data-axis="both"`. A link that gets focus is scrolled out from behind the
+  headings, and in a small window they let go.
+- **Rows in a table can open,** with anything in them, another table included.
+  One `<tbody>` is one record. The opener is a `<details>` with
+  `lt-table__opener` in a cell of its first row, and what opens is in
+  `lt-table__content` in the next. It works without JavaScript.
+- **`<lt-rows>`**, optional, around such a table. The records the reader has
+  opened stay open, with the focus, when the server writes the table again.
+  Find in page, a link, and a form that stops on a field open the record they
+  need, and there are `openAll()` and `closeAll()`. It is registered with
+  `defineLtRows()` from `@lo-tek/interfaces/rows`, and with `defineLt()`. In
+  Kotlin it is `ltRows`, and `ltTableOpener` writes the opener in a cell.
+- **Rows can be chosen.** `lt-table__select` is a label that fills a cell with
+  the checkbox in it. The row takes a colour when the box is ticked, with no
+  script.
+- **`data-density="compact"` on the table**, or
+  `lt.table({ density: "compact" })`, for more rows on the screen. It applies
+  to one table, where `--lt-table-cell-padding` also reaches the tables in
+  its cells.
+- **`lt.tableScroll({ label, axis })`** writes the container around a wide
+  table: the class, the region, its name and `tabindex`. `axis: "both"` gives
+  it a height of its own, `--lt-table-scroll-height`.
+- **`--lt-connection-status-top`**, the distance from the top of the window
+  to the bar of `<lt-connection-status>`. An app with a header that stays in
+  view can put the bar under it. The default is `0`, as before.
+- **A recipe for a dialog with a field,** on the dialog page. With the
+  footer of the other recipes, Enter in the field pressed "Keep", and what
+  was typed was lost.
+
+### Fixed
+
+- **A page in the dark theme is printed in the light one.** A browser leaves
+  the backgrounds out on paper and keeps the colour of the text, so the page
+  came out pale grey on white. The dark values now apply on the screen only,
+  in `tokens.css` and in what `lotek theme` writes. Generate your own theme
+  again to get it, and put `screen` in the media query of dark rules you have
+  written yourself.
+- **Hidden text in a table that scrolls no longer widens the page.** The
+  header of a column of buttons is often `.lt-sr-only`, which is placed
+  against the nearest positioned box. `.lt-table-scroll` was not one, so the
+  whole page could be dragged sideways. The same goes for hidden text in a
+  long `.lt-dialog__body`, which made the dialog scroll past its own button
+  row. Both are now `position: relative`, and something of your own that is
+  `position: absolute` in them is placed against them.
+- **A long table on paper has its headings on every sheet,** also over the
+  columns that can be sorted, which Chromium left out of all but the first. A
+  row is not split between two sheets, and what was outside the container that
+  scrolls is printed.
+- **The focus ring of a field in a dialog is whole.** The body clips what
+  sticks out of it, and the ring lost its sides. The body now reaches a
+  little further out with a margin and a padding of 6 pixels, and nothing in
+  it moves. If you have set a `padding` of your own on `.lt-dialog__body`,
+  set `margin: 0` with it.
+- **A popover with more than the window holds scrolls in itself.** What was
+  below the edge of the window could not be reached.
+- **A closed accordion inside an open one shows the closed arrow,** and one
+  inside a `ghost` keeps its own spacing. The rules now reach only a panel's
+  own summary and content, so a plain `<details>` inside an accordion gets
+  the browser's look rather than half of ours.
+- **An avatar beside a long text keeps its shape.** It was squeezed to an
+  oval in a flex row.
+- **A toggle group that wraps has lines between its rows, and every row
+  reaches the frame.** A group stretched wider than its options, as in a
+  card, now fills it with the options, where the rest of the frame stood
+  empty. A group with room on one row looks as before.
+- **A label stands at the middle of a checkbox or a radio button larger than
+  the line.** Set `--lt-checkbox-size` or `--lt-radio-size` on the row or
+  further out, and remove an `align-items: center` you have set on the row
+  for this: the two add up. At the default size an `lt-label` does not move.
+- **A long option in `lt-select` no longer widens the page in WebKit** when
+  the field is inside a flex or grid item.
+- **The page for `<lt-connection-status>` says how to open a Datastar
+  stream so that it comes back.** Datastar takes a stream the server closed
+  in order, as on a deploy, as finished. The page stopped updating, and the
+  bar said nothing. If you followed the recipe, add
+  `{retry: 'always', retryMaxCount: Infinity}` to the `@get()` that opens
+  your stream, and copy the new `data-on:datastar-fetch__document` with it.
+  With the old one a stream the server refuses, as with a 401, was shown as
+  a lost connection.
+- **`lotek check` reports `lt-progress` without a name,** which the page has
+  always asked for.
+- **The form pattern does not lose a press on the submit button.** The press
+  leaves the last field, and the error message it brought moved the button
+  away before the release. A press on a button in the form no longer takes
+  focus from the field. If you have copied the pattern, add the three lines
+  from "When to validate" on the page.
 
 ## 0.49.0 (2026-12-01)
 

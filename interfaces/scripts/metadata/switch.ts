@@ -6,7 +6,7 @@ export const switchComponent: ComponentDoc = {
     "lt-switch-row": row("input[role='switch']", "The switch"),
   },
   anatomies: {
-    switch: {
+    switchControl: {
       holes: {
         control: { description: "The id the label points at.", kind: "id" },
         name: nameHole,
@@ -24,11 +24,11 @@ export const switchComponent: ComponentDoc = {
       nodes: [
         {
           tag: "div",
-          from: ["switch.row"],
+          from: ["switchControl.row"],
           children: [
             {
               tag: "input",
-              from: ["switch"],
+              from: ["switchControl"],
               attributes: {
                 id: { hole: "control" },
                 name: { hole: "name" },

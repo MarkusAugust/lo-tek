@@ -81,6 +81,12 @@ intellijPlatform {
         // Shown on the Marketplace and in the IDE on update, and must be in
         // English like the description. Write a new line for each version.
         changeNotes = """
+            <b>0.13.0</b>: The checker and the vocabulary from <code>@lo-tek/interfaces</code>
+            0.50.0. Rows in a table that open are known: <code>&lt;lt-rows&gt;</code> with a
+            live template, in HTML and in Kotlin, and the classes and attributes a table
+            has got, as <code>data-sticky</code>. <code>lt-progress</code> without a
+            name is reported.
+            <br><br>
             <b>0.12.0</b>: The checker and the vocabulary from <code>@lo-tek/interfaces</code>
             0.49.0, whose manifest has a new version: this is the first plugin that reads
             it, and it still reads the previous one. The values of an attribute are

@@ -8,8 +8,8 @@ LO-TEK is a framework-agnostic design system for the web. The components are CSS
 
 ## Status
 
-LO-TEK is pre-1.0. A minor version can contain breaking changes, and they are listed under
-"Breaking" in the [changelog](interfaces/CHANGELOG.md).
+LO-TEK is pre-1.0. The top of the [changelog](interfaces/CHANGELOG.md) says what a version
+promises, before 1.0 and after.
 
 Contributions from others happen only by agreement with the maintainer.
 

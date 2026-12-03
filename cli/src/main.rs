@@ -54,7 +54,9 @@ pub const HELP: &str = r#"lotek <command>
   takeover <component> Copies the source of one component into the project,
                        with a new name (app-…), so it is yours to change
     --out=<folder>     Where the copy goes. Default: src/lotek
-    --overwrite=yes    Overwrite a copy that already exists
+    --overwrite        Overwrite a copy that already exists, and a
+                       support file in the folder that differs, as
+                       lotek-shared.ts. The old one is kept with .old
 
   lsp                  The language server for editors, over standard input
                        and output. Reads the manifest in build/lotek/ or in
@@ -65,28 +67,30 @@ pub const HELP: &str = r#"lotek <command>
     --out=<file>       Write to a file instead of standard output
 
   theme                Builds a theme from your brand colours, font and shape
-    --accent=<colour>        Links, buttons and focus
-    --danger=<colour>        Errors and deletion
-    --success=<colour>       Confirmations
-    --warning=<colour>       Warnings
-    --neutral=<colour>       Text and surfaces
-    --visited=<colour>       Visited links
-    --brand1=<colour>        Brand colour for surfaces and categories
-    --brand2=<colour>        Second brand colour
-    --brand3=<colour>        Third brand colour
-    --font=<stack>           The font stack the theme uses
-    --button-radius=<size>   Corners on button, pagination and skip link
-    --field-radius=<size>    Corners on input, text area and select
-    --surface-radius=<size>  Corners on card, dialog, popover, alert,
-                             accordion, error summary, file upload,
-                             session timeout, suggestion list, toast,
-                             tooltip and term
-    --button-border=<size>   Border width of the button
-    --button-weight=<weight> Font weight of the button text
-    --out=<file>             Write to a file instead of standard output
+    --accent=<colour>              Links, buttons and focus
+    --danger=<colour>              Errors and deletion
+    --success=<colour>             Confirmations
+    --warning=<colour>             Warnings
+    --neutral=<colour>             Text and surfaces
+    --visited=<colour>             Visited links
+    --brand1=<colour>              Brand colour for surfaces and categories
+    --brand2=<colour>              Second brand colour
+    --brand3=<colour>              Third brand colour
+    --font-family=<stack>          The font stack the theme uses
+    --button-radius=<size>         Corners on button, pagination and skip link
+    --field-radius=<size>          Corners on input, text area and select
+    --surface-radius=<size>        Corners on card, dialog, popover, alert,
+                                   accordion, error summary, file upload,
+                                   session timeout, suggestion list, toast,
+                                   tooltip and term
+    --button-border-width=<size>   Border width of the button
+    --button-font-weight=<weight>  Font weight of the button text
+    --out=<file>                   Write to a file instead of standard output
 
-Colours are written in hexadecimal, for example #7c3aed. The theme can also
-be read from a JSON file: lotek theme lotek.theme.json
+Colours are written in hexadecimal, for example #7c3aed. A flag is the key
+in the recipe, written with hyphens. The theme can also be read from a JSON
+file, which is the only place for the weights and the line heights:
+lotek theme lotek.theme.json
 
 The manifest, the colour contract, the rulebooks and the components are read
 from @lo-tek/interfaces in node_modules, or from the folder LOTEK_PACKAGE
@@ -143,6 +147,22 @@ impl Arguments {
             .iter()
             .find(|(n, _)| n == name)
             .map(|(_, v)| v.as_str())
+    }
+
+    /// Whether a switch was given: a flag without a value, such as
+    /// `--overwrite`, which is taken out of the files. A switch with a value
+    /// is refused, since `--overwrite=no` would read as if the value
+    /// mattered.
+    pub fn switch(&mut self, name: &str) -> bool {
+        if self.flag(name).is_some() {
+            fail(&format!(
+                "--{name} takes no value.\n\nWrite --{name}, without an equals sign.\n"
+            ));
+        }
+        let bare = format!("--{name}");
+        let before = self.files.len();
+        self.files.retain(|file| *file != bare);
+        self.files.len() != before
     }
 
     /// The first "flag" without a value, like `--out src/ui`, which would
@@ -262,5 +282,17 @@ mod tests {
         assert_eq!(flag("--out="), None);
         assert_eq!(flag("--out"), None);
         assert_eq!(flag("theme.json"), None);
+    }
+
+    #[test]
+    fn a_switch_is_a_flag_without_a_value() {
+        let words = |list: &[&str]| list.iter().map(|w| w.to_string()).collect::<Vec<_>>();
+        let mut given = Arguments::read(&words(&["button", "--overwrite", "--out=src/ui"]));
+        assert!(given.switch("overwrite"));
+        assert_eq!(given.files, ["button"]);
+        assert_eq!(given.without_value(), None);
+        let mut left_out = Arguments::read(&words(&["button", "--out=src/ui"]));
+        assert!(!left_out.switch("overwrite"));
+        assert_eq!(left_out.files, ["button"]);
     }
 }

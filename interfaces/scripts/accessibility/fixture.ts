@@ -7,7 +7,7 @@
 import { existsSync } from "node:fs"
 import { join, normalize, resolve } from "node:path"
 import { blocks, CDN, recipePage, stylesheetPath } from "../recipes"
-import { type Contract, label } from "./contract"
+import { type Contract, label, namedElements } from "./contract"
 import { CONTRACTS } from "./contracts"
 
 export const PACKAGE = resolve(import.meta.dir, "../..")
@@ -83,8 +83,26 @@ export function fixture(
   const barrier =
     '<div id="lotek-barrier" aria-live="polite" style="position:absolute;left:-10000px">lotek-barrier</div>'
   const clock = fakeClock ? '<script src="/fake-clock.js"></script>' : ""
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${clock}<title>${contract.component}</title></head><body>\n${html}\n${barrier}\n</body></html>`
+  // The platforms say which element a node is by its id (AT-SPI's "id"
+  // object attribute, AX's AXDOMIdentifier), so an element a step names
+  // gets one, while the page is parsed, before the browser builds its tree.
+  // An id the recipe gave it stays.
+  const named = namedElements(contract)
+  const ids =
+    named.length === 0
+      ? ""
+      : `<script>${JSON.stringify(named)}.forEach((s, i) => { const e = document.querySelector(s); if (e && !e.id) e.id = "lotek-node-" + i })</script>`
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${clock}<title>${pageTitle(contract, mutation)}</title></head><body>\n${html}\n${ids}${barrier}\n</body></html>`
 }
+
+/**
+ * The page's title, which is how a platform tells one page from another. Each
+ * run has its own: Safari keeps the tree of the page before, and with the same
+ * title on both the check read the last step of one run as the first of the
+ * next. Without spaces, as the recorder's commands are split by them.
+ */
+export const pageTitle = (contract: Contract, mutation?: number) =>
+  `${contract.component}-${CONTRACTS.indexOf(contract)}${mutation === undefined ? "" : `-${mutation}`}`
 
 /** The fixtures and the package, on 127.0.0.1, on a free port the system picks. */
 export function serve() {

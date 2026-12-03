@@ -155,6 +155,7 @@ export default defineConfig({
           items: [
             { label: "Form with validation", slug: "patterns/form" },
             { label: "List with filters", slug: "patterns/list" },
+            { label: "A working table", slug: "patterns/working-table" },
             { label: "Page skeleton", slug: "patterns/page-skeleton" },
             { label: "Confirming an action", slug: "patterns/confirmation" },
             { label: "A date in a form", slug: "patterns/date" },
@@ -216,6 +217,7 @@ export default defineConfig({
                 { label: "Error Summary", slug: "components/error-summary" },
                 { label: "Field", slug: "components/field" },
                 { label: "Popover", slug: "components/popover" },
+                { label: "Rows", slug: "components/rows" },
                 {
                   label: "Session Timeout",
                   slug: "components/session-timeout",

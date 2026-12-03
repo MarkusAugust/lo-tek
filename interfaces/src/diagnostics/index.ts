@@ -22,26 +22,62 @@
 
 import type { Finding } from "./core.js"
 
-export type { Manifest } from "../vocabulary/types.js"
+export type {
+  Manifest,
+  ManifestAnatomy,
+  ManifestAnatomyChild,
+  ManifestAnatomyChoice,
+  ManifestAnatomyForbidden,
+  ManifestAnatomyHole,
+  ManifestAnatomyHoleDeclaration,
+  ManifestAnatomyNode,
+  ManifestAnatomyOption,
+  ManifestAttribute,
+  ManifestBuilder,
+  ManifestBuilderOptionType,
+  ManifestBuilderReturns,
+  ManifestClass,
+  ManifestClassAttribute,
+  ManifestCssText,
+  ManifestDefaultText,
+  ManifestElement,
+  ManifestElementEvent,
+  ManifestName,
+  ManifestPart,
+  ManifestTable,
+  ManifestTableAttributes,
+  ManifestTables,
+  ManifestTag,
+  ManifestTokens,
+} from "../vocabulary/types.js"
 
 import { defaultCore } from "./default-core.js"
 
 export {
-  type Brand,
-  type BrandFill,
   type Core,
-  type CoreStyles,
-  type CoreTheme,
-  type CoreThemeReport,
   type CoreVersion,
+  type Edit,
   type Finding,
   type Fix,
   type Hover,
   loadCore,
+  type RecipeProblem,
+  type RecipeValue,
   type Severity,
+  type StylesAttribute,
+  type StylesReport,
   type Suggestion,
   type SuggestionKind,
-  type Violation,
+  type Theme,
+  type ThemeBrand,
+  type ThemeBrandFill,
+  type ThemePalette,
+  type ThemePaletteColor,
+  type ThemePalettes,
+  type ThemeProblem,
+  type ThemeReport,
+  type ThemeVerdict,
+  type ThemeViolation,
 } from "./core.js"
 
 /** Options for the check. */

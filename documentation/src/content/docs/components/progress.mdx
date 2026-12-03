@@ -4,6 +4,7 @@ description: A progress bar for something that has an end. CSS component with on
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 The class goes on a real `<progress>`. The element has the semantics built in: the browser reports it as `role="progressbar"` and announces how far it has got, so you write neither a role, `aria-valuenow` nor `aria-valuemax`. If you build the bar from `<div>` elements, you have to write all of that yourself, and keep it in step with the number.
 
@@ -150,6 +151,8 @@ An example. A bar under a field should often be thinner and without corners:
 See [Customising](../../customising/) for how the variables and the layer work.
 
 ## Accessibility
+
+<ScreenReaderContract component="progress" />
 
 - Give the bar a name with `aria-label`, or tie it to a visible text with `aria-labelledby`. Without a name the screen reader reports a number without saying what it is about.
 - Always give `max` together with `value`. HTML's default is `1`, so a bar without `max` is full at anything above 1.

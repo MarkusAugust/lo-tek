@@ -835,3 +835,19 @@ describe("lt-connection-status when an update writes a div of its own over the b
       }).toEqual({ text: NOTE, state: undefined, role: null })
     })
 })
+
+describe("where the bar stands", () => {
+  it("can be put under the app's own header", () => {
+    mount(`
+      <div style="--lt-connection-status-top: 56px">
+        <div class="lt-connection-status__bar" data-state="offline" id="under">No connection.</div>
+      </div>
+      <div class="lt-connection-status__bar" data-state="offline" id="plain">No connection.</div>
+    `)
+    const top = (id: string) =>
+      (document.getElementById(id) as HTMLElement).getBoundingClientRect().top
+
+    expect(top("under")).toBe(56)
+    expect(top("plain")).toBe(0)
+  })
+})

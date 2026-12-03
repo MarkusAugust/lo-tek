@@ -3,6 +3,17 @@
 The extension has its own version number. It does not follow the package,
 since it only changes when what the editor shows does.
 
+## 0.18.0
+
+The checker and the vocabulary from `@lo-tek/interfaces` 0.50.0.
+
+- **Rows in a table that open are known:** `<lt-rows>` with its attribute and
+  a snippet, and `lt-table__opener`, `lt-table__content` and
+  `lt-table__select`, with `data-sticky`, `data-density` and `data-axis`
+  completed on the classes that take them.
+- **`lt-progress` without a name is reported.** A screen reader reads how far
+  it has got without saying what it is about.
+
 ## 0.17.0
 
 The checker and the vocabulary from `@lo-tek/interfaces` 0.49.0.

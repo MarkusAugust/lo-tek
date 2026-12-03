@@ -1,7 +1,7 @@
 {
   "$schema": "./manifest.schema.json",
   "schemaVersion": 2,
-  "version": "0.49.0",
+  "version": "0.50.0",
   "textLanguage": "en",
   "rulebooks": {
     "dependencies": [
@@ -242,6 +242,38 @@
           "detail": {
             "open": "boolean"
           }
+        }
+      }
+    },
+    "lt-rows": {
+      "link": "https://lo-tek.sobernetics.no/components/rows/",
+      "description": "Goes around a table whose rows open, and keeps the ones the reader has opened open when the server writes the table again. It also opens a closed record for find in page, for a link to something in it and for a form that stops on a field in it. The rows open without it.",
+      "attributes": {
+        "server-controlled": {
+          "type": "flag",
+          "description": "The server decides what is open. The component does not put `open` back when an update from the server removes it."
+        }
+      },
+      "parts": {
+        "table": {
+          "selector": "table",
+          "description": "The table, in its own container or directly. The first one counts. A table in the content of a record is the content's.",
+          "content": "free",
+          "multiple": true
+        },
+        "opener": {
+          "selector": ".lt-table__opener",
+          "description": "The `<details>` in the first row of each `<tbody>` that opens. The `<tbody>` needs an id from the server, made from the data, so the record is found again after an update.",
+          "content": "free",
+          "multiple": true,
+          "optional": true
+        },
+        "content": {
+          "selector": ".lt-table__content",
+          "description": "What opens, in the second row of the same `<tbody>`. It can hold anything.",
+          "content": "free",
+          "multiple": true,
+          "optional": true
         }
       }
     },
@@ -1249,13 +1281,6 @@
           ],
           "default": "default",
           "description": "Validation state. Default: `default`."
-        },
-        "data-variant": {
-          "values": [
-            "date",
-            "datetime-local",
-            "time"
-          ]
         }
       }
     },
@@ -1753,7 +1778,7 @@
     "lt-table": {
       "component": "table",
       "title": "Table",
-      "description": "A table for data in rows and columns. CSS component with two classes and no JavaScript.",
+      "description": "A table for data in rows and columns. CSS component with no JavaScript.",
       "link": "https://lo-tek.sobernetics.no/components/table/",
       "content": "parts",
       "parts": {
@@ -1771,10 +1796,38 @@
           "unique": true
         },
         "body": {
-          "selector": "tbody",
+          "selector": "> tbody",
           "description": "The rows, in one or more groups. A `<th scope=\"row\">` first in the row gives the row a name.",
           "content": "free",
           "multiple": true
+        },
+        "foot": {
+          "selector": "> tfoot",
+          "description": "The sums, under the rows.",
+          "content": "free",
+          "unique": true,
+          "optional": true
+        },
+        "select": {
+          "selector": ".lt-table__select",
+          "description": "The label that fills a cell with the checkbox that chooses the row. In the heading, without a box for all of them, a `<span>` with hidden text.",
+          "content": "free",
+          "multiple": true,
+          "optional": true
+        },
+        "opener": {
+          "selector": ".lt-table__opener",
+          "description": "A `<details>` with only its `<summary>`, in a cell of the first row of a `<tbody>`. It opens the other rows of that `<tbody>`.",
+          "content": "free",
+          "multiple": true,
+          "optional": true
+        },
+        "content": {
+          "selector": "td > .lt-table__content",
+          "description": "What opens, in the one cell of the second row of the `<tbody>`. The cell spans the columns. It can hold anything, also another table.",
+          "content": "free",
+          "multiple": true,
+          "optional": true
         },
         "sort": {
           "selector": "th > .lt-table__sort",
@@ -1797,28 +1850,47 @@
           "default": "default",
           "description": "Every other row on a muted surface. Default: `default`."
         },
+        "data-density": {
+          "values": [
+            "compact"
+          ],
+          "default": "default",
+          "description": "Less room in the cells. Default: `default`."
+        },
         "data-hoverable": {
           "flag": true,
-          "description": "Highlights the row under the mouse. Use only when rows can be pressed."
+          "description": "Highlights the row under the mouse, so a wide row is easier to follow."
+        },
+        "data-sticky": {
+          "flag": true,
+          "description": "The heading row and the row headings stay in view while the rest scrolls. In a table wider than its place, put it in a container with `tableScroll({ axis: \"both\" })`."
         }
       }
     },
-    "lt-table__sort": {
+    "lt-table__content": {
       "component": "table",
       "title": "Table",
-      "description": "A table for data in rows and columns. CSS component with two classes and no JavaScript.",
+      "description": "A table for data in rows and columns. CSS component with no JavaScript.",
       "link": "https://lo-tek.sobernetics.no/components/table/",
-      "content": "text",
+      "content": "free",
       "partOf": "lt-table",
       "tags": [
         {
-          "tag": "button"
-        },
+          "tag": "div"
+        }
+      ],
+      "attributes": {}
+    },
+    "lt-table__opener": {
+      "component": "table",
+      "title": "Table",
+      "description": "A table for data in rows and columns. CSS component with no JavaScript.",
+      "link": "https://lo-tek.sobernetics.no/components/table/",
+      "content": "free",
+      "partOf": "lt-table",
+      "tags": [
         {
-          "tag": "a",
-          "requires": [
-            "href"
-          ]
+          "tag": "details"
         }
       ],
       "attributes": {}
@@ -1826,7 +1898,7 @@
     "lt-table-scroll": {
       "component": "table",
       "title": "Table",
-      "description": "A table for data in rows and columns. CSS component with two classes and no JavaScript.",
+      "description": "A table for data in rows and columns. CSS component with no JavaScript.",
       "link": "https://lo-tek.sobernetics.no/components/table/",
       "content": "parts",
       "parts": {
@@ -1839,6 +1911,51 @@
       "tags": [
         {
           "tag": "div"
+        }
+      ],
+      "attributes": {
+        "data-axis": {
+          "values": [
+            "both"
+          ],
+          "default": "inline",
+          "description": "Which ways it scrolls. Default: `inline`, sideways only. `both` gives it a height of its own, so the headings of a long and wide table with `sticky` stay in view inside it."
+        }
+      }
+    },
+    "lt-table__select": {
+      "component": "table",
+      "title": "Table",
+      "description": "A table for data in rows and columns. CSS component with no JavaScript.",
+      "link": "https://lo-tek.sobernetics.no/components/table/",
+      "content": "free",
+      "partOf": "lt-table",
+      "tags": [
+        {
+          "tag": "label"
+        },
+        {
+          "tag": "span"
+        }
+      ],
+      "attributes": {}
+    },
+    "lt-table__sort": {
+      "component": "table",
+      "title": "Table",
+      "description": "A table for data in rows and columns. CSS component with no JavaScript.",
+      "link": "https://lo-tek.sobernetics.no/components/table/",
+      "content": "text",
+      "partOf": "lt-table",
+      "tags": [
+        {
+          "tag": "button"
+        },
+        {
+          "tag": "a",
+          "requires": [
+            "href"
+          ]
         }
       ],
       "attributes": {}
@@ -4669,7 +4786,7 @@
                 "field",
                 "checkbox",
                 "radio",
-                "switch",
+                "switchControl",
                 "toggleGroup",
                 "suggestion"
               ],
@@ -5001,7 +5118,7 @@
     },
     {
       "name": "input",
-      "description": "The attributes for a text field.\n\n`type` sets both the HTML type and the icon variant, so the two cannot get out of step. Write them by hand, and it is easy to get a date field that looks like a date field, but where nothing happens when the user presses the icon.",
+      "description": "The attributes for a text field.\n\n`type` is the HTML type, and a date or time field gets its icon from it.",
       "example": "<input {...input({ type: \"date\", state: \"invalid\" })} />",
       "options": [
         {
@@ -5066,12 +5183,10 @@
                   "type": "number"
                 },
                 "date": {
-                  "type": "date",
-                  "data-variant": "date"
+                  "type": "date"
                 },
                 "datetime-local": {
-                  "type": "datetime-local",
-                  "data-variant": "datetime-local"
+                  "type": "datetime-local"
                 },
                 "week": {
                   "type": "week"
@@ -5089,8 +5204,7 @@
                   "type": "search"
                 },
                 "time": {
-                  "type": "time",
-                  "data-variant": "time"
+                  "type": "time"
                 }
               }
             },
@@ -7611,7 +7725,7 @@
       }
     },
     {
-      "name": "switch",
+      "name": "switchControl",
       "description": "The attributes for an on/off switch.\n\nThe switch is a checkbox with `role=\"switch\"`. Screen readers then announce it as \"on\" and \"off\" rather than \"checked\", while the keyboard and `FormData` work as for a plain checkbox.\n\nThe switch has no validation state. A choice that is on or off cannot be invalid in itself; if turning it on is required, the requirement belongs in a checkbox with `required`.",
       "example": "<input {...switchControl()} />",
       "options": [
@@ -7680,13 +7794,13 @@
           {
             "tag": "div",
             "from": [
-              "switch.row"
+              "switchControl.row"
             ],
             "children": [
               {
                 "tag": "input",
                 "from": [
-                  "switch"
+                  "switchControl"
                 ],
                 "attributes": {
                   "id": {
@@ -7748,7 +7862,28 @@
           "type": {
             "kind": "flag"
           },
-          "description": "Highlights the row under the mouse. Use only when rows can be pressed."
+          "description": "Highlights the row under the mouse, so a wide row is easier to follow."
+        },
+        {
+          "name": "density",
+          "required": false,
+          "type": {
+            "kind": "values",
+            "values": [
+              "default",
+              "compact"
+            ]
+          },
+          "description": "Less room in the cells. Default: `default`.",
+          "default": "default"
+        },
+        {
+          "name": "sticky",
+          "required": false,
+          "type": {
+            "kind": "flag"
+          },
+          "description": "The heading row and the row headings stay in view while the rest scrolls. In a table wider than its place, put it in a container with `tableScroll({ axis: \"both\" })`."
         }
       ],
       "returns": {
@@ -7776,12 +7911,31 @@
                   "data-hoverable": ""
                 }
               }
+            },
+            "density": {
+              "cases": {
+                "default": {},
+                "compact": {
+                  "data-density": "compact"
+                }
+              }
+            },
+            "sticky": {
+              "cases": {
+                "false": {},
+                "true": {
+                  "data-sticky": ""
+                }
+              }
             }
           }
         }
       },
       "classes": {
-        "scroll": "lt-table-scroll"
+        "scroll": "lt-table-scroll",
+        "select": "lt-table__select",
+        "opener": "lt-table__opener",
+        "content": "lt-table__content"
       },
       "docs": "https://lo-tek.sobernetics.no/components/table/",
       "anatomy": {
@@ -7854,18 +8008,18 @@
           {
             "tag": "div",
             "from": [
-              "table.scroll"
+              "tableScroll"
             ],
+            "options": {
+              "tableScroll": {
+                "label": {
+                  "hole": "region"
+                }
+              }
+            },
             "name": "scroll",
             "description": "A box that lets a wide table scroll.",
             "wrapper": true,
-            "attributes": {
-              "tabindex": "0",
-              "role": "region",
-              "aria-label": {
-                "hole": "region"
-              }
-            },
             "children": [
               {
                 "tag": "table",
@@ -8083,6 +8237,59 @@
           }
         ]
       }
+    },
+    {
+      "name": "tableScroll",
+      "description": "The attributes for the container around a wide table.\n\n`tabindex` is what lets the keyboard reach the columns beyond the edge, and the role and the name are what a screen reader says when focus lands there.",
+      "example": "<div {...tableScroll({ label: \"Recoveries\", axis: \"both\" })}>\n  <table {...table({ sticky: true })}>…</table>\n</div>",
+      "options": [
+        {
+          "name": "label",
+          "required": true,
+          "type": {
+            "kind": "text"
+          },
+          "description": "What the container holds, for screen readers. Usually the same as the table's `<caption>`."
+        },
+        {
+          "name": "axis",
+          "required": false,
+          "type": {
+            "kind": "values",
+            "values": [
+              "inline",
+              "both"
+            ]
+          },
+          "description": "Which ways it scrolls. Default: `inline`, sideways only. `both` gives it a height of its own, so the headings of a long and wide table with `sticky` stay in view inside it.",
+          "default": "inline"
+        }
+      ],
+      "returns": {
+        "kind": "attributes"
+      },
+      "table": {
+        "kind": "attributes",
+        "table": {
+          "base": {
+            "class": "lt-table-scroll",
+            "role": "region",
+            "tabindex": "0",
+            "aria-label": "{label}"
+          },
+          "options": {
+            "axis": {
+              "cases": {
+                "inline": {},
+                "both": {
+                  "data-axis": "both"
+                }
+              }
+            }
+          }
+        }
+      },
+      "docs": "https://lo-tek.sobernetics.no/components/table/"
     },
     {
       "name": "tableSort",
@@ -9114,6 +9321,7 @@
         "--lt-checkbox-radius": "var(--lt-spacing-1)"
       },
       "connection-status": {
+        "--lt-connection-status-top": "0",
         "--lt-connection-status-layer": "1000",
         "--lt-connection-status-padding": "var(--lt-spacing-2) var(--lt-spacing-4)"
       },
@@ -9222,7 +9430,11 @@
         "--lt-switch-height": "var(--lt-spacing-6)"
       },
       "table": {
-        "--lt-table-cell-padding": "var(--lt-spacing-2) var(--lt-spacing-3)"
+        "--lt-table-cell-padding": "var(--lt-spacing-2) var(--lt-spacing-3)",
+        "--lt-table-surface": "var(--lt-color-neutral-canvas)",
+        "--lt-table-content-padding": "var(--lt-spacing-3) var(--lt-spacing-3) var(--lt-spacing-5)",
+        "--lt-table-sticky-offset": "0",
+        "--lt-table-scroll-height": "80dvh"
       },
       "tabs": {
         "--lt-tabs-gap": "var(--lt-spacing-1)",

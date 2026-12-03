@@ -1,6 +1,9 @@
 import type { FieldState, RequiredMarker } from "../../css/shared.js"
 import { attributes, createFieldId, idOrFallback } from "../../css/shared.js"
 
+/** Types this entry point is written with, so they can be imported from it. */
+export type { FieldState, RequiredMarker } from "../../css/shared.js"
+
 // Re-exported here, where it used to live, so consumers that import from
 // `./field-core` do not notice the move.
 export { createFieldId }

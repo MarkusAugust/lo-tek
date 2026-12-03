@@ -4,6 +4,7 @@ description: A message about the whole page or the whole form. CSS component wit
 ---
 
 import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
 A box that says something about the whole: that a route was saved, that a sector is dark, that a maintenance window is approaching. If the message is about one field, it belongs under the field as an [Error Text](../error-text/) or a [Help Text](../help-text/).
 
@@ -142,6 +143,8 @@ The element must be in the DOM before you fill it with text. If you insert the w
 Each colour has a stripe on the edge and a faint surface behind the text, and the body text keeps its contrast against that surface in both themes. See [Customising](../../customising/).
 
 ## Accessibility
+
+<ScreenReaderContract component="alert" />
 
 - The colour alone says nothing. The text must carry the message for someone who cannot tell green from red as well.
 - One message at a time. Three boxes on top of each other read as noise, and the user cannot find the one that matters.

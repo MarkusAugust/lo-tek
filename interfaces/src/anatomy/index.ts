@@ -14,14 +14,44 @@
 
 import { lt } from "../lt.js"
 import type {
-  Anatomy,
-  AnatomyChild,
-  AnatomyChoice,
-  AnatomyHole,
-  AnatomyNode,
   Manifest,
+  ManifestAnatomy,
+  ManifestAnatomyChild,
+  ManifestAnatomyChoice,
+  ManifestAnatomyHole,
+  ManifestAnatomyNode,
 } from "../vocabulary/types.js"
 import { isChoice, isHole, nodesOf, tagsOf } from "./walk.js"
+
+/** The manifest and its types, which this entry point is written with. */
+export type {
+  Manifest,
+  ManifestAnatomy,
+  ManifestAnatomyChild,
+  ManifestAnatomyChoice,
+  ManifestAnatomyForbidden,
+  ManifestAnatomyHole,
+  ManifestAnatomyHoleDeclaration,
+  ManifestAnatomyNode,
+  ManifestAnatomyOption,
+  ManifestAttribute,
+  ManifestBuilder,
+  ManifestBuilderOptionType,
+  ManifestBuilderReturns,
+  ManifestClass,
+  ManifestClassAttribute,
+  ManifestCssText,
+  ManifestDefaultText,
+  ManifestElement,
+  ManifestElementEvent,
+  ManifestName,
+  ManifestPart,
+  ManifestTable,
+  ManifestTableAttributes,
+  ManifestTables,
+  ManifestTag,
+  ManifestTokens,
+} from "../vocabulary/types.js"
 
 /**
  * A value per item, keyed by the item's key, one level for each group, as
@@ -108,7 +138,7 @@ type Place = {
   group?: string
   answers: ReadonlyMap<string, Answer>
   /** The choice the node is an alternative of. */
-  choice?: AnatomyChoice
+  choice?: ManifestAnatomyChoice
 }
 
 class Writer {
@@ -117,7 +147,7 @@ class Writer {
   constructor(
     private manifest: Manifest,
     private builder: string,
-    private anatomy: Anatomy,
+    private anatomy: ManifestAnatomy,
     private instance: AnatomyInstance,
     private builders: Builders,
   ) {
@@ -208,7 +238,7 @@ class Writer {
     return undefined
   }
 
-  start(child: AnatomyChild): string {
+  start(child: ManifestAnatomyChild): string {
     return this.write(child, {
       address: "0",
       keys: {},
@@ -216,7 +246,7 @@ class Writer {
     })
   }
 
-  private write(child: AnatomyChild, place: Place): string {
+  private write(child: ManifestAnatomyChild, place: Place): string {
     if (isHole(child)) {
       const declaration = this.declared(child.hole)
       const per = declaration.per ?? []
@@ -261,7 +291,7 @@ class Writer {
   }
 
   /** Whether an optional node is there. */
-  private there(node: AnatomyNode): boolean {
+  private there(node: ManifestAnatomyNode): boolean {
     if (!node.optional && !node.wrapper) return true
     const given = node.name ? this.instance.parts?.[node.name] : undefined
     if (!(given ?? node.created === true)) return false
@@ -271,13 +301,13 @@ class Writer {
   }
 
   /** The node with the name, anywhere in the anatomy. */
-  private find(name: string): AnatomyNode | undefined {
+  private find(name: string): ManifestAnatomyNode | undefined {
     for (const { node } of nodesOf(this.anatomy))
       if (node.name === name) return node
     return undefined
   }
 
-  private element(node: AnatomyNode, place: Place): string {
+  private element(node: ManifestAnatomyNode, place: Place): string {
     const children = (inside: Place) =>
       (node.children ?? [])
         .map((c, i) =>
@@ -317,7 +347,7 @@ class Writer {
         Object.entries(fixed ?? {}).map(([option, value]) => [
           option,
           value !== null && typeof value === "object" && "hole" in value
-            ? this.attribute((value as AnatomyHole).hole, place.keys)
+            ? this.attribute((value as ManifestAnatomyHole).hole, place.keys)
             : value,
         ]),
       )
@@ -476,7 +506,10 @@ export function renderAnatomy(
  * Optional nodes are there when they are `created`, and every choice takes
  * its first alternative. `renderAnatomy()` writes it as correct markup.
  */
-export function createdInstance(anatomy: Anatomy, id: string): AnatomyInstance {
+export function createdInstance(
+  anatomy: ManifestAnatomy,
+  id: string,
+): AnatomyInstance {
   const repeats: Record<string, string[]> = {}
   for (const [group, { min }] of Object.entries(anatomy.repeats ?? {}))
     repeats[group] = Array.from({ length: min }, (_, i) => `${group}${i + 1}`)
@@ -516,7 +549,7 @@ export function createdInstance(anatomy: Anatomy, id: string): AnatomyInstance {
  * row. The other items keep their keys, so their ids stay as they were.
  */
 export function withItem(
-  anatomy: Anatomy,
+  anatomy: ManifestAnatomy,
   instance: AnatomyInstance,
   group: string,
   key: string,
@@ -557,9 +590,11 @@ export function withItem(
  * every option a node is there with, on. The reference cases, the parser
  * witness and the page guard all try these.
  */
-export function variantsOf(anatomy: Anatomy): Partial<AnatomyInstance>[] {
+export function variantsOf(
+  anatomy: ManifestAnatomy,
+): Partial<AnatomyInstance>[] {
   const out: Partial<AnatomyInstance>[] = [{}]
-  const choices = new Set<AnatomyChoice>()
+  const choices = new Set<ManifestAnatomyChoice>()
   for (const { node, choice } of nodesOf(anatomy)) {
     // A choice comes with its first alternative, and is offered once.
     if (choice && !choices.has(choice)) {

@@ -9,9 +9,11 @@
 //   {"kind":"ready", "safari": version, "macos": version, "registered": [...]}
 //   {"kind":"event", "type", "page", "node", "text"?, "priority"?, "live"?}
 //   {"kind":"focused", "tag", "page", "node", "ancestors", "frontmost"}
+//   {"kind":"node", "tag", "node", "document"}
 //   {"kind":"interrupted", "reason"}   Safari stopped the automation
 //   {"kind":"error", "message"}        and exits
-// Reads commands from stdin, one per line: "focused <tag>", "quit".
+// Reads commands from stdin, one per line: "focused <tag>",
+// "node <tag> <title> <id>", "park", "quit".
 import Accessibility
 import ApplicationServices
 import Cocoa
@@ -128,6 +130,8 @@ func states(_ e: AXUIElement) -> [String] {
   if (value(e, "AXSelected") as? Bool) == true { result.append("AXSelected") }
   if (value(e, "AXRequired") as? Bool) == true { result.append("AXRequired") }
   if (value(e, "AXElementBusy") as? Bool) == true { result.append("AXElementBusy") }
+  // Core-AAM: aria-disabled="true" → AXEnabled NO.
+  if (value(e, "AXEnabled") as? Bool) == false { result.append("AXEnabled=NO") }
   if let invalid = value(e, "AXInvalid") as? String, invalid != "false", !invalid.isEmpty {
     result.append("AXInvalid")
   }
@@ -165,8 +169,23 @@ func states(_ e: AXUIElement) -> [String] {
 /// aria-labelledby. Two exceptions give it as AXDescription: a <fieldset>,
 /// whose legend HTML-AAM maps to AXDescription, and the web area, the
 /// document, whose name is its title (undocumented, seen in Safari 27.2).
+///
+/// Two more are read where VoiceOver finds them (undocumented, seen in
+/// Safari 27.2, 2026-12-03). A file field has the chosen files as AXTitle,
+/// and its <label> as AXTitleUIElement. A cell in a table and a tooltip,
+/// which AccName names from their content, have no AXTitle: the content is
+/// under them.
 func name(_ e: AXUIElement) -> String {
   let title = string(e, "AXTitle") ?? ""
+  if string(e, "AXSubrole") == "AXFileUploadButton" {
+    guard let label = element(value(e, "AXTitleUIElement")) else { return "" }
+    return string(label, "AXValue") ?? content(label)
+  }
+  if title.isEmpty,
+    string(e, "AXRole") == "AXCell" || string(e, "AXSubrole") == "AXUserInterfaceTooltip"
+  {
+    return content(e)
+  }
   if title.isEmpty,
     string(e, "AXRole") == "AXWebArea" || string(e, "AXSubrole") == "AXFieldset"
   {
@@ -185,7 +204,65 @@ func node(_ e: AXUIElement) -> [String: Any] {
   let d = description(e)
   if let d = d as? String { n["description"] = d } else { n["description"] = ""; n["unreadable"] = d }
   if let live = string(e, "AXARIALive"), !live.isEmpty { n["live"] = live }
+  // The properties in AX_PROPERTIES (platform.ts), each as a string. AXValue
+  // only on a heading, where Core-AAM puts the level.
+  var attributes: [String: String] = [:]
+  for key in ["AXARIACurrent", "AXSortDirection", "AXValueDescription"] {
+    if let v = value(e, key) { attributes[key] = "\(v)" }
+  }
+  if string(e, "AXRole") == "AXHeading", let v = value(e, "AXValue") {
+    attributes["AXValue"] = "\(v)"
+  }
+  n["attributes"] = attributes
   return n
+}
+
+/// The name from content: the texts under the element, and the title of what
+/// has no text under it, as a button.
+func content(_ e: AXUIElement, _ depth: Int = 0) -> String {
+  if depth > 40 { return "" }
+  if string(e, "AXRole") == "AXStaticText" { return string(e, "AXValue") ?? "" }
+  let children = value(e, "AXChildren") as? [AXUIElement] ?? []
+  if children.isEmpty { return string(e, "AXTitle") ?? "" }
+  return children.map { content($0, depth + 1) }.joined(separator: " ")
+}
+
+/// The text a screen reader reads inside the element: the AXValue of the
+/// static texts under it, in order, as VoiceOver reads them in the page,
+/// and of the list markers, which WebKit gives as AXListMarker with the
+/// number or bullet in AXValue (undocumented: WebKit's own role).
+func text(_ e: AXUIElement, _ depth: Int = 0) -> String {
+  if depth > 40 { return "" }
+  let r = string(e, "AXRole")
+  if r == "AXStaticText" || r == "AXListMarker" { return string(e, "AXValue") ?? "" }
+  let children = value(e, "AXChildren") as? [AXUIElement] ?? []
+  return children.map { text($0, depth + 1) }.joined(separator: " ")
+}
+
+/// The web area whose title is the page's, under Safari's windows.
+func webArea(titled title: String) -> AXUIElement? {
+  var queue = value(app, "AXWindows") as? [AXUIElement] ?? []
+  var seen = 0
+  while !queue.isEmpty, seen < 5000 {
+    let e = queue.removeFirst()
+    seen += 1
+    if string(e, "AXRole") == "AXWebArea" {
+      if page(e) == title { return e }
+      continue
+    }
+    queue.append(contentsOf: value(e, "AXChildren") as? [AXUIElement] ?? [])
+  }
+  return nil
+}
+
+/// The element whose AXDOMIdentifier is the id, under the web area.
+func find(_ e: AXUIElement, id: String, _ depth: Int = 0) -> AXUIElement? {
+  if depth > 60 { return nil }
+  for child in value(e, "AXChildren") as? [AXUIElement] ?? [] {
+    if string(child, "AXDOMIdentifier") == id { return child }
+    if let hit = find(child, id: id, depth + 1) { return hit }
+  }
+  return nil
 }
 
 func ancestors(_ e: AXUIElement) -> [[String: Any]] {
@@ -274,10 +351,38 @@ func handle(_ line: String) {
       ])
       return
     }
+    var n = node(e)
+    n["text"] = text(e)
     emit([
-      "kind": "focused", "tag": tag, "page": page(e), "node": node(e), "ancestors": ancestors(e),
+      "kind": "focused", "tag": tag, "page": page(e), "node": n, "ancestors": ancestors(e),
       "frontmost": frontmost(),
     ])
+  case "node":
+    let words = (parts.count > 1 ? parts[1] : "").split(separator: " ", maxSplits: 2).map(
+      String.init)
+    let tag = words.count > 0 ? words[0] : ""
+    let title = words.count > 1 ? words[1] : ""
+    let id = words.count > 2 ? words[2] : ""
+    guard let area = webArea(titled: title) else {
+      emit(["kind": "node", "tag": tag, "node": NSNull(), "document": ""])
+      return
+    }
+    var found: Any = NSNull()
+    if let e = find(area, id: id) {
+      var n = node(e)
+      n["text"] = text(e)
+      found = n
+    }
+    emit(["kind": "node", "tag": tag, "node": found, "document": text(area)])
+  case "park":
+    // Safari follows the machine's own pointer. One left over a tooltip's
+    // button showed the tooltip before the step that should. At the left
+    // edge, away from the corners, which can do things of their own.
+    let screen = CGDisplayBounds(CGMainDisplayID())
+    CGEvent(
+      mouseEventSource: nil, mouseType: .mouseMoved,
+      mouseCursorPosition: CGPoint(x: screen.minX + 1, y: screen.maxY - 150), mouseButton: .left
+    )?.post(tap: .cghidEventTap)
   case "quit": exit(0)
   default: emit(["kind": "error", "message": "unknown command: \(line)"])
   }

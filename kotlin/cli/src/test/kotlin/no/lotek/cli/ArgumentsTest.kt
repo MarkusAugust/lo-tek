@@ -12,10 +12,10 @@ class ArgumentsTest {
 
     @Test
     fun `reads the arguments as written when the JVM read them as ASCII`() {
-        val raw = cmdline("java", "-jar", "lotek.jar", "theme", "--font=Söhne")
+        val raw = cmdline("java", "-jar", "lotek.jar", "theme", "--font-family=Söhne")
         // How the JVM reads "ö" with ASCII: two unknown characters.
-        val jvm = listOf("theme", String("--font=Söhne".toByteArray(Charsets.UTF_8), ascii))
-        assertEquals(listOf("theme", "--font=Söhne"), fromCommandLine(raw, jvm, ascii))
+        val jvm = listOf("theme", String("--font-family=Söhne".toByteArray(Charsets.UTF_8), ascii))
+        assertEquals(listOf("theme", "--font-family=Söhne"), fromCommandLine(raw, jvm, ascii))
     }
 
     @Test

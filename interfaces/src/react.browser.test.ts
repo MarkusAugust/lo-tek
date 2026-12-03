@@ -21,7 +21,6 @@ describe("lt from /react", () => {
     expect(ltReact.input({ type: "date", state: "invalid" })).toEqual({
       className: "lt-input",
       type: "date",
-      "data-variant": "date",
       "data-state": "invalid",
       "aria-invalid": "true",
     })

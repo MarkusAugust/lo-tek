@@ -7,7 +7,7 @@ import com.intellij.codeInsight.lookup.LookupElement
 import com.intellij.codeInsight.lookup.LookupElementDecorator
 import com.intellij.codeInsight.lookup.LookupElementPresentation
 import com.intellij.psi.util.PsiTreeUtil
-import no.lotek.BuilderOption
+import no.lotek.ManifestBuilderOption
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtValueArgumentList
 
@@ -35,7 +35,7 @@ class OptionCompletion : CompletionContributor() {
     }
 
     /** The options of the builder function whose argument list the caret is in, by name. */
-    private fun optionsAt(parameters: CompletionParameters): Map<String, BuilderOption>? {
+    private fun optionsAt(parameters: CompletionParameters): Map<String, ManifestBuilderOption>? {
         // The original file, not the copy completion works in: the copy has a
         // marker at the caret, and its references do not always resolve.
         val at = parameters.originalFile.findElementAt(parameters.offset) ?: parameters.originalFile.findElementAt(parameters.offset - 1)
@@ -53,7 +53,7 @@ class OptionCompletion : CompletionContributor() {
 
     companion object {
         /** The description without code marks, cut at about 80 characters. */
-        internal fun summary(option: BuilderOption): String {
+        internal fun summary(option: ManifestBuilderOption): String {
             val text = option.description.orEmpty().replace("`", "")
             return if (text.length <= 80) text else text.take(79).substringBeforeLast(' ') + "…"
         }

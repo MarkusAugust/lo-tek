@@ -1,0 +1,7 @@
+@layer lotek {
+  /* The host is not a box: the table inside it takes part in the layout as it
+     would without it. */
+  lt-rows {
+    display: contents;
+  }
+}

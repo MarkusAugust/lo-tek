@@ -47,8 +47,8 @@ A checkbox with `role="switch"`. Screen readers then say "on" and "off" instead 
 ```tsx
 import { lt } from "@lo-tek/interfaces/react"
 
-<div className={lt.switch.row}>
-  <input {...lt.switch()} id="auto-renew" />
+<div className={lt.switchControl.row}>
+  <input {...lt.switchControl()} id="auto-renew" />
   <label {...lt.label()} htmlFor="auto-renew">Auto-renew</label>
 </div>
 ```
@@ -63,17 +63,17 @@ import { lt } from "@lo-tek/interfaces"
 const toggle = document.querySelector<HTMLInputElement>("#auto-renew")
 
 // The server sent a checkbox. Now it is a switch.
-lt.setAttributes(toggle, lt.switch())
+lt.setAttributes(toggle, lt.switchControl())
 
 // A setting the user is not allowed to change.
-lt.setAttributes(toggle, lt.switch({ disabled: true }))
+lt.setAttributes(toggle, lt.switchControl({ disabled: true }))
 ```
 
-The function sets both `type` and `role`, which are the two things that must go together for the switch to be announced correctly. `lt.switch.row` gives the class for the row around it.
+The function sets both `type` and `role`, which are the two things that must go together for the switch to be announced correctly. `lt.switchControl.row` gives the class for the row around it.
 
 Do not disable the switch to prevent another press while a save is in progress. `disabled` takes focus away from a switch that has it, focus does not come back when it is enabled again, and another press of the space bar does nothing. See [Saving immediately](#saving-immediately) for how to block another press without it.
 
-If you import it directly instead of through `lt`, it is called `switchControl`, since `switch` is a reserved word in JavaScript:
+The function is called `switchControl` and not `switch`, since `switch` is a reserved word in JavaScript and could not be imported by its name. It has the same name when you import it directly instead of through `lt`:
 
 ```ts
 import { switchControl } from "@lo-tek/interfaces"
@@ -175,9 +175,9 @@ The switch promises that the change applies. So it also has to say when saving f
 
       return (
         <>
-          <div className={lt.switch.row}>
+          <div className={lt.switchControl.row}>
             <input
-              {...lt.switch()}
+              {...lt.switchControl()}
               id="auto-renew"
               checked={on}
               onChange={(e) => changed(e.currentTarget.checked)}
@@ -230,10 +230,10 @@ The switch promises that the change applies. So it also has to say when saving f
         form {
             autoComplete = false
             div {
-                lt(Lt.switch.row)
+                lt(Lt.switchControl.row)
                 attributes["data-signals"] = "{renew: $on, status: ''}"
                 input {
-                    lt(Lt.`switch`())
+                    lt(Lt.switchControl())
                     id = "auto-renew"
                     checked = on
                     attributes["data-bind:renew"] = ""
