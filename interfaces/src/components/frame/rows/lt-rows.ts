@@ -127,7 +127,7 @@ export class LtRows extends HostElement {
       }
       this.repaired = false
       this.sync()
-      this.restoreFocus()
+      this.restoreFocus(records)
       if (this.repaired && this.held) this.checkFocusLater()
       else this.repaired = false
     },
@@ -542,11 +542,21 @@ export class LtRows extends HostElement {
     })
   }
 
-  private restoreFocus(): void {
+  private restoreFocus(records: MutationRecord[]): void {
     const { held } = this
     if (!held) return
     const seen = held.element.isConnected && held.element.checkVisibility()
-    if (seen) return
+    if (seen) {
+      // A record that moved is taken out and put in again in a browser without
+      // `moveBefore()`, and the focus does not follow. A morph gives it back to
+      // an element with an id, and the opener has none.
+      const moved = records.some(({ addedNodes }) =>
+        [...addedNodes].some((node) => node.contains(held.element)),
+      )
+      if (moved && document.activeElement === document.body)
+        held.element.focus({ preventScroll: true })
+      return
+    }
     // A field that was hidden has the focus for a while yet.
     const active = this.root().activeElement
     const nowhere = document.activeElement === document.body

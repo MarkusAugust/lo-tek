@@ -235,6 +235,14 @@ describe("lt-rows", () => {
         expect(["A", "B", "C"].map(shown)).toEqual([false, true, false])
       })
 
+      it("keeps the focus on the opener of a record that is moved", async () => {
+        page(record("A"), record("B"))
+        summary("A").focus()
+        replace(way, "list", list(record("B"), record("A")))
+        await settled()
+        expect(document.activeElement).toBe(summary("A"))
+      })
+
       it("follows the server when it says something new", async () => {
         page(record("A"), record("B"))
         await userEvent.click(summary("B"))

@@ -61,7 +61,7 @@ The wiring between the parts is markup: `for` and `id` in a field, `href` from t
 | **Yes.** React, Astro, a Node server, an app with no server at all, or a Kotlin or Java server | `lt.field()`, `lt.tabs()`, `lt.popover()`, `lt.suggestion()`, `lt.dialog()`, `lt.errorSummary()`, or `Lt.field()` and the others in Kotlin and Java. The attributes are already in the HTML |
 | **No.** A Go template, a PHP file, a Razor view, a JTE or Thymeleaf template, a CMS or hand-written HTML | The structure, with `for` and `id` on the field. The component sets the roles, the wiring and the ids on help texts and lists in the browser |
 
-The builder functions are TypeScript, with the same functions in Kotlin and Java, `Lt.field()` and the others (see [Kotlin and Java](/kotlin/)). If the code that creates the HTML can call them, that is the shortest path: the browser needs no registered component for the semantics to be right. If it cannot, the component fills in what is missing, leaves what the server wrote, and sets it again if a patch removes it. `<lt-field>` does not need the component at all when `lt.field()` has written the field, and a dialog does not need it when the app calls `showModal()` itself, unless it is in [a region the server morphs](/components/dialog/#a-dialog-in-a-region-the-server-morphs). The others need it regardless, for the behaviour.
+The builder functions are TypeScript, with the same functions in Kotlin and Java, `Lt.field()` and the others (see [Kotlin and Java](/kotlin/)). If the code that creates the HTML can call them, that is the shortest path: the browser needs no registered component for the semantics to be right. If it cannot, the component fills in what is missing, leaves what the server wrote, and sets it again if a patch removes it. `<lt-field>` does not need the component at all when `lt.field()` has written the field, and a dialog does not need it when the app calls `showModal()` itself, unless it is in [a region the server morphs](/components/dialog/#a-dialog-in-a-region-the-server-morphs). Rows in a table open without `<lt-rows>`, which is for a table the server writes again. The others need the component regardless, for the behaviour.
 
 ### The behaviour: always the component
 
@@ -80,6 +80,7 @@ defineLtTabs()                                                                  
 | `<lt-suggestion>` | the roles, the wiring and ids on the list and the options | the same when the markup came without them, plus filtering, arrow keys, number of matches |
 | `<lt-error-summary>` | the class, `role="alert"`, `tabindex="-1"` | the same when the markup came without them, plus focus here and on to the field |
 | `<lt-dialog>` | the dialog and the wiring to the heading | the same when the markup came without them, plus `showModal()`, which a server cannot call |
+| `<lt-rows>` | the classes, with `lt.table()` | the records the reader opened and the focus through an update, find in page and links into a closed record, `openAll()` and `closeAll()` |
 
 The rule behind the table: **the builder function gives markup, the component gives behaviour, and where the wiring is markup, the component fills it in when the server could not.**
 
@@ -166,7 +167,7 @@ If the server alone should decide the state, say so on the host element:
 <lt-tabs server-controlled>
 ```
 
-Then the component does not restore what the user did, and each update decides. That is the option a server needs when it should be able to move the tab itself. The component still does the wiring and the keyboard. What the attribute means for each component is on the pages for [the tabs](/components/tabs/#when-the-server-decides-the-tab), [the dialog](/components/dialog/#attributes), [the popover](/components/popover/#attributes) and [the suggestion field](/components/suggestion/#attributes).
+Then the component does not restore what the user did, and each update decides. That is the option a server needs when it should be able to move the tab itself. The component still does the wiring and the keyboard. What the attribute means for each component is on the pages for [the tabs](/components/tabs/#when-the-server-decides-the-tab), [the dialog](/components/dialog/#attributes), [the popover](/components/popover/#attributes), [the suggestion field](/components/suggestion/#attributes) and [the rows in a table](/components/rows/#who-decides-what-is-open).
 
 ## When the markup is not made with a builder function
 
@@ -305,8 +306,8 @@ under it.
 
 #### The component restores what the user did
 
-Some things the server cannot possibly know: which tab the user chose, and whether
-the popover is open. That is the user's state, not the server's, and it
+Some things the server cannot possibly know: which tab the user chose, which rows
+they opened, and whether the popover is open. That is the user's state, not the server's, and it
 lives only in the browser. None of it is in the HTML the server sent, so
 the morph tears it away.
 
@@ -320,6 +321,7 @@ attributes are involved:
 | `<lt-popover>` | `open` on the host, `aria-expanded` on the button, the position of the panel |
 | `<lt-suggestion>` | whether the list is open, what is highlighted, what the filtering hides, the code in the value field and the number of matches in the status element |
 | `<lt-dialog>` | `open` on the `<dialog>` itself, which the browser sets in `showModal()` |
+| `<lt-rows>` | `open` on the `<details>` in each record the reader opened, and the focus in it |
 
 This replaces `data-preserve-attr`, which required the template to copy out the names of
 every attribute the component was going to touch. Nine strings to keep in step with a
@@ -352,7 +354,7 @@ If the server inserts a field of the same kind in front of it, the text the user
 end up in that one.
 
 The panels in a tab list and the panel in a popover need an id for the wiring,
-and there the server writes them:
+and a record in a table needs one to be found again. There the server writes them:
 
 | Component | Write an id on |
 | --- | --- |
@@ -360,8 +362,9 @@ and there the server writes them:
 | `<lt-field>` | the control, with `for` on the label (or the label around the field) |
 | `<lt-suggestion>` | the field, with `for` on the label (or the label around the field) |
 | `<lt-popover>` | the panel |
+| `<lt-rows>` | the `<tbody>` of each record |
 
-The builder functions already do this: `lt.tabs({ id: "file", keys: ["claim", "attachments"], label })`
+The builder functions already do this, except for the `<tbody>`, which is yours: `lt.tabs({ id: "file", keys: ["claim", "attachments"], label })`
 writes `file-attachments` on the panel and `file-attachments-heading` on the heading, and
 the Kotlin binding does the same. If you write the template by hand,
 you write the ids yourself, and they must be the same on every render.
@@ -441,7 +444,7 @@ pushes an update on its own because another user did something.
    language.
 3. **The component restores what the user did,** as long as the patch
    keeps the elements. If you send the whole region again, the server must write ids
-   on the panels in the tab list and the panel in the popover, or they are replaced, and
+   on the panels in the tab list, the panel in the popover and the records in a table, or they are replaced, and
    the ids in a loop come from a key in the data. The list and the options in
    the suggestion field can be replaced; the component wires them again. If the server alone should decide the state, say so
    with `server-controlled`.

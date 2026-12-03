@@ -144,6 +144,7 @@ Someone else releases a recovery, and the server sends the table again. What the
 | --- | --- |
 | The records they have opened | [`<lt-rows>`](../../components/rows/) around the table, outside what is sent again |
 | The rows they have chosen | Datastar's morph leaves the boxes as they are. idiomorph, in htmx, sets them as the server sent them, and replaced rows are new: tick them again from the values, as the demo does. Call `update()` after either |
+| The text they are typing | Datastar's morph keeps it. idiomorph sets the field as the server sent it, and a replaced field is new: send only the rows that changed |
 | The place they are | The container that scrolls stays, and only what is in it is replaced |
 | The focus | A morph keeps it. Sorting leaves the headings alone, so the button that was pressed keeps it |
 
