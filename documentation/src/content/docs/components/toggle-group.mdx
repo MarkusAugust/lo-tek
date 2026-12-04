@@ -91,6 +91,86 @@ fun FlowContent.view() {
 
 `<legend>` is required even when it is hidden. Without it, someone listening to the page does not know what the three options choose between.
 
+## With a heading that shows
+
+Use a [Fieldset](../fieldset/) with its `lt-legend`, and put `lt-toggle-group` on a `<div>` around the options. The frame is then around the options and not the heading. Help text and error text go in the fieldset, as they do there.
+
+<Example
+  styles={["toggle-group", "fieldset", "help-text"]} layout="stack" maxWidth="32rem" code={`
+<fieldset class="lt-fieldset" aria-describedby="lease-help">
+  <legend class="lt-legend">Lease length</legend>
+
+  <div class="lt-toggle-group">
+    <label class="lt-toggle-group__option">
+      <input type="radio" name="lease" value="1" checked /> One month
+    </label>
+    <label class="lt-toggle-group__option">
+      <input type="radio" name="lease" value="6" /> Six months
+    </label>
+    <label class="lt-toggle-group__option">
+      <input type="radio" name="lease" value="12" /> Twelve months
+    </label>
+  </div>
+
+  <p class="lt-help-text" id="lease-help">The rent is fixed for the whole lease.</p>
+</fieldset>
+`}>
+<Fragment slot="ts">
+
+`lt.toggleGroup()` gives the same on the `<div>` as on the `<fieldset>`:
+
+```tsx
+import { lt } from "@lo-tek/interfaces/react"
+
+<fieldset {...lt.fieldset()} aria-describedby="lease-help">
+  <legend {...lt.legend()}>Lease length</legend>
+  <div {...lt.toggleGroup()}>
+    <label className={lt.toggleGroup.option}>
+      <input type="radio" name="lease" value="1" defaultChecked />
+      One month
+    </label>
+    <label className={lt.toggleGroup.option}>
+      <input type="radio" name="lease" value="6" />
+      Six months
+    </label>
+    <label className={lt.toggleGroup.option}>
+      <input type="radio" name="lease" value="12" />
+      Twelve months
+    </label>
+  </div>
+  <p {...lt.helpText()} id="lease-help">The rent is fixed for the whole lease.</p>
+</fieldset>
+```
+
+</Fragment>
+<Fragment slot="kotlin">
+
+```kotlin
+import kotlinx.html.*
+import no.lotek.*
+import no.lotek.html.lt
+
+fun FlowContent.leaseLength() {
+    fieldSet {
+        lt(Lt.fieldset())
+        attributes["aria-describedby"] = "lease-help"
+        legend { lt(Lt.legend()); +"Lease length" }
+        div {
+            lt(Lt.toggleGroup())
+            label { lt(Lt.toggleGroup.option); radioInput(name = "lease") { value = "1"; checked = true }; +" One month" }
+            label { lt(Lt.toggleGroup.option); radioInput(name = "lease") { value = "6" }; +" Six months" }
+            label { lt(Lt.toggleGroup.option); radioInput(name = "lease") { value = "12" }; +" Twelve months" }
+        }
+        p { lt(Lt.helpText()); id = "lease-help"; +"The rent is fixed for the whole lease." }
+    }
+}
+```
+
+</Fragment>
+</Example>
+
+`lt-legend` directly in a `<fieldset class="lt-toggle-group">` lies across the frame. There the legend has to be hidden.
+
 ## When this is not the one you want
 
 | Situation | Component |
@@ -105,7 +185,7 @@ fun FlowContent.view() {
 
 | Class | What it is |
 | --- | --- |
-| `.lt-toggle-group` | The group |
+| `.lt-toggle-group` | The frame around the options, on the `<fieldset>` or on a `<div>` in it |
 | `.lt-toggle-group__option` | The label around each option |
 
 | Variable | Default |

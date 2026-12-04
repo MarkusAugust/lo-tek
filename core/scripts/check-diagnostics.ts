@@ -114,6 +114,20 @@ const cases: Case[] = [
     count: 0,
   },
   {
+    name: "a toggle group with its legend hidden, and one under a heading in a fieldset",
+    html: `<fieldset class="lt-toggle-group"><legend class="lt-sr-only">View</legend><label class="lt-toggle-group__option"><input type="radio" name="view"> Dry</label></fieldset>
+<fieldset class="lt-fieldset"><legend class="lt-legend">Lease length</legend><div class="lt-toggle-group"><label class="lt-toggle-group__option"><input type="radio" name="lease"> One month</label></div></fieldset>`,
+    count: 0,
+    page: true,
+  },
+  {
+    name: "a toggle group in a fieldset without a legend is reported once, on the fieldset",
+    html: `<fieldset class="lt-fieldset"><div class="lt-toggle-group"><label class="lt-toggle-group__option"><input type="radio" name="lease"> One month</label></div></fieldset>`,
+    count: 1,
+    rule: "without-name",
+    mentions: ["<fieldset> with lt-fieldset", "<legend>"],
+  },
+  {
     name: "a button class on a <div>",
     html: `<div class="lt-button">Order</div>`,
     count: 1,

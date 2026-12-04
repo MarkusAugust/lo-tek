@@ -14,6 +14,9 @@ import { toggleGroup } from "./toggle-group"
 
 import "../../../tokens/tokens.css"
 import "./toggle-group.css"
+import "../error-text/error-text.css"
+import "../fieldset/fieldset.css"
+import "../help-text/help-text.css"
 import "../sr-only/sr-only.css"
 
 describe("lt-toggle-group", () => {
@@ -282,5 +285,58 @@ describe("a toggle group with too little room", () => {
     const last = options[options.length - 1].getBoundingClientRect()
     expect(frame.width).toBeLessThan(400)
     expect(last.right).toBeCloseTo(frame.right - 1, 0)
+  })
+})
+
+/*
+ * The frame was on the <fieldset>, where the browser puts a legend that
+ * shows on the border. It is round the options alone here, as in the group
+ * with a hidden legend, and the heading is over it.
+ */
+describe("a toggle group with a heading that shows", () => {
+  const options = ["One month", "Six months", "Twelve months"]
+    .map(
+      (text, i) => `<label class="lt-toggle-group__option">
+        <input type="radio" name="lease" value="${i}"${i ? "" : " checked"} /> ${text}</label>`,
+    )
+    .join("")
+
+  function shown(inlineSize: number) {
+    mount(`<div style="inline-size: ${inlineSize}px">
+      <fieldset class="lt-toggle-group" id="hidden">
+        <legend class="lt-sr-only">Lease length</legend>${options.replaceAll("lease", "other")}</fieldset>
+      <fieldset class="lt-fieldset" aria-describedby="help error">
+        <legend class="lt-legend" id="heading">Lease length</legend>
+        <div class="lt-toggle-group" id="group">${options}</div>
+        <p class="lt-help-text" id="help">The rent is fixed for the whole lease.</p>
+        <p class="lt-error-text" id="error">Choose a lease length.</p>
+      </fieldset></div>`)
+    const box = (id: string) =>
+      (document.getElementById(id) as HTMLElement).getBoundingClientRect()
+    return { box, options: () => [...document.querySelectorAll("#group > *")] }
+  }
+
+  for (const inlineSize of [900, 288]) {
+    it(`has the frame round the options, under the heading, in ${inlineSize} pixels`, () => {
+      const { box, options } = shown(inlineSize)
+
+      expect(box("group").top - box("heading").bottom).toBe(4)
+      expect(box("help").top).toBeGreaterThan(box("group").bottom)
+      expect(box("error").top).toBeGreaterThan(box("help").bottom)
+      // As high and as wide as with the legend hidden, on one row or more.
+      expect(box("group").height).toBe(box("hidden").height)
+      expect(box("group").width).toBe(box("hidden").width)
+      expect(options()[0].getBoundingClientRect().top).toBe(
+        box("group").top + 1,
+      )
+      const rows = new Set(options().map((o) => o.getBoundingClientRect().top))
+      expect(rows.size > 1).toBe(inlineSize === 288)
+    })
+  }
+
+  it("has no accessibility violations", async () => {
+    shown(600)
+    await waitForPaint()
+    await expectNoAccessibilityViolations()
   })
 })

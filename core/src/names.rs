@@ -153,6 +153,12 @@ pub(crate) fn check_names(
                     if names.aria_hidden(i) || names.name(i) != Name::Missing {
                         continue;
                     }
+                    // The class on a plain <div>, as `lt-toggle-group` round
+                    // the options in a <fieldset>: the fieldset is the group,
+                    // and WAI-ARIA allows no name on a generic element.
+                    if k.is_none() && !kind.element && names.role(i) == Ok("generic") {
+                        continue;
+                    }
                     // Empty: the content comes later, like an error summary
                     // the server fills when the form fails.
                     if names.empty(i) {
@@ -538,6 +544,35 @@ mod tests {
         assert!(tabs(r#" aria-label="${label}""#).is_empty());
         // A heading elsewhere on the page can be what it points at.
         assert!(tabs(r#" aria-labelledby="t""#).is_empty());
+    }
+
+    #[test]
+    fn a_toggle_group_is_named_by_its_fieldset() {
+        let option =
+            r#"<label class="lt-toggle-group__option"><input type="radio" name="l"> One</label>"#;
+        let shown = |legend: &str| {
+            markup(&format!(
+                r#"<fieldset class="lt-fieldset">{legend}<div class="lt-toggle-group">{option}</div></fieldset>"#
+            ))
+        };
+        assert!(shown(r#"<legend class="lt-legend">Lease length</legend>"#).is_empty());
+        // Once, for the fieldset, and not for the <div> in it as well.
+        let found = shown("");
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("lt-fieldset"), "{found:?}");
+        let found = markup(&format!(
+            r#"<fieldset class="lt-toggle-group">{option}</fieldset>"#
+        ));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("no <legend>"), "{found:?}");
+        // A role makes the <div> a group of its own, which needs a name.
+        assert_eq!(
+            markup(&format!(
+                r#"<div class="lt-toggle-group" role="group">{option}</div>"#
+            ))
+            .len(),
+            1
+        );
     }
 
     #[test]

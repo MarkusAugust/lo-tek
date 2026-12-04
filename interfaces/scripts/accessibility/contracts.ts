@@ -1121,6 +1121,35 @@ const toggleGroup: Contract = {
   ],
 }
 
+/*
+ * With a heading that shows, the group is the fieldset around the frame, with
+ * the heading as its name and the help text as its description.
+ */
+const toggleGroupWithHeading: Contract = {
+  component: "toggle-group",
+  example: 1,
+  steps: [
+    {
+      name: "focus-checked-option",
+      do: [{ focus: 'input[value="1"]' }],
+      focus: { role: "radio", name: "One month", states: ["checked"] },
+      within: {
+        role: "group",
+        name: "Lease length",
+        description: "The rent is fixed for the whole lease.",
+      },
+    },
+  ],
+  mutations: [
+    {
+      name: "the heading removed",
+      replace: ['<legend class="lt-legend">Lease length</legend>', ""],
+      failsAt: "focus-checked-option",
+      lotekCheck: "without-name",
+    },
+  ],
+}
+
 const switchControl: Contract = {
   component: "switch",
   steps: [
@@ -2761,6 +2790,7 @@ export const CONTRACTS: Contract[] = [
   checkbox,
   radio,
   toggleGroup,
+  toggleGroupWithHeading,
   switchControl,
   icon,
   iconWithTitle,

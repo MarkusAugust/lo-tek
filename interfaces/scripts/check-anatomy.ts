@@ -466,6 +466,22 @@ const cases: Case[] = [
     },
     expected: `<fieldset class="lt-toggle-group"><legend class="lt-sr-only">View</legend><label class="lt-toggle-group__option"><input type="radio" name="view" value="dry" checked> Dry</label><label class="lt-toggle-group__option"><input type="radio" name="view" value="all"> All</label></fieldset>`,
   },
+  {
+    builder: "toggleGroup",
+    instance: {
+      id: "l",
+      choices: { heading: "shown" },
+      repeats: { option: ["1", "6"] },
+      holes: {
+        legend: "Lease length",
+        name: "lease",
+        value: { "1": "1", "6": "6" },
+        label: { "1": " One month", "6": " Six months" },
+        checked: { "1": true },
+      },
+    },
+    expected: `<fieldset class="lt-fieldset"><legend class="lt-legend">Lease length</legend><div class="lt-toggle-group"><label class="lt-toggle-group__option"><input type="radio" name="lease" value="1" checked> One month</label><label class="lt-toggle-group__option"><input type="radio" name="lease" value="6"> Six months</label></div></fieldset>`,
+  },
   // The file upload page's field, in the field's <div>, with the name the form sends.
   {
     builder: "field",

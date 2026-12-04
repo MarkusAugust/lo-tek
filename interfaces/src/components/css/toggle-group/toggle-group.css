@@ -13,6 +13,13 @@
     min-inline-size: 0;
   }
 
+  /* Under a heading that shows: the frame is round the options and not the
+     heading. `lt-fieldset` stretches what is in it, and the group is as
+     wide as its options there too. */
+  fieldset > .lt-toggle-group {
+    align-self: flex-start;
+  }
+
   .lt-toggle-group__option {
     position: relative;
     /* The frame is round the whole group. When it wraps, each row reaches
