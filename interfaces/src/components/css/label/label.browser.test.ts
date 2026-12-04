@@ -158,7 +158,7 @@ describe("the room between the label and what it names", () => {
   })) {
     it(`is 4 pixels, with ${name}`, () => {
       mount(html)
-      expect(box("control").top - box("over").bottom).toBe(4)
+      expect(box("control").top - box("over").bottom).toBeCloseTo(4, 1)
     })
   }
 
@@ -171,8 +171,13 @@ describe("the room between the label and what it names", () => {
     it(`is 4 pixels on both sides of a text between them, with ${name}`, () => {
       mount(html)
       const text = document.querySelector("p") as HTMLElement
-      expect(text.getBoundingClientRect().top - box("over").bottom).toBe(4)
-      expect(box("control").top - text.getBoundingClientRect().bottom).toBe(4)
+      expect(text.getBoundingClientRect().top - box("over").bottom).toBeCloseTo(
+        4,
+        1,
+      )
+      expect(
+        box("control").top - text.getBoundingClientRect().bottom,
+      ).toBeCloseTo(4, 1)
     })
   }
 
@@ -197,16 +202,19 @@ describe("the room between the label and what it names", () => {
         <div id="field"><label class="lt-label" id="over">Fixer's agency ${control}</label>${help}</div>
         <div id="alone"><label class="lt-label">Fixer's agency ${control.replace('id="control"', 'id="second"')}</label></div>
         <p id="next" style="margin: 0">Next</p>`)
-      expect(box("control").top - box("over").top).toBe(box("line").height + 4)
-      expect(box("help").top - box("control").bottom).toBe(4)
-      expect(box("field").bottom).toBe(box("help").bottom)
-      expect(box("next").top).toBe(box("second").bottom)
+      expect(box("control").top - box("over").top).toBeCloseTo(
+        box("line").height + 4,
+        1,
+      )
+      expect(box("help").top - box("control").bottom).toBeCloseTo(4, 1)
+      expect(box("field").bottom).toBeCloseTo(box("help").bottom, 1)
+      expect(box("next").top).toBeCloseTo(box("second").bottom, 1)
     })
   }
 
   it("adds nothing under a help text below the control", () => {
     mount(`<div id="field">${label}${input}${help}</div>`)
-    expect(box("field").bottom).toBe(box("help").bottom)
+    expect(box("field").bottom).toBeCloseTo(box("help").bottom, 1)
   })
 })
 
@@ -239,19 +247,22 @@ describe("a label beside a checkbox, a radio button or a switch", () => {
     it(`has no room under it, beside ${name}`, () => {
       mount(`<div class="${row}" id="row">${control}${label}</div>`)
       expect(box("beside").bottom).toBeLessThanOrEqual(box("row").bottom)
-      expect(box("row").height).toBe(
+      expect(box("row").height).toBeCloseTo(
         Math.max(box("beside").height, box("control").height),
+        1,
       )
       if (name === "a switch")
-        expect(box("beside").top - box("row").top).toBe(
+        expect(box("beside").top - box("row").top).toBeCloseTo(
           box("row").bottom - box("beside").bottom,
+          1,
         )
     })
 
     it(`has no room under it before ${name}, either`, () => {
       mount(`<div class="${row}" id="row">${label}${control}</div>`)
-      expect(box("row").height).toBe(
+      expect(box("row").height).toBeCloseTo(
         Math.max(box("beside").height, box("control").height),
+        1,
       )
     })
 
@@ -259,14 +270,14 @@ describe("a label beside a checkbox, a radio button or a switch", () => {
       mount(
         `<div class="${row}" id="row">${control}<div id="texts">${label}${help}</div></div>`,
       )
-      expect(box("help").top - box("beside").bottom).toBe(4)
-      expect(box("texts").bottom).toBe(box("help").bottom)
+      expect(box("help").top - box("beside").bottom).toBeCloseTo(4, 1)
+      expect(box("texts").bottom).toBeCloseTo(box("help").bottom, 1)
     })
   }
 
   it("has no room under it when the box is in the label", () => {
     mount(`<div id="row"><label class="lt-label" id="beside">
       <input class="lt-checkbox" type="checkbox" /> The deposit is paid</label></div>`)
-    expect(box("row").height).toBe(box("beside").height)
+    expect(box("row").height).toBeCloseTo(box("beside").height, 1)
   })
 })

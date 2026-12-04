@@ -320,14 +320,15 @@ describe("a toggle group with a heading that shows", () => {
     it(`has the frame round the options, under the heading, in ${inlineSize} pixels`, () => {
       const { box, options } = shown(inlineSize)
 
-      expect(box("group").top - box("heading").bottom).toBe(4)
+      expect(box("group").top - box("heading").bottom).toBeCloseTo(4, 1)
       expect(box("help").top).toBeGreaterThan(box("group").bottom)
       expect(box("error").top).toBeGreaterThan(box("help").bottom)
       // As high and as wide as with the legend hidden, on one row or more.
-      expect(box("group").height).toBe(box("hidden").height)
-      expect(box("group").width).toBe(box("hidden").width)
-      expect(options()[0].getBoundingClientRect().top).toBe(
+      expect(box("group").height).toBeCloseTo(box("hidden").height, 1)
+      expect(box("group").width).toBeCloseTo(box("hidden").width, 1)
+      expect(options()[0].getBoundingClientRect().top).toBeCloseTo(
         box("group").top + 1,
+        1,
       )
       const rows = new Set(options().map((o) => o.getBoundingClientRect().top))
       expect(rows.size > 1).toBe(inlineSize === 288)

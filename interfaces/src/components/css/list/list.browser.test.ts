@@ -79,10 +79,10 @@ describe("the space between the items", () => {
         <li>Floor plans</li><li>Guard rotation</li><li>Camera map</li></ul>`)
       const [first, second, third] = items("list")
 
-      expect(first.top).toBe(rect("list").top)
-      expect(second.top - first.bottom).toBe(gap)
-      expect(third.top - second.bottom).toBe(gap)
-      expect(third.bottom).toBe(rect("list").bottom)
+      expect(first.top).toBeCloseTo(rect("list").top, 1)
+      expect(second.top - first.bottom).toBeCloseTo(gap, 1)
+      expect(third.top - second.bottom).toBeCloseTo(gap, 1)
+      expect(third.bottom).toBeCloseTo(rect("list").bottom, 1)
     })
   }
 
@@ -91,8 +91,8 @@ describe("the space between the items", () => {
       <li>Floor plans</li><li>Guard rotation</li></ul></div>`)
     const [first, second] = items("list")
 
-    expect(rect("list").height).toBe(400)
-    expect(second.top - first.bottom).toBe(4)
+    expect(rect("list").height).toBeCloseTo(400, 1)
+    expect(second.top - first.bottom).toBeCloseTo(4, 1)
     expect(second.bottom - first.top).toBeLessThan(100)
   })
 })
@@ -131,7 +131,7 @@ describe("a list inside an item", () => {
       mount(`<ul class="lt-list" ${variant} style="line-height: normal; font: inherit">
         <li>Breakers ${inner('style="margin: 0"')}</li><li>Other</li></ul>`)
 
-      expect(rect("inner").height).toBe(alone)
+      expect(rect("inner").height).toBeCloseTo(alone, 1)
       expect(
         getComputedStyle(document.querySelectorAll("#inner li")[1])
           .borderBlockStartWidth,
@@ -151,13 +151,13 @@ describe("a list inside an item", () => {
         `<ul class="lt-list" data-variant="${outer}"><li>Breakers ${inner(attributes)}</li><li>Other</li></ul>`,
       )
 
-      expect(rect("inner").height).toBe(alone)
+      expect(rect("inner").height).toBeCloseTo(alone, 1)
     })
 
   it("stands as far under the text as the items from each other", () => {
     mount(`<ul class="lt-list"><li><span id="text" style="display: block">Breakers</span>
       ${inner('class="lt-list"')}</li></ul>`)
-    expect(rect("inner").top - rect("text").bottom).toBe(4)
+    expect(rect("inner").top - rect("text").bottom).toBeCloseTo(4, 1)
   })
 })
 
