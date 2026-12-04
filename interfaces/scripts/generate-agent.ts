@@ -522,7 +522,8 @@ Your own attributes are a set of their own, last. The classes are joined,
 out, except on \`aria-*\`, where \`false\` is written. The result is already
 escaped. Never build this text yourself: \`hidden="undefined"\` hides, and a
 value that is not escaped is an injection hole. The names must be your own,
-never from a request.`
+never from a request, and an address from a user in \`href\` is still yours to
+check.`
 
 const SERVER_CONTROLLED = `The attribute exists on \`<lt-tabs>\`, \`<lt-popover>\`, \`<lt-dialog>\` and
 \`<lt-suggestion>\`. Without it the server and the component would fight over
@@ -1215,6 +1216,22 @@ Runs at build time. Out comes plain HTML:
 \`\`\`html
 <button class="lt-button" data-variant="secondary">Save draft</button>
 <span class="lt-badge" data-color="success">Approved</span>
+\`\`\`
+
+**Never a class beside a builder function:** \`<ul {...lt.list()}
+class="jobs">\` becomes two \`class\` attributes, and the browser drops the
+second. Spread one set with both classes in it:
+
+\`\`\`astro
+---
+import { lt } from "@lo-tek/interfaces"
+
+const list = lt.list()
+---
+
+<ul {...{ ...list, class: \`\${list.class} jobs\` }}>
+  <li>Job 222-0481</li>
+</ul>
 \`\`\`
 
 \`lt\` is imported from the main entry, which gives \`class\` and \`for\`. The

@@ -14,8 +14,8 @@ use crate::fetch;
 use crate::output::{count, error, fail, log, shown};
 use lotek_core::styles::{read_styles, Styles};
 use lotek_core::text::utf16;
-use lotek_core::types::Severity;
-use lotek_core::{diagnose_markup, diagnose_page, diagnose_styled, manifest, Lines};
+use lotek_core::types::{Reading, Severity};
+use lotek_core::{diagnose, manifest, Lines};
 
 /// The text without a leading BOM (U+FEFF), as the browser and the editor
 /// read it. With it, line 1 would get one column more than the editor shows,
@@ -341,13 +341,20 @@ fn read_style_sheets(paths: &[&str]) -> Styles {
 struct Source {
     name: String,
     text: String,
-    page: bool,
+    reading: Reading,
     /// The path, for a file on disk. It decides which manifest applies.
     file: Option<String>,
 }
 
 pub fn run(arguments: &[String]) {
     let rendered = arguments.iter().any(|a| a == "--rendered");
+    let read_as = |name: &str| {
+        if rendered {
+            Reading::Page
+        } else {
+            Reading::of(name)
+        }
+    };
     let mut sources: Vec<Source> = Vec::new();
     let mut missing: Vec<String> = Vec::new();
     let mut unreachable: Vec<String> = Vec::new();
@@ -392,7 +399,7 @@ pub fn run(arguments: &[String]) {
         sources.push(Source {
             name: "stdin".into(),
             text,
-            page: rendered,
+            reading: read_as("stdin"),
             file: None,
         });
     }
@@ -411,7 +418,7 @@ pub fn run(arguments: &[String]) {
             Some(Ok((address, text))) => sources.push(Source {
                 name: address,
                 text,
-                page: true,
+                reading: Reading::Page,
                 file: None,
             }),
             Some(Err(reason)) => unreachable.push(reason),
@@ -419,7 +426,7 @@ pub fn run(arguments: &[String]) {
                 Ok(bytes) => sources.push(Source {
                     name: input.clone(),
                     text: without_bom(String::from_utf8_lossy(&bytes).into_owned()),
-                    page: rendered,
+                    reading: read_as(input),
                     file: Some(input.clone()),
                 }),
                 Err(_) => missing.push(input.clone()),
@@ -427,21 +434,20 @@ pub fn run(arguments: &[String]) {
         }
     }
 
-    if !missing.is_empty() || !unreachable.is_empty() {
-        for path in &missing {
-            error(&format!("File not found: \"{}\".", shown(path)));
-        }
-        for reason in &unreachable {
-            error(reason);
-        }
-        std::process::exit(1);
-    }
+    // What could not be read does not hide what is found in the rest: it is
+    // said last, and the exit code is 1 either way.
+    let unread: Vec<String> = missing
+        .iter()
+        .map(|path| format!("File not found: \"{}\".", shown(path)))
+        .chain(unreachable)
+        .collect();
 
     // As for standard input: if every file is empty, there is nothing to
     // check. One empty file among several, like an empty partial in a glob,
     // is not an error.
-    if !sources.is_empty() && sources.iter().all(|s| s.text.trim().is_empty()) {
-        fail(&if sources.len() == 1 {
+    let nothing = sources.iter().all(|s| s.text.trim().is_empty());
+    if nothing && !sources.is_empty() {
+        error(&if sources.len() == 1 {
             format!(
                 "No markup to check: \"{}\" is empty.",
                 shown(&sources[0].name)
@@ -455,11 +461,7 @@ pub fn run(arguments: &[String]) {
     for source in &sources {
         let text = utf16(&source.text);
         let vocabulary = vocabularies.of(source.file.as_deref());
-        let findings = match &styles {
-            Some(styles) => diagnose_styled(&text, &vocabulary, styles, source.page),
-            None if source.page => diagnose_page(&text, &vocabulary),
-            None => diagnose_markup(&text, &vocabulary),
-        };
+        let findings = diagnose(&text, &vocabulary, styles.as_ref(), source.reading);
         let lines = Lines::new(&text);
         for finding in findings {
             found += 1;
@@ -478,12 +480,19 @@ pub fn run(arguments: &[String]) {
 
     let files = count(sources.len(), "file", "files");
     if found > 0 {
-        fail(&format!(
+        error(&format!(
             "\n{} in {files}.",
             count(found, "finding", "findings")
         ));
+    } else if !nothing {
+        log(&format!("The markup matches LO-TEK in {files}."));
     }
-    log(&format!("The markup matches LO-TEK in {files}."));
+    for reason in &unread {
+        error(reason);
+    }
+    if found > 0 || nothing || !unread.is_empty() {
+        std::process::exit(1);
+    }
 }
 
 #[cfg(test)]

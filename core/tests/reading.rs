@@ -1,0 +1,381 @@
+//! What the check says about a file in its own language, as the command line
+//! and the language server read it. Each case was a false alarm on a correct
+//! app, or a fault nothing found.
+
+use lotek_core::text::{lossy, utf16};
+use lotek_core::types::{Finding, Reading, Vocabulary};
+use lotek_core::{diagnose, manifest};
+
+fn vocabulary() -> Vocabulary {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../interfaces/manifest/manifest.json"
+    );
+    manifest::from_json(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+fn found(file: &str, text: &str) -> Vec<Finding> {
+    let reading = if file == "page" {
+        Reading::Page
+    } else {
+        Reading::of(file)
+    };
+    diagnose(&utf16(text), &vocabulary(), None, reading)
+}
+
+/// The rule of each finding, and the text it points at.
+fn marks(file: &str, text: &str) -> Vec<(String, String)> {
+    found(file, text)
+        .iter()
+        .map(|f| (f.rule.into(), lossy(&utf16(text)[f.start..f.end])))
+        .collect()
+}
+
+fn one(file: &str, text: &str) -> (String, String) {
+    let all = marks(file, text);
+    assert_eq!(all.len(), 1, "{file}: {text}\n{all:?}");
+    all[0].clone()
+}
+
+fn clean(file: &str, text: &str) {
+    let all = found(file, text);
+    assert!(all.is_empty(), "{file}: {text}\n{all:?}");
+}
+
+#[test]
+fn a_file_is_read_in_the_language_its_name_or_the_editor_says() {
+    for name in ["src/a.tsx", "a.jsx", "typescriptreact"] {
+        assert_eq!(Reading::of(name), Reading::Jsx, "{name}");
+    }
+    assert_eq!(Reading::of("a.astro"), Reading::Astro);
+    assert_eq!(Reading::of("a.vue"), Reading::Component);
+    for name in ["a.html", "a.tsx.html", "stdin", "go-template", "a.ts", ""] {
+        assert_eq!(Reading::of(name), Reading::Template, "{name}");
+    }
+}
+
+#[test]
+fn a_type_or_a_component_is_not_the_element_with_its_name() {
+    clean(
+        "a.tsx",
+        "const [a, set] = useState<Form>(x)\nconst b = {} as Partial<Form>\nreturn <form></form>",
+    );
+    clean("a.tsx", "<Form><form></form></Form>");
+    clean("a.astro", "<Button><a href=\"/jobs\">Jobs</a></Button>");
+    // A type with one letter, which HTML would take for a link.
+    clean(
+        "a.tsx",
+        "function f(x: Box<A>) {\n  return <button>Order</button>\n}",
+    );
+    // Without knowing the file, a name in both cases is a component.
+    clean("a.html", "<Form><form></form></Form>");
+    // The element is still found, and in HTML the case of it says nothing.
+    assert_eq!(
+        one("a.tsx", "<form><form></form></form>"),
+        ("invalid-nesting".into(), "form".into())
+    );
+    assert_eq!(one("a.html", "<FORM><form></form></FORM>").1, "form");
+}
+
+#[test]
+fn a_component_can_be_the_label_the_control_or_the_dialog() {
+    clean("a.tsx", "<lt-field><NameField /></lt-field>");
+    clean(
+        "a.tsx",
+        "<lt-field><Label>Name<input id=\"n\" /></Label></lt-field>",
+    );
+    clean(
+        "a.astro",
+        "<lt-session-timeout><Warning /></lt-session-timeout>",
+    );
+    // With no component in it, the field has no control.
+    assert_eq!(
+        one("a.tsx", "<lt-field><label>Name</label></lt-field>").0,
+        "field-without-control"
+    );
+}
+
+#[test]
+fn a_slash_closes_the_tag_where_a_compiler_reads_it() {
+    for file in ["a.tsx", "a.astro", "a.svelte", "a.vue"] {
+        clean(
+            file,
+            "<div><button aria-label=\"Close\" /><a href=\"/jobs\">Jobs</a></div>",
+        );
+    }
+    clean(
+        "a.tsx",
+        "<div><button aria-label=\"Close\" {...props}/><a href=\"/jobs\">Jobs</a></div>",
+    );
+    // A browser does not: the link is inside the button.
+    for file in ["a.html", "page"] {
+        assert_eq!(
+            one(
+                file,
+                "<div><button aria-label=\"Close\" /><a href=\"/jobs\">Jobs</a></div>"
+            ),
+            ("invalid-nesting".into(), "a".into())
+        );
+    }
+}
+
+#[test]
+fn a_tag_ends_after_the_expressions_in_it() {
+    clean(
+        "a.tsx",
+        "<div><button aria-label=\"Less\" disabled={n > 3} onClick={() => set(n - 1)} /><a href=\"/\">Jobs</a></div>",
+    );
+    // What comes after the expression is part of the tag.
+    assert_eq!(
+        one(
+            "a.tsx",
+            "<lt-toast onClick={() => f()} closeLabel=\"Close\" />"
+        ),
+        ("unknown-attribute".into(), "closeLabel".into())
+    );
+    // A brace that does not close hides nothing.
+    assert_eq!(
+        one("a.html", "<div title={ ><b class=\"lt-buton\"></b>").1,
+        "lt-buton"
+    );
+}
+
+#[test]
+fn a_comment_in_the_script_is_not_markup() {
+    clean(
+        "a.tsx",
+        "/** The <form> asks. */\n// A <form> again.\nreturn (\n  <form>\n    {/* <form> */}\n  </form>\n)",
+    );
+    // Nor is the frontmatter in Astro, and what comes after it is.
+    let astro = "---\nconst a = \"<button>\"\nconst b = {} as Partial<form>\n---\n<a href=\"/jobs\">Jobs</a>";
+    clean("a.astro", astro);
+    assert_eq!(
+        one("a.astro", &format!("{astro}<b class=\"lt-buton\"></b>")).1,
+        "lt-buton"
+    );
+    // An address is not a comment.
+    assert_eq!(
+        one("a.tsx", "const a = \"https://x.example\"; <lt-fiel />").1,
+        "lt-fiel"
+    );
+}
+
+#[test]
+fn react_writes_html_for_as_for() {
+    let field = "<lt-field><label htmlFor=\"fixer\">Fixer</label><input id=\"fixer\" /></lt-field>";
+    clean("a.tsx", field);
+    // Anywhere else it is an attribute that does nothing.
+    assert_eq!(one("a.html", field).0, "control-without-wiring");
+}
+
+#[test]
+fn react_and_vue_keep_ref_and_key_to_themselves() {
+    clean(
+        "a.tsx",
+        "<lt-toast key=\"t\" ref={toast} className=\"top\" suppressHydrationWarning />",
+    );
+    clean("a.vue", "<lt-toast ref=\"toast\" key=\"t\" />");
+    assert_eq!(
+        one("a.html", "<lt-toast ref=\"toast\"></lt-toast>"),
+        ("unknown-attribute".into(), "ref".into())
+    );
+    assert_eq!(one("a.tsx", "<lt-toast label2=\"x\" />").1, "label2");
+}
+
+#[test]
+fn a_box_or_a_text_can_be_any_element() {
+    for html in [
+        "<aside class=\"lt-card\">Claim</aside>",
+        "<li class=\"lt-card\">Claim</li>",
+        "<form class=\"lt-card\"></form>",
+        "<fieldset class=\"lt-card\"><legend>Claim</legend></fieldset>",
+        "<label class=\"lt-card\">Claim <input type=\"radio\" name=\"c\"></label>",
+        "<nav class=\"lt-popover\" popover id=\"menu\">Claims</nav>",
+        "<header class=\"lt-dialog__header\"><p class=\"lt-dialog__title\">Claim</p></header>",
+        "<h2 class=\"lt-alert__title\">Denied</h2>",
+        "<menu class=\"lt-list\"><li>Claim</li></menu>",
+        // Not a box, but a button all the same to the keyboard.
+        "<details><summary class=\"lt-button\">More</summary>Claim</details>",
+    ] {
+        clean("a.html", html);
+    }
+}
+
+#[test]
+fn a_class_that_needs_the_element_is_held_to_it() {
+    for (html, class) in [
+        ("<div class=\"lt-button\">Order</div>", "lt-button"),
+        ("<span class=\"lt-label\">Name</span>", "lt-label"),
+        ("<div class=\"lt-list\">Claim</div>", "lt-list"),
+        // Any element can be a card, and a link still needs its address.
+        ("<a class=\"lt-card\">Claim</a>", "lt-card"),
+    ] {
+        assert_eq!(
+            one("a.html", html),
+            ("class-on-wrong-tag".into(), class.into())
+        );
+    }
+}
+
+#[test]
+fn described_by_on_the_field_wires_a_text_outside_it() {
+    let page = |by: &str| {
+        format!("<p class=\"lt-help-text\" id=\"terms\">Read the terms.</p><p class=\"lt-help-text\" id=\"more\">More.</p><lt-field described-by=\"{by}\"><label for=\"a\">A</label><input id=\"a\"></lt-field>")
+    };
+    clean("page", &page("terms more"));
+    assert_eq!(one("page", &page("terms")).0, "text-not-wired");
+}
+
+#[test]
+fn the_codes_of_a_suggestion_are_the_apps_when_the_field_sends_nothing() {
+    let field = |name: &str| {
+        format!("<lt-suggestion><label for=\"b\">Building</label><input id=\"b\"{name}><ul class=\"lt-suggestion__list\"><li data-value=\"1\">Tower</li></ul></lt-suggestion>")
+    };
+    clean("a.html", &field(""));
+    for name in [" name=\"building\"", " :name=\"key\"", " name={key}"] {
+        assert_eq!(one("a.html", &field(name)).0, "value-without-field");
+    }
+}
+
+#[test]
+fn an_attribute_that_does_nothing_on_the_class() {
+    let (rule, at) = one(
+        "a.html",
+        "<input class=\"lt-input\" type=\"date\" data-variant=\"date\">",
+    );
+    assert_eq!(
+        (rule.as_str(), at.as_str()),
+        ("removed-attribute", "data-variant=\"date\"")
+    );
+    assert_eq!(
+        one(
+            "a.html",
+            "<select class=\"lt-select\" data-variant=\"ghost\"></select>"
+        ),
+        ("unread-attribute".into(), "data-variant=\"ghost\"".into())
+    );
+    assert_eq!(
+        one(
+            "a.html",
+            "<span class=\"lt-badge\" data-size=\"small\">New</span>"
+        )
+        .0,
+        "unread-attribute"
+    );
+    for html in [
+        // Not a value LO-TEK has: it is something else's.
+        "<button class=\"lt-button\" data-state=\"open\">Menu</button>",
+        // A class of the app's own can be what reads it.
+        "<input class=\"lt-input quantity\" data-variant=\"date\">",
+        "<span class=\"lt-badge count\" data-size=\"small\">2</span>",
+        // One of the two classes takes it.
+        "<input class=\"lt-input lt-search\" type=\"search\" data-state=\"invalid\">",
+        "<input class=\"lt-input\" data-variant=\"{{ .Variant }}\">",
+        // The component writes it there.
+        "<div class=\"lt-toast__message\" data-color=\"success\">Sent</div>",
+    ] {
+        clean("a.html", html);
+    }
+}
+
+#[test]
+fn a_value_the_stylesheet_does_not_have_on_a_cell() {
+    let table = |cell: &str| {
+        format!(
+            "<table class=\"lt-table\"><caption>Claims</caption><tr><td {cell}>1</td></tr></table>"
+        )
+    };
+    assert_eq!(
+        one("a.html", &table("data-align=\"right\"")),
+        ("invalid-class-value".into(), "data-align=\"right\"".into())
+    );
+    for right in [
+        "data-align=\"end\"",
+        "data-align=\"start\"",
+        "data-align=\"${a}\"",
+    ] {
+        clean("a.html", &table(right));
+    }
+    // In a table that is not LO-TEK's, the attribute is not either.
+    clean(
+        "a.html",
+        "<table><tr><td data-align=\"right\">1</td></tr></table>",
+    );
+}
+
+#[test]
+fn an_attribute_twice_on_the_same_element() {
+    for file in ["a.html", "page", "a.astro", "a.vue"] {
+        assert_eq!(
+            one(
+                file,
+                "<ul class=\"lt-list\" class=\"lt-list mine\"><li>x</li></ul>"
+            ),
+            (
+                "duplicate-attribute".into(),
+                "class=\"lt-list mine\"".into()
+            ),
+            "{file}"
+        );
+    }
+    // Without LO-TEK as well, and whatever the case.
+    assert_eq!(
+        one("page", "<a href=\"/a\" HREF=\"/b\">Jobs</a>").1,
+        "HREF=\"/b\""
+    );
+    for template in [
+        "<a href=\"/a\" {{if .Wide}}class=\"a\"{{else}}class=\"b\"{{end}}>Jobs</a>",
+        "<a href=\"/a\" {% if wide %}class=\"a\"{% else %}class=\"b\"{% endif %}>Jobs</a>",
+        "<a href=\"/a\" <?php if ($w): ?>class=\"a\"<?php else: ?>class=\"b\"<?php endif ?>>Jobs</a>",
+        "<a href=\"/a\" @if($w) class=\"a\" @else class=\"b\" @endif>Jobs</a>",
+        "<a href=\"/a\" ${wide ? 'class=\"a\"' : 'class=\"b\"'}>Jobs</a>",
+        "function f<T extends A | B | C>(x: T) {} <a href=\"/a\">Jobs</a>",
+    ] {
+        clean("a.html", template);
+    }
+    // The same value twice loses nothing.
+    clean(
+        "page",
+        "<button type=\"button\" type=\"button\">Order</button>",
+    );
+    // Vue's :class stands beside class, and becomes one.
+    clean(
+        "a.vue",
+        "<a href=\"/a\" class=\"a\" :class=\"{ b: wide }\">Jobs</a>",
+    );
+    // TypeScript stops at this one, and React takes the last.
+    clean("a.tsx", "<a href=\"/a\" href=\"/b\">Jobs</a>");
+}
+
+#[test]
+fn a_class_beside_the_set_of_a_builder_function_in_astro() {
+    for (html, second) in [
+        ("<ul {...lt.list()} class=\"mine\"></ul>", "class=\"mine\""),
+        ("<ul class=\"mine\" {...lt.list()}></ul>", "{...lt.list()}"),
+        (
+            "<ul { ...lt.list({ variant: plain(\"a\") }) } class:list={[\"mine\"]}></ul>",
+            "class:list={[\"mine\"]}",
+        ),
+        (
+            "<label {...lt.label()} {...lt.srOnly()}>Name</label>",
+            "{...lt.srOnly()}",
+        ),
+    ] {
+        assert_eq!(
+            one("a.astro", html),
+            ("duplicate-attribute".into(), second.into())
+        );
+    }
+    for right in [
+        "<ul {...lt.list()} id=\"mine\"></ul>",
+        "<ul class=\"mine\" class:list={[\"wide\"]}></ul>",
+        "<ul {...add(lt.list(), \"mine\")}></ul>",
+        // What is in this set, the source does not say.
+        "<label {...lt.field({ id }).label} class=\"mine\">Name</label>",
+        "<ul {...attributes} class=\"mine\"></ul>",
+    ] {
+        clean("a.astro", right);
+    }
+    // The last one wins, and nothing is lost that was not meant to be.
+    clean("a.svelte", "<ul {...lt.list()} class=\"mine\"></ul>");
+}

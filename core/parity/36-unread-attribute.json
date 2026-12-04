@@ -1,0 +1,128 @@
+{
+  "markup": [
+    {
+      "start": 46,
+      "end": 66,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/select/",
+      "message": "data-variant does nothing on select. It takes data-state, data-picker.",
+      "fix": {
+        "title": "Remove data-variant",
+        "edits": [
+          {
+            "start": 45,
+            "end": 66,
+            "text": ""
+          }
+        ],
+        "preferred": true
+      }
+    },
+    {
+      "start": 100,
+      "end": 117,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/badge/",
+      "message": "data-size does nothing on badge. It takes data-color.",
+      "fix": {
+        "title": "Remove data-size",
+        "edits": [
+          {
+            "start": 99,
+            "end": 117,
+            "text": ""
+          }
+        ],
+        "preferred": true
+      }
+    },
+    {
+      "start": 183,
+      "end": 202,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/input/",
+      "message": "data-variant has been removed from input. A date or time field gets its icon from type. Take data-variant away.",
+      "fix": {
+        "title": "Remove data-variant",
+        "edits": [
+          {
+            "start": 182,
+            "end": 202,
+            "text": ""
+          }
+        ],
+        "preferred": true
+      }
+    },
+    {
+      "start": 358,
+      "end": 376,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/table/",
+      "message": "data-align cannot be \"right\" on <td> in lt-table. Valid values: end, and start without the attribute."
+    }
+  ],
+  "page": [
+    {
+      "start": 46,
+      "end": 66,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/select/",
+      "message": "data-variant does nothing on select. It takes data-state, data-picker.",
+      "fix": {
+        "title": "Remove data-variant",
+        "edits": [
+          {
+            "start": 45,
+            "end": 66,
+            "text": ""
+          }
+        ],
+        "preferred": true
+      }
+    },
+    {
+      "start": 100,
+      "end": 117,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/badge/",
+      "message": "data-size does nothing on badge. It takes data-color.",
+      "fix": {
+        "title": "Remove data-size",
+        "edits": [
+          {
+            "start": 99,
+            "end": 117,
+            "text": ""
+          }
+        ],
+        "preferred": true
+      }
+    },
+    {
+      "start": 183,
+      "end": 202,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/input/",
+      "message": "data-variant has been removed from input. A date or time field gets its icon from type. Take data-variant away.",
+      "fix": {
+        "title": "Remove data-variant",
+        "edits": [
+          {
+            "start": 182,
+            "end": 202,
+            "text": ""
+          }
+        ],
+        "preferred": true
+      }
+    },
+    {
+      "start": 358,
+      "end": 376,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/table/",
+      "message": "data-align cannot be \"right\" on <td> in lt-table. Valid values: end, and start without the attribute."
+    }
+  ]
+}

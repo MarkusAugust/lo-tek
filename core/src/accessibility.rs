@@ -29,6 +29,7 @@ use crate::diagnose::ReadAttribute;
 use crate::json_string;
 use crate::references::{decode, page_source, walk, Item};
 use crate::text::*;
+use crate::types::Reading;
 
 /// The facts the host writes on every element, from what the browser
 /// computed. The host reads this list from the core (`accessibility_facts_raw`).
@@ -240,9 +241,9 @@ impl Dom {
     /// text and template content are not part of it. Attribute values are
     /// read from the original text, which `page_source` blanks when they
     /// hold a `<`.
-    fn parse(source: &[u16], facts: Box<dyn Facts>) -> Dom {
+    fn parse(source: &[u16], facts: Box<dyn Facts>, reading: Reading) -> Dom {
         let page = page_source(source);
-        let (elements, items) = walk(&page);
+        let (elements, items) = walk(&page, reading);
         let value = |a: &ReadAttribute| {
             a.value.as_ref().map_or(String::new(), |v| {
                 lossy(&decode(&source[a.value_start..a.value_start + v.len()]))
@@ -321,7 +322,7 @@ impl Dom {
         let cased = elements
             .iter()
             .enumerate()
-            .filter(|(_, e)| is_component_name(&source[e.name_start..e.name_end]))
+            .filter(|(_, e)| is_component(&e.name))
             .map(|(i, _)| i + 1)
             .collect();
         let mut dom = Dom {
@@ -477,8 +478,8 @@ impl Facts for Browser {
 /// a custom element that is not LO-TEK's; and on a reference that finds no
 /// element, which `id-not-found` reports.
 pub(crate) struct Markup {
-    /// The whole page. A piece of one can be labelled from another piece.
-    pub page: bool,
+    /// A piece of a page can be labelled from another piece.
+    pub reading: Reading,
     /// LO-TEK's elements and attributes, from the manifest.
     pub elements: Vec<String>,
     pub attributes: Vec<String>,
@@ -874,7 +875,7 @@ impl Facts for Markup {
                 && dom
                     .attribute(n, "id")
                     .is_some_and(|id| !id.trim().is_empty()));
-        if !self.page && field {
+        if !self.reading.page() && field {
             return Err(format!(
                 "<{}> can have its label in another part of the page",
                 dom.name(n).unwrap_or("?")
@@ -1774,7 +1775,7 @@ fn states(dom: &Dom, n: usize, role: &str, focus: Option<usize>) -> Vec<&'static
 /// must give, or holds what the core does not compute: an answer computed
 /// from a guess would look like a real one.
 pub fn accessibility_tree(source: &[u16]) -> Result<Vec<AxNode>, String> {
-    let dom = Dom::parse(source, Box::new(Browser));
+    let dom = Dom::parse(source, Box::new(Browser), Reading::Page);
     let focus = focused_node(&dom)?;
     let mut out = Vec::new();
     for n in 1..dom.nodes.len() {
@@ -1820,8 +1821,9 @@ pub(crate) struct MarkupNames {
 
 impl MarkupNames {
     pub fn new(source: &[u16], markup: Markup) -> MarkupNames {
+        let reading = markup.reading;
         MarkupNames {
-            dom: Dom::parse(source, Box::new(markup)),
+            dom: Dom::parse(source, Box::new(markup), reading),
         }
     }
 

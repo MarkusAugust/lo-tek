@@ -55,6 +55,8 @@ fn is_field(node: &Node) -> bool {
             .and_then(|a| a.value.as_deref())
             .is_some_and(|t| equals(&lowercase(t), "hidden")),
         "select" | "textarea" | "button" | "fieldset" => true,
+        // What a component renders, the source does not say.
+        name if is_component(name) => true,
         // An editable element is a text field, with or without a role.
         _ if value(node, "contenteditable").is_some_and(|a| {
             !a.value
@@ -427,9 +429,26 @@ fn self_closing(b: &[u16]) -> bool {
         })
 }
 
+/// The name of a tag as the tree has it. HTML does not see the case of it,
+/// and gets lower case. A component keeps its own, so `<Form>`, in JSX or as
+/// a type in `useState<Form>()`, is not a `<form>`.
+pub(crate) fn name_of(written: &[u16], reading: Reading) -> String {
+    let component = if reading.compiled() {
+        // There, every name with a capital is one, also `<A>`.
+        written.first().is_some_and(|c| (65..=90).contains(c))
+    } else {
+        is_component_name(written)
+    };
+    lossy(&if component {
+        written.to_vec()
+    } else {
+        lowercase(written)
+    })
+}
+
 /// The elements on the page as a tree, in the order they appear.
-pub(crate) fn tree(source: &[u16]) -> Vec<Node> {
-    walk(source).0
+pub(crate) fn tree(source: &[u16], reading: Reading) -> Vec<Node> {
+    walk(source, reading).0
 }
 
 /// What the page holds, in document order: an element by its index in the
@@ -446,7 +465,7 @@ pub(crate) enum Item {
 /// The elements as [`tree`] reads them, and the text between them. The one
 /// reading of a page's structure in the core: the checks use the elements,
 /// and the accessibility tree the text as well.
-pub(crate) fn walk(source: &[u16]) -> (Vec<Node>, Vec<Item>) {
+pub(crate) fn walk(source: &[u16], reading: Reading) -> (Vec<Node>, Vec<Item>) {
     let mut nodes: Vec<Node> = Vec::new();
     let mut items: Vec<Item> = Vec::new();
     let mut stack: Vec<usize> = Vec::new();
@@ -469,7 +488,7 @@ pub(crate) fn walk(source: &[u16]) -> (Vec<Node>, Vec<Item>) {
         }
         text_start = end + 1;
         i = end + 1;
-        let name = lossy(&lowercase(&source[name_start..name_end]));
+        let name = name_of(&source[name_start..name_end], reading);
         if closer {
             if let Some(at) = stack.iter().rposition(|&n| nodes[n].name == name) {
                 stack.truncate(at);
@@ -477,22 +496,36 @@ pub(crate) fn walk(source: &[u16]) -> (Vec<Node>, Vec<Item>) {
             continue;
         }
         let b = &source[name_end..end];
-        let self_closes = self_closing(b);
+        // A compiler closes every tag with a slash, also right after an
+        // attribute: `<button {...props}/>`.
+        let self_closes = self_closing(b) || (reading.compiled() && b.last() == Some(&SLASH));
         let foreign = name == "svg"
             || name == "math"
             || stack
                 .iter()
                 .any(|&n| nodes[n].name == "svg" || nodes[n].name == "math");
+        let mut attributes =
+            read_attributes(if self_closes { &b[..b.len() - 1] } else { b }, name_end);
+        if reading == Reading::Jsx {
+            for a in &mut attributes {
+                if equals(&a.name, "htmlfor") {
+                    a.name = utf16("for");
+                }
+            }
+        }
         nodes.push(Node {
             name_start,
             name_end: name_start + (name_end - name_start),
-            attributes: read_attributes(if self_closes { &b[..b.len() - 1] } else { b }, name_end),
+            attributes,
             parent: stack.last().copied(),
             name,
         });
         let index = nodes.len() - 1;
         items.push(Item::Element(index));
-        if !VOID.contains(&nodes[index].name.as_str()) && !(self_closes && foreign) {
+        if !VOID.contains(&nodes[index].name.as_str())
+            // A browser closes a tag with a slash only in SVG and MathML.
+            && !(self_closes && (foreign || reading.compiled()))
+        {
             stack.push(index);
         }
     }
@@ -530,7 +563,7 @@ fn findings(
 /// `page` is the page as [`page_source`] reads it. `diagnose_page` already
 /// has it, and does not make it again for every call.
 pub fn check_references(page: &[u16]) -> Vec<Finding> {
-    let (nodes, items) = walk(page);
+    let (nodes, items) = walk(page, Reading::Page);
     let mut out = Vec::new();
     let mut ids: HashMap<Utf16, usize> = HashMap::new();
     // The ids a field names in aria-describedby. Only a field: a help text a
@@ -581,6 +614,12 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                         described_by.insert(part.to_vec());
                     }
                 }
+            }
+        }
+        // What <lt-field> adds to aria-describedby on its control.
+        if node.name == "lt-field" {
+            if let Some(v) = value(node, "described-by").and_then(|a| a.value.as_deref()) {
+                described_by.extend(words(&decode(v)).into_iter().map(|(_, id)| id.to_vec()));
             }
         }
         // A link is an <a> or an <area>. <use href> in SVG is not one.
@@ -674,7 +713,7 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                     )),
                     Some(&found) => {
                         let f = &nodes[found].name;
-                        if *name == "for" && node.name == "label" && !LABELABLE.contains(&f.as_str()) && !f.contains('-') {
+                        if *name == "for" && node.name == "label" && !LABELABLE.contains(&f.as_str()) && !f.contains('-') && !is_component(f) {
                             out.push(findings(
                     "for-points-nowhere",
                                 at,

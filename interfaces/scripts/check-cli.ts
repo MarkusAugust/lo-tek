@@ -2026,6 +2026,45 @@ block(async () => {
       gone.err.includes("nor-this.html"),
     "both missing files should have been named",
   )
+  expect(
+    !gone.out.includes("matches"),
+    `no file was read, and the markup is said to match: ${gone.out}`,
+  )
+
+  // A missing file does not hide what is found in the others, and is an error
+  // also when the others are right.
+  const missing = join(folder, "does-not-exist.html")
+  const beside = await run(["check", missing, wrong])
+  expect(
+    beside.code === 1 &&
+      beside.out.includes("lt-buton") &&
+      beside.err.includes("2 findings in 1 file") &&
+      beside.err.includes("File not found"),
+    `a missing file hid the finding in the other: ${beside.out} ${beside.err}`,
+  )
+  const alone = await run(["check", missing, right])
+  expect(
+    alone.code === 1 && alone.err.includes("File not found"),
+    `a missing file beside one that is right gave exit code ${alone.code}: ${alone.err}`,
+  )
+
+  // The name of the file says how it is read: the same text is right in JSX
+  // and wrong in HTML, where the slash does not close the button.
+  const markup =
+    '<button aria-label="Close" onClick={() => close()} /><a href="/jobs">Jobs</a>'
+  for (const [name, findings] of [
+    ["a.tsx", 0],
+    ["a.html", 1],
+  ] as const) {
+    const file = join(folder, name)
+    await writeFile(file, markup)
+    const read = await run(["check", file])
+    expect(
+      read.code === findings &&
+        read.out.includes("inside <button>") === findings > 0,
+      `${name} was not read in its own language: ${read.out} ${read.err}`,
+    )
+  }
 
   // Empty standard input is not markup that matches: a glob without matches
   // or a test that forgot to send anything must not pass.
@@ -3069,6 +3108,15 @@ block(async () => {
   const gone = await run(["check", `${root}/gone`])
   expect(gone.code === 1, "a 404 should give an error code")
   expect(gone.err.includes("answered 404"), `404 was not reported: ${gone.err}`)
+
+  // One address that cannot be read does not hide what is wrong on the others.
+  const both = await run(["check", `${root}/page`, `${root}/gone`])
+  expect(
+    both.code === 1 &&
+      both.out === withoutBom.out &&
+      both.err === withoutBom.err + gone.err,
+    `a 404 beside another page gave other answers than the two alone: ${both.out.slice(0, 160)} ${both.err}`,
+  )
 
   server.stop(true)
   const nobody = await run(["check", root])

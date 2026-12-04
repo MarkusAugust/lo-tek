@@ -373,6 +373,16 @@ impl Host<'_> {
             return None;
         }
         let labels = self.own_named("label");
+        // A component around the control can be its label, and where no
+        // label is written, any component in the host can.
+        let in_component = crate::references::ancestors(nodes, n)
+            .take_while(|&a| a != self.h)
+            .any(|a| is_component(&nodes[a].name));
+        if in_component
+            || (labels.is_empty() && self.own.iter().any(|&o| is_component(&nodes[o].name)))
+        {
+            return None;
+        }
         // A label with a bound `for`, like `:for` or `asp-for`, or a spread,
         // points at something only the server knows.
         if labels.iter().any(|&l| {
@@ -600,7 +610,15 @@ impl Host<'_> {
             .filter(|&n| has_attribute(&nodes[n], "data-value"))
             .collect();
         let field = self.first("value");
+        // Without `name`, the field sends nothing with the form: the app
+        // reads the choice from the event, as when several can be chosen, and
+        // keeps the codes itself.
+        let sends = self.first("control").is_some_and(|c| {
+            attribute(&nodes[c].attributes, "name").is_some()
+                || value(&nodes[c], "asp-for").is_some()
+        });
         match (with_value.first(), field) {
+            (Some(_), None) if !sends => Vec::new(),
             (Some(&n), None) => vec![finding(
                 "value-without-field",
                 &nodes[n],

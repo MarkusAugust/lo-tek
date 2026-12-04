@@ -5,6 +5,48 @@
 //! matters: it decides which suggestion wins at equal distance, and the order
 //! of the lists in the messages.
 
+/// What reads the text before a person sees it: a browser, or first a
+/// compiler with rules of its own for the same tags.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Reading {
+    /// A whole page, as the browser gets it.
+    Page,
+    /// A piece of HTML, with or without a template language in it. What the
+    /// template writes, the browser reads.
+    Template,
+    /// Astro: `/>` closes every element, a name with a capital is a
+    /// component, and a spread is written beside the attributes.
+    Astro,
+    /// Svelte and Vue: like Astro, but a spread and an attribute become one.
+    Component,
+    /// JSX: like Svelte, with React's names for the attributes.
+    Jsx,
+}
+
+impl Reading {
+    /// The reading of a file, by the ending of its name, or by the id an
+    /// editor gives the language. Anything else is HTML with a template
+    /// language, if any, also `.js` and `.ts`, where markup is in strings.
+    pub fn of(name: &str) -> Reading {
+        match name.rsplit('.').next().unwrap_or(name) {
+            "astro" => Reading::Astro,
+            "svelte" | "vue" => Reading::Component,
+            "jsx" | "tsx" | "javascriptreact" | "typescriptreact" => Reading::Jsx,
+            _ => Reading::Template,
+        }
+    }
+
+    /// Whether the text is a whole page.
+    pub fn page(self) -> bool {
+        self == Reading::Page
+    }
+
+    /// Whether a compiler reads the tags, and not a browser.
+    pub fn compiled(self) -> bool {
+        matches!(self, Reading::Astro | Reading::Component | Reading::Jsx)
+    }
+}
+
 /// An attribute an `<lt-…>` element reads.
 #[derive(Clone, Debug)]
 pub enum Attribute {
@@ -29,6 +71,9 @@ pub struct Part {
     pub stable_id: bool,
     /// LO-TEK's own demand for a name, beyond WAI-ARIA's.
     pub named: Option<Named>,
+    /// The attributes the stylesheet reads on the part itself, like
+    /// `data-align` on a cell.
+    pub attributes: Vec<(String, ClassAttribute)>,
 }
 
 /// An element or part LO-TEK demands a name for, where WAI-ARIA does not, or
@@ -99,9 +144,10 @@ pub struct ClassAttribute {
 }
 
 /// A tag a class can be on, like `<button>` for `lt-button`. `tag` is `*`
-/// for any. `attributes` are the ones the tag must have, with the values it
-/// may have there, like `type` on an input. `requires` are the ones it must
-/// have with a value of the template's own, like `href` on a link.
+/// for every tag not named beside it. `attributes` are the ones the tag must
+/// have, with the values it may have there, like `type` on an input.
+/// `requires` are the ones it must have with a value of the template's own,
+/// like `href` on a link.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Tag {
     pub tag: String,
@@ -118,6 +164,8 @@ pub struct Class {
     pub description: String,
     pub link: String,
     pub attributes: Vec<(String, ClassAttribute)>,
+    /// Attributes the class no longer takes, with what applies instead.
+    pub removed: Vec<(String, String)>,
     pub parts: Vec<Part>,
     /// LO-TEK's demand for a name on the element with the class.
     pub named: Option<Named>,
@@ -201,6 +249,8 @@ pub const RULES: &[&str] = &[
     "not-a-number",
     "unknown-class",
     "invalid-class-value",
+    "unread-attribute",
+    "duplicate-attribute",
     "class-on-wrong-tag",
     "invalid-nesting",
     "disabled-with-href",

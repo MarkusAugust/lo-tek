@@ -110,7 +110,8 @@ It reads three kinds of input:
 - **standard input**, when no files are given;
 - **an address** starting with `http://` or `https://`. It is fetched by
   the command line, see [Without Node](#without-node). A page that answers with anything other than 2xx, or with anything other than HTML,
-  gives an error code instead of being checked.
+  gives an error code instead of being checked. The other addresses and files
+  are still checked, and what could not be read is said last.
 
 Each finding is written the way a compiler writes it, with file, line and column:
 
@@ -135,6 +136,19 @@ input, files that are all empty, a file that does not exist, and an address that
 answer or answers with an empty page also give 1. One empty file among several, such as an
 empty partial in a glob, is not an error.
 
+### JSX, Astro, Vue and Svelte
+
+The name of the file decides how it is read. In a `.jsx`, `.tsx`, `.astro`, `.vue` or
+`.svelte` file, `<button />` is closed, as the framework closes it, and a tag with a
+capital letter is a component: `<Form>` is not a `<form>`, and neither is the type in
+`useState<Form>()`. `ref` and `key` belong to React and Vue, and `htmlFor` is `for` in
+JSX. In every other file the tags are read as the browser reads them, where
+`<button />` is an open button.
+
+In JSX the check reads the elements and the attributes, and not `className`. Use the
+[builder functions](../type-safe-use/), where TypeScript stops at a variant that does
+not exist.
+
 ### Templates and whole pages
 
 A template is often split into pieces. A label can be in one file and the field in
@@ -148,6 +162,11 @@ parts this applies to is in the manifest as `unique`. Other parts can appear
 several times, such as the buttons in the panel of `<lt-popover>`. If there is
 template syntax in the component, including `v-if` or an expression in `{…}`, the
 rule says nothing, since a condition can give two parts in the template and one on the page.
+
+An attribute that is written twice on the same element, with different values, is
+reported too, since the browser drops the second. So is an attribute that only another class takes, such
+as `data-size="small"` on `lt-badge`, when the element has no class of your own that
+could be what reads it.
 
 A page as the server sends it is whole. Then `check` can also require that
 the wiring is right:

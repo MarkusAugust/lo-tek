@@ -29,6 +29,7 @@
 mod accessibility;
 pub mod complete;
 pub mod diagnose;
+mod duplicates;
 pub mod json;
 pub mod manifest;
 mod names;
@@ -57,49 +58,49 @@ pub(crate) fn package_file(path: &str) -> String {
 use std::cell::RefCell;
 
 use text::{utf16, Utf16};
-use types::{Finding, Severity, Vocabulary};
+use types::{Finding, Reading, Severity, Vocabulary};
 
 /// What `diagnoseMarkup` finds: the vocabulary, for a template or a fragment.
 pub fn diagnose_markup(html: &[u16], vocabulary: &Vocabulary) -> Vec<Finding> {
-    suppress::apply(html, diagnose::diagnose(html, vocabulary, false))
+    diagnose(html, vocabulary, None, Reading::Template)
 }
 
 /// What `diagnosePage` finds: the vocabulary and the wiring on a whole page.
 pub fn diagnose_page(html: &[u16], vocabulary: &Vocabulary) -> Vec<Finding> {
-    let page: Utf16 = references::page_source(html);
-    let mut findings = diagnose::diagnose(&page, vocabulary, true);
-    findings.extend(references::check_references(&page));
-    findings.sort_by_key(|f| f.start);
-    suppress::apply(&references::page_source_with_comments(html), findings)
+    diagnose(html, vocabulary, None, Reading::Page)
 }
 
-/// The check with the style sheets as well: what `diagnose_markup`, or
-/// `diagnose_page` when `page` is true, finds, plus what the style sheets do
-/// not style.
+/// The whole check, on a text read as `reading` says: the vocabulary, the
+/// wiring when it is a whole page, and with `styles` also what the style
+/// sheets do not style.
 ///
-/// A whole page is read the way `diagnose_page` reads it: what is inside a
-/// `<template>`, a `<textarea>` or an attribute value is not shown, and is
-/// not checked against the style sheets either. The page is read once for
-/// both.
-pub fn diagnose_styled(
+/// On a whole page, what is inside a `<template>`, a `<textarea>` or an
+/// attribute value is not shown, and is checked against neither. The page is
+/// read once for everything.
+pub fn diagnose(
     html: &[u16],
     vocabulary: &Vocabulary,
-    styles: &styles::Styles,
-    page: bool,
+    styles: Option<&styles::Styles>,
+    reading: Reading,
 ) -> Vec<Finding> {
-    let source: Utf16 = if page {
+    let source: Utf16 = if reading.page() {
         references::page_source(html)
     } else {
         html.to_vec()
     };
-    let visible = diagnose::without_hidden(&source);
-    let mut findings = diagnose::check_styles_visible(&visible, vocabulary, styles);
-    findings.extend(diagnose::diagnose_visible(visible, vocabulary, page));
-    if page {
+    let visible = diagnose::without_hidden(&source, reading);
+    let mut findings = Vec::new();
+    if let Some(styles) = styles {
+        findings.extend(diagnose::check_styles_visible(
+            &visible, vocabulary, styles, reading,
+        ));
+    }
+    findings.extend(diagnose::diagnose_visible(visible, vocabulary, reading));
+    if reading.page() {
         findings.extend(references::check_references(&source));
     }
     findings.sort_by_key(|f| f.start);
-    if page {
+    if reading.page() {
         suppress::apply(&references::page_source_with_comments(html), findings)
     } else {
         suppress::apply(html, findings)
@@ -629,12 +630,12 @@ pub unsafe extern "C" fn inspect_styles_raw(ptr: *mut u8, length: usize) {
 #[no_mangle]
 pub unsafe extern "C" fn diagnose_styled_raw(ptr: *mut u8, length: usize) -> u32 {
     match styled_input(&read_input(ptr, length)) {
-        Ok((html, styles, page)) => {
+        Ok((html, styles, reading)) => {
             let Some(vocabulary) = manifest::current() else {
                 return refuse(NO_MANIFEST);
             };
             respond(to_json(
-                &diagnose_styled(&html, &vocabulary, &styles, page),
+                &diagnose(&html, &vocabulary, Some(&styles), reading),
                 &html,
             ));
             0
@@ -644,7 +645,7 @@ pub unsafe extern "C" fn diagnose_styled_raw(ptr: *mut u8, length: usize) -> u32
 }
 
 /// Reads the input to `diagnose_styled_raw`.
-fn styled_input(text: &str) -> Result<(Utf16, styles::Styles, bool), String> {
+fn styled_input(text: &str) -> Result<(Utf16, styles::Styles, Reading), String> {
     let input = json::parse(text)?;
     let html = input
         .get("html")
@@ -661,12 +662,12 @@ fn styled_input(text: &str) -> Result<(Utf16, styles::Styles, bool), String> {
             .ok_or_else(|| format!("css[{i}] must be the text of a style sheet."))?;
         styles.extend(styles::read_styles(css));
     }
-    let page = match input.get("page") {
-        None | Some(json::Json::Bool(false)) => false,
-        Some(json::Json::Bool(true)) => true,
+    let reading = match input.get("page") {
+        None | Some(json::Json::Bool(false)) => Reading::Template,
+        Some(json::Json::Bool(true)) => Reading::Page,
         Some(_) => return Err("\"page\" must be true or false.".into()),
     };
-    Ok((utf16(html), styles, page))
+    Ok((utf16(html), styles, reading))
 }
 
 /// What the style sheets style, as JSON.
@@ -2437,8 +2438,14 @@ mod tests {
             .lt-input[data-state="invalid"] { } .lt-search { }
             .lt-label[data-optional] { }"#,
         );
-        let found =
-            |html: &str| diagnose_styled(&utf16(html), &manifest::for_tests(), &styles, false);
+        let found = |html: &str| {
+            super::diagnose(
+                &utf16(html),
+                &manifest::for_tests(),
+                Some(&styles),
+                Reading::Template,
+            )
+        };
         assert!(found(r#"<button class="lt-button" data-variant="ghost">x</button>"#).is_empty());
         // The default value needs no rule.
         assert!(found(r#"<button class="lt-button" data-variant="primary">x</button>"#).is_empty());
@@ -2461,8 +2468,14 @@ mod tests {
         // Classes outside LO-TEK are not the check's business.
         assert!(found(r#"<div class="kort">x</div>"#).is_empty());
         // Markup that is not shown on a whole page is not checked against the style sheets.
-        let page =
-            |html: &str| diagnose_styled(&utf16(html), &manifest::for_tests(), &styles, true);
+        let page = |html: &str| {
+            super::diagnose(
+                &utf16(html),
+                &manifest::for_tests(),
+                Some(&styles),
+                Reading::Page,
+            )
+        };
         assert!(page(r#"<template><div class="lt-card"></div></template><textarea><div class="lt-card"></div></textarea><button data-x='<div class="lt-card">'>x</button>"#)
             .iter()
             .all(|f| !f.rule.starts_with("unstyled")));

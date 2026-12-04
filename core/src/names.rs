@@ -48,7 +48,7 @@ pub(crate) fn check_names(
     source: &[u16],
     vocabulary: &Vocabulary,
     nodes: &[Node],
-    page: bool,
+    reading: Reading,
 ) -> Vec<Finding> {
     let mut attributes: Vec<String> = vocabulary
         .elements
@@ -66,7 +66,7 @@ pub(crate) fn check_names(
     let names = MarkupNames::new(
         source,
         Markup {
-            page,
+            reading,
             elements: vocabulary.elements.iter().map(|e| e.tag.clone()).collect(),
             attributes,
         },

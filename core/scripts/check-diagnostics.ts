@@ -120,7 +120,7 @@ const cases: Case[] = [
     rule: "class-on-wrong-tag",
     mentions: [
       "lt-button is on <div>",
-      '<button>, <a href>, <a role="link" tabindex="0" aria-disabled="true"> or <input type="submit">',
+      '<button>, <a href>, <a role="link" tabindex="0" aria-disabled="true">, <summary> or <input type="submit">',
       'Write <button class="lt-button">',
     ],
     severity: "error",
@@ -140,11 +140,18 @@ const cases: Case[] = [
     covers: "lt-checkbox",
   },
   {
-    name: "a heading class on a paragraph names every level",
-    html: `<p class="lt-heading">Orders</p>`,
+    name: "a list class on a <div> names every list",
+    html: `<div class="lt-list">Orders</div>`,
     count: 1,
     rule: "class-on-wrong-tag",
-    mentions: ["<h1>, <h2>, <h3>, <h4>, <h5> or <h6>"],
+    mentions: ["<ul>, <ol> or <menu>"],
+  },
+  {
+    name: "a box or a text on the element the page needs",
+    html: `<aside class="lt-card"><p class="lt-card__title">Orders</p></aside>
+<fieldset><legend class="lt-heading">Orders</legend></fieldset>
+<nav class="lt-popover" popover id="menu">Orders</nav>`,
+    count: 0,
   },
   {
     name: "a button class on a link without href",
@@ -818,10 +825,20 @@ const cases: Case[] = [
     count: 0,
   },
   {
-    name: "an attribute another class takes is not checked here",
-    html: `<div class="lt-card" data-variant="ghost"></div><span class="lt-badge" data-size="xl"></span>`,
+    name: "an attribute only another class takes does nothing",
+    html: `<span class="lt-badge" data-size="xl"></span>`,
     count: 1,
-    mentions: ['data-variant cannot be "ghost" on card'],
+    rule: "unread-attribute",
+    mentions: ["data-size does nothing on badge", "It takes data-color"],
+    fixed: `<span class="lt-badge"></span>`,
+  },
+  {
+    // A data attribute is valid HTML, and the page may use it for something
+    // of its own: one a class of its own can read, or with a value LO-TEK
+    // does not have.
+    name: "a data attribute that can be the page's own",
+    html: `<span class="lt-badge count" data-size="xl"></span><button class="lt-button" data-state="open"></button><input class="lt-input quantity" data-variant="date">`,
+    count: 0,
   },
   {
     name: "a variant value from a template is not checked",
@@ -888,11 +905,12 @@ const cases: Case[] = [
     mentions: ['data-required cannot be "stjerne"', "symbol, text"],
   },
   {
-    // The icon follows `type`. A data attribute is valid HTML, and the page
-    // may use it for something of its own, so the old one is not reported.
-    name: "data-variant on input is no longer read, and not reported",
+    name: "data-variant on input is no longer read",
     html: `<input class="lt-input" data-variant="date" type="date">`,
-    count: 0,
+    count: 1,
+    rule: "removed-attribute",
+    mentions: ["removed from input", "gets its icon from type"],
+    fixed: `<input class="lt-input" type="date">`,
   },
   {
     name: "type on input belongs to HTML and is not checked, hidden included",
@@ -2447,7 +2465,8 @@ for (const c of cases) {
 
 /*
  * The pages are the witness for `tags`. Every HTML block on every page,
- * the examples and the tabs, must be clean of class-on-wrong-tag, and every
+ * the examples and the tabs, must be clean of class-on-wrong-tag, and of the
+ * attributes that do nothing, and every
  * class must have tags and appear on a page: a row nobody shows is a
  * promise nothing holds it to. The three classes a component writes itself
  * are held to the component instead, in its browser test.
@@ -2464,12 +2483,18 @@ const markupOn = (page: RecipePage) => [
   ...page.examples.map((e) => e.code),
   ...allBlocks(page, "html"),
 ]
+const ON_THE_PAGES = [
+  "class-on-wrong-tag",
+  "unread-attribute",
+  "removed-attribute",
+  "duplicate-attribute",
+]
 const wrongTags = () =>
   pages.flatMap((page) =>
     markupOn(page).flatMap((html) =>
       core
         .diagnoseMarkup(html)
-        .filter((f) => f.rule === "class-on-wrong-tag")
+        .filter((f) => ON_THE_PAGES.includes(f.rule))
         .map((f) => `${page.path}: ${f.message}`),
     ),
   )

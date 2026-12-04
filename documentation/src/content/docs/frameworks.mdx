@@ -201,6 +201,24 @@ Runs at build time. What comes out is plain HTML:
 
 Zero JavaScript sent to the browser. `lt` is gone once the page is built.
 
+### A class of your own in Astro
+
+Astro writes a spread and an attribute beside each other, and does not join them. `<ul {...lt.list()} class="jobs">` becomes `<ul class="lt-list" class="jobs">`, and the browser keeps only the first `class`. Spread one set with both classes in it:
+
+```astro
+---
+import { lt } from "@lo-tek/interfaces"
+
+const list = lt.list()
+---
+
+<ul {...{ ...list, class: `${list.class} jobs` }}>
+  <li>Job 222-0481</li>
+</ul>
+```
+
+The same goes for two spreads that both have a class. `lotek check` reports a class beside a call such as `{...lt.list()}` in the `.astro` file, and on the page itself every attribute that is written twice with different values.
+
 ### Fields without JavaScript
 
 `lt.field()` computes the wiring in the frontmatter, so it also becomes static HTML:

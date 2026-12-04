@@ -36,8 +36,8 @@ use std::time::SystemTime;
 
 use lotek_core::json::{parse, Json};
 use lotek_core::text::utf16;
-use lotek_core::types::{Finding, Severity, SuggestionKind, Vocabulary};
-use lotek_core::{diagnose_markup, diagnose_page, manifest, Lines};
+use lotek_core::types::{Finding, Reading, Severity, SuggestionKind, Vocabulary};
+use lotek_core::{diagnose, manifest, Lines};
 
 /// What the editor is asked to watch: the manifests, and every folder on the
 /// way to them. When a whole folder goes or comes at once, as `build` on
@@ -394,8 +394,14 @@ impl Server {
         let document = &mut self.documents[index];
         document.findings = match vocabulary {
             None => Vec::new(),
-            Some(v) if self.rendered => diagnose_page(&document.text, &v),
-            Some(v) => diagnose_markup(&document.text, &v),
+            Some(v) => {
+                let reading = if self.rendered {
+                    Reading::Page
+                } else {
+                    Reading::of(&document.language)
+                };
+                diagnose(&document.text, &v, None, reading)
+            }
         };
         let lines = Lines::new(&document.text);
         let diagnostics = Json::Array(
@@ -1052,6 +1058,23 @@ mod tests {
             .as_array()
             .unwrap()
             .is_empty());
+    }
+
+    #[test]
+    fn reads_a_document_in_the_language_the_editor_says() {
+        for (language, findings) in [("typescriptreact", 0), ("html", 1)] {
+            let mut server = started();
+            server.handle(&notification(
+                "textDocument/didOpen",
+                &format!(
+                    r#"{{"textDocument":{{"uri":"file:///a","languageId":"{language}","version":1,"text":"<button aria-label=\"Close\" /><a href=\"/jobs\">Jobs</a>"}}}}"#
+                ),
+            ));
+            let sent = server.take();
+            let params = sent[0].get("params").unwrap();
+            let diagnostics = params.get("diagnostics").unwrap().as_array().unwrap();
+            assert_eq!(diagnostics.len(), findings, "{language}");
+        }
     }
 
     #[test]
