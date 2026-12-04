@@ -66,7 +66,7 @@ class AnatomyCasesTest {
         var tabs = Anatomies.created(anatomy, "c1")
         tabs = Anatomies.withItem(anatomy, tabs, "tab", "claim")
         val html = Anatomies.render(Lotek.manifest, "tabs", tabs)
-        assertTrue(html.startsWith("<lt-tabs><ul class=\"lt-tabs__list\" aria-label=\"Sections\"><li><a href=\"#c1-tabs-claim\">"), html)
+        assertTrue(html.startsWith("<lt-tabs><ul class=\"lt-tabs__list\" aria-label=\"Sections\"><li><a id=\"c1-tabs-claim-tab\" href=\"#c1-tabs-claim\">"), html)
     }
 
     /*
