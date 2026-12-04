@@ -186,7 +186,7 @@ test("what the exports answer is what the port's types say", () => {
     label: "lt-popover",
     kind: "element",
     documentation:
-      "**`<lt-popover>`** · A panel that hangs from a button and closes itself. A button and a panel with the class `lt-popover` and an id from the template; the component sets `popover` and `aria-controls` where the markup came without them, but never the id.\n\n[Documentation](https://lo-tek.sobernetics.no/components/popover/)",
+      "**`<lt-popover>`** · A panel that hangs from a button and closes itself. A button with `popovertarget` and a panel with the class `lt-popover`, `popover` and an id from the template, which the browser opens also before the component is there. The component sets `popover` and `aria-controls` where the markup came without them, but never the id.\n\n[Documentation](https://lo-tek.sobernetics.no/components/popover/)",
     start: 1,
     end: 6,
   })
