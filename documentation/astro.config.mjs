@@ -240,6 +240,13 @@ export default defineConfig({
           ],
         },
         {
+          label: "In every application",
+          items: [
+            { label: "Accessibility", slug: "accessibility" },
+            { label: "Translation", slug: "translation" },
+          ],
+        },
+        {
           label: "Colours and shape",
           items: [
             { label: "Customising", slug: "customising" },
@@ -259,14 +266,12 @@ export default defineConfig({
           label: "Your stack",
           items: [
             { label: "Framework notes", slug: "frameworks" },
-            { label: "TypeScript", slug: "type-safe-use" },
-            { label: "Kotlin and Java", slug: "kotlin" },
             {
               label: "When the server updates the page",
               slug: "when-the-server-updates-the-page",
             },
-            { label: "Accessibility", slug: "accessibility" },
-            { label: "Translation", slug: "translation" },
+            { label: "TypeScript", slug: "type-safe-use" },
+            { label: "Kotlin and Java", slug: "kotlin" },
           ],
         },
         {
