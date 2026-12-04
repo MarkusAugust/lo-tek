@@ -37,6 +37,7 @@ import {
   diagnoseRendered,
   READ_RENDERED_PAGE,
 } from "../src/diagnostics/index.js"
+import { elements } from "../src/vocabulary/elements.js"
 
 const pkg = fileURLToPath(new URL("..", import.meta.url))
 const lotekCss = readFileSync(join(pkg, "dist/lotek.css"), "utf8")
