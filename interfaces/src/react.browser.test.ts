@@ -165,8 +165,8 @@ describe("lt from /react", () => {
     return results
   }
 
-  /** `setAttributes` takes an element and writes on it, and builds nothing. */
-  const NOT_BUILDER_FUNCTIONS = ["setAttributes"]
+  /** These take the sets the builder functions give, and build nothing. */
+  const NOT_BUILDER_FUNCTIONS = ["setAttributes", "toHtml"]
 
   const builders = Object.entries(ltReact).filter(
     ([name, value]) =>

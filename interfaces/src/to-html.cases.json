@@ -1,0 +1,42 @@
+{
+  "about": "What `lt.toHtml` in TypeScript and `Attributes.toHtml` in Kotlin write for the same sets. `to-html.browser.test.ts` and `ContractTest.kt` are both held to every case. Several sets are the arguments in TypeScript, and are added with `+` in Kotlin. `true` is a flag, which is the empty text in Kotlin.",
+  "cases": [
+    {
+      "sets": [{ "class": "lt-button", "data-variant": "ghost" }],
+      "html": "class=\"lt-button\" data-variant=\"ghost\""
+    },
+    {
+      "sets": [{ "hidden": true, "id": "error" }],
+      "html": "hidden id=\"error\""
+    },
+    { "sets": [{ "data-optional": "" }], "html": "data-optional" },
+    { "sets": [{}], "html": "" },
+    {
+      "sets": [{ "title": "\"a\" & 'b' <c> &amp;" }],
+      "html": "title=\"&quot;a&quot; &amp; 'b' &lt;c&gt; &amp;amp;\""
+    },
+    {
+      "sets": [{ "aria-label": "Résumé\nof the job" }],
+      "html": "aria-label=\"Résumé\nof the job\""
+    },
+    {
+      "sets": [
+        { "class": "lt-label", "for": "fixer" },
+        { "class": "lt-sr-only" }
+      ],
+      "html": "class=\"lt-label lt-sr-only\" for=\"fixer\""
+    },
+    {
+      "sets": [
+        { "class": "lt-input", "type": "text" },
+        { "class": "wide lt-input" },
+        { "type": "email", "id": "fixer" }
+      ],
+      "html": "class=\"lt-input wide\" type=\"email\" id=\"fixer\""
+    },
+    {
+      "sets": [{ "id": "fixer" }, { "class": "lt-input" }],
+      "html": "id=\"fixer\" class=\"lt-input\""
+    }
+  ]
+}

@@ -132,7 +132,8 @@ const { lt } = (await import("../src/lt")) as {
  */
 export const BUILDER_CLASSES = new Map<string, Map<string, string>>()
 for (const [name, builder] of Object.entries(lt)) {
-  if (typeof builder !== "function") continue
+  // `toHtml` takes the sets and gives text, and refuses the options.
+  if (typeof builder !== "function" || name === "toHtml") continue
   const classes = new Map<string, string>()
   const collect = (value: unknown) => {
     if (Array.isArray(value)) return value.forEach(collect)

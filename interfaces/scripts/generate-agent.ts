@@ -503,6 +503,27 @@ replaces the field with one that has another id, the same \`name\` and another
 value, and \`<lt-popover>\` when a patch replaces the open panel with one that
 has another id. \`<lt-tabs>\` repairs the selection without a word.`
 
+/** The attributes as text, for a server in TypeScript that writes strings. */
+const TO_HTML = `A server that builds its HTML as strings
+writes the attributes with \`lt.toHtml()\`, which escapes the values:
+
+\`\`\`ts
+const field = lt.field({ id: "fixer", error: true, invalid })
+
+const html = \`
+<label \${lt.toHtml(field.label)}>Fixer's address</label>
+<input \${lt.toHtml(lt.input({ type: "email" }), field.control, { name: "fixer", value })}>
+<p \${lt.toHtml(lt.errorText(), field.error)}>Enter the fixer's address, for example fixer@relay.example.</p>
+\`
+\`\`\`
+
+Your own attributes are a set of their own, last. The classes are joined,
+\`true\` is written as the name alone, and \`false\` and \`undefined\` are left
+out, except on \`aria-*\`, where \`false\` is written. The result is already
+escaped. Never build this text yourself: \`hidden="undefined"\` hides, and a
+value that is not escaped is an injection hole. The names must be your own,
+never from a request.`
+
 const SERVER_CONTROLLED = `The attribute exists on \`<lt-tabs>\`, \`<lt-popover>\`, \`<lt-dialog>\` and
 \`<lt-suggestion>\`. Without it the server and the component would fight over
 the same state.`
@@ -651,8 +672,10 @@ JavaScript framework.
 In Kotlin or Java code that writes the HTML, the builder functions are
 \`Lt.field()\`, \`Lt.button()\` and the others, with enums for the values,
 and \`Lt.field()\` makes \`<lt-field>\` unnecessary. The rulebook for a JVM
-server is https://lo-tek.sobernetics.no/agent/kotlin.md. The rest of this file
-is for templates that cannot call them.
+server is https://lo-tek.sobernetics.no/agent/kotlin.md. In TypeScript or
+JavaScript that builds HTML as strings they are \`lt.field()\` and
+\`lt.button()\`, and \`lt.toHtml()\` writes them into the tag. The rest of this
+file is for templates that cannot call them.
 
 It is also the environment with the smallest safety net. No compiler looks at
 the attributes in a template that cannot call a builder function, and no type
@@ -920,7 +943,7 @@ const wiring = lt.field({ id: "fixer", error: true, invalid: true })
 lt.setAttributes(field, lt.input({ type: "email" }), wiring.control)
 \`\`\`
 
-Call it again to change state. Three rules:
+Call it again to change state. Three rules for it:
 
 - **When the builder function has an option for an attribute, a call without
   the option removes the attribute.** So pass the options again every time.
@@ -931,6 +954,8 @@ Call it again to change state. Three rules:
 - **Two sets on the same element are passed separately**, as above. If they
   are spread together into one object, \`{ ...lt.input(), ...wiring.control }\`,
   the attributes are set, but only \`data-*\` is cleaned up on the next call.
+
+${TO_HTML}
 
 ## 7. Check the markup
 
@@ -1414,7 +1439,7 @@ should be able to move the tab, say so with \`server-controlled\`:
 ${SERVER_CONTROLLED}
 
 \`lt\`, or \`Lt\` on a Kotlin or Java server, can be used on the server or in
-a build step. Datastar does not need it in the browser.`,
+a build step. Datastar does not need it in the browser. ${TO_HTML}`,
     pitfalls: [
       BUNDLE_MISSING,
       NO_DEFINE,

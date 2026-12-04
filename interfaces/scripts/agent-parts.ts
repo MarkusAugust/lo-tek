@@ -341,6 +341,7 @@ const HELPERS = new Set([
   "markers",
   "setAttributes",
   "states",
+  "toHtml",
 ])
 
 /** The builder functions in `lt`. Kotlin and Java have the same ones in `Lt`. */

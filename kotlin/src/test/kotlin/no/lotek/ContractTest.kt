@@ -88,6 +88,18 @@ class ContractTest {
     }
 
     @Test
+    fun `sets are written as HTML as in TypeScript`() {
+        @Suppress("UNCHECKED_CAST")
+        val cases = (Json.parse(File(System.getProperty("htmlCases")).readText()) as Map<String, Any?>)["cases"] as List<Map<String, Any?>>
+        assertTrue(cases.size >= 9, "to-html.cases.json has ${cases.size} cases")
+        for (case in cases) {
+            @Suppress("UNCHECKED_CAST")
+            val sets = normalize(case["sets"]) as List<Map<String, String>>
+            assertEquals(case["html"], sets.fold(Attributes()) { all, set -> all + set }.toHtml(), "$sets")
+        }
+    }
+
+    @Test
     fun `numbers are written as in JavaScript`() {
         assertEquals("3", jsNumber(3))
         assertEquals("3", jsNumber(3.0))
