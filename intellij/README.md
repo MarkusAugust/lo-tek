@@ -1,16 +1,16 @@
 # LO-TEK Interfaces for IntelliJ
 
-Completion of LO-TEK's CSS classes and diagnostics from LO-TEK's check in HTML,
-also in HTML injected into a string.
+Completion of LO-TEK's classes, elements and attributes, and diagnostics from
+LO-TEK's check, in HTML, also in HTML injected into a string.
 
 ## Why it exists
 
 `web-types.json` ships with the npm package and gives completion of both the elements and
-the classes in the JetBrains IDEs, without anyone installing anything. But it is read
-only for **files**, and an injected fragment is not a file.
-
-This has been checked: with `web-types.json` in place, `class="lt-` gives suggestions in an
-`.html` file, but nothing in the same markup inside a multiline string.
+the classes in the JetBrains IDEs, without anyone installing anything. But it is read by
+the IDE's JavaScript support, from the packages in `package.json`. A Kotlin project with
+the Maven package has none, and an IDE without that support reads nothing. In an injected
+fragment it was not read at all when the plugin was made; in 2026.1 it is, which
+`WebTypesTest` holds.
 
 The plugin closes that gap. It also shows the diagnostics from the check,
 which no other source gives in IntelliJ.
@@ -156,11 +156,16 @@ answers "No suggestions" even with the plugin enabled. `⌥↩` inside the strin
 ## The data
 
 The plugin holds no vocabulary of its own. What to suggest at the caret, and what to
-say about a class, are the core's answers to `complete` and `hover`
+say about a class, an element or an attribute, are the core's answers to `complete` and `hover`
 (`Lotek.complete` and `Lotek.hover` in the Kotlin package), the ones the language
 server gives other editors. See `Editing.kt`. The plugin shows the classes and the
-attribute values and leaves the names of elements and attributes to the IDE, which has
-them from `web-types.json`.
+attribute values, and the names of elements and attributes. The other contributors
+answer first, and what one of them has given, as from `web-types.json`, is not added
+again. `WebTypesTest` holds it to that.
+
+In a string the IDE puts a word where an expression is, such as `missingValue` for
+`${attributes}`. The check gets `${…}` there instead, see `TemplateText.kt`: a hole is
+template syntax, and gives no finding.
 
 The core is given the manifest the file is checked against: the project's when
 `ProjectManifest` finds one, otherwise the manifest in the Kotlin package,
