@@ -26,6 +26,7 @@ const CHECKS = [
   "check-theme-appearances",
   "check-theme-glance",
   "check-accessibility",
+  "check-theme-vision",
   "check-theme-scroll",
   "site",
   "check-theme-sheet",

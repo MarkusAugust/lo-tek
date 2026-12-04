@@ -7,7 +7,7 @@
  * when the page is used with a mouse, on a good day.
  *
  * - The keyboard has a way past the two frames, which hold more than two
- *   hundred stops between the choice of what is framed and the recipe.
+ *   hundred stops between the choices over them and the recipe.
  * - A colour family is a group named for the family, with its switch, its
  *   picker, its field and the button that resets it, and nothing else, so
  *   the switch is tied to what it enables.
@@ -266,14 +266,14 @@ const code = await s.run(async () => {
   points += 1
 
   /*
-   * Past the frames by keyboard. From the choice of what is framed, the next
+   * Past the frames by keyboard. From the last choice over them, the next
    * stop is a link that says it leads past them, and from where it leads
    * "Copy the recipe" is a few stops away, not two hundred.
    */
   await own("accent").check()
   await field("accent").fill("#7c3aed")
   await until((state) => state.rows.includes("accent"))
-  await page.locator('input[type="radio"][name="view"]:checked').focus()
+  await page.getByRole("combobox", { name: "Preview as" }).focus()
   await page.keyboard.press("Tab")
   const link = await page.evaluate(() => {
     const active = document.activeElement
@@ -295,7 +295,7 @@ const code = await s.run(async () => {
   })
   expect(
     link.tag === "A" && link.href.startsWith("#") && link.before,
-    `the stop after the choice of what is framed is ${link.tag.toLowerCase() || "nothing"} "${link.name}", not a link before the frames that leads past them`,
+    `the stop after the last choice over the frames is ${link.tag.toLowerCase() || "nothing"} "${link.name}", not a link before the frames that leads past them`,
   )
   expect(
     /skip|past/i.test(link.name),
