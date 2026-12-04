@@ -94,6 +94,12 @@ pub(crate) fn check_duplicates(source: &[u16], nodes: &[Node], reading: Reading)
         let mut given: Option<String> = None;
         for (i, a) in node.attributes.iter().enumerate() {
             let name = lossy(&a.name);
+            // Svelte calls every handler of an event, and every action.
+            if reading == Reading::Component
+                && (name.starts_with("on:") || name.starts_with("use:"))
+            {
+                continue;
+            }
             // Only where both have a value: `<T extends A | B | C>` in a
             // script reads like a tag too. With the same value nothing is
             // lost, as when a template writes the `type="button"` a set from

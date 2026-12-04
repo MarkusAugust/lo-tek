@@ -775,11 +775,11 @@ impl Facts for Markup {
                 .iter()
                 .any(|&c| match &dom.nodes[c].kind {
                     Kind::Text(t) => t.contains('{') || t.contains("<%") || templated(t),
-                    Kind::Element { .. } => false,
+                    Kind::Element { name, .. } => is_filled_elsewhere(name),
                 });
             if templated_text {
                 return Err(format!(
-                    "<{tag}> has text from the template, which can be what names it"
+                    "<{tag}> has content from the template, which can be what names it"
                 ));
             }
         }

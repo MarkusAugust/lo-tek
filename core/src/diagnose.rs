@@ -314,20 +314,29 @@ fn blank_frontmatter(out: &mut [u16]) {
 }
 
 /// The comments in the script around the markup, as `// The <form> sends …`
-/// in a `.tsx` file. Only one that starts its line, or stands alone in braces
-/// as `{/* … */}` does in JSX: `//` and `/*` elsewhere can be part of an
-/// address or a text.
+/// in a `.tsx` file: one that stands alone in braces as `{/* … */}` does in
+/// JSX, one that starts its line, and one after code. `//` and `/*` elsewhere
+/// can be part of an address, a path or the text of an element.
 fn blank_script_comments(out: &mut [u16]) {
-    let mut line_start = true;
+    let mut line = Line::default();
+    // Once no comment ends after a place, none does after a later one.
+    let (mut ends, mut ends_in_braces) = (true, true);
     let mut i = 0;
     while i < out.len() {
         let c = out[i];
-        let end = if starts_at(out, i, "{/*") {
-            find_at(out, i + 3, "*/}").map(|e| e + 3)
-        } else if line_start && starts_at(out, i, "/*") {
-            find_at(out, i + 2, "*/").map(|e| e + 2)
-        } else if line_start && starts_at(out, i, "//") {
-            Some(find_unit(out, i, b'\n' as u16).unwrap_or(out.len()))
+        let begins = line.comment_can_begin();
+        let end = if ends_in_braces && starts_at(out, i, "{/*") {
+            let end = find_at(out, i + 3, "*/}").map(|e| e + 3);
+            ends_in_braces = end.is_some();
+            end
+        } else if ends && begins && starts_at(out, i, "/*") {
+            let end = find_at(out, i + 2, "*/").map(|e| e + 2);
+            ends = end.is_some();
+            end
+        } else if begins && starts_at(out, i, "//") {
+            let end = find_unit(out, i, b'\n' as u16).unwrap_or(out.len());
+            // `{count} // {total}</p>` is text, and the tag closes the element.
+            (!line.text || !contains_str(&out[i..end], "</")).then_some(end)
         } else {
             None
         };
@@ -336,8 +345,44 @@ fn blank_script_comments(out: &mut [u16]) {
             i = end;
             continue;
         }
-        line_start = c == b'\n' as u16 || (line_start && is_space(c));
+        line.read(c);
         i += 1;
+    }
+}
+
+/// What stands before a place on its line in a script with markup.
+#[derive(Default)]
+struct Line {
+    /// Something other than space.
+    text: bool,
+    /// A sign only code has, so the line is not the text of an element.
+    code: bool,
+    /// A tag.
+    tag: bool,
+    quote: Option<u16>,
+    last: u16,
+}
+
+impl Line {
+    fn read(&mut self, c: u16) {
+        if c == b'\n' as u16 {
+            *self = Line::default();
+            return;
+        }
+        match self.quote {
+            Some(quote) if c == quote && self.last != b'\\' as u16 => self.quote = None,
+            Some(_) => {}
+            None if matches!(c, DOUBLE_QUOTE | SINGLE_QUOTE | BACKTICK) => self.quote = Some(c),
+            None => {}
+        }
+        self.text |= !is_space(c);
+        self.tag |= c == LT;
+        self.code |= c < 0x80 && b"=;(){}[]".contains(&(c as u8));
+        self.last = c;
+    }
+
+    fn comment_can_begin(&self) -> bool {
+        !self.text || (self.code && !self.tag && self.quote.is_none() && self.last != b':' as u16)
     }
 }
 
@@ -799,13 +844,43 @@ fn has_tag(t: &[u16], name: &str) -> bool {
     })
 }
 
-/// Whether there is a component of a framework in the content, like
-/// `<NameField />`. It can render the control or the dialog.
-fn has_component(content: &[u16], reading: Reading) -> bool {
-    (0..content.len()).any(|i| {
-        tag_name_end(content, i)
-            .is_some_and(|end| is_component(&name_of(&content[i + 1..end], reading)))
-    })
+/// Whether something in the content is given by another file, which can give
+/// the control or the dialog: a component, and where a compiler reads the tags
+/// also anything else that [`is_filled_elsewhere`], an expression, as
+/// `{children}`, and the names with a dot or a colon, `<form.Field />` and
+/// `<svelte:element>`. An expression in a `<label>` is its text.
+fn has_unknown_markup(content: &[u16], reading: Reading) -> bool {
+    let mut label = false;
+    let mut i = 0;
+    while i < content.len() {
+        let c = content[i];
+        if c == LT {
+            let from = i + 1 + usize::from(content.get(i + 1) == Some(&SLASH));
+            let mut end = from;
+            while content.get(end).is_some_and(|&c| is_name_char(c)) {
+                end += 1;
+            }
+            let name = name_of(&content[from..end], reading);
+            let dotted = end > from
+                && content
+                    .get(end)
+                    .is_some_and(|&c| c == b'.' as u16 || c == b':' as u16);
+            if is_component(&name) || (reading.compiled() && (dotted || is_filled_elsewhere(&name)))
+            {
+                return true;
+            }
+            if name == "label" {
+                label = from == i + 1;
+            }
+            i = tag_end(content, end).map_or(end.max(i + 1), |e| e + 1);
+            continue;
+        }
+        if c == b'{' as u16 && reading.compiled() && !label {
+            return true;
+        }
+        i += 1;
+    }
+    false
 }
 
 /// `field-without-control`: an `<lt-field>` with nothing to wire. Whether the
@@ -823,7 +898,7 @@ fn check_field(
     if !has_element
         || is_templated_content(content)
         || find_control(content).is_some()
-        || has_component(content, reading)
+        || has_unknown_markup(content, reading)
     {
         return vec![];
     }
@@ -850,7 +925,7 @@ fn check_session_timeout(
 ) -> Vec<Finding> {
     if is_templated_content(content)
         || has_tag(content, "dialog")
-        || has_component(content, reading)
+        || has_unknown_markup(content, reading)
     {
         return vec![];
     }
@@ -1092,7 +1167,7 @@ fn check_classes(
         }
     }
     // A class of the app's own beside LO-TEK's can be what reads an attribute.
-    if words(value).iter().all(|(_, t)| starts_at(t, 0, "lt-")) {
+    if !has_own_class(attributes) {
         findings.extend(
             attributes
                 .iter()
@@ -1101,6 +1176,27 @@ fn check_classes(
     }
     findings.extend(check_disabled_link(&present, attributes));
     findings
+}
+
+/// Whether the attributes give a class the core does not read, or may: JSX's
+/// `className`, `:class` in Vue, `x-bind:class` in Alpine, `class:name` in
+/// Svelte, `class:list` in Astro, `data-class` in Datastar, and a spread.
+pub(crate) fn class_from_elsewhere(attributes: &[ReadAttribute]) -> bool {
+    attributes
+        .iter()
+        .any(|a| is_spread(a) || (!equals(&a.name, "class") && contains_str(&a.name, "class")))
+}
+
+/// Whether the element has a class that is not LO-TEK's, or may have one.
+pub(crate) fn has_own_class(attributes: &[ReadAttribute]) -> bool {
+    class_from_elsewhere(attributes)
+        || attributes
+            .iter()
+            .find(|a| equals(&a.name, "class"))
+            .and_then(|a| a.value.as_deref())
+            .is_some_and(|v| {
+                is_templated_value(v) || words(v).iter().any(|(_, t)| !starts_at(t, 0, "lt-"))
+            })
 }
 
 /// `removed-attribute` and `unread-attribute`: an attribute that does nothing

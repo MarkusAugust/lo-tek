@@ -23,7 +23,7 @@
 //! comma. A selector it does not understand is skipped rather than giving a
 //! finding it cannot stand behind.
 
-use crate::diagnose::{is_templated_content, is_templated_value, tag_end};
+use crate::diagnose::{has_own_class, is_templated_content, is_templated_value, tag_end};
 use crate::references::{value, Node};
 use crate::text::*;
 use crate::types::*;
@@ -568,6 +568,10 @@ pub(crate) fn check_part_values(
                     continue;
                 };
                 for &n in own.iter().filter(|&&n| matches(nodes, n, h, &list)) {
+                    // A class of the app's own can be what reads the value.
+                    if has_own_class(&nodes[n].attributes) {
+                        continue;
+                    }
                     for (name, takes) in &part.attributes {
                         let Some(a) = value(&nodes[n], name) else {
                             continue;

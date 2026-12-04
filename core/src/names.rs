@@ -172,7 +172,10 @@ pub(crate) fn check_names(
                             index(s).is_some_and(|j| names.referenced(j) != Name::Missing)
                                 && (!named.id || id)
                         });
-                        if gives {
+                        // So can what another file puts in the host.
+                        let filled = !reading.page()
+                            && own.iter().any(|&o| is_filled_elsewhere(&nodes[o].name));
+                        if gives || filled {
                             continue;
                         }
                     }

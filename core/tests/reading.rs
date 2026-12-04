@@ -379,3 +379,139 @@ fn a_class_beside_the_set_of_a_builder_function_in_astro() {
     // The last one wins, and nothing is lost that was not meant to be.
     clean("a.svelte", "<ul {...lt.list()} class=\"mine\"></ul>");
 }
+
+#[test]
+fn a_wrapper_gets_its_control_from_the_one_who_uses_it() {
+    let field = |inner: &str| format!("<lt-field><label>Name</label>{inner}</lt-field>");
+    for (file, inner) in [
+        ("a.tsx", "{children}"),
+        ("a.tsx", "<div>{render({ id })}</div>"),
+        ("a.tsx", "<form.Field />"),
+        ("a.astro", "<slot />"),
+        ("a.svelte", "{@render children()}"),
+        ("a.svelte", "<slot />"),
+        ("a.svelte", "<svelte:element this={\"input\"} />"),
+        ("a.vue", "<slot />"),
+        ("a.vue", "<component :is=\"control\" />"),
+        ("a.vue", "<name-field />"),
+    ] {
+        clean(file, &field(inner));
+        clean(
+            file,
+            &format!("<lt-session-timeout><p>Ends soon</p>{inner}</lt-session-timeout>"),
+        );
+    }
+    // The text of the label is not the control, and neither is LO-TEK's own.
+    for (file, html) in [
+        (
+            "a.tsx",
+            "<lt-field><label>{label}</label></lt-field>".to_string(),
+        ),
+        ("a.astro", field("<lt-toast />")),
+        ("a.html", field("")),
+    ] {
+        assert_eq!(one(file, &html).0, "field-without-control", "{html}");
+    }
+    assert_eq!(
+        one(
+            "a.tsx",
+            "<lt-session-timeout><p>Ends soon</p></lt-session-timeout>"
+        )
+        .0,
+        "timeout-without-dialog"
+    );
+}
+
+#[test]
+fn what_is_put_in_a_slot_can_have_the_name() {
+    clean("a.astro", "<table class=\"lt-table\"><slot /></table>");
+    clean("a.vue", "<table class=\"lt-table\"><job-rows /></table>");
+    clean(
+        "a.vue",
+        "<lt-dialog><dialog class=\"lt-dialog\"><slot /></dialog></lt-dialog>",
+    );
+    clean(
+        "a.tsx",
+        "<lt-dialog><dialog><DialogBody /></dialog></lt-dialog>",
+    );
+    assert_eq!(
+        one(
+            "a.astro",
+            "<table class=\"lt-table\"><tr><td>1</td></tr></table>"
+        )
+        .0,
+        "without-name"
+    );
+}
+
+#[test]
+fn a_class_from_the_framework_can_be_what_reads_an_attribute() {
+    for (file, own) in [
+        ("a.vue", ":class=\"$style.count\""),
+        ("a.vue", "v-bind:class=\"{ count }\""),
+        ("a.html", "x-bind:class=\"count\""),
+        ("a.html", "data-class=\"{count: $small}\""),
+        ("a.html", "data-class:count=\"$small\""),
+        ("a.svelte", "class:count={small}"),
+        ("a.astro", "class:list={[\"count\"]}"),
+        ("a.astro", "{...props}"),
+    ] {
+        clean(
+            file,
+            &format!("<span class=\"lt-badge\" {own} data-size=\"small\">2</span>"),
+        );
+        clean(
+            file,
+            &format!("<table class=\"lt-table\"><caption>Jobs</caption><tr><td {own} data-align=\"center\">2</td></tr></table>"),
+        );
+    }
+    let cell = |class: &str| {
+        format!("<table class=\"lt-table\"><caption>Jobs</caption><tr><td class=\"{class}\" data-align=\"center\">2</td></tr></table>")
+    };
+    clean("a.html", &cell("status"));
+    clean("a.html", &cell("{{ .Class }}"));
+    assert_eq!(one("a.html", &cell("lt-sr-only")).0, "invalid-class-value");
+}
+
+#[test]
+fn svelte_takes_an_event_and_an_action_more_than_once() {
+    clean(
+        "a.svelte",
+        "<button on:click={save} on:click={track} use:tip={a} use:tip={b}>Save</button>",
+    );
+    assert_eq!(
+        one("a.svelte", "<button title=\"a\" title=\"b\">Save</button>").0,
+        "duplicate-attribute"
+    );
+    // Datastar's is an attribute, and the browser drops the second.
+    assert_eq!(
+        one(
+            "a.html",
+            "<button data-on:click=\"a()\" data-on:click=\"b()\">Save</button>"
+        )
+        .0,
+        "duplicate-attribute"
+    );
+}
+
+#[test]
+fn a_comment_after_the_code_is_not_markup() {
+    clean(
+        "a.tsx",
+        "const id = useId() // ties the <form> to the <button>\nconst [open] = useState(false) /* the <button> that opens */\nreturn <form id={id}></form>",
+    );
+    // An address, and a path in a text, are not comments.
+    for before in [
+        "const a = \"//x.example\";",
+        "const a = 'src/*';",
+        "const a = `https://x.example`;",
+    ] {
+        assert_eq!(one("a.tsx", &format!("{before} <lt-fiel />")).1, "lt-fiel");
+    }
+    // In the text of an element, what comes after is markup.
+    clean("a.tsx", "<p>\n  https://x.example</p>\n<form></form>");
+    clean(
+        "a.tsx",
+        "<a href=\"/jobs\">\n  {done} // {total}</a>\n<a href=\"/\">Home</a>",
+    );
+}

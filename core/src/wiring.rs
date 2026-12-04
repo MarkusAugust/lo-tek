@@ -24,8 +24,8 @@
 use std::collections::HashMap;
 
 use crate::diagnose::{
-    attribute, flag_as_written, is_spread, is_templated, is_templated_value, shorthand, spread,
-    tag_end,
+    attribute, class_from_elsewhere, flag_as_written, is_spread, is_templated, is_templated_value,
+    shorthand, spread, tag_end,
 };
 use crate::parts::{host_content, matches, parse, templated_host};
 use crate::references::{decode, fragment, has_class, non_empty, value, within, Node};
@@ -379,7 +379,11 @@ impl Host<'_> {
             .take_while(|&a| a != self.h)
             .any(|a| is_component(&nodes[a].name));
         if in_component
-            || (labels.is_empty() && self.own.iter().any(|&o| is_component(&nodes[o].name)))
+            || (labels.is_empty()
+                && self
+                    .own
+                    .iter()
+                    .any(|&o| is_filled_elsewhere(&nodes[o].name)))
         {
             return None;
         }
@@ -661,17 +665,8 @@ impl Host<'_> {
         let nodes = self.nodes();
         let l = self.field_label()?;
         let label = &nodes[l];
-        // Classes the core does not read, such as JSX's `className`,
-        // Svelte's `class:lt-label`, Astro's `class:list` and Datastar's
-        // `data-class`, may give it: the template decides.
-        let other_class = label.attributes.iter().any(|a| {
-            let n = lossy(&lowercase(&a.name));
-            n == "classname" || n.starts_with("class:") || n.starts_with("data-class")
-        });
         if has_class(label, |c| equals(c, "lt-label"))
-            || other_class
-            || bound(label, "class")
-            || spread(&label.attributes)
+            || class_from_elsewhere(&label.attributes)
             || value(label, "class")
                 .and_then(|a| a.value.as_deref())
                 .is_some_and(is_templated_value)

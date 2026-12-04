@@ -61,6 +61,17 @@ pub fn is_component(name: &str) -> bool {
     name.starts_with(|c: char| c.is_ascii_uppercase())
 }
 
+/// Whether what stands in the page for the element is not known from the
+/// source: a component, the `<slot>` or `<component :is>` that another file
+/// fills, and a custom element that is not one of LO-TEK's, which in Vue is how
+/// a component can be written.
+pub fn is_filled_elsewhere(name: &str) -> bool {
+    is_component(name)
+        || name == "slot"
+        || name == "component"
+        || (name.contains('-') && !name.starts_with("lt-"))
+}
+
 pub fn ascii_lower(c: u16) -> u16 {
     if (b'A' as u16..=b'Z' as u16).contains(&c) {
         c + 32
