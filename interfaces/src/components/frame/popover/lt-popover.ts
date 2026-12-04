@@ -152,6 +152,10 @@ export class LtPopover extends HostElement {
    * nowhere, and the next Tab starts from there.
    */
   private entered = false
+  /** What has had the focus in the open popover and what was opened from it, the last one last. */
+  private visited: HTMLElement[] = []
+  /** The popovers that were open before this one: what it was opened from. */
+  private below = new Set<Element>()
   /** The shadow root the popover is in, when it is in one. */
   private shadow?: ShadowRoot
 
@@ -371,7 +375,11 @@ export class LtPopover extends HostElement {
     setAttr(trigger, "aria-expanded", String(shown))
 
     if (shown) {
-      if (!panel.matches(":popover-open")) panel.showPopover()
+      if (!panel.matches(":popover-open")) {
+        panel.showPopover()
+        const root = this.getRootNode() as Document | ShadowRoot
+        this.below = new Set(root.querySelectorAll(":popover-open"))
+      }
       this.reposition()
       if (this.contains(document.activeElement)) this.entered = true
       this.startListening()
@@ -390,6 +398,7 @@ export class LtPopover extends HostElement {
       }
       if (this.entered) this.returnAfterDialog()
       this.entered = false
+      this.visited = []
       this.stopListening()
     }
   }
@@ -554,7 +563,7 @@ export class LtPopover extends HostElement {
    * Whether `node` is a popover opened from this panel, or from one that was.
    * The browser keeps only one chain of `auto` popovers open, each opened from
    * the one before it, so one that is open at the same time as this panel, and
-   * that the panel is not in, came after it. However it was opened, and
+   * was not when the panel opened, came after it. However it was opened, and
    * wherever on the page it stands.
    */
   private isOpenedFromPanel(node: unknown): boolean {
@@ -564,6 +573,7 @@ export class LtPopover extends HostElement {
       node.popover === "auto" &&
       node.matches(":popover-open") &&
       !node.contains(this) &&
+      !this.below.has(node) &&
       this.panel?.popover === "auto" &&
       this.panel.matches(":popover-open")
     )
@@ -586,14 +596,28 @@ export class LtPopover extends HostElement {
     // beside the panel.
     const under = path.some((node) => isModalOver(node, this))
     if (under && !this.panel?.matches(":popover-open")) this.hide()
-    else if (path.includes(this)) this.entered = true
     else if (
-      this.entered &&
-      !under &&
-      !(path[0] as Node).contains(this) &&
-      !path.some((node) => this.isOpenedFromPanel(node))
-    )
+      path.includes(this) ||
+      path.some((node) => this.isOpenedFromPanel(node))
+    ) {
+      this.entered = true
+      const target = path[0] as HTMLElement
+      this.visited = this.visited.filter((node) => node !== target)
+      this.visited.push(target)
+    } else if (this.entered && !under && !(path[0] as Node).contains(this))
       this.hide()
+  }
+
+  /**
+   * The browser closes a popover opened from the panel and leaves the focus
+   * nowhere: it gives it back only from the first in the chain. It goes to the
+   * last place the reader was that is still shown, or else to the button.
+   */
+  private returnAfterOpened = (): void => {
+    const active = document.activeElement
+    if (active && active !== document.body && active.checkVisibility()) return
+    const last = this.visited.filter((node) => node.checkVisibility()).pop()
+    if (this.open) (last ?? this.triggerElement)?.focus()
   }
 
   private handleOutsideClick = (event: Event): void => {
@@ -627,8 +651,11 @@ export class LtPopover extends HostElement {
     if (
       (inOpened || open.some((node) => this.isOpenedFromPanel(node))) &&
       !this.closest("dialog:modal")
-    )
+    ) {
+      // A task of its own: the browser acts after the listeners.
+      setTimeout(this.returnAfterOpened)
       return
+    }
 
     for (const node of path) {
       if (node === this) break

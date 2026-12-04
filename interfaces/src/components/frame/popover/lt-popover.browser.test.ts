@@ -1629,6 +1629,74 @@ describe("lt-popover under something opened from its panel", () => {
     expect(active()).toBe("share-button")
   })
 
+  it("gives the focus back one step at a time on Escape", async () => {
+    await opened(SHARE, PANELS)
+    const steps: (string | undefined)[] = []
+    for (const name of ["share-button", "more-button"]) {
+      id(name).focus()
+      await userEvent.keyboard("{Enter}")
+    }
+    id("mail").focus()
+    await settled()
+    expect(shown("more")).toBe(true)
+    for (let i = 0; i < 3; i++) {
+      await userEvent.keyboard("{Escape}")
+      await settled()
+      steps.push(active())
+    }
+    expect(steps).toEqual(["more-button", "share-button", "button"])
+    expect(shown("menu")).toBe(false)
+  })
+
+  it("gives the focus back to the button of a popover inside one opened from an item", async () => {
+    const inner = popover({ id: "inner" })
+    await opened(
+      SHARE,
+      `<div id="share" popover>
+        <lt-popover ${attr(inner.host)} id="inner-host">
+          <button ${attr(inner.trigger)} id="inner-button">Help</button>
+          <div ${attr(inner.panel)}><button type="button" id="ok">OK</button></div>
+        </lt-popover>
+      </div>`,
+    )
+    const steps: (string | undefined)[] = []
+    for (const name of ["share-button", "inner-button"]) {
+      id(name).focus()
+      await userEvent.keyboard("{Enter}")
+    }
+    id("ok").focus()
+    await settled()
+    expect(shown("inner")).toBe(true)
+    for (let i = 0; i < 3; i++) {
+      await userEvent.keyboard("{Escape}")
+      await settled()
+      steps.push(active())
+    }
+    expect(steps).toEqual(["inner-button", "share-button", "button"])
+  })
+
+  it("closes a popover inside one opened from an item when the focus goes back to the menu", async () => {
+    const inner = popover({ id: "inner" })
+    await opened(
+      SHARE,
+      `<div id="share" popover>
+        <lt-popover ${attr(inner.host)} id="inner-host">
+          <button ${attr(inner.trigger)} id="inner-button">Help</button>
+          <div ${attr(inner.panel)}><button type="button" id="ok">OK</button></div>
+        </lt-popover>
+      </div>`,
+    )
+    for (const name of ["share-button", "inner-button"]) {
+      id(name).focus()
+      await userEvent.keyboard("{Enter}")
+    }
+    id("ok").focus()
+    id("share-button").focus()
+    await settled()
+    expect([shown("menu"), shown("inner")]).toEqual([true, false])
+    expect(active()).toBe("share-button")
+  })
+
   it("keeps the dialog it all stands in on Escape", async () => {
     mount(`<dialog id="job">
         <lt-popover ${attr(box.host)} id="host">
