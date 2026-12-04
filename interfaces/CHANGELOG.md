@@ -65,6 +65,98 @@ them under "Brytende".
 
 ## Unreleased
 
+### Breaking
+
+- **`Lotek.hover` in Kotlin takes `html` before `manifest`,** in the order
+  `Lotek.complete` has. Name the argument, `manifest = text`, if you gave it
+  by its place.
+
+### Added
+
+- **`lt.toHtml()` writes the attributes as text**, for a server in Node, Bun
+  or Deno that builds its HTML as strings: `<button ${lt.toHtml(lt.button({
+  variant: "ghost" }), { name: "close", disabled })}>`. It escapes the values,
+  writes `true` as the name alone, leaves out `false` and `undefined`, joins
+  the classes of several sets, and gives the same text as `toHtml()` in
+  Kotlin. `aria-expanded: false` is written, since it means something else
+  than nothing. It throws on a name that is not an attribute, and on a
+  function or an object. Also in `/react`, where the names are written as HTML
+  has them.
+- **`lotek check` finds an attribute that does nothing:** `data-variant` left
+  on `.lt-input` from before 0.50.0, one only another class takes, such as
+  `data-size="small"` on `lt-badge` (`unread-attribute`), and a value
+  `data-align` does not have on a cell. Not on an element with a class of your
+  own, which can be what reads it.
+- **`lotek check` finds an attribute written twice with different values**
+  (`duplicate-attribute`), since the browser drops the second. In an `.astro`
+  file also a class beside `{...lt.list()}`, which Astro writes as two `class`
+  attributes.
+  [Frameworks](https://lo-tek.sobernetics.no/frameworks/#a-class-of-your-own-in-astro)
+  says what to write.
+- The manifest has `removed` on a class, `attributes` on a part of a class,
+  and the part `cell` on `lt-table`. Kotlin's `ManifestClass.removed` and
+  `ManifestPart.attributes` read them.
+- **`lotek check` reads the HTML in TypeScript and JavaScript strings,** and
+  nothing else in the file: a template literal tagged `html`, a string with
+  `/* HTML */` or `// language=HTML` before it, and any other that begins with
+  a tag and has an `<lt-…>` element or an `lt-` class in it. What is in `${…}`
+  gives no finding. Before, a `.ts` file was read as if all of it was markup.
+  A run over nothing but scripts without HTML in them fails, as one over empty
+  files does.
+- **`lotek lsp` does the same in a document in `typescript` or `javascript`,**
+  with quick fixes, completion and hover in the strings.
+- **`assertLotek` and `assertLotekRendered` take the project's own
+  `manifest`,** and so does `Lotek.diagnoseRendered`. A test in a project with
+  taken-over components is checked against them.
+- **`hover` says what an `<lt-…>` element and its attributes are,** in `Core`,
+  `Lotek` and the language server outside HTML and Handlebars. It takes
+  `html`, as `complete` does, for an editor that says it itself. The
+  suggestions of elements and attributes have the description too.
+- **The theme builder shows a theme with reduced colour vision.** "Preview as"
+  over the preview draws both frames as they look without the cones for red,
+  green or blue, or with no colour at all. It is a simulation, and it changes
+  neither the theme nor the recipe.
+
+### Changed
+
+- **`lotek check` takes a class that only draws a box or a text on any
+  element**, as `lt-card` on `<aside>`, `<li>`, `<form>`, `<fieldset>` and
+  `<label>`, `lt-popover` on `<nav>`, and `lt-heading` on a `<legend>`. A
+  class that needs what the element does, such as `lt-button`, `lt-label` and
+  `lt-list`, is held to it as before. `lt-button` can be on a `<summary>`, and
+  the classes of the lists on `<ul>`, `<ol>` and `<menu>`. In the manifest,
+  the tag `*` is every tag not named beside it.
+- **In Kotlin, `+` joins the classes of two sets.** `Lt.label() + Lt.srOnly()`
+  had only `lt-sr-only`. A set whose `class` was meant to replace the first
+  one's now has both.
+
+### Fixed
+
+- **`lotek check` and the language server read `.jsx`, `.tsx`, `.astro`,
+  `.vue` and `.svelte` in their own language.** `useState<Form>()` or a
+  component `<Form>` beside a `<form>` was "a form inside another form",
+  `<button />` held what came after it, `ref` and `key` were unknown
+  attributes, `htmlFor` was not seen, and a component in `<lt-field>` could
+  not be its control. A correct React app never got exit code 0. Astro's
+  frontmatter and the comments in a script are not markup.
+- **`lotek check`: a text named in `described-by` on `<lt-field>` is wired**,
+  and was reported as not.
+- **`lotek check`: options with `data-value` need no hidden field when the
+  field has no `name`.** Then the form sends nothing, and the app takes the
+  code from `suggestion-select`.
+- **One address that answers 404, or one missing file, no longer hides what
+  `lotek check` found in the others.** The exit code is 1 as before.
+- **Template syntax where an attribute would be can give any attribute.** `<a
+  class="lt-link" ${attributes}>` was told to write `href`, and an `<input>`
+  to write `type`, also with `{{ .Attributes }}` and an attribute inside a
+  condition.
+- **An `<lt-error-summary>` with only template syntax in it** is no longer
+  told that it has no heading with an id.
+- **Showing and hiding many elements is quicker in WebKit,** also on a page
+  without tabs. A rule for tabs that are not registered yet made it go
+  through the document for each element whose `hidden` changed. Forty rows
+  hidden in a table of 400 take 17 ms where they took 33.
+
 ## 0.50.0 (2026-12-03)
 
 ### Breaking
