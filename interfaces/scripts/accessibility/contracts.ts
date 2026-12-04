@@ -481,7 +481,7 @@ const popover: Contract = {
       name: "the button without its text",
       replace: [">Actions</button>", "></button>"],
       failsAt: "focus-trigger",
-      lotekCheck: "without-name",
+      lotekCheck: { not: "an empty button can get its text from a script" },
     },
   ],
 }
