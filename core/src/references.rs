@@ -859,10 +859,18 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                         })
                         .map(|on| format!(" If it is about the whole group, aria-describedby on {on} is where the id goes."))
                         .unwrap_or_default();
+                    // The look of a help text is what a date or a source
+                    // elsewhere on the page wants, and it has its own. In a
+                    // group the text is about something in the form.
+                    let elsewhere = if kind == "The help text" && group.is_empty() {
+                        " If it belongs to no field, it is ordinary text: class=\"lt-paragraph\" with data-variant=\"muted\" looks the same."
+                    } else {
+                        ""
+                    };
                     let message = if let Some(button) = &button {
                         format!("{kind} is not wired to the {button}: {middle}A screen reader does not announce it together with the button. {write}.{group}")
                     } else {
-                        format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the field. {write}, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({{ id, {typescript} }}) or Lt.field(id = ..., {kotlin}) writes both the id and aria-describedby.{group}")
+                        format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the field. {write}, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({{ id, {typescript} }}) or Lt.field(id = ..., {kotlin}) writes both the id and aria-describedby.{group}{elsewhere}")
                     };
                     out.push(findings(
                         "text-not-wired",

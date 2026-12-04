@@ -1,6 +1,6 @@
 ---
 title: Paragraph
-description: Body text and lead paragraphs with a limited line length. A CSS component with one class and no JavaScript.
+description: Body text, lead paragraphs and muted text with a limited line length. A CSS component with one class and no JavaScript.
 ---
 
 import Example from "../../../components/Example.astro"
@@ -22,7 +22,7 @@ Body text with a readable line length. The width is limited to 70 characters, be
   The premium is drawn on the first of every month. A claim must be filed within 30 days, with a death certificate and the runner's last log. Black ICE, power surges and other runners count as acts of God, and are not covered.
 </p>
 
-<p class="lt-paragraph" data-size="small">
+<p class="lt-paragraph" data-variant="muted" data-size="small">
   Last updated 4 March 2079.
 </p>
 `}>
@@ -69,7 +69,7 @@ fun FlowContent.smallPrint() {
         lt(Lt.paragraph())
         +"The premium is drawn on the first of every month. A claim must be filed within 30 days, with a death certificate and the runner's last log. Black ICE, power surges and other runners count as acts of God, and are not covered."
     }
-    p { lt(Lt.paragraph(size = Size.SMALL)); +"Last updated 4 March 2079." }
+    p { lt(Lt.paragraph(variant = ParagraphVariant.MUTED, size = Size.SMALL)); +"Last updated 4 March 2079." }
 }
 ```
 
@@ -80,16 +80,42 @@ fun FlowContent.smallPrint() {
 | --- | --- |
 | *(omitted)* | Body text |
 | `data-variant="lead"` | The lead paragraph right below the heading |
+| `data-variant="muted"` | Text beside what it belongs to: a date, a source, who wrote it |
 | `data-size="large"` | Text that should stand out |
-| `data-size="small"` | Asides, dates, source references |
+| `data-size="small"` | Small text, muted or not |
+
+The variant and the size are chosen apart, so muted text is small only with `data-size="small"` too. `lead` is the exception: it has its own size, and `data-size` does nothing there.
 
 Consecutive paragraphs get space between them on their own.
+
+## Muted text in a line
+
+The class can also go on a `<span>` or a `<time>`, in a sentence, a list item or a cell in a table. It is then as large as the text around it, unless `data-size` says otherwise:
+
+<Example styles={["paragraph", "list"]} layout="stack" maxWidth="32rem" code={`
+<ul class="lt-list" data-variant="divided">
+  <li>
+    The crew has taken the job.
+    <time class="lt-paragraph" data-variant="muted" data-size="small" datetime="2079-03-04T09:12">4 March, 09:12</time>
+  </li>
+  <li>
+    The job was ordered.
+    <span class="lt-paragraph" data-variant="muted" data-size="small">By the board</span>
+  </li>
+</ul>
+`} />
+
+```tsx
+<time {...lt.paragraph({ variant: "muted", size: "small" })} dateTime="2079-03-04">4 March</time>
+```
+
+The text under a form field is [Help Text](../help-text/), which looks the same and is tied to its field.
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-paragraph` | The paragraph. The size comes from `data-size`, the lead from `data-variant`. |
+| `.lt-paragraph` | The paragraph. The size comes from `data-size`, the lead and the muted text from `data-variant`. |
 
 | Variable | Default |
 | --- | --- |
