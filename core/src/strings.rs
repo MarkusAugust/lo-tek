@@ -292,7 +292,10 @@ pub fn strings_with_html(source: &[u16]) -> (Vec<Markup>, bool) {
             while i < source.len() && is_name(source[i]) {
                 i += 1;
             }
-            before = if is_digit(c) {
+            // After a dot a keyword is the name of a property, as in
+            // `counts.new`, but not after the three of a spread.
+            let property = from > 0 && is(from - 1, b'.') && !(from > 1 && is(from - 2, b'.'));
+            before = if is_digit(c) || (property && is_keyword(&source[from..i])) {
                 Before::Value
             } else {
                 Before::Name(from, i)
@@ -690,6 +693,8 @@ mod tests {
             "const a = (b)! / c[0]! / 2 // `",
             "if (a !== b && !/`/.test(c)) d()",
             "return !/`/.test(c)",
+            "const a = `${counts.new / counts.total}` + b?.in / 2",
+            "const a = [...new Set(b)], c = [...typeof /`/]",
             "const a = /Я`/",
             "if (a) { b() }\n/`/.test(c)",
             "const a = 'it\\'s `'",
