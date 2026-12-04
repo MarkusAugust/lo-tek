@@ -551,6 +551,28 @@ const cases: Case[] = [
     expected: `<nav aria-label="You are here"><ol class="lt-breadcrumbs"><li><a href="#">Home</a></li><li><a href="#">My claims</a></li><li><a href="#" aria-current="page">Claim AV-2079-0481</a></li></ol></nav>`,
   },
   {
+    builder: "navigation",
+    instance: {
+      id: "n",
+      repeats: { place: ["overview", "incidents", "relays", "crews"] },
+      choices: { place: { incidents: "current" } },
+      settings: { button: { variant: "secondary" } },
+      holes: {
+        list: "main-menu",
+        name: "Main menu",
+        menu: "Menu",
+        href: { overview: "#", incidents: "#", relays: "#", crews: "#" },
+        text: {
+          overview: "Overview",
+          incidents: "Incidents",
+          relays: "Relays",
+          crews: "Crews",
+        },
+      },
+    },
+    expected: `<nav class="lt-navigation" aria-label="Main menu"><button class="lt-button" data-variant="secondary" type="button" popovertarget="main-menu">Menu</button><ul class="lt-navigation__list" id="main-menu" popover="auto"><li><a href="#">Overview</a></li><li><a href="#" aria-current="page">Incidents</a></li><li><a href="#">Relays</a></li><li><a href="#">Crews</a></li></ul></nav>`,
+  },
+  {
     builder: "pagination",
     instance: {
       id: "p",

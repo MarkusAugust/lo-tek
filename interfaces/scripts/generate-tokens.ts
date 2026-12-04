@@ -34,6 +34,8 @@ const CHILDREN = [
   ".lt-breadcrumbs li",
   ".lt-description-list > div",
   ".lt-file-upload-list li",
+  ".lt-navigation__list :is(li, ul, a)",
+  ".lt-navigation > [popovertarget]",
   ".lt-pagination *",
   ".lt-select option",
   ".lt-table__opener > summary",

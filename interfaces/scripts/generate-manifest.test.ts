@@ -555,6 +555,7 @@ test("an option that is an id which must be the same on every render says so, an
       "field.helpId",
       "field.errorId",
       "field.warningId",
+      "navigation.id",
       "popover.id",
       "sessionTimeout.titleId",
       "suggestion.id",

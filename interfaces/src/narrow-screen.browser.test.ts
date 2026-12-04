@@ -197,6 +197,25 @@ const COMPONENTS: Record<string, Case[]> = {
       opened: ".lt-menu:popover-open",
     },
   ],
+  navigation: [
+    {
+      markup: `<nav class="lt-navigation" aria-label="Main menu">
+        <button class="lt-button" type="button" popovertarget="narrow-menu">Menu</button>
+        <ul class="lt-navigation__list" id="narrow-menu" popover="auto">
+          <li><a href="#" aria-current="page">Incidents</a></li>
+          <li><a href="#">${LONG}</a></li>
+        </ul>
+      </nav>`,
+      open: () => element<HTMLElement>("[popovertarget]").click(),
+      opened: "#narrow-menu",
+    },
+    {
+      // In view at every width, without the button and `popover`.
+      markup: `<nav class="lt-navigation" aria-label="Main menu">
+        <ul class="lt-navigation__list"><li><a href="#">Incidents</a></li><li><a href="#">${LONG}</a></li></ul>
+      </nav>`,
+    },
+  ],
   pagination: [
     {
       markup: `<ul class="lt-pagination">

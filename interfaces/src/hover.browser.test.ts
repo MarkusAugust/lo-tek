@@ -26,6 +26,7 @@ import "./components/css/checkbox/checkbox.css"
 import "./components/css/radio/radio.css"
 import "./components/css/switch/switch.css"
 import "./components/css/menu/menu.css"
+import "./components/css/navigation/navigation.css"
 import "./components/css/pagination/pagination.css"
 import "./components/css/table/table.css"
 import "./components/frame/tabs/tabs.css"
@@ -72,6 +73,11 @@ const CASES: Case[] = [
     rule: ':is(.lt-menu > li, .lt-menu > li > form) > .lt-button[data-variant="danger"]:not( :hover, :disabled, [aria-disabled="true"], [aria-pressed="true"] )',
     markup: `<ul class="lt-menu"><li><button class="lt-button" data-variant="danger" type="button">Write it off</button></li></ul>`,
     selector: ".lt-button",
+  },
+  {
+    rule: ".lt-navigation__list a:hover",
+    markup: `<nav class="lt-navigation"><ul class="lt-navigation__list"><li><a href="#">Incidents</a></li></ul></nav>`,
+    selector: ".lt-navigation__list a",
   },
   {
     rule: '.lt-pagination a:not([aria-current="page"]):hover, .lt-pagination button:hover:not(:disabled):not([aria-current="page"])',

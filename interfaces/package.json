@@ -276,6 +276,11 @@
       "types": "./dist/components/css/breadcrumbs/breadcrumbs.d.ts",
       "import": "./dist/components/css/breadcrumbs/breadcrumbs.js"
     },
+    "./navigation.css": "./src/components/css/navigation/navigation.css",
+    "./navigation": {
+      "types": "./dist/components/css/navigation/navigation.d.ts",
+      "import": "./dist/components/css/navigation/navigation.js"
+    },
     "./pagination.css": "./src/components/css/pagination/pagination.css",
     "./pagination": {
       "types": "./dist/components/css/pagination/pagination.d.ts",

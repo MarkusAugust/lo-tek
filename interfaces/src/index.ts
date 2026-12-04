@@ -125,6 +125,15 @@ export type {
 export { list } from "./components/css/list/list.js"
 export type { MenuAttributes } from "./components/css/menu/menu.js"
 export { menu } from "./components/css/menu/menu.js"
+export type {
+  NavigationAttributes,
+  NavigationFold,
+  NavigationOptions,
+  NavigationOrientation,
+  NonDefaultNavigationFold,
+  NonDefaultNavigationOrientation,
+} from "./components/css/navigation/navigation.js"
+export { navigation } from "./components/css/navigation/navigation.js"
 export type { PaginationAttributes } from "./components/css/pagination/pagination.js"
 export { pagination } from "./components/css/pagination/pagination.js"
 export type {

@@ -19,6 +19,7 @@ import "./components/css/switch/switch.css"
 import "./components/css/select/select.css"
 import "./components/css/tag/tag.css"
 import "./components/css/toggle-group/toggle-group.css"
+import "./components/css/navigation/navigation.css"
 import "./components/css/pagination/pagination.css"
 import "./components/css/progress/progress.css"
 import "./components/css/steps/steps.css"
@@ -230,6 +231,30 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
     expect(line("step-done").borderTopColor).not.toBe(
       line("step-current").borderTopColor,
     )
+  })
+
+  it("marks the current place with a line in the system's colour for what is selected", async () => {
+    mount(`
+      <nav class="lt-navigation" aria-label="Main menu"><ul class="lt-navigation__list">
+        <li><a href="#" aria-current="page" id="place-current">Incidents</a></li>
+        <li><a href="#" id="place-other">Relays</a></li>
+      </ul></nav>
+      <span id="highlight" style="color: Highlight">x</span>
+    `)
+    await setHighContrast(true)
+
+    const line = getComputedStyle(
+      document.getElementById("place-current") as Element,
+      "::before",
+    )
+    expect(line.borderBottomWidth).toBe("3px")
+    expect(line.borderBottomColor).toBe(style("highlight").color)
+    expect(
+      getComputedStyle(
+        document.getElementById("place-other") as Element,
+        "::before",
+      ).content,
+    ).toBe("none")
   })
 
   it("keeps the current page readable under the mouse", async () => {

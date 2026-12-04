@@ -19,6 +19,7 @@ import { label } from "./components/css/label/label.js"
 import { link } from "./components/css/link/link.js"
 import { list } from "./components/css/list/list.js"
 import { menu } from "./components/css/menu/menu.js"
+import { navigation } from "./components/css/navigation/navigation.js"
 import { pagination } from "./components/css/pagination/pagination.js"
 import { paragraph } from "./components/css/paragraph/paragraph.js"
 import { progress } from "./components/css/progress/progress.js"
@@ -128,6 +129,12 @@ export const lt = {
   link,
   list,
   menu,
+  /**
+   * The main navigation of an app: its `<nav>`, its button and its list,
+   * wired together. The links are written once, and are behind the button on
+   * a narrow window.
+   */
+  navigation,
   pagination,
   paragraph,
   /**

@@ -123,6 +123,7 @@ describe("the React entry point covers every attribute the builder functions emi
     spellcheck: "spellCheck",
     datetime: "dateTime",
     crossorigin: "crossOrigin",
+    popovertarget: "popoverTarget",
   }
 
   /** Every attribute name a builder function can emit. */
@@ -141,6 +142,7 @@ describe("the React entry point covers every attribute the builder functions emi
     }
 
     const withArguments: Record<string, unknown> = {
+      navigation: { id: "x", label: "Main menu" },
       popover: { id: "x" },
       tabs: { id: "x", keys: ["a", "b"], label: "Tabs" },
       suggestion: { id: "x", keys: ["a", "b"] },

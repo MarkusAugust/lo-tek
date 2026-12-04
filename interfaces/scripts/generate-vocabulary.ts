@@ -549,6 +549,8 @@ const OPTION_LISTS: Record<string, string> = {
   pickers: "picker",
   densities: "density",
   axes: "axis",
+  orientations: "orientation",
+  folds: "fold",
   // `lt.label({ required: "text" })`: the list is called markers, the option required.
   markers: "required",
 }

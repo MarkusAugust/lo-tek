@@ -47,6 +47,12 @@ const CHILDREN_WITH_DISPLAY = [
   ".lt-description-list > div",
   ".lt-description-list > div:has(> dd + dd)",
   ".lt-file-upload-list li",
+  ".lt-navigation > [popovertarget]",
+  ".lt-navigation:has(> .lt-navigation__list:popover-open) > [popovertarget]",
+  '.lt-navigation[data-fold="lg"] > [popovertarget]',
+  ".lt-navigation__list > li > ul",
+  ".lt-navigation__list > li:has(> ul)",
+  ".lt-navigation__list a",
   ".lt-pagination a",
   ".lt-pagination button",
   '.lt-pagination span[aria-disabled="true"]',
@@ -146,6 +152,11 @@ describe("hidden", () => {
       <nav class="lt-pagination">
         <span id="page" aria-disabled="true" hidden>Previous</span>
       </nav>
+      <ul class="lt-navigation__list">
+        <li><a id="place" href="#" hidden>Relays</a></li>
+        <li id="group" hidden><ul><li><a href="#">Log</a></li></ul></li>
+        <li><ul id="group-list" hidden><li><a href="#">Log</a></li></ul></li>
+      </ul>
       <nav class="lt-breadcrumbs"><ol><li id="crumb" hidden>Between</li></ol></nav>
       <ul class="lt-file-upload-list"><li id="file" hidden>attachment.pdf</li></ul>
       <dl class="lt-description-list"><div id="pair" hidden><dt>Delivery</dt><dd>Dock 4</dd><dd>Dock 5</dd></div></dl>
@@ -160,6 +171,9 @@ describe("hidden", () => {
     for (const id of [
       "option",
       "page",
+      "place",
+      "group",
+      "group-list",
       "crumb",
       "file",
       "pair",

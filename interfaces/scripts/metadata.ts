@@ -47,6 +47,7 @@ import { label } from "./metadata/label.js"
 import { link } from "./metadata/link.js"
 import { list } from "./metadata/list.js"
 import { menu } from "./metadata/menu.js"
+import { navigation } from "./metadata/navigation.js"
 import { pagination } from "./metadata/pagination.js"
 import { paragraph } from "./metadata/paragraph.js"
 import { popover } from "./metadata/popover.js"
@@ -108,6 +109,7 @@ export const COMPONENTS: Record<string, ComponentDoc> = {
   link,
   list,
   menu,
+  navigation,
   pagination,
   paragraph,
   progress,

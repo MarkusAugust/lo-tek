@@ -2297,6 +2297,91 @@ const listOfCards: Contract = {
 }
 
 /*
+ * The places are in view in the window the checks use, and the list is a
+ * popover all the same: a closed one, shown by the stylesheet. It must be the
+ * list it is, inside the navigation, and the button must not be there. Opened
+ * from script the menu is the one a phone has, since an open menu is the same
+ * at every width. Chromium, WebKit and Firefox give the button its expanded
+ * state from popovertarget, as HTML-AAM says.
+ */
+const navigation: Contract = {
+  component: "navigation",
+  example: 0,
+  steps: [
+    {
+      name: "in-view",
+      do: [{ focus: "li:nth-child(2) > a" }],
+      focus: {
+        role: "link",
+        name: "Incidents",
+        properties: { current: "page" },
+      },
+      within: { role: "navigation", name: "Main menu" },
+      nodes: [
+        { element: ".lt-navigation > button", ignored: true },
+        {
+          element: ".lt-navigation__list",
+          is: {
+            role: "list",
+            name: "",
+            text: "Overview Incidents Relays Crews",
+          },
+        },
+      ],
+    },
+    {
+      name: "open",
+      do: [
+        { run: 'document.getElementById("main-menu").showPopover()' },
+        { focus: ".lt-navigation > button" },
+      ],
+      focus: { role: "button", name: "Menu", states: ["expanded"] },
+      within: { role: "navigation", name: "Main menu" },
+      nodes: [
+        {
+          element: ".lt-navigation__list",
+          is: {
+            role: "list",
+            name: "",
+            text: "Overview Incidents Relays Crews",
+          },
+        },
+      ],
+    },
+    {
+      name: "into-the-menu",
+      do: [{ press: "Tab" }],
+      focus: { role: "link", name: "Overview" },
+      within: { role: "navigation", name: "Main menu" },
+    },
+  ],
+  mutations: [
+    {
+      name: "the navigation without a name",
+      replace: [' aria-label="Main menu"', ""],
+      failsAt: "in-view",
+      lotekCheck: "without-name",
+    },
+    {
+      name: "the current place not marked",
+      replace: [' aria-current="page"', ""],
+      failsAt: "in-view",
+    },
+    {
+      name: "the list announced as a dialog",
+      replace: [' popover="auto"', ' popover="auto" role="dialog"'],
+      failsAt: "in-view",
+      lotekCheck: "without-name",
+    },
+    {
+      name: "the button opens nothing",
+      replace: [' popovertarget="main-menu"', ' popovertarget="menu"'],
+      failsAt: "open",
+    },
+  ],
+}
+
+/*
  * A number alone says little: aria-label names the link "Page 2", and
  * aria-current="page" says which page the user is on.
  */
@@ -2932,6 +3017,7 @@ export const CONTRACTS: Contract[] = [
   link,
   list,
   listOfCards,
+  navigation,
   pagination,
   paragraph,
   progress,
