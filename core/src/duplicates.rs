@@ -95,9 +95,7 @@ pub(crate) fn check_duplicates(source: &[u16], nodes: &[Node], reading: Reading)
         for (i, a) in node.attributes.iter().enumerate() {
             let name = lossy(&a.name);
             // Svelte calls every handler of an event, and every action.
-            if reading == Reading::Component
-                && (name.starts_with("on:") || name.starts_with("use:"))
-            {
+            if reading == Reading::Svelte && (name.starts_with("on:") || name.starts_with("use:")) {
                 continue;
             }
             // Only where both have a value: `<T extends A | B | C>` in a

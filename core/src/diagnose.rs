@@ -69,7 +69,7 @@ const REACTS_OWN: &[&str] = &[
 fn is_the_languages(name: &[u16], reading: Reading) -> bool {
     let own = match reading {
         Reading::Jsx => REACTS_OWN,
-        Reading::Component => &["key", "ref"],
+        Reading::Svelte | Reading::Vue => &["key", "ref"],
         _ => &[],
     };
     own.iter().any(|n| equals(name, n))
@@ -314,29 +314,27 @@ fn blank_frontmatter(out: &mut [u16]) {
 }
 
 /// The comments in the script around the markup, as `// The <form> sends …`
-/// in a `.tsx` file: one that stands alone in braces as `{/* … */}` does in
-/// JSX, one that starts its line, and one after code. `//` and `/*` elsewhere
-/// can be part of an address, a path or the text of an element.
+/// in a `.tsx` file. Only one that begins its line, or stands alone in braces
+/// as `{/* … */}` does in JSX: `//` and `/*` elsewhere can be part of an
+/// address, an expression or the text of an element, and only a reader of the
+/// whole language can tell.
 fn blank_script_comments(out: &mut [u16]) {
-    let mut line = Line::default();
+    let mut line_start = true;
     // Once no comment ends after a place, none does after a later one.
     let (mut ends, mut ends_in_braces) = (true, true);
     let mut i = 0;
     while i < out.len() {
         let c = out[i];
-        let begins = line.comment_can_begin();
         let end = if ends_in_braces && starts_at(out, i, "{/*") {
             let end = find_at(out, i + 3, "*/}").map(|e| e + 3);
             ends_in_braces = end.is_some();
             end
-        } else if ends && begins && starts_at(out, i, "/*") {
+        } else if ends && line_start && starts_at(out, i, "/*") {
             let end = find_at(out, i + 2, "*/").map(|e| e + 2);
             ends = end.is_some();
             end
-        } else if begins && starts_at(out, i, "//") {
-            let end = find_unit(out, i, b'\n' as u16).unwrap_or(out.len());
-            // `{count} // {total}</p>` is text, and the tag closes the element.
-            (!line.text || !contains_str(&out[i..end], "</")).then_some(end)
+        } else if line_start && starts_at(out, i, "//") {
+            Some(find_unit(out, i, b'\n' as u16).unwrap_or(out.len()))
         } else {
             None
         };
@@ -345,45 +343,93 @@ fn blank_script_comments(out: &mut [u16]) {
             i = end;
             continue;
         }
-        line.read(c);
+        line_start = c == b'\n' as u16 || (line_start && is_space(c));
         i += 1;
     }
 }
 
-/// What stands before a place on its line in a script with markup.
-#[derive(Default)]
-struct Line {
-    /// Something other than space.
-    text: bool,
-    /// A sign only code has, so the line is not the text of an element.
-    code: bool,
-    /// A tag.
-    tag: bool,
-    quote: Option<u16>,
-    last: u16,
-}
-
-impl Line {
-    fn read(&mut self, c: u16) {
-        if c == b'\n' as u16 {
-            *self = Line::default();
-            return;
-        }
-        match self.quote {
-            Some(quote) if c == quote && self.last != b'\\' as u16 => self.quote = None,
-            Some(_) => {}
-            None if matches!(c, DOUBLE_QUOTE | SINGLE_QUOTE | BACKTICK) => self.quote = Some(c),
-            None => {}
-        }
-        self.text |= !is_space(c);
-        self.tag |= c == LT;
-        self.code |= c < 0x80 && b"=;(){}[]".contains(&(c as u8));
-        self.last = c;
+/// The markup of a Vue file: what is in the `<template>` at the top of it.
+/// The other blocks are not markup, nor is one in another language, as
+/// `lang="pug"`. A piece without a `<template>` is markup as it stands.
+///
+/// A `<template>` further in with a directive, as `v-if`, `v-for` or `#title`,
+/// is never on the page: Vue puts what it holds there. It is read as the
+/// element `<fragment>`, so the rules go through it. One without a directive
+/// is HTML's, and what it holds is not on the page.
+fn read_vue(out: &mut Utf16) {
+    /// What each open `<template>` is.
+    #[derive(PartialEq)]
+    enum Open {
+        Top,
+        Fragment,
+        Inert,
     }
-
-    fn comment_can_begin(&self) -> bool {
-        !self.text || (self.code && !self.tag && self.quote.is_none() && self.last != b':' as u16)
+    const FRAGMENT: &str = "fragment";
+    let mut open: Vec<Open> = Vec::new();
+    let mut found = false;
+    // The markup, as ranges, and where the one that is open begins.
+    let mut markup: Vec<(usize, usize)> = Vec::new();
+    let mut from: Option<usize> = None;
+    let mut i = 0;
+    while i < out.len() {
+        let Some((closes, start, end)) = crate::references::tag_at(out, i) else {
+            i += 1;
+            continue;
+        };
+        let Some(tag) = tag_end(out, end) else {
+            break;
+        };
+        let at = std::mem::replace(&mut i, tag + 1);
+        if lossy(&lowercase(&out[start..end])) != "template" {
+            continue;
+        }
+        let name = |out: &mut Utf16| {
+            for (unit, c) in out[start..end].iter_mut().zip(FRAGMENT.encode_utf16()) {
+                *unit = c;
+            }
+        };
+        if closes {
+            match open.pop() {
+                Some(Open::Top) => markup.extend(from.take().map(|from| (from, at))),
+                Some(Open::Fragment) => name(out),
+                _ => {}
+            }
+            continue;
+        }
+        let attributes = read_attributes(tag_body(out, end, tag), end);
+        let kind = if open.is_empty() {
+            found = true;
+            let other = attributes.iter().any(|a| {
+                equals(&a.name, "lang") && !a.value.as_ref().is_some_and(|v| equals(v, "html"))
+            });
+            from = (!other).then_some(tag + 1);
+            Open::Top
+        } else if attributes
+            .iter()
+            .any(|a| starts_at(&a.name, 0, "v-") || starts_at(&a.name, 0, "#"))
+        {
+            name(out);
+            Open::Fragment
+        } else {
+            Open::Inert
+        };
+        if out[tag - 1] == SLASH {
+            from = from.filter(|_| kind != Open::Top);
+        } else {
+            open.push(kind);
+        }
     }
+    if !found {
+        return;
+    }
+    markup.extend(from.map(|from| (from, out.len())));
+    let mut end = 0;
+    for (from, to) in markup {
+        blank_range(out, end, from);
+        end = to;
+    }
+    let length = out.len();
+    blank_range(out, end, length);
 }
 
 /// The text without comments, scripts and style sheets, with the same length.
@@ -392,7 +438,9 @@ pub fn without_hidden(text: &[u16], reading: Reading) -> Utf16 {
     if reading == Reading::Astro {
         blank_frontmatter(&mut out);
     }
-    if reading.compiled() {
+    // In a Vue file the script is in an element of its own, and `//` in the
+    // markup is text.
+    if reading.compiled() && reading != Reading::Vue {
         blank_script_comments(&mut out);
     }
     // The comments first, then the scripts and style sheets in what is left.
@@ -434,6 +482,9 @@ pub fn without_hidden(text: &[u16], reading: Reading) -> Utf16 {
                 i += 1;
             }
         }
+    }
+    if reading == Reading::Vue {
+        read_vue(&mut out);
     }
     out
 }

@@ -139,8 +139,13 @@ them under "Brytende".
   `<button />` held what came after it, `ref` and `key` were unknown
   attributes, `htmlFor` was not seen, and a component, `{children}` or a
   `<slot>` in `<lt-field>` could not be its control. A correct React app never
-  got exit code 0. Astro's frontmatter is not markup, and neither is a comment
-  in a script that starts its line or stands after code.
+  got exit code 0. In a `.vue` file the markup is what stands in its
+  `<template>`, where a button without a name was never found. Astro's
+  frontmatter is not markup, and neither is a comment in a script that begins
+  its line.
+- **`lotek check`: a `<dialog>` with a heading can have its `<lt-dialog>` in
+  another file,** and is only told that it has no name on a whole page, or
+  when it has no heading either.
 - **`lotek check`: a text named in `described-by` on `<lt-field>` is wired**,
   and was reported as not.
 - **`lotek check`: options with `data-value` need no hidden field when the

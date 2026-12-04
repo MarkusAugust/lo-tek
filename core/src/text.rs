@@ -63,12 +63,13 @@ pub fn is_component(name: &str) -> bool {
 
 /// Whether what stands in the page for the element is not known from the
 /// source: a component, the `<slot>` or `<component :is>` that another file
-/// fills, and a custom element that is not one of LO-TEK's, which in Vue is how
+/// fills, the `<fragment>` a `<template v-if>` in Vue is read as, and a custom element that is not one of LO-TEK's, which in Vue is how
 /// a component can be written.
 pub fn is_filled_elsewhere(name: &str) -> bool {
     is_component(name)
         || name == "slot"
         || name == "component"
+        || name == "fragment"
         || (name.contains('-') && !name.starts_with("lt-"))
 }
 

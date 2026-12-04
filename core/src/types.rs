@@ -17,8 +17,10 @@ pub enum Reading {
     /// Astro: `/>` closes every element, a name with a capital is a
     /// component, and a spread is written beside the attributes.
     Astro,
-    /// Svelte and Vue: like Astro, but a spread and an attribute become one.
-    Component,
+    /// Svelte: like Astro, but a spread and an attribute become one.
+    Svelte,
+    /// Vue: like Svelte, with the markup in a `<template>`.
+    Vue,
     /// JSX: like Svelte, with React's names for the attributes.
     Jsx,
 }
@@ -30,7 +32,8 @@ impl Reading {
     pub fn of(name: &str) -> Reading {
         match name.rsplit('.').next().unwrap_or(name) {
             "astro" => Reading::Astro,
-            "svelte" | "vue" => Reading::Component,
+            "svelte" => Reading::Svelte,
+            "vue" => Reading::Vue,
             "jsx" | "tsx" | "javascriptreact" | "typescriptreact" => Reading::Jsx,
             _ => Reading::Template,
         }
@@ -43,7 +46,10 @@ impl Reading {
 
     /// Whether a compiler reads the tags, and not a browser.
     pub fn compiled(self) -> bool {
-        matches!(self, Reading::Astro | Reading::Component | Reading::Jsx)
+        matches!(
+            self,
+            Reading::Astro | Reading::Svelte | Reading::Vue | Reading::Jsx
+        )
     }
 }
 

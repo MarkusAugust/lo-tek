@@ -14,7 +14,17 @@ fn vocabulary() -> Vocabulary {
     manifest::from_json(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 
+/// The text as it stands in the file: in Vue the markup is in a `<template>`,
+/// beside a script and a style sheet.
+fn written(file: &str, text: &str) -> String {
+    if !file.ends_with(".vue") {
+        return text.to_string();
+    }
+    format!("<script setup lang=\"ts\">\nconst a = ref<Form>(\"<form>\")\n</script>\n\n<template>\n  {text}\n</template>\n\n<style scoped>\n.a > b {{ color: red }}\n</style>\n")
+}
+
 fn found(file: &str, text: &str) -> Vec<Finding> {
+    let text = &written(file, text);
     let reading = if file == "page" {
         Reading::Page
     } else {
@@ -27,7 +37,10 @@ fn found(file: &str, text: &str) -> Vec<Finding> {
 fn marks(file: &str, text: &str) -> Vec<(String, String)> {
     found(file, text)
         .iter()
-        .map(|f| (f.rule.into(), lossy(&utf16(text)[f.start..f.end])))
+        .map(|f| {
+            let text = utf16(&written(file, text));
+            (f.rule.into(), lossy(&text[f.start..f.end]))
+        })
         .collect()
 }
 
@@ -48,7 +61,8 @@ fn a_file_is_read_in_the_language_its_name_or_the_editor_says() {
         assert_eq!(Reading::of(name), Reading::Jsx, "{name}");
     }
     assert_eq!(Reading::of("a.astro"), Reading::Astro);
-    assert_eq!(Reading::of("a.vue"), Reading::Component);
+    assert_eq!(Reading::of("a.vue"), Reading::Vue);
+    assert_eq!(Reading::of("a.svelte"), Reading::Svelte);
     for name in ["a.html", "a.tsx.html", "stdin", "go-template", "a.ts", ""] {
         assert_eq!(Reading::of(name), Reading::Template, "{name}");
     }
@@ -495,23 +509,149 @@ fn svelte_takes_an_event_and_an_action_more_than_once() {
 }
 
 #[test]
-fn a_comment_after_the_code_is_not_markup() {
-    clean(
-        "a.tsx",
-        "const id = useId() // ties the <form> to the <button>\nconst [open] = useState(false) /* the <button> that opens */\nreturn <form id={id}></form>",
-    );
-    // An address, and a path in a text, are not comments.
+fn only_a_comment_that_begins_its_line_is_one() {
+    // What looks like the beginning of one is often something else, and
+    // hides nothing.
     for before in [
-        "const a = \"//x.example\";",
-        "const a = 'src/*';",
-        "const a = `https://x.example`;",
+        "const a = b.replace(/\\/*$/, \"\")\nconst c = ",
+        "const a = \"//x.example\"; ",
+        "const a = 'src/*'; ",
     ] {
-        assert_eq!(one("a.tsx", &format!("{before} <lt-fiel />")).1, "lt-fiel");
+        let text = format!("{before}<lt-fiel />\n/** The end. */");
+        assert_eq!(one("a.tsx", &text).1, "lt-fiel", "{text}");
     }
-    // In the text of an element, what comes after is markup.
-    clean("a.tsx", "<p>\n  https://x.example</p>\n<form></form>");
+}
+
+#[test]
+fn the_names_are_read_in_a_vue_file() {
+    assert_eq!(
+        one("a.vue", "<button class=\"lt-button\"><svg></svg></button>"),
+        ("without-name".into(), "button".into())
+    );
+    assert_eq!(
+        one(
+            "a.vue",
+            "<table class=\"lt-table\"><tbody><tr><td>1</td></tr></tbody></table>"
+        )
+        .0,
+        "without-name"
+    );
+    // A <template> in it with a directive is only a place to put one, and
+    // what it holds may be there.
+    for html in [
+        "<button class=\"lt-button\"><template v-if=\"busy\">Saving</template><template v-else>Save</template></button>",
+        "<button class=\"lt-button\" @click=\"save\"><svg></svg>{{ label }}</button>",
+        "<button class=\"lt-button\" v-text=\"label\"></button>",
+        "<button class=\"lt-button\" :aria-label=\"label\"><svg></svg></button>",
+        "<table class=\"lt-table\"><template v-if=\"title\"><caption>{{ title }}</caption></template><tbody></tbody></table>",
+        "<table class=\"lt-table\"><caption>Jobs</caption><tbody><template v-for=\"j in jobs\" :key=\"j.id\"><tr><td>{{ j.id }}</td></tr></template></tbody></table>",
+        "<lt-field><label class=\"lt-label\" :for=\"id\">Name</label><template v-if=\"long\"><textarea :id=\"id\"></textarea></template><input v-else :id=\"id\"></lt-field>",
+        "<Modal><template #title>Delete?</template><template #footer=\"{ close }\"><button class=\"lt-button\" @click=\"close\">Close</button></template></Modal>",
+        "<p>\n  // not a comment</p><button class=\"lt-button\">Save</button>",
+    ] {
+        clean("a.vue", html);
+    }
+    // What is in a <template> without one is not on the page, as in HTML.
+    clean("a.vue", "<template><button><svg></svg></button></template>");
+    // The other blocks are not markup, and neither is another language in it.
+    clean("a.svelte", "<p>x</p>");
+    let file = |text: &str| {
+        diagnose(&utf16(text), &vocabulary(), None, Reading::Vue)
+            .iter()
+            .map(|f| f.rule)
+            .collect::<Vec<_>>()
+    };
+    let wrong = "<b class=\"lt-buton\">x</b>";
+    assert_eq!(
+        file(&format!("<template>{wrong}</template>")),
+        ["unknown-class"]
+    );
+    assert_eq!(
+        file(&format!(
+            "<docs>{wrong}</docs><template><p>x</p></template>"
+        )),
+        [""; 0]
+    );
+    assert_eq!(
+        file(&format!("<template lang=\"pug\">\np {wrong}\n</template>")),
+        [""; 0]
+    );
+    // While the file is being written, and a piece of one.
+    assert_eq!(file(&format!("<template><div>{wrong}")), ["unknown-class"]);
+    assert_eq!(file(wrong), ["unknown-class"]);
+}
+
+#[test]
+fn what_cannot_be_the_title_does_not_hide_that_there_is_none() {
+    let dialog = |inner: &str| {
+        format!("<lt-dialog><dialog class=\"lt-dialog\"><p>Delete the job?</p>{inner}</dialog></lt-dialog>")
+    };
+    for (file, inner) in [
+        (
+            "a.html",
+            "<button class=\"lt-button\"><sl-icon name=\"trash\"></sl-icon> Delete</button>",
+        ),
+        (
+            "a.vue",
+            "<button class=\"lt-button\"><TrashIcon /> Delete</button>",
+        ),
+        ("a.vue", "<a href=\"/jobs\"><TrashIcon /> Jobs</a>"),
+        ("a.astro", "<label><Icon /> Name <input></label>"),
+    ] {
+        assert_eq!(
+            one(file, &dialog(inner)),
+            ("without-name".into(), "dialog".into()),
+            "{inner}"
+        );
+    }
+    for inner in ["<Body />", "<slot />", "<Button>Delete</Button>"] {
+        clean("a.vue", &dialog(inner));
+    }
+}
+
+#[test]
+fn a_caption_comes_first_in_a_table() {
+    let table = |inner: &str| format!("<table class=\"lt-table\">{inner}</table>");
+    for rows in ["<JobRows />", "<slot />", "<tr v-for=\"j in jobs\"></tr>"] {
+        assert_eq!(
+            one(
+                "a.vue",
+                &table(&format!("<thead><tr><th>Job</th></tr></thead>{rows}"))
+            )
+            .0,
+            "without-name",
+            "{rows}"
+        );
+    }
+    assert_eq!(
+        one(
+            "a.tsx",
+            "<table class=\"lt-table\"><thead><tr><th>Job</th></tr></thead>{rows}</table>"
+        )
+        .0,
+        "without-name"
+    );
+    clean("a.vue", &table("<JobCaption /><tbody></tbody>"));
     clean(
         "a.tsx",
-        "<a href=\"/jobs\">\n  {done} // {total}</a>\n<a href=\"/\">Home</a>",
+        "<table class=\"lt-table\">{caption}<tbody></tbody></table>",
+    );
+}
+
+#[test]
+fn a_dialog_can_have_its_host_in_another_piece() {
+    let alone = "<dialog class=\"lt-dialog\"><h2>Delete?</h2><p>For good.</p></dialog>";
+    for file in ["a.html", "a.astro", "a.vue"] {
+        clean(file, alone);
+    }
+    // On the whole page it is not there, and without a heading nothing names it.
+    assert_eq!(one("page", alone).0, "without-name");
+    assert_eq!(
+        one(
+            "a.html",
+            "<dialog class=\"lt-dialog\"><p>For good.</p></dialog>"
+        )
+        .0,
+        "without-name"
     );
 }

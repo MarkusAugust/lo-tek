@@ -144,7 +144,9 @@ The name of the file decides how it is read. In a `.jsx`, `.tsx`, `.astro`, `.vu
 `.svelte` file, `<button />` is closed, as the framework closes it, and a tag with a
 capital letter is a component: `<Form>` is not a `<form>`, and neither is the type in
 `useState<Form>()`. `ref` and `key` belong to React and Vue, and `htmlFor` is `for` in
-JSX. In every other file the tags are read as the browser reads them, where
+JSX. A comment in the script is left out when it begins its line, and one after code
+is read, so a tag in it can be taken for markup. In a `.vue` file the markup is what is in
+its `<template>`. In every other file the tags are read as the browser reads them, where
 `<button />` is an open button.
 
 In JSX the check reads the elements and the attributes, and not `className`. Use the
