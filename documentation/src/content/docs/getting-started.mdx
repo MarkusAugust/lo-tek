@@ -1,31 +1,24 @@
 ---
 title: Getting started
-description: An accessible form field on your page, in plain HTML, React, Astro, Datastar, Kotlin or a server template.
+description: What LO-TEK is, how to add it to a page, and how to write the first form field, in the environment you work in.
 ---
 
 import { TabItem, Tabs } from "@astrojs/starlight/components"
 import CssSize from "../../components/CssSize.astro"
-import Preview from "../../components/Preview.astro"
 
-LO-TEK is CSS classes and web components, so it works wherever HTML is written. This is a field with its help text and its error text, and a button:
+LO-TEK is a design system for web applications. It has the parts most applications are made of, such as buttons, form fields, tables and dialogs, and they work with a keyboard and a screen reader.
 
-<Preview styles={["field", "button"]} extraCss={`form { display: grid; gap: 1rem; justify-items: start; }`}>
-  <form>
-    <lt-field>
-      <label class="lt-label" for="preview-fixer" data-required="symbol">Fixer's address</label>
-      <input class="lt-input" id="preview-fixer" type="email" value="fixer@" required data-state="invalid" aria-invalid="true" aria-describedby="preview-help preview-error" />
-      <p class="lt-help-text" id="preview-help">The board writes to the fixer, never to the crew.</p>
-      <p class="lt-error-text" id="preview-error">Enter the fixer's address.</p>
-    </lt-field>
-    <button class="lt-button">Order the job</button>
-  </form>
-</Preview>
+It is not tied to a framework. Most of the components are CSS classes that you put on ordinary HTML elements. The ones that need behaviour, such as tabs, are web components, which browsers understand without any library. LO-TEK therefore works in React and Astro, in HTML from a server, and in a file you write by hand.
 
-Choose how you write your HTML:
+## Add LO-TEK and write a field
+
+A page needs the stylesheet `lotek.css`, which has the look of every component. If it uses web components, it must also call `defineLt()` once, so the browser knows the elements.
+
+The examples below do this and write a small form. They give the same result, so you only need the one for your environment.
 
 <Tabs>
   <TabItem label="Plain HTML">
-    Save this as a file and open it.
+    This is a whole page. Save it as a file, open it in a browser, and you have a form to build on. `<lt-field>` connects the help text to the input, so a screen reader reads them together.
 
     ```html
     <!doctype html>
@@ -34,18 +27,18 @@ Choose how you write your HTML:
         <meta charset="utf-8">
         <title>Order a job</title>
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
-        <!-- Yours: LO-TEK has no layout, and takes the font of the page. -->
-        <style>
-          body { margin: 2rem; font-family: system-ui, sans-serif; }
-          form { display: grid; gap: 1rem; justify-items: start; }
-        </style>
         <script type="module">
           import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
           defineLt()
         </script>
+        <!-- The layout and the font are yours. LO-TEK does not set them. -->
+        <style>
+          body { margin: 2rem; font-family: system-ui, sans-serif; }
+          form { display: grid; gap: 1rem; justify-items: start; }
+        </style>
       </head>
       <body>
-        <form action="/jobs" method="post">
+        <form>
           <lt-field>
             <label class="lt-label" for="fixer" data-required="symbol">
               Fixer's address
@@ -54,8 +47,6 @@ Choose how you write your HTML:
             <p class="lt-help-text">
               The board writes to the fixer, never to the crew.
             </p>
-            <!-- Remove hidden, and the field is marked as invalid. -->
-            <p class="lt-error-text" hidden>Enter the fixer's address.</p>
           </lt-field>
           <button class="lt-button">Order the job</button>
         </form>
@@ -64,6 +55,8 @@ Choose how you write your HTML:
     ```
   </TabItem>
   <TabItem label="React">
+    Install the package, and import the stylesheet once, where the app starts.
+
     ```bash
     npm install @lo-tek/interfaces
     ```
@@ -73,55 +66,66 @@ Choose how you write your HTML:
     import "@lo-tek/interfaces/lotek.css"
     ```
 
+    In React you write the attributes with `lt`, which gives you completion and type checking in the editor. `lt.field()` connects the label, the input and the help text, so this form needs no web component.
+
     ```tsx
-    // FixerField.tsx
+    // OrderForm.tsx
     import { lt } from "@lo-tek/interfaces/react"
     import { useId } from "react"
 
-    export function FixerField({ error }: { error?: string }) {
-      const field = lt.field({
-        id: useId(),
-        required: "symbol",
-        help: true,
-        error: true,
-        invalid: Boolean(error),
-      })
+    export function OrderForm() {
+      const fixer = lt.field({ id: useId(), required: "symbol", help: true })
 
       return (
-        <div>
-          <label {...field.label}>Fixer's address</label>
-          <input {...lt.input({ type: "email" })} {...field.control} name="fixer" required />
-          <p {...lt.helpText()} {...field.help}>The board writes to the fixer, never to the crew.</p>
-          <p {...lt.errorText()} {...field.error}>{error}</p>
-        </div>
+        <form>
+          <label {...fixer.label}>Fixer's address</label>
+          <input
+            {...lt.input({ type: "email" })}
+            {...fixer.control}
+            name="fixer"
+            required
+          />
+          <p {...lt.helpText()} {...fixer.help}>
+            The board writes to the fixer, never to the crew.
+          </p>
+          <button {...lt.button()}>Order the job</button>
+        </form>
       )
     }
     ```
 
-    Tabs, dialogs and the others with a keyboard also need [the web component](../markup-and-behaviour/).
+    When you use a component with behaviour, such as tabs, you also register it. [Markup and behaviour](../markup-and-behaviour/) explains when that is.
   </TabItem>
   <TabItem label="Astro">
+    Install the package. The stylesheet is imported in the component, and Astro puts it on the page.
+
     ```bash
     npm install @lo-tek/interfaces
     ```
+
+    The attributes come from `lt`, which gives you completion and type checking in the editor. It runs when the page is built, so this form sends no JavaScript to the browser.
 
     ```astro
     ---
     import { lt } from "@lo-tek/interfaces"
     import "@lo-tek/interfaces/lotek.css"
 
-    const fixer = lt.field({ id: "fixer", required: "symbol", help: true, error: true })
+    const fixer = lt.field({ id: "fixer", required: "symbol", help: true })
     ---
 
-    <label {...fixer.label}>Fixer's address</label>
-    <input {...lt.input({ type: "email" })} {...fixer.control} name="fixer" required />
-    <p {...lt.helpText()} {...fixer.help}>The board writes to the fixer, never to the crew.</p>
-    <p {...lt.errorText()} {...fixer.error}>Enter the fixer's address.</p>
+    <form>
+      <label {...fixer.label}>Fixer's address</label>
+      <input {...lt.input({ type: "email" })} {...fixer.control} name="fixer" required />
+      <p {...lt.helpText()} {...fixer.help}>
+        The board writes to the fixer, never to the crew.
+      </p>
+      <button {...lt.button()}>Order the job</button>
+    </form>
     ```
-
-    This sends no JavaScript. Pass `invalid` to show the error text.
   </TabItem>
   <TabItem label="Datastar">
+    This is a whole page with LO-TEK and Datastar. Datastar is loaded last, so the web components are ready when it starts. The form is sent to `/jobs`, where your server answers with the HTML that should change.
+
     ```html
     <!doctype html>
     <html lang="en">
@@ -129,33 +133,21 @@ Choose how you write your HTML:
         <meta charset="utf-8">
         <title>Order a job</title>
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
-        <!-- Yours: LO-TEK has no layout, and takes the font of the page. -->
-        <style>
-          body { margin: 2rem; font-family: system-ui, sans-serif; }
-          form { display: grid; gap: 1rem; justify-items: start; }
-        </style>
         <script type="module">
           import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
           defineLt()
         </script>
-        <!-- Last, so the web components are there at the first request. -->
         <script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
       </head>
       <body>
-        <form data-signals="{fixer: '', touched: false}"
-              data-computed:invalid="$touched && !$fixer.includes('@')"
-              action="/jobs" method="post" novalidate>
+        <form data-on:submit="@post('/jobs', {contentType: 'form'})">
           <lt-field>
             <label class="lt-label" for="fixer" data-required="symbol">
               Fixer's address
             </label>
-            <input class="lt-input" id="fixer" name="fixer" type="email" required
-                   data-bind:fixer data-on:blur="$touched = true">
+            <input class="lt-input" id="fixer" name="fixer" type="email" required>
             <p class="lt-help-text">
               The board writes to the fixer, never to the crew.
-            </p>
-            <p class="lt-error-text" hidden data-attr:hidden="!$invalid">
-              Enter the fixer's address.
             </p>
           </lt-field>
           <button class="lt-button">Order the job</button>
@@ -164,9 +156,11 @@ Choose how you write your HTML:
     </html>
     ```
 
-    When the server sends the HTML, read [When the server updates the page](../when-the-server-updates-the-page/) too.
+    [When the server updates the page](../when-the-server-updates-the-page/) explains how to keep what the user is doing when new HTML arrives.
   </TabItem>
   <TabItem label="Kotlin">
+    The package for kotlinx.html has the builder functions and the stylesheet.
+
     ```kotlin
     // build.gradle.kts
     dependencies {
@@ -174,29 +168,44 @@ Choose how you write your HTML:
     }
     ```
 
+    The stylesheet is a WebJar. In Ktor you serve it with `staticResources("/webjars", "META-INF/resources/webjars")`, and link to it in the head of the page. `Lt.field()` connects the label, the input and the help text.
+
     ```kotlin
     import kotlinx.html.*
     import no.lotek.*
     import no.lotek.InputType
     import no.lotek.html.lt
 
-    // In head { }. Ktor: staticResources("/webjars", "META-INF/resources/webjars")
-    fun HEAD.lotek() = link(rel = "stylesheet", href = LotekWebJar.CSS)
-
-    fun FlowContent.fixerField(fixer: String, invalid: Boolean) {
-        val field = Lt.field(id = "fixer", required = RequiredMarker.SYMBOL, help = true, error = true, invalid = invalid)
-        label { lt(field.label); +"Fixer's address" }
-        input { lt(Lt.input(type = InputType.EMAIL), field.control); name = "fixer"; required = true; value = fixer }
-        p { lt(Lt.helpText(), field.help); +"The board writes to the fixer, never to the crew." }
-        p { lt(Lt.errorText(), field.error); +"Enter the fixer's address." }
+    fun HTML.orderPage() {
+        head {
+            title("Order a job")
+            link(rel = "stylesheet", href = LotekWebJar.CSS)
+        }
+        body {
+            form {
+                val fixer = Lt.field(id = "fixer", required = RequiredMarker.SYMBOL, help = true)
+                label { lt(fixer.label); +"Fixer's address" }
+                input {
+                    lt(Lt.input(type = InputType.EMAIL), fixer.control)
+                    name = "fixer"
+                    required = true
+                }
+                p {
+                    lt(Lt.helpText(), fixer.help)
+                    +"The board writes to the fixer, never to the crew."
+                }
+                button { lt(Lt.button()); +"Order the job" }
+            }
+        }
     }
     ```
 
-    Java, strings and JTE: [Kotlin and Java](../kotlin/).
+    [Kotlin and Java](../kotlin/) shows how to use the same functions from Java, from JTE and in plain strings.
   </TabItem>
   <TabItem label="Go and PHP">
+    Templates in Go, PHP, Razor and similar languages write HTML directly. Put the stylesheet and the registration in the head of the template that all your pages share.
+
     ```html
-    <!-- In the <head> of your page template. -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
     <script type="module">
       import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
@@ -204,18 +213,24 @@ Choose how you write your HTML:
     </script>
     ```
 
+    Then write the form where you need it. `<lt-field>` connects the help text to the input, so the template does not have to. The value here is filled in by Go.
+
     ```html
-    <!-- A field, here in Go. Write the error text only when there is an error:
-         the web component marks the field as invalid when it is there. -->
-    <lt-field>
-      <label class="lt-label" for="fixer" data-required="symbol">Fixer's address</label>
-      <input class="lt-input" id="fixer" name="fixer" type="email" value="{{.Fixer}}" required>
-      <p class="lt-help-text">The board writes to the fixer, never to the crew.</p>
-      {{if .FixerError}}<p class="lt-error-text">{{.FixerError}}</p>{{end}}
-    </lt-field>
+    <form action="/jobs" method="post">
+      <lt-field>
+        <label class="lt-label" for="fixer" data-required="symbol">
+          Fixer's address
+        </label>
+        <input class="lt-input" id="fixer" name="fixer" type="email" value="{{.Fixer}}" required>
+        <p class="lt-help-text">
+          The board writes to the fixer, never to the crew.
+        </p>
+      </lt-field>
+      <button class="lt-button">Order the job</button>
+    </form>
     ```
 
-    No compiler reads your markup, so let the check do it:
+    No compiler reads these templates, so a misspelt class goes unnoticed. LO-TEK has a [command](../command-line/) that finds it:
 
     ```bash
     npx @lo-tek/interfaces check templates/*.html
@@ -223,39 +238,42 @@ Choose how you write your HTML:
   </TabItem>
 </Tabs>
 
-Every [component page](../components/) has code to paste, and the [patterns](../patterns/form/) are whole pages.
+The field above has no error message yet. [Form with validation](../patterns/form/) continues from here, and shows a complete form with error messages, for both the browser and the server.
 
-## Three kinds of component
+## How the components are divided
 
-| Kind | You write | It needs |
+There are three kinds of component, and the kind decides what you write and what the page has to load. The [list of components](../components/) is divided the same way.
+
+| Kind | What you write | What the page needs |
 | --- | --- | --- |
-| CSS, such as button, input, card and table | A class on an ordinary element, and `data-variant` and the like for variants | The stylesheet |
-| A web component around your HTML, such as field, tabs and dialog | The HTML, inside `<lt-…>` | The stylesheet and `defineLt()` |
-| A web component with its own content: toast and connection status | The empty element | The same |
+| **CSS components**, such as button, input, card and table | A class on an ordinary element. Variants are attributes, such as `data-variant="secondary"` | The stylesheet |
+| **Frame components**, such as field, tabs and dialog | Your own HTML, with a web component around it that adds the behaviour | The stylesheet and `defineLt()` |
+| **Standalone components**, which are toast and connection status | An empty element. The component fills it when something happens | The stylesheet and `defineLt()` |
 
-None of them uses shadow DOM, so your CSS reaches everything.
+None of them uses shadow DOM, so your own CSS works on all of them.
 
-## When it does not work
+## If something does not work
 
-| You see | Why |
+These are the mistakes that are easiest to make the first time.
+
+| What you see | What to do |
 | --- | --- |
-| No styling | `lotek.css` is not loaded |
-| No keyboard, an empty toast, "is not a function" | `defineLt()` has not run. Call it once, at the top of the script that starts the app and not in a `useEffect` |
-| An error text that never shows, a field that is always optional | `hidden="false"` still hides, and `optional="false"` is still optional. An attribute like that is on as long as it is there, so remove it |
-| React: "Invalid DOM property `class`" | Import `lt` from `@lo-tek/interfaces/react` |
-| TypeScript does not know `<lt-tabs>` | [Import the types](../type-safe-use/#the-web-components) |
+| The elements have no styling | Check that the page loads `lotek.css` |
+| The arrow keys do nothing in the tabs, or a method "is not a function" | Call `defineLt()` once, at the top of the script that starts the app. In React, do not call it in a `useEffect`, since that is too late |
+| React warns about "Invalid DOM property `class`" | Import `lt` from `@lo-tek/interfaces/react`, which uses `className` |
+| TypeScript does not know `<lt-tabs>` | [Import the types](../type-safe-use/#the-web-components) for the web components |
 
-## A smaller download
+## Loading less
 
-`lotek.css` has every component, <CssSize />. With a build step you can import one at a time instead, `tokens.css` first:
+`lotek.css` has all the components in one file, <CssSize />. That is the right choice for most applications. If you have a build step and use only a few components, you can import their stylesheets one by one instead. `tokens.css` has the colours and the sizes, and all the others need it.
 
 ```js
 import "@lo-tek/interfaces/tokens.css"
 import "@lo-tek/interfaces/button.css"
 ```
 
-The same goes for the web components: `defineLtTabs()` from `@lo-tek/interfaces/tabs` instead of `defineLt()`. [All entry points](../type-safe-use/#entry-points). Without a build step, stay with `lotek.css` and `lotek.js`: each is one file.
+The web components can be registered one by one too, for example with `defineLtTabs()` from `@lo-tek/interfaces/tabs`. [Entry points](../type-safe-use/#entry-points) lists everything you can import.
 
 ## Versions
 
-LO-TEK follows semantic versioning. What counts as a breaking change is at the top of the [changelog](/changelog/). The package is ESM only, and has no dependencies.
+LO-TEK follows semantic versioning, and the top of the [changelog](/changelog/) says what counts as a breaking change. The package is made of ES modules only, and has no dependencies.

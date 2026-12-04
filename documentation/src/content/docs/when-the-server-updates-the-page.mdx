@@ -3,14 +3,11 @@ title: When the server updates the page
 description: What Datastar and htmx change in a page the user is working in, what the components put back, and which ids you write.
 ---
 
-This page is for Datastar, htmx and anything else that sends new HTML into a page while the user is working in it.
+With Datastar and htmx, the server answers with HTML that goes straight into a page the user is already working in. The user may be in the middle of a word, have a menu open, or have chosen another tab than the one the server knows about. This page explains how to update the page without taking any of that away from them.
 
-1. **Send only what changed.** What you do not send cannot be lost.
-2. **Give an id to everything the user can be in:** a field, the link of a tab, a popover, a term, a record in a table, a link in an error summary. Make it from [a key in the data](#an-id-in-a-loop).
-3. **Do not send back what the user is typing.** See [The field the user is in](#the-field-the-user-is-in).
-4. **Send a field and its error text together.** An old error text that is left behind keeps the field invalid.
+## Four habits that solve most of it
 
-With Datastar, the first rule is a selector:
+**Send only what has changed,** since something you do not send cannot be lost. If a job was added to a list, send the list, and not the form beside it. With Datastar you name the part with a selector. This answer replaces the rows in the list of open jobs, and touches nothing else:
 
 ```
 event: datastar-patch-elements
@@ -19,9 +16,17 @@ data: mode inner
 data: elements <tr><td>222-0481</td><td>Open</td></tr>
 ```
 
+**Give an id to the elements the user can be in,** such as a field, a popover or a record in a table. The id is how the update recognises the element and keeps it. In a loop, [make it from a key in the data](#an-id-in-a-loop).
+
+**Do not send back the text the user is typing.** Your answer is always a little older than what is in the field. [The field the user is in](#the-field-the-user-is-in) has the details.
+
+**Send a field and its error text together.** If only the field is sent, the old error text stays, and the field is still marked as invalid.
+
 ## What the components put back
 
-An update takes away every attribute that is not in the server's HTML. The components put theirs back, so your template needs none of them. They can only do it when the update keeps the element, and that is what the ids are for.
+The web components write attributes on your elements while the page is open, for example which tab is selected. The server does not know about these, so an update takes them away. The components notice this and put them back, and your template does not have to think about it.
+
+They can only do this when the update keeps the element instead of replacing it, and that is what the ids are for. The table shows what each component puts back, and which element needs an id.
 
 | Component | Puts back | Write an id on |
 | --- | --- | --- |
@@ -32,22 +37,27 @@ An update takes away every attribute that is not in the server's HTML. The compo
 | `<lt-dialog>` | Whether it is open | [See Dialog](/components/dialog/#a-dialog-in-a-region-the-server-morphs) |
 | `<lt-rows>` | The records the reader opened, and the focus in them | The `<tbody>` of each record |
 
-The builder functions write these ids, except on the `<tbody>`. A label around the field needs no id, but then htmx cannot give the field its focus back, and a field inserted in front of it can get its text.
+The builder functions write these ids for you, except the one on `<tbody>`. If the label is around the field, the field works without an id, but then htmx cannot find it again to give it the focus.
 
-When an update replaces an element and something is lost, the component says so in the console.
+If an update replaces an element anyway, and something the user did is lost, the component writes a warning in the console.
 
-`<lt-toast>`, `<lt-connection-status>` and `<lt-session-timeout>` write content of their own. Put `data-ignore-morph` on them, or the update empties them. The builder functions do.
+`<lt-toast>`, `<lt-connection-status>` and `<lt-session-timeout>` are different, since they write content of their own. They need the attribute `data-ignore-morph`, which tells the update to leave them alone. Without it they are emptied. The builder functions write the attribute.
 
 ## An id in a loop
 
+When you write fields in a loop, make each id from something in the data that belongs to the row, such as a job number. Then the same row has the same id every time the server writes the list.
+
 ```html
-<!-- The key of the row, never its number in the list. -->
 <textarea class="lt-textarea" id="note-{{.Code}}" name="note-{{.Code}}" aria-label="Note"></textarea>
 ```
 
-With the number in the list, the text the user typed ends up in another row. With a counter or a random id, the element is replaced and the text is gone. An id must also be unique on the page: `for` and the others find the first one.
+Do not use the row's number in the list. If a new row comes in at the top, all the numbers move, and the text the user typed ends up in the wrong row. A counter or a random id is no better, since the element then looks new to the update and is replaced, and the text is gone.
+
+An id must also be unique on the whole page, since `for` and `aria-describedby` only find the first element with it.
 
 ## The field the user is in
+
+The tools treat a field the user is typing in differently. This is what happens to the focus and to the text when your answer contains the field.
 
 | Update | Focus | The text the user typed |
 | --- | --- | --- |
@@ -56,17 +66,20 @@ With the number in the list, the text the user typed ends up in another row. Wit
 | htmx with `innerHTML`, its default | Moves to the element with the same id | Becomes the server's |
 | `replace` in Datastar, plain `outerHTML` | Goes to the top of the page. htmx moves it back by id | Becomes the server's |
 
-- **Datastar:** an answer to "ann" takes the last letter from someone who has written "anna". Leave `value` out, send the same start value every time, or write `data-preserve-attr="value"` on the field. A correction from the server does not get in either then.
-- **htmx:** send the values back, and `checked`. With idiomorph, `hx-swap="morph:{ignoreActiveValue:true}"` leaves the field with focus alone.
+**With Datastar,** the text is only changed when the server sends another `value` than before. Imagine a search that answers while the user types. The answer to "ann" arrives when the field says "anna", and takes away the last letter. You avoid it by leaving `value` out of the answer, or by writing `data-preserve-attr="value"` on the field. The server can then no longer correct the text in the field.
+
+**With htmx,** the text always becomes the one the server sends, so the server has to send back what it received. The same goes for `checked` on a checkbox. If you use idiomorph, `hx-swap="morph:{ignoreActiveValue:true}"` leaves the field that has the focus alone.
 
 ## When the server decides
 
-`server-controlled` on the element turns the putting back off. Then every update decides which tab is selected or what is open, and the server has to know what the user did. With Datastar a signal tells it:
+Sometimes the server should decide, and not the user. In a form with several steps, for example, the server moves the user on to the next tab when the first one has been approved. The attribute `server-controlled` makes the component follow every update instead of putting back what the user did.
+
+The server then has to know what the user does as well, or the next update undoes it. With Datastar you can keep the selected tab in a signal, which is sent with every request:
 
 ```html
 <lt-tabs server-controlled data-on:tab-select="$tab = evt.detail.index">
 ```
 
-Use it when a click asks the server for the next step. Leave it out when the server updates the page because someone else did something.
+Leave the attribute out when the server updates the page for another reason, for example because someone else has changed something. The user should not lose their place then.
 
-A popover also opens when the server sends `open`, without the attribute. Close it with `menu.open = false`. If you control `open` with `data-attr:open`, it needs `server-controlled`.
+A popover can be opened by the server without this attribute, by sending `open` on `<lt-popover>`. Your own script closes it with `menu.open = false`. If you control `open` with Datastar's `data-attr:open`, the popover needs `server-controlled`.

@@ -3,57 +3,67 @@ title: Markup and behaviour
 description: When to call a builder function, when to write the web component, and what each of them gives you.
 ---
 
-The HTML is yours. A **builder function**, `lt.field()` or `Lt.field()` in Kotlin and Java, gives you the attributes for it where you render. A **web component**, `<lt-field>`, adds to it in the browser. It never creates elements in your markup.
+A form field, a tab list or a dialog needs more than a look. Its parts have to point to each other, so a screen reader knows which label belongs to which input, and some of them have to react to the keyboard. LO-TEK gives you this in two ways.
+
+A **builder function**, such as `lt.field()` in TypeScript or `Lt.field()` in Kotlin and Java, returns the attributes that connect the parts. A **web component**, such as `<lt-field>`, is an element you put around your HTML, and works in the browser. Neither of them creates your elements. You write them yourself.
 
 ## Builder function or web component?
+
+If the code that writes your HTML can call a function, let the builder function connect the parts, and the web component handle the keyboard. If it cannot, as in a Go template, the web component does both.
 
 | The markup is written in | The wiring: ids, `for`, roles, `aria-*` | Keyboard, focus and position |
 | --- | --- | --- |
 | React, Astro, Node, Kotlin, Java, JTE | The builder function | The web component |
 | Go, PHP, Razor, Thymeleaf, a CMS, by hand | The web component | The web component |
 
+In React, a tab list therefore uses both:
+
 ```tsx
-// The wiring
+// Connects the tabs and the panels
 const tabs = lt.tabs({
   id: "file",
   keys: ["claim", "attachments"],
   label: "Parts of the claim",
 })
 
-// The arrow keys
+// Makes the arrow keys work in <lt-tabs>
 defineLtTabs()
 ```
 
-Three do not always need the web component:
+There are three components where the builder function, or the browser itself, may be all you need:
 
-- **Field:** not when `lt.field()` has written it. In React with server rendering, do not use `<lt-field>`: it writes before React hydrates, and React reports a mismatch.
-- **Dialog:** not when the app calls `showModal()` itself, and [no server updates the region](/components/dialog/#a-dialog-in-a-region-the-server-morphs).
-- **Rows:** only for a table the server writes again.
+- **Field** has no behaviour beyond the connections, so you do not need `<lt-field>` when `lt.field()` has written them. In React with server rendering you should not use `<lt-field>` at all. It changes the HTML before React has taken over the page, and React then reports a mismatch.
+- **Dialog** works without `<lt-dialog>` when your own code calls `showModal()`, and the server [does not update that part of the page](/components/dialog/#a-dialog-in-a-region-the-server-morphs).
+- **Rows** is only needed around a table that the server writes again while the user has records open.
 
 ## What the web component adds
 
-| Component | What no function can give |
+This is what each web component does in the browser, and what you would have to write yourself without it.
+
+| Component | What it does |
 | --- | --- |
-| `<lt-tabs>` | The roles, the selected tab, arrow keys, Home and End. In React, `lt.tabs()` writes the roles and the selection |
-| `<lt-popover>` | Position, and closing when the focus leaves. It [opens without it](/components/popover/#without-javascript) |
-| `<lt-suggestion>` | Filtering, arrow keys, the number of matches |
-| `<lt-error-summary>` | Focus on the summary, and on to the field |
-| `<lt-dialog>` | `showModal()`, which a server cannot call |
-| `<lt-rows>` | `openAll()`, `closeAll()`, find in page and links into a closed record |
-| `<lt-toast>`, `<lt-connection-status>` | Everything. The element is empty until something happens |
+| `<lt-tabs>` | Shows the panel of the selected tab, and handles the arrow keys, Home and End |
+| `<lt-popover>` | Places the panel beside its button, and closes it when the focus leaves. The panel [opens without it](/components/popover/#without-javascript) too |
+| `<lt-suggestion>` | Filters the list as the user types, handles the arrow keys, and tells a screen reader how many matches there are |
+| `<lt-error-summary>` | Moves the focus to the summary when it appears, and on to the field when a link is followed |
+| `<lt-dialog>` | Opens the dialog with `showModal()` when the server says it is open, since a server cannot call a method in the browser |
+| `<lt-rows>` | Remembers which records are open, opens or closes all of them, and opens one that a link or a search in the page leads to |
+| `<lt-toast>`, `<lt-connection-status>` | Write their own content, since there is nothing to show until something happens |
 
 ## Before the component is registered
 
-Your HTML is there and can be read. Two hide something until then, so the page does not jump: [Tabs](/components/tabs/#before-the-component-is-registered) shows one panel, and [Suggestion](/components/suggestion/) keeps its list closed. With JavaScript turned off, all the panels are shown.
+The browser shows your HTML as soon as it arrives, also before the script has run, so the user can read the page and fill in fields right away. Two components hide a part of themselves until they are registered, so the page does not jump. [Tabs](/components/tabs/#before-the-component-is-registered) shows only one panel, and [Suggestion](/components/suggestion/) keeps its list closed. If the user has turned JavaScript off, all the panels are shown.
 
 ## Errors from the check and the console
 
-A web component that does not find its parts says so in the console, with the element. [`lotek check`](../command-line/) finds most of it before that. These messages are about HTML itself:
+A web component that does not find the parts it needs writes a warning in the console, together with the element. The command [`lotek check`](../command-line/) finds most of these mistakes before you open the page.
+
+Some of its messages are about HTML in general, and not about one component:
 
 | Message | What to do |
 | --- | --- |
-| An id appears more than once | Make each one unique. `for`, `aria-describedby` and `#…` find the first. In a loop, [use a key from the data](../when-the-server-updates-the-page/#an-id-in-a-loop) |
-| An attribute is written twice | Keep one. The browser drops the second. [In Astro](../frameworks/#a-class-of-your-own-in-astro) it is often two spreads with a class |
-| An element inside one it cannot be in | Move it out. A form cannot be in a form, and a link or a button cannot have a link, a button or a field in it |
+| An id appears more than once | Give each element its own id. `for`, `aria-describedby` and links to `#…` only find the first one. In a loop, [make the id from a key in the data](../when-the-server-updates-the-page/#an-id-in-a-loop) |
+| An attribute is written twice | Keep one of them, since the browser ignores the second. In Astro this often happens when [you add a class of your own](../frameworks/#a-class-of-your-own-in-astro) |
+| An element inside one it cannot be in | Move it out. HTML does not allow a form inside a form, or a link, a button or a field inside a link or a button |
 
-If the server updates the page while it is open, as with Datastar and htmx, read [When the server updates the page](../when-the-server-updates-the-page/).
+If your server sends new HTML into a page that is already open, as with Datastar and htmx, the next page to read is [When the server updates the page](../when-the-server-updates-the-page/).
