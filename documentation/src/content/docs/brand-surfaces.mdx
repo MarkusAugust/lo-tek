@@ -8,7 +8,7 @@ import Example from "../../components/Example.astro"
 The components have colours for a page that is nearly white, or nearly black. On a green header the links, the secondary buttons and the focus ring almost disappear. `data-surface` fills an element with a brand colour, and gives everything in it colours that can be read there. You write the components as usual:
 
 <Example recipe
-  styles={["tokens", "button", "card", "heading", "icon", "input", "label", "link", "paragraph", "search"]} layout="flow" customCss={`
+  styles={["tokens", "button", "card", "heading", "icon", "input", "label", "link", "navigation", "paragraph", "search"]} layout="flow" customCss={`
 .site-header {
   display: flex;
   flex-wrap: wrap;
@@ -17,24 +17,17 @@ The components have colours for a page that is nearly white, or nearly black. On
   padding: var(--lt-spacing-3) var(--lt-spacing-6);
 }
 
-.site-header ul {
-  display: flex;
-  gap: var(--lt-spacing-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .site-header form {
   flex: 1 1 12rem;
 }
 `} code={`
 <header class="site-header" data-surface="brand1">
   <a class="lt-link" href="/">Halcyon</a>
-  <nav aria-label="Main">
-    <ul>
-      <li><a class="lt-link" href="/jobs" aria-current="page">Jobs</a></li>
-      <li><a class="lt-link" href="/crews">Crews</a></li>
+  <nav class="lt-navigation" aria-label="Main menu">
+    <button class="lt-button" data-variant="secondary" type="button" popovertarget="main-menu">Menu</button>
+    <ul class="lt-navigation__list" id="main-menu" popover="auto">
+      <li><a href="/jobs" aria-current="page">Jobs</a></li>
+      <li><a href="/crews">Crews</a></li>
     </ul>
   </nav>
   <form role="search" action="/search">
