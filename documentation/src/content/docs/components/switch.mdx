@@ -62,34 +62,6 @@ lt.setAttributes(toggle, lt.switchControl({ disabled: true }))
 ```
 
 </Fragment>
-<Fragment slot="kotlin">
-
-```kotlin
-import kotlinx.html.*
-import no.lotek.*
-import no.lotek.html.lt
-
-fun FlowContent.settings() {
-    div {
-        lt(Lt.switchControl.row)
-        input { lt(Lt.switchControl()); id = "auto-renew"; checked = true }
-        label { lt(Lt.label()); htmlFor = "auto-renew"; +"Auto-renew" }
-    }
-    div {
-        lt(Lt.switchControl.row)
-        input { lt(Lt.switchControl()); id = "lethal"; attributes["aria-describedby"] = "lethal-help" }
-        label { lt(Lt.label()); htmlFor = "lethal"; +"Lethal response" }
-    }
-    p { lt(Lt.helpText()); id = "lethal-help"; +"Black ICE. Check local law." }
-    div {
-        lt(Lt.switchControl.row)
-        input { lt(Lt.switchControl(disabled = true)); id = "intrusions" }
-        label { lt(Lt.label()); htmlFor = "intrusions"; +"Report every intrusion attempt" }
-    }
-}
-```
-
-</Fragment>
 </Example>
 
 It is a checkbox with `role="switch"`, so a screen reader says "on" and "off". The keyboard, the form and `FormData` treat it as any other checkbox.

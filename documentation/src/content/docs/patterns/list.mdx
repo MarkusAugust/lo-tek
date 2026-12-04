@@ -10,7 +10,9 @@ import Pattern from "../../../components/Pattern.astro"
   “Floor 14 is dry. For now.”
 </Epigraph>
 
-A list has four states, and three of them are easy to forget. Search for something that does not exist, and press "Reload the list" a few times. Every third reload fails on purpose:
+This page shows a list the user can search, filter and sort, with the data coming from a server. Most of the work is in what the user sees when there is nothing to show. A list is either loading, showing its results, empty, or it has failed, and each of these needs its own content.
+
+Try to search for something that does not exist, and press "Reload the list" a few times. Every third time it fails on purpose.
 
 <Pattern name="list" kotlin="List.kt" title="The free floors" height="30rem" />
 
@@ -18,48 +20,49 @@ A list has four states, and three of them are easy to forget. Search for somethi
 
 | State | What the user should see |
 | --- | --- |
-| Loading | Placeholders in the shape the content will take. Under 300 milliseconds, nothing: it is only a flash of grey |
-| Results | The result, and the number of matches in an element with `role="status"` |
-| Empty | What was searched for, and a button that clears it |
+| Loading | Placeholders in the shape the content will have. Wait 300 milliseconds before you show them, since they would only flash on the screen when the answer is quick |
+| Results | The list, and the number of matches in an element with `role="status"` |
+| Empty | What the user searched for, and a button that clears the search |
 | Failed | What went wrong, in an [Alert](../../components/alert/) with `role="alert"`, and a way to try again |
 
-An empty list is an answer, and a failed one is not. Never leave the placeholders in place when something fails: the user waits for something that is not coming.
+Keep the last two apart. "No floors match" is an answer, and the user can go on from there. If the server did not answer, the user should know that there may be something to find. Remove the placeholders when the request fails, or the user goes on waiting.
 
-## The number of matches
+## Say how many there are
 
-Someone looking at the screen sees that the list changed. Someone listening hears it only from `role="status"`. Write the text in it only when it is another, or it is announced again, and wait 300 milliseconds while the user types.
+Someone who looks at the screen sees that the list changed. Someone who uses a screen reader has to be told, and that is what the element with `role="status"` is for. Only write to it when the text has changed, since it is read out every time. Wait until the user has stopped typing for 300 milliseconds before you search, so the number is not read out for every letter.
 
-What the user typed goes back into the page with `textContent`, never with `innerHTML`.
+Use `textContent` when you write what the user searched for into the page, and never `innerHTML`. Otherwise a search could put HTML into your page.
 
-## Answers that come too late
+## Ignore answers that come too late
 
-The answer to "flo" can come after the one to "floor 9". In HTML, each question has a number, and an answer to an old one is dropped:
+Answers do not always come in the order they were asked for. The one to "flo" can arrive after the one to "floor 9", and the list would then show the wrong result. In the HTML version each request gets a number, and when the answer comes, the code looks at whether a newer request has been sent:
 
 ```js
+// The user has asked for something else since.
 if (mine !== latest) return
 ```
 
-Datastar does it by itself: a new request from an element ends the one before.
+Datastar does this by itself. When an element sends a new request, the one before it is stopped.
 
 ## Filters and sorting
 
-A filter is a [Tag](../../components/tag/) with `aria-pressed`, in a group with a name. Colour alone does not say that it is chosen.
+A filter is a [Tag](../../components/tag/) with `aria-pressed`, which tells a screen reader whether it is on. Put the filters in a group with a name, so the user hears what they filter.
 
-A column is sorted with a [button in its heading](../../components/table/#sortable-columns), and `aria-sort` on the heading draws the arrow. Draw the rows again and not the headings, so the button keeps the focus.
+To sort, put a [button in the heading](../../components/table/#sortable-columns) of the column. The arrow follows `aria-sort` on the heading. When the rows come back in a new order, only replace the rows and leave the headings as they are, so the button the user pressed keeps the focus.
 
-A table with more than two columns is wider than a phone. The container around it scrolls, and needs `tabindex="0"`, `role="region"` and a name, or someone using the keyboard never reaches the columns beyond the edge.
+A table with several columns is often wider than a phone, so there is an element around it that scrolls. It needs `tabindex="0"`, `role="region"` and a name. Without them, someone who uses the keyboard cannot reach the columns at the end.
 
 ## When the server does the work
 
-The Kotlin version has the search in the address, so it can be shared, and works without the script. Three things make that go together with Datastar:
+In the Kotlin version, the search is part of the address. The user can then share it, go back to it, and use the page without JavaScript. Three things make this work together with Datastar:
 
-- **Everything is one form.** The filters and the column headings are submit buttons with `form="search"`, and what was chosen before goes along in hidden fields.
-- **The search button comes first,** since Enter in the field presses the form's first button.
-- **The buttons have an id,** so the morph keeps them, and the focus with them.
+- **Everything belongs to one form.** The filters and the headings are submit buttons with `form="search"`, and hidden fields remember what was chosen before.
+- **The search button comes first in the form.** When the user presses Enter in the field, the browser presses the first button.
+- **The buttons have an id.** The update then [keeps them](../../when-the-server-updates-the-page/), and the focus with them.
 
 ## The row below a long table
 
-How many are shown, how many per page, and the pages. The row is yours:
+Below a long table there is often a row that says how many rows are shown, lets the user choose how many there are on a page, and has links to the other pages. LO-TEK has the parts, and you write the row around them:
 
 {/* not in the example */}
 ```html

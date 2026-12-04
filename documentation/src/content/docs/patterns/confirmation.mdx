@@ -5,35 +5,35 @@ description: Dialog, wording and what happens afterwards, when the action cannot
 
 import Pattern from "../../../components/Pattern.astro"
 
-A confirmation is an interruption. It is worth it when something disappears for good, is sent to others or costs money. If the action can be undone, an undo button is better: a question everyone clicks away is not read the time it matters.
+This page shows how to ask the user before something is done that cannot be undone. Such a question interrupts them, so only ask when something is deleted for good, sent to others, or costs money. If the action can be undone, an undo button is better. People who are asked every time stop reading the question.
 
 <Pattern name="confirmation" kotlin="Confirmation.kt" title="The job" height="21rem" />
 
-## Wording
+## What to write
 
 | Where | Write | Do not write |
 | --- | --- | --- |
-| The heading | The question: "Cancel job 222-0481?" | "Are you sure?", "Confirm" |
-| The body text | What happens: "The crew keeps the advance." | "This action cannot be undone." on its own |
-| The button | The action: "Cancel the job" | "OK", "Yes" |
+| The heading | The question, such as "Cancel job 222-0481?" | "Are you sure?" or "Confirm" |
+| The text | What happens, such as "The crew keeps the advance." | Only "This action cannot be undone." |
+| The button | The action, such as "Cancel the job" | "OK" or "Yes" |
 
-Someone who hears the dialog without seeing the heading hears only the buttons, so they matter most.
+The button is the most important. Many people read nothing else before they press it, and "OK" does not say what is about to happen.
 
-## Opening and answering
+## Open the dialog and read the answer
 
-Open the dialog with `showModal()` and not with `open`. Only that moves the focus in, closes on Escape and makes the rest of the page unreachable.
+Open the dialog with `showModal()`, and not with the attribute `open`. It is `showModal()` that moves the focus into the dialog, closes it with Escape, and makes the rest of the page impossible to reach while it is open.
 
-`<form method="dialog">` closes the dialog and puts the button's `value` in `returnValue`, so the buttons need no listeners. Escape leaves the value from the last time, so empty it first:
+`<form method="dialog">` closes the dialog when a button in it is pressed, and puts the `value` of the button in `returnValue`. The buttons therefore need no script of their own. If the user presses Escape, `returnValue` still has the answer from the last time, so empty it before you open the dialog:
 
 ```js
 question.returnValue = ""
 question.showModal()
 ```
 
-On a server in Kotlin the form posts, and "Keep the job" only closes. Without the script, the button leads to a page with the same question.
+In the Kotlin version, the form is sent to the server, and "Keep the job" only closes the dialog. If the script has not loaded, the button leads to a page that asks the same question.
 
-## Afterwards
+## After the answer
 
-- **Say that it is done.** A [Toast](../../components/toast/) is enough for something that went well. It disappears, so an error or an undo button belongs in the page.
-- **Move the focus.** The browser gives it back to the button that opened the dialog. When that button goes with the job, move the focus to the heading, which has `tabindex="-1"` for it.
-- **Do not let it happen twice.** If the button stays while the action is under way, show it with `aria-disabled="true"` and do nothing on a press. `disabled` would take the focus from it.
+- **Say that it is done.** A [Toast](../../components/toast/) is enough when it went well. It disappears after a while, so put an error or an undo button on the page itself.
+- **Move the focus if the button is gone.** The browser gives the focus back to the button that opened the dialog. Here the button disappears when the job is cancelled, so the focus goes to the heading, which has `tabindex="-1"` to be able to take it.
+- **Do not let the action happen twice.** If the button is still there while the server works, write `aria-disabled="true"` on it and ignore more presses. With `disabled`, the button would lose the focus.

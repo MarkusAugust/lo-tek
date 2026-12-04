@@ -14,7 +14,7 @@ It is not tied to a framework. Most of the components are CSS classes that you p
 
 A page needs the stylesheet `lotek.css`, which has the look of every component. If it uses web components, it must also call `defineLt()` once, so the browser knows the elements.
 
-The examples below do this and write a small form. They give the same result, so you only need the one for your environment.
+The examples below do this and write the same small form, so you only need the one for your environment.
 
 <Tabs>
   <TabItem label="Plain HTML">
@@ -31,9 +31,15 @@ The examples below do this and write a small form. They give the same result, so
           import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
           defineLt()
         </script>
-        <!-- The layout and the font are yours. LO-TEK does not set them. -->
+        <!-- The page itself is yours: the background, the font and the layout. -->
         <style>
-          body { margin: 2rem; font-family: system-ui, sans-serif; }
+          html { color-scheme: light dark; }
+          body {
+            margin: 2rem;
+            background: var(--lt-color-neutral-canvas);
+            color: var(--lt-color-neutral-text);
+            font-family: system-ui, sans-serif;
+          }
           form { display: grid; gap: 1rem; justify-items: start; }
         </style>
       </head>
@@ -138,6 +144,17 @@ The examples below do this and write a small form. They give the same result, so
           defineLt()
         </script>
         <script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
+        <!-- The page itself is yours: the background, the font and the layout. -->
+        <style>
+          html { color-scheme: light dark; }
+          body {
+            margin: 2rem;
+            background: var(--lt-color-neutral-canvas);
+            color: var(--lt-color-neutral-text);
+            font-family: system-ui, sans-serif;
+          }
+          form { display: grid; gap: 1rem; justify-items: start; }
+        </style>
       </head>
       <body>
         <form data-on:submit="@post('/jobs', {contentType: 'form'})">
@@ -238,7 +255,27 @@ The examples below do this and write a small form. They give the same result, so
   </TabItem>
 </Tabs>
 
-The field above has no error message yet. [Form with validation](../patterns/form/) continues from here, and shows a complete form with error messages, for both the browser and the server.
+The field has no error message yet. [Form with validation](../patterns/form/) continues from here, and shows a complete form with error messages, for both the browser and the server.
+
+## Give the page its background and font
+
+LO-TEK gives the components their look, and leaves the page around them to you. Until you have done something with it, the form is in the browser's own font and as wide as the window. The components also follow the light or dark setting of the user's computer, so on a computer in dark mode the text is almost invisible on a page that is still white.
+
+The plain HTML and Datastar examples have the few lines of CSS that are needed. In the others, put them in the CSS of your own:
+
+```css
+html {
+  color-scheme: light dark;
+}
+
+body {
+  background: var(--lt-color-neutral-canvas);
+  color: var(--lt-color-neutral-text);
+  font-family: system-ui, sans-serif;
+}
+```
+
+[Light and dark](../customising/#light-and-dark) explains more about the two themes.
 
 ## How the components are divided
 
@@ -259,6 +296,7 @@ These are the mistakes that are easiest to make the first time.
 | What you see | What to do |
 | --- | --- |
 | The elements have no styling | Check that the page loads `lotek.css` |
+| The text is almost invisible on a computer in dark mode | [Give `body` a background](#give-the-page-its-background-and-font) |
 | The arrow keys do nothing in the tabs, or a method "is not a function" | Call `defineLt()` once, at the top of the script that starts the app. In React, do not call it in a `useEffect`, since that is too late |
 | React warns about "Invalid DOM property `class`" | Import `lt` from `@lo-tek/interfaces/react`, which uses `className` |
 | TypeScript does not know `<lt-tabs>` | [Import the types](../type-safe-use/#the-web-components) for the web components |

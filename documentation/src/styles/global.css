@@ -378,6 +378,8 @@
   }
 
   .sl-markdown-content h2 {
+    /* A block of its own, so a heading on two lines has one rule and not two. */
+    display: inline-block;
     margin-top: var(--lt-spacing-14, 3.5rem);
     padding-bottom: var(--lt-spacing-3);
     border-bottom: var(--profile-rule);

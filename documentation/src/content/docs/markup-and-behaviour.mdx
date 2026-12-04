@@ -19,16 +19,24 @@ If the code that writes your HTML can call a function, let the builder function 
 In React, a tab list therefore uses both:
 
 ```tsx
-// Connects the tabs and the panels
-const tabs = lt.tabs({
-  id: "file",
-  keys: ["claim", "attachments"],
-  label: "Parts of the claim",
-})
+import { lt } from "@lo-tek/interfaces/react"
+import { defineLtTabs } from "@lo-tek/interfaces/tabs"
 
-// Makes the arrow keys work in <lt-tabs>
+// Once, when the app starts: the arrow keys work in <lt-tabs>
 defineLtTabs()
+
+export function ClaimTabs() {
+  // On every render: connects the tabs and the panels
+  const tabs = lt.tabs({
+    id: "file",
+    keys: ["claim", "attachments"],
+    label: "Parts of the claim",
+  })
+  // … the elements, with the attributes from `tabs`
+}
 ```
+
+[Tabs](/components/tabs/) has the whole component, for each environment.
 
 There are three components where the builder function, or the browser itself, may be all you need:
 
@@ -42,12 +50,15 @@ This is what each web component does in the browser, and what you would have to 
 
 | Component | What it does |
 | --- | --- |
+| `<lt-field>` | Connects the label, the help text and the error text to the input, when the server has not done it |
 | `<lt-tabs>` | Shows the panel of the selected tab, and handles the arrow keys, Home and End |
 | `<lt-popover>` | Places the panel beside its button, and closes it when the focus leaves. The panel [opens without it](/components/popover/#without-javascript) too |
 | `<lt-suggestion>` | Filters the list as the user types, handles the arrow keys, and tells a screen reader how many matches there are |
 | `<lt-error-summary>` | Moves the focus to the summary when it appears, and on to the field when a link is followed |
 | `<lt-dialog>` | Opens the dialog with `showModal()` when the server says it is open, since a server cannot call a method in the browser |
 | `<lt-rows>` | Remembers which records are open, opens or closes all of them, and opens one that a link or a search in the page leads to |
+| `<lt-term>` | Shows what a word means, in a card beside it |
+| `<lt-session-timeout>` | Keeps track of the time, and opens your dialog before the user is logged out |
 | `<lt-toast>`, `<lt-connection-status>` | Write their own content, since there is nothing to show until something happens |
 
 ## Before the component is registered
@@ -62,7 +73,7 @@ Some of its messages are about HTML in general, and not about one component:
 
 | Message | What to do |
 | --- | --- |
-| An id appears more than once | Give each element its own id. `for`, `aria-describedby` and links to `#…` only find the first one. In a loop, [make the id from a key in the data](../when-the-server-updates-the-page/#an-id-in-a-loop) |
+| An id appears more than once | Give each element its own id. `for`, `aria-describedby` and links to `#…` only find the first one. In a loop, [make the id from a key in the data](../when-the-server-updates-the-page/#an-id-in-a-loop). The check only finds this [on a whole page](../command-line/#templates-and-whole-pages), since a template can be a part of one |
 | An attribute is written twice | Keep one of them, since the browser ignores the second. In Astro this often happens when [you add a class of your own](../frameworks/#a-class-of-your-own-in-astro) |
 | An element inside one it cannot be in | Move it out. HTML does not allow a form inside a form, or a link, a button or a field inside a link or a button |
 

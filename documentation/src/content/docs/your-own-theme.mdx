@@ -113,7 +113,7 @@ The recipe can also have the font, how bold the text is, the line heights and th
 
 | Key | What it changes |
 | --- | --- |
-| `typography.fontFamily` | The font of the whole page. The theme does not load the font, so keep your `@font-face` |
+| `typography.fontFamily` | The font of the whole page. If your own CSS sets a font, for example on `body`, take it away, since it wins. The theme does not load the font, so keep your `@font-face` |
 | `typography.weights.regular`, `.medium`, `.semibold`, `.bold` | The four font weights |
 | `typography.lineHeights.default` | The line height in controls, such as buttons, fields and tables |
 | `typography.lineHeights.heading` | Headings |

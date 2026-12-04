@@ -5807,13 +5807,7 @@
               "code": "// Without JSX, on a checkbox that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst toggle = document.querySelector<HTMLInputElement>(\"#auto-renew\")\n\nlt.setAttributes(toggle, lt.switchControl())\n\n// A setting the user is not allowed to change\nlt.setAttributes(toggle, lt.switchControl({ disabled: true }))"
             }
           ],
-          "kotlin": [
-            {
-              "lang": "kotlin",
-              "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.settings() {\n    div {\n        lt(Lt.switchControl.row)\n        input { lt(Lt.switchControl()); id = \"auto-renew\"; checked = true }\n        label { lt(Lt.label()); htmlFor = \"auto-renew\"; +\"Auto-renew\" }\n    }\n    div {\n        lt(Lt.switchControl.row)\n        input { lt(Lt.switchControl()); id = \"lethal\"; attributes[\"aria-describedby\"] = \"lethal-help\" }\n        label { lt(Lt.label()); htmlFor = \"lethal\"; +\"Lethal response\" }\n    }\n    p { lt(Lt.helpText()); id = \"lethal-help\"; +\"Black ICE. Check local law.\" }\n    div {\n        lt(Lt.switchControl.row)\n        input { lt(Lt.switchControl(disabled = true)); id = \"intrusions\" }\n        label { lt(Lt.label()); htmlFor = \"intrusions\"; +\"Report every intrusion attempt\" }\n    }\n}"
-            }
-          ],
+          "kotlin": [],
           "setup": {
             "stylesheets": [
               "tokens.css",
@@ -7229,6 +7223,7 @@
         "danger",
         "warning",
         "success",
+        "raised",
         "surface",
         "border-subtle",
         "border",
@@ -7431,7 +7426,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\">\n    <title>Order a job</title>\n    <link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n    <script type=\"module\">\n      import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n      defineLt()\n    </script>\n    <!-- The layout and the font are yours. LO-TEK does not set them. -->\n    <style>\n      body { margin: 2rem; font-family: system-ui, sans-serif; }\n      form { display: grid; gap: 1rem; justify-items: start; }\n    </style>\n  </head>\n  <body>\n    <form>\n      <lt-field>\n        <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">\n          Fixer's address\n        </label>\n        <input class=\"lt-input\" id=\"fixer\" name=\"fixer\" type=\"email\" required>\n        <p class=\"lt-help-text\">\n          The board writes to the fixer, never to the crew.\n        </p>\n      </lt-field>\n      <button class=\"lt-button\">Order the job</button>\n    </form>\n  </body>\n</html>"
+              "code": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\">\n    <title>Order a job</title>\n    <link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n    <script type=\"module\">\n      import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n      defineLt()\n    </script>\n    <!-- The page itself is yours: the background, the font and the layout. -->\n    <style>\n      html { color-scheme: light dark; }\n      body {\n        margin: 2rem;\n        background: var(--lt-color-neutral-canvas);\n        color: var(--lt-color-neutral-text);\n        font-family: system-ui, sans-serif;\n      }\n      form { display: grid; gap: 1rem; justify-items: start; }\n    </style>\n  </head>\n  <body>\n    <form>\n      <lt-field>\n        <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">\n          Fixer's address\n        </label>\n        <input class=\"lt-input\" id=\"fixer\" name=\"fixer\" type=\"email\" required>\n        <p class=\"lt-help-text\">\n          The board writes to the fixer, never to the crew.\n        </p>\n      </lt-field>\n      <button class=\"lt-button\">Order the job</button>\n    </form>\n  </body>\n</html>"
             }
           ],
           "setup": {
@@ -7515,7 +7510,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\">\n    <title>Order a job</title>\n    <link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n    <script type=\"module\">\n      import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n      defineLt()\n    </script>\n    <script type=\"module\" src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n  </head>\n  <body>\n    <form data-on:submit=\"@post('/jobs', {contentType: 'form'})\">\n      <lt-field>\n        <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">\n          Fixer's address\n        </label>\n        <input class=\"lt-input\" id=\"fixer\" name=\"fixer\" type=\"email\" required>\n        <p class=\"lt-help-text\">\n          The board writes to the fixer, never to the crew.\n        </p>\n      </lt-field>\n      <button class=\"lt-button\">Order the job</button>\n    </form>\n  </body>\n</html>"
+              "code": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\">\n    <title>Order a job</title>\n    <link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n    <script type=\"module\">\n      import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n      defineLt()\n    </script>\n    <script type=\"module\" src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n    <!-- The page itself is yours: the background, the font and the layout. -->\n    <style>\n      html { color-scheme: light dark; }\n      body {\n        margin: 2rem;\n        background: var(--lt-color-neutral-canvas);\n        color: var(--lt-color-neutral-text);\n        font-family: system-ui, sans-serif;\n      }\n      form { display: grid; gap: 1rem; justify-items: start; }\n    </style>\n  </head>\n  <body>\n    <form data-on:submit=\"@post('/jobs', {contentType: 'form'})\">\n      <lt-field>\n        <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">\n          Fixer's address\n        </label>\n        <input class=\"lt-input\" id=\"fixer\" name=\"fixer\" type=\"email\" required>\n        <p class=\"lt-help-text\">\n          The board writes to the fixer, never to the crew.\n        </p>\n      </lt-field>\n      <button class=\"lt-button\">Order the job</button>\n    </form>\n  </body>\n</html>"
             }
           ],
           "setup": {
@@ -7575,6 +7570,12 @@
       "examples": [],
       "rest": [
         {
+          "lang": "css",
+          "meta": null,
+          "code": "html {\n  color-scheme: light dark;\n}\n\nbody {\n  background: var(--lt-color-neutral-canvas);\n  color: var(--lt-color-neutral-text);\n  font-family: system-ui, sans-serif;\n}",
+          "section": "Give the page its background and font"
+        },
+        {
           "lang": "js",
           "meta": null,
           "code": "import \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/button.css\"",
@@ -7596,6 +7597,7 @@
         "defineLt()",
         "defineLt()",
         "lotek.css",
+        "body",
         "defineLt()",
         "useEffect",
         "class",
@@ -7808,7 +7810,7 @@
         {
           "lang": "tsx",
           "meta": null,
-          "code": "// Connects the tabs and the panels\nconst tabs = lt.tabs({\n  id: \"file\",\n  keys: [\"claim\", \"attachments\"],\n  label: \"Parts of the claim\",\n})\n\n// Makes the arrow keys work in <lt-tabs>\ndefineLtTabs()",
+          "code": "import { lt } from \"@lo-tek/interfaces/react\"\nimport { defineLtTabs } from \"@lo-tek/interfaces/tabs\"\n\n// Once, when the app starts: the arrow keys work in <lt-tabs>\ndefineLtTabs()\n\nexport function ClaimTabs() {\n  // On every render: connects the tabs and the panels\n  const tabs = lt.tabs({\n    id: \"file\",\n    keys: [\"claim\", \"attachments\"],\n    label: \"Parts of the claim\",\n  })\n  // … the elements, with the attributes from `tabs`\n}",
           "section": "Builder function or web component?"
         }
       ],
@@ -7823,6 +7825,7 @@
         "<lt-field>",
         "<lt-dialog>",
         "showModal()",
+        "<lt-field>",
         "<lt-tabs>",
         "<lt-popover>",
         "<lt-suggestion>",
@@ -7830,6 +7833,8 @@
         "<lt-dialog>",
         "showModal()",
         "<lt-rows>",
+        "<lt-term>",
+        "<lt-session-timeout>",
         "<lt-toast>",
         "<lt-connection-status>",
         "lotek check",
@@ -7847,14 +7852,16 @@
           "lang": "js",
           "meta": null,
           "code": "question.returnValue = \"\"\nquestion.showModal()",
-          "section": "Opening and answering"
+          "section": "Open the dialog and read the answer"
         }
       ],
       "inline": [
         "showModal()",
         "open",
+        "showModal()",
         "<form method=\"dialog\">",
         "value",
+        "returnValue",
         "returnValue",
         "tabindex=\"-1\"",
         "aria-disabled=\"true\"",
@@ -7870,12 +7877,12 @@
         "2079-05-31",
         "<select>",
         "31052079",
-        "validity.badInput",
         "20260531",
         "min",
         "max",
         "min",
         "max",
+        "2079-05-31",
         "novalidate"
       ]
     },
@@ -7894,7 +7901,7 @@
           "lang": "js",
           "meta": null,
           "code": "function show(field, fault) {\n  errorText(field).textContent = fault\n  errorText(field).hidden = fault === \"\"\n}",
-          "section": "The field and its message"
+          "section": "Show an error at the field"
         }
       ],
       "inline": [
@@ -7904,9 +7911,10 @@
         "aria-describedby",
         "<lt-field>",
         "Lt.field()",
-        "type=\"email\"",
+        "hidden",
         "fixer@relay",
-        "data-preserve-attr=\"value\""
+        "data-preserve-attr=\"value\"",
+        "fixer@relay.example"
       ]
     },
     {
@@ -7917,8 +7925,8 @@
         {
           "lang": "js",
           "meta": null,
-          "code": "if (mine !== latest) return",
-          "section": "Answers that come too late"
+          "code": "// The user has asked for something else since.\nif (mine !== latest) return",
+          "section": "Ignore answers that come too late"
         },
         {
           "lang": "html",
@@ -7952,6 +7960,7 @@
       "examples": [],
       "rest": [],
       "inline": [
+        "<body>",
         "<header>",
         "<main>",
         "<footer>",
@@ -7986,6 +7995,12 @@
       "examples": [],
       "rest": [
         {
+          "lang": "http",
+          "meta": null,
+          "code": "POST /theme          theme=dark\n→ Set-Cookie: theme=dark; Path=/; Max-Age=31536000; SameSite=Lax\n→ 303 See Other\n\nGET /jobs            Cookie: theme=dark\n→ <html data-theme=\"dark\">",
+          "section": null
+        },
+        {
           "lang": "astro",
           "meta": null,
           "code": "<!-- In <head>. is:inline is what makes it run before the page is drawn. -->\n<script is:inline>\n  {\n    const applyTheme = () => {\n      const stored = localStorage.getItem(\"theme\")\n      if (stored === \"light\" || stored === \"dark\") {\n        document.documentElement.dataset.theme = stored\n      } else {\n        delete document.documentElement.dataset.theme\n      }\n    }\n    applyTheme()\n    // The router gives <html> the attributes of the new page\n    document.addEventListener(\"astro:after-swap\", applyTheme)\n    // Back can bring the page as it was left, with the old choice\n    window.addEventListener(\"pageshow\", applyTheme)\n  }\n</script>\n\n<!-- Anywhere after the group -->\n<script>\n  const showChoice = () => {\n    const stored = localStorage.getItem(\"theme\")\n    const chosen = stored === \"light\" || stored === \"dark\" ? stored : \"auto\"\n    for (const button of document.querySelectorAll<HTMLInputElement>(\n      \".lt-theme-control\",\n    )) {\n      button.checked = button.value === chosen\n    }\n  }\n  showChoice()\n  // The buttons of the new page come as the server wrote them\n  document.addEventListener(\"astro:after-swap\", showChoice)\n  // Back can bring the buttons as they were left, with the old choice\n  window.addEventListener(\"pageshow\", showChoice)\n  // When it loads the page again, Chrome sets the buttons back after\n  // DOMContentLoaded. This comes before the next frame is drawn.\n  document.addEventListener(\"DOMContentLoaded\", () => {\n    requestAnimationFrame(showChoice)\n  })\n\n  // On the document, so it also reaches the buttons of the next page\n  document.addEventListener(\"change\", (event) => {\n    if (!(event.target instanceof HTMLInputElement)) return\n    if (!event.target.matches(\".lt-theme-control\")) return\n    localStorage.setItem(\"theme\", event.target.value)\n    // The attribute has to go, or it stands in front of \"Follow the\n    // system\", which has no theme block to win with.\n    delete document.documentElement.dataset.theme\n  })\n</script>",
@@ -8005,14 +8020,13 @@
         "defer",
         "light",
         "dark",
+        "localStorage",
         "data-theme",
         "auto",
-        "data-theme",
         "pageshow",
         "HttpOnly",
         "Vary: Cookie",
         "color-scheme",
-        "<select>",
         "<html>",
         "<ClientRouter />",
         "<head>",
@@ -8029,18 +8043,18 @@
           "lang": "css",
           "meta": null,
           "code": "#recoveries {\n  min-inline-size: 42rem;\n}",
-          "section": "The columns"
+          "section": "Choose and order the columns"
         },
         {
           "lang": "css",
           "meta": null,
-          "code": "@media (width < 30rem) {\n  .recoveries > * > tr > :nth-child(4) {\n    display: none;\n  }\n}",
-          "section": "The columns"
+          "code": "@media (width < 30rem) {\n  #recoveries > * > tr > :nth-child(4) {\n    display: none;\n  }\n}",
+          "section": "Choose and order the columns"
         },
         {
           "lang": "css",
           "meta": null,
-          "code": ".recoveries > tfoot {\n  position: sticky;\n  inset-block-end: 0;\n  z-index: 2;\n}",
+          "code": "#recoveries > tfoot {\n  position: sticky;\n  inset-block-end: 0;\n  z-index: 2;\n}",
           "section": "Long tables"
         }
       ],
@@ -8759,10 +8773,13 @@
         "<lt-dialog>",
         "<lt-rows>",
         "<tbody>",
+        "<lt-error-summary>",
+        "<lt-term>",
         "<tbody>",
         "<lt-toast>",
         "<lt-connection-status>",
         "<lt-session-timeout>",
+        "<body>",
         "data-ignore-morph",
         "for",
         "aria-describedby",
@@ -8777,6 +8794,7 @@
         "checked",
         "hx-swap=\"morph:{ignoreActiveValue:true}\"",
         "server-controlled",
+        "hidden=\"until-found\"",
         "open",
         "<lt-popover>",
         "menu.open = false",
@@ -8870,6 +8888,7 @@
         "lotek-theme",
         "data-theme",
         "typography.fontFamily",
+        "body",
         "@font-face",
         "typography.weights.regular",
         ".medium",

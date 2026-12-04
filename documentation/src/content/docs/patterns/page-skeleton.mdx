@@ -5,7 +5,9 @@ description: Skip link, landmarks and heading levels, the things the components 
 
 import Pattern from "../../../components/Pattern.astro"
 
-A component does not know where on the page it stands. The order, the landmarks and the heading levels are yours. Open the page in a new tab, and press Tab first: the skip link appears, and Enter takes the focus to the content.
+This page shows how to put a whole page together, with a header, a main menu, the content and a footer. A component cannot know where on the page it is, so the order of the parts, the headings, and the names a screen reader uses to find its way are up to you.
+
+Open the example in a new tab and press Tab. The first thing you reach is a link that skips the menu, and Enter takes you to the content.
 
 <Pattern name="page-skeleton" kotlin="PageSkeleton.kt" title="The page skeleton" height="36rem" fit={false} />
 
@@ -13,29 +15,29 @@ A component does not know where on the page it stands. The order, the landmarks 
 
 | Element | Why it is there |
 | --- | --- |
-| The skip link first | After the menu it helps nobody |
-| `<header>`, `<main>`, `<footer>` | A screen reader jumps between landmarks |
-| `aria-label` on every `<nav>` | The page has two, and both would be "navigation" |
-| `tabindex="-1"` on `<main>` | Without it the skip link moves the view and leaves the focus behind |
-| `aria-current="page"` | Says which place the user is at, and marks it |
+| The skip link, first in `<body>` | Lets someone with a keyboard jump over the menu. It has to come before the menu to be of any use |
+| `<header>`, `<main>` and `<footer>` | A screen reader can jump straight to each of them |
+| `aria-label` on every `<nav>` | The page has two, and without names a screen reader calls both of them "navigation" |
+| `tabindex="-1"` on `<main>` | Lets the skip link move the focus there. Without it, only the view moves |
+| `aria-current="page"` in the menu | Marks the place the user is at, both on the screen and for a screen reader |
 | One `<h1>`, in `<main>` | Says what the page is about |
-| `aria-labelledby` on `<section>` | Makes it a landmark with a name. Without it, it is a box |
+| `aria-labelledby` on `<section>` | Gives the section a name, so a screen reader can jump to it |
 
-**The heading level is the structure, and `data-size` is the look.** If an `<h2>` should be small, give it `data-size="s"`. An `<h4>` chosen because it was small enough makes the outline wrong.
+**Choose the heading level from the structure, and the size with `data-size`.** If an `<h2>` should be small, write `data-size="s"`. Do not use an `<h4>` because it has the right size, since a screen reader then says that the page has levels it does not have.
 
-The layout is yours: the width, the space between the parts, and the colour of the header. Use the tokens, and it follows the theme. Write `color-scheme: light dark` on `<html>`, or the scrollbars are light on a dark page. With a [theme picker](../theme/), leave it out.
+The layout is your own CSS, with the widths, the space between the parts, and the colour of the header. If you use [the tokens](../../design-tokens/) for the colours, the page follows the theme. Also write `color-scheme: light dark` on `<html>`, or the scrollbars are light on a dark page. If you have a [theme picker](../theme/), leave it out, since the picker does it.
 
 ## The navigation at the side
 
-An app with many places has them in a column. `data-orientation="vertical"` makes the [Navigation](../../components/navigation/) that column on a wide window, and on a narrow one it is behind the button. If the frame here is too narrow for the column, open it in a new tab:
+An application with many places often has the menu in a column at the side. Write `data-orientation="vertical"` on the [Navigation](../../components/navigation/), and it is a column on a wide window and behind a button on a narrow one. If the frame here is too narrow for the column, open it in a new tab.
 
 <Pattern name="app-shell" kotlin="AppShell.kt" title="The app shell" height="24rem" fit={false} />
 
-The limit in your media query must be the one the navigation folds at, `48rem`, or `64rem` with `data-fold="lg"`. Between two different limits, the column is there and the places are not.
+The menu folds at `48rem`, or at `64rem` with `data-fold="lg"`. Use the same width in the media query of your layout. If the two are different, there are windows where the column is shown and is empty.
 
 ## When the page changes content
 
-An app that swaps the content itself has to do what the browser does on a new page. The script in the app shell does all three:
+When the user follows an ordinary link, the browser loads a new page and starts at the top of it. If your application changes the content by itself, you have to do this instead. The script in the app shell does all three:
 
 1. Move the focus to `<main>`, or to the new `<h1>`.
 2. Write the new `<title>`.

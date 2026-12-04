@@ -5,31 +5,42 @@ description: A theme picker in plain CSS, and the two ways to make the choice la
 
 import Pattern from "../../../components/Pattern.astro"
 
-The colours follow the system without you doing anything. To let the user choose, put `lt-theme-control` on radio buttons with the values `auto`, `light` and `dark`. The stylesheet does the rest. Making the choice last is your job:
+LO-TEK follows the light or dark setting of the user's computer. This page shows how to let users choose for themselves, and how to remember the choice.
+
+The choice is three radio buttons with the class `lt-theme-control` and the values `auto`, `light` and `dark`. The stylesheet changes the theme when one of them is chosen, without any script. What you have to do is to remember it until the next page.
 
 <Pattern name="theme" kotlin="Theme.kt" title="The theme picker" height="20rem" followTheme={false} />
 
-| You have | Keep the choice in | Under |
+| If you have | Remember the choice in | The example is under |
 | --- | --- | --- |
-| a server that renders HTML | a cookie, which the server reads and writes as `data-theme` on `<html>` | Kotlin |
-| a static site | `localStorage`, read by a script in `<head>` | HTML |
+| A server that writes the HTML | A cookie. The server reads it, and writes `data-theme` on `<html>` | Kotlin |
+| A site without a server | `localStorage`, which a script in `<head>` reads | HTML |
 
-The server's way needs no script to begin with: the buttons are in a form, and the theme is in the HTML, so the page is never drawn in the wrong one.
+With the cookie, the page has the right theme already when it comes from the server, and the form also works without JavaScript. This is what is sent, whatever language the server is written in:
+
+```http
+POST /theme          theme=dark
+→ Set-Cookie: theme=dark; Path=/; Max-Age=31536000; SameSite=Lax
+→ 302 Found, Location: /jobs
+
+GET /jobs            Cookie: theme=dark
+→ <html data-theme="dark">
+```
 
 ## What is easy to get wrong
 
-- **The script in `<head>` must not have `defer`,** or the page is drawn in the wrong theme first.
-- **Let only `light` and `dark` through.** Anyone can write the cookie or the key. Any other value is a `data-theme` without a theme.
-- **`auto` gives no `data-theme`.** And when the user chooses it, take the attribute away: it stands in front of "Follow the system".
-- **Back can bring the page as it was left,** with the old choice. Both versions show the stored one at `pageshow`. The cookie can therefore not be `HttpOnly`.
-- **Send `Vary: Cookie`** if the page is cached, or Chrome serves it in the old theme.
-- **Do not write `color-scheme` yourself.** Each choice sets it, for the scrollbars, the calendar and the list of a `<select>`. Written on `<html>`, yours would win, and they would stay as the system has them.
+- **The script in `<head>` cannot have `defer`.** The browser would then show the page in the wrong theme before the script has run.
+- **Only accept `light` and `dark`.** Anyone can write something else in the cookie or in `localStorage`. With a value that does not exist, the page follows the system, and no button is chosen.
+- **Write no `data-theme` for `auto`.** The attribute wins over "Follow the system", so take it away when the user chooses that.
+- **Show the stored choice when the user goes back.** The browser may bring back the page as it was left, with the old theme. Both versions therefore read the choice again at `pageshow`. For that reason the cookie cannot be `HttpOnly`.
+- **Send `Vary: Cookie` if the page is cached.** Otherwise the browser can show a stored page in the old theme.
+- **Do not set `color-scheme` on `<html>` yourself.** Each choice sets it, so the scrollbars and the calendar follow the theme. Yours would win, and they would follow the system instead.
 
-One picker per page. It sets the theme of the whole document, and must not stand in a shadow root. A part of the page with its own theme is [another thing](../../customising/#light-and-dark).
+Only have one theme picker on a page, and not in a shadow root, since it sets the theme of the whole document. You can also give [a part of the page](../../customising/#light-and-dark) a theme of its own.
 
 ## With `<ClientRouter />` in Astro
 
-Astro's router swaps the page without loading it: the script in `<head>` does not run again, `<html>` gets the attributes of the new page, and its buttons have no listener. So the scripts of the HTML version also do their work at `astro:after-swap`, before the new page is drawn, and listen on the document:
+With Astro's router, a new page is put in without being loaded. The script in `<head>` does not run again, `<html>` gets the attributes of the new page, and nothing listens to its buttons. These scripts therefore also run at `astro:after-swap`, which comes before the new page is shown, and they listen on the document:
 
 ```astro
 <!-- In <head>. is:inline is what makes it run before the page is drawn. -->

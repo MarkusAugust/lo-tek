@@ -232,7 +232,7 @@ export default defineConfig({
             { label: "A working table", slug: "patterns/working-table" },
             { label: "Page skeleton", slug: "patterns/page-skeleton" },
             { label: "Confirming an action", slug: "patterns/confirmation" },
-            { label: "A date in a form", slug: "patterns/date" },
+            { label: "Dates in a form", slug: "patterns/date" },
             {
               label: "Letting the user choose a theme",
               slug: "patterns/theme",
@@ -245,7 +245,6 @@ export default defineConfig({
             { label: "Customising", slug: "customising" },
             { label: "Theme builder", link: "/theme-builder/" },
             { label: "Your own theme", slug: "your-own-theme" },
-            { label: "The theme in code", slug: "the-theme-in-code" },
             { label: "Brand surfaces", slug: "brand-surfaces" },
             { label: "Design tokens", slug: "design-tokens" },
             { label: "Tailwind", slug: "tailwind" },
@@ -253,6 +252,7 @@ export default defineConfig({
               label: "All component variables",
               slug: "all-component-variables",
             },
+            { label: "The theme in code", slug: "the-theme-in-code" },
           ],
         },
         {

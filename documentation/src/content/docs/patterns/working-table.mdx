@@ -10,17 +10,19 @@ import Pattern from "../../../components/Pattern.astro"
   “We keep everything. That is the business.”
 </Epigraph>
 
-Someone works in this table all day. Choose a few rows with Shift, open one, sort by the offer, and press "Fetch again" a few times. Every third fetch fails on purpose:
+Some tables are only read. This page is about a table that people work in all day, where they search, sort, choose rows and open a record, and come back to the same row many times. The most important thing is that they do not lose their place when the rows are fetched again.
+
+Try to choose a few rows with Shift, open one, sort by the offer, and press "Fetch again" a few times. Every third time it fails on purpose.
 
 <Pattern name="working-table" kotlin="WorkingTable.kt" title="The recoveries" height="36rem" />
 
-The parts are in [Table](../../components/table/) and [Rows](../../components/rows/), and the search is as in [List with filters](../list/).
+The pages about [Table](../../components/table/) and [Rows](../../components/rows/) explain the parts, and [List with filters](../list/) explains the search.
 
-## The columns
+## Choose and order the columns
 
-The reference is first and stays in view, since the reader finds the row by it. After it, the most important first: on a narrow screen the last ones are beyond the edge.
+Put the column people use to find a row first, here the reference. It stays in view when the table is scrolled sideways. The others come in order of importance, since the last ones are outside the screen on a small one.
 
-Give the table the width its columns need, and let the container scroll. Otherwise the browser squeezes the columns first:
+Give the table the width its columns need, and let the element around it scroll. Without a width, the browser squeezes the columns together before it lets you scroll:
 
 ```css
 #recoveries {
@@ -28,59 +30,59 @@ Give the table the width its columns need, and let the container scroll. Otherwi
 }
 ```
 
-To leave a column out on a narrow screen, hide it by its number in the heading and the rows alike, and have the value in the record that opens. Never hide `<thead>`: a screen reader then has no headings.
+You can leave a column out on a narrow screen. Hide it by its number, in both the heading and the rows, and show the value in the record that opens instead. Do not hide the whole `<thead>`, since a screen reader then has no headings to read.
 
 {/* not in the example */}
 ```css
 @media (width < 30rem) {
-  .recoveries > * > tr > :nth-child(4) {
+  #recoveries > * > tr > :nth-child(4) {
     display: none;
   }
 }
 ```
 
-A value that is missing is a word that says why, such as "Not appraised". A screen reader reads neither a dash nor an empty cell.
+If a value is missing, write a word that says why, such as "Not appraised". A screen reader says nothing at an empty cell, and often nothing at a dash.
 
 ## Choosing rows
 
-The box in each row is the state. The row takes its colour from it, and a form posts it. Only "Choose all" and a range with Shift need a script, `chooseRows` in the example. Call `update()` after the rows have been drawn or sent again.
+The checkbox in each row decides whether the row is chosen. The row gets its colour from it, and the choice is sent with a form like any other checkbox. You only need a script for "Choose all" and for choosing several rows with Shift. It is called `chooseRows` in the example, and you call its `update()` when the rows have been written again.
 
-- **"All" is the rows on this page.** If there are more pages, say so: "Choose the 50 on this page".
-- **A row that a search takes away is no longer chosen,** or the action would reach rows the reader cannot see.
-- **The bar with the action is always there.** One that came with the first choice would push the table down, under the pointer.
-- **After the action, move the focus.** The button is disabled, so the focus goes to the box over the column, or to the search when no rows are left.
+- **"Choose all" means the rows on this page.** If there are more pages, say so, for example with "Choose the 50 on this page".
+- **A row that disappears in a search is no longer chosen.** Otherwise the action would also be done on rows the user cannot see.
+- **The bar with the action is always visible.** If it appeared when the first row was chosen, it would push the table down just as the user is about to choose the next one.
+- **Move the focus after the action.** The button is disabled then, and cannot keep it. In the example it goes to the checkbox above the column, or to the search field if there are no rows left.
 
-## Updates while the reader works
+## Update the table while someone works in it
 
-Someone else releases a recovery, and the server sends the table again. What the reader was doing must survive:
+When a colleague releases a recovery, the server may send the table again. This is how the example keeps what the user was doing:
 
-| What | How |
+| What the user keeps | How |
 | --- | --- |
-| The records they have opened | [`<lt-rows>`](../../components/rows/) around the table, outside what is sent again |
-| The rows they have chosen | Datastar's morph leaves the boxes as they are. idiomorph, in htmx, sets them as the server sent them, and new rows are empty: tick them again from the values |
-| The place they are | The container that scrolls stays, and only what is in it is replaced |
-| The focus | A morph keeps it on an element with an id, so the buttons in the headings have one |
+| The records they have opened | [`<lt-rows>`](../../components/rows/) is around the table, and is not sent again |
+| The rows they have chosen | Datastar leaves the checkboxes as they are. idiomorph, in htmx, sets them as the server sent them, and new rows are empty, so tick them again from the values |
+| How far they have scrolled | The element that scrolls is not sent again, only what is in it |
+| The focus | An update keeps it on an element with an id, so the buttons in the headings have one |
 
-## When something is missing
+## When there is nothing to show
 
-| State | What the reader should see |
+| State | What the user should see |
 | --- | --- |
-| Fetched again | The old rows, still readable and not faded, and `aria-busy="true"` on the table |
-| No matches | What was searched for, and a way back |
-| Nothing yet | A sentence about what will stand here |
-| Failed | An [Alert](../../components/alert/) with what to do. The old rows stay, and it says that they are old |
+| The rows are being fetched again | The old rows, as easy to read as before, and `aria-busy="true"` on the table |
+| The search has no matches | What was searched for, and a way back |
+| There are no rows yet | A sentence about what will come here |
+| The request failed | An [Alert](../../components/alert/) that says what to do. The old rows stay, and the alert says that they are old |
 
-Put the message under the table and not in a cell across it. It is then as wide as the page, and is not counted as a row.
+Put the message below the table, and not in a cell that covers all the columns. In a cell it would be as wide as the table and scroll with it, and a screen reader would count it as a row.
 
 ## Long tables
 
-Four hundred rows with boxes and records are drawn in an instant. What costs is what stands in each row, such as a menu with three actions: fetch it, or share one. Around two thousand rows, divide the table into [pages](../../components/pagination/).
+Four hundred rows with checkboxes and records are shown at once. It gets slow when there is much in each row. If every row has a menu with actions, for example, fetch the menu when it is opened, or use one menu for all the rows. From around two thousand rows, divide the table into [pages](../../components/pagination/).
 
-`data-sticky` keeps the headings in view. To keep the sums too, when there are few rows to cover:
+`data-sticky` on the table keeps the headings in view while the user scrolls. If the table has a row with sums, you can keep that in view too:
 
 {/* not in the example */}
 ```css
-.recoveries > tfoot {
+#recoveries > tfoot {
   position: sticky;
   inset-block-end: 0;
   z-index: 2;
