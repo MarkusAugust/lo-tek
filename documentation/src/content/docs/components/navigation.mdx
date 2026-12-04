@@ -1,0 +1,310 @@
+---
+title: Navigation
+description: The main navigation of an app, in a row, in a column at the side, or behind a button on a phone. A CSS component without JavaScript.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components"
+import Example from "../../../components/Example.astro"
+import FramedPage from "../../../components/FramedPage.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
+
+The places in an app, with the one the user is at marked. The links are written once. On a wide window they are a row, or a column at the side. On a narrow one they are behind a button.
+
+The list is the browser's own popover, and the button opens it with `popovertarget`. So the menu opens without JavaScript, closes on Escape and on a click outside, and the button tells screen readers whether it is open.
+
+## How to use it
+
+<Example recipe
+  styles={["navigation", "button"]} layout="stack" code={`
+<nav class="lt-navigation" aria-label="Main menu">
+  <button class="lt-button" data-variant="secondary" type="button" popovertarget="main-menu">Menu</button>
+  <ul class="lt-navigation__list" id="main-menu" popover="auto">
+    <li><a href="#">Overview</a></li>
+    <li><a href="#" aria-current="page">Incidents</a></li>
+    <li><a href="#">Relays</a></li>
+    <li><a href="#">Crews</a></li>
+  </ul>
+</nav>
+`}>
+<Fragment slot="ts">
+
+`lt.navigation()` gives the attributes for the three elements, with the button pointing at the list. Spread them where you create the markup:
+
+```tsx
+import { lt } from "@lo-tek/interfaces/react"
+
+const PLACES = [
+  { href: "/", name: "Overview" },
+  { href: "/incidents", name: "Incidents" },
+  { href: "/relays", name: "Relays" },
+  { href: "/crews", name: "Crews" },
+]
+
+export function MainMenu({ path }: { path: string }) {
+  const menu = lt.navigation({ id: "main-menu", label: "Main menu" })
+
+  return (
+    <nav {...menu.nav}>
+      <button {...lt.button({ variant: "secondary" })} {...menu.button}>Menu</button>
+      <ul {...menu.list}>
+        {PLACES.map((place) => (
+          <li key={place.href}>
+            <a href={place.href} aria-current={place.href === path ? "page" : undefined}>
+              {place.name}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+```
+
+The import is from `/react` here, since the block is JSX. From there the keys are `className` and `popoverTarget`. In Astro and anything else without React, import `@lo-tek/interfaces` and you get the names HTML has.
+
+| Option | What it does |
+| --- | --- |
+| `id` | The id of the list, which the button points at. Make it from a key in the data, so it is the same on every render |
+| `label` | What the navigation is, for screen readers |
+| `orientation` | `horizontal`, a row, or `vertical`, a column. Default: `horizontal` |
+| `fold` | The window the places need, `md` or `lg`. Default: `md`. See [Where it folds](#where-it-folds) |
+
+`lt.navigation.orientations` and `lt.navigation.folds` list the values, and `isOrientation` and `isFold` check one from outside.
+
+</Fragment>
+<Fragment slot="kotlin">
+
+On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
+
+```kotlin
+import kotlinx.html.*
+import no.lotek.*
+import no.lotek.html.lt
+
+fun FlowContent.mainMenu() {
+    val menu = Lt.navigation(id = "main-menu", label = "Main menu")
+    nav {
+        lt(menu.nav)
+        button { lt(Lt.button(variant = ButtonVariant.SECONDARY), menu.button); +"Menu" }
+        ul {
+            lt(menu.list)
+            li { a(href = "#") { +"Overview" } }
+            li { a(href = "#") { attributes["aria-current"] = "page"; +"Incidents" } }
+            li { a(href = "#") { +"Relays" } }
+            li { a(href = "#") { +"Crews" } }
+        }
+    }
+}
+```
+
+</Fragment>
+</Example>
+
+| What | Why |
+| --- | --- |
+| `aria-label` on the `<nav>` | Screen readers list the navigations on the page, and a page often has two: this one and the [Breadcrumbs](../breadcrumbs/) |
+| `popovertarget` on the button, and an id and `popover` on the list | The button opens the list with them |
+| `<ul>` and `<li>` | The screen reader says how many places there are |
+
+The button is an ordinary [Button](../button/), so the theme's buttons are its buttons. It is only there when the places are behind it.
+
+If all the places fit on a phone, leave out the button and `popover`. Then they are in view at every width.
+
+## Where the user is
+
+`aria-current="page"` goes on the link to the page the user is on. On a page under one of the places, such as one incident, the place gets `aria-current="true"`: it is where the user is, but it is not the page. Both look the same, and the screen reader says "current page" for the first and "current" for the second.
+
+The place is marked with a line as well as with colour, and the line is there in high contrast too.
+
+## At the side
+
+`data-orientation="vertical"` puts the places in a column that fills the box it stands in. Here with icons, a number and two groups:
+
+<Example styles={["navigation", "button", "icon", "badge", "sr-only"]} layout="stack" maxWidth="17rem" code={`
+<nav class="lt-navigation" data-orientation="vertical" aria-label="Console">
+  <button class="lt-button" data-variant="secondary" type="button" popovertarget="console-menu">Menu</button>
+  <ul class="lt-navigation__list" id="console-menu" popover="auto">
+    <li>
+      <a href="#">
+        <svg class="lt-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12 12 4l8 8v8H4z" /></svg>
+        Overview
+      </a>
+    </li>
+    <li>
+      <span class="lt-navigation__heading" id="console-menu-operations">Operations</span>
+      <ul aria-labelledby="console-menu-operations">
+        <li>
+          <a href="#" aria-current="true">
+            <svg class="lt-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4 21 20H3zM12 10v4" /></svg>
+            Incidents <span class="lt-badge" data-color="danger">3 <span class="lt-sr-only">critical</span></span>
+          </a>
+        </li>
+        <li>
+          <a href="#">
+            <svg class="lt-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 12v8M8 8a5 5 0 0 1 8 0M5 5a10 10 0 0 1 14 0" /></svg>
+            Relays
+          </a>
+        </li>
+      </ul>
+    </li>
+    <li>
+      <ul aria-label="Records">
+        <li>
+          <a href="#">
+            <svg class="lt-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h10M4 17h13" /></svg>
+            Log
+          </a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+`} />
+
+- **A group** is an item with a list of its own. A heading before the list names it, and the list points at the heading with `aria-labelledby`. Without a heading there is a line before the group, and the list gets its name from `aria-label`.
+- **An icon** is an `lt-icon` before the text, with `aria-hidden="true"`.
+- **A number** is an `lt-badge` after the text. Say what it counts in an `lt-sr-only`.
+
+In a row the groups stand after each other, with the heading in front of its places. Two or three groups are too much for most headers, so use them in the column.
+
+The column has no width, surface or line of its own. They belong to the page. See [The navigation at the side](../../patterns/page-skeleton/#the-navigation-at-the-side) for the whole layout.
+
+## Where it folds
+
+The places are behind the button when the window is narrower than `48rem`, the `md` breakpoint. With `data-fold="lg"` it is `64rem`. Choose it when the row is long, or when much stands beside it. A row that still does not fit goes on to a second line, so no place is ever cut off.
+
+The rem in the limit is the text size the user has chosen in the browser, normally 16 pixels. With larger text the places fold on a wider window.
+
+It is the window that counts, and not the room the navigation has: a column at the side is narrow on the widest screen. The limits are the two above, since a CSS variable does not work in a media query. The layout around it can use the same ones, as the [page skeleton](../../patterns/page-skeleton/#the-navigation-at-the-side) does.
+
+The frame below is narrower than `48rem`. Open it in a new tab to see the row:
+
+<FramedPage src="/demo/page-skeleton/" title="The folded navigation" height="26rem" />
+
+The menu opens under the button, across the window, and scrolls in itself when it is longer than the window. If the window becomes wider while the menu is open, the menu and the button stay until the menu is closed. A link in it that has the focus keeps it.
+
+A browser without anchor positioning cannot place the menu by the button. There it stands `4.5rem` from the top of the window, under a header of one line.
+
+When the page is printed, the navigation is left out.
+
+## Closing it on a choice
+
+The browser closes the menu on Escape, on a click outside, and when the next page loads. It does not close it in these cases:
+
+- The link leads to a place on the same page, or the app changes the page without loading a new one. The menu then stays open over it.
+- The user comes back with the back button, and the browser shows the page as it was left, with the menu open.
+- The keyboard goes on past the last place. The menu stays open, and can cover what has the focus. Escape closes it.
+
+A few lines of script close it in all three. They do nothing while the places are in view:
+
+<Tabs>
+  <TabItem label="Plain HTML">
+    ```html
+    <nav class="lt-navigation" aria-label="Main menu">
+      <button class="lt-button" data-variant="secondary" type="button" popovertarget="main-menu">Menu</button>
+      <ul class="lt-navigation__list" id="main-menu" popover="auto">
+        <li><a href="#sectors">Sectors</a></li>
+        <li><a href="#relays">Relays</a></li>
+      </ul>
+    </nav>
+
+    <script type="module">
+      const list = document.getElementById("main-menu")
+      const navigation = list.parentElement
+
+      // A place was chosen.
+      list.addEventListener("click", (event) => {
+        if (event.target.closest("a")) list.hidePopover()
+      })
+
+      // The focus went on to something outside the navigation.
+      navigation.addEventListener("focusout", (event) => {
+        const next = event.relatedTarget
+        if (next && !navigation.contains(next)) list.hidePopover()
+      })
+    </script>
+    ```
+  </TabItem>
+  <TabItem label="React">
+    ```tsx
+    import { type ReactNode, useRef } from "react"
+    import { lt } from "@lo-tek/interfaces/react"
+
+    export function MainMenu({ children }: { children: ReactNode }) {
+      const list = useRef<HTMLUListElement>(null)
+      const menu = lt.navigation({ id: "main-menu", label: "Main menu" })
+
+      return (
+        <nav
+          {...menu.nav}
+          onBlur={(event) => {
+            // The focus went on to something outside the navigation.
+            const next = event.relatedTarget
+            if (next && !event.currentTarget.contains(next)) list.current?.hidePopover()
+          }}
+        >
+          <button {...lt.button({ variant: "secondary" })} {...menu.button}>Menu</button>
+          <ul
+            {...menu.list}
+            ref={list}
+            onClick={(event) => {
+              // A place was chosen.
+              if ((event.target as Element).closest("a")) list.current?.hidePopover()
+            }}
+          >
+            {children}
+          </ul>
+        </nav>
+      )
+    }
+    ```
+
+    Whether the menu is open is the browser's to know, so there is no state for it in React. Move the focus to the new page yourself, as [Page skeleton](../../patterns/page-skeleton/#when-the-page-changes-content) describes.
+  </TabItem>
+  <TabItem label="Datastar">
+    ```html
+    <!-- Datastar itself. Without it the `data-` attributes below do nothing. -->
+    <script type="module"
+            src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
+
+    <nav class="lt-navigation" id="main-navigation" aria-label="Main menu"
+         data-on:focusout="evt.relatedTarget && !el.contains(evt.relatedTarget) && el.querySelector('#main-menu').hidePopover()">
+      <button class="lt-button" data-variant="secondary" type="button" popovertarget="main-menu">Menu</button>
+      <ul class="lt-navigation__list" id="main-menu" popover="auto"
+          data-on:click="evt.target.closest('a') && el.hidePopover()">
+        <li><a href="/">Overview</a></li>
+        <li><a href="/incidents" aria-current="page">Incidents</a></li>
+      </ul>
+    </nav>
+    ```
+
+    An update from the server does not close the menu: whether it is open is not in the markup, so a morph leaves it alone. The server marks the new place with `aria-current` in the same update.
+  </TabItem>
+</Tabs>
+
+## Classes you can style
+
+| Class | What it is |
+| --- | --- |
+| `.lt-navigation` | The `<nav>` |
+| `.lt-navigation__list` | The list of places: the row, the column, and the menu under the button |
+| `.lt-navigation__heading` | The heading over a group |
+
+| Variable | Default |
+| --- | --- |
+| `--lt-navigation-gap` | `var(--lt-spacing-1)`, between the places |
+| `--lt-navigation-padding` | `var(--lt-spacing-2) var(--lt-spacing-3)`, in each place |
+| `--lt-navigation-radius` | `var(--lt-spacing-1)`, on each place |
+| `--lt-navigation-menu-radius` | `var(--lt-spacing-1)`, on the open menu |
+
+The button has the variables of the [Button](../button/). See [Customising](../../customising/) for how the variables and the layer work.
+
+## Accessibility
+
+<ScreenReaderContract component="navigation" />
+
+- The places are a list inside the navigation both in view and behind the button, and neither is announced as a dialog. On a wide window the button is gone for screen readers too.
+- Tab goes from the button to the first place, through them, and on to what comes after. There are no arrow keys, since these are links and not a menu of actions.
+- A place behind the button is at least 44 pixels high, and so is the button.
+- Say what the button opens: "Menu", as text. If it only has an icon, give it an `aria-label`.
+- Give the page a [Skip Link](../skip-link/) before the navigation, so a keyboard user does not go through it on every page.
