@@ -172,6 +172,58 @@ them under "Brytende".
   when the component arrives stays open.
 - **`lotek check` finds a `popovertarget` that points at no element** on a
   whole page. The browser opens nothing then, without a word.
+- **`lt-description-list`, the facts about one thing.** On a `<dl>`, with a
+  `<div>` around each `<dt>` and its `<dd>`: a muted label and its value, in
+  one column beside the labels where the list has room for it, and under them
+  where it has not. `data-variant="divided"` has a line between the pairs, and
+  `data-align="end"` on a `<dd>` puts the amounts of a sum under each other.
+  `lt.descriptionList()` and `Lt.descriptionList()` write it, and
+  `ltDescriptionListPair` in `lo-tek-kotlinx-html` writes the `<div>`.
+- **`lt-menu`, the list of actions in a popover.** On the `<ul>` with
+  `lt-popover`. Each action fills its row, with its text at the start.
+  `lt-menu__group` on an `<li>` starts a new group with a line above it.
+  `lt.popover({ menu: true })` writes the class with the panel's wiring, and
+  `lt.menu()` gives it alone. Both write `role="list"`, for Safari.
+  `--lt-menu-item-padding` is the room in an item, and `--lt-button-padding`
+  on a table around the menu does not shrink it.
+- **A small button, and one with only an icon.** `data-size="small"` is 32
+  pixels high with smaller text, for a row or a toolbar. `data-icon-only` is a
+  square for an icon alone, as high as a button with text in the same size,
+  and on line with it. `lt.button({ size: "small", iconOnly: true })`.
+- **Muted text outside a field.** `data-variant="muted"` on `lt-paragraph`,
+  small with `data-size="small"`. The class can now be on a `<span>` and a
+  `<time>` too, where the text is as large as what is around it. `lotek check`
+  says so to a help text no field points to.
+- **The main navigation of an app, `lt-navigation`.** The places are links in
+  a list, written once. They are a row on a wide window, or a column at the
+  side with `data-orientation="vertical"`, and behind a button on a narrow
+  one. The list is the browser's own popover, so the menu opens without
+  JavaScript and closes on Escape and on a click outside.
+  `aria-current="page"` marks the place the user is at, and
+  `aria-current="true"` the place the page is under. It folds below `48rem`,
+  or below `64rem` with `data-fold="lg"`. The menu opens where there is the
+  most room, so the navigation can also stand in a bar at the bottom of a
+  phone. A link with `lt-button` in the list is the button it says.
+  `lt.navigation({ id, label, orientation, fold })` gives the attributes of
+  the `<nav>`, the button and the list, also in Kotlin.
+- **A layout with the navigation at the side,** on the page skeleton pattern,
+  with a demo. The links are the same on a phone, behind a button in the bar.
+- **`data-surface` fills an element with a brand colour, and what is in it
+  keeps its contrast.** Set it on a header, a band or a card, `<header
+  data-surface="brand1">`, and write the components as usual. The values are
+  `accent`, `brand1`, `brand2` and `brand3`. The links, the buttons and the
+  focus ring had a contrast down to 1.05:1 on `--lt-color-brand1-fill`. Every
+  colour role keeps its job inside, so a component of your own that reads the
+  roles holds as well. A card, an alert, a badge, a dialog, a popover, a
+  tooltip and the text fields are as usual, and so is what is in them. It
+  follows the theme, yours too, also one made with an earlier version. See
+  Brand surfaces in the documentation.
+- `--lt-theme-<family>-<role>` is the value the theme gives a role, also
+  inside a brand surface, where `--lt-color-<family>-<role>` has another.
+- The editors complete `data-surface` and its values, and `lotek check` warns
+  about a value it does not have, with `invalid-value`. The manifest has a new
+  field, `attributes`, with the attributes any element can have, and
+  `Manifest.attributes` in Kotlin reads it.
 
 ### Changed
 
@@ -191,6 +243,19 @@ them under "Brytende".
   and leaves the focus where the reader went. A popover opened from a button
   in the panel is not outside it. Focus that goes nowhere, as to another
   window or when an update replaces the action, closes nothing.
+- **A button with `aria-pressed="true"` looks pressed.** It looked like one
+  that is not. Secondary and ghost are filled, as a pressed tag is, danger is
+  filled in its own colour, and primary gets a ring inside its edge. The size
+  is the same. If you have a look of your own for it, yours still wins; look
+  at whether you still need it.
+- **`lt-paragraph` on a `<span>` or a `<time>` takes the size and the line
+  height of the text around it.** `lotek check` refused the class there
+  before.
+- **`shape.buttonRadius` in a theme also sets the corners of the places in the
+  navigation, and `shape.surfaceRadius` those of its open menu.** Generate
+  your own theme again to get them.
+- `tokens.css` is 2.1 kB larger with gzip, for the rules of the brand
+  surfaces.
 
 ### Fixed
 
@@ -237,6 +302,12 @@ them under "Brytende".
 - **The component hears it when WebKit closes a `popover="auto"` panel under a
   modal dialog.** WebKit sends no `toggle` event then, and the button still
   said that the panel was open.
+- **What is chosen can be read in high contrast.** A pressed tag, the current
+  page, the chosen option in a toggle group and the highlighted suggestion
+  were the page's colour on the page's colour in Chromium and Edge, since the
+  browser paints a plate behind all text.
+- **The text in a popover or a tooltip in an amount's cell wraps.** It
+  inherited the cell's `white-space: nowrap`, and ran out of the panel.
 
 ## 0.50.0 (2026-12-03)
 
