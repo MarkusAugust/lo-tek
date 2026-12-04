@@ -2025,6 +2025,22 @@ block(async () => {
     (await run(["check", code, right])).code === 0,
     "a script without HTML beside a page is not an error",
   )
+  // An empty file beside it is nothing more to check, also with a file that
+  // cannot be read.
+  const none = join(folder, "none.html")
+  await writeFile(none, "")
+  for (const files of [
+    [none, code],
+    [code, none, join(folder, "not-there.html")],
+  ]) {
+    const { code: exit, out, err } = await run(["check", ...files])
+    expect(
+      exit === 1 &&
+        err.includes("No markup to check") &&
+        !out.includes("matches"),
+      `an empty file beside a script without HTML in it passed: ${out}${err}`,
+    )
+  }
   // JSX is markup outside the strings, and is read as it stands.
   const jsx = join(folder, "app.js")
   await writeFile(jsx, "export const a = <p><lt-nothing></lt-nothing></p>\n")
@@ -2097,6 +2113,8 @@ block(async () => {
     '<button aria-label="Close" onClick={() => close()} /><a href="/jobs">Jobs</a>'
   for (const [name, findings] of [
     ["a.tsx", 0],
+    // A .js file can have JSX in it, and is then read like .jsx.
+    ["a.js", 0],
     ["a.html", 1],
   ] as const) {
     const file = join(folder, name)

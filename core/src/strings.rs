@@ -244,11 +244,7 @@ pub fn strings_with_html(source: &[u16]) -> (Vec<Markup>, bool) {
             marked |= is_marker(&source[i + 2..end]);
             i = (end + 2).min(source.len());
         } else if c == SLASH {
-            let value = match before {
-                Before::Name(from, to) => !is_keyword(&source[from..to]),
-                Before::Value | Before::Brace => true,
-                Before::Operator => false,
-            };
+            let value = ends_a_value(source, before);
             if value && is(i + 1, b'>') {
                 jsx = true;
             }
@@ -305,10 +301,13 @@ pub fn strings_with_html(source: &[u16]) -> (Vec<Markup>, bool) {
             i += 1;
             before = match c as u8 as char {
                 ')' | ']' => Before::Value,
-                '+' if is(i, b'+') => {
+                '+' | '-' if source.get(i) == Some(&c) => {
                     i += 1;
                     Before::Value
                 }
+                // TypeScript's `job.cents!` is the value before it. Before a
+                // value, `!` is an operator, and so is `!=`.
+                '!' if !is(i, b'=') && ends_a_value(source, before) => before,
                 '{' => {
                     if let Some(template) = open.last_mut() {
                         template.depth += 1;
@@ -360,6 +359,15 @@ fn finish(out: &mut Vec<Markup>, mut markup: Markup, said: Said) {
     }
 }
 
+/// Whether a value can end with the token.
+fn ends_a_value(source: &[u16], token: Before) -> bool {
+    match token {
+        Before::Name(from, to) => !is_keyword(&source[from..to]),
+        Before::Value | Before::Brace => true,
+        Before::Operator => false,
+    }
+}
+
 fn is_keyword(name: &[u16]) -> bool {
     KEYWORDS.iter().any(|k| equals(name, k))
 }
@@ -384,11 +392,11 @@ fn regular_expression_end(source: &[u16], from: usize) -> Option<usize> {
     let mut class = false;
     let mut i = from + 1;
     while i < source.len() && source[i] != b'\n' as u16 {
-        match source[i] as u8 as char {
-            '\\' => i += 1,
-            '[' => class = true,
-            ']' => class = false,
-            '/' if !class => return Some(i + 1),
+        match char::from_u32(source[i].into()) {
+            Some('\\') => i += 1,
+            Some('[') => class = true,
+            Some(']') => class = false,
+            Some('/') if !class => return Some(i + 1),
             _ => {}
         }
         i += 1;
@@ -676,6 +684,13 @@ mod tests {
             "const a = /`/.test(x)",
             "const a = x.split(/['\"`/]/)",
             "const a = i++ / 2",
+            "const a = i-- / 2, c = '/'",
+            "const a = html`<p>${job.cents! / 100}</p>`",
+            "const a = b! / 2 // the `price`",
+            "const a = (b)! / c[0]! / 2 // `",
+            "if (a !== b && !/`/.test(c)) d()",
+            "return !/`/.test(c)",
+            "const a = /Я`/",
             "if (a) { b() }\n/`/.test(c)",
             "const a = 'it\\'s `'",
             "const a = <p>Don't</p>",
@@ -687,6 +702,18 @@ mod tests {
                 "{source}"
             );
         }
+    }
+
+    #[test]
+    fn a_value_that_is_said_to_be_there_is_still_a_value() {
+        assert_eq!(
+            covers("html`<p class=\"lt-paragrap\">${job.cents! / 100}</p>`"),
+            ["lt-paragrap"]
+        );
+        assert_eq!(
+            found("const a = html`<form>${job.cents! / 100}</form>`\n// The <form> above.\nconst b = html`<form></form>`"),
+            []
+        );
     }
 
     #[test]

@@ -343,15 +343,25 @@ fn read_style_sheets(paths: &[&str]) -> Styles {
 /// a file that is markup itself. The editor reads the same two languages the
 /// same way, see `lsp.rs`.
 ///
-/// A `.js` file with JSX in it is read as markup, like `.jsx`: there the
-/// markup stands outside the strings.
-fn strings_of(file: Option<&str>, text: &[u16]) -> Option<Vec<Markup>> {
-    let extension = std::path::Path::new(file?).extension()?.to_str()?;
-    if !["ts", "mts", "cts", "js", "mjs", "cjs"].contains(&extension) {
-        return None;
-    }
+/// A `.js` file can have JSX in it, where the markup stands outside the
+/// strings, and is then read like `.jsx`. A `.ts` file cannot.
+fn strings_of(source: &mut Source, text: &[u16]) -> Option<Vec<Markup>> {
+    let extension = std::path::Path::new(source.file.as_deref()?)
+        .extension()?
+        .to_str()?;
+    let script = match extension {
+        "ts" | "mts" | "cts" => false,
+        "js" | "mjs" | "cjs" => true,
+        _ => return None,
+    };
     let (strings, jsx) = strings_with_html(text);
-    (!jsx).then_some(strings)
+    if !(script && jsx) {
+        return Some(strings);
+    }
+    if !source.reading.page() {
+        source.reading = Reading::Jsx;
+    }
+    None
 }
 
 struct Source {
@@ -458,46 +468,43 @@ pub fn run(arguments: &[String]) {
         .chain(unreachable)
         .collect();
 
-    // As for standard input: if every file is empty, there is nothing to
-    // check. One empty file among several, like an empty partial in a glob,
-    // is not an error.
-    let nothing = sources.iter().all(|s| s.text.trim().is_empty());
-    if nothing && !sources.is_empty() {
-        error(&if sources.len() == 1 {
-            format!(
-                "No markup to check: \"{}\" is empty.",
-                shown(&sources[0].name)
-            )
-        } else {
-            format!("No markup to check: all {} files are empty.", sources.len())
-        });
-    }
-
     let read: Vec<(Vec<u16>, Option<Vec<Markup>>)> = sources
-        .iter()
+        .iter_mut()
         .map(|source| {
             let text = utf16(&source.text);
-            let strings = strings_of(source.file.as_deref(), &text);
+            let strings = strings_of(source, &text);
             (text, strings)
         })
         .collect();
-    // A script without HTML in its strings is like an empty file: one among
-    // several is not an error, but a run over nothing else has checked nothing.
-    let no_strings = !nothing
-        && read
-            .iter()
-            .all(|(_, strings)| strings.as_ref().is_some_and(Vec::is_empty));
-    if no_strings {
-        error(&if sources.len() == 1 {
-            format!(
-                "No markup to check: no string in \"{}\" is HTML with LO-TEK in it. Tag a template literal with html, or write /* HTML */ before a string, to have it checked.",
+
+    // As for standard input: if there is no markup in any of the files, there
+    // is nothing to check. One empty file among several, like an empty partial
+    // in a glob, is not an error, and neither is a script without HTML in its
+    // strings.
+    let empty = |source: &Source| source.text.trim().is_empty();
+    let nothing = sources
+        .iter()
+        .zip(&read)
+        .all(|(source, (_, strings))| empty(source) || strings.as_ref().is_some_and(Vec::is_empty));
+    if nothing && !sources.is_empty() {
+        const TAG: &str = "Tag a template literal with html, or write /* HTML */ before a string, to have it checked.";
+        let files = sources.len();
+        error(&match sources.iter().filter(|s| empty(s)).count() {
+            1 if files == 1 => format!(
+                "No markup to check: \"{}\" is empty.",
                 shown(&sources[0].name)
-            )
-        } else {
-            format!(
-                "No markup to check: no string in the {} files is HTML with LO-TEK in it. Tag a template literal with html, or write /* HTML */ before a string, to have it checked.",
-                sources.len()
-            )
+            ),
+            0 if files == 1 => format!(
+                "No markup to check: no string in \"{}\" is HTML with LO-TEK in it. {TAG}",
+                shown(&sources[0].name)
+            ),
+            n if n == files => format!("No markup to check: all {files} files are empty."),
+            0 => format!(
+                "No markup to check: no string in the {files} files is HTML with LO-TEK in it. {TAG}"
+            ),
+            _ => format!(
+                "No markup to check: the {files} files are empty, or have no string that is HTML with LO-TEK in it. {TAG}"
+            ),
         });
     }
 
@@ -533,13 +540,13 @@ pub fn run(arguments: &[String]) {
             "\n{} in {files}.",
             count(found, "finding", "findings")
         ));
-    } else if !nothing && !no_strings {
+    } else if !nothing {
         log(&format!("The markup matches LO-TEK in {files}."));
     }
     for reason in &unread {
         error(reason);
     }
-    if found > 0 || nothing || no_strings || !unread.is_empty() {
+    if found > 0 || nothing || !unread.is_empty() {
         std::process::exit(1);
     }
 }
