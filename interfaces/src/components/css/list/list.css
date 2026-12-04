@@ -1,6 +1,19 @@
 @layer lotek {
   .lt-list {
     box-sizing: border-box;
+    /* The items are rows in a grid, and the space is between the rows. As a
+       margin on every item but the first it followed the items when the
+       page laid them out beside each other, with a `display: grid` or a
+       `display: flex` of its own, and the first stood higher than the rest.
+
+       The column is 100% and not `1fr` or `auto`. The list is then as wide
+       as a block would be: content that is wider scrolls or is cut off in
+       its item, and does not widen the list. The rows are as high as their
+       content, also in a list that is higher than its items. */
+    display: grid;
+    grid-template-columns: 100%;
+    grid-auto-rows: min-content;
+    row-gap: var(--lt-list-gap, var(--lt-spacing-1));
     margin: 0;
     padding-inline-start: var(--lt-spacing-5);
     /* The bullets and numbers are the browser's own, and are set here because
@@ -20,18 +33,14 @@
     color: var(--lt-color-neutral-text-strong);
   }
 
-  .lt-list li + li {
-    margin-block-start: var(--lt-list-gap, var(--lt-spacing-1));
-  }
-
-  .lt-list .lt-list {
+  /* The space under the text of the item the list is in. */
+  .lt-list > li > .lt-list {
     margin-block-start: var(--lt-list-gap, var(--lt-spacing-1));
   }
 
   /* Without bullets and indentation, for lists that carry their own
-     structure, such as rows of cards. The list stays a list for screen
-     readers, except a <ul> in Safari, which can need role="list". See the
-     component page. */
+     structure, such as rows of cards. Safari takes the list away with the
+     bullets, so the builder function writes `role="list"` too. */
   .lt-list[data-variant="plain"] {
     list-style: none;
     padding-inline-start: 0;
@@ -39,15 +48,15 @@
 
   .lt-list[data-variant="divided"] {
     list-style: none;
+    row-gap: 0;
     padding-inline-start: 0;
   }
 
-  .lt-list[data-variant="divided"] li + li {
-    margin-block-start: 0;
-    border-block-start: 1px solid var(--lt-color-neutral-border-subtle);
+  .lt-list[data-variant="divided"] > li {
+    padding-block: var(--lt-list-gap, var(--lt-spacing-2));
   }
 
-  .lt-list[data-variant="divided"] li {
-    padding-block: var(--lt-list-gap, var(--lt-spacing-2));
+  .lt-list[data-variant="divided"] > li + li {
+    border-block-start: 1px solid var(--lt-color-neutral-border-subtle);
   }
 }
