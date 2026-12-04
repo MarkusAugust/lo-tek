@@ -44,7 +44,9 @@ const escapeText = (text: string) =>
 
 /** The classes in both, in order and without duplicates. */
 const joinClasses = (earlier: string, added: string) =>
-  [...new Set(`${earlier} ${added}`.split(/\s+/))].filter(Boolean).join(" ")
+  [...new Set(`${earlier} ${added}`.split(/[ \t\n\f\r]+/))]
+    .filter(Boolean)
+    .join(" ")
 
 /**
  * Writes the attributes from `lt` functions as HTML, with the values escaped.

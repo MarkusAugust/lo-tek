@@ -30,7 +30,9 @@ fun Tag.lt(vararg sets: Map<String, String>) {
 
 /** The classes in both, in order and without duplicates. */
 private fun joinClasses(existing: String?, added: String): String =
-    (existing.orEmpty().split(' ') + added.split(' '))
-        .filter { it.isNotBlank() }
+    "${existing.orEmpty()} $added"
+        // What HTML separates classes with, as `Attributes.plus` does.
+        .split(Regex("[ \\t\\n\\u000C\\r]+"))
+        .filter { it.isNotEmpty() }
         .distinct()
         .joinToString(" ")

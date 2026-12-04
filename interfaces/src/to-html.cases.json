@@ -35,6 +35,14 @@
       "html": "class=\"lt-input wide\" type=\"email\" id=\"fixer\""
     },
     {
+      "sets": [
+        { "class": "lt-input" },
+        { "class": "wide\n\tlt-input  tall" },
+        { "class": "a\u00a0b" }
+      ],
+      "html": "class=\"lt-input wide tall a\u00a0b\""
+    },
+    {
       "sets": [{ "id": "fixer" }, { "class": "lt-input" }],
       "html": "id=\"fixer\" class=\"lt-input\""
     }

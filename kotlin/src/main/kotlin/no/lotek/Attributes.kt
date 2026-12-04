@@ -45,7 +45,10 @@ class Attributes(values: Map<String, String> = emptyMap()) : Map<String, String>
     private companion object {
         /** The classes in both, in order and without duplicates. */
         fun joinClasses(earlier: String, added: String): String =
-            (earlier.split(' ') + added.split(' ')).filter { it.isNotBlank() }.distinct().joinToString(" ")
+            "$earlier $added".split(SPACE).filter { it.isNotEmpty() }.distinct().joinToString(" ")
+
+        /** What HTML separates classes with. */
+        private val SPACE = Regex("[ \\t\\n\\u000C\\r]+")
 
         fun escape(value: String): String =
             buildString(value.length) {
