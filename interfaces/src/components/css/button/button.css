@@ -61,10 +61,14 @@
     flex: none;
     justify-content: center;
     inline-size: calc(
-      1lh + 2 * (var(--lt-spacing-2) + var(--lt-button-border-width, 1px))
+      1lh +
+      2 *
+      (var(--lt-spacing-2) + var(--lt-button-border-width, 1px))
     );
     block-size: calc(
-      1lh + 2 * (var(--lt-spacing-2) + var(--lt-button-border-width, 1px))
+      1lh +
+      2 *
+      (var(--lt-spacing-2) + var(--lt-button-border-width, 1px))
     );
     padding: 0;
   }

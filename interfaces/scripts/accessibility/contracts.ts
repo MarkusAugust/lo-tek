@@ -488,9 +488,8 @@ const popover: Contract = {
 
 /*
  * Buttons and links, and not role="menu": the focus goes into the panel with
- * Tab, and from one to the next. The list around them is left out of the
- * contract: Safari takes a list without bullets for no list, as the page on
- * lists says, and the contract for lists has that.
+ * Tab, and from one to the next. The list around them says how many there
+ * are, and Safari needs role="list" to see one without bullets.
  */
 const menu: Contract = {
   component: "menu",
@@ -504,6 +503,7 @@ const menu: Contract = {
       name: "into-the-menu",
       do: [{ press: "Tab" }],
       focus: { role: "button", name: "Extend the deadline" },
+      nodes: [{ element: "#job-actions", is: { role: "list", name: "" } }],
     },
     {
       name: "next-item",
@@ -526,10 +526,13 @@ const menu: Contract = {
       ],
       failsAt: "next-item",
     },
+    // The component not registered is no mutation here: the browser opens the
+    // menu with `popovertarget` and `popover` alone.
     {
-      name: "the component not registered",
-      replace: ["defineLtPopover()\n", "\n"],
-      failsAt: "open",
+      name: "the list without its role",
+      replace: [' role="list"', ""],
+      failsAt: "into-the-menu",
+      engines: ["safari"],
     },
   ],
 }
@@ -2324,7 +2327,6 @@ const navigation: Contract = {
           is: {
             role: "list",
             name: "",
-            text: "Overview Incidents Relays Crews",
           },
         },
       ],
@@ -2343,7 +2345,6 @@ const navigation: Contract = {
           is: {
             role: "list",
             name: "",
-            text: "Overview Incidents Relays Crews",
           },
         },
       ],

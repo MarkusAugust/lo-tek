@@ -160,8 +160,12 @@ describe("lt-menu", () => {
   })
 
   it("gives its class alone, and the panel's with it from the popover", () => {
-    expect(menu()).toEqual({ class: "lt-menu" })
-    expect(BOX.panel).toEqual({ ...OTHER.panel, class: "lt-popover lt-menu" })
+    expect(menu()).toEqual({ class: "lt-menu", role: "list" })
+    expect(BOX.panel).toEqual({
+      ...OTHER.panel,
+      class: "lt-popover lt-menu",
+      role: "list",
+    })
     expect(BOX.trigger).toEqual(OTHER.trigger)
     expect(menu.group).toBe("lt-menu__group")
   })
