@@ -499,9 +499,17 @@ function tableFor(
 function tables(b: BuilderFunction, cases: Case[]): ManifestTables | undefined {
   const own = cases.filter((t) => t.builder === b.name)
   if (own.length === 0 || own.some((t) => t.throws)) return undefined
-  // The base is the required options with their first trial value, and no others.
+  // The base is the required options, and no others. A value is told by what
+  // it is, so two required texts get a trial value each: with the same one,
+  // the label of `navigation` was read as its id, and it got no table.
+  let texts = 0
   const baseOptions = Object.fromEntries(
-    b.options.filter((v) => v.required).map((v) => [v.name, trialValues(v)[0]]),
+    b.options
+      .filter((v) => v.required)
+      .map((v) => [
+        v.name,
+        trialValues(v)[v.type.kind === "text" ? texts++ : 0],
+      ]),
   )
   if (b.returns.kind === "attributes") {
     const table = tableFor(
