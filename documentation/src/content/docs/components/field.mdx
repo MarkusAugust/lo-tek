@@ -11,15 +11,15 @@ A form field is accessible when the help text and the error text are wired to th
 
 | Can the code that renders the markup call a builder function? | Use |
 | --- | --- |
-| **Yes.** React, Astro, a Node server, an app with no server at all, or a Kotlin or Java server | [`lt.field()`](#as-a-function), or [`Lt.field()`](/kotlin/). Then you do not need the web component |
-| **No.** A Go template, a PHP file, a Razor view, a JTE or Thymeleaf template, a CMS or hand-written HTML | [`<lt-field>`](#as-an-element) |
+| **Yes.** React, Astro, a Node server, an app with no server at all, a Kotlin or Java server, or a JTE template | [`lt.field()`](#as-a-function), or [`Lt.field()`](/kotlin/). Then you do not need the web component |
+| **No.** A Go template, a PHP file, a Razor view, a Thymeleaf template, a CMS or hand-written HTML | [`<lt-field>`](#as-an-element) |
 
 Both use the same function underneath, so the contract cannot drift apart. The only difference is whether the code that produces the HTML can call a builder function, in TypeScript, Kotlin or Java.
 
 `<lt-field>` creates no markup itself and does not use Shadow DOM, so `FormData`, form libraries and test tools find the elements as before.
 
 :::note[Other components are not either-or]
-`<lt-field>` can be replaced entirely by the builder function, because the wiring is markup and not behaviour. The same goes for [Dialog](../dialog/), when the app calls `showModal()` itself and the dialog is not in [a region the server morphs](../dialog/#a-dialog-in-a-region-the-server-morphs). [Tabs](../tabs/), [Popover](../popover/), [Suggestion](../suggestion/) and [Error Summary](../error-summary/) do something a function cannot, like arrow keys and focus, so there you use the builder function **and** the component. See [Markup and behaviour](/markup-and-behaviour/#builder-function-or-web-component).
+`<lt-field>` can be replaced entirely by the builder function, because the wiring is markup and not behaviour. The same goes for [Dialog](../dialog/), when the app calls `showModal()` itself and the dialog is not in [a region the server morphs](../dialog/#a-dialog-in-a-region-the-server-morphs). [Tabs](../tabs/), [Popover](../popover/), [Suggestion](../suggestion/) and [Error Summary](../error-summary/) do something a function cannot, like arrow keys and focus, so there you use the builder function **and** the component. See [Markup and behaviour](../../markup-and-behaviour/#builder-function-or-web-component).
 :::
 
 ## How to use it
@@ -359,7 +359,7 @@ If the code that produces the HTML cannot call a builder function, `<lt-field>` 
 
 The component never writes an id on the field. Datastar and idiomorph recognise an element by its id, and a field with an id the server did not send would be replaced on the next update, along with focus and what the user has typed. Without an id from the component the field stays.
 
-If the server sends the same region again while the user is working, as in a Datastar app, the morph tears the wiring away: none of it was in the HTML the server sent. The component sees that and puts it back, so your template needs no `data-preserve-attr`. The reasoning is in [Markup and behaviour](/markup-and-behaviour/#when-the-markup-is-not-made-with-a-builder-function).
+If the server sends the same region again while the user is working, as in a Datastar app, the morph tears the wiring away: none of it was in the HTML the server sent. The component sees that and puts it back, so your template needs no `data-preserve-attr`. See [When the server updates the page](/when-the-server-updates-the-page/).
 
 Without an id on the field, with the label around it, the morph goes by the order. That holds as long as nothing can come before the field. When the server can put another field in front, write `id` on the field, or the user's focus and what they type end up in the new one.
 

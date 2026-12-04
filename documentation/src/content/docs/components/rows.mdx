@@ -380,7 +380,7 @@ defineLtRows()
 ## The markup
 
 - **One `<tbody>` is one record.** The first row is always shown, and the rest of the `<tbody>` is what opens. The record is one element to send again, to sort and to give a key.
-- **The id on the `<tbody>` comes from the data,** never from the loop index or a counter. It is how a record is found again after an update. See [Ids that survive an update](/markup-and-behaviour/#ids-that-survive-an-update).
+- **The id on the `<tbody>` comes from the data,** never from the loop index or a counter. It is how a record is found again after an update. See [An id in a loop](/when-the-server-updates-the-page/#an-id-in-a-loop).
 - **The opener can stand in any cell of the first row.** Usually it is the heading. When the heading is a link to the record's own page, put the opener on the value there is more to say about, such as a status, and let its text say which record it is: `<summary>Denied<span class="lt-sr-only">, LR-2079-0112</span></summary>`.
 - **The `<details>` holds its `<summary>` and nothing else.** What opens is in the next row, where it can be as wide as the table.
 - **`scope="rowgroup"`** on the heading says that it is the heading of everything in the `<tbody>`, the content included.

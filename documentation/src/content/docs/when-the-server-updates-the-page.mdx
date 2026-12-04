@@ -1,0 +1,72 @@
+---
+title: When the server updates the page
+description: What Datastar and htmx change in a page the user is working in, what the components put back, and which ids you write.
+---
+
+This page is for Datastar, htmx and anything else that sends new HTML into a page while the user is working in it.
+
+1. **Send only what changed.** What you do not send cannot be lost.
+2. **Give an id to everything the user can be in:** a field, the link of a tab, a popover, a term, a record in a table, a link in an error summary. Make it from [a key in the data](#an-id-in-a-loop).
+3. **Do not send back what the user is typing.** See [The field the user is in](#the-field-the-user-is-in).
+4. **Send a field and its error text together.** An old error text that is left behind keeps the field invalid.
+
+With Datastar, the first rule is a selector:
+
+```
+event: datastar-patch-elements
+data: selector #open-jobs
+data: mode inner
+data: elements <tr><td>222-0481</td><td>Open</td></tr>
+```
+
+## What the components put back
+
+An update takes away every attribute that is not in the server's HTML. The components put theirs back, so your template needs none of them. They can only do it when the update keeps the element, and that is what the ids are for.
+
+| Component | Puts back | Write an id on |
+| --- | --- | --- |
+| `<lt-field>` | `aria-describedby`, `aria-invalid`, the ids of the texts | The control, with `for` on the label |
+| `<lt-tabs>` | The tab the user chose | Each panel, and each link when a tab can come before it |
+| `<lt-popover>` | Whether it is open, and where it is | The panel |
+| `<lt-suggestion>` | Whether the list is open, what is highlighted and filtered, the value | The field, with `for` on the label |
+| `<lt-dialog>` | Whether it is open | [See Dialog](/components/dialog/#a-dialog-in-a-region-the-server-morphs) |
+| `<lt-rows>` | The records the reader opened, and the focus in them | The `<tbody>` of each record |
+
+The builder functions write these ids, except on the `<tbody>`. A label around the field needs no id, but then htmx cannot give the field its focus back, and a field inserted in front of it can get its text.
+
+When an update replaces an element and something is lost, the component says so in the console.
+
+`<lt-toast>`, `<lt-connection-status>` and `<lt-session-timeout>` write content of their own. Put `data-ignore-morph` on them, or the update empties them. The builder functions do.
+
+## An id in a loop
+
+```html
+<!-- The key of the row, never its number in the list. -->
+<textarea class="lt-textarea" id="note-{{.Code}}" name="note-{{.Code}}" aria-label="Note"></textarea>
+```
+
+With the number in the list, the text the user typed ends up in another row. With a counter or a random id, the element is replaced and the text is gone. An id must also be unique on the page: `for` and the others find the first one.
+
+## The field the user is in
+
+| Update | Focus | The text the user typed |
+| --- | --- | --- |
+| Datastar, `outer`, its default | Stays | Stays, unless the server sends another `value` |
+| htmx with idiomorph | Stays | Becomes the server's |
+| htmx with `innerHTML`, its default | Moves to the element with the same id | Becomes the server's |
+| `replace` in Datastar, plain `outerHTML` | Goes to the top of the page. htmx moves it back by id | Becomes the server's |
+
+- **Datastar:** an answer to "ann" takes the last letter from someone who has written "anna". Leave `value` out, send the same start value every time, or write `data-preserve-attr="value"` on the field. A correction from the server does not get in either then.
+- **htmx:** send the values back, and `checked`. With idiomorph, `hx-swap="morph:{ignoreActiveValue:true}"` leaves the field with focus alone.
+
+## When the server decides
+
+`server-controlled` on the element turns the putting back off. Then every update decides which tab is selected or what is open, and the server has to know what the user did. With Datastar a signal tells it:
+
+```html
+<lt-tabs server-controlled data-on:tab-select="$tab = evt.detail.index">
+```
+
+Use it when a click asks the server for the next step. Leave it out when the server updates the page because someone else did something.
+
+A popover also opens when the server sends `open`, without the attribute. Close it with `menu.open = false`. If you control `open` with `data-attr:open`, it needs `server-controlled`.

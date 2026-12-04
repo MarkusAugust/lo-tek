@@ -17,7 +17,6 @@ import {
 import { CONTRACTS } from "../../../interfaces/scripts/accessibility/contracts"
 import {
   ENGINE_NAMES,
-  ENGINE_PLATFORM,
   KNOWN_DEVIATIONS,
   KNOWN_ROLE_DEVIATIONS,
 } from "../../../interfaces/scripts/accessibility/platform"
@@ -134,6 +133,7 @@ const contracts = all
 const steps = new Set(
   contracts.flatMap((c) => c.steps.map((s) => deviationAt(c, s.name))),
 )
+/** Once each: two steps can have the same one. */
 const deviations = [
   ...KNOWN_DEVIATIONS.filter((d) => steps.has(d.at)).map((d) => ({
     engine: d.engine,
@@ -150,19 +150,16 @@ const deviations = [
           ),
         ),
   ).map((d) => ({ engine: d.engine, seen: d.seen })),
-]
-const engines = new Intl.ListFormat("en", { type: "conjunction" }).format(
-  (Object.keys(ENGINE_NAMES) as (keyof typeof ENGINE_NAMES)[])
-    .filter((e) => ENGINE_PLATFORM[e] === "AT-SPI")
-    .map((e) => ENGINE_NAMES[e]),
+].filter(
+  (d, i, all) =>
+    all.findIndex((o) => o.engine === d.engine && o.seen === d.seen) === i,
 )
 ---
 
+<details class="contract">
+<summary>What a screen reader is given, step by step</summary>
 <p>
-  What a screen reader is given, step by step, {used}. It is checked through AT-SPI, the
-  interface Orca reads, in {engines}, on every change, by <code>check-accessibility-tree.ts</code>, and
-  through AX, the interface VoiceOver reads, in {ENGINE_NAMES.safari} on a Mac before every release, by
-  <code>check-accessibility-safari.ts</code>. Every change the checks list as a mutation must make them fail.
+  This is {used}. Each step <a href="/accessibility/#what-a-screen-reader-is-given">is checked in the browsers</a>.
 </p>
 {
   shown.map((contract) => (
@@ -188,3 +185,4 @@ const engines = new Intl.ListFormat("en", { type: "conjunction" }).format(
     </>
   )
 }
+</details>

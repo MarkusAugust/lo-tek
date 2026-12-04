@@ -57,6 +57,8 @@ const CHECKS = [
   "check-schemas",
   "check-plugin-links",
   "check-markdown-pages",
+  "check-links",
+  "check-length",
 ]
 
 /**

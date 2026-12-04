@@ -99,6 +99,8 @@ A `<script>` tag in an HTML file is run by the browser as plain JavaScript. If y
     ```
 
     If this is in `main.tsx` before `createRoot`, the elements are registered before React gets to paint anything.
+
+    With React Server Components, the builder functions run on the server and send no client code. Call `defineLt()` from a client component.
   </TabItem>
   <TabItem label="TypeScript types">
     Import the types for web components once. Put the import in a `.d.ts` file, so it never ends up in the bundle:

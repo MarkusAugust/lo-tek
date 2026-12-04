@@ -195,6 +195,35 @@ document.querySelector("lt-dialog")?.addEventListener("dialog-toggle", (event) =
 
 Every event and the fields in `detail` are also available as `LtEventMap` in the main entry point. A prop such as `onDialogToggle` or `ondialog-toggle` gets no type. React 18 wires neither of them, and React 19 only the latter, so in React 18 the listener would never have been called, without anything saying so.
 
+## Entry points
+
+| Stylesheet | Contents |
+| --- | --- |
+| `@lo-tek/interfaces/lotek.css` | Everything in one file: the tokens and every component, not the Tailwind theme |
+| `@lo-tek/interfaces/tokens.css` | The CSS variables. The other stylesheets need it |
+| `@lo-tek/interfaces/<component>.css` | One component, with the name of its page. `field.css`, `error-summary.css`, `fieldset.css`, `search.css`, `session-timeout.css` and `suggestion.css` bring the ones they need |
+| `@lo-tek/interfaces/sr-only.css` | `.lt-sr-only`, text only screen readers get |
+| `@lo-tek/interfaces/tailwind.css` | LO-TEK's values as a [Tailwind](../tailwind/) theme |
+
+| JavaScript | Contents |
+| --- | --- |
+| `@lo-tek/interfaces` | `lt` with all the components, the types, and every `defineLt…` function |
+| `@lo-tek/interfaces/react` | The same `lt`, with `className` and `htmlFor` |
+| `@lo-tek/interfaces/react-jsx` | Types for the web components in JSX |
+| `@lo-tek/interfaces/register` | `defineLt`, which registers all the web components |
+| `@lo-tek/interfaces/lotek.js` | The same in one minified file, for a page without a build step |
+| `@lo-tek/interfaces/field`, `/tabs`, `/popover`, `/suggestion`, `/error-summary`, `/rows`, `/term` and `/dialog` | One web component: its class and its function, such as `LtField` and `defineLtField` |
+| `@lo-tek/interfaces/toast` | The same, and `showToast` |
+| `@lo-tek/interfaces/session-timeout` | The same, and `extendSession` and `resetSession` |
+| `@lo-tek/interfaces/connection-status` | The same, and `reportFailure` and `reportSuccess` |
+| `@lo-tek/interfaces/button`, `/badge`, `/link` and so on | One builder function for a CSS component, with the name of the component. In `/switch` it is `switchControl` |
+| `@lo-tek/interfaces/dom` | `setAttributes` |
+| `@lo-tek/interfaces/field-core` | `computeFieldAttributes`, which `lt.field` and `<lt-field>` share |
+| `@lo-tek/interfaces/diagnostics` | `diagnoseMarkup`, the check [the editor](../the-editor/) runs |
+| `@lo-tek/interfaces/tokens` | The tokens as constants and types. See [Design tokens](../design-tokens/) |
+
+`defineLt` and the others can be called more than once, and do nothing on a server, so the file they are in can run in both places. A property set before the registration, such as `dialog.open = true`, takes effect when it comes.
+
 ## What the types do not catch
 
 **The attributes can be spread on the wrong element.** `<div {...lt.button({ variant: "danger" })} />` compiles, because the return value is just an object of HTML attributes.

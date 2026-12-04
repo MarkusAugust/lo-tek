@@ -13,9 +13,21 @@ LO-TEK promises that accessibility is solved in one place, so each app does not 
 | The components | axe against WCAG 2.1 level A and AA, in Chromium, Firefox and WebKit |
 | The documentation | axe against every built page, in both themes |
 | The wiring in form fields | One implementation, shared by `lt.field()` and `<lt-field>` |
+| What a screen reader is given | [Step by step](#what-a-screen-reader-is-given), on every component page |
 | Target size | The site navigation keeps 24 pixels, and that is tested. The other components have no such test yet |
 
 The tests run in three browsers because the components build on the browser's own APIs, and those are exactly what behaves differently.
+
+## What a screen reader is given
+
+Each component page has a list at the end of "Accessibility": what is focused, what is said about it, and what is announced, for each step of using the recipe. The list is written from the same data as the checks, so a page promises nothing they do not test.
+
+| Browser | Checked through | When |
+| --- | --- | --- |
+| Chromium and Firefox | AT-SPI, which Orca reads | On every change |
+| Safari | AX, which VoiceOver reads | On a Mac, before every release |
+
+The checks read what the browser gives to a screen reader, and not what a screen reader says. Where a browser does not follow the specification, the list says so.
 
 ## High contrast mode
 

@@ -23,6 +23,8 @@ export function local(block: string): string {
     block
       // The stylesheets do nothing for the scripts, and are left out.
       .replace(/<link\b[^>]*>/g, "")
+      // `lotek.js` is the registration of every web component in one file.
+      .replaceAll(`${CDN}dist/lotek.js`, "/src/register.ts")
       .replace(new RegExp(`${cdn}dist/([^"']+)\\.js`, "g"), "/src/$1.ts")
       .replace(DATASTAR_CDN, DATASTAR_SOURCE)
   )

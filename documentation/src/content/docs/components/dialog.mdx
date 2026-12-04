@@ -8,20 +8,9 @@ import DialogDemo from "../../../components/DialogDemo.astro"
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-The class goes on a `<dialog>`, and the rest is the browser's own element. If your app runs JavaScript in the browser, you need nothing from LO-TEK: open the dialog with `showModal()` and close it with `close()`.
-
-```js
-import "@lo-tek/interfaces/tokens.css"
-import "@lo-tek/interfaces/dialog.css"
-```
-
-Opening it **must** be a call. `showModal()` moves focus inside, keeps focus within the dialog, closes on Escape and makes the rest of the page inert. A `<dialog open>` in the markup does none of this, and is just a box on the page. HTML now has a way without a script, a button with `commandfor` and `command="show-modal"`, which has been [Baseline since December 2025](https://developer.mozilla.org/en-US/docs/Web/API/HTMLButtonElement/command). In a browser from before that the button does nothing, so the recipes open the dialog with `showModal()`.
-
-A click in the page makes the call with one line of script. When it is the server that decides the dialog is open, as with an answer that asks the user to confirm or a patch from Datastar, there is nowhere to make the call from. For that there is `<lt-dialog>`, [further down the page](#when-the-server-opens-the-dialog). It is optional, in the same way that `<lt-field>` is optional next to `lt.field()`, with one exception: [a dialog in a region the server morphs](#a-dialog-in-a-region-the-server-morphs) needs it, also when a click opens it.
+A modal dialog on the browser's own `<dialog>`. Open it with `showModal()` and close it with `close()`. If the server opens it, or sends its region again, [you need `<lt-dialog>` too](#when-you-need-the-web-component).
 
 ## How to use it
-
-The "Try it" tab is the dialog in action. The other five are the dialog written for one environment each, and each of them is the complete recipe. Plain HTML, React and Astro open it on a click, with `showModal()`; the Datastar and kotlinx.html versions let the server decide that it is open, and `<lt-dialog>` makes the call. Each tab lists the stylesheets it needs.
 
 <Tabs>
   <TabItem label="Try it">
@@ -29,12 +18,7 @@ The "Try it" tab is the dialog in action. The other five are the dialog written 
   </TabItem>
   <TabItem label="Plain HTML">
     ```html
-    <!-- The stylesheets the page needs. Without a build step it is `<link>`,
-         not `import`: a browser does not resolve a package name. -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/dialog/dialog.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/button/button.css">
-    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
     ```
 
     ```html
@@ -58,8 +42,8 @@ The "Try it" tab is the dialog in action. The other five are the dialog written 
     <script type="module">
       const dialog = document.getElementById("confirm")
 
-      // showModal() and not commandfor, which does nothing in a browser from
-      // before December 2025. This is the one script the recipe needs.
+      // A button with commandfor needs no script, but does nothing in a
+      // browser from before December 2025.
       document.getElementById("open-confirm").addEventListener("click", () => {
         dialog.showModal()
       })
@@ -146,8 +130,7 @@ The "Try it" tab is the dialog in action. The other five are the dialog written 
     </dialog>
 
     <script>
-      // showModal() and not commandfor, which does nothing in a browser from
-      // before December 2025. This is the one script the recipe needs.
+      // On the document, so it also works after a <ClientRouter /> navigation.
       document.addEventListener("click", (event) => {
         if (!(event.target instanceof Element)) return
         if (!event.target.closest("#open-confirm")) return
@@ -156,46 +139,25 @@ The "Try it" tab is the dialog in action. The other five are the dialog written 
     </script>
     ```
 
-    The listener is on the document and finds the button at the click, so the recipe also works with `<ClientRouter />`. Astro runs the script once, and the router swaps the page under it: a listener on the button itself is gone after the first navigation.
-
   </TabItem>
   <TabItem label="Datastar">
 
     ```html
-    <!-- The stylesheets the page needs. Without a build step it is `<link>`,
-         not `import`: a browser does not resolve a package name. -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/dialog/dialog.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/button/button.css">
-    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
 
-    <!-- In the page template, once. Registration happens at startup, not on
-         every patch, and it must sit outside the region the server sends again.
-
-         The address is a URL and not "@lo-tek/interfaces/dialog", because this
-         is the path without build tools: a browser cannot resolve a package
-         name without an import map or a build step. -->
-
-    <!-- Once for the whole app, in the page template. Not once per component. -->
+    <!-- Once, in the page template, outside what the server sends again.
+         Datastar last, so the web component is there at the first request. -->
     <script type="module">
-      import { defineLtDialog } from
-        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/dialog/lt-dialog.js"
-
-      defineLtDialog()
+      import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
+      defineLt()
     </script>
-
-    <!-- Datastar itself, after the registration: module scripts run in the
-         order they stand, so no request goes out before the web components
-         exist. Without it the `data-` attributes below do nothing. -->
     <script type="module"
             src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
 
-    <!-- The region the server sends, and sends again on every patch. When
-         `open` is on the host, the component calls showModal(). No client code
-         opens anything. -->
+    <!-- What the server sends, and sends again. `open` on both opens it. -->
     <lt-dialog id="confirm" open>
-      <!-- Escape is a close request, reported with `cancel`, and it keeps
-           the job. A close the server makes gives no `cancel`. -->
+      <!-- Escape sends `cancel`. Tell the server, or it goes on believing
+           that the dialog is open. -->
       <dialog class="lt-dialog" open aria-labelledby="confirm-title"
               data-on:cancel="@post('/jobs/222-0481/keep')">
         <h2 class="lt-dialog__title" id="confirm-title">Cancel job 222-0481?</h2>
@@ -212,12 +174,8 @@ The "Try it" tab is the dialog in action. The other five are the dialog written 
     </lt-dialog>
     ```
 
-    Each choice goes to the server, Escape included. The buttons post their own, and Escape posts "keep" from the `cancel` event, which the browser sends for a close request from the user and never for a close the server makes. Without it the server would go on believing the dialog was open. `dialog-toggle` cannot tell the two apart: Escape and a close from the server both report an empty `returnValue`.
-
   </TabItem>
   <TabItem label="kotlinx.html">
-    On a Kotlin server you call `Lt.dialog()`, here with kotlinx.html and `lo-tek-kotlinx-html`, and render the Datastar recipe: the server decides that the dialog is open by sending it with `open = true`, as the answer to the request that asks for it, and `<lt-dialog>` calls `showModal()`. The page has no script of its own. Each choice goes to the server with `@post`, Escape included through `cancel`, and the dialog closes with its `<form method="dialog">`.
-
     ```kotlin
     import kotlinx.html.*
     import no.lotek.*
@@ -231,8 +189,8 @@ The "Try it" tab is the dialog in action. The other five are the dialog written 
             id = "confirm"
             dialog {
                 lt(box.dialog)
-                // Escape is a close request, reported with `cancel`, and it
-                // keeps the job. A close the server makes gives no `cancel`.
+                // Escape sends `cancel`. Tell the server, or it goes on
+                // believing that the dialog is open.
                 attributes["data-on:cancel"] = "@post('/jobs/222-0481/keep')"
                 h2 { lt(box.title); +"Cancel job 222-0481?" }
                 div {
@@ -261,39 +219,27 @@ The "Try it" tab is the dialog in action. The other five are the dialog written 
     ```
 
     ```kotlin
-    // Once for the whole app, in the page template. Not once per component.
+    // Once, in the page template.
     head { link(rel = "stylesheet", href = LotekWebJar.CSS) }
     body {
-        // The page that asks the user to confirm, so the dialog is sent open. On
-        // a page where it waits for a request, call cancelJob(open = false).
+        // Sent open. Where it waits for a request: cancelJob(open = false).
         cancelJob()
         script(type = "module") { unsafe { +"import { defineLt } from \"${LotekWebJar.REGISTER}\"; defineLt()" } }
-        // Datastar itself, once for the whole app, after the registration:
-        // module scripts run in the order they stand, so no request goes out
-        // before the web components exist.
+        // Datastar last, so the web component is there at the first request.
         script(type = "module", src = "https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js") {}
     }
     ```
   </TabItem>
 </Tabs>
 
-The heading's id comes from the template, and the dialog takes its name from it. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render: a screen reader follows `aria-labelledby` to it, and a morph recognises an element by its id. See [Ids that survive an update](/markup-and-behaviour/#ids-that-survive-an-update).
-
-The button in "Try it" does what a server would otherwise do: it sets `open` on `<lt-dialog>`, as the Datastar recipe does. The dialog in "Try it" also has a coloured header with a subtitle, described under [Coloured header](#coloured-header).
-
-## What the recipes have in common
-
-Opening the dialog **must** be a call. `showModal()` moves focus inside, keeps it there, closes on Escape and makes the rest of the page inert. `<dialog open>` alone does none of this, and is just a box on the page. Plain HTML, React and Astro make the call on a click; the Datastar and kotlinx.html recipes let the server decide that the dialog is open, and `<lt-dialog>` makes the call. Pick one of the two for each dialog. When the server opens it, it is `open` on the host that opens the dialog, and you make no call of your own. When your own call opens a dialog inside `<lt-dialog>`, as for [a dialog in a region the server morphs](#a-dialog-in-a-region-the-server-morphs), the host never gets `open`. The component leaves that dialog to you, also through a patch, a change among the host's children and a move. When `open` or `server-controlled` on the host changes, the host decides again: `open` takes the dialog over, removing it closes the dialog, and so does `server-controlled`.
-
-`<form method="dialog">` closes the dialog when a button is pressed, and puts the button's `value` in `dialog.returnValue`. Then you need no listeners on the buttons, and Enter works as expected. A button with `formmethod="post"` submits the form to its `formaction` instead, and the dialog stays open until the next page arrives, as "Cancel the job" does in the Plain HTML and Astro recipes. In the React, Datastar and kotlinx.html recipes it closes the dialog with `value="cancel"`, and the app or the server cancels the job.
-
-That footer is for a question with buttons only. When the dialog asks for something to be typed, see [A field in the dialog](#a-field-in-the-dialog).
-
-Escape closes the dialog on its own. To prevent that, for example in the middle of a save, cancel the `cancel` event. Do it rarely: a dialog that cannot be closed is a trap.
+- `<form method="dialog">` closes the dialog on any button in it, and puts the button's `value` in `dialog.returnValue`. `formmethod="post"` on a button sends the form to the server instead.
+- Escape closes the dialog, and a click outside does not. To stop Escape, during a save for example, call `preventDefault()` on the `cancel` event.
+- Make the heading's id from a key in the data, so it is [the same on every render](../../when-the-server-updates-the-page/#an-id-in-a-loop).
+- `<dialog open>` in your markup is not a modal, only a box on the page. `showModal()` is what moves the focus in, keeps it there and makes the rest of the page inert.
 
 ## A field in the dialog
 
-Enter in a field presses the first button that submits its form. In the footer above that is "Keep the job", so the dialog would close and what the user typed would be gone. Give the field a form of its own in the body, and let only the button that sends it belong to that form:
+Enter presses the first button that submits the field's form. In the footer above that is "Keep the job", and what the user typed is lost. Give the field a form of its own in the body, and tie only one button to it with `form`:
 
 ```html
 <button class="lt-button" type="button" id="open-note">Add a note</button>
@@ -319,95 +265,49 @@ Enter in a field presses the first button that submits its form. In the footer a
 </script>
 ```
 
-The form is inside the body and not around it and the button row: the body scrolls only when it is a direct child of the dialog. The `form` attribute ties the button to the form from where it stands.
+## When you need the web component
 
-## Without showModal()
-
-Without `showModal()` the markup is a box on the page. That is the state the server sends, and the one you see if JavaScript never runs.
-
-<Example
-  styles={["dialog", "button"]}
-  layout="stack"
-  maxWidth="34rem"
-  previewCss={`
-    /* Only to show the dialog in the box. An open <dialog> is
-       position: absolute and would fall out of the preview. A real
-       page needs none of this. */
-    .lt-dialog { position: static; }
-  `}
-  code={`
-<dialog class="lt-dialog" aria-labelledby="cancel-title" open>
-  <h2 class="lt-dialog__title" id="cancel-title">Cancel job 222-0481?</h2>
-  <div class="lt-dialog__body">
-    <p>The crew keeps the advance. This cannot be undone.</p>
-  </div>
-  <div class="lt-dialog__footer">
-    <button class="lt-button" data-variant="secondary" type="button">Keep the job</button>
-    <button class="lt-button" data-variant="danger" type="button">Cancel the job</button>
-  </div>
-</dialog>
-`} />
+| Who opens the dialog | What you write |
+| --- | --- |
+| A click | `showModal()`. You do not need `<lt-dialog>` |
+| The server: a patch, or a page that arrives with a question | `open` on both `<lt-dialog>` and `<dialog>`, as in the Datastar and kotlinx.html tabs. The web component calls `showModal()` |
+| A click, in a region the server sends again | `<lt-dialog>` without `open`, and your own `showModal()`, as [below](#a-dialog-in-a-region-the-server-morphs) |
 
 ## When the server opens the dialog
 
-This section applies when the server decides that the dialog is open, not a click in the browser: an answer that asks the user to confirm, or a patch from Datastar or htmx. When a click opens it, as in the recipes above, `showModal()` is one call, and a component in between gives you nothing, unless the server morphs the region the dialog is in. That case is [further down](#a-dialog-in-a-region-the-server-morphs).
+`lt.dialog({ titleId, open: true })` and `Lt.dialog(titleId, open = true)` write `open` in both places:
 
-The server has nowhere to call `showModal()` from. It sends `open` on `<lt-dialog>`, and the component makes the call.
+```ts
+// src/lotek.d.ts, gives <lt-dialog> types in JSX
+import "@lo-tek/interfaces/react-jsx"
+```
 
-```js
+```tsx
+import { lt } from "@lo-tek/interfaces/react"
 import { defineLtDialog } from "@lo-tek/interfaces/dialog"
 
 defineLtDialog()
-```
 
-```html
-<lt-dialog open>
-  <dialog class="lt-dialog" open>
-    <h2>The order is placed</h2>
-    <div class="lt-dialog__body">
-      <p>Job 222-0481 is open to crews.</p>
-    </div>
-    <form method="dialog" class="lt-dialog__footer">
-      <button class="lt-button" value="close">Close</button>
+const box = lt.dialog({ titleId: "order-title", open: true })
+
+<lt-dialog {...box.host}>
+  <dialog {...box.dialog}>
+    <h2 {...box.title}>The order is placed</h2>
+    <div {...box.body}>Job 222-0481 is open to crews.</div>
+    <form method="dialog" {...box.footer}>
+      <button {...lt.button()} value="close">Close</button>
     </form>
   </dialog>
 </lt-dialog>
 ```
 
-Inside `<lt-dialog>` the component names the dialog from the first heading outside the body: `aria-labelledby` pointing at the heading's id, which it creates if it is missing, and the class `lt-dialog__title` on the heading. A heading inside `lt-dialog__body` belongs to the content, not to the dialog, and never becomes the title. If the server wrote `aria-labelledby` or `aria-label`, that stays. If the dialog has neither and no heading outside the body either, the component warns in the console. When the code that renders the markup can call a builder function, `lt.dialog({ titleId })` or `Lt.dialog()` writes the same.
-
-**Give the button that closes the dialog a `value`.** Without JavaScript the dialog is a box on the page, and `<form method="dialog">` closes it before any script has run. The component recognises what has already happened from `returnValue`, which the browser sets to the button's value. If it is empty, the component sees a host that says "open" and a closed dialog, and opens it again.
-
-When the user closes the dialog, with Escape or with a button in `<form method="dialog">`, the component removes `open` from `<lt-dialog>` again, so the markup says the same as the screen. A click on the backdrop does not close it; neither does it on a plain `<dialog>`. The component reports with the `dialog-toggle` event, which has `detail.open` and `detail.returnValue`, the value of the button that closed it. That is how you tell "Keep the job" from "Cancel the job". The component clears the value every time it opens the dialog, so a dialog closed without a button, with Escape or from the server, reports an empty value and not the one from last time.
-
-The two `open` attributes in the example are not the same:
-
-| Where | Set by | What happens in an update |
-| --- | --- | --- |
-| On `<lt-dialog>` | The server, when the dialog is to be shown | The server decides. If it sends `open` again, the dialog opens again |
-| On `<dialog>` | The server when the dialog is to be shown, and the browser in `showModal()` | The component puts it back as long as the dialog is in the top layer |
-
-`server-controlled` on `<lt-dialog>` turns off the latter. Then every update decides whether the dialog is shown, also while it is in the top layer.
-
-That the host follows the server is a choice and not an oversight. If the server sends the region again with `open` still set, the dialog opens again; for a dismissal to last, the app has to tell the server, as for any other state the server decides.
-
-The attribute on the `<dialog>` itself is something else: the browser sets it in `showModal()`, and the server did not send it, so an update tears it off and hides the dialog the moment the component opened it. The component puts it back while the dialog is still in the top layer, so your template needs nothing extra.
-
-The server still writes it when the dialog is to be shown, and `lt.dialog({ titleId, open: true })` puts it on both elements. The reason is that a `<dialog>` without `open` is hidden: without JavaScript, the content the server meant to show would not be there at all.
-
-Inside `<lt-dialog>` such a dialog is styled as a modal before it is one: centred in the window, with the area behind it painted by a shadow, since `::backdrop` only exists in the top layer. It also has the same maximum width the browser gives a modal. The geometry is then the same in both states, and the dialog stays still when the component calls `showModal()`, also on a page that takes time to load. The layer can be set with `--lt-dialog-layer`.
-
-One caveat: the dialog is fixed-positioned before it becomes modal, while a real modal sits in the top layer. If it is inside an element with `transform`, `filter` or `contain: layout`, that element becomes the containing block for the first, and the window for the second. Then it jumps after all, and how far depends on where that element is. Keep the dialog outside such elements.
-
-None of this applies outside the host. A `.lt-dialog` with `open` and no `<lt-dialog>` around it stays where it is in the flow, as the browser's own style places it.
+- **Give every button that closes the dialog a `value`.** If it is pressed before the script has run, the value is how the web component knows, and does not open the dialog again.
+- When the user closes the dialog, the web component removes `open` from the host and sends `dialog-toggle`. Tell the server: if it sends `open` again, the dialog opens again.
+- Without JavaScript the dialog is a box on the page, and the buttons close it.
 
 ## A dialog in a region the server morphs
 
-A dialog you open yourself with `showModal()` needs `<lt-dialog>` around it when it is in a region the server morphs, with Datastar or with idiomorph, which htmx morphs with.
-
-A morph makes the page say what the server sent. `showModal()` set `open` on the `<dialog>` and the server did not send it, so the morph takes it off. The browser then hides the dialog, but it is still modal: the page behind it stays inert, under a dialog nobody can see. Without the component, Datastar keeps the attribute if the server sends `data-preserve-attr="open"` on the `<dialog>`.
-
-Wrap the dialog, and keep opening it with your own call:
+A morph, from Datastar or from idiomorph in htmx, removes the `open` that `showModal()` set, since the server did not send it. The dialog disappears, and the page behind it stays inert. With `<lt-dialog>` around it, the dialog stays open and takes the new content:
 
 ```html
 <div id="jobs">
@@ -441,127 +341,85 @@ document.addEventListener("click", (event) => {
 })
 ```
 
-The host has no `open`, and the server never sends one: here it is your call that opens the dialog, not the server. The component puts `open` back on the `<dialog>` for as long as it is in the top layer, so the dialog stays open and modal through the morph, and new content from the server arrives in it. When the user has closed it, it stays closed.
+Do not write `open` or `server-controlled` on the host here. There is no `dialog-toggle` either: listen for `close` on the `<dialog>`, and read its `returnValue`.
 
-Leave two things off the host: `open`, which is the server's word and not yours, and `server-controlled`, with which the next update closes a dialog the host does not say is open.
-
-The component reports nothing about a dialog the host does not say is open, so there is no `dialog-toggle`. Listen for `close` on the `<dialog>` and read its `returnValue`, as you would without the component. If the host takes it over with `open`, `dialog-toggle` reports it open, and then its close.
-
-## Types
-
-```ts
-// src/lotek.d.ts, gives <lt-dialog> types in JSX
-import "@lo-tek/interfaces/react-jsx"
-```
-
-```tsx
-import { lt } from "@lo-tek/interfaces/react"
-
-const box = lt.dialog({ titleId: "order-title", open: true })
-
-<lt-dialog {...box.host}>
-  <dialog {...box.dialog}>
-    <h2 {...box.title}>The order is placed</h2>
-    <div {...box.body}>Job 222-0481 is open to crews.</div>
-    <form method="dialog" {...box.footer}>
-      <button {...lt.button()} value="close">Close</button>
-    </form>
-  </dialog>
-</lt-dialog>
-```
-
-The import goes to `/react` here, since the example is JSX. From there the keys are `className` and `htmlFor`. If the markup is not JSX, import `@lo-tek/interfaces` and get `class` and `for`, or call `Lt.dialog()` on a Kotlin or Java server.
-
-`lt.dialog.title`, `lt.dialog.body` and `lt.dialog.footer` give the class names alone. See [Type-safe use](../../type-safe-use/).
-
-If the app has code in the browser that calls `showModal()`, you need no component, whatever rendered the markup: call `showModal()` yourself, as in the "Plain HTML" recipe above. When you make the call, do not pass `open` to `lt.dialog()`. The attribute is the server's message to `<lt-dialog>`, and `showModal()` throws `InvalidStateError` on a dialog that is already open. The one case where your own call still needs the component is [a dialog in a region the server morphs](#a-dialog-in-a-region-the-server-morphs).
-
-In React the attribute is also the only thing that matches when the server renders the dialog open. The component sets `open` on `<dialog>` before React hydrates, so if it was not in the server's HTML, React reported a mismatch on every single page load.
+With Datastar you can write `data-preserve-attr="open"` on the `<dialog>` instead of using the web component.
 
 ## Coloured header
 
-When the dialog should say how things went before the reader has read a word, it gets a coloured header. `lt.dialog({ titleId, color })` gives `data-color` on the dialog and a `header` part that wraps the heading. The colours are the same as the [alert](../alert/) uses, with `brand` in addition for the brand colour.
+`data-color` colours the header: `brand`, `info`, `success`, `warning` or `danger`. The meanings are those of the [Alert](../alert/), and `brand` is for who is speaking. The builder function has them as `lt.dialog({ titleId, color: "success" })`, with the parts `header` and `subtitle`.
 
-| `color` | Means |
-| --- | --- |
-| `neutral` | No colour. Default |
-| `brand` | The brand colour, for a header that says who is speaking |
-| `info` | For information |
-| `success` | It went well |
-| `warning` | Look at this |
-| `danger` | Something is wrong, or cannot be undone |
-
-```astro
----
-const box = lt.dialog({ titleId: "delivered-title", color: "success" })
----
-<dialog {...box.dialog}>
-  <div {...box.header}>
-    <h2 {...box.title}>Job 222-0479 delivered</h2>
-    <p {...box.subtitle}>Clean, before the deadline</p>
-  </div>
-  <div {...box.body}>…</div>
-  <form method="dialog" {...box.footer}>…</form>
-</dialog>
-```
-
-Without the builder function it is the same classes, written out:
-
-```html
+<Example styles={["dialog", "button"]} layout="stack" maxWidth="34rem" previewCss={`
+/* Only to show the dialog in the box. A real page needs none of this. */
+.lt-dialog { display: flex; position: static; }
+`} code={`
 <dialog class="lt-dialog" data-color="success" aria-labelledby="delivered-title">
   <div class="lt-dialog__header">
     <h2 class="lt-dialog__title" id="delivered-title">Job 222-0479 delivered</h2>
     <p class="lt-dialog__subtitle">Clean, before the deadline</p>
   </div>
-  <div class="lt-dialog__body">…</div>
-  <form method="dialog" class="lt-dialog__footer">…</form>
+  <div class="lt-dialog__body">
+    <p>The fixer pays the crew today.</p>
+  </div>
+  <form method="dialog" class="lt-dialog__footer">
+    <button class="lt-button" value="close">Close</button>
+  </form>
 </dialog>
-```
+`} />
 
-The header is optional, and without it the dialog looks as before. The colour applies to the header, so without `header` in the markup it has nothing to colour. A header without colour is not a stripe either: it then drops its bottom padding, and the distance down to the text is the same as otherwise.
+Without `data-color`, `neutral` in the builder function, the header has no colour and no padding below.
 
-## Attributes
+## Attributes and events
 
-| Attribute | Type | Effect |
-| --- | --- | --- |
-| `open` | boolean | Whether the dialog is shown. The server sets it when the dialog is to be shown, and the component removes it when the user closes it. For the server to show the dialog, `open` must also be on `<dialog>`. |
-| `server-controlled` | boolean | If an update from the server removes `open` from `<dialog>` while the dialog is open, the component closes it and sends `dialog-toggle`. Without the attribute it puts `open` back. See [When the server opens the dialog](#when-the-server-opens-the-dialog). |
+| On `<lt-dialog>` | Effect |
+| --- | --- |
+| `open` | The dialog is shown. The server sets it, and the web component removes it when the user closes the dialog |
+| `server-controlled` | An update without `open` on the `<dialog>` closes the dialog. Without the attribute, the web component puts `open` back |
+
+| Event | When |
+| --- | --- |
+| `dialog-toggle` | The dialog opened or closed, when the host has `open`. `detail.open`, and `detail.returnValue`: the `value` of the button that closed it, empty for Escape and for a close from the server |
+| `cancel`, on the `<dialog>` | The browser's own. The user asked to close it, with Escape. Never sent for a close from the server |
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-dialog` | The dialog itself. `data-color` colours the header |
-| `.lt-dialog__header` | The header, with the heading and an optional subtitle inside. Optional: with it, the padding moves from the dialog to the parts, so a coloured band reaches all the way to the edges |
+| `.lt-dialog` | The dialog. `data-color` colours the header |
+| `.lt-dialog__header` | Around the heading and the subtitle, for a band that reaches the edges. Optional |
 | `.lt-dialog__title` | The heading |
-| `.lt-dialog__subtitle` | A line below the heading, inside the header |
-| `.lt-dialog__body` | The content, which scrolls when the dialog gets too tall. Must be a direct child of `.lt-dialog`, otherwise the dialog scrolls instead, and the heading and the button row scroll out of view with the text |
-| `.lt-dialog__footer` | The row of buttons at the bottom |
-
-`display` is the one property you cannot set freely on `.lt-dialog`. A `<dialog>` without `open` is hidden by the browser's own stylesheet, and an author rule with `display` beats it regardless of layer and specificity, so a closed dialog stays on the page as a card. If you need a different layout, add `dialog.lt-dialog:not([open]):not(:is(:popover-open)) { display: none }` yourself, and make it at least as specific as your own rule. The system sets `display: flex` only when `.lt-dialog__body` is a direct child, and does exactly this alongside it.
+| `.lt-dialog__subtitle` | A line below the heading, in the header |
+| `.lt-dialog__body` | The content, which scrolls. Must be a direct child of `.lt-dialog` |
+| `.lt-dialog__footer` | The buttons |
 
 | Variable | Default |
 | --- | --- |
 | `--lt-dialog-width` | `min(32rem, 100%, calc(100vw - var(--lt-spacing-8)))` |
 | `--lt-dialog-padding` | `var(--lt-spacing-5)` |
 | `--lt-dialog-radius` | `var(--lt-spacing-2)` |
-| `--lt-dialog-layer` | `40` |
+| `--lt-dialog-layer` | `40`. Only until the web component has called `showModal()`. A modal is above everything |
+| `--lt-color-overlay` | The area behind the dialog, `::backdrop`. Set it in the theme |
 
-`--lt-dialog-layer` only applies in the brief moment the dialog is open without being modal, before the component has called `showModal()`. It is not in the top layer yet then, and must be stacked like everything else. Once the dialog is modal, it is above everything regardless.
-
-`100%` in the width applies when the dialog is not in the top layer. A `<dialog>` opened with `showModal()` relates to the viewport regardless, but if you make a box on the page of it, as in the preview above, `100vw` would make it wider than the box.
-
-The area behind the dialog is `::backdrop`, and only exists when the dialog was opened with `showModal()`. The colour comes from `--lt-color-overlay` and is stronger in the dark theme, where a black overlay would otherwise be invisible.
-
-See [Customising](../../customising/) for how the variables and the layer work.
+See [Customising](../../customising/).
 
 ## Accessibility
 
+- The dialog needs a name. `lt.dialog({ titleId })` points `aria-labelledby` at the heading, and `<lt-dialog>` does it when it is missing, with the first heading outside the body. Without a heading, write `aria-label`.
+- Ask the question in the heading: "Cancel job 222-0481?", not "Confirm".
+- Say what the button does: "Cancel the job", not "OK".
+- Do not use a dialog for what could have been on the page. With magnification it takes the whole screen.
+
 <ScreenReaderContract component="dialog" />
 
-- The dialog needs a name. `lt.dialog({ titleId })` writes `aria-labelledby` pointing at the heading, and inside `<lt-dialog>` the component sets it from the first heading outside the body when it is missing. If you have no heading, use `aria-label`.
-- The heading should ask the question: "Cancel job 222-0481?", not "Confirm".
-- The button text should say what happens. "Cancel the job" is clearer than "OK", especially for someone who hears the button without seeing the heading.
-- After the dialog closes, the browser returns focus to the button that opened it. If you move focus yourself in the meantime, you have to put it back. When `<lt-dialog>` is moved while the dialog is open, the move takes the dialog out of the top layer, and the component opens it again; the browser has then forgotten the button, and focus is left on the page's body when the dialog closes. Put focus back yourself if your page moves an open dialog.
-- Do not use a dialog for something that could have been on the page. It takes over the whole screen for someone using magnification.
-- `<lt-dialog>` always opens modally. A `show()` would give a box that looks the same, but does not trap focus and does not close on Escape. The difference is `:modal`, and it is tested in all three browser engines.
+## If something is wrong
+
+| What you see | Why, and what to do |
+| --- | --- |
+| The dialog opens again when it has been closed | The button has no `value`, or the server still sends `open` |
+| After an update the dialog is gone and nothing on the page can be clicked | The server [morphed the region](#a-dialog-in-a-region-the-server-morphs) |
+| `showModal()` throws `InvalidStateError` | The `<dialog>` has `open` already. Leave `open` out of `lt.dialog()` when you open it yourself |
+| React reports a mismatch on `open` | The server's HTML lacks it on the `<dialog>`. Write it with `lt.dialog({ titleId, open: true })` |
+| A closed dialog stays on the page | Your CSS sets `display` on it. See [`display` on the dialog](../../customising/#display-on-the-dialog) |
+| The heading and the buttons scroll with the text | `.lt-dialog__body` is not a direct child of `.lt-dialog` |
+| The dialog jumps as the page loads | It is inside an element with `transform`, `filter` or `contain: layout`. Move it out |
+| The focus is at the top of the page after closing | The focus goes back to the button that opened the dialog, unless your page moved `<lt-dialog>` while it was open. Then give it back yourself |

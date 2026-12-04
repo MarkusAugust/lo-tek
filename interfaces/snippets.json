@@ -177,17 +177,22 @@
   "lt-dialog": {
     "prefix": "lt-dialog",
     "body": [
-      "<lt-dialog open>",
-      "  <dialog class=\"lt-dialog\" open>",
-      "    <h2>The order is placed</h2>",
-      "    <div class=\"lt-dialog__body\">",
-      "      <p>Job 222-0481 is open to crews.</p>",
-      "    </div>",
-      "    <form method=\"dialog\" class=\"lt-dialog__footer\">",
-      "      <button class=\"lt-button\" value=\"close\">Close</button>",
-      "    </form>",
-      "  </dialog>",
-      "</lt-dialog>"
+      "<div id=\"$1\">",
+      "  <button class=\"lt-button\" type=\"button\" id=\"$2\">Cancel the job</button>",
+      "",
+      "  <lt-dialog>",
+      "    <dialog class=\"lt-dialog\" id=\"$3\">",
+      "      <h2>Cancel job 222-0481?</h2>",
+      "      <div class=\"lt-dialog__body\">",
+      "        <p>The crew is told at once.</p>",
+      "      </div>",
+      "      <form method=\"dialog\" class=\"lt-dialog__footer\">",
+      "        <button class=\"lt-button\" data-variant=\"secondary\" value=\"keep\">Keep the job</button>",
+      "        <button class=\"lt-button\" data-variant=\"danger\" value=\"cancel\">Cancel the job</button>",
+      "      </form>",
+      "    </dialog>",
+      "  </lt-dialog>",
+      "</div>"
     ],
     "description": "Makes a `<dialog class=\"lt-dialog\">` the server sends open a real modal, with `showModal()`. The host around the dialog. Gives the dialog its name from the first heading outside `lt-dialog__body` when neither `aria-labelledby` nor `aria-label` is there."
   },

@@ -247,7 +247,7 @@ defineLtPopover()
 
 The panel is a list of actions here, and `lt-menu` gives the list its look. `lt.popover()` writes it with `menu: true`. See [Menu](../menu/). Anything else can be in the panel, as a text or a field, and then it is a `<div class="lt-popover">`.
 
-The panel's id comes from the template, and the button points to it. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render: a morph recognises an element by its id. See [Ids that survive an update](/markup-and-behaviour/#ids-that-survive-an-update).
+The panel's id comes from the template, and the button points to it. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render: a morph recognises an element by its id. See [An id in a loop](/when-the-server-updates-the-page/#an-id-in-a-loop).
 
 ```ts
 const box = lt.popover({ id: "actions", placement: "bottom-end", menu: true })
