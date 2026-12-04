@@ -216,7 +216,8 @@ them under "Brytende".
   colour role keeps its job inside, so a component of your own that reads the
   roles holds as well. A card, an alert, a badge, a dialog, a popover, a
   tooltip and the text fields are as usual, and so is what is in them. It
-  follows the theme, yours too, also one made with an earlier version. See
+  follows the theme, yours too, also one made with an earlier version. The
+  attribute can be on any component, also together with `data-theme`. See
   Brand surfaces in the documentation.
 - `--lt-theme-<family>-<role>` is the value the theme gives a role, also
   inside a brand surface, where `--lt-color-<family>-<role>` has another.
