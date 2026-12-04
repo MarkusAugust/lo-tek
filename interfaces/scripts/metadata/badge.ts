@@ -1,8 +1,8 @@
-import type { ComponentDoc } from "./shared.js"
+import { ANY, type ComponentDoc } from "./shared.js"
 
 export const badge: ComponentDoc = {
   classes: {
-    "lt-badge": { content: "text", tags: [{ tag: "span" }] },
+    "lt-badge": { content: "text", tags: [{ tag: "span" }, ANY] },
   },
   anatomies: {
     badge: {

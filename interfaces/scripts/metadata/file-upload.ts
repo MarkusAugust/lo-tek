@@ -5,7 +5,7 @@ export const fileUpload: ComponentDoc = {
     "lt-file-upload": { content: "none", tags: [{ tag: "input" }] },
     "lt-file-upload-list": {
       content: "parts",
-      tags: [{ tag: "ul" }],
+      tags: [{ tag: "ul" }, { tag: "ol" }, { tag: "menu" }],
       parts: {
         item: {
           selector: "li",

@@ -1,4 +1,4 @@
-import type { ComponentDoc } from "./shared.js"
+import { ANY, type ComponentDoc } from "./shared.js"
 
 export const heading: ComponentDoc = {
   classes: {
@@ -11,6 +11,7 @@ export const heading: ComponentDoc = {
         { tag: "h4" },
         { tag: "h5" },
         { tag: "h6" },
+        ANY,
       ],
     },
   },

@@ -4,7 +4,7 @@ export const steps: ComponentDoc = {
   classes: {
     "lt-steps": {
       content: "parts",
-      tags: [{ tag: "ol" }],
+      tags: [{ tag: "ol" }, { tag: "ul" }, { tag: "menu" }],
       parts: {
         step: {
           selector: "li",

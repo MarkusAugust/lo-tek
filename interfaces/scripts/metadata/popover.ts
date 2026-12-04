@@ -3,7 +3,7 @@ import {
   LT_POPOVER_PARTS,
   LT_POPOVER_TAG,
 } from "../../src/components/frame/popover/lt-popover.js"
-import { type ComponentDoc, element, flag, parts } from "./shared.js"
+import { ANY, type ComponentDoc, element, flag, parts } from "./shared.js"
 
 export const popover: ComponentDoc = {
   element: element<typeof LtPopover>(
@@ -64,7 +64,10 @@ export const popover: ComponentDoc = {
     },
   }),
   classes: {
-    "lt-popover": { content: "free", tags: [{ tag: "ul" }, { tag: "div" }] },
+    "lt-popover": {
+      content: "free",
+      tags: [{ tag: "ul" }, { tag: "div" }, ANY],
+    },
   },
   anatomies: {
     popover: {

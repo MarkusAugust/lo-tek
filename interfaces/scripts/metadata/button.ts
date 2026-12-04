@@ -15,6 +15,7 @@ export const button: ComponentDoc = {
             "aria-disabled": ["true"],
           },
         },
+        { tag: "summary" },
         { tag: "input", attributes: { type: ["submit", "button", "reset"] } },
       ],
     },

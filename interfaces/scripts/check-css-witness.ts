@@ -14,6 +14,9 @@
  *      selector on a value no builder function gives is either a value
  *      missing from the API, or an internal value the component sets itself.
  *      The latter is listed in `INTERNAL` with the reason.
+ *   3. The values of an attribute on a part, like `data-align` on a cell in
+ *      `lt-table`, are the ones the stylesheets have for that attribute. The
+ *      part has no class, so the reader below does not give them.
  *
  * The stylesheets are read by the core's CSS reader (`core/src/styles.rs`),
  * the same one `lotek check --css` uses, so the witness and the check see
@@ -74,17 +77,19 @@ function* stylesheets(folder: string): Generator<string> {
   }
 }
 
-/** Every `class[attribute]` and `class[attribute="value"]` the stylesheets use. */
-const witnessed = new Map<string, string>()
-const core = defaultCore()
+const css = new Map<string, string>()
 for (const path of [
   ...stylesheets(join(PACKAGE, "src/components")),
   ...stylesheets(join(PACKAGE, "src/tokens")),
-]) {
-  const file = path.slice(PACKAGE.length)
-  for (const { class: className, attribute, value } of core.inspectStyles(
-    readFileSync(path, "utf8"),
-  ).attributes) {
+])
+  css.set(path.slice(PACKAGE.length), readFileSync(path, "utf8"))
+
+/** Every `class[attribute]` and `class[attribute="value"]` the stylesheets use. */
+const witnessed = new Map<string, string>()
+const core = defaultCore()
+for (const [file, text] of css) {
+  for (const { class: className, attribute, value } of core.inspectStyles(text)
+    .attributes) {
     if (className.startsWith("lt-") && attribute.startsWith("data-"))
       witnessed.set(key(className, attribute, value), file)
   }
@@ -135,6 +140,24 @@ for (const [k, file] of witnessed) {
       `${file} styles ${k}, which is not in the manifest. Add the value to the builder function, or list it in INTERNAL with the reason.`,
     )
 }
+
+// 3. The values on the parts, both ways.
+for (const [className, { parts }] of Object.entries(manifest.classes))
+  for (const [part, { attributes }] of Object.entries(parts ?? {}))
+    for (const [attribute, allowed] of Object.entries(attributes ?? {})) {
+      const values = "values" in allowed ? [...allowed.values].sort() : []
+      const styled = new Set<string>()
+      for (const text of css.values())
+        for (const [, value] of text.matchAll(
+          new RegExp(`\\[${attribute}="([^"]*)"\\]`, "g"),
+        ))
+          styled.add(value)
+      valueCount += values.length
+      if (values.length === 0 || [...styled].sort().join() !== values.join())
+        mismatches.push(
+          `${attribute} on the part "${part}" of ${className} is ${values.join(", ") || "nothing"} in the manifest, and ${[...styled].join(", ") || "nothing"} in the stylesheets.`,
+        )
+    }
 
 // An exception that is no longer needed must go, or it hides the next fault.
 for (const k of [...Object.keys(UNSTYLED), ...Object.keys(INTERNAL)])
