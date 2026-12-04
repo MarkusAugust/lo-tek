@@ -24,8 +24,12 @@
      in it. Only the list's own items, which are its children, or the
      children of an element around them that has no box, as Astro writes
      around an <li> with a script in the browser. The items of a list inside
-     are in an <li>. */
-  .lt-list > li + li,
+     are in an <li>. Every item but the first, also when the one before it has
+     an element around it and this one has not, or the other way round. Not by
+     the place in the list: Astro writes a <style> and a <script> before the
+     first. */
+  .lt-list > :is(li, :not(li, ul, ol):has(> li)) ~ li,
+  .lt-list > :is(li, :not(li, ul, ol):has(> li)) ~ :not(li, ul, ol) > li,
   .lt-list > :not(li, ul, ol) > li + li,
   .lt-list > li > .lt-list {
     margin-block-start: var(--lt-list-gap, var(--lt-spacing-1));
@@ -56,8 +60,14 @@
     padding-inline-start: 0;
   }
 
-  .lt-list[data-variant="plain"] > li + li,
-  .lt-list[data-variant="plain"] > :not(li, ul, ol) > li + li {
+  /* A list that is itself a popover is closed until it is opened. The display
+     above beats the browser's rule for that. */
+  .lt-list[data-variant="plain"][popover]:not(:popover-open) {
+    display: none;
+  }
+
+  .lt-list[data-variant="plain"] > li,
+  .lt-list[data-variant="plain"] > :not(li, ul, ol) > li {
     margin-block-start: 0;
   }
 
@@ -71,9 +81,7 @@
     padding-block: var(--lt-list-gap, var(--lt-spacing-2));
   }
 
-  /* Every item but the first, also when the one before it has an element
-     around it and this one has not, or the other way round. Not by the place
-     in the list: Astro writes a <style> and a <script> before the first. */
+  /* Every item but the first, as the space above. */
   .lt-list[data-variant="divided"] > :is(li, :not(li, ul, ol):has(> li)) ~ li,
   .lt-list[data-variant="divided"]
     > :is(li, :not(li, ul, ol):has(> li))

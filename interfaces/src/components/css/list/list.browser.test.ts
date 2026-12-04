@@ -201,8 +201,11 @@ describe("items with an element without a box around them", () => {
       ])
     })
 
-    it(`have the space of a plain list, around ${name}`, () => {
-      mount(`<ul class="lt-list" data-variant="plain" id="list">${html}</ul>`)
+    it.each([
+      ["a plain list", 'data-variant="plain"'],
+      ["a list with bullets", ""],
+    ])(`have the space of %s, around ${name}`, (_name, variant) => {
+      mount(`<ul class="lt-list" ${variant} id="list">${html}</ul>`)
       const [first, second, third] = [
         ...document.querySelectorAll("#list li"),
       ].map((item) => item.getBoundingClientRect())
@@ -272,4 +275,16 @@ describe("content wider than the list", () => {
       Math.floor(rect("word").width),
     )
   })
+})
+
+it("a plain list that is a popover is hidden until it is opened", () => {
+  mount(
+    `<ul class="lt-list" data-variant="plain" popover id="list"><li>A</li></ul>`,
+  )
+  const list = document.getElementById("list") as HTMLElement
+  expect(list.checkVisibility()).toBe(false)
+
+  list.showPopover()
+  expect(list.checkVisibility()).toBe(true)
+  expect(getComputedStyle(list).display).toBe("grid")
 })
