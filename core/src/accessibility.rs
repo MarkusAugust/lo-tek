@@ -54,6 +54,8 @@ pub const FACTS: &[&str] = &[
     // matches `:user-invalid`, and on a chosen `<option>`.
     "data-lt-ax-invalid",
     "data-lt-ax-selected",
+    // "1" on a popover that is open.
+    "data-lt-ax-popover-open",
 ];
 
 /// The states the core can give, by WAI-ARIA name. `platform.ts` maps each
@@ -1668,7 +1670,18 @@ fn states(dom: &Dom, n: usize, role: &str, focus: Option<usize>) -> Vec<&'static
         .attribute(n, "aria-expanded")
         .map(|v| v.trim().to_ascii_lowercase())
         .filter(|v| !v.is_empty() && v != "undefined");
-    if let Some(v) = expanded {
+    let popover = dom
+        .attribute(n, "popovertarget")
+        .and_then(|id| dom.by_id(id))
+        .filter(|&target| dom.has(target, "popover"));
+    if let Some(target) = popover {
+        // The browser gives the button the state of the popover it opens,
+        // also against an `aria-expanded` that says otherwise.
+        out.push("expandable");
+        if dom.fact(target, "data-lt-ax-popover-open") {
+            out.push("expanded");
+        }
+    } else if let Some(v) = expanded {
         out.push("expandable");
         if v == "true" {
             out.push("expanded");
@@ -2321,6 +2334,27 @@ mod tests {
                 ("Closed", &vec!["expandable"]),
                 ("Open", &vec!["expandable", "expanded"]),
                 ("First", &vec!["expandable"]),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_button_has_the_state_of_the_popover_it_opens() {
+        let tree = tree(
+            r##"<button popovertarget="a">Closed</button><ul id="a" popover></ul><button popovertarget="b" aria-expanded="false">Open</button><ul id="b" popover="auto" data-lt-ax-popover-open="1"></ul><button popovertarget="c">Nothing</button><button popovertarget="d">No popover</button><ul id="d"></ul>"##,
+        );
+        let buttons: Vec<(&str, &Vec<&str>)> = tree
+            .iter()
+            .filter(|n| n.role == "button")
+            .map(|n| (n.name.as_str(), &n.states))
+            .collect();
+        assert_eq!(
+            buttons,
+            vec![
+                ("Closed", &vec!["expandable"]),
+                ("Open", &vec!["expandable", "expanded"]),
+                ("Nothing", &vec![]),
+                ("No popover", &vec![]),
             ]
         );
     }

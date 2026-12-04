@@ -16,13 +16,14 @@ A component cannot know where it sits on the page. It does not know whether its 
   <a class="lt-skip-link" href="#main-content">Skip to main content</a>
 
   <header>
-    <a class="lt-link" href="/" aria-label="Meridian Lattice, console home">
-      <strong>Meridian Lattice</strong>
-    </a>
+    <a class="name" href="/" aria-label="Meridian Lattice, console home">Meridian Lattice</a>
 
-    <nav aria-label="Main menu">
-      <ul class="lt-list" data-variant="plain" role="list">
-        <li><a class="lt-link" href="/incidents">Incidents</a></li>
+    <nav class="lt-navigation" aria-label="Main menu">
+      <button class="lt-button" data-variant="secondary" type="button" popovertarget="main-menu">Menu</button>
+      <ul class="lt-navigation__list" id="main-menu" popover="auto">
+        <li><a href="/incidents" aria-current="page">Incidents</a></li>
+        <li><a href="/sectors">Sectors</a></li>
+        <li><a href="/relays">Relays</a></li>
       </ul>
     </nav>
   </header>
@@ -49,6 +50,7 @@ A component cannot know where it sits on the page. It does not know whether its 
 | `<header>`, `<main>`, `<footer>` | Screen readers can jump between landmarks. Without them the page is one long stream. |
 | `aria-label` on every `<nav>` | The page has two. Without a name, both are called "navigation". |
 | `tabindex="-1"` on `<main>` | Without it the browser moves the view but not focus: `document.activeElement` becomes `<body>`, and the screen reader is not told that the user has arrived. Tab continues from the target either way; it is the focus and the announcement that are missing. |
+| `aria-current="page"` in the main menu | Says which of the places the user is at, and marks it. The links are written once, and are behind the button on a phone. See [Navigation](../../components/navigation/). |
 | `<h1>` inside `<main>` | One per page, and it says what the page is about. |
 
 ## Heading levels
@@ -83,21 +85,130 @@ The layout belongs to the app. LO-TEK gives you the components and the tokens, w
 }
 
 .top {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--lt-spacing-2) var(--lt-spacing-4);
+	padding-block: var(--lt-spacing-2);
 	background: var(--lt-color-neutral-surface);
 	border-block-end: 1px solid var(--lt-color-neutral-border-subtle);
 }
 ```
 
+The product's name is yours too. It is a link home, and not a link in a text, so it has no underline and not the colour of one. An account menu or a search field stands beside the navigation in the same row.
+
 Use tokens for the values, and the page follows the theme without you writing `dark:` anywhere.
 
 One more line is up to you: `color-scheme: light dark` on `<html>`. LO-TEK does not set it on bare `:root`, since the package may be a guest on someone else's page, and without it the browser draws scrollbars and dropdowns light on a dark page. The demo above writes it itself. If you use the [theme picker](../theme/), each option sets it instead.
 
+## The navigation at the side
+
+An app with many places has them in a column at the side. With `data-orientation="vertical"` the [Navigation](../../components/navigation/) is that column, and the layout around it is yours:
+
+<FramedPage src="/demo/app-shell/" title="The app shell" height="28rem" />
+
+The frame is narrower than the window the column needs, so the places are behind the button, as on a phone. Open it in a new tab to see the column.
+
+```html
+<div class="shell">
+  <header class="shell-top">
+    <a class="shell-name" href="/">Meridian Lattice</a>
+    <button class="lt-button" data-variant="ghost" type="button">Vera Lindqvist</button>
+  </header>
+
+  <div class="shell-side">
+    <nav class="lt-navigation" data-orientation="vertical" aria-label="Main menu">
+      <button class="lt-button" data-variant="secondary" type="button" popovertarget="main-menu">Menu</button>
+      <ul class="lt-navigation__list" id="main-menu" popover="auto">
+        <li><a href="/">Overview</a></li>
+        <li><a href="/relays" aria-current="page">Relays</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <main class="shell-main" id="main-content" tabindex="-1">…</main>
+</div>
+```
+
+```css
+.shell {
+	display: flex;
+	flex-wrap: wrap;
+	align-content: flex-start;
+	min-block-size: 100dvh;
+}
+
+.shell-top,
+.shell-side {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--lt-spacing-2);
+	padding: var(--lt-spacing-2) var(--lt-spacing-4);
+	background: var(--lt-color-neutral-surface);
+}
+
+/* The two are one bar. With larger text the menu goes on to a line of its own. */
+.shell-top {
+	flex: 999 1 12rem;
+}
+
+.shell-side {
+	flex: 1 0 auto;
+	justify-content: flex-end;
+	padding-inline-start: 0;
+}
+
+.shell-name {
+	margin-inline-end: auto;
+}
+
+.shell-main {
+	box-sizing: border-box;
+	flex: 1 0 100%;
+	min-inline-size: 0;
+	padding: var(--lt-spacing-6) var(--lt-spacing-4);
+	border-block-start: 1px solid var(--lt-color-neutral-border-subtle);
+}
+
+/* The navigation unfolds at the same width. */
+@media (width >= 48rem) {
+	.shell {
+		display: grid;
+		grid-template: auto 1fr / 14rem minmax(0, 1fr);
+		align-content: normal;
+	}
+
+	.shell-top {
+		grid-column: 1 / -1;
+		border-block-end: 1px solid var(--lt-color-neutral-border-subtle);
+	}
+
+	.shell-side {
+		display: block;
+		padding: var(--lt-spacing-4) var(--lt-spacing-2);
+		border-inline-end: 1px solid var(--lt-color-neutral-border-subtle);
+	}
+
+	.shell-main {
+		padding-inline: var(--lt-spacing-8);
+		border-block-start: 0;
+	}
+}
+```
+
+On a narrow window the header and the navigation are one bar, with the button at the end. When the text is too large for both, the button goes on to a line of its own. On a wide window the header is across the top, and the navigation has a column of its own under it.
+
+The limit in your media query is the one the navigation folds at: `48rem`, or `64rem` when it has `data-fold="lg"`. With two different limits, there would be widths where the column is there and the places are not.
+
 ## When the page changes content
 
-In an app that does not reload the page, two things have to happen on every change:
+In an app that does not reload the page, three things have to happen on every change:
 
 1. Move focus to `<main>`, or to the new `<h1>`.
 2. Update `<title>`, and preferably announce the new page in an element with `role="status"`.
+3. Move `aria-current` in the main menu, and close the menu if it was open. See [Closing it on a choice](../../components/navigation/#closing-it-on-a-choice).
 
 Without that, a screen reader user is left on the old page without knowing anything happened. It is the most common mistake in a single-page app, and it is invisible to anyone looking at the screen.
 

@@ -78,12 +78,13 @@ pub const HELP: &str = r#"lotek <command>
     --brand2=<colour>              Second brand colour
     --brand3=<colour>              Third brand colour
     --font-family=<stack>          The font stack the theme uses
-    --button-radius=<size>         Corners on button, pagination and skip link
+    --button-radius=<size>         Corners on button, pagination, skip link
+                                   and the places in the navigation
     --field-radius=<size>          Corners on input, text area and select
     --surface-radius=<size>        Corners on card, dialog, popover, alert,
                                    accordion, error summary, file upload,
                                    session timeout, suggestion list, toast,
-                                   tooltip and term
+                                   tooltip, term and navigation menu
     --button-border-width=<size>   Border width of the button
     --button-font-weight=<weight>  Font weight of the button text
     --out=<file>                   Write to a file instead of standard output

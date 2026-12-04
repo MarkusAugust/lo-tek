@@ -1,0 +1,212 @@
+---
+/**
+ * The app shell from the page skeleton pattern: the navigation at the side of
+ * a wide window, and in the bar at the top of a narrow one.
+ *
+ * A page of its own, as the page skeleton is, since the layout is the
+ * window's. The rules in the first block of the stylesheet are the ones the
+ * pattern page shows, word for word: `check-patterns.ts` compares the two.
+ */
+
+import { lt } from "@lo-tek/interfaces"
+
+import "@lo-tek/interfaces/tokens.css"
+import "@lo-tek/interfaces/skip-link.css"
+import "@lo-tek/interfaces/navigation.css"
+import "@lo-tek/interfaces/button.css"
+import "@lo-tek/interfaces/badge.css"
+import "@lo-tek/interfaces/heading.css"
+import "@lo-tek/interfaces/paragraph.css"
+import "@lo-tek/interfaces/sr-only.css"
+
+const menu = lt.navigation({
+  id: "main-menu",
+  label: "Main menu",
+  orientation: "vertical",
+})
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- The reader's theme, before the page paints. See page-skeleton.astro. -->
+		<script is:inline>
+			try {
+				if (window.frameElement?.hasAttribute("data-follow-theme")) {
+					const theme = parent.document.documentElement.dataset.theme
+					if (theme === "light" || theme === "dark") {
+						document.documentElement.dataset.theme = theme
+						document.documentElement.style.colorScheme = theme
+					}
+				}
+			} catch {
+				// A frame from another origin cannot read its parent.
+			}
+		</script>
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<title>Relays | Meridian Lattice</title>
+		<meta
+			name="description"
+			content="Demo of an app shell in LO-TEK: the navigation at the side of a wide window, and behind a button on a phone."
+		/>
+	</head>
+	<body>
+		<a {...lt.skipLink()} href="#main-content">Skip to main content</a>
+
+		<div class="shell">
+			<header class="shell-top">
+				<a class="shell-name" href="#">Meridian Lattice</a>
+				<button {...lt.button({ variant: "ghost" })} type="button">Vera Lindqvist</button>
+			</header>
+
+			<div class="shell-side">
+				<nav {...menu.nav}>
+					<button {...lt.button({ variant: "secondary" })} {...menu.button}>Menu</button>
+					<ul {...menu.list}>
+						<li><a href="#">Overview</a></li>
+						<li>
+							<span class={lt.navigation.heading} id="main-menu-operations">Operations</span>
+							<ul aria-labelledby="main-menu-operations">
+								<li>
+									<a href="#">
+										Incidents
+										<span {...lt.badge({ color: "danger" })}>3 <span {...lt.srOnly()}>critical</span></span>
+									</a>
+								</li>
+								<li><a href="#" aria-current="page">Relays</a></li>
+								<li><a href="#">Crews</a></li>
+							</ul>
+						</li>
+						<li>
+							<ul aria-label="Records">
+								<li><a href="#">Log</a></li>
+							</ul>
+						</li>
+					</ul>
+				</nav>
+			</div>
+
+			<main class="shell-main" id="main-content" tabindex="-1">
+				<h1 {...lt.heading({ size: "xl" })}>Relays</h1>
+				<p {...lt.paragraph()}>
+					All 64 relays answer. Relay 36 has had its door open since 21:43, and says it is fine.
+				</p>
+				<p {...lt.paragraph()}>
+					Relay 48 took over the traffic from relay 60 at 21:45:37.
+				</p>
+			</main>
+		</div>
+
+		<style is:global>
+			.shell {
+				display: flex;
+				flex-wrap: wrap;
+				align-content: flex-start;
+				min-block-size: 100dvh;
+			}
+
+			.shell-top,
+			.shell-side {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: var(--lt-spacing-2);
+				padding: var(--lt-spacing-2) var(--lt-spacing-4);
+				background: var(--lt-color-neutral-surface);
+			}
+
+			/* The two are one bar. With larger text the menu goes on to a line of its own. */
+			.shell-top {
+				flex: 999 1 12rem;
+			}
+
+			.shell-side {
+				flex: 1 0 auto;
+				justify-content: flex-end;
+				padding-inline-start: 0;
+			}
+
+			.shell-name {
+				margin-inline-end: auto;
+			}
+
+			.shell-main {
+				box-sizing: border-box;
+				flex: 1 0 100%;
+				min-inline-size: 0;
+				padding: var(--lt-spacing-6) var(--lt-spacing-4);
+				border-block-start: 1px solid var(--lt-color-neutral-border-subtle);
+			}
+
+			/* The navigation unfolds at the same width. */
+			@media (width >= 48rem) {
+				.shell {
+					display: grid;
+					grid-template: auto 1fr / 14rem minmax(0, 1fr);
+					align-content: normal;
+				}
+
+				.shell-top {
+					grid-column: 1 / -1;
+					border-block-end: 1px solid var(--lt-color-neutral-border-subtle);
+				}
+
+				.shell-side {
+					display: block;
+					padding: var(--lt-spacing-4) var(--lt-spacing-2);
+					border-inline-end: 1px solid var(--lt-color-neutral-border-subtle);
+				}
+
+				.shell-main {
+					padding-inline: var(--lt-spacing-8);
+					border-block-start: 0;
+				}
+			}
+
+			/* What every page has around the shell. */
+			html {
+				color-scheme: light dark;
+			}
+
+			body {
+				margin: 0;
+				background: var(--lt-color-neutral-canvas);
+				color: var(--lt-color-neutral-text-strong);
+				font-family:
+					system-ui,
+					-apple-system,
+					"Segoe UI",
+					sans-serif;
+			}
+
+			.shell-name {
+				color: inherit;
+				font-weight: 700;
+				text-decoration: none;
+			}
+
+			.shell-name:focus-visible {
+				outline: var(--lt-focus-ring);
+				outline-offset: 2px;
+			}
+
+			.shell-main {
+				display: flex;
+				flex-direction: column;
+				gap: var(--lt-spacing-3);
+				max-inline-size: 48rem;
+			}
+
+			.shell-main:focus {
+				outline: none;
+			}
+
+			.shell-main:focus-visible {
+				outline: 2px solid var(--lt-color-accent-fill);
+				outline-offset: -4px;
+			}
+		</style>
+	</body>
+</html>

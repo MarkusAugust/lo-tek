@@ -42,6 +42,42 @@ const cases: Case[] = [
     expected: `<button class="lt-button">Order the job</button>`,
   },
   {
+    builder: "button",
+    instance: {
+      id: "delete",
+      choices: { kind: "icon" },
+      options: { variant: "ghost" },
+      holes: { name: "Delete ticket #0331" },
+      content: { paths: '<path d="M4 7h16" />' },
+    },
+    expected: `<button class="lt-button" data-variant="ghost" data-icon-only aria-label="Delete ticket #0331"><svg class="lt-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16" /></svg></button>`,
+  },
+  {
+    builder: "descriptionList",
+    instance: {
+      id: "facts",
+      options: { variant: "divided" },
+      repeats: { pair: ["budget", "deadline"] },
+      holes: { label: { budget: "Budget", deadline: "Deadline" } },
+      content: { value: { budget: "EB 5,000,000", deadline: "31 May 2079" } },
+    },
+    expected: `<dl class="lt-description-list" data-variant="divided"><div><dt>Budget</dt><dd>EB 5,000,000</dd></div><div><dt>Deadline</dt><dd>31 May 2079</dd></div></dl>`,
+  },
+  {
+    builder: "popover",
+    instance: {
+      id: "menu",
+      repeats: { item: ["hold"] },
+      holes: { panel: "actions", label: "Actions" },
+      content: {
+        item: {
+          hold: '<button class="lt-button" data-variant="ghost">Put it on hold</button>',
+        },
+      },
+    },
+    expected: `<lt-popover><button class="lt-button" type="button" aria-expanded="false" aria-controls="actions" popovertarget="actions">Actions</button><ul class="lt-popover lt-menu" id="actions" popover="auto" role="list"><li><button class="lt-button" data-variant="ghost">Put it on hold</button></li></ul></lt-popover>`,
+  },
+  {
     builder: "checkbox",
     instance: {
       id: "lease",
@@ -513,6 +549,28 @@ const cases: Case[] = [
       },
     },
     expected: `<nav aria-label="You are here"><ol class="lt-breadcrumbs"><li><a href="#">Home</a></li><li><a href="#">My claims</a></li><li><a href="#" aria-current="page">Claim AV-2079-0481</a></li></ol></nav>`,
+  },
+  {
+    builder: "navigation",
+    instance: {
+      id: "n",
+      repeats: { place: ["overview", "incidents", "relays", "crews"] },
+      choices: { place: { incidents: "current" } },
+      settings: { button: { variant: "secondary" } },
+      holes: {
+        list: "main-menu",
+        name: "Main menu",
+        menu: "Menu",
+        href: { overview: "#", incidents: "#", relays: "#", crews: "#" },
+        text: {
+          overview: "Overview",
+          incidents: "Incidents",
+          relays: "Relays",
+          crews: "Crews",
+        },
+      },
+    },
+    expected: `<nav class="lt-navigation" aria-label="Main menu"><button class="lt-button" data-variant="secondary" type="button" popovertarget="main-menu">Menu</button><ul class="lt-navigation__list" id="main-menu" popover="auto"><li><a href="#">Overview</a></li><li><a href="#" aria-current="page">Incidents</a></li><li><a href="#">Relays</a></li><li><a href="#">Crews</a></li></ul></nav>`,
   },
   {
     builder: "pagination",

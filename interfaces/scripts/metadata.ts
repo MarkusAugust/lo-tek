@@ -18,6 +18,7 @@ import { DEFAULT_TEXTS } from "../src/components/default-texts.js"
 import { LT_SUGGESTION_TAG } from "../src/components/frame/suggestion/lt-suggestion.js"
 import { LT_CONNECTION_STATUS_TAG } from "../src/components/standalone/connection-status/lt-connection-status.js"
 import { LT_TOAST_TAG } from "../src/components/standalone/toast/lt-toast.js"
+import { SURFACES } from "../src/tokens/surfaces.js"
 import type {
   ManifestAnatomy,
   ManifestDefaultText,
@@ -31,6 +32,7 @@ import { button } from "./metadata/button.js"
 import { card } from "./metadata/card.js"
 import { checkbox } from "./metadata/checkbox.js"
 import { connectionStatus } from "./metadata/connection-status.js"
+import { descriptionList } from "./metadata/description-list.js"
 import { dialog } from "./metadata/dialog.js"
 import { divider } from "./metadata/divider.js"
 import { errorSummary } from "./metadata/error-summary.js"
@@ -45,6 +47,8 @@ import { input } from "./metadata/input.js"
 import { label } from "./metadata/label.js"
 import { link } from "./metadata/link.js"
 import { list } from "./metadata/list.js"
+import { menu } from "./metadata/menu.js"
+import { navigation } from "./metadata/navigation.js"
 import { pagination } from "./metadata/pagination.js"
 import { paragraph } from "./metadata/paragraph.js"
 import { popover } from "./metadata/popover.js"
@@ -59,6 +63,7 @@ import type {
   ClassDoc,
   ComponentDoc,
   ElementDoc,
+  ValueDoc,
 } from "./metadata/shared.js"
 import { together } from "./metadata/shared.js"
 import { skeleton } from "./metadata/skeleton.js"
@@ -93,6 +98,7 @@ export const COMPONENTS: Record<string, ComponentDoc> = {
   button,
   card,
   checkbox,
+  "description-list": descriptionList,
   divider,
   "error-text": errorText,
   fieldset,
@@ -104,6 +110,8 @@ export const COMPONENTS: Record<string, ComponentDoc> = {
   label,
   link,
   list,
+  menu,
+  navigation,
   pagination,
   paragraph,
   progress,
@@ -214,6 +222,30 @@ const TOKEN_CLASSES: Record<string, ClassDoc> = {
   "lt-theme-control": {
     content: "none",
     tags: [{ tag: "input", attributes: { type: ["radio"] } }],
+  },
+}
+
+/** One sentence per area, for the editors. */
+const AREAS: Record<(typeof SURFACES)[number], string> = {
+  accent: "The colour of the primary button and the links.",
+  brand1: "The first brand colour.",
+  brand2: "The second brand colour.",
+  brand3: "The third brand colour.",
+}
+
+/**
+ * The attributes from `tokens.css` that mean something on any element.
+ * `data-theme` is not one of them: a page can have themes of its own.
+ */
+export const GLOBAL_ATTRIBUTES: Record<
+  string,
+  { description: string; values: readonly ValueDoc[]; link: string }
+> = {
+  "data-surface": {
+    description:
+      "Fills the element with a brand colour, and gives what is in it the colours that hold on it. A card, a dialog or a field inside is as usual.",
+    values: SURFACES.map((name) => ({ name, description: AREAS[name] })),
+    link: "https://lo-tek.sobernetics.no/brand-surfaces/",
   },
 }
 

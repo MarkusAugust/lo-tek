@@ -188,6 +188,32 @@ test("options that each add fixed attributes give a table another language can b
   })
 })
 
+test("two required texts are told apart in the table", () => {
+  const text = (name: string): Builder["options"][number] => ({
+    name,
+    required: true,
+    type: { kind: "text" },
+    description: "",
+  })
+  const [alpha] = manifestOf(
+    input({
+      builders: [builder("alpha", { options: [text("id"), text("label")] })],
+      lt: {
+        alpha: ({ id, label }: { id: string; label: string }) => ({
+          class: "lt-box",
+          id,
+          "aria-label": label,
+        }),
+      },
+    }),
+  ).builders
+  expect(alpha.table?.table.base).toEqual({
+    class: "lt-box",
+    id: "{id}",
+    "aria-label": "{label}",
+  })
+})
+
 test("a default that the comment on the option does not name stops the build", () => {
   const filledAnyway = () => ({ class: "lt-box", "data-variant": "filled" })
   expect(() =>
@@ -555,6 +581,7 @@ test("an option that is an id which must be the same on every render says so, an
       "field.helpId",
       "field.errorId",
       "field.warningId",
+      "navigation.id",
       "popover.id",
       "sessionTimeout.titleId",
       "suggestion.id",

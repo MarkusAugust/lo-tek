@@ -471,7 +471,7 @@ const popover: Contract = {
       // opens is what fails.
       name: "the panel not recognised",
       replace: [
-        '<ul class="lt-popover" id="actions" popover="auto">',
+        '<ul class="lt-popover lt-menu" id="actions" role="list" popover="auto">',
         '<ul id="actions">',
       ],
       failsAt: "focus-trigger",
@@ -482,6 +482,57 @@ const popover: Contract = {
       replace: [">Actions</button>", "></button>"],
       failsAt: "focus-trigger",
       lotekCheck: { not: "an empty button can get its text from a script" },
+    },
+  ],
+}
+
+/*
+ * Buttons and links, and not role="menu": the focus goes into the panel with
+ * Tab, and from one to the next. The list around them says how many there
+ * are, and Safari needs role="list" to see one without bullets.
+ */
+const menu: Contract = {
+  component: "menu",
+  steps: [
+    {
+      name: "open",
+      do: [{ focus: "#job-menu > button" }, { press: "Enter" }],
+      focus: { role: "button", name: "Job 222-0481", states: ["expanded"] },
+    },
+    {
+      name: "into-the-menu",
+      do: [{ press: "Tab" }],
+      focus: { role: "button", name: "Extend the deadline" },
+      nodes: [{ element: "#job-actions", is: { role: "list", name: "" } }],
+    },
+    {
+      name: "next-item",
+      do: [{ press: "Tab" }],
+      focus: { role: "button", name: "Put it on hold" },
+    },
+    {
+      // Past the line between the groups, which takes no focus.
+      name: "next-group",
+      do: [{ press: "Tab" }],
+      focus: { role: "button", name: "Cancel the job" },
+    },
+  ],
+  mutations: [
+    {
+      name: "an item made of a div",
+      replace: [
+        '<button class="lt-button" data-variant="ghost">Put it on hold</button>',
+        '<div class="lt-button" data-variant="ghost">Put it on hold</div>',
+      ],
+      failsAt: "next-item",
+    },
+    // The component not registered is no mutation here: the browser opens the
+    // menu with `popovertarget` and `popover` alone.
+    {
+      name: "the list without its role",
+      replace: [' role="list"', ""],
+      failsAt: "into-the-menu",
+      engines: ["safari"],
     },
   ],
 }
@@ -1609,9 +1660,34 @@ const button: Contract = {
  * tabindex="0", so screen readers still find it and say that it is
  * unavailable, as the page says.
  */
+/** Pressed is the state a screen reader says, and what the look comes from. */
+const buttonPressed: Contract = {
+  component: "button",
+  example: 2,
+  steps: [
+    {
+      name: "focus-pressed-button",
+      do: [{ focus: "button:nth-of-type(1)" }],
+      focus: { role: "button", name: "Watch this floor", states: ["pressed"] },
+    },
+    {
+      name: "focus-button-that-is-not",
+      do: [{ focus: "button:nth-of-type(2)" }],
+      focus: { role: "button", name: "Show the tides", notStates: ["pressed"] },
+    },
+  ],
+  mutations: [
+    {
+      name: "the state left out",
+      replace: [' aria-pressed="true"', ""],
+      failsAt: "focus-pressed-button",
+    },
+  ],
+}
+
 const buttonDisabled: Contract = {
   component: "button",
-  example: 1,
+  example: 3,
   steps: [
     {
       name: "read-disabled-button",
@@ -1727,6 +1803,39 @@ const cardInteractive: Contract = {
         '<div class="lt-card" data-interactive>',
       ],
       failsAt: "focus-card",
+    },
+  ],
+}
+
+/*
+ * The label is a term and the value a definition (HTML-AAM: <dt> and <dd>),
+ * so a screen reader can say which is which. The <div> around the pair
+ * changes nothing.
+ */
+const descriptionList: Contract = {
+  component: "description-list",
+  example: 0,
+  steps: [
+    {
+      name: "read-a-pair",
+      do: [],
+      nodes: [
+        {
+          element: "div:nth-of-type(2) > dt",
+          is: { role: "term", name: "", text: "Budget" },
+        },
+        {
+          element: "div:nth-of-type(2) > dd",
+          is: { role: "definition", name: "", text: "EB 5,000,000" },
+        },
+      ],
+    },
+  ],
+  mutations: [
+    {
+      name: "the label made of a span",
+      replace: ["<dt>Budget</dt>", "<span>Budget</span>"],
+      failsAt: "read-a-pair",
     },
   ],
 }
@@ -2186,6 +2295,89 @@ const listOfCards: Contract = {
         '<h4 class="lt-card__title">Job 222-0481</h4>',
       ],
       failsAt: "read-the-list",
+    },
+  ],
+}
+
+/*
+ * The places are in view in the window the checks use, and the list is a
+ * popover all the same: a closed one, shown by the stylesheet. It must be the
+ * list it is, inside the navigation, and the button must not be there. Opened
+ * from script the menu is the one a phone has, since an open menu is the same
+ * at every width. Chromium, WebKit and Firefox give the button its expanded
+ * state from popovertarget, as HTML-AAM says.
+ */
+const navigation: Contract = {
+  component: "navigation",
+  example: 0,
+  steps: [
+    {
+      name: "in-view",
+      do: [{ focus: "li:nth-child(2) > a" }],
+      focus: {
+        role: "link",
+        name: "Incidents",
+        properties: { current: "page" },
+      },
+      within: { role: "navigation", name: "Main menu" },
+      nodes: [
+        { element: ".lt-navigation > button", ignored: true },
+        {
+          element: ".lt-navigation__list",
+          is: {
+            role: "list",
+            name: "",
+          },
+        },
+      ],
+    },
+    {
+      name: "open",
+      do: [
+        { run: 'document.getElementById("main-menu").showPopover()' },
+        { focus: ".lt-navigation > button" },
+      ],
+      focus: { role: "button", name: "Menu", states: ["expanded"] },
+      within: { role: "navigation", name: "Main menu" },
+      nodes: [
+        {
+          element: ".lt-navigation__list",
+          is: {
+            role: "list",
+            name: "",
+          },
+        },
+      ],
+    },
+    {
+      name: "into-the-menu",
+      do: [{ press: "Tab" }],
+      focus: { role: "link", name: "Overview" },
+      within: { role: "navigation", name: "Main menu" },
+    },
+  ],
+  mutations: [
+    {
+      name: "the navigation without a name",
+      replace: [' aria-label="Main menu"', ""],
+      failsAt: "in-view",
+      lotekCheck: "without-name",
+    },
+    {
+      name: "the current place not marked",
+      replace: [' aria-current="page"', ""],
+      failsAt: "in-view",
+    },
+    {
+      name: "the list announced as a dialog",
+      replace: [' popover="auto"', ' popover="auto" role="dialog"'],
+      failsAt: "in-view",
+      lotekCheck: "without-name",
+    },
+    {
+      name: "the button opens nothing",
+      replace: [' popovertarget="main-menu"', ' popovertarget="menu"'],
+      failsAt: "open",
     },
   ],
 }
@@ -2779,6 +2971,7 @@ export const CONTRACTS: Contract[] = [
   errorSummary,
   errorSummaryWithoutFocus,
   popover,
+  menu,
   rows,
   term,
   toast,
@@ -2808,9 +3001,11 @@ export const CONTRACTS: Contract[] = [
   badge,
   breadcrumbs,
   button,
+  buttonPressed,
   buttonDisabled,
   card,
   cardInteractive,
+  descriptionList,
   divider,
   dividerDecoration,
   errorText,
@@ -2823,6 +3018,7 @@ export const CONTRACTS: Contract[] = [
   link,
   list,
   listOfCards,
+  navigation,
   pagination,
   paragraph,
   progress,

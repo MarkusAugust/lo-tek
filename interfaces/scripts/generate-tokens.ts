@@ -5,6 +5,7 @@ import {
   darkTokens,
 } from "../src/tokens/tokens"
 import { elements } from "../src/vocabulary/elements"
+import { surfaceIcons, surfaceLines } from "./surfaces"
 
 const ELEMENTS = Object.keys(elements)
 
@@ -32,7 +33,10 @@ for await (const file of new Bun.Glob("src/components/**/*.css").scan({
 const CHILDREN = [
   ".lt-accordion > summary",
   ".lt-breadcrumbs li",
+  ".lt-description-list > div",
   ".lt-file-upload-list li",
+  ".lt-navigation__list :is(li, ul, a)",
+  ".lt-navigation > [popovertarget]",
   ".lt-pagination *",
   ".lt-select option",
   ".lt-table__opener > summary",
@@ -49,7 +53,11 @@ const sections: Record<string, string[]> = {}
  * The system's own colours are the contract applied to the system's own
  * hues, so there is no hand-written copy that can drift from the promises.
  */
-const all: Record<string, string> = { ...cssTokens, ...colorTokens }
+const all: Record<string, string> = {
+  ...cssTokens,
+  ...colorTokens,
+  ...surfaceIcons.light,
+}
 
 for (const key of Object.keys(all)) {
   // The colours are grouped by family, the rest by kind: `--lt-color-danger-*`
@@ -113,11 +121,14 @@ for (const [index, [section, props]] of Object.entries(sections).entries()) {
 }
 lines.push("  }")
 
-const darkNames = Object.keys({ ...darkTokens, ...darkColorTokens })
+const dark: Record<string, string> = {
+  ...darkTokens,
+  ...darkColorTokens,
+  ...surfaceIcons.dark,
+}
+const darkNames = Object.keys(dark)
 
-const darkLines = darkNames.map(
-  (name) => `      ${name}: ${{ ...darkTokens, ...darkColorTokens }[name]};`,
-)
+const darkLines = darkNames.map((name) => `      ${name}: ${dark[name]};`)
 
 /*
  * The light values for exactly the tokens the dark theme overrides.
@@ -270,6 +281,8 @@ lines.push(
   "    background-color: var(--lt-color-neutral-canvas);",
   "    color: var(--lt-color-neutral-text);",
   "  }",
+  "",
+  ...surfaceLines(),
   "",
   /*
    * No tokens here: `auto` is meant to fall back on the media query. Only

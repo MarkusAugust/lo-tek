@@ -1,6 +1,9 @@
+import { MENU_CLASS } from "../../css/menu/menu.js"
 import { attributes, idOrFallback } from "../../css/shared.js"
 
 export const POPOVER_CLASS = "lt-popover" as const
+
+const PANEL_WITH_MENU = `${POPOVER_CLASS} ${MENU_CLASS}` as const
 
 /** Which edge of the button the panel hangs from. `start` and `end` follow the reading direction. */
 export const popoverPlacements = [
@@ -27,6 +30,11 @@ export type PopoverOptions = {
   open?: boolean
   /** Which edge the panel hangs from. Default: `bottom-start`. */
   placement?: PopoverPlacement
+  /**
+   * The panel is a list of actions, and gets the class `lt-menu` too. Default:
+   * off.
+   */
+  menu?: boolean
 }
 
 export type PopoverAttributes = {
@@ -41,8 +49,9 @@ export type PopoverAttributes = {
     popovertarget: string
   }
   panel: {
-    class: typeof POPOVER_CLASS
+    class: typeof POPOVER_CLASS | typeof PANEL_WITH_MENU
     id: string
+    role?: "list"
     popover: "auto"
   }
 }
@@ -69,6 +78,7 @@ export const popover = Object.assign(
     id: givenId,
     open = false,
     placement = "bottom-start",
+    menu = false,
   }: PopoverOptions): PopoverAttributes => {
     // The fallback only matters to someone without a type check.
     const id = idOrFallback("lt.popover()", givenId)
@@ -94,7 +104,12 @@ export const popover = Object.assign(
         popovertarget: id,
       }),
       panel: attributes({
-        class: POPOVER_CLASS,
+        // Both classes in one set. Two sets with a class on one element are
+        // joined by nothing a template spreads with: React keeps the last, and
+        // Astro writes both, and the browser then reads the first.
+        class: menu ? PANEL_WITH_MENU : POPOVER_CLASS,
+        // As `lt.menu()` writes it.
+        role: menu ? ("list" as const) : undefined,
         id,
         // `auto` and not `manual`: the browser closes it on Escape and on a
         // press outside, also when the component is not there.

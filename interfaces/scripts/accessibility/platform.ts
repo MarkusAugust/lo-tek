@@ -57,6 +57,10 @@ export const ATSPI_ROLES = {
   list: ["list"],
   // ROLE_LIST_ITEM
   listitem: ["list item"],
+  // ROLE_DESCRIPTION_TERM and ROLE_DESCRIPTION_VALUE. HTML-AAM maps <dt> to
+  // term and <dd> to definition (read 2026-12-04).
+  term: ["description term"],
+  definition: ["description value"],
   // ROLE_PROGRESS_BAR
   progressbar: ["progress bar"],
   // ROLE_SEPARATOR. HTML-AAM maps <hr> to separator.
@@ -218,6 +222,10 @@ export const AX_ROLES: Record<Role, readonly string[]> = {
   heading: ["AXHeading"],
   list: ["AXList/AXContentList"],
   listitem: ["AXGroup"],
+  term: ["AXGroup/AXTerm"],
+  // Core-AAM has AXDefinition. Safari gives a <dd> AXDescription
+  // (undocumented, seen in Safari 27.2, 2026-12-04).
+  definition: ["AXGroup/AXDefinition", "AXGroup/AXDescription"],
   progressbar: ["AXProgressIndicator"],
   // The subrole is WebKit's own (undocumented, seen on <hr> in Safari 27.2,
   // 2026-12-03).
@@ -443,6 +451,12 @@ export const KNOWN_ROLE_DEVIATIONS: RoleDeviation[] = [
     seen: "Firefox 150, 2026-10-29: role=alertdialog on <dialog> is ROLE_DIALOG, where Core-AAM maps alertdialog to ROLE_ALERT",
   },
   {
+    engine: "firefox",
+    role: "definition",
+    platformRole: "paragraph",
+    seen: "Firefox 150, 2026-12-04: <dd> is ROLE_PARAGRAPH, where HTML-AAM maps it to the definition role, ROLE_DESCRIPTION_VALUE",
+  },
+  {
     engine: "safari",
     role: "tab",
     platformRole: "AXRadioButton",
@@ -457,6 +471,10 @@ export const KNOWN_ROLE_DEVIATIONS: RoleDeviation[] = [
   },
 ]
 
+/** The name of a <dt> and a <dd>, from their content. */
+const PAIR_NAMED =
+  'WAI-ARIA 1.2 gives term and definition "Name From: author", and the engine names it from its content'
+
 /** Firefox's name for a list item, from its content. */
 const LISTITEM_NAMED =
   'WAI-ARIA 1.2 gives listitem "Name From: author", so a list item without aria-label has no name, and Firefox names it from its content'
@@ -470,6 +488,27 @@ const UPPERCASE_NAMED =
   "the name is the text as shown, in capitals from text-transform: uppercase, where the contract has the text as written. AccName takes text content, and CSS Text says text-transform changes only how the text is shown"
 
 export const KNOWN_DEVIATIONS: Deviation[] = [
+  {
+    engine: "chromium",
+    at: "description-list:read-a-pair",
+    on: "div:nth-of-type(2) > dt",
+    name: "Budget",
+    seen: `Chromium (Playwright 1.60), 2026-12-04: ${PAIR_NAMED}`,
+  },
+  {
+    engine: "firefox",
+    at: "description-list:read-a-pair",
+    on: "div:nth-of-type(2) > dt",
+    name: "Budget",
+    seen: `Firefox 150, 2026-12-04: ${PAIR_NAMED}`,
+  },
+  {
+    engine: "firefox",
+    at: "description-list:read-a-pair",
+    on: "div:nth-of-type(2) > dd",
+    name: "EB 5,000,000",
+    seen: `Firefox 150, 2026-12-04: ${PAIR_NAMED}`,
+  },
   {
     engine: "chromium",
     at: "heading:read-the-headings",

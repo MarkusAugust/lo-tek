@@ -7,7 +7,7 @@
       "text": "<button class=\"lt-bu|t\"></button>",
       "html": true,
       "expect": {
-        "count": 83,
+        "count": 89,
         "kinds": ["class"],
         "range": {
           "start": 15,
@@ -46,7 +46,7 @@
       "text": "<button class=\"lt-bu|t\"></button>",
       "html": false,
       "expect": {
-        "count": 83,
+        "count": 89,
         "kinds": ["class"],
         "range": {
           "start": 15,
@@ -85,7 +85,7 @@
       "text": "<div class=\"lt-card |\"></div>",
       "html": true,
       "expect": {
-        "count": 83,
+        "count": 89,
         "kinds": ["class"],
         "range": {
           "start": 20,
@@ -124,7 +124,7 @@
       "text": "<p>Blåbærsyltetøy 🫐 «æøå»</p>\n<hr class=\"lt-div|\">",
       "html": true,
       "expect": {
-        "count": 83,
+        "count": 89,
         "kinds": ["class"],
         "range": {
           "start": 42,
@@ -236,7 +236,7 @@
       "text": "<button :class=\"lt-|\">",
       "html": true,
       "expect": {
-        "count": 83,
+        "count": 89,
         "kinds": ["class"],
         "range": {
           "start": 16,
@@ -468,6 +468,62 @@
       "call": "complete",
       "text": "<lt-popover placement=\"to|p\"></lt-popover>",
       "html": true,
+      "expect": {
+        "count": 0
+      }
+    },
+    {
+      "name": "the values of an attribute any element can have, outside HTML",
+      "call": "complete",
+      "text": "<header data-surface=\"|\">",
+      "html": false,
+      "expect": {
+        "count": 4,
+        "kinds": ["value"],
+        "range": {
+          "start": 22,
+          "end": 22
+        },
+        "labels": ["accent", "brand1", "brand2", "brand3"]
+      }
+    },
+    {
+      "name": "in HTML the editor's own service has them",
+      "call": "complete",
+      "text": "<header data-surface=\"|\">",
+      "html": true,
+      "expect": {
+        "count": 0
+      }
+    },
+    {
+      "name": "an attribute any element can have, once its name is begun",
+      "call": "complete",
+      "text": "<header data-su|>",
+      "html": false,
+      "expect": {
+        "count": 1,
+        "kinds": ["attribute"],
+        "range": {
+          "start": 8,
+          "end": 15
+        },
+        "labels": ["data-surface"],
+        "has": [
+          {
+            "label": "data-surface",
+            "kind": "attribute",
+            "detail": "accent | brand1 | brand2 | brand3",
+            "documentation": "Fills the element with a brand colour, and gives what is in it the colours that hold on it. A card, a dialog or a field inside is as usual."
+          }
+        ]
+      }
+    },
+    {
+      "name": "and not before",
+      "call": "complete",
+      "text": "<header |>",
+      "html": false,
       "expect": {
         "count": 0
       }
@@ -706,6 +762,17 @@
         "text": "**Divider** · A line between parts of the content. A CSS component with one class and no JavaScript.\n\n`data-variant`: subtle, strong (default without the attribute)\n\n[Documentation](https://lo-tek.sobernetics.no/components/divider/)",
         "start": 42,
         "end": 52
+      }
+    },
+    {
+      "name": "an attribute any element can have, outside HTML",
+      "call": "hover",
+      "text": "<header data-sur|face=\"brand1\">",
+      "html": false,
+      "expect": {
+        "text": "**`data-surface`** · Fills the element with a brand colour, and gives what is in it the colours that hold on it. A card, a dialog or a field inside is as usual.\n\n`data-surface`: accent | brand1 | brand2 | brand3\n\n[Documentation](https://lo-tek.sobernetics.no/brand-surfaces/)",
+        "start": 8,
+        "end": 20
       }
     }
   ]

@@ -33,7 +33,8 @@ export function color(
 
 /**
  * Reads `rgb(r, g, b)` or `rgba(r, g, b, a)` from `getComputedStyle`, so a
- * test can compute the contrast between the two colours it reads.
+ * test can compute the contrast between the two colours it reads. Or
+ * `color(srgb r g b)`, which is how a `color-mix()` in sRGB is answered.
  */
 export function rgb(value: string): {
   r: number
@@ -41,8 +42,20 @@ export function rgb(value: string): {
   b: number
   a: number
 } {
-  const [r = 0, g = 0, b = 0, a = 1] = value.match(/[\d.]+/g)?.map(Number) ?? []
-  return { r, g, b, a }
+  const [r = 0, g = 0, b = 0, a = 1] =
+    value.match(/[\d.]+(e-\d+)?/g)?.map(Number) ?? []
+  return value.startsWith("color(srgb ")
+    ? { r: r * 255, g: g * 255, b: b * 255, a }
+    : { r, g, b, a }
+}
+
+/** The background that shows: the nearest one, going up, that is not transparent. */
+export function paintedBackground(element: Element): string {
+  for (let node: Element | null = element; node; node = node.parentElement) {
+    const value = getComputedStyle(node).backgroundColor
+    if (rgb(value).a > 0) return value
+  }
+  throw new Error("Nothing is painted behind the element")
 }
 
 export type Rgb = { r: number; g: number; b: number }

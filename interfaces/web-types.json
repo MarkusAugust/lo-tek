@@ -417,6 +417,35 @@
             ]
           }
         }
+      ],
+      "attributes": [
+        {
+          "name": "data-surface",
+          "description": "Fills the element with a brand colour, and gives what is in it the colours that hold on it. A card, a dialog or a field inside is as usual.",
+          "value": {
+            "kind": "plain",
+            "type": "enum"
+          },
+          "values": [
+            {
+              "name": "accent",
+              "description": "The colour of the primary button and the links."
+            },
+            {
+              "name": "brand1",
+              "description": "The first brand colour."
+            },
+            {
+              "name": "brand2",
+              "description": "The second brand colour."
+            },
+            {
+              "name": "brand3",
+              "description": "The third brand colour."
+            }
+          ],
+          "doc-url": "https://lo-tek.sobernetics.no/brand-surfaces/"
+        }
       ]
     },
     "css": {
@@ -487,6 +516,11 @@
           "doc-url": "https://lo-tek.sobernetics.no/components/checkbox/"
         },
         {
+          "name": "lt-description-list",
+          "description": "**Description List**\n\nLabels and their values, such as the facts about one job. A CSS component with one class and no JavaScript.",
+          "doc-url": "https://lo-tek.sobernetics.no/components/description-list/"
+        },
+        {
           "name": "lt-divider",
           "description": "**Divider**\n\nA line between parts of the content. A CSS component with one class and no JavaScript.",
           "doc-url": "https://lo-tek.sobernetics.no/components/divider/"
@@ -552,6 +586,31 @@
           "doc-url": "https://lo-tek.sobernetics.no/components/list/"
         },
         {
+          "name": "lt-menu",
+          "description": "**Menu**\n\nThe list of actions in a popover, where each action fills its row. A CSS component with two classes and no JavaScript of its own.",
+          "doc-url": "https://lo-tek.sobernetics.no/components/menu/"
+        },
+        {
+          "name": "lt-menu__group",
+          "description": "**Menu**\n\nThe list of actions in a popover, where each action fills its row. A CSS component with two classes and no JavaScript of its own.",
+          "doc-url": "https://lo-tek.sobernetics.no/components/menu/"
+        },
+        {
+          "name": "lt-navigation",
+          "description": "**Navigation**\n\nThe main navigation of an app, in a row, in a column at the side, or behind a button on a phone. A CSS component without JavaScript.",
+          "doc-url": "https://lo-tek.sobernetics.no/components/navigation/"
+        },
+        {
+          "name": "lt-navigation__list",
+          "description": "**Navigation**\n\nThe main navigation of an app, in a row, in a column at the side, or behind a button on a phone. A CSS component without JavaScript.",
+          "doc-url": "https://lo-tek.sobernetics.no/components/navigation/"
+        },
+        {
+          "name": "lt-navigation__heading",
+          "description": "**Navigation**\n\nThe main navigation of an app, in a row, in a column at the side, or behind a button on a phone. A CSS component without JavaScript.",
+          "doc-url": "https://lo-tek.sobernetics.no/components/navigation/"
+        },
+        {
           "name": "lt-pagination",
           "description": "**Pagination**\n\nPage navigation for long lists. A CSS component with two classes and no JavaScript.",
           "doc-url": "https://lo-tek.sobernetics.no/components/pagination/"
@@ -563,7 +622,7 @@
         },
         {
           "name": "lt-paragraph",
-          "description": "**Paragraph**\n\nBody text and lead paragraphs with a limited line length. A CSS component with one class and no JavaScript.",
+          "description": "**Paragraph**\n\nBody text, lead paragraphs and muted text with a limited line length. A CSS component with one class and no JavaScript.",
           "doc-url": "https://lo-tek.sobernetics.no/components/paragraph/"
         },
         {

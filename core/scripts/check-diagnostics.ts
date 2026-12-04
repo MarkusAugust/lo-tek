@@ -1355,6 +1355,7 @@ cases.push(
       "The help text is not wired to any field",
       "has no id",
       "Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby.",
+      'If it belongs to no field, it is ordinary text: class="lt-paragraph" with data-variant="muted" looks the same.',
     ],
     notMentions: [
       "for on the label",
@@ -1406,6 +1407,7 @@ cases.push(
       "describedBy",
       "lt.field({ id, error: true })",
       "Write that id",
+      "lt-paragraph",
     ],
   },
   {

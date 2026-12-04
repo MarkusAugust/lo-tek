@@ -38,6 +38,8 @@ data class Manifest(
     val textLanguage: String? = null,
     /** Which rulebook for coding agents a project gets. Empty in a manifest of schema version 1, which has none. */
     val rulebooks: ManifestRulebooks = ManifestRulebooks(),
+    /** The attributes that mean something on any element, by name. Empty in a manifest from before there were any. */
+    val attributes: Map<String, ManifestGlobalAttribute> = emptyMap(),
 ) {
     companion object {
         /** The schema version the package is written in. */
@@ -70,6 +72,16 @@ data class Manifest(
                     },
                 textLanguage = root["textLanguage"]?.str("textLanguage"),
                 rulebooks = root["rulebooks"]?.let { rulebooks(it.obj("rulebooks")) } ?: ManifestRulebooks(),
+                attributes =
+                    root["attributes"]?.obj("attributes")?.mapValues { (name, a) ->
+                        val path = "attributes.$name"
+                        val attribute = a.obj(path)
+                        ManifestGlobalAttribute(
+                            description = attribute["description"].str("$path.description"),
+                            values = attribute["values"].strings("$path.values"),
+                            link = attribute["link"].str("$path.link"),
+                        )
+                    } ?: emptyMap(),
             )
         }
 
@@ -546,6 +558,16 @@ data class ManifestBuilderOption(
     val default: String? = null,
     /** The option is an id, or a list of keys ids are made from, that must be the same on every render. */
     val stableId: Boolean = false,
+)
+
+/** An attribute that means something on any element, such as `data-surface`. */
+data class ManifestGlobalAttribute(
+    /** What the attribute does. */
+    val description: String,
+    /** The values there are rules for. */
+    val values: List<String>,
+    /** The page about it. */
+    val link: String,
 )
 
 /**

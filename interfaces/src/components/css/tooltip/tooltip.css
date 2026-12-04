@@ -14,6 +14,9 @@
     padding: var(--lt-tooltip-padding, var(--lt-spacing-1) var(--lt-spacing-2));
     font-size: var(--lt-font-size-s);
     line-height: var(--lt-line-height-compact);
+    /* Both are inherited, and an amount's cell in a table has its own. */
+    white-space: normal;
+    text-align: start;
     color: var(--lt-color-neutral-canvas);
     background: var(--lt-color-neutral-text-strong);
     border-radius: var(--lt-tooltip-radius, var(--lt-spacing-1));

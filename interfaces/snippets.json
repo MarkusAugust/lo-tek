@@ -66,7 +66,7 @@
       "",
       "  <!-- Each action posts to the server, so the menu closes when the next",
       "       page arrives, and no script has to close it. -->",
-      "  <ul class=\"lt-popover\" id=\"$2\" popover=\"auto\">",
+      "  <ul class=\"lt-popover lt-menu\" id=\"$2\" role=\"list\" popover=\"auto\">",
       "    <li>",
       "      <form action=\"/loans/LDG-117/return\" method=\"post\">",
       "        <button class=\"lt-button\" data-variant=\"ghost\">Mark LDG-117 returned</button>",

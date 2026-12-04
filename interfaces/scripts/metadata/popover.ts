@@ -98,6 +98,9 @@ export const popover: ComponentDoc = {
         {
           tag: "lt-popover",
           from: ["popover.host"],
+          // The items are actions, so the list is a menu. Its class comes from
+          // `menu`, and not from the option, which writes the same one.
+          options: { popover: { menu: false } },
           children: [
             {
               tag: "button",
@@ -108,7 +111,7 @@ export const popover: ComponentDoc = {
             },
             {
               tag: "ul",
-              from: ["popover.panel"],
+              from: ["popover.panel", "menu"],
               children: [
                 { tag: "li", repeat: "item", children: [{ hole: "item" }] },
               ],

@@ -1,0 +1,331 @@
+@layer lotek {
+  /*
+   * The main navigation: a <nav> with a button and a list of links. The list
+   * is a popover the button opens, so the browser does the rest: it opens
+   * without JavaScript, tells screen readers whether it is open, and closes
+   * on Escape and on a click outside.
+   *
+   * There are three states, and the rules are written by them:
+   * - in place: the list is closed as a popover, and shown all the same;
+   * - folded: the list is closed on a narrow window, and only the button is
+   *   there;
+   * - open: the list is a panel by the button, whatever the width.
+   *
+   * The last is why a window made wider while the menu is open keeps the menu
+   * and the button until it is closed: an open popover is in the top layer,
+   * and a stylesheet cannot take it out and put it back among the things
+   * beside it. A link that has the focus keeps it all the way.
+   */
+  .lt-navigation {
+    font-family: inherit;
+    font-size: var(--lt-font-size-m);
+    line-height: var(--lt-line-height-default);
+    /* Each navigation finds its own button, when a page has more than one. */
+    anchor-scope: --lt-navigation;
+  }
+
+  .lt-navigation > [popovertarget] {
+    display: none;
+    min-block-size: calc(var(--lt-spacing-10) + var(--lt-spacing-1));
+    anchor-name: --lt-navigation;
+  }
+
+  .lt-navigation:has(> .lt-navigation__list:popover-open) > [popovertarget] {
+    display: inline-flex;
+  }
+
+  /* In place. The browser's stylesheet makes every popover a fixed box with a
+     border and a surface of its own, and takes a closed one away. */
+  .lt-navigation__list {
+    box-sizing: border-box;
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lt-navigation-gap, var(--lt-spacing-1));
+    inline-size: auto;
+    block-size: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    list-style: none;
+    color: var(--lt-color-neutral-text);
+    background: transparent;
+    overflow: visible;
+  }
+
+  .lt-navigation[data-orientation="vertical"] > .lt-navigation__list {
+    flex-flow: column nowrap;
+    align-items: stretch;
+  }
+
+  /* Narrower than its longest word, so that the word is broken. */
+  .lt-navigation__list li {
+    min-inline-size: 0;
+  }
+
+  /*
+   * A place. One that is an `lt-button`, as "Order" last in the menu, is left
+   * as the button it is. It is asked for by the attribute, since a class named
+   * here counts as the navigation's in the vocabulary, and in `:where()`, so
+   * it does not raise the specificity.
+   *
+   * The place is a block and not a flex box. Its text then takes the width it
+   * gets: a word that does not fit is broken, but the longest word is what the
+   * place needs, and a column beside a page with much text keeps it whole. In
+   * a flex box the text is an item without an element, which can only do one
+   * of the two.
+   */
+  .lt-navigation__list a:where(:not([class~="lt-button"])) {
+    box-sizing: border-box;
+    position: relative;
+    display: block;
+    /* For a place with an icon alone, which has no line of text. The padding
+       fills up to the same height, so a text is in the middle also when it is
+       one line. */
+    min-block-size: var(--lt-spacing-10);
+    padding-block: max(
+      var(--lt-navigation-padding-block, var(--lt-spacing-2)),
+      (var(--lt-spacing-10) - 1lh) /
+      2
+    );
+    padding-inline: var(--lt-navigation-padding-inline, var(--lt-spacing-3));
+    font-weight: var(--lt-font-weight-medium);
+    color: inherit;
+    text-decoration: none;
+    border-radius: var(--lt-navigation-radius, var(--lt-spacing-1));
+    overflow-wrap: break-word;
+  }
+
+  /* An icon before the text stands beside its first line, and the next lines
+     stand under the text. */
+  .lt-navigation__list
+  a:where(:not([class~="lt-button"])):has(> svg:first-child) {
+    padding-inline-start: calc(
+      var(--lt-navigation-padding-inline, var(--lt-spacing-3)) +
+      1em +
+      var(--lt-spacing-2)
+    );
+  }
+
+  .lt-navigation__list a:where(:not([class~="lt-button"])) > svg:first-child {
+    position: absolute;
+    inset-inline-start: var(
+      --lt-navigation-padding-inline,
+      var(--lt-spacing-3)
+    );
+    margin-block-start: calc((1lh - 1em) / 2);
+  }
+
+  /* A badge after the text. The line keeps its height. */
+  .lt-navigation__list a:where(:not([class~="lt-button"]))
+    > [class~="lt-badge"] {
+    margin-block: calc(-1 * var(--lt-spacing-0-5));
+    margin-inline-start: var(--lt-spacing-1);
+    vertical-align: middle;
+  }
+
+  .lt-navigation__list a:where(:not([class~="lt-button"])):hover {
+    color: var(--lt-color-accent-text);
+    background: var(--lt-color-accent-surface);
+  }
+
+  .lt-navigation__list a:where(:not([class~="lt-button"])):focus-visible {
+    outline: var(--lt-focus-ring);
+    outline-offset: -2px;
+  }
+
+  /* Where the user is. `true` is ARIA's value for a place the page is under,
+     without being that page. The line is what tells it apart without colour,
+     and is a border because forced colours take surfaces and shadows away.
+     Its colour is set once, and the column only moves it, so the rule for
+     forced colours reaches it everywhere. */
+  .lt-navigation__list
+  a:where(:not([class~="lt-button"])):is(
+    [aria-current="page"],
+    [aria-current="true"]
+  ) {
+    color: var(--lt-color-accent-text);
+    background: var(--lt-color-accent-surface);
+  }
+
+  .lt-navigation__list
+    a:where(:not([class~="lt-button"])):is(
+      [aria-current="page"],
+      [aria-current="true"]
+    )::before {
+    content: "";
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: var(--lt-navigation-padding-inline, var(--lt-spacing-3));
+    border: 0 solid var(--lt-color-accent-fill);
+    border-block-end-width: 3px;
+  }
+
+  @media (forced-colors: active) {
+    .lt-navigation__list
+      a:is([aria-current="page"], [aria-current="true"])::before {
+      border-color: Highlight;
+    }
+  }
+
+  .lt-navigation__list:popover-open
+    a:is([aria-current="page"], [aria-current="true"])::before,
+  .lt-navigation[data-orientation="vertical"]
+    > .lt-navigation__list
+    a:is([aria-current="page"], [aria-current="true"])::before {
+    inset-block: var(--lt-spacing-2);
+    inset-inline: 0 auto;
+    border-width: 0;
+    border-inline-start-width: 3px;
+  }
+
+  /* A button is as wide as the places in the column. */
+  .lt-navigation__list:popover-open [class~="lt-button"],
+  .lt-navigation[data-orientation="vertical"]
+    > .lt-navigation__list
+    [class~="lt-button"] {
+    justify-content: center;
+    inline-size: 100%;
+  }
+
+  /* A group is a list in an item. It is laid out as the list it is in, with
+     its heading first, or with a line before it when it has none. */
+  .lt-navigation__list > li:has(> ul),
+  .lt-navigation__list > li > ul {
+    display: flex;
+    flex-flow: inherit;
+    gap: inherit;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .lt-navigation__list > li:has(> ul:first-child):not(:first-child) {
+    padding-inline-start: var(--lt-spacing-2);
+    border-inline-start: 1px solid var(--lt-color-neutral-border-subtle);
+  }
+
+  .lt-navigation__list:popover-open > li:has(> ul):not(:first-child),
+  .lt-navigation[data-orientation="vertical"]
+    > .lt-navigation__list
+    > li:has(> ul):not(:first-child) {
+    margin-block-start: var(--lt-spacing-2);
+    padding: var(--lt-spacing-2) 0 0;
+    border-inline-start: 0;
+  }
+
+  .lt-navigation__list:popover-open
+    > li:has(> ul:first-child):not(:first-child),
+  .lt-navigation[data-orientation="vertical"]
+    > .lt-navigation__list
+    > li:has(> ul:first-child):not(:first-child) {
+    border-block-start: 1px solid var(--lt-color-neutral-border-subtle);
+  }
+
+  .lt-navigation__heading {
+    /* In the middle of the row, and at the start of the column. */
+    margin: auto 0;
+    padding-inline: var(--lt-navigation-padding-inline, var(--lt-spacing-3));
+    font-size: var(--lt-font-size-s);
+    font-weight: var(--lt-font-weight-semibold);
+    line-height: var(--lt-line-height-default);
+    color: var(--lt-color-neutral-text-subtle);
+  }
+
+  /*
+   * Open: a panel across the window, by the button. It scrolls in itself
+   * when the window is too low for it, without taking the page along.
+   */
+  .lt-navigation__list:popover-open {
+    position: fixed;
+    inset-inline: var(--lt-spacing-2);
+    /* Where the browser cannot place the panel by the button, as below, it
+       stands where a header at the top of the window usually ends. Left to
+       `auto` it stood by the place of the button in the page, and out of
+       view under a header that had followed the page down. */
+    inset-block: var(--lt-spacing-16) auto;
+    flex-flow: column nowrap;
+    align-items: stretch;
+    max-block-size: calc(
+      100dvh -
+      var(--lt-spacing-16) -
+      2 *
+      var(--lt-spacing-2)
+    );
+    margin-block: var(--lt-spacing-2);
+    padding: var(--lt-spacing-2);
+    color: var(--lt-color-neutral-text-strong);
+    background: var(--lt-color-neutral-canvas);
+    border: 1px solid var(--lt-color-neutral-border-subtle);
+    border-radius: var(--lt-navigation-menu-radius, var(--lt-spacing-1));
+    box-shadow: var(--lt-shadow-overlay);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+
+  @supports (anchor-scope: all) and (position-area: block-end) {
+    .lt-navigation__list:popover-open {
+      inset-block: auto;
+      position-anchor: --lt-navigation;
+      position-area: block-end span-all;
+      align-self: start;
+      justify-self: stretch;
+      max-block-size: calc(100% - 2 * var(--lt-spacing-2));
+      /* On the side of the button with the most room, so a bar at the bottom
+         of the window opens its menu upwards. */
+      position-try: most-block-size flip-block;
+    }
+  }
+
+  /* 44 pixels, for a finger. */
+  .lt-navigation__list:popover-open a:where(:not([class~="lt-button"])) {
+    min-block-size: calc(var(--lt-spacing-10) + var(--lt-spacing-1));
+    padding-block: max(
+      var(--lt-navigation-padding-block, var(--lt-spacing-2)),
+      (var(--lt-spacing-10) + var(--lt-spacing-1) - 1lh) /
+      2
+    );
+  }
+
+  .lt-navigation__list:popover-open [class~="lt-button"] {
+    min-block-size: calc(var(--lt-spacing-10) + var(--lt-spacing-1));
+  }
+
+  /*
+   * Folded. Only a list that is a popover: without `popover` and the button,
+   * the places are in place at every width.
+   *
+   * The width is the window's. The navigation's own width cannot say it: a
+   * column at the side is narrow on the widest window, and a container has no
+   * width from its content, so the links in a header would get none.
+   * A width in rem follows the text size the user has set in the browser.
+   */
+  @media (width < 48rem) {
+    .lt-navigation > .lt-navigation__list[popover]:not(:popover-open) {
+      display: none;
+    }
+
+    .lt-navigation > [popovertarget] {
+      display: inline-flex;
+    }
+  }
+
+  @media (width < 64rem) {
+    .lt-navigation[data-fold="lg"]
+      > .lt-navigation__list[popover]:not(:popover-open) {
+      display: none;
+    }
+
+    .lt-navigation[data-fold="lg"] > [popovertarget] {
+      display: inline-flex;
+    }
+  }
+
+  /* On paper a link leads nowhere, and the button opens nothing. */
+  @media print {
+    .lt-navigation {
+      display: none;
+    }
+  }
+}

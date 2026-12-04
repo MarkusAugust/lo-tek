@@ -10,7 +10,18 @@
     max-inline-size: var(--lt-paragraph-width, 70ch);
   }
 
-  .lt-paragraph + .lt-paragraph {
+  /* In a line of text, or beside something else, it is part of what is around
+     it: as large as that, and with the same line height, so a line with it is
+     no taller than one without. */
+  .lt-paragraph:where(span, time) {
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  /* Not two of those beside each other in a flex row, where the room would
+     push the second one down. */
+  .lt-paragraph:where(:not(span, time))
+  + .lt-paragraph:where(:not(span, time)) {
     margin-block-start: var(--lt-paragraph-gap, var(--lt-spacing-3));
   }
 
@@ -26,6 +37,11 @@
   .lt-paragraph[data-variant="lead"] {
     font-size: var(--lt-font-size-l);
     line-height: 1.55;
+    color: var(--lt-color-neutral-text-subtle);
+  }
+
+  /* Only the colour. The size is `data-size`, as for other text. */
+  .lt-paragraph[data-variant="muted"] {
     color: var(--lt-color-neutral-text-subtle);
   }
 }

@@ -14,6 +14,7 @@ import "./components/css/checkbox/checkbox.css"
 import "./components/css/file-upload/file-upload.css"
 import "./components/css/input/input.css"
 import "./components/css/link/link.css"
+import "./components/css/navigation/navigation.css"
 import "./components/css/pagination/pagination.css"
 import "./components/css/radio/radio.css"
 import "./components/css/select/select.css"
@@ -87,6 +88,10 @@ const PAGE = `
   <a class="lt-card" data-interactive href="#your-claim">Your claim</a>
 
   <details class="lt-accordion"><summary>What does this mean?</summary><p>The answer.</p></details>
+
+  <nav class="lt-navigation" aria-label="Main menu">
+    <ul class="lt-navigation__list"><li><a href="#incidents">Incidents</a></li></ul>
+  </nav>
 
   <nav class="lt-pagination" aria-label="Pages">
     <ul><li><button type="button">1</button></li><li><button type="button">2</button></li></ul>

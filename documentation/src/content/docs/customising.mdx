@@ -79,6 +79,8 @@ The element with `data-theme="light"` or `data-theme="dark"` also gets the theme
 
 The focus ring and the colours for the disabled state also follow the boundary, because they are declared again in each theme block. If you override `--lt-focus-ring`, `--lt-color-disabled-surface` or `--lt-color-disabled-text`, write the override on `[data-theme="light"]` and `[data-theme="dark"]` too, or it only applies outside the theme boundaries.
 
+A header or a band in a brand colour is not a theme of its own. `data-surface` fills it and gives what is in it colours that hold there, see [Brand surfaces](../brand-surfaces/).
+
 ### An embedded component locks its own theme
 
 If you put LO-TEK into someone else's page, this is how to do it. Set the attribute on the component's own root element, and it is light whatever the system is set to, and the host is not touched:
@@ -248,7 +250,7 @@ The table below is a reference of every variable there is. What each one does, a
 
 | Variable | Default |
 | --- | --- |
-| `--lt-button-padding` | `var(--lt-spacing-2) var(--lt-spacing-4)` |
+| `--lt-button-padding` | `var(--lt-spacing-2) var(--lt-spacing-4)`, and less with `data-size="small"`. Not with `data-icon-only`, or in a menu |
 | `--lt-button-radius` | `var(--lt-spacing-1)` |
 | `--lt-button-border-width` | `1px` |
 | `--lt-button-font-weight` | `var(--lt-font-weight-medium)` |
@@ -263,6 +265,8 @@ The table below is a reference of every variable there is. What each one does, a
 | `--lt-alert-accent` | `var(--lt-spacing-1)` |
 | `--lt-card-padding` | `var(--lt-spacing-4)` |
 | `--lt-card-radius` | `var(--lt-spacing-2)` |
+| `--lt-description-list-label-width` | `10rem` |
+| `--lt-description-list-gap` | `var(--lt-spacing-2)` |
 | `--lt-divider-space` | `var(--lt-spacing-4)` |
 | `--lt-spinner-size` | `var(--lt-spacing-6)` |
 | `--lt-spinner-thickness` | `2px` |
@@ -272,6 +276,7 @@ The table below is a reference of every variable there is. What each one does, a
 | `--lt-table-sticky-offset` | `0` |
 | `--lt-table-surface` | `var(--lt-color-neutral-canvas)` |
 | `--lt-list-gap` | `var(--lt-spacing-1)`, but `var(--lt-spacing-2)` in `divided` |
+| `--lt-menu-item-padding` | `var(--lt-spacing-2) var(--lt-spacing-3)` |
 | `--lt-tag-padding` | `var(--lt-spacing-0-5) var(--lt-spacing-2)` |
 | `--lt-tag-radius` | `var(--lt-spacing-1)` |
 | `--lt-avatar-size` | `var(--lt-spacing-10)` |
@@ -279,6 +284,11 @@ The table below is a reference of every variable there is. What each one does, a
 | `--lt-skeleton-height` | `var(--lt-spacing-4)`, but `var(--lt-spacing-10)` in `circle` |
 | `--lt-skeleton-radius` | `var(--lt-spacing-1)`, but `var(--lt-spacing-0-5)` in `text` |
 | `--lt-breadcrumbs-gap` | `var(--lt-spacing-2)` |
+| `--lt-navigation-gap` | `var(--lt-spacing-1)` |
+| `--lt-navigation-padding-block` | `var(--lt-spacing-2)` |
+| `--lt-navigation-padding-inline` | `var(--lt-spacing-3)` |
+| `--lt-navigation-radius` | `var(--lt-spacing-1)`, on each place |
+| `--lt-navigation-menu-radius` | `var(--lt-spacing-1)`, on the open menu |
 | `--lt-pagination-gap` | `var(--lt-spacing-1)` |
 | `--lt-pagination-size` | `var(--lt-spacing-10)` |
 | `--lt-pagination-radius` | `var(--lt-spacing-1)` |

@@ -98,7 +98,7 @@
   }
 
   .lt-select[data-state="invalid"]:focus-visible {
-    outline-color: var(--lt-color-danger-text);
+    outline-color: var(--lt-surface-ring, var(--lt-color-danger-text));
   }
 
   .lt-select[data-state="success"] {
@@ -107,7 +107,7 @@
   }
 
   .lt-select[data-state="success"]:focus-visible {
-    outline-color: var(--lt-color-success-text);
+    outline-color: var(--lt-surface-ring, var(--lt-color-success-text));
   }
 
   /* Disabled wins over a state. `[data-state]` used to come after

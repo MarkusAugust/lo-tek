@@ -159,6 +159,22 @@ for (const [name, builder] of Object.entries(lt)) {
 }
 
 /**
+ * The options that give a class, which a call without them does not: the menu
+ * in the panel of `lt.popover()`. The classes are read from the call.
+ */
+const CLASS_OPTIONS = [["popover", "menu"]].map(([name, option]) => {
+  const build = lt[name] as (o: object) => { panel: { class: string } }
+  const classes = (o: object) => build(o).panel.class.split(" ")
+  const without = classes(SAMPLE)
+  const own = classes({ ...SAMPLE, [option]: true }).filter(
+    (k) => !without.includes(k),
+  )
+  if (own.length === 0)
+    throw new Error(`lt.${name}({ ${option}: true }) gives no class of its own`)
+  return [name, option, own] as const
+})
+
+/**
  * The strings and the line comments of JavaScript, in one pass from left to
  * right, so a `//` inside a string or an address is not taken for a comment.
  */
@@ -207,6 +223,12 @@ export function pageSetup(target: Target, written: string): Setup {
   for (const m of code.matchAll(/\blt\.([a-zA-Z]+)\b/g))
     for (const k of BUILDER_CLASSES.get(m[1])?.keys() ?? [])
       need(BY_CLASS.get(k), m.index)
+  // And an option that gives a class of its own, when the call has it on.
+  for (const [name, option, classes] of CLASS_OPTIONS)
+    for (const m of code.matchAll(
+      new RegExp(`\\blt\\.${name}\\([^)]*\\b${option}: true`, "g"),
+    ))
+      for (const k of classes) need(BY_CLASS.get(k), m.index)
   // A sheet another needed sheet imports comes along by itself.
   for (const sheet of [...needed.keys()])
     for (const inner of brought(sheet)) needed.delete(inner)

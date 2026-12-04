@@ -75,6 +75,14 @@
     },
     {
       "category": "css",
+      "name": "description-list",
+      "files": [
+        "description-list.css",
+        "description-list.ts"
+      ]
+    },
+    {
+      "category": "css",
       "name": "divider",
       "files": [
         "divider.css",
@@ -159,6 +167,22 @@
       "files": [
         "list.css",
         "list.ts"
+      ]
+    },
+    {
+      "category": "css",
+      "name": "menu",
+      "files": [
+        "menu.css",
+        "menu.ts"
+      ]
+    },
+    {
+      "category": "css",
+      "name": "navigation",
+      "files": [
+        "navigation.css",
+        "navigation.ts"
       ]
     },
     {

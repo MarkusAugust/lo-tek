@@ -10,6 +10,7 @@ import { mount, waitForPaint } from "./testing/a11y"
 import { pixel } from "./testing/pixel"
 
 import "./tokens/tokens.css"
+import "./components/css/button/button.css"
 import "./components/css/checkbox/checkbox.css"
 import "./components/css/divider/divider.css"
 import "./components/css/skeleton/skeleton.css"
@@ -18,6 +19,7 @@ import "./components/css/switch/switch.css"
 import "./components/css/select/select.css"
 import "./components/css/tag/tag.css"
 import "./components/css/toggle-group/toggle-group.css"
+import "./components/css/navigation/navigation.css"
 import "./components/css/pagination/pagination.css"
 import "./components/css/progress/progress.css"
 import "./components/css/steps/steps.css"
@@ -149,6 +151,87 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
     }
   })
 
+  it("shows which buttons are pressed, under the mouse and disabled too", async () => {
+    const variants = ["primary", "secondary", "ghost", "danger"]
+    mount(
+      variants
+        .map(
+          (variant) => `
+            <button class="lt-button" data-variant="${variant}" aria-pressed="true" id="${variant}-on">Bold</button>
+            <button class="lt-button" data-variant="${variant}" aria-pressed="false" id="${variant}-off">Bold</button>
+            <button class="lt-button" data-variant="${variant}" aria-pressed="true" disabled id="${variant}-on-disabled">Bold</button>
+            <button class="lt-button" data-variant="${variant}" aria-pressed="false" disabled id="${variant}-off-disabled">Bold</button>`,
+        )
+        .join(""),
+    )
+    await setHighContrast(true)
+
+    const shown = (id: string) => [style(id).backgroundColor, style(id).color]
+    for (const variant of variants) {
+      const on = shown(`${variant}-on`)
+      expect(on[0], variant).not.toBe(shown(`${variant}-off`)[0])
+      expect(on[0], variant).not.toBe(on[1])
+      expect(shown(`${variant}-on-disabled`)[0], variant).not.toBe(
+        shown(`${variant}-off-disabled`)[0],
+      )
+
+      const element = document.getElementById(`${variant}-on`) as HTMLElement
+      await userEvent.hover(element)
+      await waitForPaint()
+      expect(shown(`${variant}-on`), `${variant} under the mouse`).toEqual(on)
+      await userEvent.unhover(element)
+    }
+  })
+
+  it("paints no plate behind the text of what is chosen, under the mouse too", async () => {
+    // Chromium paints one in the page's colour behind all text, and the text
+    // on `Highlight` is in that colour too. Computed style does not show it,
+    // so the pixel between the two letters is read.
+    const text = `A${"&nbsp;".repeat(8)}A`
+    const chosen: Record<string, string> = {
+      button: `<button class="lt-button" aria-pressed="true" id="chosen">${text}</button>`,
+      tag: `<button class="lt-tag" data-selectable aria-pressed="true" id="chosen">${text}</button>`,
+      "toggle group": `<fieldset class="lt-toggle-group"><legend class="lt-sr-only">View</legend>
+        <label class="lt-toggle-group__option" id="chosen"><input type="radio" name="v" checked />${text}</label></fieldset>`,
+      pagination: `<ul class="lt-pagination"><li><a href="#" aria-current="page" id="chosen">${text}</a></li></ul>`,
+      suggestion: `<ul class="lt-suggestion__list" role="listbox" style="display: block">
+        <li class="lt-suggestion__option" role="option" aria-selected="true" id="chosen" style="inline-size: fit-content">${text}</li></ul>`,
+    }
+
+    for (const [name, markup] of Object.entries(chosen)) {
+      mount(markup)
+      await setHighContrast(true)
+      const element = document.getElementById("chosen") as HTMLElement
+      const [between, beside] = [0.5, 0.05]
+      expect(await pixel(element, between), name).toEqual(
+        await pixel(element, beside),
+      )
+      const still = await pixel(element, beside)
+
+      await userEvent.hover(element)
+      await waitForPaint()
+      expect(await pixel(element, between), `${name}, hovered`).toEqual(still)
+      await userEvent.unhover(element)
+      await setHighContrast(false)
+    }
+  })
+
+  it("draws the focus ring on what is chosen in a system colour", async () => {
+    mount(`
+      <button class="lt-button" aria-pressed="true" id="button">Bold</button>
+      <button class="lt-tag" data-selectable aria-pressed="true" id="tag">Cutter</button>
+      <ul class="lt-pagination"><li><a href="#" aria-current="page" id="page">2</a></li></ul>
+    `)
+    await setHighContrast(true)
+    const system = getComputedStyle(document.body).color
+
+    for (const id of ["button", "tag", "page"]) {
+      await userEvent.tab()
+      expect(document.activeElement?.id).toBe(id)
+      expect(style(id).outlineColor, id).toBe(system)
+    }
+  })
+
   it("tells the done, the current and the coming steps apart", async () => {
     // The mode forces our colours, so every marker had the same border and
     // background, and only the check was left to say which steps were done.
@@ -183,6 +266,42 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
     expect(line("step-done").borderTopColor).not.toBe(
       line("step-current").borderTopColor,
     )
+  })
+
+  it("marks the current place with a line in the system's colour for what is selected", async () => {
+    mount(`
+      <nav class="lt-navigation" aria-label="Main menu"><ul class="lt-navigation__list">
+        <li><a href="#" aria-current="page" id="place-current">Incidents</a></li>
+        <li><a href="#" id="place-other">Relays</a></li>
+      </ul></nav>
+      <span id="highlight" style="color: Highlight">x</span>
+    `)
+    await setHighContrast(true)
+
+    const line = getComputedStyle(
+      document.getElementById("place-current") as Element,
+      "::before",
+    )
+    expect(line.borderBottomWidth).toBe("3px")
+    expect(line.borderBottomColor).toBe(style("highlight").color)
+    expect(
+      getComputedStyle(
+        document.getElementById("place-other") as Element,
+        "::before",
+      ).content,
+    ).toBe("none")
+
+    // And in the column and the open menu, where the line is at the side.
+    const nav = document.querySelector(".lt-navigation") as HTMLElement
+    const list = nav.querySelector("ul") as HTMLElement
+    nav.dataset.orientation = "vertical"
+    expect(line.borderLeftWidth).toBe("3px")
+    expect(line.borderLeftColor).toBe(style("highlight").color)
+    delete nav.dataset.orientation
+    list.popover = "auto"
+    list.showPopover()
+    expect(line.borderLeftWidth).toBe("3px")
+    expect(line.borderLeftColor).toBe(style("highlight").color)
   })
 
   it("keeps the current page readable under the mouse", async () => {

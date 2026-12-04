@@ -99,6 +99,7 @@ const COMPONENTS: Record<string, Case[]> = {
       markup: `<button class="lt-button">Order the job now</button>
         <button class="lt-button" data-variant="secondary">Save as draft</button>`,
     },
+    { markup: `<button class="lt-button" data-size="small">${LONG}</button>` },
   ],
   card: [
     {
@@ -111,6 +112,15 @@ const COMPONENTS: Record<string, Case[]> = {
   checkbox: [
     {
       markup: `<label><input class="lt-checkbox" type="checkbox" /> I accept that floors below 12 are seasonal, and that the rent goes up with the tide</label>`,
+    },
+  ],
+  "description-list": [
+    {
+      markup: `<dl class="lt-description-list" data-variant="divided">
+        <div><dt>Objective</dt><dd>${LONG}</dd></div>
+        <div><dt>${LONG}</dt><dd>${LONG.replaceAll(" ", "-")}</dd></div>
+        <div><dt>${LONG}</dt><dd data-align="end">EB 5,000,000</dd></div>
+      </dl>`,
     },
   ],
   divider: [{ markup: `<hr class="lt-divider" />` }],
@@ -173,6 +183,37 @@ const COMPONENTS: Record<string, Case[]> = {
         <li>Floor plans for every level of the target building, from the lobby to the roof</li>
         <li>Budget</li>
       </ul>`,
+    },
+  ],
+  menu: [
+    {
+      markup: `<lt-popover open>
+        <button class="lt-button" type="button">Actions</button>
+        <ul class="lt-popover lt-menu" id="menu-actions" role="list">
+          <li><button class="lt-button" data-variant="ghost" type="button">${LONG}</button></li>
+          <li class="lt-menu__group"><button class="lt-button" data-variant="danger" type="button">Cancel it</button></li>
+        </ul>
+      </lt-popover>`,
+      opened: ".lt-menu:popover-open",
+    },
+  ],
+  navigation: [
+    {
+      markup: `<nav class="lt-navigation" aria-label="Main menu">
+        <button class="lt-button" type="button" popovertarget="narrow-menu">Menu</button>
+        <ul class="lt-navigation__list" id="narrow-menu" popover="auto">
+          <li><a href="#" aria-current="page">Incidents</a></li>
+          <li><a href="#">${LONG}</a></li>
+        </ul>
+      </nav>`,
+      open: () => element<HTMLElement>("[popovertarget]").click(),
+      opened: "#narrow-menu",
+    },
+    {
+      // In view at every width, without the button and `popover`.
+      markup: `<nav class="lt-navigation" aria-label="Main menu">
+        <ul class="lt-navigation__list"><li><a href="#">Incidents</a></li><li><a href="#">${LONG}</a></li></ul>
+      </nav>`,
     },
   ],
   pagination: [

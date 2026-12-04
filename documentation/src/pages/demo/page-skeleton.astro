@@ -16,6 +16,7 @@ import { lt } from "@lo-tek/interfaces"
 
 import "@lo-tek/interfaces/tokens.css"
 import "@lo-tek/interfaces/skip-link.css"
+import "@lo-tek/interfaces/navigation.css"
 import "@lo-tek/interfaces/breadcrumbs.css"
 import "@lo-tek/interfaces/heading.css"
 import "@lo-tek/interfaces/paragraph.css"
@@ -30,10 +31,11 @@ import "@lo-tek/interfaces/divider.css"
  * The class from `lt.*` has to be pulled out and merged with the page's own
  * by hand. If you write `{...lt.list()} class="my-class"`, Astro writes out
  * both attributes, and the browser keeps the first. The page's own class is
- * then lost without anything saying so, and for a long time the menu was
- * stacked in a column for exactly that reason.
+ * then lost without anything saying so.
  */
 const { class: listClass, ...listAttributes } = lt.list({ variant: "plain" })
+
+const menu = lt.navigation({ id: "main-menu", label: "Main menu" })
 ---
 
 <!doctype html>
@@ -77,8 +79,9 @@ const { class: listClass, ...listAttributes } = lt.list({ variant: "plain" })
 					Meridian Lattice
 				</a>
 
-				<nav aria-label="Main menu">
-					<ul {...listAttributes} class={`${listClass} skeleton-menu`}>
+				<nav {...menu.nav}>
+					<button {...lt.button({ variant: "secondary" })} {...menu.button}>Menu</button>
+					<ul {...menu.list}>
 						<li><a href="#" aria-current="page">Incidents</a></li>
 						<li><a href="#">Sectors</a></li>
 						<li><a href="#">Relays</a></li>
@@ -191,14 +194,9 @@ const { class: listClass, ...listAttributes } = lt.list({ variant: "plain" })
 				padding-inline: var(--lt-spacing-4);
 			}
 
-			/*
-			 * The header bar is the app's brand, and is therefore written without
-			 * LO-TEK's link colour. That is possible because the system's CSS is
-			 * in @layer lotek: the rules here win without !important.
-			 */
 			.skeleton-top {
-				background: var(--lt-color-accent-fill);
-				color: var(--lt-color-accent-content);
+				background: var(--lt-color-neutral-surface);
+				border-block-end: 1px solid var(--lt-color-neutral-border-subtle);
 			}
 
 			.skeleton-top-content {
@@ -206,44 +204,22 @@ const { class: listClass, ...listAttributes } = lt.list({ variant: "plain" })
 				flex-wrap: wrap;
 				align-items: center;
 				justify-content: space-between;
-				gap: var(--lt-spacing-4);
-				padding-block: var(--lt-spacing-4);
+				gap: var(--lt-spacing-2) var(--lt-spacing-4);
+				padding-block: var(--lt-spacing-2);
 			}
 
-			/* The colour is set, not inherited: the menu is in an `.lt-list`, which
-			   sets the text colour itself, and `inherit` would have taken it from
-			   there and given dark text on the blue surface. */
-			.skeleton-top a {
-				color: var(--lt-color-accent-content);
-				text-decoration: none;
-			}
-
-			.skeleton-top a:hover {
-				text-decoration: underline;
-			}
-
-			.skeleton-top a:focus-visible {
-				outline: 2px solid var(--lt-color-accent-content);
-				outline-offset: 3px;
-			}
-
+			/* The product's name is the app's own, and not a link in a text. */
 			.skeleton-mark {
+				color: inherit;
 				font-size: var(--lt-font-size-l);
 				font-weight: 700;
 				letter-spacing: -0.01em;
+				text-decoration: none;
 			}
 
-			.skeleton-menu {
-				display: flex;
-				flex-wrap: wrap;
-				gap: var(--lt-spacing-5);
-			}
-
-			/* The current page is marked with an underline, not only with colour. */
-			.skeleton-menu [aria-current="page"] {
-				text-decoration: underline;
-				text-underline-offset: 0.35em;
-				text-decoration-thickness: 2px;
+			.skeleton-mark:focus-visible {
+				outline: var(--lt-focus-ring);
+				outline-offset: 2px;
 			}
 
 			.skeleton-path {

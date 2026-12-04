@@ -134,7 +134,7 @@ export const THEME_KEYS: Record<string, Leaf | Block> = {
     description: "Corners and borders. Left out, LO-TEK's own shape stays.",
     keys: {
       buttonRadius: withDefault(
-        "The corners of the button, the pagination and the skip link, as a CSS length, or the number 0.",
+        "The corners of the button, the pagination, the skip link and the places in the navigation, as a CSS length, or the number 0.",
         "0.25rem",
         "lengthOrZero",
       ),
@@ -145,7 +145,7 @@ export const THEME_KEYS: Record<string, Leaf | Block> = {
       ),
       surfaceRadius: {
         purpose:
-          "The corners of the card, dialog, popover, alert, accordion, error summary, file upload, session timeout, suggestion list, toast, tooltip and the panel of a term, as a CSS length, or the number 0.",
+          "The corners of the card, dialog, popover, alert, accordion, error summary, file upload, session timeout, suggestion list, toast, tooltip, the panel of a term and the open menu of the navigation, as a CSS length, or the number 0.",
         leftOut:
           "Left out, each surface keeps its own corner: 0.25rem, and 0.5rem on the card and the dialog.",
         takes: "lengthOrZero",
