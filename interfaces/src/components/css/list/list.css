@@ -1,19 +1,6 @@
 @layer lotek {
   .lt-list {
     box-sizing: border-box;
-    /* The items are rows in a grid, and the space is between the rows. As a
-       margin on every item but the first it followed the items when the
-       page laid them out beside each other, with a `display: grid` or a
-       `display: flex` of its own, and the first stood higher than the rest.
-
-       The column is 100% and not `1fr` or `auto`. The list is then as wide
-       as a block would be: content that is wider scrolls or is cut off in
-       its item, and does not widen the list. The rows are as high as their
-       content, also in a list that is higher than its items. */
-    display: grid;
-    grid-template-columns: 100%;
-    grid-auto-rows: min-content;
-    row-gap: var(--lt-list-gap, var(--lt-spacing-1));
     margin: 0;
     padding-inline-start: var(--lt-spacing-5);
     /* The bullets and numbers are the browser's own, and are set here because
@@ -33,30 +20,67 @@
     color: var(--lt-color-neutral-text-strong);
   }
 
-  /* The space under the text of the item the list is in. */
+  /* The space between the items, and under the text of an item with a list
+     in it. Only the list's own items, which are its children, or the
+     children of an element around them that has no box, as Astro writes
+     around an <li> with a script in the browser. The items of a list inside
+     are in an <li>. */
+  .lt-list > li + li,
+  .lt-list > :not(li, ul, ol) > li + li,
   .lt-list > li > .lt-list {
     margin-block-start: var(--lt-list-gap, var(--lt-spacing-1));
   }
 
   /* Without bullets and indentation, for lists that carry their own
      structure, such as rows of cards. Safari takes the list away with the
-     bullets, so the builder function writes `role="list"` too. */
+     bullets, so the builder function writes `role="list"` too.
+
+     The space is between the rows of a grid here, and not a margin on the
+     items, since cards stand in a grid and places in a row: a margin follows
+     the items into a `display: grid` or a `display: flex` of the page's own,
+     and the first stood higher than the rest.
+
+     The column can be narrower than its content, which then scrolls or is cut
+     off in its item and does not widen the list. `0%` and not `0`: a
+     percentage counts as `auto` while the list's own width is found, so the
+     list is never narrower than its longest word. On the columns the browser
+     makes and not as a template, which would be left in the page's own grid.
+     The rows are as high as their content, also in a list that is higher
+     than its items. */
   .lt-list[data-variant="plain"] {
+    display: grid;
+    grid-auto-columns: minmax(0%, auto);
+    grid-auto-rows: min-content;
+    row-gap: var(--lt-list-gap, var(--lt-spacing-1));
     list-style: none;
     padding-inline-start: 0;
+  }
+
+  .lt-list[data-variant="plain"] > li + li,
+  .lt-list[data-variant="plain"] > :not(li, ul, ol) > li + li {
+    margin-block-start: 0;
   }
 
   .lt-list[data-variant="divided"] {
     list-style: none;
-    row-gap: 0;
     padding-inline-start: 0;
   }
 
-  .lt-list[data-variant="divided"] > li {
+  .lt-list[data-variant="divided"] > li,
+  .lt-list[data-variant="divided"] > :not(li, ul, ol) > li {
     padding-block: var(--lt-list-gap, var(--lt-spacing-2));
   }
 
-  .lt-list[data-variant="divided"] > li + li {
+  /* Every item but the first, also when the one before it has an element
+     around it and this one has not, or the other way round. Not by the place
+     in the list: Astro writes a <style> and a <script> before the first. */
+  .lt-list[data-variant="divided"] > :is(li, :not(li, ul, ol):has(> li)) ~ li,
+  .lt-list[data-variant="divided"]
+    > :is(li, :not(li, ul, ol):has(> li))
+    ~ :not(li, ul, ol)
+    > li,
+  .lt-list[data-variant="divided"] > :not(li, ul, ol) > li + li {
+    margin-block-start: 0;
     border-block-start: 1px solid var(--lt-color-neutral-border-subtle);
   }
 }

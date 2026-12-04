@@ -119,7 +119,7 @@ Without `plain`, people would write `<div>` to get rid of the bullets, and the i
 
 ## Items beside each other
 
-Give the list a `display: grid` or a `display: flex` of your own, with the gap the layout needs:
+A `plain` list is for items beside each other, such as cards in a grid or the places in a menu. Give it a `display: grid` or a `display: flex` of your own, with the gap the layout needs:
 
 ```css
 .jobs {
@@ -128,6 +128,12 @@ Give the list a `display: grid` or a `display: flex` of your own, with the gap t
   gap: var(--lt-spacing-4);
 }
 ```
+
+One below the other, the items of a `plain` list are rows in a grid, with the space between the rows:
+
+- Items with `display: inline-block` or `float` stand one below the other. Use `display: flex` on the list.
+- A margin on the items is added to the space. Set the space with `--lt-list-gap`, also when there should be none.
+- A grid of your own that has a height fills it only with `grid-auto-rows: auto`, and one that flows in columns keeps each column as wide as its longest word only with `grid-auto-columns: auto`.
 
 ## A list inside an item
 

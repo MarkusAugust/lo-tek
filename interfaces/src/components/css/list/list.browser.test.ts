@@ -70,12 +70,19 @@ const items = (id: string) =>
   )
 
 describe("the space between the items", () => {
-  for (const [name, style, gap] of [
-    ["4 pixels", "", 4],
-    ["what --lt-list-gap says", "--lt-list-gap: 12px", 12],
+  for (const [name, variant, style, gap] of [
+    ["4 pixels", "", "", 4],
+    ["what --lt-list-gap says", "", "--lt-list-gap: 12px", 12],
+    ["4 pixels in a plain list", 'data-variant="plain"', "", 4],
+    [
+      "what --lt-list-gap says in a plain list",
+      'data-variant="plain"',
+      "--lt-list-gap: 12px",
+      12,
+    ],
   ] as const) {
     it(`is ${name}, and not above the first or below the last`, () => {
-      mount(`<ul class="lt-list" id="list" style="${style}">
+      mount(`<ul class="lt-list" ${variant} id="list" style="${style}">
         <li>Floor plans</li><li>Guard rotation</li><li>Camera map</li></ul>`)
       const [first, second, third] = items("list")
 
@@ -87,7 +94,7 @@ describe("the space between the items", () => {
   }
 
   it("is the same in a list that is higher than its items", () => {
-    mount(`<div style="display: flex; block-size: 400px"><ul class="lt-list" id="list">
+    mount(`<div style="display: flex; block-size: 400px"><ul class="lt-list" data-variant="plain" id="list">
       <li>Floor plans</li><li>Guard rotation</li></ul></div>`)
     const [first, second] = items("list")
 
@@ -97,26 +104,111 @@ describe("the space between the items", () => {
   })
 })
 
-describe("a list the page lays out itself", () => {
-  for (const variant of ["", 'data-variant="plain"']) {
-    for (const [name, layout] of [
-      ["a grid", "display: grid; grid-template-columns: repeat(3, 1fr)"],
-      ["a row", "display: flex"],
-      ["a centred row", "display: flex; align-items: center"],
-    ]) {
-      it(`has its items on one line, in ${name} ${variant}`, () => {
-        mount(`<ul class="lt-list" ${variant} id="list" style="${layout}">
-          <li>Crowbar</li><li>Sidewinder</li><li>Lullaby</li></ul>`)
-        const [first, second, third] = items("list")
+/*
+ * A plain list is where cards stand in a grid and places in a row. Each
+ * layout is held to the same list without LO-TEK, so nothing of the list's
+ * own layout is left in the page's.
+ */
+describe("a plain list the page lays out itself", () => {
+  const places = (list: string) => {
+    mount(
+      `<div style="inline-size: 600px; font: 16px/1.5 sans-serif">${list}</div>`,
+    )
+    return items("list").map((item) =>
+      [item.left, item.top, item.width, item.height].map(Math.round),
+    )
+  }
+  const ITEMS = "<li>Incidents</li><li>Sectors and more</li><li>Relays</li>"
 
-        expect(second.left).toBeGreaterThan(first.left)
-        expect([second.top, third.top]).toEqual([first.top, first.top])
-        expect([second.bottom, third.bottom]).toEqual([
-          first.bottom,
-          first.bottom,
-        ])
-      })
-    }
+  for (const [name, layout] of [
+    ["a grid", "display: grid; grid-template-columns: repeat(3, 1fr)"],
+    ["a row", "display: flex"],
+    ["a centred row", "display: flex; align-items: center"],
+    ["a grid that flows in columns", "display: grid; grid-auto-flow: column"],
+    [
+      "a grid with columns of one width",
+      "display: grid; grid-auto-flow: column; grid-auto-columns: 1fr",
+    ],
+    [
+      "a grid with its rows given",
+      "display: grid; grid-auto-flow: column; grid-template-rows: auto auto",
+    ],
+    ["an inline grid", "display: inline-grid; grid-auto-flow: column"],
+  ])
+    it(`has its items where a list without LO-TEK has them, in ${name}`, () => {
+      const style = `${layout}; gap: 16px`
+      const own = places(
+        `<ul id="list" style="${style}; margin: 0; padding: 0; list-style: none; line-height: var(--lt-line-height-article)">${ITEMS}</ul>`,
+      )
+      expect(new Set(own.map(([left]) => left)).size).toBeGreaterThan(1)
+      expect(
+        places(
+          `<ul class="lt-list" data-variant="plain" id="list" style="${style}">${ITEMS}</ul>`,
+        ),
+      ).toEqual(own)
+    })
+})
+
+/** With bullets or lines the list is a block, and takes what a block takes. */
+describe("a list with bullets or lines", () => {
+  for (const variant of ["", 'data-variant="divided"']) {
+    it(`can be in columns ${variant}`, () => {
+      mount(`<ul class="lt-list" ${variant} id="list" style="columns: 2; inline-size: 400px">
+        <li>Crowbar</li><li>Sidewinder</li><li>Lullaby</li><li>Nightcap</li></ul>`)
+      const [first, , , last] = items("list")
+
+      expect(last.left).toBeGreaterThan(first.right - 1)
+      expect(last.top).toBeLessThan(last.height * 3)
+    })
+
+    it(`can have its items on a line ${variant}`, () => {
+      mount(`<style>#list > li { display: inline-block }</style>
+        <ul class="lt-list" ${variant} id="list"><li>Crowbar</li><li>Sidewinder</li></ul>`)
+      const [first, second] = items("list")
+
+      expect(second.left).toBeGreaterThan(first.left)
+      expect(second.top).toBeLessThan(first.bottom)
+    })
+  }
+})
+
+/*
+ * Astro puts an <astro-island> without a box of its own around an <li> that
+ * has a script in the browser, and writes a <style> and a <script> before
+ * the first.
+ */
+describe("items with an element without a box around them", () => {
+  const island = (text: string) =>
+    `<astro-island style="display: contents"><li>${text}</li></astro-island>`
+  const lines = () =>
+    [...document.querySelectorAll("#list li")].map((item) => {
+      const style = getComputedStyle(item)
+      return [style.paddingBlockStart, style.borderBlockStartWidth]
+    })
+
+  for (const [name, html] of Object.entries({
+    "each item": `<style></style><script></script>${island("A")}${island("B")}${island("C")}`,
+    "all of them": `<my-rows style="display: contents"><li>A</li><li>B</li><li>C</li></my-rows>`,
+    "the first": `${island("A")}<li>B</li><li>C</li>`,
+    "the second": `<li>A</li>${island("B")}<li>C</li>`,
+  })) {
+    it(`have the padding and the lines of a divided list, around ${name}`, () => {
+      mount(`<ul class="lt-list" data-variant="divided" id="list">${html}</ul>`)
+      expect(lines()).toEqual([
+        ["8px", "0px"],
+        ["8px", "1px"],
+        ["8px", "1px"],
+      ])
+    })
+
+    it(`have the space of a plain list, around ${name}`, () => {
+      mount(`<ul class="lt-list" data-variant="plain" id="list">${html}</ul>`)
+      const [first, second, third] = [
+        ...document.querySelectorAll("#list li"),
+      ].map((item) => item.getBoundingClientRect())
+      expect(second.top - first.bottom).toBeCloseTo(4, 1)
+      expect(third.top - second.bottom).toBeCloseTo(4, 1)
+    })
   }
 })
 
