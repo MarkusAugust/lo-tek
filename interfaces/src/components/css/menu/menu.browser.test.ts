@@ -1,7 +1,6 @@
 /// <reference path="../../../types/css.d.ts" />
 
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
-import { userEvent } from "vitest/browser"
 
 import {
   expectNoAccessibilityViolations,
@@ -116,19 +115,6 @@ describe("lt-menu", () => {
       `<li class="lt-menu__group" id="group"><button class="lt-button" data-variant="ghost" type="button">Open</button></li>`,
     )
     expect(getComputedStyle(element("group")).borderBlockStartWidth).toBe("0px")
-  })
-
-  it("shows the danger in the text, and fills the row only under the mouse", async () => {
-    await open()
-    const rest = getComputedStyle(element("danger"))
-    expect(rest.backgroundColor).toBe("rgba(0, 0, 0, 0)")
-    expect(rest.color).not.toBe(getComputedStyle(element("short")).color)
-
-    await userEvent.hover(element("danger"))
-    await waitForPaint()
-    expect(getComputedStyle(element("danger")).backgroundColor).not.toBe(
-      "rgba(0, 0, 0, 0)",
-    )
   })
 
   it("marks the current one, and not by colour alone", async () => {

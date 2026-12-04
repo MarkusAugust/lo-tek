@@ -407,3 +407,25 @@ describe("hover does not beat the state", () => {
     })
   }
 })
+
+describe("a danger action in a menu", () => {
+  it("has only its text in the colour, until the mouse is over it", async () => {
+    document.body.innerHTML = `
+      <div id="parking" style="inline-size: 3rem; block-size: 3rem"></div>
+      <ul class="lt-menu">
+        <li><button class="lt-button" data-variant="ghost" type="button" id="open">Open</button></li>
+        <li><button class="lt-button" data-variant="danger" type="button" id="danger">Write it off</button></li>
+      </ul>`
+    await userEvent.hover(document.getElementById("parking") as HTMLElement)
+
+    const surface = (id: string) =>
+      getComputedStyle(document.getElementById(id) as Element).backgroundColor
+    const text = (id: string) =>
+      getComputedStyle(document.getElementById(id) as Element).color
+    expect(atRest("danger", surface)).toBe("rgba(0, 0, 0, 0)")
+    expect(text("danger")).not.toBe(text("open"))
+
+    await over("danger")
+    expect(surface("danger")).not.toBe("rgba(0, 0, 0, 0)")
+  })
+})
