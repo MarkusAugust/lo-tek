@@ -81,6 +81,17 @@ intellijPlatform {
         // Shown on the Marketplace and in the IDE on update, and must be in
         // English like the description. Write a new line for each version.
         changeNotes = """
+            <b>0.14.0</b>: The checker and the vocabulary from <code>@lo-tek/interfaces</code>
+            0.51.0. The <code>&lt;lt-…&gt;</code> elements and their attributes are completed,
+            and Quick Documentation says what they are, in HTML files and in HTML in a string,
+            also in a project without the npm package. What the IDE has from
+            <code>web-types.json</code> is no longer suggested twice, and an expression in a
+            string, as <code>${'$'}variant</code>, gives no finding. The checker finds an
+            attribute that does nothing and one written twice, and takes a class that only
+            draws a box or a text on any element. The new classes are known:
+            <code>lt-navigation</code>, <code>lt-menu</code> and
+            <code>lt-description-list</code>, and <code>data-surface</code>.
+            <br><br>
             <b>0.13.0</b>: The checker and the vocabulary from <code>@lo-tek/interfaces</code>
             0.50.0. Rows in a table that open are known: <code>&lt;lt-rows&gt;</code> with a
             live template, in HTML and in Kotlin, and the classes and attributes a table

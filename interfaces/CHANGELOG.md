@@ -258,9 +258,9 @@ them under "Brytende".
 - `--lt-theme-<family>-<role>` is the value the theme gives a role, also
   inside a brand surface, where `--lt-color-<family>-<role>` has another.
 - The editors complete `data-surface` and its values and say what it does, and
-  `lotek check` warns about a value it does not have, with `invalid-value`. The manifest has a new
-  field, `attributes`, with the attributes any element can have, and
-  `Manifest.attributes` in Kotlin reads it.
+  `lotek check` warns about a value it does not have, with `invalid-value`.
+  The manifest has a new field, `attributes`, with the attributes any element
+  can have, and `Manifest.attributes` in Kotlin reads it.
 
 ### Changed
 
