@@ -501,7 +501,7 @@
           {
             "label": "lt-popover",
             "kind": "element",
-            "documentation": "**`<lt-popover>`** · A panel that hangs from a button and closes itself. A button and a panel with the class `lt-popover` and an id from the template; the component sets `popover` and `aria-controls` where the markup came without them, but never the id.\n\n[Documentation](https://lo-tek.sobernetics.no/components/popover/)",
+            "documentation": "**`<lt-popover>`** · A panel that hangs from a button and closes itself. A button with `popovertarget` and a panel with the class `lt-popover`, `popover` and an id from the template, which the browser opens also before the component is there. The component sets `popover` and `aria-controls` where the markup came without them, but never the id.\n\n[Documentation](https://lo-tek.sobernetics.no/components/popover/)",
             "start": 10,
             "end": 15
           }
@@ -630,7 +630,7 @@
       "text": "<lt-pop|over></lt-popover>",
       "html": false,
       "expect": {
-        "text": "**`<lt-popover>`** · A panel that hangs from a button and closes itself. A button and a panel with the class `lt-popover` and an id from the template; the component sets `popover` and `aria-controls` where the markup came without them, but never the id.\n\n[Documentation](https://lo-tek.sobernetics.no/components/popover/)",
+        "text": "**`<lt-popover>`** · A panel that hangs from a button and closes itself. A button with `popovertarget` and a panel with the class `lt-popover`, `popover` and an id from the template, which the browser opens also before the component is there. The component sets `popover` and `aria-controls` where the markup came without them, but never the id.\n\n[Documentation](https://lo-tek.sobernetics.no/components/popover/)",
         "start": 1,
         "end": 11
       }
@@ -640,7 +640,7 @@
       "call": "hover",
       "text": "<lt-popover></lt-popover|>",
       "expect": {
-        "text": "**`<lt-popover>`** · A panel that hangs from a button and closes itself. A button and a panel with the class `lt-popover` and an id from the template; the component sets `popover` and `aria-controls` where the markup came without them, but never the id.\n\n[Documentation](https://lo-tek.sobernetics.no/components/popover/)",
+        "text": "**`<lt-popover>`** · A panel that hangs from a button and closes itself. A button with `popovertarget` and a panel with the class `lt-popover`, `popover` and an id from the template, which the browser opens also before the component is there. The component sets `popover` and `aria-controls` where the markup came without them, but never the id.\n\n[Documentation](https://lo-tek.sobernetics.no/components/popover/)",
         "start": 14,
         "end": 24
       }
