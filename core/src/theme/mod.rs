@@ -12,6 +12,8 @@ mod color;
 pub mod contract;
 mod palettes;
 #[cfg(test)]
+mod surfaces;
+#[cfg(test)]
 mod tests;
 
 pub use palettes::{suggest_palettes, Palette, PaletteColor, Palettes};

@@ -212,6 +212,33 @@ const SYSTEM_COLORS: [&str; 3] = [
     "--lt-color-overlay",
 ];
 
+/// Every selector in the list is in an area with `data-surface`, where the
+/// roles lie on the fill of the area and not on the page. The promises checked
+/// here are about the page.
+fn only_in_an_area(selectors: &str) -> bool {
+    let mut depth = 0;
+    let one_per_line: String = without_not(selectors)
+        .chars()
+        .map(|c| {
+            match c {
+                '(' | '[' => depth += 1,
+                ')' | ']' => depth -= 1,
+                _ => {}
+            }
+            if c == ',' && depth == 0 {
+                '\n'
+            } else if c == '\n' {
+                ' '
+            } else {
+                c
+            }
+        })
+        .collect();
+    one_per_line
+        .split('\n')
+        .all(|selector| selector.contains("[data-surface"))
+}
+
 /// The blocks in the order they end, the innermost first, with the selectors
 /// above them as a path. The system colours are not included; they are
 /// counted in `others` together with the other tokens without a contrast
@@ -227,10 +254,13 @@ fn flatten(node: Node, path: &mut Vec<String>, out: &mut Vec<ParsedBlock>, other
     for child in node.children {
         flatten(child, path, out, others);
     }
+    let on_the_page = !path.iter().any(|selector| only_in_an_area(selector));
     let colors: Vec<(String, String)> = node
         .declarations
         .iter()
-        .filter(|(n, _)| n.starts_with("--lt-color-") && !SYSTEM_COLORS.contains(&n.as_str()))
+        .filter(|(n, _)| {
+            on_the_page && n.starts_with("--lt-color-") && !SYSTEM_COLORS.contains(&n.as_str())
+        })
         .map(|(n, v)| (n.clone(), without_important(v).to_string()))
         .collect();
     *others += node

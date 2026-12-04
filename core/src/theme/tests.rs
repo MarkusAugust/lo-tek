@@ -14,9 +14,9 @@ use super::contract::{
     Appearance, Family, Layers,
 };
 
-const APPEARANCES: [Appearance; 2] = [Appearance::Light, Appearance::Dark];
+pub(super) const APPEARANCES: [Appearance; 2] = [Appearance::Light, Appearance::Dark];
 
-fn brands_with(changes: &[(&str, &str)]) -> Vec<(String, String)> {
+pub(super) fn brands_with(changes: &[(&str, &str)]) -> Vec<(String, String)> {
     let mut brands = contract().brands.clone();
     for (name, value) in changes {
         brands.iter_mut().find(|(n, _)| n == name).unwrap().1 = value.to_string();
@@ -135,21 +135,22 @@ fn has_every_family_with_every_role() {
 // The neutral one is varied too, from black and white to tinted grey, since
 // the surfaces and the text in the other roles sit on it.
 
+pub(super) const NEUTRALS: [&str; 10] = [
+    "#24272b", "#000000", "#ffffff", "#808080", "#1e3a5f", "#5b3fa0", "#8a5a00", "#3b2f2f",
+    "#2e5a3a", "#c0c0c0",
+];
+pub(super) const HUES: [&str; 12] = [
+    "#ff0000", "#ff8800", "#ffd600", "#39ff14", "#00e676", "#00bcd4", "#0062ba", "#5b3fa0",
+    "#ff00ff", "#ff2d6f", "#8a5a00", "#24272b",
+];
+
 #[test]
 fn keeps_the_promises_for_any_neutral_and_hue() {
-    let neutrals = [
-        "#24272b", "#000000", "#ffffff", "#808080", "#1e3a5f", "#5b3fa0", "#8a5a00", "#3b2f2f",
-        "#2e5a3a", "#c0c0c0",
-    ];
-    let accents = [
-        "#ff0000", "#ff8800", "#ffd600", "#39ff14", "#00e676", "#00bcd4", "#0062ba", "#5b3fa0",
-        "#ff00ff", "#ff2d6f", "#8a5a00", "#24272b",
-    ];
     let mut checked = 0;
     let mut broken = Vec::new();
     for appearance in APPEARANCES {
-        for neutral in neutrals {
-            for accent in accents {
+        for neutral in NEUTRALS {
+            for accent in HUES {
                 let brands = brands_with(&[("accent", accent), ("neutral", neutral)]);
                 match build_matrix(&brands, appearance) {
                     Ok(matrix) if matrix.violations.is_empty() => {}
@@ -165,7 +166,7 @@ fn keeps_the_promises_for_any_neutral_and_hue() {
             }
         }
     }
-    assert_eq!(checked, 2 * neutrals.len() * accents.len());
+    assert_eq!(checked, 2 * NEUTRALS.len() * HUES.len());
     assert!(
         broken.is_empty(),
         "{} of {checked}:\n{}",
@@ -778,6 +779,36 @@ fn loteks_own_tokens_css_has_no_problems() {
     let report = inspect_theme(&crate::package_file("src/tokens/tokens.css"));
     assert!(report.problems.is_empty(), "{:?}", messages(&report));
     assert!(report.promises > 0);
+}
+
+// In an area with `data-surface` the roles lie on the fill of the area and not
+// on the page, so a colour set there has nothing to do with the page's promises.
+
+#[test]
+fn a_color_for_an_area_is_not_a_color_for_the_page() {
+    for area in [
+        "[data-surface=\"brand1\"]",
+        ".my-header[data-surface]",
+        "[data-surface] .badge",
+        "@media screen { [data-surface=\"accent\"], [data-surface=\"brand1\"]",
+    ] {
+        let end = if area.contains('{') { "} }" } else { "}" };
+        let report = inspect_theme(&format!("{area} {{ --lt-color-accent-text: #ffe000; {end}"));
+        assert!(
+            report.problems.is_empty(),
+            "{area}: {:?}",
+            messages(&report)
+        );
+        assert_eq!((report.blocks, report.others), (0, 1), "{area}");
+    }
+    for page in [
+        ":root, [data-surface=\"brand1\"]",
+        ":root:not([data-surface])",
+        ":not([data-surface])",
+    ] {
+        let report = inspect_theme(&format!("{page} {{ --lt-color-accent-text: #ffe000; }}"));
+        assert!(!report.problems.is_empty(), "{page}");
+    }
 }
 
 #[test]
