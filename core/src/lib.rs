@@ -1619,6 +1619,103 @@ mod tests {
             r#"<label class="lt-label" for="a" data-required="symbol">A</label><input type="radio" id="a" name="n"><input type="radio" name="n" aria-label="B" required>"#
         )
         .is_empty());
+        // A disabled one is not.
+        assert_eq!(
+            page(
+                r#"<label class="lt-label" for="a" data-required="symbol">A</label><input type="radio" id="a" name="n"><input type="radio" name="n" aria-label="B" disabled>"#
+            )
+            .len(),
+            1
+        );
+    }
+
+    #[test]
+    fn a_group_marked_required_has_a_choice_to_make() {
+        let notes = |html: &str| {
+            diagnose_page(&utf16(html), &manifest::for_tests())
+                .into_iter()
+                .filter(|f| f.rule == "marker-without-required")
+                .collect::<Vec<_>>()
+        };
+        let radio = |id: &str, more: &str| {
+            format!(
+                r#"<input type="radio" id="{id}" name="n" {more}><label for="{id}">{id}</label>"#
+            )
+        };
+        let group = |on: &str, legend: &str, content: &str| {
+            format!(
+                r#"<fieldset class="lt-fieldset" {on}><legend class="lt-legend" {legend}>A</legend>{content}</fieldset>"#
+            )
+        };
+        const MARKED: &str = r#"data-required="symbol""#;
+        let plain = format!("{}{}", radio("a", ""), radio("b", ""));
+
+        let found = notes(&group("", MARKED, &plain));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0].severity, Severity::Info);
+        // The outer mark is about the choice in the inner group.
+        let nested = group("", MARKED, &group("", "", &plain));
+        assert_eq!(notes(&nested).len(), 1);
+        // A disabled button, a hidden field and a button are no answer.
+        let beside = format!(
+            r#"{}{}<input type="hidden" name="h"><button type="button">B</button>"#,
+            radio("a", ""),
+            radio("b", "disabled")
+        );
+        assert_eq!(notes(&group("", MARKED, &beside)).len(), 1);
+
+        for (why, quiet) in [
+            ("not marked", group("", "", &plain)),
+            (
+                "one is required",
+                group(
+                    "",
+                    MARKED,
+                    &format!("{}{}", radio("a", ""), radio("b", "required")),
+                ),
+            ),
+            (
+                "one is chosen",
+                group(
+                    "",
+                    MARKED,
+                    &format!("{}{}", radio("a", "checked"), radio("b", "")),
+                ),
+            ),
+            (
+                "bound to a script",
+                group("", MARKED, &radio("a", r#":required="needed""#)),
+            ),
+            (
+                "from a spread",
+                group("", MARKED, &radio("a", "{...props}")),
+            ),
+            (
+                "checkboxes",
+                group("", MARKED, r#"<input type="checkbox" aria-label="B">"#),
+            ),
+            (
+                "a text field too",
+                group("", MARKED, &format!(r#"{plain}<input aria-label="B">"#)),
+            ),
+            (
+                "a web component",
+                group("", MARKED, &format!("{plain}<my-date></my-date>")),
+            ),
+            ("disabled", group("disabled", MARKED, &plain)),
+            (
+                "in a disabled group",
+                group("disabled", "", &group("", MARKED, &plain)),
+            ),
+            (
+                "said to a screen reader",
+                group(r#"role="radiogroup" aria-required="true""#, MARKED, &plain),
+            ),
+            ("all disabled", group("", MARKED, &radio("a", "disabled"))),
+            ("empty", group("", MARKED, "")),
+        ] {
+            assert!(notes(&quiet).is_empty(), "{why}: {:?}", notes(&quiet));
+        }
     }
 
     #[test]

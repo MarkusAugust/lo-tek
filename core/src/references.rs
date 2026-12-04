@@ -18,6 +18,7 @@ use crate::types::*;
 
 const LINK: &str = "https://lo-tek.sobernetics.no/components/field/";
 const LABEL_LINK: &str = "https://lo-tek.sobernetics.no/components/label/";
+const FIELDSET_LINK: &str = "https://lo-tek.sobernetics.no/components/fieldset/";
 const SUMMARY_LINK: &str = "https://lo-tek.sobernetics.no/components/error-summary/";
 const IDS_LINK: &str = "https://lo-tek.sobernetics.no/markup-and-behaviour/";
 
@@ -726,6 +727,75 @@ fn marker_without_required(
     ))
 }
 
+/// `marker-without-required` on a group: the legend marks it as required, and
+/// the form is sent without a choice.
+///
+/// Only where nothing else can be meant. There is no `required` for a group of
+/// checkboxes, and the marker over a mixed group may be about the other field,
+/// so the group has radio buttons and no other field. One that is chosen from
+/// the start always gives an answer, and `required` on one is required on all.
+fn legend_without_required(nodes: &[Node], n: usize, radios: &HashSet<Utf16>) -> Option<Finding> {
+    let legend = &nodes[n];
+    if legend.name != "legend" || !has_class(legend, |c| equals(c, "lt-legend")) {
+        return None;
+    }
+    let marker = value(legend, "data-required")?;
+    let group = ancestors(nodes, n).find(|&i| nodes[i].name == "fieldset")?;
+    let disabled = |from: usize| {
+        ancestors(nodes, from).any(|i| {
+            nodes[i].name == "fieldset" && attribute(&nodes[i].attributes, "disabled").is_some()
+        })
+    };
+    if disabled(group) {
+        return None;
+    }
+    let given = |node: &Node, names: &[&str]| {
+        spread(&node.attributes)
+            || names
+                .iter()
+                .any(|name| attribute(&node.attributes, name).is_some())
+    };
+    let mut choices = 0;
+    for m in (group..nodes.len()).take_while(|&m| ancestors(nodes, m).any(|a| a == group)) {
+        let node = &nodes[m];
+        if given(node, &["aria-required"]) {
+            return None;
+        }
+        let kind = value(node, "type")
+            .and_then(|a| a.value.as_deref())
+            .map(|t| lossy(&lowercase(t)))
+            .unwrap_or_default();
+        match node.name.as_str() {
+            "input" if kind == "radio" => {
+                let elsewhere = non_empty(node, "name").is_some_and(|n| radios.contains(n));
+                if elsewhere || given(node, &["required", "checked"]) {
+                    return None;
+                }
+                if attribute(&node.attributes, "disabled").is_none() && !disabled(m) {
+                    choices += 1;
+                }
+            }
+            "input"
+                if ["hidden", "submit", "button", "reset", "image"].contains(&kind.as_str()) => {}
+            "input" | "select" | "textarea" => return None,
+            // A web component may be the field.
+            name if name.contains('-') => return None,
+            _ => {}
+        }
+    }
+    if choices == 0 {
+        return None;
+    }
+    Some(findings(
+        "marker-without-required",
+        marker.start,
+        marker.value_end,
+        Severity::Info,
+        FIELDSET_LINK,
+        "The legend marks the group as required, and no radio button in it is: the marker is text beside the name, so the form is sent without a choice. Write required on the radio buttons, and the browser stops the form. If the choice is optional, take data-required off the legend.".to_string(),
+    ))
+}
+
 /// All findings about the wiring on the page, in the order they appear.
 ///
 /// `page` is the page as [`page_source`] reads it. `diagnose_page` already
@@ -742,7 +812,13 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
     // The names of the radio buttons where one is required.
     let radios: HashSet<Utf16> = nodes
         .iter()
-        .filter(|n| n.name == "input" && says_required(n))
+        .filter(|n| {
+            n.name == "input"
+                && (spread(&n.attributes)
+                    || ["required", "aria-required"]
+                        .iter()
+                        .any(|name| attribute(&n.attributes, name).is_some()))
+        })
         .filter_map(|n| non_empty(n, "name").cloned())
         .collect();
     // What on the page points at each id, in the order of POINTERS.
@@ -942,6 +1018,7 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
         }
 
         out.extend(marker_without_required(&nodes, n, &ids, &radios));
+        out.extend(legend_without_required(&nodes, n, &radios));
 
         if within(&nodes, n, |m| m.name == "lt-field") {
             continue;

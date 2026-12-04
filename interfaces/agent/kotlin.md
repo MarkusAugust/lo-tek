@@ -37,11 +37,11 @@ it.
    removes the attribute, while `attributes["hidden"] = "false"` still hides
    the element.
 5. **Check the HTML the server sends, in a test:** `assertLotek(html)` fails
-   with every finding as `line:column: error: message`, or `warning:`. It
-   knows every class, every element, every attribute and every allowed value,
-   and on a whole page it also requires every `for` and `aria-describedby` to
-   point to an id that exists, and every field to have a label. With the app
-   running, also check every page you have changed:
+   with every finding as `line:column: error: message [rule]`, or `warning:`.
+   It knows every class, every element, every attribute and every allowed
+   value, and on a whole page it also requires every `for` and
+   `aria-describedby` to point to an id that exists, and every field to have a
+   label. With the app running, also check every page you have changed:
    `java -jar lotek.jar check http://localhost:8080/page`. You are done when
    the tests are green and the command answers "The markup matches LO-TEK".
 

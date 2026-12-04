@@ -338,7 +338,7 @@ Only pass `warning: true` when the warning is on the page and shown, since a scr
 | Part | How it is found | What the web component writes on it |
 | --- | --- | --- |
 | Label | The `<label>` inside, or one outside with `for` | `lt-label`, and `for` when the input has an id and is not inside the label |
-| Input | The first `<input>`, `<textarea>` or `<select>`. `type="hidden"` does not count | `aria-describedby`, and `aria-invalid` while the error text is shown. Never an id, since [the server's updates](../../when-the-server-updates-the-page/) would then replace the input |
+| Input | The first `<input>`, `<textarea>` or `<select>`. `type="hidden"` does not count | `aria-describedby`, and `aria-invalid` and `data-state="invalid"` while the error text is shown. Never an id, since [the server's updates](../../when-the-server-updates-the-page/) would then replace the input |
 | Help text | `.lt-help-text` | An id, when it has none |
 | Error text | `.lt-error-text`. It is shown when it has text and is not hidden with `hidden` or `display: none` | An id, when it has none |
 | Warning | `.lt-error-text` with `data-variant="warning"` | An id, when it has none |

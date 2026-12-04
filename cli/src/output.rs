@@ -1,7 +1,5 @@
 //! Output as `console.log` and `console.error` write it: the text and a line
-//! break. The answers were the same byte for byte as when the command line
-//! was written in TypeScript, so a test or a script reading them did not
-//! notice the switch.
+//! break, so the answers are the same on every host.
 
 use std::io::Write;
 

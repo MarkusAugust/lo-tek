@@ -33,11 +33,11 @@ npx @lo-tek/interfaces check http://localhost:8080/form
 curl -s http://localhost:8080/form | npx @lo-tek/interfaces check --rendered
 ```
 
-Each finding has the file, the line and the column:
+Each finding has the file, the line and the column, and the name of the rule at the end:
 
 ```text
-form.html:4:29: warning: data-variant cannot be "outline" on button. Valid values: secondary, ghost, danger, and primary without the attribute.
-form.html:5:13: warning: The class "lt-modal" does not exist in LO-TEK.
+form.html:4:29: warning: data-variant cannot be "outline" on button. Valid values: secondary, ghost, danger, and primary without the attribute. [invalid-class-value]
+form.html:5:13: warning: The class "lt-modal" does not exist in LO-TEK. [unknown-class]
 
 2 findings in 1 file.
 ```
@@ -70,7 +70,7 @@ An address is checked as a whole page, and so are files and standard input with 
 - Every link in `<lt-error-summary>` leads to something on the page.
 
 ```text
-http://localhost:8080/form:12:30: error: for="fixer" points at the id "fixer", which does not exist on the page. The screen reader loses the label. …
+http://localhost:8080/form:12:30: error: for="fixer" points at the id "fixer", which does not exist on the page. The screen reader loses the label. … [id-not-found]
 ```
 
 This works the same for every language on the server, since it is the HTML that is checked. Fields in `<lt-field>` and `<lt-suggestion>` can be without the connections, since the web component makes them in the browser. The content of `<template>` and `<textarea>` is not checked.
@@ -114,22 +114,20 @@ npx @lo-tek/interfaces check --css=public/app.css templates/*.html
 ```
 
 ```text
-templates/button.html:1:28: warning: data-variant="glass" on button has no rule in the style sheets, so it does nothing visible. Style the value, or remove it.
-templates/card.html:1:13: warning: The class "lt-card" is in the markup, but none of the style sheets styles it. Is lotek.css, or the style sheet for card, loaded?
+templates/button.html:1:28: warning: data-variant="glass" on button has no rule in the style sheets, so it does nothing visible. Style the value, or remove it. [unstyled-value]
+templates/card.html:1:13: warning: The class "lt-card" is in the markup, but none of the style sheets styles it. Is lotek.css, or the style sheet for card, loaded? [unstyled-class]
 ```
 
 The first message comes for a component you have [taken over](#takeover), when you have added a variant to its fragment and not to the CSS. `@import` is followed, also to packages in `node_modules` such as `@lo-tek/interfaces/lotek.css`.
 
 ### Keep a finding
 
-If you want to keep something the check reports, write a comment above the tag, with the name of the rule. Without a name it applies to all the rules, and always only to the next tag.
+If you want to keep something the check reports, write a comment above the tag, with the name of the rule, which is in brackets at the end of the line. Without a name it applies to all the rules, and always only to the next tag.
 
 ```html
 <!-- lotek-ignore-next unknown-class -->
 <div class="lt-experiment">…</div>
 ```
-
-The name of the rule is shown in the editor, and is `rule` on the findings [in a test](#in-tests-and-in-ci).
 
 ### Which version it checks against
 

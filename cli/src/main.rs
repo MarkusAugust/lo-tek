@@ -6,7 +6,7 @@
 //! exit codes are the same everywhere, and they were the same as in `cli.ts`
 //! when it was written in TypeScript.
 //!
-//! A finding is printed as `file:line:column: error: message`, like a
+//! A finding is printed as `file:line:column: error: message [rule]`, like a
 //! compiler, and one finding is enough to exit with an error.
 
 mod agent;
@@ -95,6 +95,8 @@ in the recipe, written with hyphens. The theme can also be read from a JSON
 file, which is the only place for the weights and the line heights:
 lotek theme lotek.theme.json
 
+--help after a command shows this text, and --version the version of LO-TEK.
+
 The manifest, the colour contract, the rulebooks and the components are read
 from @lo-tek/interfaces in node_modules, or from the folder LOTEK_PACKAGE
 points to.
@@ -109,7 +111,10 @@ Examples:
     --success=#2b6940 --warning=#8a5a00 --out=theme.css
 "#;
 
-const HELP_FLAGS: [&str; 3] = ["--help", "-h", "help"];
+/// Asks for the help anywhere in the arguments. `help` is a word, and may be a
+/// file, so it only does as the first one.
+const HELP_FLAGS: [&str; 2] = ["--help", "-h"];
+const VERSION_FLAGS: [&str; 2] = ["--version", "-V"];
 const COMMANDS: [&str; 7] = [
     "agent",
     "check",
@@ -220,6 +225,28 @@ pub fn refuse_unknown_flags(arguments: &Arguments, known: &[&str]) {
     }
 }
 
+fn asks_for_help(arguments: &[String]) -> bool {
+    match arguments.first() {
+        None => true,
+        Some(first) => {
+            first == "help" || arguments.iter().any(|a| HELP_FLAGS.contains(&a.as_str()))
+        }
+    }
+}
+
+/// The version of the package the command reads, since the command itself has
+/// none: the same program is in every version of it.
+fn version() -> String {
+    let found = package::dir().and_then(|_| {
+        let manifest = lotek_core::json::parse(&package::manifest()).ok()?;
+        Some(manifest.get("version")?.as_str()?.to_string())
+    });
+    match found {
+        Some(version) => format!("lotek {version}"),
+        None => "lotek, without @lo-tek/interfaces, which has the version".to_string(),
+    }
+}
+
 fn main() {
     // A WASI module starts in the folder `/`, so a relative path like
     // `package.json` would have been read from the root. The host says where
@@ -237,12 +264,17 @@ fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
 
     // Without arguments, or when someone asks for help, the command says what
-    // it can do.
-    if arguments.is_empty() || HELP_FLAGS.contains(&arguments[0].as_str()) {
+    // it can do. Here and not in each command: `agent -h` wrote the rulebook,
+    // and `lsp --help` waited for an editor.
+    if asks_for_help(&arguments) {
         log(HELP);
         std::process::exit(0);
     }
     let first = arguments[0].as_str();
+    if VERSION_FLAGS.contains(&first) {
+        log(&version());
+        std::process::exit(0);
+    }
     if !COMMANDS.contains(&first) && !first.starts_with("--") {
         fail(&format!("Unknown command \"{first}\".\n\n{HELP}"));
     }
@@ -285,6 +317,19 @@ mod tests {
         assert_eq!(flag("--out="), None);
         assert_eq!(flag("--out"), None);
         assert_eq!(flag("theme.json"), None);
+    }
+
+    #[test]
+    fn help_is_asked_for_anywhere_but_the_word_only_first() {
+        let asks =
+            |list: &[&str]| asks_for_help(&list.iter().map(|w| w.to_string()).collect::<Vec<_>>());
+        assert!(asks(&[]));
+        assert!(asks(&["help"]));
+        assert!(asks(&["-h"]));
+        assert!(asks(&["check", "a.html", "--help"]));
+        assert!(asks(&["lsp", "-h"]));
+        assert!(!asks(&["check", "help"]));
+        assert!(!asks(&["lsp", "--stdio"]));
     }
 
     #[test]

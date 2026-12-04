@@ -349,13 +349,13 @@
         {
           "lang": "text",
           "meta": null,
-          "code": "form.html:4:29: warning: data-variant cannot be \"outline\" on button. Valid values: secondary, ghost, danger, and primary without the attribute.\nform.html:5:13: warning: The class \"lt-modal\" does not exist in LO-TEK.\n\n2 findings in 1 file.",
+          "code": "form.html:4:29: warning: data-variant cannot be \"outline\" on button. Valid values: secondary, ghost, danger, and primary without the attribute. [invalid-class-value]\nform.html:5:13: warning: The class \"lt-modal\" does not exist in LO-TEK. [unknown-class]\n\n2 findings in 1 file.",
           "section": "check"
         },
         {
           "lang": "text",
           "meta": null,
-          "code": "http://localhost:8080/form:12:30: error: for=\"fixer\" points at the id \"fixer\", which does not exist on the page. The screen reader loses the label. …",
+          "code": "http://localhost:8080/form:12:30: error: for=\"fixer\" points at the id \"fixer\", which does not exist on the page. The screen reader loses the label. … [id-not-found]",
           "section": "check"
         },
         {
@@ -373,7 +373,7 @@
         {
           "lang": "text",
           "meta": null,
-          "code": "templates/button.html:1:28: warning: data-variant=\"glass\" on button has no rule in the style sheets, so it does nothing visible. Style the value, or remove it.\ntemplates/card.html:1:13: warning: The class \"lt-card\" is in the markup, but none of the style sheets styles it. Is lotek.css, or the style sheet for card, loaded?",
+          "code": "templates/button.html:1:28: warning: data-variant=\"glass\" on button has no rule in the style sheets, so it does nothing visible. Style the value, or remove it. [unstyled-value]\ntemplates/card.html:1:13: warning: The class \"lt-card\" is in the markup, but none of the style sheets styles it. Is lotek.css, or the style sheet for card, loaded? [unstyled-class]",
           "section": "check"
         },
         {
@@ -520,7 +520,6 @@
         "@import",
         "node_modules",
         "@lo-tek/interfaces/lotek.css",
-        "rule",
         "build/lotek/manifest.json",
         "lotek manifest",
         "Checked against build/lotek/manifest.json.",
@@ -764,7 +763,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<!-- On the page from the start. It takes no room while it is empty. -->\n<div role=\"alert\" id=\"routes\"></div>\n\n<script type=\"module\">\n  // Call it when the routes could not be saved.\n  function showNotSaved() {\n    document.getElementById(\"routes\").innerHTML = `\n      <div class=\"lt-alert\" data-color=\"danger\">\n        <p class=\"lt-alert__title\">Your routes were not saved</p>\n        <p>The wire did not respond. Try again in a moment.</p>\n      </div>`\n  }\n</script>",
+          "code": "<!-- On the page from the start. It has no look of its own while it is empty. -->\n<div role=\"alert\" id=\"routes\"></div>\n\n<script type=\"module\">\n  // Call it when the routes could not be saved.\n  function showNotSaved() {\n    document.getElementById(\"routes\").innerHTML = `\n      <div class=\"lt-alert\" data-color=\"danger\">\n        <p class=\"lt-alert__title\">Your routes were not saved</p>\n        <p>The wire did not respond. Try again in a moment.</p>\n      </div>`\n  }\n</script>",
           "section": "A message that appears later"
         }
       ],
@@ -1882,8 +1881,11 @@
         "value",
         "dialog.returnValue",
         "formmethod=\"post\"",
+        "closedby=\"none\"",
+        "<dialog>",
         "preventDefault()",
-        "keydown",
+        "cancel",
+        "closedby",
         "cancel",
         "<dialog open>",
         "showModal()",
@@ -2200,7 +2202,7 @@
         {
           "lang": "tsx",
           "meta": null,
-          "code": "function onSubmit(event: FormEvent) {\n  event.preventDefault()\n  setErrors(validate()) // your own function\n  document.getElementById(\"errors\")?.focus()\n}",
+          "code": "import { flushSync } from \"react-dom\"\n\nasync function onSubmit(event: React.SyntheticEvent) {\n  event.preventDefault()\n  const found = await validate() // your own function\n  flushSync(() => setErrors(found))\n  if (found.length > 0) document.getElementById(\"errors\")?.focus()\n}",
           "section": "When the form fails again"
         }
       ],
@@ -2216,6 +2218,7 @@
         "focus()",
         "hidden",
         "focus()",
+        "flushSync",
         "<lt-error-summary>",
         "hidden",
         "data-autofocus=\"false\"",
@@ -2316,7 +2319,6 @@
         "warning",
         "warning",
         ".lt-error-text",
-        "role=\"alert\"",
         "lotek check",
         "aria-describedby"
       ]
@@ -2549,6 +2551,7 @@
         "type=\"hidden\"",
         "aria-describedby",
         "aria-invalid",
+        "data-state=\"invalid\"",
         ".lt-help-text",
         ".lt-error-text",
         "hidden",
@@ -2700,6 +2703,8 @@
         "data-optional",
         "<legend>",
         "<fieldset>",
+        "lotek check",
+        "marker-without-required",
         "data-required",
         "required"
       ]
@@ -7060,7 +7065,7 @@
         {
           "lang": "css",
           "meta": null,
-          "code": ":root {\n\t--lt-color-accent-fill: #7c3aed;\n\t--lt-color-accent-content: #ffffff;\n}",
+          "code": ":root {\n\t--lt-color-accent-fill: #7c3aed;\n}",
           "section": "Change a colour"
         },
         {
@@ -7132,7 +7137,6 @@
       ],
       "inline": [
         "--lt-color-accent-fill",
-        "--lt-color-accent-content",
         "--lt-color-accent-content",
         "--lt-icon-check",
         "--lt-icon-dash",
@@ -7224,6 +7228,7 @@
         "warning",
         "success",
         "raised",
+        "--lt-color-neutral-raised",
         "surface",
         "border-subtle",
         "border",
@@ -7593,6 +7598,7 @@
         "staticResources(\"/webjars\", \"META-INF/resources/webjars\")",
         "Lt.field()",
         "<lt-field>",
+        "color-scheme",
         "data-variant=\"secondary\"",
         "defineLt()",
         "defineLt()",
@@ -7877,6 +7883,8 @@
         "2079-05-31",
         "<select>",
         "31052079",
+        "validity.badInput",
+        "true",
         "20260531",
         "min",
         "max",
@@ -7947,6 +7955,8 @@
         "role=\"status\"",
         "textContent",
         "innerHTML",
+        "mine",
+        "latest",
         "aria-pressed",
         "aria-sort",
         "tabindex=\"0\"",
@@ -7995,9 +8005,15 @@
       "examples": [],
       "rest": [
         {
+          "lang": "html",
+          "meta": null,
+          "code": "<fieldset class=\"lt-toggle-group\">\n  <legend class=\"lt-sr-only\">Theme</legend>\n  <label class=\"lt-toggle-group__option\">\n    <input class=\"lt-theme-control\" type=\"radio\" name=\"theme\" value=\"auto\" checked>\n    Follow the system\n  </label>\n  <label class=\"lt-toggle-group__option\">\n    <input class=\"lt-theme-control\" type=\"radio\" name=\"theme\" value=\"light\">\n    Light\n  </label>\n  <label class=\"lt-toggle-group__option\">\n    <input class=\"lt-theme-control\" type=\"radio\" name=\"theme\" value=\"dark\">\n    Dark\n  </label>\n</fieldset>",
+          "section": null
+        },
+        {
           "lang": "http",
           "meta": null,
-          "code": "POST /theme          theme=dark\n→ Set-Cookie: theme=dark; Path=/; Max-Age=31536000; SameSite=Lax\n→ 303 See Other\n\nGET /jobs            Cookie: theme=dark\n→ <html data-theme=\"dark\">",
+          "code": "POST /theme          theme=dark\n→ Set-Cookie: theme=dark; Path=/; Max-Age=31536000; SameSite=Lax\n→ 302 Found, Location: /jobs\n\nGET /jobs            Cookie: theme=dark\n→ <html data-theme=\"dark\">",
           "section": null
         },
         {

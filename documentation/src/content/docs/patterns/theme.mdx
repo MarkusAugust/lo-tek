@@ -7,7 +7,27 @@ import Pattern from "../../../components/Pattern.astro"
 
 LO-TEK follows the light or dark setting of the user's computer. This page shows how to let users choose for themselves, and how to remember the choice.
 
-The choice is three radio buttons with the class `lt-theme-control` and the values `auto`, `light` and `dark`. The stylesheet changes the theme when one of them is chosen, without any script. What you have to do is to remember it until the next page.
+The choice is three radio buttons with the class `lt-theme-control` and the values `auto`, `light` and `dark`. The stylesheet changes the theme when one of them is chosen, without any script:
+
+```html
+<fieldset class="lt-toggle-group">
+  <legend class="lt-sr-only">Theme</legend>
+  <label class="lt-toggle-group__option">
+    <input class="lt-theme-control" type="radio" name="theme" value="auto" checked>
+    Follow the system
+  </label>
+  <label class="lt-toggle-group__option">
+    <input class="lt-theme-control" type="radio" name="theme" value="light">
+    Light
+  </label>
+  <label class="lt-toggle-group__option">
+    <input class="lt-theme-control" type="radio" name="theme" value="dark">
+    Dark
+  </label>
+</fieldset>
+```
+
+What you have to do is to remember the choice until the next page. The example shows how.
 
 <Pattern name="theme" kotlin="Theme.kt" title="The theme picker" height="20rem" followTheme={false} />
 
