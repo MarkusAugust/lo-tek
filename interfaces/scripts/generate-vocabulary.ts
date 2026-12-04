@@ -937,7 +937,14 @@ export function classesData(): Classes {
     )
   const out: Classes = {}
   for (const [name, info] of Object.entries(found)) {
-    const { content, partOf, parts, name: named, tags } = classDocs[name]
+    const {
+      content,
+      partOf,
+      parts,
+      name: named,
+      tags,
+      removed,
+    } = classDocs[name]
     out[name] = {
       component: info.component,
       title: info.title,
@@ -950,6 +957,7 @@ export function classesData(): Classes {
       ...(info.texts ? { texts: info.texts } : {}),
       ...(tags ? { tags: withTypes(name, tags) } : {}),
       attributes: info.attributes,
+      ...(removed ? { removed } : {}),
     }
   }
   return out

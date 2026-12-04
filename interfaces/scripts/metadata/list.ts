@@ -4,7 +4,7 @@ export const list: ComponentDoc = {
   classes: {
     "lt-list": {
       content: "parts",
-      tags: [{ tag: "ul" }, { tag: "ol" }],
+      tags: [{ tag: "ul" }, { tag: "ol" }, { tag: "menu" }],
       parts: {
         item: {
           selector: "li",

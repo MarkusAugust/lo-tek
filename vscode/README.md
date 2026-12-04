@@ -6,9 +6,9 @@ and their variants, in HTML and in template languages.
 
 If you write JSX, or call `Lt` in Kotlin, you do not need the extension: there the
 same comes from the types in `@lo-tek/interfaces/react-jsx` and from the enums. The
-extension is for markup written where no builder function can be called, such as a
-Go template, a Razor view or hand-written HTML, where no compiler looks at the
-attributes.
+extension is for markup written where no builder function is called, such as a
+Go template, a Razor view, hand-written HTML or HTML in a string, where no compiler
+looks at the attributes.
 
 ## Getting started
 
@@ -43,8 +43,8 @@ attributes.
   their attributes and the allowed values. Inside `class="…"` the
   `lt-` classes are completed, and inside an attribute a class takes, such as `data-variant`
   on `lt-button`, the values the builder function knows are completed.
-- **Hover** over an `lt-` class, and in HTML and Handlebars files
-  also over an element or an attribute, with a link to the component page.
+- **Hover** over an `lt-` class, an element or one of its attributes, with a
+  link to the component page.
 - **Snippets**: type `lt-popover`, choose the snippet at the top of the list, and
   the markup from the component page is there. The id is a tab stop: type it
   once, and the `for` on the label and the `href` on the tabs follow.
@@ -88,10 +88,28 @@ The diagnostics, quick fixes, classes and hover work in PHP, Razor,
 Astro, Svelte, Vue, Twig, Blade, Jinja, Django, Handlebars, ERB, Go templates,
 EJS, Liquid, Nunjucks and Edge, and in HTML. The list is the setting
 `lotek.languages`, with VS Code's language ids, and can be changed. The
-snippets apply in the twenty language ids of the default list, whatever the
+snippets apply in the twenty template languages of the default list, whatever the
 setting says, since their languages are written into the snippet file when the extension is built. Outside
 HTML and Handlebars the `<lt-…>` elements and their attributes are also completed by the language
 server, since VS Code's own HTML service only runs in those two.
+
+## HTML in strings
+
+In TypeScript and JavaScript the extension reads the HTML in the strings, as a
+Datastar or htmx server writes it, and nothing else in the file:
+
+```ts
+const row = (job: Job) => html`
+  <li><a class="lt-link" href="/jobs/${job.id}">${job.name}</a></li>
+`
+stream.patchElements(`<p class="lt-error-text" id="rate-error">${message}</p>`)
+```
+
+A template literal tagged `html` is HTML, and so is a string with `/* HTML */` or
+`// language=HTML` before it, and any other string that begins with a tag and has an
+`<lt-…>` element or an `lt-` class in it. What is in `${…}` is not known, so it gives no
+finding. `lotek check` reads the same strings in a `.ts` or `.js` file. There are no
+snippets there.
 
 Files with an extension other than the one the language expects can be associated with it in
 the settings, for example `"files.associations": { "*.gohtml": "html" }`.
@@ -104,7 +122,8 @@ the IDE picks it up as soon as `@lo-tek/interfaces` is in
 `package.json`. Checked in IntelliJ IDEA Ultimate 2026.2, with completion of the elements, attributes
 and values, and hover with a link. The diagnostics and quick fixes
 come with the plugin "LO-TEK Interfaces" from JetBrains Marketplace, which also gives
-completion in HTML in a string marked with `@Language("HTML")`. See [JetBrains](https://lo-tek.sobernetics.no/the-editor/#jetbrains) in the documentation. Neovim, Helix
+completion in a string marked with `@Language("HTML")`, and in HTML files where the IDE
+does not read `web-types.json`. See [JetBrains](https://lo-tek.sobernetics.no/the-editor/#jetbrains) in the documentation. Neovim, Helix
 and other editors with LSP can use `lotek lsp`.
 
 ## How it is made

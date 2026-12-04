@@ -1,10 +1,10 @@
-import type { ComponentDoc } from "./shared.js"
+import { ANY, type ComponentDoc } from "./shared.js"
 
 export const tag: ComponentDoc = {
   classes: {
     "lt-tag": {
       content: "text",
-      tags: [{ tag: "span" }, { tag: "button" }, { tag: "li" }],
+      tags: [{ tag: "span" }, { tag: "button" }, { tag: "li" }, ANY],
     },
   },
   anatomies: {

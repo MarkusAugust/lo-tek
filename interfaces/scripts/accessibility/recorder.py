@@ -225,18 +225,27 @@ def on_stdin(source, condition):
         document = find_document(title)
         found = None
         text = ""
+        unreadable = []
         if document is not None:
-            try:
-                document.clear_cache()
-            except GLib.Error:
-                pass
-            found = find_id(document, wanted)
+            # A node the browser would not answer for may be the one, so the
+            # tree is read again. Once a table was not found in Firefox, and
+            # the next question found its cells.
+            for _ in range(3):
+                try:
+                    document.clear_cache()
+                except GLib.Error:
+                    pass
+                unreadable = []
+                found = find_id(document, wanted, unreadable)
+                if found is not None or not unreadable:
+                    break
             text = flatten(document)
         emit({
             "kind": "node",
             "tag": tag,
             "node": describe(found, with_text=True) if found is not None else None,
             "document": text,
+            "missing": missing(document, unreadable) if found is None else None,
         })
     return True
 
@@ -264,20 +273,41 @@ def find_document(title):
     return documents.get(title)
 
 
-def find_id(acc, wanted, depth=0):
+def find_id(acc, wanted, unreadable, depth=0):
+    """The node with the id. A node the browser would not answer for is added
+    to `unreadable`: it may be the one, so "not found" is not the answer."""
     if depth > 60:
         return None
     for child in children(acc):
         try:
             attributes = child.get_attributes() or {}
-        except GLib.Error:
+        except GLib.Error as error:
+            unreadable.append(str(error))
             attributes = {}
         if attributes.get("id") == wanted:
             return child
-        hit = find_id(child, wanted, depth + 1)
+        hit = find_id(child, wanted, unreadable, depth + 1)
         if hit is not None:
             return hit
     return None
+
+
+def missing(document, unreadable):
+    """What the browser gave instead of the node, for the message."""
+    if document is None:
+        return "the document is not known"
+    return "\n".join([*(f"would not answer: {error}" for error in unreadable), *outline(document)])
+
+
+def outline(acc, depth=0):
+    if depth > 8:
+        return []
+    try:
+        id = (acc.get_attributes() or {}).get("id", "")
+        line = f"{acc.get_role_name()} #{id} {acc.get_name()!r}"
+    except GLib.Error as error:
+        line = f"would not answer: {error}"
+    return ["  " * depth + line] + [line for child in children(acc) for line in outline(child, depth + 1)]
 
 
 Atspi.init()

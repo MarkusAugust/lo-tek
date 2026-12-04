@@ -398,6 +398,7 @@ describe("the shape of the namespace", () => {
     ([name, value]) =>
       typeof value === "function" &&
       name !== "setAttributes" &&
+      name !== "toHtml" &&
       name !== "isState" &&
       name !== "isMarker" &&
       // The composite builder functions give one attribute set per element
@@ -455,7 +456,7 @@ describe("attributes only the morpher reads", () => {
   const MORPHER_ATTRIBUTES = ["data-ignore-morph", "data-preserve-attr"]
 
   /** Everything in `lt` that is not a builder function. */
-  const HELPERS = ["setAttributes", "isState", "isMarker"]
+  const HELPERS = ["setAttributes", "toHtml", "isState", "isMarker"]
 
   /**
    * One valid call per builder function that gives attributes per part rather

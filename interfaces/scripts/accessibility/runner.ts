@@ -51,7 +51,12 @@ export type PlatformNode = {
 }
 
 /** A node found by its element's id, and the text of the whole document, as a screen reader reads it. */
-export type Found = { node: PlatformNode | null; document: string }
+export type Found = {
+  node: PlatformNode | null
+  document: string
+  /** What the platform gave instead, when there is no node. */
+  missing?: string | null
+}
 
 export type Focused = { node: PlatformNode | null; ancestors: PlatformNode[] }
 
@@ -364,6 +369,8 @@ async function named(
         )
     } else {
       problems.push(...compare(platform, engine, at, what, n.is, found.node))
+      if (!found.node && found.missing)
+        problems.push(`the tree was:\n${found.missing}`)
       emptyName ||= emptied(n.is, found.node)
     }
   }

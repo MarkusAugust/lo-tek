@@ -110,7 +110,10 @@ It reads three kinds of input:
 - **standard input**, when no files are given;
 - **an address** starting with `http://` or `https://`. It is fetched by
   the command line, see [Without Node](#without-node). A page that answers with anything other than 2xx, or with anything other than HTML,
-  gives an error code instead of being checked.
+  gives an error code instead of being checked. The other addresses and files
+  are still checked, and what could not be read is said last.
+
+In a `.ts` or `.js` file it reads [the HTML in the strings](#html-in-strings).
 
 Each finding is written the way a compiler writes it, with file, line and column:
 
@@ -135,6 +138,21 @@ input, files that are all empty, a file that does not exist, and an address that
 answer or answers with an empty page also give 1. One empty file among several, such as an
 empty partial in a glob, is not an error.
 
+### JSX, Astro, Vue and Svelte
+
+The name of the file decides how it is read. In a `.jsx`, `.tsx`, `.astro`, `.vue` or
+`.svelte` file, `<button />` is closed, as the framework closes it, and a tag with a
+capital letter is a component: `<Form>` is not a `<form>`, and neither is the type in
+`useState<Form>()`. `ref` and `key` belong to React and Vue, and `htmlFor` is `for` in
+JSX. A comment in the script is left out when it begins its line, and one after code
+is read, so a tag in it can be taken for markup. In a `.vue` file the markup is what is in
+its `<template>`. In every other file the tags are read as the browser reads them, where
+`<button />` is an open button.
+
+In JSX the check reads the elements and the attributes, and not `className`. Use the
+[builder functions](../type-safe-use/), where TypeScript stops at a variant that does
+not exist.
+
 ### Templates and whole pages
 
 A template is often split into pieces. A label can be in one file and the field in
@@ -148,6 +166,11 @@ parts this applies to is in the manifest as `unique`. Other parts can appear
 several times, such as the buttons in the panel of `<lt-popover>`. If there is
 template syntax in the component, including `v-if` or an expression in `{…}`, the
 rule says nothing, since a condition can give two parts in the template and one on the page.
+
+An attribute that is written twice on the same element, with different values, is
+reported too, since the browser drops the second. So is an attribute that only another class takes, such
+as `data-size="small"` on `lt-badge`, when the element has no class of your own that
+could be what reads it.
 
 A page as the server sends it is whole. Then `check` can also require that
 the wiring is right:
@@ -182,6 +205,35 @@ http://localhost:8080/form:12:30: error: for="fixer" points at the id "fixer", w
 This is the check that works the same in every language. The HTML the server sends
 looks the same whether it comes from Kotlin, Go, PHP or Node, and that is what
 is checked, not the code that makes it.
+
+### HTML in strings
+
+A server written in TypeScript or JavaScript often has its templates in strings. In a
+file ending in `.ts`, `.mts`, `.cts`, `.js`, `.mjs` or `.cjs`, `check` reads the HTML in
+the strings and nothing else, and each string is a template of its own:
+
+```ts
+const row = (job: Job) => html`
+  <li><a class="lt-link" href="/jobs/${job.id}">${job.name}</a></li>
+`
+stream.patchElements(`<p class="lt-error-text" id="rate-error">${message}</p>`)
+```
+
+```bash
+npx @lo-tek/interfaces check src/templates/*.ts
+```
+
+These strings are HTML:
+
+- a template literal tagged `html`;
+- a string with `/* HTML */` or `// language=HTML` before it;
+- any other string that begins with a tag and has an `<lt-…>` element or an `lt-` class
+  in it, but not a template literal with another tag, such as `css`.
+
+What is in `${…}` is not known, so it gives no finding, and a string inside it is read
+for itself. `--rendered` changes nothing here: what a string points at can be in the
+one it is put into, so check the page the server sends as well. A `.js` file with JSX
+in it is read as it stands, like `.jsx` and `.tsx`.
 
 ### With the stylesheets
 

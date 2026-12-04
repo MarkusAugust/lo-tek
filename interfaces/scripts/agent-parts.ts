@@ -126,12 +126,15 @@ type ClassRow = {
 
 /**
  * The tags a class can be on, as `lotek check` writes them in a message:
- * `<input type="checkbox">`, `<a href>`. `*` is any tag.
+ * `<input type="checkbox">`, `<a href>`. `*` alone is any tag, and after
+ * others it is the one that fits where none of them does.
  */
 export function tagsLabel(tags: readonly ManifestTag[] | undefined): string {
-  return (tags ?? [])
+  const named = (tags ?? []).filter((t) => t.tag !== "*")
+  const any = named.length < (tags?.length ?? 0)
+  if (named.length === 0) return any ? "any tag" : ""
+  const list = named
     .map((t) => {
-      if (t.tag === "*") return "any tag"
       const attributes = Object.entries(t.attributes ?? {}).map(
         ([name, values]) => ` ${name}="${values[0]}"`,
       )
@@ -139,6 +142,7 @@ export function tagsLabel(tags: readonly ManifestTag[] | undefined): string {
       return `\`<${t.tag}${attributes.join("")}${requires.join("")}>\``
     })
     .join(", ")
+  return any ? `${list} or another that fits` : list
 }
 
 /** The components that are only CSS, with their classes and attributes. */
@@ -341,6 +345,7 @@ const HELPERS = new Set([
   "markers",
   "setAttributes",
   "states",
+  "toHtml",
 ])
 
 /** The builder functions in `lt`. Kotlin and Java have the same ones in `Lt`. */

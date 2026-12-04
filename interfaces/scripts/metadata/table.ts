@@ -1,5 +1,5 @@
 import type { ManifestAnatomyChoice } from "../../src/vocabulary/types.js"
-import type { ComponentDoc } from "./shared.js"
+import { ANY, type ComponentDoc } from "./shared.js"
 
 /**
  * A column heading in a table: plain, sorted by a button, or sorted by a
@@ -76,6 +76,21 @@ export const table: ComponentDoc = {
           unique: true,
           optional: true,
         },
+        cell: {
+          selector: "th, td",
+          description:
+            "A cell. In a column of numbers, write `data-align` on each of them, the heading too.",
+          content: "free",
+          multiple: true,
+          attributes: {
+            "data-align": {
+              values: ["end"],
+              default: "start",
+              description:
+                "Where the text in the cell begins. `end` is for numbers and dates.",
+            },
+          },
+        },
         select: {
           selector: ".lt-table__select",
           description:
@@ -118,7 +133,7 @@ export const table: ComponentDoc = {
     "lt-table__select": {
       content: "free",
       partOf: "lt-table",
-      tags: [{ tag: "label" }, { tag: "span" }],
+      tags: [{ tag: "label" }, { tag: "span" }, ANY],
     },
     "lt-table__opener": {
       content: "free",
@@ -128,11 +143,11 @@ export const table: ComponentDoc = {
     "lt-table__content": {
       content: "free",
       partOf: "lt-table",
-      tags: [{ tag: "div" }],
+      tags: [{ tag: "div" }, ANY],
     },
     "lt-table-scroll": {
       content: "parts",
-      tags: [{ tag: "div" }],
+      tags: [{ tag: "div" }, ANY],
       parts: {
         table: {
           selector: ".lt-table",

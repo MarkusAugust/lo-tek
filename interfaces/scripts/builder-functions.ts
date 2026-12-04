@@ -323,9 +323,14 @@ export function readBuilderFunctions(): BuilderFunction[] {
   for (const p of checker.getTypeAtLocation(ltName).getProperties()) {
     const signature = checker.getTypeOfSymbol(p).getCallSignatures()[0]
     // Lists like `lt.states` and guards like `lt.isState` are not builder
-    // functions. `setAttributes` puts a set on a DOM element and has no
-    // counterpart outside the browser.
-    if (!signature || p.name.startsWith("is") || p.name === "setAttributes")
+    // functions. `setAttributes` and `toHtml` take the sets the builder
+    // functions give, and put them on an element or write them as text.
+    if (
+      !signature ||
+      p.name.startsWith("is") ||
+      p.name === "setAttributes" ||
+      p.name === "toHtml"
+    )
       continue
     const parameter = signature.getParameters()[0]
     const options: Option[] = []

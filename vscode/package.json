@@ -83,9 +83,11 @@
             "ejs",
             "liquid",
             "nunjucks",
-            "edge"
+            "edge",
+            "typescript",
+            "javascript"
           ],
-          "description": "The languages, as VS Code language ids, in which the extension checks the markup and completes classes and values. The snippets do not follow it: they apply in the languages of this default list. Completion of the <lt-*> elements from VS Code's own HTML service applies only to html and handlebars."
+          "description": "The languages, as VS Code language ids, in which the extension checks the markup and completes classes and values. In TypeScript and JavaScript the markup is the HTML in the strings. The snippets do not follow it: they apply in the template languages of this default list. Completion of the <lt-*> elements from VS Code's own HTML service applies only to html and handlebars."
         }
       }
     }

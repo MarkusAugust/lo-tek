@@ -650,6 +650,9 @@
       "tags": [
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -671,6 +674,9 @@
       "tags": [
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -695,6 +701,9 @@
       "tags": [
         {
           "tag": "p"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -719,6 +728,9 @@
         },
         {
           "tag": "button"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -762,6 +774,9 @@
       "tags": [
         {
           "tag": "ul"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -775,6 +790,9 @@
       "tags": [
         {
           "tag": "span"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -813,6 +831,12 @@
       "tags": [
         {
           "tag": "ol"
+        },
+        {
+          "tag": "ul"
+        },
+        {
+          "tag": "menu"
         }
       ],
       "attributes": {}
@@ -846,6 +870,9 @@
               "true"
             ]
           }
+        },
+        {
+          "tag": "summary"
         },
         {
           "tag": "input",
@@ -902,6 +929,9 @@
         },
         {
           "tag": "button"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -940,6 +970,9 @@
         },
         {
           "tag": "h6"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -993,6 +1026,9 @@
       "tags": [
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -1006,6 +1042,9 @@
       "tags": [
         {
           "tag": "hr"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -1031,6 +1070,9 @@
         },
         {
           "tag": "span"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -1179,6 +1221,12 @@
       "tags": [
         {
           "tag": "ul"
+        },
+        {
+          "tag": "ol"
+        },
+        {
+          "tag": "menu"
         }
       ],
       "attributes": {}
@@ -1207,6 +1255,9 @@
         },
         {
           "tag": "h6"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -1235,6 +1286,9 @@
         },
         {
           "tag": "span"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -1258,6 +1312,9 @@
       "tags": [
         {
           "tag": "svg"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -1282,6 +1339,9 @@
           "default": "default",
           "description": "Validation state. Default: `default`."
         }
+      },
+      "removed": {
+        "data-variant": "A date or time field gets its icon from `type`. Take `data-variant` away."
       }
     },
     "lt-label": {
@@ -1375,6 +1435,9 @@
         },
         {
           "tag": "ol"
+        },
+        {
+          "tag": "menu"
         }
       ],
       "attributes": {
@@ -1418,6 +1481,12 @@
       "tags": [
         {
           "tag": "ul"
+        },
+        {
+          "tag": "ol"
+        },
+        {
+          "tag": "menu"
         }
       ],
       "attributes": {}
@@ -1432,6 +1501,9 @@
       "tags": [
         {
           "tag": "span"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -1445,6 +1517,9 @@
       "tags": [
         {
           "tag": "p"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -1536,6 +1611,9 @@
       "tags": [
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -1595,6 +1673,9 @@
       "tags": [
         {
           "tag": "form"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -1637,6 +1718,9 @@
       "tags": [
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -1675,6 +1759,9 @@
       "tags": [
         {
           "tag": "span"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -1727,6 +1814,12 @@
       "tags": [
         {
           "tag": "ol"
+        },
+        {
+          "tag": "ul"
+        },
+        {
+          "tag": "menu"
         }
       ],
       "attributes": {}
@@ -1771,6 +1864,9 @@
       "tags": [
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -1807,6 +1903,21 @@
           "content": "free",
           "unique": true,
           "optional": true
+        },
+        "cell": {
+          "selector": "th, td",
+          "description": "A cell. In a column of numbers, write `data-align` on each of them, the heading too.",
+          "content": "free",
+          "multiple": true,
+          "attributes": {
+            "data-align": {
+              "values": [
+                "end"
+              ],
+              "default": "start",
+              "description": "Where the text in the cell begins. `end` is for numbers and dates."
+            }
+          }
         },
         "select": {
           "selector": ".lt-table__select",
@@ -1877,6 +1988,9 @@
       "tags": [
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -1911,6 +2025,9 @@
       "tags": [
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -1936,6 +2053,9 @@
         },
         {
           "tag": "span"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -1975,6 +2095,9 @@
         },
         {
           "tag": "li"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -2082,6 +2205,9 @@
       "tags": [
         {
           "tag": "span"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2096,6 +2222,9 @@
       "tags": [
         {
           "tag": "span"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2167,6 +2296,9 @@
       "tags": [
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2196,6 +2328,9 @@
         },
         {
           "tag": "h6"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2213,6 +2348,9 @@
         },
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2240,6 +2378,9 @@
       "tags": [
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2254,6 +2395,9 @@
       "tags": [
         {
           "tag": "p"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2314,6 +2458,9 @@
         },
         {
           "tag": "h6"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2330,6 +2477,9 @@
         },
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2453,6 +2603,9 @@
         },
         {
           "tag": "h6"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2467,6 +2620,9 @@
       "tags": [
         {
           "tag": "p"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2481,6 +2637,9 @@
       "tags": [
         {
           "tag": "span"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2525,6 +2684,12 @@
       "tags": [
         {
           "tag": "ul"
+        },
+        {
+          "tag": "ol"
+        },
+        {
+          "tag": "menu"
         }
       ],
       "attributes": {}
@@ -2538,6 +2703,9 @@
       "tags": [
         {
           "tag": "p"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2591,6 +2759,12 @@
       "tags": [
         {
           "tag": "ul"
+        },
+        {
+          "tag": "ol"
+        },
+        {
+          "tag": "menu"
         }
       ],
       "attributes": {}
@@ -2607,6 +2781,9 @@
         },
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}

@@ -3,7 +3,7 @@ import {
   LT_TABS_PARTS,
   LT_TABS_TAG,
 } from "../../src/components/frame/tabs/lt-tabs.js"
-import { type ComponentDoc, element, flag, parts } from "./shared.js"
+import { ANY, type ComponentDoc, element, flag, parts } from "./shared.js"
 
 export const tabs: ComponentDoc = {
   element: element<typeof LtTabs>(
@@ -67,7 +67,7 @@ export const tabs: ComponentDoc = {
   classes: {
     "lt-tabs__list": {
       content: "free",
-      tags: [{ tag: "ul" }],
+      tags: [{ tag: "ul" }, { tag: "ol" }, { tag: "menu" }],
       parts: {
         tab: {
           selector: "a[role='tab'][href^='#'], a[href^='#']:not([role])",
@@ -80,7 +80,7 @@ export const tabs: ComponentDoc = {
     },
     "lt-tabs__panel": {
       content: "free",
-      tags: [{ tag: "section" }, { tag: "div" }],
+      tags: [{ tag: "section" }, { tag: "div" }, ANY],
     },
   },
   anatomies: {

@@ -1,0 +1,20 @@
+{
+  "markup": [
+    {
+      "start": 20,
+      "end": 40,
+      "severity": "error",
+      "link": "https://lo-tek.sobernetics.no/markup-and-behaviour/",
+      "message": "class is on <ul> twice, which HTML does not allow: the browser keeps the first, and this one does nothing. Write one, with everything in it."
+    }
+  ],
+  "page": [
+    {
+      "start": 20,
+      "end": 40,
+      "severity": "error",
+      "link": "https://lo-tek.sobernetics.no/markup-and-behaviour/",
+      "message": "class is on <ul> twice, which HTML does not allow: the browser keeps the first, and this one does nothing. Write one, with everything in it."
+    }
+  ]
+}

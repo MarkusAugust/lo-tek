@@ -25,7 +25,7 @@ import {
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { chromium, type Page } from "playwright"
+import { type BrowserType, chromium, type Page } from "playwright"
 
 /** The built site. */
 export const DIST = fileURLToPath(new URL("../dist/", import.meta.url))
@@ -120,9 +120,12 @@ export interface Site {
 
 export async function site({
   dist = DIST,
+  browser: engine = chromium,
   pages,
 }: {
   dist?: string
+  /** Chromium, unless the question is one the browsers answer differently. */
+  browser?: BrowserType
   /**
    * How many different pages the script opens. Written by the script, apart
    * from the opens themselves, so a step left out or returned from early is
@@ -133,7 +136,7 @@ export async function site({
   const server = serve(dist)
   // A browser that does not start still stops the server, and the error
   // goes on to the script, which has nothing to check without it.
-  const started = await chromium
+  const started = await engine
     .launch()
     .then(async (b) => ({
       browser: b,

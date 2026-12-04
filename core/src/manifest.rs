@@ -86,6 +86,30 @@ fn entries<'a>(value: &'a Json, path: &str) -> Result<&'a [(String, Json)], Stri
         .ok_or_else(|| format!("{path} must be an object."))
 }
 
+/// `attributes` on a class or a part: `{name: {values, default?}}`, or
+/// `{name: {flag: true}}`.
+fn class_attributes(value: &Json, path: &str) -> Result<Vec<(String, ClassAttribute)>, String> {
+    entries(value, &format!("{path}.attributes"))?
+        .iter()
+        .map(|(name, attribute)| {
+            let at = format!("{path}.attributes.{name}");
+            let flag = matches!(attribute.get("flag"), Some(Json::Bool(true)));
+            Ok((
+                name.clone(),
+                ClassAttribute {
+                    values: if flag {
+                        Vec::new()
+                    } else {
+                        texts(field(attribute, "values", &at)?, &at)?
+                    },
+                    default_value: attribute.get("default").map(|d| text(d, &at)).transpose()?,
+                    flag,
+                },
+            ))
+        })
+        .collect()
+}
+
 /// The parts in `parts`, when present. A manifest without them, like an older
 /// fragment from `lotek takeover`, has none.
 fn parts(value: &Json, path: &str) -> Result<Vec<Part>, String> {
@@ -109,6 +133,11 @@ fn parts(value: &Json, path: &str) -> Result<Vec<Part>, String> {
                 unique: matches!(part.get("unique"), Some(Json::Bool(true))),
                 stable_id: matches!(part.get("stableId"), Some(Json::Bool(true))),
                 named: named(part, &at)?,
+                attributes: part
+                    .get("attributes")
+                    .map(|a| class_attributes(a, &at))
+                    .transpose()?
+                    .unwrap_or_default(),
             })
         })
         .collect()
@@ -313,6 +342,7 @@ fn from_value(root: &Json) -> Result<Vocabulary, String> {
     for (tag, element) in entries(field(root, "elements", "The manifest")?, "elements")? {
         let path = format!("elements.{tag}");
         let mut attributes = Vec::new();
+        let mut attribute_descriptions = Vec::new();
         for (name, attribute) in entries(
             field(element, "attributes", &path)?,
             &format!("{path}.attributes"),
@@ -334,14 +364,23 @@ fn from_value(root: &Json) -> Result<Vocabulary, String> {
                 }
             };
             attributes.push((name.clone(), parsed));
+            if let Some(description) = attribute.get("description") {
+                attribute_descriptions.push((name.clone(), text(description, &attribute_path)?));
+            }
         }
         let element_parts = parts(element, &path)?;
         let element_named = named(element, &path)?;
         check_named(&element_parts, element_named.as_ref(), &path)?;
         elements.push(Element {
             tag: tag.clone(),
+            description: element
+                .get("description")
+                .map(|d| text(d, &path))
+                .transpose()?
+                .unwrap_or_default(),
             link: text(field(element, "link", &path)?, &path)?,
             attributes,
+            attribute_descriptions,
             parts: element_parts,
             removed: removed(element, &path)?,
             named: element_named,
@@ -357,32 +396,6 @@ fn from_value(root: &Json) -> Result<Vocabulary, String> {
     let mut classes = Vec::new();
     for (name, class) in entries(field(root, "classes", "The manifest")?, "classes")? {
         let path = format!("classes.{name}");
-        let mut attributes = Vec::new();
-        for (attribute_name, attribute) in entries(
-            field(class, "attributes", &path)?,
-            &format!("{path}.attributes"),
-        )? {
-            let attribute_path = format!("{path}.attributes.{attribute_name}");
-            let flag = matches!(attribute.get("flag"), Some(Json::Bool(true)));
-            attributes.push((
-                attribute_name.clone(),
-                ClassAttribute {
-                    values: if flag {
-                        Vec::new()
-                    } else {
-                        texts(
-                            field(attribute, "values", &attribute_path)?,
-                            &attribute_path,
-                        )?
-                    },
-                    default_value: attribute
-                        .get("default")
-                        .map(|d| text(d, &attribute_path))
-                        .transpose()?,
-                    flag,
-                },
-            ));
-        }
         classes.push(Class {
             name: name.clone(),
             title: text(field(class, "title", &path)?, &path)?,
@@ -392,7 +405,8 @@ fn from_value(root: &Json) -> Result<Vocabulary, String> {
                 .transpose()?
                 .unwrap_or_default(),
             link: text(field(class, "link", &path)?, &path)?,
-            attributes,
+            attributes: class_attributes(field(class, "attributes", &path)?, &path)?,
+            removed: removed(class, &path)?,
             parts: {
                 let class_parts = parts(class, &path)?;
                 check_named(&class_parts, named(class, &path)?.as_ref(), &path)?;

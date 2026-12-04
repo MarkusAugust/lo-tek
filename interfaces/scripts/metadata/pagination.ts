@@ -1,10 +1,10 @@
-import type { ComponentDoc } from "./shared.js"
+import { ANY, type ComponentDoc } from "./shared.js"
 
 export const pagination: ComponentDoc = {
   classes: {
     "lt-pagination": {
       content: "parts",
-      tags: [{ tag: "ul" }],
+      tags: [{ tag: "ul" }, { tag: "ol" }, { tag: "menu" }],
       parts: {
         item: {
           selector: "li",
@@ -31,7 +31,7 @@ export const pagination: ComponentDoc = {
     "lt-pagination__gap": {
       content: "text",
       partOf: "lt-pagination",
-      tags: [{ tag: "span" }],
+      tags: [{ tag: "span" }, ANY],
     },
   },
   anatomies: {

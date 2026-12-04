@@ -1,4 +1,4 @@
-import type { ComponentDoc } from "./shared.js"
+import { ANY, type ComponentDoc } from "./shared.js"
 
 export const card: ComponentDoc = {
   classes: {
@@ -10,6 +10,7 @@ export const card: ComponentDoc = {
         { tag: "section" },
         { tag: "a", requires: ["href"] },
         { tag: "button" },
+        ANY,
       ],
       parts: {
         title: {
@@ -29,6 +30,7 @@ export const card: ComponentDoc = {
         { tag: "h4" },
         { tag: "h5" },
         { tag: "h6" },
+        ANY,
       ],
     },
   },

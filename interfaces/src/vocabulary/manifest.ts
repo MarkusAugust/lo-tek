@@ -48,6 +48,12 @@ export type ManifestPart = {
   /** The part needs an id from the server: the component never writes one. */
   stableId?: true
   name?: ManifestName
+  /**
+   * The attributes the stylesheet reads on the part itself, such as
+   * data-align on a cell. Only on the parts of a class. Added after
+   * schemaVersion 2.
+   */
+  attributes?: Record<string, ManifestClassAttribute>
 }
 
 /**
@@ -228,8 +234,9 @@ export type ManifestClass = {
   texts?: readonly ManifestCssText[]
   /**
    * The tags the class can be on, the first being the one to write. lotek
-   * check reports the class on any other. Added after schemaVersion 1, so a
-   * fragment from lotek takeover written before it has none.
+   * check reports the class on any other. The tag * is every tag not named
+   * beside it. Added after schemaVersion 1, so a fragment from lotek takeover
+   * written before it has none.
    */
   tags?: readonly ManifestTag[]
   /**
@@ -239,6 +246,13 @@ export type ManifestClass = {
    */
   parts?: Record<string, ManifestPart>
   attributes: Record<string, ManifestClassAttribute>
+  /**
+   * Attributes the class no longer takes, with what applies instead. lotek
+   * check reports them with the text, on an element with no class but
+   * LO-TEK's: a class of the app's own can be what reads the attribute. Added
+   * after schemaVersion 2.
+   */
+  removed?: Record<string, string>
 }
 
 /**

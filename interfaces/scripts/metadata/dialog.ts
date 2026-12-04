@@ -3,7 +3,7 @@ import {
   LT_DIALOG_PARTS,
   LT_DIALOG_TAG,
 } from "../../src/components/frame/dialog/lt-dialog.js"
-import { type ComponentDoc, element, flag, parts } from "./shared.js"
+import { ANY, type ComponentDoc, element, flag, parts } from "./shared.js"
 
 export const dialog: ComponentDoc = {
   element: element<typeof LtDialog>(
@@ -89,7 +89,7 @@ export const dialog: ComponentDoc = {
     },
     "lt-dialog__header": {
       content: "parts",
-      tags: [{ tag: "div" }],
+      tags: [{ tag: "div" }, ANY],
       partOf: "lt-dialog",
       parts: {
         title: {
@@ -115,22 +115,23 @@ export const dialog: ComponentDoc = {
         { tag: "h4" },
         { tag: "h5" },
         { tag: "h6" },
+        ANY,
       ],
     },
     "lt-dialog__subtitle": {
       content: "text",
       partOf: "lt-dialog",
-      tags: [{ tag: "p" }],
+      tags: [{ tag: "p" }, ANY],
     },
     "lt-dialog__body": {
       content: "free",
       partOf: "lt-dialog",
-      tags: [{ tag: "div" }],
+      tags: [{ tag: "div" }, ANY],
     },
     "lt-dialog__footer": {
       content: "free",
       partOf: "lt-dialog",
-      tags: [{ tag: "form" }, { tag: "div" }],
+      tags: [{ tag: "form" }, { tag: "div" }, ANY],
     },
   },
   anatomies: {

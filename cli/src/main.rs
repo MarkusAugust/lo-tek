@@ -33,7 +33,8 @@ pub const HELP: &str = r#"lotek <command>
                        exist, and every field must be wired. Each file is
                        checked against the manifest nearest to it, in
                        build/lotek/ or in node_modules, as lsp finds it,
-                       with the package's own as a fallback
+                       with the package's own as a fallback. In a .ts or .js
+                       file the HTML in the strings is checked
     --rendered         Check files and standard input as whole pages too
     --manifest=<file>  Also check a taken-over component, with the fragment
                        lotek takeover wrote next to the copy

@@ -8,6 +8,7 @@
 
 use std::collections::HashMap;
 
+use crate::references::name_of;
 use crate::styles::Styles;
 use crate::text::*;
 use crate::types::*;
@@ -50,6 +51,29 @@ const GLOBAL: &[&str] = &[
     "writingsuggestions",
     "xmlns",
 ];
+
+/// What React takes on every element and never writes as an attribute, and
+/// `className`, which it writes as `class`.
+const REACTS_OWN: &[&str] = &[
+    "children",
+    "classname",
+    "dangerouslysetinnerhtml",
+    "key",
+    "ref",
+    "suppresscontenteditablewarning",
+    "suppresshydrationwarning",
+];
+
+/// Whether the language of the file takes the attribute itself, as `ref` in
+/// JSX and Vue, so the component never sees it.
+fn is_the_languages(name: &[u16], reading: Reading) -> bool {
+    let own = match reading {
+        Reading::Jsx => REACTS_OWN,
+        Reading::Svelte | Reading::Vue => &["key", "ref"],
+        _ => &[],
+    };
+    own.iter().any(|n| equals(name, n))
+}
 
 fn is_global(name: &[u16]) -> bool {
     GLOBAL.iter().any(|g| equals(name, g))
@@ -277,9 +301,148 @@ const TEMPLATE_COMMENTS: [(&str, &str); 5] = [
     ("<%--", "--%>"),
 ];
 
+/// The script between the two `---` at the top of an Astro file. It is not
+/// markup, and neither is a tag in a text or a type in it.
+fn blank_frontmatter(out: &mut [u16]) {
+    let start = out.iter().position(|&c| !is_space(c)).unwrap_or(0);
+    if !starts_at(out, start, "---") {
+        return;
+    }
+    if let Some(end) = find_at(out, start + 3, "\n---") {
+        blank_range(out, start, end + 4);
+    }
+}
+
+/// The comments in the script around the markup, as `// The <form> sends …`
+/// in a `.tsx` file. Only one that begins its line, or stands alone in braces
+/// as `{/* … */}` does in JSX: `//` and `/*` elsewhere can be part of an
+/// address, an expression or the text of an element, and only a reader of the
+/// whole language can tell.
+fn blank_script_comments(out: &mut [u16]) {
+    let mut line_start = true;
+    // Once no comment ends after a place, none does after a later one.
+    let (mut ends, mut ends_in_braces) = (true, true);
+    let mut i = 0;
+    while i < out.len() {
+        let c = out[i];
+        let end = if ends_in_braces && starts_at(out, i, "{/*") {
+            let end = find_at(out, i + 3, "*/}").map(|e| e + 3);
+            ends_in_braces = end.is_some();
+            end
+        } else if ends && line_start && starts_at(out, i, "/*") {
+            let end = find_at(out, i + 2, "*/").map(|e| e + 2);
+            ends = end.is_some();
+            end
+        } else if line_start && starts_at(out, i, "//") {
+            Some(find_unit(out, i, b'\n' as u16).unwrap_or(out.len()))
+        } else {
+            None
+        };
+        if let Some(end) = end {
+            blank_range(out, i, end);
+            i = end;
+            continue;
+        }
+        line_start = c == b'\n' as u16 || (line_start && is_space(c));
+        i += 1;
+    }
+}
+
+/// The markup of a Vue file: what is in the `<template>` at the top of it.
+/// The other blocks are not markup, nor is one in another language, as
+/// `lang="pug"`. A piece without a `<template>` is markup as it stands.
+///
+/// A `<template>` further in with a directive, as `v-if`, `v-for` or `#title`,
+/// is never on the page: Vue puts what it holds there. It is read as the
+/// element `<fragment>`, so the rules go through it. One without a directive
+/// is HTML's, and what it holds is not on the page.
+fn read_vue(out: &mut Utf16) {
+    /// What each open `<template>` is.
+    #[derive(PartialEq)]
+    enum Open {
+        Top,
+        Fragment,
+        Inert,
+    }
+    const FRAGMENT: &str = "fragment";
+    let mut open: Vec<Open> = Vec::new();
+    let mut found = false;
+    // The markup, as ranges, and where the one that is open begins.
+    let mut markup: Vec<(usize, usize)> = Vec::new();
+    let mut from: Option<usize> = None;
+    let mut i = 0;
+    while i < out.len() {
+        let Some((closes, start, end)) = crate::references::tag_at(out, i) else {
+            i += 1;
+            continue;
+        };
+        let Some(tag) = tag_end(out, end) else {
+            break;
+        };
+        let at = std::mem::replace(&mut i, tag + 1);
+        if lossy(&lowercase(&out[start..end])) != "template" {
+            continue;
+        }
+        let name = |out: &mut Utf16| {
+            for (unit, c) in out[start..end].iter_mut().zip(FRAGMENT.encode_utf16()) {
+                *unit = c;
+            }
+        };
+        if closes {
+            match open.pop() {
+                Some(Open::Top) => markup.extend(from.take().map(|from| (from, at))),
+                Some(Open::Fragment) => name(out),
+                _ => {}
+            }
+            continue;
+        }
+        let attributes = read_attributes(tag_body(out, end, tag), end);
+        let kind = if open.is_empty() {
+            found = true;
+            let other = attributes.iter().any(|a| {
+                equals(&a.name, "lang") && !a.value.as_ref().is_some_and(|v| equals(v, "html"))
+            });
+            from = (!other).then_some(tag + 1);
+            Open::Top
+        } else if attributes
+            .iter()
+            .any(|a| starts_at(&a.name, 0, "v-") || starts_at(&a.name, 0, "#"))
+        {
+            name(out);
+            Open::Fragment
+        } else {
+            Open::Inert
+        };
+        if out[tag - 1] == SLASH {
+            from = from.filter(|_| kind != Open::Top);
+        } else {
+            open.push(kind);
+        }
+    }
+    if !found {
+        return;
+    }
+    markup.extend(from.map(|from| (from, out.len())));
+    let mut end = 0;
+    for (from, to) in markup {
+        blank_range(out, end, from);
+        end = to;
+    }
+    let length = out.len();
+    blank_range(out, end, length);
+}
+
 /// The text without comments, scripts and style sheets, with the same length.
-pub fn without_hidden(text: &[u16]) -> Utf16 {
+pub fn without_hidden(text: &[u16], reading: Reading) -> Utf16 {
     let mut out = text.to_vec();
+    if reading == Reading::Astro {
+        blank_frontmatter(&mut out);
+    }
+    // In a Vue file the script is in an element of its own, and `//` in the
+    // markup is text.
+    if reading.compiled() && reading != Reading::Vue {
+        blank_script_comments(&mut out);
+    }
     // The comments first, then the scripts and style sheets in what is left.
     let mut i = 0;
     while let Some(start) = find_at(&out, i, "<!--") {
@@ -320,10 +483,17 @@ pub fn without_hidden(text: &[u16]) -> Utf16 {
             }
         }
     }
+    if reading == Reading::Vue {
+        read_vue(&mut out);
+    }
     out
 }
 
 /// Where the tag that starts at `from` ends: the index of `>`.
+///
+/// A `>` in braces is part of an expression, as in `onClick={() => save()}`
+/// and `{{ if gt .Count 1 }}`. A brace that never closes, as while it is
+/// being typed, is a character like any other.
 pub fn tag_end(t: &[u16], from: usize) -> Option<usize> {
     let mut quote: Option<u16> = None;
     let mut i = from;
@@ -342,6 +512,11 @@ pub fn tag_end(t: &[u16], from: usize) -> Option<usize> {
             let close = [t[i + 1], GT];
             let found = (i + 2..t.len().saturating_sub(1)).find(|&k| t[k..k + 2] == close)?;
             i = found + 1;
+        } else if c == b'{' as u16 && (is_space(t[i - 1]) || t[i - 1] == EQUALS) {
+            if let Some(end) = braces_close(t, i) {
+                i = end;
+                continue;
+            }
         } else if c == GT {
             return Some(i);
         }
@@ -551,6 +726,7 @@ fn check_attribute(
     a: &ReadAttribute,
     templated_tag: bool,
     conditional: bool,
+    reading: Reading,
 ) -> Option<Finding> {
     let name = lossy(&a.name);
     let findings = |rule, severity, message: String, fix| Finding {
@@ -582,7 +758,7 @@ fn check_attribute(
                 )),
             ));
         }
-        if templated_tag || is_global(&a.name) {
+        if templated_tag || is_global(&a.name) || is_the_languages(&a.name, reading) {
             return None;
         }
         return Some(findings(
@@ -719,6 +895,45 @@ fn has_tag(t: &[u16], name: &str) -> bool {
     })
 }
 
+/// Whether something in the content is given by another file, which can give
+/// the control or the dialog: a component, and where a compiler reads the tags
+/// also anything else that [`is_filled_elsewhere`], an expression, as
+/// `{children}`, and the names with a dot or a colon, `<form.Field />` and
+/// `<svelte:element>`. An expression in a `<label>` is its text.
+fn has_unknown_markup(content: &[u16], reading: Reading) -> bool {
+    let mut label = false;
+    let mut i = 0;
+    while i < content.len() {
+        let c = content[i];
+        if c == LT {
+            let from = i + 1 + usize::from(content.get(i + 1) == Some(&SLASH));
+            let mut end = from;
+            while content.get(end).is_some_and(|&c| is_name_char(c)) {
+                end += 1;
+            }
+            let name = name_of(&content[from..end], reading);
+            let dotted = end > from
+                && content
+                    .get(end)
+                    .is_some_and(|&c| c == b'.' as u16 || c == b':' as u16);
+            if is_component(&name) || (reading.compiled() && (dotted || is_filled_elsewhere(&name)))
+            {
+                return true;
+            }
+            if name == "label" {
+                label = from == i + 1;
+            }
+            i = tag_end(content, end).map_or(end.max(i + 1), |e| e + 1);
+            continue;
+        }
+        if c == b'{' as u16 && reading.compiled() && !label {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
 /// `field-without-control`: an `<lt-field>` with nothing to wire. Whether the
 /// control has a label is `without-name`'s.
 fn check_field(
@@ -727,10 +942,15 @@ fn check_field(
     name_end: usize,
     content: &[u16],
     link: &str,
+    reading: Reading,
 ) -> Vec<Finding> {
     let has_element = (0..content.len())
         .any(|i| content[i] == LT && content.get(i + 1).is_some_and(|&c| is_ascii_letter(c)));
-    if !has_element || is_templated_content(content) || find_control(content).is_some() {
+    if !has_element
+        || is_templated_content(content)
+        || find_control(content).is_some()
+        || has_unknown_markup(content, reading)
+    {
         return vec![];
     }
     vec![Finding {
@@ -752,8 +972,12 @@ fn check_session_timeout(
     name_end: usize,
     content: &[u16],
     link: &str,
+    reading: Reading,
 ) -> Vec<Finding> {
-    if is_templated_content(content) || has_tag(content, "dialog") {
+    if is_templated_content(content)
+        || has_tag(content, "dialog")
+        || has_unknown_markup(content, reading)
+    {
         return vec![];
     }
     vec![Finding {
@@ -993,8 +1217,105 @@ fn check_classes(
             break;
         }
     }
+    // A class of the app's own beside LO-TEK's can be what reads an attribute.
+    if !has_own_class(attributes) {
+        findings.extend(
+            attributes
+                .iter()
+                .filter_map(|a| check_unread(vocabulary, &present, a)),
+        );
+    }
     findings.extend(check_disabled_link(&present, attributes));
     findings
+}
+
+/// Whether the attributes give a class the core does not read, or may: JSX's
+/// `className`, `:class` in Vue, `x-bind:class` in Alpine, `class:name` in
+/// Svelte, `class:list` in Astro, `data-class` in Datastar, and a spread.
+pub(crate) fn class_from_elsewhere(attributes: &[ReadAttribute]) -> bool {
+    attributes
+        .iter()
+        .any(|a| is_spread(a) || (!equals(&a.name, "class") && contains_str(&a.name, "class")))
+}
+
+/// Whether the element has a class that is not LO-TEK's, or may have one.
+pub(crate) fn has_own_class(attributes: &[ReadAttribute]) -> bool {
+    class_from_elsewhere(attributes)
+        || attributes
+            .iter()
+            .find(|a| equals(&a.name, "class"))
+            .and_then(|a| a.value.as_deref())
+            .is_some_and(|v| {
+                is_templated_value(v) || words(v).iter().any(|(_, t)| !starts_at(t, 0, "lt-"))
+            })
+}
+
+/// `removed-attribute` and `unread-attribute`: an attribute that does nothing
+/// on any of the classes, since it has been removed from one, or is only
+/// another class's, as `data-size="small"` on `lt-badge`.
+///
+/// A `data-*` attribute is the app's own to use, so only a value LO-TEK gives
+/// the attribute on some class counts: `data-state="open"` on `lt-button` is
+/// from something else. The classes that take no attribute are left out, since
+/// the components write some on them, as `data-color` on `lt-toast__message`.
+fn check_unread(vocabulary: &Vocabulary, present: &[&Class], a: &ReadAttribute) -> Option<Finding> {
+    let value = a.value.as_deref()?;
+    if is_templated_value(value) {
+        return None;
+    }
+    let takes = |info: &Class| info.attributes.iter().any(|(n, _)| equals(&a.name, n));
+    let info = present.iter().find(|info| !info.attributes.is_empty())?;
+    if present.iter().any(|info| takes(info)) {
+        return None;
+    }
+    let name = lossy(&a.name);
+    let removed = present
+        .iter()
+        .find_map(|info| Some((info, info.removed.iter().find(|(n, _)| *n == name)?)));
+    let (info, message, rule) = if let Some((info, (_, note))) = removed {
+        (
+            info,
+            format!(
+                "{name} has been removed from {}. {}",
+                lossy(&lowercase(&utf16(&info.title))),
+                note.replace('`', "")
+            ),
+            "removed-attribute",
+        )
+    } else {
+        let anothers = vocabulary.classes.iter().any(|c| {
+            c.attributes
+                .iter()
+                .any(|(n, t)| *n == name && t.values.iter().any(|v| equals(value, v)))
+        });
+        if !anothers {
+            return None;
+        }
+        (
+            info,
+            format!(
+                "{name} does nothing on {}. It takes {}.",
+                lossy(&lowercase(&utf16(&info.title))),
+                list(info.attributes.iter().map(|(n, _)| n.as_str()))
+            ),
+            "unread-attribute",
+        )
+    };
+    Some(Finding {
+        start: a.start,
+        end: a.value_end,
+        severity: Severity::Warning,
+        link: info.link.clone(),
+        message,
+        fix: Some(Fix::one(
+            format!("Remove {name}"),
+            a.space_start,
+            a.value_end,
+            String::new(),
+            true,
+        )),
+        rule,
+    })
 }
 
 /// `class-on-wrong-tag`: what is wrong when the class is on a tag its
@@ -1022,11 +1343,10 @@ fn wrong_tag(
     if equals(&tag, "component") && attribute(attributes, "is").is_some() {
         return None;
     }
-    let same: Vec<&Tag> = info
-        .tags
-        .iter()
-        .filter(|t| t.tag == "*" || equals(&tag, &t.tag))
-        .collect();
+    let mut same: Vec<&Tag> = info.tags.iter().filter(|t| equals(&tag, &t.tag)).collect();
+    if same.is_empty() {
+        same.extend(info.tags.iter().find(|t| t.tag == "*"));
+    }
     // How a tag is written in a message: `<input type="checkbox">`, `<a href>`.
     let written = |t: &Tag, class: bool| {
         let mut out = format!("<{}", t.tag);
@@ -1190,14 +1510,16 @@ pub(crate) fn flag_as_written(name: &[u16], value: &[u16]) -> bool {
 
 /// Whether the attribute is a spread, which can give any attribute:
 /// `{...props}` in JSX and Svelte, `v-bind` in Vue, `x-bind` in Alpine,
-/// `@attributes` in Razor, `th:attr` in Thymeleaf, and `data-attr` with an
-/// object in Datastar. Not `{value}`, Svelte's shorthand for one attribute,
+/// `@attributes` in Razor, `th:attr` in Thymeleaf, `data-attr` with an
+/// object in Datastar, and template syntax where an attribute would be, as
+/// `${attributes}` and `{{ .Attributes }}`. Not `{value}`, Svelte's shorthand for one attribute,
 /// nor a JSX comment.
 pub(crate) fn is_spread(a: &ReadAttribute) -> bool {
     braced(&a.name).is_some_and(|inner| inner.starts_with("..."))
         || ["v-bind", "x-bind", "@attributes", "th:attr", "data-attr"]
             .iter()
             .any(|n| equals(&a.name, n))
+        || is_templated(&a.name)
 }
 
 /// What an attribute in braces holds, without the braces and the blanks:
@@ -1284,15 +1606,11 @@ fn closing_tag(t: &[u16], from: usize, name: &str) -> Option<usize> {
 }
 
 /// All findings in the text, in the order they appear.
-pub fn diagnose(text: &[u16], vocabulary: &Vocabulary, page: bool) -> Vec<Finding> {
-    diagnose_visible(without_hidden(text), vocabulary, page)
-}
-
-/// Like [`diagnose`], on text already read with [`without_hidden`].
-/// `page` is true for a whole page, where the ids the components create
-/// themselves are correct, and false for a template, where they have been
-/// copied in from DevTools.
-pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, page: bool) -> Vec<Finding> {
+///
+/// `source` is the text as [`without_hidden`] gives it. On a whole page the
+/// ids the components create themselves are correct; in a template they have
+/// been copied in from DevTools.
+pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, reading: Reading) -> Vec<Finding> {
     let mut findings = Vec::new();
     let mut cache = Cache::new();
 
@@ -1402,6 +1720,7 @@ pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, page: bool) -> V
                 a,
                 templated_tag,
                 conditional,
+                reading,
             ));
         }
 
@@ -1413,6 +1732,7 @@ pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, page: bool) -> V
                     name_end,
                     &source[end + 1..close.max(end + 1)],
                     &element.link,
+                    reading,
                 ));
             }
         }
@@ -1426,6 +1746,7 @@ pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, page: bool) -> V
                 name_end,
                 content,
                 &element.link,
+                reading,
             ));
         }
     }
@@ -1439,24 +1760,36 @@ pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, page: bool) -> V
             .iter()
             .any(|e| contains_str(&source, &e.tag));
     // `has_tag` and `contains_ci` ignore case: `<LT-FIELD>` is the element too.
-    // A form inside a form needs the tree as well.
+    // A form inside a form needs the tree as well, and the class of a builder
+    // function in Astro, where nothing else on the page need be LO-TEK's.
     let nested = has_tag(&source, "form");
+    let built = reading == Reading::Astro && contains_str(&source, "...lt.");
     if ours
         || contains_ci(&source, "lt-")
         || has_tag(&source, "button")
         || has_tag(&source, "a")
         || nested
+        || built
     {
-        let nodes = crate::references::tree(&source);
+        let nodes = crate::references::tree(&source, reading);
         findings.extend(crate::nesting::check_nesting(&source, &nodes));
+        findings.extend(crate::duplicates::check_duplicates(
+            &source, &nodes, reading,
+        ));
         if ours {
             findings.extend(crate::parts::check_parts(&source, vocabulary, &nodes));
+            findings.extend(crate::parts::check_part_values(&source, vocabulary, &nodes));
             findings.extend(crate::wiring::check_wiring(
-                &source, vocabulary, &nodes, page,
+                &source,
+                vocabulary,
+                &nodes,
+                reading.page(),
             ));
             findings.extend(crate::texts::check_texts(&nodes, vocabulary));
         }
-        findings.extend(crate::names::check_names(&source, vocabulary, &nodes, page));
+        findings.extend(crate::names::check_names(
+            &source, vocabulary, &nodes, reading,
+        ));
     }
     findings.sort_by_key(|f| f.start);
     findings
@@ -1470,7 +1803,12 @@ pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, page: bool) -> V
 /// component without the CSS getting it: the markup is valid, but looks like
 /// the default.
 pub fn check_styles(text: &[u16], vocabulary: &Vocabulary, styles: &Styles) -> Vec<Finding> {
-    check_styles_visible(&without_hidden(text), vocabulary, styles)
+    check_styles_visible(
+        &without_hidden(text, Reading::Template),
+        vocabulary,
+        styles,
+        Reading::Template,
+    )
 }
 
 /// Like [`check_styles`], on text already read with [`without_hidden`].
@@ -1478,6 +1816,7 @@ pub fn check_styles_visible(
     source: &[u16],
     vocabulary: &Vocabulary,
     styles: &Styles,
+    reading: Reading,
 ) -> Vec<Finding> {
     let mut findings = Vec::new();
     let mut i = 0;
@@ -1589,7 +1928,7 @@ pub fn check_styles_visible(
         }
     }
     if contains_str(source, "lt-") {
-        let nodes = crate::references::tree(source);
+        let nodes = crate::references::tree(source, reading);
         findings.extend(crate::texts::check_css_texts(
             source, &nodes, vocabulary, styles,
         ));

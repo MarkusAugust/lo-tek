@@ -1,5 +1,5 @@
 {
-  "about": "What `complete` and `hover` answer, for the manifest in the package. The TypeScript core (core/scripts/check-core.ts) and Kotlin (EditingParityTest.kt) are both held to every case. `|` in `text` is the cursor and is not part of the text; positions are UTF-16 units. For `complete`, `expect` says: `count`, how many suggestions; `kinds`, the kinds among them; `range`, the `start` and `end` every one has; `labels`, every label in order; `first` and `last`, the labels at the ends; `has`, suggestions that are among them, compared on the fields written. For `hover`, `expect` is the answer, or null.",
+  "about": "What `complete` and `hover` answer, for the manifest in the package. The TypeScript core (core/scripts/check-core.ts) and Kotlin (EditingParityTest.kt) are both held to every case. `|` in `text` is the cursor and is not part of the text; positions are UTF-16 units. For `complete`, `expect` says: `count`, how many suggestions; `kinds`, the kinds among them; `range`, the `start` and `end` every one has; `labels`, every label in order; `first` and `last`, the labels at the ends; `has`, suggestions that are among them, compared on the fields written. For `hover`, `html` may be left out, and is then false, and `expect` is the answer, or null.",
   "cases": [
     {
       "name": "every class inside a class attribute, and the word at the cursor is what is replaced",
@@ -501,7 +501,7 @@
           {
             "label": "lt-popover",
             "kind": "element",
-            "documentation": "[Documentation](https://lo-tek.sobernetics.no/components/popover/)",
+            "documentation": "**`<lt-popover>`** · A panel that hangs from a button and closes itself. A button and a panel with the class `lt-popover` and an id from the template; the component sets `popover` and `aria-controls` where the markup came without them, but never the id.\n\n[Documentation](https://lo-tek.sobernetics.no/components/popover/)",
             "start": 10,
             "end": 15
           }
@@ -535,6 +535,7 @@
             "label": "open",
             "kind": "attribute",
             "detail": "flag",
+            "documentation": "The panel is open. The server can send the attribute to open the panel.",
             "start": 17,
             "end": 17
           },
@@ -624,9 +625,67 @@
       "expect": null
     },
     {
-      "name": "an element is not a class",
+      "name": "an element, outside HTML",
       "call": "hover",
       "text": "<lt-pop|over></lt-popover>",
+      "html": false,
+      "expect": {
+        "text": "**`<lt-popover>`** · A panel that hangs from a button and closes itself. A button and a panel with the class `lt-popover` and an id from the template; the component sets `popover` and `aria-controls` where the markup came without them, but never the id.\n\n[Documentation](https://lo-tek.sobernetics.no/components/popover/)",
+        "start": 1,
+        "end": 11
+      }
+    },
+    {
+      "name": "an element by its closing tag, in what `html` left out means",
+      "call": "hover",
+      "text": "<lt-popover></lt-popover|>",
+      "expect": {
+        "text": "**`<lt-popover>`** · A panel that hangs from a button and closes itself. A button and a panel with the class `lt-popover` and an id from the template; the component sets `popover` and `aria-controls` where the markup came without them, but never the id.\n\n[Documentation](https://lo-tek.sobernetics.no/components/popover/)",
+        "start": 14,
+        "end": 24
+      }
+    },
+    {
+      "name": "an attribute of an element, outside HTML",
+      "call": "hover",
+      "text": "<lt-popover open place|ment=\"top-end\"></lt-popover>",
+      "html": false,
+      "expect": {
+        "text": "**`placement`** on `<lt-popover>` · Which edge of the button the panel hangs from.\n\n`placement`: bottom-start | bottom-end | top-start | top-end\n\n[Documentation](https://lo-tek.sobernetics.no/components/popover/)",
+        "start": 17,
+        "end": 26
+      }
+    },
+    {
+      "name": "in HTML the editor's own service says what an element is",
+      "call": "hover",
+      "text": "<lt-pop|over></lt-popover>",
+      "html": true,
+      "expect": null
+    },
+    {
+      "name": "and what its attributes are",
+      "call": "hover",
+      "text": "<lt-popover op|en></lt-popover>",
+      "html": true,
+      "expect": null
+    },
+    {
+      "name": "a class is said in HTML too",
+      "call": "hover",
+      "text": "<hr class=\"lt-div|ider\">",
+      "html": true,
+      "expect": {
+        "text": "**Divider** · A line between parts of the content. A CSS component with one class and no JavaScript.\n\n`data-variant`: subtle, strong (default without the attribute)\n\n[Documentation](https://lo-tek.sobernetics.no/components/divider/)",
+        "start": 11,
+        "end": 21
+      }
+    },
+    {
+      "name": "an attribute of an element LO-TEK does not have says nothing",
+      "call": "hover",
+      "text": "<div op|en></div>",
+      "html": false,
       "expect": null
     },
     {

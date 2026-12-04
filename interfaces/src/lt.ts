@@ -51,6 +51,7 @@ import { term } from "./components/frame/term/term.js"
 import { connectionStatus } from "./components/standalone/connection-status/connection-status.js"
 import { toast } from "./components/standalone/toast/toast.js"
 import { setAttributes } from "./dom.js"
+import { toHtml } from "./to-html.js"
 
 /**
  * The whole component API in one place.
@@ -197,6 +198,13 @@ export const lt = {
    * `lt.setAttributes(field, lt.input(), wiring.control)`.
    */
   setAttributes,
+
+  /**
+   * Writes attribute sets as HTML, with the values escaped, for a server that
+   * builds its markup as strings:
+   * `<input ${lt.toHtml(lt.input(), wiring.control, { name: "fixer" })}>`.
+   */
+  toHtml,
 
   /** The validation states shared by input, textarea and select. */
   states: fieldStates,

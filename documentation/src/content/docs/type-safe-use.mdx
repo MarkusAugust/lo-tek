@@ -24,7 +24,7 @@ import { lt } from "@lo-tek/interfaces"
 
 Type `lt.` in the editor, and you see the whole system. Each component is a function that takes an object of options and returns the attributes you spread into the element. The shape is the same for all of them.
 
-The return values are plain objects. That is why the same API works in React, Astro, Datastar and plain HTML.
+The return values are plain objects. That is why the same API works in React, Astro, Datastar and plain HTML. Without JSX, `lt.setAttributes` puts them on [an element](#in-plain-dom), and `lt.toHtml` writes them into [HTML the server builds as text](#on-a-server-that-writes-html-as-text).
 
 :::note[Using React?]
 Import from `@lo-tek/interfaces/react` instead. The call sites are identical, but the return value uses `className` and `htmlFor`.
@@ -65,6 +65,41 @@ lt.setAttributes(field, lt.input({ type: "email" }), wiring.control)
 ```
 
 Do not spread them together into one object. `{ ...lt.input(), ...wiring.control }` is a new object, and then the function does not know which builder functions it came from. The attributes are set, but only `data-*` is cleaned up on the next call. The function warns in the console the first time it gets such a set with an `lt-` class in it.
+
+## On a server that writes HTML as text
+
+A server in Node, Bun or Deno that answers Datastar or htmx often builds the markup as strings. `lt.toHtml` writes the attributes into the tag:
+
+```ts
+const field = lt.field({ id: "fixer", required: "text", error: true, invalid: form.error })
+
+const html = `
+<label ${lt.toHtml(field.label)}>Fixer's address</label>
+<input ${lt.toHtml(lt.input({ type: "email" }), field.control, { name: "fixer", value: form.fixer })}>
+<p ${lt.toHtml(lt.errorText(), field.error)}>Enter the fixer's address, for example fixer@relay.example.</p>
+`
+```
+
+Your own attributes go last, as a set of their own. A later set wins, except that the classes are joined, so a class of your own stands beside the component's:
+
+```ts
+lt.toHtml(lt.button({ variant: "ghost" }), { class: "toolbar-button", name: "close", disabled: false })
+// class="lt-button toolbar-button" data-variant="ghost" name="close"
+```
+
+| Value | What is written |
+| --- | --- |
+| Text or a number | `name="close"`, with `&`, `"`, `<` and `>` escaped |
+| `true` or `""` | The name alone, as in `disabled` |
+| `false` | Nothing, and it takes the attribute from an earlier set away |
+| `null` or `undefined` | Nothing, and an earlier set keeps its value |
+| `true` or `false` for `aria-*`, `contenteditable`, `draggable`, `spellcheck` and `writingsuggestions` | The word, as in `aria-expanded="false"` |
+
+No text gets out of its attribute, also not one from a user. What the attribute does with the text is still yours to judge: check an address from a user before it goes in `href`, and put no text from a user in an attribute that is code, such as `onclick` or `data-on:click`. The names have to be your own, never from a request.
+
+`lt.toHtml` throws on what cannot be an attribute: a name with a space, a quote, `=`, `/`, `<` or `>` in it, and a function or an object as the value, such as an event handler or a `style` object. It also throws on `className`, `htmlFor`, `defaultValue` and `defaultChecked`, which only React has.
+
+What it returns is already escaped. A template that escapes what you put in it needs to be told that this is HTML.
 
 ## Default values
 

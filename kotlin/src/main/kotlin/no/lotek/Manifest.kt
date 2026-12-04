@@ -315,6 +315,7 @@ data class Manifest(
                     optional = part["optional"] == true,
                     stableId = part["stableId"] == true,
                     named = nameOf(part["name"], "$path.name"),
+                    attributes = part["attributes"]?.let { classAttributes(it, "$path.attributes") } ?: emptyMap(),
                 )
             }
 
@@ -352,19 +353,22 @@ data class Manifest(
                             requires = tag["requires"]?.strings("$path.requires") ?: emptyList(),
                         )
                     },
-                attributes =
-                    c["attributes"].obj("$at.attributes").mapValues { (attr, a) ->
-                        val path = "$at.attributes.$attr"
-                        val attribute = a.obj(path)
-                        val flag = attribute["flag"] == true
-                        ManifestClassAttribute(
-                            values = if (flag) emptyList() else attribute["values"].strings("$path.values"),
-                            default = attribute["default"]?.str("$path.default"),
-                            flag = flag,
-                            description = attribute["description"]?.str("$path.description"),
-                        )
-                    },
+                attributes = classAttributes(c["attributes"], "$at.attributes"),
+                removed = (c["removed"]?.obj("$at.removed") ?: emptyMap()).mapValues { (name, note) -> note.str("$at.removed.$name") },
             )
+
+        private fun classAttributes(value: Any?, at: String): Map<String, ManifestClassAttribute> =
+            value.obj(at).mapValues { (name, a) ->
+                val path = "$at.$name"
+                val attribute = a.obj(path)
+                val flag = attribute["flag"] == true
+                ManifestClassAttribute(
+                    values = if (flag) emptyList() else attribute["values"].strings("$path.values"),
+                    default = attribute["default"]?.str("$path.default"),
+                    flag = flag,
+                    description = attribute["description"]?.str("$path.description"),
+                )
+            }
 
         @Suppress("UNCHECKED_CAST")
         private fun Any?.obj(at: String): Map<String, Any?> = this as? Map<String, Any?> ?: wrong(at, "an object")
@@ -475,6 +479,8 @@ data class ManifestPart(
     val stableId: Boolean,
     /** The name LO-TEK demands for the part. */
     val named: ManifestName? = null,
+    /** The attributes the stylesheet reads on the part itself, like `data-align` on a cell. Empty before 0.51. */
+    val attributes: Map<String, ManifestClassAttribute> = emptyMap(),
 )
 
 /**
@@ -642,11 +648,13 @@ data class ManifestClass(
     val texts: List<ManifestCssText> = emptyList(),
     /** The tags the class can be on, the first being the one to write. Empty in a manifest from before 0.46. */
     val tags: List<ManifestTag> = emptyList(),
+    /** Attributes the class no longer takes, with what applies instead. Empty before 0.51. */
+    val removed: Map<String, String> = emptyMap(),
 )
 
 /**
  * A tag a class can be on, like `<button>` for `lt-button`. [tag] is `*`
- * for any. [attributes] are the ones the tag must have, with the values it
+ * for every tag not named beside it. [attributes] are the ones the tag must have, with the values it
  * may have there, like `type` on an input. [requires] are the ones it must
  * have with a value of the template's own, like `href` on a link.
  *

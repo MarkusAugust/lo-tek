@@ -21,8 +21,9 @@ internal object Editing {
     fun complete(file: PsiFile, text: String, offset: Int): List<Suggestion> =
         ask(file) { manifest -> Lotek.complete(text, offset, manifest = manifest) }
 
-    fun hover(file: PsiFile, text: String, offset: Int): Hover? =
-        ask(file) { manifest -> Lotek.hover(text, offset, manifest = manifest) }
+    /** With [html] the IDE says what the elements and their attributes are, and the core says it of a class only. */
+    fun hover(file: PsiFile, text: String, offset: Int, html: Boolean): Hover? =
+        ask(file) { manifest -> Lotek.hover(text, offset, html, manifest) }
 
     private fun <T> ask(file: PsiFile, question: (manifest: String?) -> T): T {
         val manifest = ProjectManifest.forFile(file) ?: return question(null)

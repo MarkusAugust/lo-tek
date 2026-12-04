@@ -13,7 +13,12 @@
  *     not present, the `<lt-…>` elements, their attributes and their values
  *     are completed too;
  *   - hovering over an `lt-` class in a `class` attribute gives the
- *     component, the description and the link.
+ *     component, the description and the link. Where VS Code's own HTML
+ *     service is not present, hovering over an `<lt-…>` element or one of its
+ *     attributes does the same.
+ *
+ * In TypeScript and JavaScript all of it is in the strings with HTML in them,
+ * and nothing is said about the code around them.
  *
  * In HTML and Handlebars files the `<lt-…>` elements come from VS Code's HTML service, which
  * reads `html-data.json`, and the snippets from the snippet file. Both are

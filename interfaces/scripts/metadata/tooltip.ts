@@ -1,10 +1,10 @@
-import type { ComponentDoc } from "./shared.js"
+import { ANY, type ComponentDoc } from "./shared.js"
 
 export const tooltip: ComponentDoc = {
   classes: {
     "lt-tooltip": {
       content: "parts",
-      tags: [{ tag: "span" }],
+      tags: [{ tag: "span" }, ANY],
       parts: {
         trigger: {
           selector: "[aria-describedby]",
@@ -22,7 +22,7 @@ export const tooltip: ComponentDoc = {
     "lt-tooltip__bubble": {
       content: "text",
       partOf: "lt-tooltip",
-      tags: [{ tag: "span" }],
+      tags: [{ tag: "span" }, ANY],
     },
   },
   anatomies: {

@@ -59,7 +59,7 @@ val save = Lt.button(variant = ButtonVariant.SECONDARY)
 
 The allowed values are `enum`s, so `ButtonVariant.SECUNDARY` is a compile error, and the IDE shows what exists. Values that recur have one shared name: `Size`, `FieldState` and `RequiredMarker` are used by every builder function that has them. Every `enum` has `value`, the text that ends up in the HTML, and `of(text)`, which gives the value, or `null` for a text from outside.
 
-The result is an `Attributes`, which is an ordinary `Map<String, String>`. It can be given to any template engine. Without a template engine, `toHtml()` writes it out with the values escaped, and `+` combines two sets.
+The result is an `Attributes`, which is an ordinary `Map<String, String>`. It can be given to any template engine. Without a template engine, `toHtml()` writes it out with the values escaped, and `+` combines two sets: the second one wins, and the classes are joined.
 
 The builder functions that give several sets give a data class with one field per set. `Lt.field` wires the label, control, help text, error text and a warning:
 
@@ -112,7 +112,7 @@ The documentation on each builder function, the options with their defaults and 
 
 ### In an editor of your own
 
-`Lotek.complete(text, offset)` gives what there is to write at a position in a template: the classes inside a class attribute, the values of an attribute, and the `<lt-…>` elements with their attributes. `Lotek.hover(text, offset)` gives what there is to say about the class at a position, as Markdown, or `null`. The language server and the IntelliJ plugin answer with the same two, and `complete()` and `hover()` on the core from `loadCore()` in `@lo-tek/interfaces/diagnostics` are the same in TypeScript.
+`Lotek.complete(text, offset)` gives what there is to write at a position in a template: the classes inside a class attribute, the values of an attribute, and the `<lt-…>` elements with their attributes. `Lotek.hover(text, offset)` gives what there is to say about the class, the element or the attribute at a position, as Markdown, or `null`. The language server and the IntelliJ plugin answer with the same two, and `complete()` and `hover()` on the core from `loadCore()` in `@lo-tek/interfaces/diagnostics` are the same in TypeScript.
 
 ```kotlin
 val text = """<hr class="lt-divider" data-variant="">"""
@@ -326,15 +326,18 @@ stylesheet styles and a value without a rule. If you have the stylesheets as tex
 it: the `classes`, the `attributes` with the value a selector requires, and the
 `imports`.
 
-If the project has taken over components, `diagnoseMarkup` and `diagnosePage` take
-the manifest as text in `manifest`, and then check against the same as
-the Gradle plugin and the editor. Without the option, the manifest in the package applies.
-`assertLotek` and `assertLotekRendered` do not take it yet.
+If the project has taken over components, give the check the project's own manifest
+as text, and it checks against the same as the Gradle plugin and the editor. Without it,
+the manifest in the package applies.
 
 ```kotlin
 val manifest = File("build/lotek/manifest.json").readText()
-assertEquals(emptyList(), Lotek.diagnosePage(html, manifest = manifest))
+assertLotek(html, manifest = manifest)
+assertLotekRendered(manifest) { script -> page.evaluate(script) }
 ```
+
+`Lotek.diagnoseMarkup`, `Lotek.diagnosePage` and `Lotek.diagnoseRendered` take it in
+`manifest` too.
 
 The file is written by `lotekManifest`, which is run by `assemble` and not by `test`.
 If the tests are to read it, they must wait for the task:

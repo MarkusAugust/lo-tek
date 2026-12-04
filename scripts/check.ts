@@ -49,7 +49,7 @@ type Part = Record<string, string>
 /** The same step, skipped in each of the jobs named, for the same reason. */
 const inJobs = (jobs: string[], step: string, reason: string) =>
   Object.fromEntries(jobs.map((job) => [`${job}/${step}`, reason]))
-const CONTAINER_JOBS = ["browsers", "hosts", "docs", "model"]
+const CONTAINER_JOBS = ["browsers", "hosts", "accessibility", "docs", "model"]
 
 /** Jobs and steps that are not run locally, with the reason. */
 const SKIPPED = new Map<string, string>(
@@ -61,7 +61,7 @@ const SKIPPED = new Map<string, string>(
     windows:
       "the job runs on Windows, and the paths and drives it tests do not exist here",
     ...inJobs(
-      ["hosts", "docs"],
+      ["hosts", "accessibility", "docs"],
       "Update npm",
       "changes the global npm on the machine",
     ),
@@ -77,7 +77,7 @@ const SKIPPED = new Map<string, string>(
     ),
     "check/Every part passed":
       "reads the results of the other jobs from CI. Here the run stops at the first step that fails",
-    "hosts/Accessibility tools":
+    "accessibility/Accessibility tools":
       "installs AT-SPI with apt as root. On macOS `check-accessibility-tree.ts` runs the same script in its own container; on Linux, run `sudo bash interfaces/scripts/accessibility/install.sh` once",
   }),
 )

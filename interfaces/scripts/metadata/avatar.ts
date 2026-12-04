@@ -1,10 +1,10 @@
-import type { ComponentDoc } from "./shared.js"
+import { ANY, type ComponentDoc } from "./shared.js"
 
 export const avatar: ComponentDoc = {
   classes: {
     "lt-avatar": {
       content: "free",
-      tags: [{ tag: "span" }, { tag: "button" }],
+      tags: [{ tag: "span" }, { tag: "button" }, ANY],
       parts: {
         image: {
           selector: "img",
@@ -17,7 +17,7 @@ export const avatar: ComponentDoc = {
     },
     "lt-avatar-stack": {
       content: "parts",
-      tags: [{ tag: "ul" }],
+      tags: [{ tag: "ul" }, ANY],
       parts: {
         item: {
           selector: "li",

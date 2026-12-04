@@ -65,10 +65,15 @@
        so that a rule for an outer tab list does not reach one inside it.
        Everywhere else no tab has the look until the component is
        registered: a selector cannot follow a link to its panel, and a wrong
-       tab that looks selected is worse than none. */
-    lt-tabs:not(:defined):has(.lt-tabs__panel):not(
+       tab that looks selected is worse than none.
+
+       The panels directly in the element too. With `hidden` on a descendant
+       in `:has()`, WebKit looked through the whole document each time
+       `hidden` changed on any element, also on a page without tabs, and
+       filtering a table of 400 rows took a third of a second longer. */
+    lt-tabs:not(:defined):has(> .lt-tabs__panel):not(
         :has(
-          .lt-tabs__panel[hidden],
+          > .lt-tabs__panel[hidden],
           .lt-tabs__panel:target,
           .lt-tabs__panel :target,
           .lt-tabs__list [aria-selected="true"],
@@ -77,9 +82,9 @@
       ) > .lt-tabs__list
       > li:first-child
       > a[href^="#"]:not([href="#"], [aria-disabled="true"]),
-    lt-tabs:not(:defined)[server-controlled]:has(.lt-tabs__panel):not(
+    lt-tabs:not(:defined)[server-controlled]:has(> .lt-tabs__panel):not(
         :has(
-          .lt-tabs__panel[hidden],
+          > .lt-tabs__panel[hidden],
           .lt-tabs__list [aria-selected="true"],
           .lt-tabs__list [role]
         )
@@ -178,9 +183,9 @@
 
     /* The first tab before the component is registered, as above. */
     @media (scripting: enabled) {
-      lt-tabs:not(:defined):has(.lt-tabs__panel):not(
+      lt-tabs:not(:defined):has(> .lt-tabs__panel):not(
           :has(
-            .lt-tabs__panel[hidden],
+            > .lt-tabs__panel[hidden],
             .lt-tabs__panel:target,
             .lt-tabs__panel :target,
             .lt-tabs__list [aria-selected="true"],
@@ -190,9 +195,9 @@
         > .lt-tabs__list
         > li:first-child
         > a[href^="#"]:not([href="#"], [aria-disabled="true"]),
-      lt-tabs:not(:defined)[server-controlled]:has(.lt-tabs__panel):not(
+      lt-tabs:not(:defined)[server-controlled]:has(> .lt-tabs__panel):not(
           :has(
-            .lt-tabs__panel[hidden],
+            > .lt-tabs__panel[hidden],
             .lt-tabs__list [aria-selected="true"],
             .lt-tabs__list [role]
           )

@@ -176,7 +176,7 @@ type BuilderFunction = ((options?: unknown) => unknown) &
 function builderFunctions(): [string, BuilderFunction][] {
   return Object.entries(lt).filter(([name, value]) => {
     if (typeof value !== "function") return false
-    return !["setAttributes", "isState", "isMarker"].includes(name)
+    return !["setAttributes", "toHtml", "isState", "isMarker"].includes(name)
   }) as [string, BuilderFunction][]
 }
 

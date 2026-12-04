@@ -27,6 +27,11 @@ No binding tools, so the same module works everywhere:
    answers 0 with the findings.
 4. `result_ptr()` and `result_len()` point to the findings as JSON.
 
+A file is read in its own language by the command line and the language
+server: `Reading` in `src/types.rs` says what JSX, Astro, Vue and Svelte do with a tag
+that a browser does not. The raw calls read HTML, with or without a template
+language.
+
 The core carries no data. The host gives it the vocabulary with
 `load_manifest_raw` and the colour contract with `load_contract_raw`, from the package
 it has. How each call answers is at the top of `src/lib.rs`.
@@ -39,8 +44,9 @@ position has to be converted. Line and column start at 1.
 `complete_raw(pointer, length)` takes `{"text": "…", "offset": 12, "html": true}`
 and answers with what there is to write at that position: classes, attribute
 values, and the elements and their attributes when `html` is false.
-`hover_raw(pointer, length)` takes `{"text": "…", "offset": 12}` and answers with
-what there is to say about the class there, or `null`. Both answer 1 with
+`hover_raw(pointer, length)` takes the same and answers with what there is to say
+about the class there, and about the element or the attribute when `html` is false,
+or `null`. Both answer 1 with
 `{"error": …}` for input of another shape.
 
 The loader for JavaScript is in `interfaces/src/diagnostics/core.ts`, and

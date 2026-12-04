@@ -24,8 +24,8 @@
 use std::collections::HashMap;
 
 use crate::diagnose::{
-    attribute, flag_as_written, is_spread, is_templated, is_templated_value, shorthand, spread,
-    tag_end,
+    attribute, class_from_elsewhere, flag_as_written, is_spread, is_templated, is_templated_value,
+    shorthand, spread, tag_end,
 };
 use crate::parts::{host_content, matches, parse, templated_host};
 use crate::references::{decode, fragment, has_class, non_empty, value, within, Node};
@@ -373,6 +373,20 @@ impl Host<'_> {
             return None;
         }
         let labels = self.own_named("label");
+        // A component around the control can be its label, and where no
+        // label is written, any component in the host can.
+        let in_component = crate::references::ancestors(nodes, n)
+            .take_while(|&a| a != self.h)
+            .any(|a| is_component(&nodes[a].name));
+        if in_component
+            || (labels.is_empty()
+                && self
+                    .own
+                    .iter()
+                    .any(|&o| is_filled_elsewhere(&nodes[o].name)))
+        {
+            return None;
+        }
         // A label with a bound `for`, like `:for` or `asp-for`, or a spread,
         // points at something only the server knows.
         if labels.iter().any(|&l| {
@@ -600,7 +614,15 @@ impl Host<'_> {
             .filter(|&n| has_attribute(&nodes[n], "data-value"))
             .collect();
         let field = self.first("value");
+        // Without `name`, the field sends nothing with the form: the app
+        // reads the choice from the event, as when several can be chosen, and
+        // keeps the codes itself.
+        let sends = self.first("control").is_some_and(|c| {
+            attribute(&nodes[c].attributes, "name").is_some()
+                || value(&nodes[c], "asp-for").is_some()
+        });
         match (with_value.first(), field) {
+            (Some(_), None) if !sends => Vec::new(),
             (Some(&n), None) => vec![finding(
                 "value-without-field",
                 &nodes[n],
@@ -643,17 +665,8 @@ impl Host<'_> {
         let nodes = self.nodes();
         let l = self.field_label()?;
         let label = &nodes[l];
-        // Classes the core does not read, such as JSX's `className`,
-        // Svelte's `class:lt-label`, Astro's `class:list` and Datastar's
-        // `data-class`, may give it: the template decides.
-        let other_class = label.attributes.iter().any(|a| {
-            let n = lossy(&lowercase(&a.name));
-            n == "classname" || n.starts_with("class:") || n.starts_with("data-class")
-        });
         if has_class(label, |c| equals(c, "lt-label"))
-            || other_class
-            || bound(label, "class")
-            || spread(&label.attributes)
+            || class_from_elsewhere(&label.attributes)
             || value(label, "class")
                 .and_then(|a| a.value.as_deref())
                 .is_some_and(is_templated_value)

@@ -1,5 +1,6 @@
 import { playwright } from "@vitest/browser-playwright"
 import { defineConfig } from "vitest/config"
+import { firefoxLaunch } from "./scripts/firefox-launch"
 
 export default defineConfig({
   test: {
@@ -27,7 +28,11 @@ export default defineConfig({
          * https://github.com/microsoft/playwright/issues/40562 (mouse)
          * Chromium and WebKit emulate focus and mouse per page.
          */
-        { browser: "firefox", fileParallelism: false },
+        {
+          browser: "firefox",
+          fileParallelism: false,
+          provider: playwright({ launchOptions: firefoxLaunch() }),
+        },
         { browser: "webkit" },
       ],
       headless: true,

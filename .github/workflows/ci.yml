@@ -19,6 +19,7 @@ jobs:
   authors:
     name: Authors
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v7
@@ -66,6 +67,7 @@ jobs:
   changes:
     name: What changed
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     outputs:
       only-presentation: ${{ steps.files.outputs.only-presentation }}
       frame: ${{ steps.files.outputs.frame }}
@@ -118,6 +120,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.only-presentation == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v7
@@ -145,6 +148,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v7
@@ -179,6 +183,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # Playwright's own image, with the browsers and every library they need
     # already in it. `playwright install --with-deps` fetched those libraries
     # with apt on every run, and the runner's package mirror sometimes took
@@ -240,12 +245,13 @@ jobs:
         run: bunx vitest --config vitest.config.ts --run --project ${{ matrix.part.project }} --shard=${{ matrix.part.shard }}
 
   # The package built, and everything that runs it: the CLIs, the language
-  # servers, the editor and what a screen reader is given.
+  # servers and the editor.
   hosts:
     name: The package and its hosts
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # The same image as `browsers`.
     container:
       image: mcr.microsoft.com/playwright:v1.60.0-noble
@@ -268,11 +274,6 @@ jobs:
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - uses: ./.github/actions/prepare
-
-      # What "The accessibility tree" reads AT-SPI with. The same script runs
-      # in the check's own container on a machine that is not Linux.
-      - name: Accessibility tools
-        run: bash interfaces/scripts/accessibility/install.sh
 
       # The publishing workflow always runs the latest npm, and `npm pack` is
       # part of the build checks. If CI does not use the same npm, a change in
@@ -312,18 +313,6 @@ jobs:
         working-directory: interfaces
         run: bun scripts/check-rendered.ts
 
-      # That every fact the tree check builds on has one source: the texts,
-      # the states, the packages, the Bun and the steps the deviations name.
-      - name: The accessibility sources
-        run: bun interfaces/scripts/check-accessibility-sources.ts
-
-      # What a screen reader is given, read through AT-SPI in the engines in
-      # ENGINE_NAMES (platform.ts), against the accessibility contracts, with
-      # every contract's mutations required to fail. Locally it runs in this
-      # same image.
-      - name: The accessibility tree
-        run: bun interfaces/scripts/check-accessibility-tree.ts
-
       # The language server over real standard input and output, in every
       # host: Node, the executable and the VS Code extension's server. The jar
       # is tested in "Rust core and Kotlin".
@@ -356,12 +345,69 @@ jobs:
       - name: VS Code extension
         run: xvfb-run -a bun vscode/scripts/check-vscode.ts
 
+  # What a screen reader is given. A runner of its own: it grows with every
+  # contract, and held the rest of `hosts` back.
+  accessibility:
+    name: What a screen reader is given
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The same image as `browsers`.
+    container:
+      image: mcr.microsoft.com/playwright:v1.60.0-noble
+
+    steps:
+      # As in `browsers`: a C linker, unzip and Rust, and a home folder
+      # Firefox will start in as root.
+      - name: Container tools
+        run: |
+          export HOME=/root
+          echo "HOME=/root" >> "$GITHUB_ENV"
+          apt-get update
+          apt-get install --yes --no-install-recommends gcc libc6-dev unzip
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/checkout@v7
+
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - uses: ./.github/actions/prepare
+
+      # What "The accessibility tree" reads AT-SPI with. The same script runs
+      # in the check's own container on a machine that is not Linux.
+      - name: Accessibility tools
+        run: bash interfaces/scripts/accessibility/install.sh
+
+      # As in `hosts`.
+      - name: Update npm
+        run: npm install --global npm@latest
+
+      # The recipes load the package from `interfaces/dist`.
+      - name: Build the package
+        run: bun --filter @lo-tek/interfaces build
+
+      # That every fact the tree check builds on has one source: the texts,
+      # the states, the packages, the Bun and the steps the deviations name.
+      - name: The accessibility sources
+        run: bun interfaces/scripts/check-accessibility-sources.ts
+
+      # What a screen reader is given, read through AT-SPI in the engines in
+      # ENGINE_NAMES (platform.ts), against the accessibility contracts, with
+      # every contract's mutations required to fail. Locally it runs in this
+      # same image.
+      - name: The accessibility tree
+        run: bun interfaces/scripts/check-accessibility-tree.ts
+
   # The documentation as Netlify builds it, and its checks.
   docs:
     name: Build and documentation
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # The same image as `browsers`.
     container:
       image: mcr.microsoft.com/playwright:v1.60.0-noble
@@ -444,9 +490,10 @@ jobs:
       matrix:
         part:
           # Chromium also runs the search over sequences, which only it
-          # runs, and was the longest part: two parts.
-          - { name: Chromium 1 of 2, project: chromium, shard: "1/2" }
-          - { name: Chromium 2 of 2, project: chromium, shard: "2/2" }
+          # runs, and was the longest part: three parts.
+          - { name: Chromium 1 of 3, project: chromium, shard: "1/3" }
+          - { name: Chromium 2 of 3, project: chromium, shard: "2/3" }
+          - { name: Chromium 3 of 3, project: chromium, shard: "3/3" }
           - { name: WebKit, project: webkit, shard: "1/1" }
           # Firefox runs one file at a time (vitest.config.ts), so it is
           # three parts, each with a Firefox of its own on a runner of its
@@ -490,9 +537,10 @@ jobs:
   # pull request that does not touch what they read.
   check:
     name: Lint, types and tests
-    needs: [changes, lint, browsers, hosts, docs, model]
+    needs: [changes, lint, browsers, hosts, accessibility, docs, model]
     if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Every part passed
@@ -516,6 +564,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
     runs-on: windows-latest
+    timeout-minutes: 30
     defaults:
       run:
         shell: bash
@@ -571,6 +620,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v7
