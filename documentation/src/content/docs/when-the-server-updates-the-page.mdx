@@ -45,7 +45,7 @@ If an update replaces an element anyway, and something the user did is lost, the
 
 `<lt-toast>`, `<lt-connection-status>` and `<lt-session-timeout>` are different, since they write content of their own. Put them outside the part of the page that is updated, for example last in `<body>`.
 
-If they have to be inside it, write `data-ignore-morph` on them. This is an attribute from Datastar that tells it to leave an element alone, and the builder functions write it for you. Without it, a message is taken out and put back, and a screen reader may read it once more. htmx does not know the attribute, and removes the message when it replaces the part they are in.
+If they have to be inside it, write `data-ignore-morph` on them, both in the page and in the answer. This is an attribute from Datastar that tells it to leave an element alone, and the builder functions write it for you. Without it, a message is taken out and put back, and a screen reader may read it once more. htmx does not know the attribute. Its ordinary swaps replace the part they are in, and the message is gone.
 
 ## An id in a loop
 

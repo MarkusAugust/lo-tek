@@ -257,7 +257,12 @@ const css = [
 				event.preventDefault()
 		})
 		preview.shadowRoot?.addEventListener("submit", (event) => {
-			event.preventDefault()
+			const { submitter, target } = event as SubmitEvent
+			const method =
+				submitter?.getAttribute("formmethod") ??
+				(target as HTMLFormElement).getAttribute("method")
+			// `method="dialog"` closes its dialog, and goes nowhere.
+			if (method?.toLowerCase() !== "dialog") event.preventDefault()
 		})
 	}
 </script>

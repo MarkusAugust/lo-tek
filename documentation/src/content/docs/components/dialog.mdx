@@ -233,7 +233,7 @@ A modal dialog on the browser's own `<dialog>`. Open it with `showModal()` and c
 </Tabs>
 
 - `<form method="dialog">` closes the dialog on any button in it, and puts the button's `value` in `dialog.returnValue`. `formmethod="post"` on a button sends the form to the server instead.
-- Escape closes the dialog, and a click outside does not. To stop Escape, during a save for example, call `preventDefault()` on `keydown` for the Escape key. Doing it on the `cancel` event is not enough, since Chromium closes the dialog when the user presses again.
+- Escape closes the dialog, and a click outside does not. To keep it open during a save, write `closedby="none"` on the `<dialog>` and call `preventDefault()` on its `cancel` event, and take both away afterwards. You need both. Safari does not know `closedby`, and the other browsers close the dialog at a later press when only `cancel` is stopped.
 - Make the heading's id from a key in the data, so it is [the same on every render](../../when-the-server-updates-the-page/#an-id-in-a-loop).
 - `<dialog open>` in your markup is not a modal, only a box on the page. `showModal()` is what moves the focus in, keeps it there and makes the rest of the page inert.
 

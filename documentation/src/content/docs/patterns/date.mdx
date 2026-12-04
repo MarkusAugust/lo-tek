@@ -15,7 +15,7 @@ The calendar looks different from browser to browser, as the list of a `<select>
 
 | What happens | What to do |
 | --- | --- |
-| Safari wants the separators. If the user writes `31052079`, the field is empty, and the form sends nothing | Show how the date is written in the help text. The order is the one of the user's browser and not of your page, so mention the calendar too |
+| Safari wants the separators. If the user writes `31052079`, the field is empty, and the form sends nothing. `validity.badInput` is then `true`, so you can tell it from a field where nothing was written | Show how the date is written in the help text. The order is the one of the user's browser and not of your page, so mention the calendar too |
 | Chrome accepts almost any digits. Someone who writes the year first, as in `20260531`, gets a date in the year 60531, and the field says that it is valid | Always set `min` and `max` |
 | Safari on an iPhone lets the user choose a date outside `min` and `max` | Say which dates are allowed in the error text, and check the date on the server too |
 

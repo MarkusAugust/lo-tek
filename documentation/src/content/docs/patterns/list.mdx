@@ -35,7 +35,7 @@ Use `textContent` when you write what the user searched for into the page, and n
 
 ## Ignore answers that come too late
 
-Answers do not always come in the order they were asked for. The one to "flo" can arrive after the one to "floor 9", and the list would then show the wrong result. In the HTML version each request gets a number, and when the answer comes, the code looks at whether a newer request has been sent:
+Answers do not always come in the order they were asked for. The one to "flo" can arrive after the one to "floor 9", and the list would then show the wrong result. In the HTML version each request gets a number, and when the answer comes, the code looks at whether a newer request has been sent. `mine` is the number of this request, and `latest` is the number of the last one:
 
 ```js
 // The user has asked for something else since.

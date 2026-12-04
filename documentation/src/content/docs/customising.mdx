@@ -20,18 +20,17 @@ This page is about changing one thing at a time. These are the other pages about
 
 ## Change a colour
 
-A colour is named after what it means and what it is used for. `--lt-color-accent-fill` is the accent colour as a filled surface, for example behind the text of a button, and `--lt-color-accent-content` is the text on it. This makes the fill purple and its text white, everywhere they are used:
+A colour is named after what it means and what it is used for. `--lt-color-accent-fill` is the accent colour as a filled surface, for example behind the text of a button. This makes it purple, everywhere it is used:
 
 ```css
 :root {
 	--lt-color-accent-fill: #7c3aed;
-	--lt-color-accent-content: #ffffff;
 }
 ```
 
-Only these two change. Links, tinted surfaces and the button under the pointer use other colours from the same family, and are still blue. If all of it should be your colour, [make a theme](../your-own-theme/), which calculates the whole family.
+Only the fill changes. Links, tinted surfaces and the button under the pointer use other colours from the same family, and are still blue. If all of it should be your colour, [make a theme](../your-own-theme/), which calculates the whole family.
 
-LO-TEK's own colours have enough contrast in both the light and the dark theme. When you replace one, you have to check it against the colours it is used with. This command reads your stylesheet, and says which colours do not have enough. For the two above it says that the purple is too dark in the dark theme. [A colour for each theme](#a-colour-for-each-theme) shows how to give each theme its own.
+LO-TEK's own colours have the contrast that WCAG AA requires, in both the light and the dark theme. When you replace one, you have to check it against the colours it is used with. This command reads your stylesheet, and says which colours do not have enough. For the one above it says that the purple is too dark in the dark theme. [A colour for each theme](#a-colour-for-each-theme) shows how to give each theme its own.
 
 ```bash
 npx @lo-tek/interfaces check-theme theme.css
