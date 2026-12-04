@@ -9231,13 +9231,13 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<form\n  data-signals=\"{codename: '', touched: false}\"\n  data-computed:invalid=\"$touched && $codename.trim() === ''\"\n>\n  <lt-field>\n    <label class=\"lt-label\" for=\"codename\" data-required=\"symbol\">Codename</label>\n    <input\n      class=\"lt-input\"\n      id=\"codename\"\n      type=\"text\"\n      name=\"codename\"\n      data-bind:codename\n      data-on:blur=\"$touched = true\"\n    />\n    <p class=\"lt-error-text\" hidden data-attr:hidden=\"!$invalid\">Enter a codename.</p>\n  </lt-field>\n\n  <button class=\"lt-button\" type=\"submit\">Order the job</button>\n</form>\n\n<script type=\"module\">\n  import { defineLtField } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/field/lt-field.js\"\n\n  defineLtField()\n</script>",
+          "code": "<form\n  novalidate\n  data-signals=\"{codename: '', touched: false}\"\n  data-computed:invalid=\"$touched && $codename.trim() === ''\"\n>\n  <lt-field>\n    <label class=\"lt-label\" for=\"codename\" data-required=\"symbol\">Codename</label>\n    <input\n      class=\"lt-input\"\n      id=\"codename\"\n      type=\"text\"\n      name=\"codename\"\n      required\n      data-bind:codename\n      data-on:blur=\"$touched = true\"\n    />\n    <p class=\"lt-error-text\" hidden data-attr:hidden=\"!$invalid\">Enter a codename.</p>\n  </lt-field>\n\n  <button class=\"lt-button\" type=\"submit\">Order the job</button>\n</form>\n\n<script type=\"module\">\n  import { defineLtField } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/field/lt-field.js\"\n\n  defineLtField()\n</script>",
           "section": "HTML with Datastar"
         },
         {
           "lang": "html",
           "meta": null,
-          "code": "<lt-field>\n  <label class=\"lt-label\" for=\"fixer\" data-required=\"text\">Fixer's address</label>\n  <input class=\"lt-input\" id=\"fixer\" type=\"email\" name=\"fixer\" value=\"fixer@\" />\n  <p class=\"lt-help-text\">The board writes to the fixer, never to the crew.</p>\n  <p class=\"lt-error-text\">Enter the fixer's address, for example fixer@relay.example.</p>\n</lt-field>",
+          "code": "<lt-field>\n  <label class=\"lt-label\" for=\"fixer\" data-required=\"text\">Fixer's address</label>\n  <input class=\"lt-input\" id=\"fixer\" type=\"email\" name=\"fixer\" value=\"fixer@\" required />\n  <p class=\"lt-help-text\">The board writes to the fixer, never to the crew.</p>\n  <p class=\"lt-error-text\">Enter the fixer's address, for example fixer@relay.example.</p>\n</lt-field>",
           "section": "HTML with Datastar"
         }
       ],
@@ -9593,7 +9593,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<lt-field>\n  <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">Fixer's address</label>\n  <input class=\"lt-input\" id=\"fixer\" type=\"email\" name=\"fixer\" value=\"fixer@\" />\n  <p class=\"lt-help-text\">The board writes to the fixer, never to the crew.</p>\n  <p class=\"lt-error-text\">Enter the fixer's address, for example fixer@relay.example.</p>\n</lt-field>",
+          "code": "<lt-field>\n  <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">Fixer's address</label>\n  <input class=\"lt-input\" id=\"fixer\" type=\"email\" name=\"fixer\" value=\"fixer@\" required />\n  <p class=\"lt-help-text\">The board writes to the fixer, never to the crew.</p>\n  <p class=\"lt-error-text\">Enter the fixer's address, for example fixer@relay.example.</p>\n</lt-field>",
           "section": "Three categories"
         },
         {
@@ -10079,7 +10079,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<lt-field>\n  <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">Fixer's address</label>\n  <input class=\"lt-input\" id=\"fixer\" type=\"email\" name=\"fixer\">\n  <p class=\"lt-help-text\">The board writes to the fixer, never to the crew.</p>\n  <p class=\"lt-error-text\">Enter the fixer's address, for example fixer@relay.example.</p>\n</lt-field>",
+          "code": "<lt-field>\n  <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">Fixer's address</label>\n  <input class=\"lt-input\" id=\"fixer\" type=\"email\" name=\"fixer\" required>\n  <p class=\"lt-help-text\">The board writes to the fixer, never to the crew.</p>\n  <p class=\"lt-error-text\">Enter the fixer's address, for example fixer@relay.example.</p>\n</lt-field>",
           "section": "When the markup is not made with a builder function"
         },
         {

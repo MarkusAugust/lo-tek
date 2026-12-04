@@ -1400,6 +1400,7 @@ only what you use, ${TOKENS_FIRST}`,
 
 \`\`\`html
 <form
+  novalidate
   data-signals="{codename: '', touched: false}"
   data-computed:invalid="$touched && $codename.trim() === ''"
 >
@@ -1410,6 +1411,7 @@ only what you use, ${TOKENS_FIRST}`,
       id="codename"
       type="text"
       name="codename"
+      required
       data-bind:codename
       data-on:blur="$touched = true"
     />
@@ -1459,7 +1461,7 @@ therefore send this as plain HTML:
 \`\`\`html
 <lt-field>
   <label class="lt-label" for="fixer" data-required="text">Fixer's address</label>
-  <input class="lt-input" id="fixer" type="email" value="fixer@" />
+  <input class="lt-input" id="fixer" type="email" name="fixer" value="fixer@" required />
   <p class="lt-help-text">The board writes to the fixer, never to the crew.</p>
   <p class="lt-error-text">Enter the fixer's address, for example fixer@relay.example.</p>
 </lt-field>
