@@ -56,9 +56,10 @@
   /* A square. It has its size from here and not from its padding, which is
      inherited from whatever is around it, and it never gives way: in a narrow
      row it is the text beside it that wraps. It is as high as a button with
-     text and no `--lt-button-padding`, so the two stand on one line. */
+     text and no `--lt-button-padding`. */
   .lt-button[data-icon-only] {
     flex: none;
+    gap: 0;
     justify-content: center;
     inline-size: calc(
       1lh +
@@ -76,6 +77,22 @@
   .lt-button[data-icon-only][data-size="small"] {
     inline-size: var(--lt-spacing-8);
     block-size: var(--lt-spacing-8);
+  }
+
+  /* The baseline of a text, from a character with no width. An icon has none,
+     so in a cell or a paragraph the square stood on the icon's lower edge,
+     some pixels higher than a button with text beside it. `vertical-align`
+     only comes near, by how the font is drawn. */
+  .lt-button[data-icon-only]::before {
+    content: "\200b";
+    inline-size: 0;
+  }
+
+  /* An empty alternative text keeps the character out of the button's name. */
+  @supports (content: "" / "") {
+    .lt-button[data-icon-only]::before {
+      content: "\200b" / "";
+    }
   }
 
   /* The icon is larger than one beside a text. */

@@ -207,6 +207,28 @@ describe("lt-button sizes", () => {
     expect(size("in-table")).toEqual([32, 32])
   })
 
+  it("stands on line with a button with text, where there is no flex row", () => {
+    const pair = (id: string, attributes: string, inside: string) => `
+      <button class="lt-button" ${attributes} id="${id}-text">Open</button>
+      <button class="lt-button" data-icon-only ${attributes} aria-label="Add" id="${id}-icon">${inside}</button>`
+    const spinner = `<span class="lt-spinner" data-size="small" aria-hidden="true"></span>`
+    mount(`
+      <p>${pair("medium", "", ICON)}</p>
+      <p>${pair("small", 'data-size="small"', ICON)}</p>
+      <p>${pair("spinner", 'data-size="small"', spinner)}</p>
+      <table class="lt-table"><tbody><tr>
+        <td>${pair("cell", 'data-size="small"', ICON)}</td>
+      </tr></tbody></table>
+    `)
+
+    const top = (id: string) =>
+      (document.getElementById(id) as HTMLElement).getBoundingClientRect().top
+    for (const id of ["medium", "small", "spinner", "cell"])
+      expect(Math.abs(top(`${id}-icon`) - top(`${id}-text`)), id).toBeLessThan(
+        0.1,
+      )
+  })
+
   it("has the icon in the middle of the square", () => {
     mount(`
       <button class="lt-button" data-icon-only aria-label="Add" id="medium">${ICON}</button>
