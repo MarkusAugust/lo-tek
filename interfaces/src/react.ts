@@ -63,7 +63,9 @@ export type ReactAttributes<T> = {
         ? "tabIndex"
         : K extends "autocomplete"
           ? "autoComplete"
-          : K]: K extends "tabindex" ? number : T[K]
+          : K extends "popovertarget"
+            ? "popoverTarget"
+            : K]: K extends "tabindex" ? number : T[K]
 }
 
 /**
@@ -79,7 +81,7 @@ export type ReactAttributes<T> = {
  * `react.browser.test.ts` calls every builder function here with every
  * allowed value it declares, collects all attribute names in the result,
  * including those in lists and nested levels, and rejects every name React
- * spells differently. The list there is React's and is longer than the four
+ * spells differently. The list there is React's and is longer than the five
  * we rename, so a builder function that one day outputs `readonly` or
  * `maxlength` stops there and not in a consumer's console.
  */
@@ -88,6 +90,7 @@ const REACT_NAMES: Record<string, string> = {
   for: "htmlFor",
   tabindex: "tabIndex",
   autocomplete: "autoComplete",
+  popovertarget: "popoverTarget",
 }
 
 export function toReactAttributes<T extends Record<string, unknown>>(

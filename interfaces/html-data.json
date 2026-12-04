@@ -135,7 +135,7 @@
       "name": "lt-popover",
       "description": {
         "kind": "markdown",
-        "value": "A panel that hangs from a button and closes itself. A button and a panel with the class `lt-popover` and an id from the template; the component sets `popover` and `aria-controls` where the markup came without them, but never the id."
+        "value": "A panel that hangs from a button and closes itself. A button with `popovertarget` and a panel with the class `lt-popover`, `popover` and an id from the template, which the browser opens also before the component is there. The component sets `popover` and `aria-controls` where the markup came without them, but never the id."
       },
       "attributes": [
         {
@@ -438,6 +438,51 @@
         {
           "name": "Documentation",
           "url": "https://lo-tek.sobernetics.no/components/connection-status/"
+        }
+      ]
+    }
+  ],
+  "globalAttributes": [
+    {
+      "name": "data-surface",
+      "description": {
+        "kind": "markdown",
+        "value": "Fills the element with a brand colour, and gives what is in it the colours that hold on it. A card, a dialog or a field inside is as usual."
+      },
+      "values": [
+        {
+          "name": "accent",
+          "description": {
+            "kind": "markdown",
+            "value": "The colour of the primary button and the links."
+          }
+        },
+        {
+          "name": "brand1",
+          "description": {
+            "kind": "markdown",
+            "value": "The first brand colour."
+          }
+        },
+        {
+          "name": "brand2",
+          "description": {
+            "kind": "markdown",
+            "value": "The second brand colour."
+          }
+        },
+        {
+          "name": "brand3",
+          "description": {
+            "kind": "markdown",
+            "value": "The third brand colour."
+          }
+        }
+      ],
+      "references": [
+        {
+          "name": "Documentation",
+          "url": "https://lo-tek.sobernetics.no/brand-surfaces/"
         }
       ]
     }

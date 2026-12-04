@@ -392,14 +392,14 @@ describe("lt-error-summary, every sequence of updates", () => {
     mount(RECIPE)
     await settle()
     const written = new Set(
-      [...renderedMarkup().matchAll(/\s(data-lt-ax-[a-z]+)=/g)].map(
+      [...renderedMarkup().matchAll(/\s(data-lt-ax-[a-z-]+)=/g)].map(
         (m) => m[1],
       ),
     )
     // The state facts only appear where they hold.
     const always = core.facts.filter(
       (f) =>
-        !/-(focused|checked|mixed|modal|disabled|value|selected|invalid)$/.test(
+        !/-(focused|checked|mixed|modal|disabled|value|selected|invalid|popover-open)$/.test(
           f,
         ),
     )

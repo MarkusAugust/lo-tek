@@ -20,6 +20,117 @@
     color: var(--lt-color-neutral-text-strong);
   }
 
+  /* The same room under the label as there is over the help text, so the
+     control's focus ring, which reaches 4 pixels out, stays off the letters.
+     A margin on the label and not a gap in the field: it is there without
+     `<lt-field>`, and whatever the control is wrapped in.
+
+     Not when the control is in the label, where the control has the room
+     over it, nor directly beside a checkbox, a radio button or a switch,
+     alone or in an element with its help text: the label is not over those.
+     A hidden field between them, as server frameworks write, does not count,
+     and an element with a control of its own is a field. By the type of the
+     control, since that holds with any row around them. The selector weighs
+     nothing, so `lt-sr-only` keeps its own margin. */
+  :where(
+    .lt-label,
+    lt-field:not(:defined):has(input:not([type="hidden"]), textarea, select)
+      > label:first-of-type
+  ):where(
+    :not(
+      :has(input:not([type="hidden"]), textarea, select),
+      :is(
+          [type="checkbox"],
+          [type="radio"],
+          :is([type="checkbox"], [type="radio"]) + [type="hidden"]
+        )
+        + *,
+      :is(
+          [type="checkbox"],
+          [type="radio"],
+          :is([type="checkbox"], [type="radio"]) + [type="hidden"]
+        )
+        + :not(:has(input, textarea, select))
+        > *,
+      :has(
+        + :is([type="checkbox"], [type="radio"]),
+        + [type="hidden"] + :is([type="checkbox"], [type="radio"])
+      ),
+      :not(:has(input, textarea, select)):has(
+          + :is([type="checkbox"], [type="radio"]),
+          + [type="hidden"] + :is([type="checkbox"], [type="radio"])
+        )
+        > *
+    )
+  ) {
+    margin-block-end: var(--lt-spacing-1);
+  }
+
+  /* A help text or an error text between the label and the control has the
+     same room on both sides, the second of two such texts too. After the
+     same labels as above, so a text under the control or under a checkbox
+     stays where it is. The element and not `lt-label`, which a label in
+     `<lt-field>` first has when the component is registered. */
+  label:where(
+    :not(
+      :has(input:not([type="hidden"]), textarea, select),
+      :is(
+          [type="checkbox"],
+          [type="radio"],
+          :is([type="checkbox"], [type="radio"]) + [type="hidden"]
+        )
+        + *,
+      :is(
+          [type="checkbox"],
+          [type="radio"],
+          :is([type="checkbox"], [type="radio"]) + [type="hidden"]
+        )
+        + :not(:has(input, textarea, select))
+        > *,
+      :has(
+        + :is([type="checkbox"], [type="radio"]),
+        + [type="hidden"] + :is([type="checkbox"], [type="radio"])
+      ),
+      :not(:has(input, textarea, select)):has(
+          + :is([type="checkbox"], [type="radio"]),
+          + [type="hidden"] + :is([type="checkbox"], [type="radio"])
+        )
+        > *
+    )
+  )
+  + :is(.lt-help-text, .lt-error-text),
+  label:where(
+      :not(
+        :has(input:not([type="hidden"]), textarea, select),
+        :is(
+            [type="checkbox"],
+            [type="radio"],
+            :is([type="checkbox"], [type="radio"]) + [type="hidden"]
+          )
+          + *,
+        :is(
+            [type="checkbox"],
+            [type="radio"],
+            :is([type="checkbox"], [type="radio"]) + [type="hidden"]
+          )
+          + :not(:has(input, textarea, select))
+          > *,
+        :has(
+          + :is([type="checkbox"], [type="radio"]),
+          + [type="hidden"] + :is([type="checkbox"], [type="radio"])
+        ),
+        :not(:has(input, textarea, select)):has(
+            + :is([type="checkbox"], [type="radio"]),
+            + [type="hidden"] + :is([type="checkbox"], [type="radio"])
+          )
+          > *
+      )
+    )
+    + :is(.lt-help-text, .lt-error-text)
+    + :is(.lt-help-text, .lt-error-text) {
+    margin-block-end: var(--lt-spacing-1);
+  }
+
   .lt-label[data-required]::after,
   :where(
       lt-field:not(:defined):has(input:not([type="hidden"]), textarea, select)

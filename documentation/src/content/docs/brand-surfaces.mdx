@@ -1,0 +1,147 @@
+---
+title: Brand surfaces
+description: Fill a header, a band or a section with a brand colour, and keep the contrast of everything in it.
+---
+
+import Example from "../../components/Example.astro"
+
+The components have colours for a page that is nearly white, or nearly black. On a green header the links, the secondary buttons and the focus ring almost disappear. `data-surface` fills an element with a brand colour, and gives everything in it colours that can be read there. You write the components as usual:
+
+<Example recipe
+  styles={["tokens", "button", "card", "heading", "icon", "input", "label", "link", "navigation", "paragraph", "search"]} layout="flow" customCss={`
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lt-spacing-3) var(--lt-spacing-6);
+  padding: var(--lt-spacing-3) var(--lt-spacing-6);
+}
+
+.site-header form {
+  flex: 1 1 12rem;
+}
+`} code={`
+<header class="site-header" data-surface="brand1">
+  <a class="lt-link" href="/">Halcyon</a>
+  <nav class="lt-navigation" aria-label="Main menu">
+    <button class="lt-button" data-variant="secondary" type="button" popovertarget="main-menu">Menu</button>
+    <ul class="lt-navigation__list" id="main-menu" popover="auto">
+      <li><a href="/jobs" aria-current="page">Jobs</a></li>
+      <li><a href="/crews">Crews</a></li>
+    </ul>
+  </nav>
+  <form role="search" action="/search">
+    <input class="lt-input lt-search" type="search" name="q" aria-label="Search the jobs" />
+  </form>
+  <a class="lt-button" data-variant="secondary" href="/log-in">Log in</a>
+  <a class="lt-button" href="/order">Order a job</a>
+</header>
+`} />
+
+It is an attribute, and not a class with a builder function, as `data-theme` is. Write it as it is in React, Astro and kotlinx.html too.
+
+## The four surfaces
+
+<Example
+  styles={["tokens", "button", "link", "paragraph"]} layout="stack" customCss={`
+.band {
+  padding: var(--lt-spacing-4) var(--lt-spacing-6);
+}
+`} code={`
+<section class="band" data-surface="accent">
+  <p class="lt-paragraph">Offer EB 5,000,000. <a class="lt-link" href="/terms">The terms</a></p>
+  <button class="lt-button">Take the job</button>
+</section>
+<section class="band" data-surface="brand1">
+  <p class="lt-paragraph">Offer EB 5,000,000. <a class="lt-link" href="/terms">The terms</a></p>
+  <button class="lt-button">Take the job</button>
+</section>
+<section class="band" data-surface="brand2">
+  <p class="lt-paragraph">Offer EB 5,000,000. <a class="lt-link" href="/terms">The terms</a></p>
+  <button class="lt-button">Take the job</button>
+</section>
+<section class="band" data-surface="brand3">
+  <p class="lt-paragraph">Offer EB 5,000,000. <a class="lt-link" href="/terms">The terms</a></p>
+  <button class="lt-button">Take the job</button>
+</section>
+`} />
+
+Each is filled with the `fill` role of its [family](../design-tokens/#families), in the theme the page has. In the dark theme the fill is lighter and the text on it is dark.
+
+Another value does nothing, and [`lotek check`](../command-line/) warns about it. There is no `danger` surface: a message about an error is an [alert](../components/alert/).
+
+## What is different inside
+
+Every [colour role](../design-tokens/#roles) has the same name and the same job, and another value. `--lt-color-neutral-canvas` is the fill, `--lt-color-neutral-text` is the text you can read on it, and `--lt-color-accent-fill` is a button you can see on it. So a component of your own that reads the roles holds as well, with no rule for the header:
+
+```css
+.user-menu {
+	color: var(--lt-color-neutral-text);
+	border: 1px solid var(--lt-color-neutral-border);
+}
+
+.user-menu:hover {
+	background: var(--lt-color-accent-surface);
+}
+```
+
+The fill leaves room for one text colour, and not for three. That has consequences:
+
+- Muted text, such as help text, is as strong as the rest. It is still smaller.
+- A visited link has the same colour as the others.
+- Error text has the colour of the text. Say in words what is wrong, as you do elsewhere.
+
+The danger button and the bar of a [progress](../components/progress/) keep a tint of their own hue.
+
+## What is as usual inside
+
+A component that paints a surface of its own has its ordinary colours, and so has what is in it: [card](../components/card/), [alert](../components/alert/), [badge](../components/badge/), [accordion](../components/accordion/), [error summary](../components/error-summary/), [dialog](../components/dialog/), [popover](../components/popover/), [tooltip](../components/tooltip/), [toast](../components/toast/), and the text fields, [select](../components/select/) and [file upload](../components/file-upload/). Their focus ring has the colour of the surface, since it is drawn outside them.
+
+An accordion with `data-variant="ghost"` has no surface, and follows the one it is on. So do the checkbox, the radio button, the switch and the toggle group.
+
+A panel of your own follows the surface too, and so does a copy from [`lotek takeover`](../command-line/#takeover): the list above is of LO-TEK's classes.
+
+A card can be a brand surface itself:
+
+<Example
+  styles={["tokens", "button", "card"]} layout="row" code={`
+<div class="lt-card" data-surface="brand2">
+  <h3 class="lt-card__title">Job 222-0481</h3>
+  <p>The tower in sector 4, before the rain.</p>
+  <button class="lt-button" data-variant="secondary">Read the brief</button>
+</div>
+`} />
+
+## In a theme, and in each other
+
+A `data-theme` inside a brand surface has the colours of that theme, and its page colour behind them. A brand surface inside a `data-theme` is filled from that theme. They can also be on the same element, and then the surface is in that theme:
+
+```html
+<header data-theme="dark" data-surface="brand1"></header>
+```
+
+A brand surface inside another is the same as it is alone.
+
+## With your own colours
+
+The rules are `var()` of the colours the theme has, so they follow [a theme from the generator](../your-own-theme/), also one you made with an older version of LO-TEK. The contrast holds in every theme the generator can make: 4.5:1 for text, and 3:1 for the focus ring and for the edge or the fill a control is known by. If you write the colours yourself, look at the surfaces you use. `lotek check-theme` checks the colours on the page, and not on a brand surface.
+
+Set your colours on `:root` or on a `data-theme`. A colour you set on a class of your own around the surface does not reach the surface, or a card in it: they are written from the theme.
+
+To change one colour on one surface, set the role there. This gives the lines between rows the strength of a border. The contrast of what you set is yours to check:
+
+```css
+.site-header {
+	--lt-color-neutral-border-subtle: var(--lt-color-neutral-border);
+}
+```
+
+When the element has `data-theme` too, that does nothing: set the role on what is inside, or put `data-theme` on an element around it. `--lt-focus-ring` is always set on what is inside, since the ring of the surface itself lies on the page.
+
+The value the theme gives a role, whatever surface it is read on, is in a variable with `theme` where the role has `color`: `--lt-theme-accent-fill` for `--lt-color-accent-fill`.
+
+Two things do not follow the surface. A link without `lt-link` has the browser's blue. `--lt-icon-search`, `--lt-icon-calendar` and `--lt-icon-clock` have the grey of a field.
+
+## On paper and in high contrast
+
+A browser leaves the backgrounds out when it prints, and light text would be printed on white. So the surface applies to the screen only, and on paper the header is dark text on white. In high contrast the system decides the colours, and the surface does nothing there either.

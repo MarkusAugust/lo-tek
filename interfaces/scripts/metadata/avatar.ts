@@ -69,6 +69,7 @@ export const avatar: ComponentDoc = {
             stack: {
               tag: "ul",
               from: ["avatar.stack"],
+              attributes: { role: "list" },
               children: [
                 {
                   tag: "li",

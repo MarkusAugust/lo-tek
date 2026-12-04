@@ -54,7 +54,7 @@ This is the question people get stuck on. The answer depends on whether the code
 
 ### The wiring: either the builder function or the component
 
-The wiring between the parts is markup: `for` and `id` in a field, `href` from the tab to the panel in a tab list, `popover` and `aria-controls` in a popover, `role="combobox"` and `role="listbox"` in a suggestion field, `aria-labelledby` on a dialog, `role="alert"` and `tabindex="-1"` on an error summary. The builder function and the component write the same wiring, so you use one of them.
+The wiring between the parts is markup: `for` and `id` in a field, `href` from the tab to the panel in a tab list, `popovertarget`, `popover` and `aria-controls` in a popover, `role="combobox"` and `role="listbox"` in a suggestion field, `aria-labelledby` on a dialog, `role="alert"` and `tabindex="-1"` on an error summary. The builder function and the component write the same wiring, so you use one of them.
 
 | Can the code that creates the markup call a builder function? | Use |
 | --- | --- |
@@ -76,7 +76,7 @@ defineLtTabs()                                                                  
 | --- | --- | --- |
 | `<lt-field>` | the wiring | the same wiring, so pick one |
 | `<lt-tabs>` | the links, ids on the panels and headings, the classes | the roles, `aria-selected`, `aria-controls`, `hidden` and the tab stops, plus arrow keys, Home and End. In React, `lt.tabs()` from `/react` also writes the roles and the selection |
-| `<lt-popover>` | the wiring, the id, the `popover` attribute | `popover` and `aria-controls` when the markup came without them, but never the id, plus position, Escape, clicking outside |
+| `<lt-popover>` | the wiring, the id, `popovertarget` and `popover`, so the browser [opens the panel also without JavaScript](/components/popover/#without-javascript) | `popover` and `aria-controls` when the markup came without them, but never the id, plus position, closing when the focus leaves, the state through an update |
 | `<lt-suggestion>` | the roles, the wiring and ids on the list and the options | the same when the markup came without them, plus filtering, arrow keys, number of matches |
 | `<lt-error-summary>` | the class, `role="alert"`, `tabindex="-1"` | the same when the markup came without them, plus focus here and on to the field |
 | `<lt-dialog>` | the dialog and the wiring to the heading | the same when the markup came without them, plus `showModal()`, which a server cannot call |

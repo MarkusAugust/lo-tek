@@ -19,6 +19,7 @@
 
 import { writeFileSync } from "node:fs"
 import { join } from "node:path"
+import { SURFACES } from "../src/tokens/surfaces.js"
 import {
   BUNDLED_SIZE,
   builderFunctions,
@@ -294,6 +295,22 @@ as a string.`
   }`
 }
 
+const SURFACE = `### A surface in a brand colour
+
+\`data-surface\` fills an element, such as a header or a band, with a brand
+colour, and gives everything in it colours that hold there. The values are
+${SURFACES.map((name) => `\`${name}\``).join(", ")}. Write the components as usual inside,
+also in React and kotlinx.html: the attribute has no builder function.
+
+Never paint with \`--lt-color-<family>-fill\` yourself and put components on
+it. The links, the buttons and the focus ring are made for the page, and
+cannot be read there.
+
+Inside, every colour role keeps its job: \`--lt-color-neutral-canvas\` is the
+fill, and the text roles are the text to read on it. A component that paints a
+surface of its own, such as a card, a dialog or a text field, is as usual,
+and so is what is in it.`
+
 const THEME = (recipe: Recipe) => `### Light and dark
 
 Without you doing anything, the colours follow the device's setting. A page
@@ -483,6 +500,10 @@ const NEVER_INVALID: [string, string] = [
   "The error text never shows, and the field counts as valid",
   '`hidden="false"` is set on the error text, and it hides it all the same. The attribute must be removed, not set to `false`',
 ]
+const LIST_WITHOUT_BULLETS: [string, string] = [
+  "A list is only a group to VoiceOver in Safari",
+  'Safari does not count a list without bullets or numbers as a list. Write `role="list"` on `lt-list` with `data-variant`, on `lt-steps`, on `lt-avatar-stack` and on `lt-file-upload-list`. The builder functions write it on the first two',
+]
 const SERVER_RENDERING: [string, string] = [
   "The component does nothing, and nothing says so",
   "The registration runs only on the server, where it does nothing. It must also run in the browser",
@@ -654,6 +675,7 @@ ${CHECK_IN_TESTS}`,
       NO_DEFINE,
       FOREIGN_TEXT,
       NEVER_INVALID,
+      LIST_WITHOUT_BULLETS,
       TYPESCRIPT_IN_SCRIPT,
     ],
   },
@@ -774,7 +796,7 @@ components therefore never write an id on what the user touches: the field in
 \`for\` on the label and \`id\` on the field, or wrap the field in the label.
 The tabs are links without an id, and the panels have the id the link points
 to, the same on every render. The panel in \`<lt-popover>\` needs an id in the
-same way, for \`aria-controls\` on the button; the component creates none. The
+same way, for \`popovertarget\` and \`aria-controls\` on the button; the component creates none. The
 list and the options in \`<lt-suggestion>\` can be replaced; the component
 wires them again and finds the highlighted option again by its text.
 ${PATCH_WARNINGS}
@@ -844,6 +866,7 @@ check\`. All of it is in https://lo-tek.sobernetics.no/agent/kotlin.md.`,
       NO_DEFINE,
       FOREIGN_TEXT,
       NEVER_INVALID,
+      LIST_WITHOUT_BULLETS,
       SERVER_RENDERING,
       TYPESCRIPT_IN_SCRIPT,
     ],
@@ -982,6 +1005,7 @@ ${CHECK_IN_TESTS}`,
       NO_DEFINE,
       FOREIGN_TEXT,
       NEVER_INVALID,
+      LIST_WITHOUT_BULLETS,
       SERVER_RENDERING,
     ],
   },
@@ -1150,6 +1174,7 @@ elements stay unknown. Run \`npm ls @types/react\` if something looks odd.`,
       NO_DEFINE,
       FOREIGN_TEXT,
       NEVER_INVALID,
+      LIST_WITHOUT_BULLETS,
       SERVER_RENDERING,
       [
         '"Invalid DOM property `class`"',
@@ -1309,6 +1334,7 @@ comes out bare.`,
       NO_DEFINE,
       FOREIGN_TEXT,
       NEVER_INVALID,
+      LIST_WITHOUT_BULLETS,
       [
         "The component does nothing, and nothing says so",
         "The registration is in the frontmatter, which never runs in the browser. It belongs in a `<script>` in the template",
@@ -1467,6 +1493,7 @@ a build step. Datastar does not need it in the browser. ${TO_HTML}`,
       NO_DEFINE,
       FOREIGN_TEXT,
       NEVER_INVALID,
+      LIST_WITHOUT_BULLETS,
       [
         "The server still has a dialog as open after the user pressed Escape",
         'Only the buttons post the choice. Escape is a close request, which the browser reports with `cancel` on the `<dialog>`: `data-on:cancel="@post(…)"`. Not `dialog-toggle`, which reports an empty `returnValue` both for Escape and for a close the server makes',
@@ -1792,6 +1819,7 @@ All of this, with live examples: https://lo-tek.sobernetics.no/kotlin/`,
         "The error text never shows, and the field counts as valid",
         '`attributes["hidden"] = "false"` on the error text, which hides it all the same. Leave the attribute out, or let `Lt.field(invalid = …)` decide',
       ],
+      LIST_WITHOUT_BULLETS,
       [
         "`Type mismatch` on `InputType`",
         "kotlinx.html has an `InputType` too. Import `no.lotek.InputType` by name",
@@ -1830,6 +1858,7 @@ function assemble(recipe: Recipe): string {
       whatExists(recipe),
       TOKENS,
       THEME(recipe),
+      SURFACE,
       webComponents(recipe),
       recipe.markup,
       ...(recipe.extra ? [recipe.extra] : []),

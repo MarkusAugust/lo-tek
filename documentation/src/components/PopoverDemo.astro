@@ -2,10 +2,10 @@
 import { lt } from "@lo-tek/interfaces"
 import Preview from "./Preview.astro"
 
-// The server writes the wiring: aria-controls on the button, the class and
-// popover on the panel. The component computes the position and closes on a
-// click outside.
-const box = lt.popover({ id: "demo-popover-panel" })
+// The server writes the wiring: aria-controls and popovertarget on the button,
+// the classes and popover on the panel. The component computes the position and
+// closes the panel when the focus leaves it.
+const box = lt.popover({ id: "demo-popover-panel", menu: true })
 const actions = [
   "Mark LDG-117 returned",
   "Charge the late fee",
@@ -13,7 +13,7 @@ const actions = [
 ]
 ---
 
-<Preview id="demo-popover" styles={["popover", "button"]} maxWidth="30rem">
+<Preview id="demo-popover" styles={["popover", "menu"]} maxWidth="30rem">
 	<lt-popover placement="bottom-start" {...box.host}>
 		<button {...box.trigger} {...lt.button({ variant: "secondary" })} type="button">
 			Actions

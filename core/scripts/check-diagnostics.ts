@@ -114,6 +114,20 @@ const cases: Case[] = [
     count: 0,
   },
   {
+    name: "a toggle group with its legend hidden, and one under a heading in a fieldset",
+    html: `<fieldset class="lt-toggle-group"><legend class="lt-sr-only">View</legend><label class="lt-toggle-group__option"><input type="radio" name="view"> Dry</label></fieldset>
+<fieldset class="lt-fieldset"><legend class="lt-legend">Lease length</legend><div class="lt-toggle-group"><label class="lt-toggle-group__option"><input type="radio" name="lease"> One month</label></div></fieldset>`,
+    count: 0,
+    page: true,
+  },
+  {
+    name: "a toggle group in a fieldset without a legend is reported once, on the fieldset",
+    html: `<fieldset class="lt-fieldset"><div class="lt-toggle-group"><label class="lt-toggle-group__option"><input type="radio" name="lease"> One month</label></div></fieldset>`,
+    count: 1,
+    rule: "without-name",
+    mentions: ["<fieldset> with lt-fieldset", "<legend>"],
+  },
+  {
     name: "a button class on a <div>",
     html: `<div class="lt-button">Order</div>`,
     count: 1,
@@ -1145,6 +1159,18 @@ cases.push(
     mentions: ["aria-controls", '"menu"'],
     notMentions: ["lt.field(", "for on the label", "Write that id"],
   },
+  {
+    name: "page: popovertarget points at an id that does not exist",
+    html: `<button class="lt-button" type="button" popovertarget="menu">Menu</button>`,
+    count: 1,
+    page: true,
+    severity: "error",
+    rule: "id-not-found",
+    mentions: [
+      'popovertarget="menu" points at the id "menu", which does not exist on the page. The browser then opens nothing when the button is pressed. Write that id on the panel.',
+    ],
+    notMentions: ["screen reader", "lt.field("],
+  },
   /*
    * `for` on an `<output>` names the fields its result is worked out from.
    * It is not a label, and the advice for one is not for it.
@@ -1329,6 +1355,7 @@ cases.push(
       "The help text is not wired to any field",
       "has no id",
       "Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby.",
+      'If it belongs to no field, it is ordinary text: class="lt-paragraph" with data-variant="muted" looks the same.',
     ],
     notMentions: [
       "for on the label",
@@ -1380,6 +1407,7 @@ cases.push(
       "describedBy",
       "lt.field({ id, error: true })",
       "Write that id",
+      "lt-paragraph",
     ],
   },
   {

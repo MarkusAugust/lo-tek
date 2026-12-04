@@ -45,7 +45,7 @@ const field = document.querySelector<HTMLInputElement>("#firmware")
 lt.setAttributes(field, lt.fileUpload({ multiple: true, accept: ".bin" }))
 ```
 
-`lt.fileUpload.list` gives the class for the list. See [Type-safe use](../../type-safe-use/).
+`lt.fileUpload.list` gives the class for [the list](#the-list-of-chosen-files). See [Type-safe use](../../type-safe-use/).
 
 </Fragment>
 <Fragment slot="kotlin">
@@ -78,13 +78,13 @@ fun FlowContent.firmware() {
 
 ## The list of chosen files
 
-You write the list yourself, since only you know what should happen when a file is removed.
+You write the list yourself, since only you know what should happen when a file is removed. Write `role="list"` on it: Safari does not count a list without bullets as a list.
 
 <Example styles={["file-upload", "button", "label"]} layout="stack" maxWidth="32rem" code={`
 <label class="lt-label" for="firmware-2">Upload firmware</label>
 <input class="lt-file-upload" type="file" id="firmware-2" multiple />
 
-<ul class="lt-file-upload-list">
+<ul class="lt-file-upload-list" role="list">
   <li>
     firmware-0331.bin
     <button class="lt-button" data-variant="ghost" type="button">Remove firmware-0331.bin</button>
@@ -104,7 +104,7 @@ The field only remembers the latest selection: if the user picks two more files,
 <form action="/tickets/0331/firmware">
   <label class="lt-label" for="firmware">Upload firmware</label>
   <input class="lt-file-upload" type="file" id="firmware" name="firmware" multiple />
-  <ul class="lt-file-upload-list"></ul>
+  <ul class="lt-file-upload-list" role="list"></ul>
   <button class="lt-button" type="submit">Send</button>
 </form>
 ```

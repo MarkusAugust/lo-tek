@@ -374,9 +374,9 @@ describe("lt-popover through Datastar's morph", () => {
 </lt-popover>`
 
   /** What `lt.popover()` and the Kotlin binding write. */
-  const MENU_MANUAL = `<lt-popover id="menu-host">
-  <button class="lt-button" aria-controls="menu">Actions</button>
-  <div class="lt-popover" id="menu" popover="manual"><button>Delete</button></div>
+  const MENU_BUILT = `<lt-popover id="menu-host">
+  <button class="lt-button" type="button" aria-expanded="false" aria-controls="menu" popovertarget="menu">Actions</button>
+  <div class="lt-popover" id="menu" popover="auto"><button>Delete</button></div>
 </lt-popover>`
 
   async function openAndPatch(markup: string) {
@@ -435,7 +435,7 @@ describe("lt-popover through Datastar's morph", () => {
   })
 
   it("id and popover from the server: the panel is morphed, stays open, and focus stays", async () => {
-    const r = await openAndPatch(MENU_MANUAL)
+    const r = await openAndPatch(MENU_BUILT)
     expect(r).toEqual({
       sameButton: true,
       samePanel: true,

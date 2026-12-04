@@ -70,6 +70,48 @@ them under "Brytende".
 - **`Lotek.hover` in Kotlin takes `html` before `manifest`,** in the order
   `Lotek.complete` has. Name the argument, `manifest = text`, if you gave it
   by its place.
+- **A label has 4 pixels under it, to the control.** The label touched the
+  field, and the focus ring lay over its letters. Every field with a visible
+  label is 4 pixels higher. Take away room you have added yourself, as a `gap`
+  in an element around label and control: it now adds up. In a flex row with
+  `align-items: center`, a label beside a text field or a select stands 2
+  pixels higher: write `align-items: baseline`. A row that is itself the
+  label, around its text and its control, is 4 pixels higher, with the text 2
+  pixels above the middle: write `margin: 0` on the control. A label directly
+  beside a checkbox, a radio button or a switch stays where it was, and so
+  does a field in a label that starts with `lt-sr-only` text.
+- **`lt-list` with `data-variant="plain"` is a grid with one column, and the
+  space between its items is its `row-gap`.** It was a margin on every item
+  but the first, which put the first item of a list in a grid or a row 4
+  pixels above the others. `--lt-list-gap` means what it did, and
+  `--lt-list-gap: 0` or `li + li { margin: 0 }` written for a grid or a row
+  can go. Four things differ. Items with `display: inline-block` or `float`,
+  and `columns` on the list, now give one item below the other: use `display:
+  flex` or a grid on the list. A margin you set on the items, as `li + li {
+  margin-block-start: 16px }` or Tailwind's `space-y-4`, is added to the space
+  and gives 20 pixels where it gave 16: use `--lt-list-gap`. `li { margin: 0
+  }` no longer closes the space: use `--lt-list-gap: 0`. A grid of your own
+  that has a height fills it only with `grid-auto-rows: auto`. A list with
+  bullets, numbers or lines is laid out as before.
+- **`lt-list` styles its own items only.** A list inside an item had the
+  space, the lines and the padding of the outer one. It now has the look of
+  its own variant, and the browser's without a class. Put `lt-list` on an
+  inner list that should have LO-TEK's.
+- **`lt.list()` with `plain` or `divided`, and `lt.steps()`, write
+  `role="list"`,** and so do `Lt.list()` and `Lt.steps()`. Safari gives
+  VoiceOver a group and not a list when there are no visible bullets or
+  numbers. Update snapshots. In markup written by hand, add it to those lists,
+  and to `lt-avatar-stack` and `lt-file-upload-list`.
+- **`lt.popover()` writes `popovertarget` on the button, and `popover="auto"`
+  on the panel instead of `popover="manual"`.** `Lt.popover()` writes the
+  same, and `/react` calls it `popoverTarget`. A test or a template that
+  compares the markup must be updated. Copy both attributes if you write the
+  markup by hand. Because the panel is `auto`, the browser closes it when a
+  modal dialog opens, or a popover that was not opened from a button in it.
+  When that dialog closes, the focus goes to the button. Put the dialog
+  outside the panel: in WebKit, Escape in a dialog inside it closes both.
+  Before, the panel stayed open behind the dialog, and markup with neither
+  attribute still does that.
 
 ### Added
 
@@ -117,6 +159,72 @@ them under "Brytende".
   over the preview draws both frames as they look without the cones for red,
   green or blue, or with no colour at all. It is a simulation, and it changes
   neither the theme nor the recipe.
+- **A toggle group with a heading that shows.** Write an `lt-fieldset` with
+  its `lt-legend`, and put `lt-toggle-group` on a `<div>` around the options.
+  The frame is around the options and not the heading, and help text and error
+  text go in the fieldset. A group with its legend hidden is as before. In the
+  manifest the anatomy of `toggleGroup` has the choice `heading`.
+- **A popover opens without JavaScript.** With `popovertarget` on the button
+  and `popover="auto"` on the panel, the button opens and closes it before the
+  script has loaded and without it, and Escape and a press outside close it.
+  The stylesheet places the panel by the button, in browsers with anchor
+  positioning, and in the middle of the window in others. A panel that is open
+  when the component arrives stays open.
+- **`lotek check` finds a `popovertarget` that points at no element** on a
+  whole page. The browser opens nothing then, without a word.
+- **`lt-description-list`, the facts about one thing.** On a `<dl>`, with a
+  `<div>` around each `<dt>` and its `<dd>`: a muted label and its value, in
+  one column beside the labels where the list has room for it, and under them
+  where it has not. `data-variant="divided"` has a line between the pairs, and
+  `data-align="end"` on a `<dd>` puts the amounts of a sum under each other.
+  `lt.descriptionList()` and `Lt.descriptionList()` write it, and
+  `ltDescriptionListPair` in `lo-tek-kotlinx-html` writes the `<div>`.
+- **`lt-menu`, the list of actions in a popover.** On the `<ul>` with
+  `lt-popover`. Each action fills its row, with its text at the start.
+  `lt-menu__group` on an `<li>` starts a new group with a line above it.
+  `lt.popover({ menu: true })` writes the class with the panel's wiring, and
+  `lt.menu()` gives it alone. Both write `role="list"`, for Safari.
+  `--lt-menu-item-padding` is the room in an item, and `--lt-button-padding`
+  on a table around the menu does not shrink it.
+- **A small button, and one with only an icon.** `data-size="small"` is 32
+  pixels high with smaller text, for a row or a toolbar. `data-icon-only` is a
+  square for an icon alone, as high as a button with text in the same size,
+  and on line with it. `lt.button({ size: "small", iconOnly: true })`.
+- **Muted text outside a field.** `data-variant="muted"` on `lt-paragraph`,
+  small with `data-size="small"`. The class can now be on a `<span>` and a
+  `<time>` too, where the text is as large as what is around it. `lotek check`
+  says so to a help text no field points to.
+- **The main navigation of an app, `lt-navigation`.** The places are links in
+  a list, written once. They are a row on a wide window, or a column at the
+  side with `data-orientation="vertical"`, and behind a button on a narrow
+  one. The list is the browser's own popover, so the menu opens without
+  JavaScript and closes on Escape and on a click outside.
+  `aria-current="page"` marks the place the user is at, and
+  `aria-current="true"` the place the page is under. It folds below `48rem`,
+  or below `64rem` with `data-fold="lg"`. The menu opens where there is the
+  most room, so the navigation can also stand in a bar at the bottom of a
+  phone. A link with `lt-button` in the list is the button it says.
+  `lt.navigation({ id, label, orientation, fold })` gives the attributes of
+  the `<nav>`, the button and the list, also in Kotlin.
+- **A layout with the navigation at the side,** on the page skeleton pattern,
+  with a demo. The links are the same on a phone, behind a button in the bar.
+- **`data-surface` fills an element with a brand colour, and what is in it
+  keeps its contrast.** Set it on a header, a band or a card, `<header
+  data-surface="brand1">`, and write the components as usual. The values are
+  `accent`, `brand1`, `brand2` and `brand3`. The links, the buttons and the
+  focus ring had a contrast down to 1.05:1 on `--lt-color-brand1-fill`. Every
+  colour role keeps its job inside, so a component of your own that reads the
+  roles holds as well. A card, an alert, a badge, a dialog, a popover, a
+  tooltip and the text fields are as usual, and so is what is in them. It
+  follows the theme, yours too, also one made with an earlier version. The
+  attribute can be on any component, also together with `data-theme`. See
+  Brand surfaces in the documentation.
+- `--lt-theme-<family>-<role>` is the value the theme gives a role, also
+  inside a brand surface, where `--lt-color-<family>-<role>` has another.
+- The editors complete `data-surface` and its values and say what it does, and
+  `lotek check` warns about a value it does not have, with `invalid-value`. The manifest has a new
+  field, `attributes`, with the attributes any element can have, and
+  `Manifest.attributes` in Kotlin reads it.
 
 ### Changed
 
@@ -130,6 +238,25 @@ them under "Brytende".
 - **In Kotlin, `+` joins the classes of two sets.** `Lt.label() + Lt.srOnly()`
   had only `lt-sr-only`. A set whose `class` was meant to replace the first
   one's now has both.
+- **A popover closes when the focus leaves it.** With Tab past the last action
+  the panel stayed open over what came next. It now closes when the focus goes
+  on to something outside the panel and its button, sends `popover-toggle`,
+  and leaves the focus where the reader went. A popover opened from a button
+  in the panel is not outside it. Focus that goes nowhere, as to another
+  window or when an update replaces the action, closes nothing.
+- **A button with `aria-pressed="true"` looks pressed.** It looked like one
+  that is not. Secondary and ghost are filled, as a pressed tag is, danger is
+  filled in its own colour, and primary gets a ring inside its edge. The size
+  is the same. If you have a look of your own for it, yours still wins; look
+  at whether you still need it.
+- **`lt-paragraph` on a `<span>` or a `<time>` takes the size and the line
+  height of the text around it.** `lotek check` refused the class there
+  before.
+- **`shape.buttonRadius` in a theme also sets the corners of the places in the
+  navigation, and `shape.surfaceRadius` those of its open menu.** Generate
+  your own theme again to get them.
+- `tokens.css` is 2.1 kB larger with gzip, for the rules of the brand
+  surfaces.
 
 ### Fixed
 
@@ -163,6 +290,25 @@ them under "Brytende".
   without tabs. A rule for tabs that are not registered yet made it go
   through the document for each element whose `hidden` changed. Forty rows
   hidden in a table of 400 take 17 ms where they took 33.
+- **Date and time fields are as high as the others.** They were 44 pixels in
+  Chromium and 46 in WebKit, where a text field and a select are 42. `month`
+  and `week` in Chromium too. `--lt-input-padding` now also makes a date lower
+  than 40 pixels.
+- **A button with `popovertarget` in `<lt-popover>` does something.** The
+  component and the browser both acted on the press, and the panel was closed
+  after one press and after two.
+- **The focus is not lost after a dialog opened from a menu that was closed
+  under it.** The browser gave it back to the action in the closed panel,
+  which is not shown. The button gets it.
+- **The component hears it when WebKit closes a `popover="auto"` panel under a
+  modal dialog.** WebKit sends no `toggle` event then, and the button still
+  said that the panel was open.
+- **What is chosen can be read in high contrast.** A pressed tag, the current
+  page, the chosen option in a toggle group and the highlighted suggestion
+  were the page's colour on the page's colour in Chromium and Edge, since the
+  browser paints a plate behind all text.
+- **The text in a popover or a tooltip in an amount's cell wraps.** It
+  inherited the cell's `white-space: nowrap`, and ran out of the panel.
 
 ## 0.50.0 (2026-12-03)
 

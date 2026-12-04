@@ -526,6 +526,8 @@ describe("every allowed value exists in the CSS", () => {
     ["pickers", "picker", "data-picker"],
     ["densities", "density", "data-density"],
     ["axes", "axis", "data-axis"],
+    ["orientations", "orientation", "data-orientation"],
+    ["folds", "fold", "data-fold"],
     ["markers", "required", "data-required"],
     ["types", "type", "type"],
   ]

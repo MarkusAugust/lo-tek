@@ -15,6 +15,9 @@ import "../../../tokens/tokens.css"
 import "./table.css"
 import "../checkbox/checkbox.css"
 import "../sr-only/sr-only.css"
+import "../tooltip/tooltip.css"
+import "../../frame/dialog/dialog.css"
+import "../../frame/popover/popover.css"
 
 describe("lt-table", () => {
   beforeEach(() => {
@@ -650,5 +653,37 @@ describe.skipIf(server.browser !== "chromium")("a table on paper", () => {
     // Chromium leaves a <button> out of the headings it repeats.
     expect(styleOf(".lt-table__sort").display).toBe("contents")
     expect(box("thead").height).toBeCloseTo(height, 0)
+  })
+})
+
+describe("what opens from an amount", () => {
+  it.each([
+    [
+      "a dialog",
+      `<dialog class="lt-dialog" id="opened"><div class="lt-dialog__body">TEXT</div></dialog>`,
+    ],
+    [
+      "a popover",
+      `<div class="lt-popover" popover="manual" id="opened">TEXT</div>`,
+    ],
+    [
+      "a tooltip",
+      `<span class="lt-tooltip"><button type="button">?</button><span class="lt-tooltip__bubble" role="tooltip" id="opened" style="display: block">TEXT</span></span>`,
+    ],
+  ])("%s wraps its text, though the amount does not", (_name, markup) => {
+    const text =
+      "The offer stands for thirty days, and is lower when the item has been removed by somebody else."
+    mount(`
+      <div class="lt-table-scroll"><table class="lt-table"><tbody><tr>
+        <td data-align="end">EB 1,800 ${markup.replace("TEXT", text)}</td>
+      </tr></tbody></table></div>
+    `)
+    const opened = document.getElementById("opened") as HTMLElement
+    if (opened.popover) opened.showPopover()
+    if (opened instanceof HTMLDialogElement) opened.showModal()
+
+    for (const box of [opened, ...opened.children])
+      expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth)
+    expect(getComputedStyle(opened).textAlign).toBe("start")
   })
 })

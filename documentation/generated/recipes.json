@@ -118,6 +118,141 @@
       ]
     },
     {
+      "path": "brand-surfaces.mdx",
+      "tabs": [],
+      "examples": [
+        {
+          "section": null,
+          "recipe": true,
+          "code": "\n<header class=\"site-header\" data-surface=\"brand1\">\n<a class=\"lt-link\" href=\"/\">Halcyon</a>\n<nav class=\"lt-navigation\" aria-label=\"Main menu\">\n  <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\" popovertarget=\"main-menu\">Menu</button>\n  <ul class=\"lt-navigation__list\" id=\"main-menu\" popover=\"auto\">\n    <li><a href=\"/jobs\" aria-current=\"page\">Jobs</a></li>\n    <li><a href=\"/crews\">Crews</a></li>\n  </ul>\n</nav>\n<form role=\"search\" action=\"/search\">\n  <input class=\"lt-input lt-search\" type=\"search\" name=\"q\" aria-label=\"Search the jobs\" />\n</form>\n<a class=\"lt-button\" data-variant=\"secondary\" href=\"/log-in\">Log in</a>\n<a class=\"lt-button\" href=\"/order\">Order a job</a>\n</header>\n",
+          "styles": [
+            "tokens",
+            "button",
+            "card",
+            "heading",
+            "icon",
+            "input",
+            "label",
+            "link",
+            "navigation",
+            "paragraph",
+            "search"
+          ],
+          "layout": "flow",
+          "customCss": "\n.site-header {\ndisplay: flex;\nflex-wrap: wrap;\nalign-items: center;\ngap: var(--lt-spacing-3) var(--lt-spacing-6);\npadding: var(--lt-spacing-3) var(--lt-spacing-6);\n}\n\n.site-header form {\nflex: 1 1 12rem;\n}\n",
+          "ts": [],
+          "kotlin": [],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "link.css",
+              "navigation.css",
+              "button.css",
+              "search.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
+        },
+        {
+          "section": "The four surfaces",
+          "recipe": false,
+          "code": "\n<section class=\"band\" data-surface=\"accent\">\n<p class=\"lt-paragraph\">Offer EB 5,000,000. <a class=\"lt-link\" href=\"/terms\">The terms</a></p>\n<button class=\"lt-button\">Take the job</button>\n</section>\n<section class=\"band\" data-surface=\"brand1\">\n<p class=\"lt-paragraph\">Offer EB 5,000,000. <a class=\"lt-link\" href=\"/terms\">The terms</a></p>\n<button class=\"lt-button\">Take the job</button>\n</section>\n<section class=\"band\" data-surface=\"brand2\">\n<p class=\"lt-paragraph\">Offer EB 5,000,000. <a class=\"lt-link\" href=\"/terms\">The terms</a></p>\n<button class=\"lt-button\">Take the job</button>\n</section>\n<section class=\"band\" data-surface=\"brand3\">\n<p class=\"lt-paragraph\">Offer EB 5,000,000. <a class=\"lt-link\" href=\"/terms\">The terms</a></p>\n<button class=\"lt-button\">Take the job</button>\n</section>\n",
+          "styles": [
+            "tokens",
+            "button",
+            "link",
+            "paragraph"
+          ],
+          "layout": "stack",
+          "customCss": "\n.band {\npadding: var(--lt-spacing-4) var(--lt-spacing-6);\n}\n",
+          "ts": [],
+          "kotlin": [],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "paragraph.css",
+              "link.css",
+              "button.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
+        },
+        {
+          "section": "What is as usual inside",
+          "recipe": false,
+          "code": "\n<div class=\"lt-card\" data-surface=\"brand2\">\n<h3 class=\"lt-card__title\">Job 222-0481</h3>\n<p>The tower in sector 4, before the rain.</p>\n<button class=\"lt-button\" data-variant=\"secondary\">Read the brief</button>\n</div>\n",
+          "styles": [
+            "tokens",
+            "button",
+            "card"
+          ],
+          "layout": "row",
+          "ts": [],
+          "kotlin": [],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "card.css",
+              "button.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
+        }
+      ],
+      "rest": [
+        {
+          "lang": "css",
+          "meta": null,
+          "code": ".user-menu {\n\tcolor: var(--lt-color-neutral-text);\n\tborder: 1px solid var(--lt-color-neutral-border);\n}\n\n.user-menu:hover {\n\tbackground: var(--lt-color-accent-surface);\n}",
+          "section": "What is different inside"
+        },
+        {
+          "lang": "html",
+          "meta": null,
+          "code": "<header data-theme=\"dark\" data-surface=\"brand1\"></header>",
+          "section": "In a theme, and in each other"
+        },
+        {
+          "lang": "css",
+          "meta": null,
+          "code": ".site-header {\n\t--lt-color-neutral-border-subtle: var(--lt-color-neutral-border);\n}",
+          "section": "With your own colours"
+        }
+      ],
+      "inline": [
+        "data-surface",
+        "data-theme",
+        "fill",
+        "lotek check",
+        "danger",
+        "--lt-color-neutral-canvas",
+        "--lt-color-neutral-text",
+        "--lt-color-accent-fill",
+        "data-variant=\"ghost\"",
+        "lotek takeover",
+        "data-theme",
+        "data-theme",
+        "var()",
+        "lotek check-theme",
+        ":root",
+        "data-theme",
+        "data-theme",
+        "data-theme",
+        "--lt-focus-ring",
+        "theme",
+        "color",
+        "--lt-theme-accent-fill",
+        "--lt-color-accent-fill",
+        "lt-link",
+        "--lt-icon-search",
+        "--lt-icon-calendar",
+        "--lt-icon-clock"
+      ]
+    },
+    {
       "path": "coding-agents.mdx",
       "tabs": [],
       "examples": [],
@@ -450,6 +585,7 @@
         "aria-describedby",
         "aria-labelledby",
         "aria-controls",
+        "popovertarget",
         "for",
         "lt-",
         "<label for>",
@@ -826,7 +962,7 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "<ul className={lt.avatar.stack}>\n  <li><span {...lt.avatar({ size: \"small\" })} aria-hidden=\"true\">DP</span></li>\n</ul>"
+              "code": "<ul className={lt.avatar.stack} role=\"list\">\n  <li><span {...lt.avatar({ size: \"small\" })} aria-hidden=\"true\">DP</span></li>\n</ul>"
             }
           ],
           "kotlin": [
@@ -866,7 +1002,7 @@
         {
           "section": "Several overlapping pictures",
           "recipe": false,
-          "code": "\n<ul class=\"lt-avatar-stack\">\n<li><span class=\"lt-avatar\" data-size=\"small\" aria-hidden=\"true\">DP</span></li>\n<li><span class=\"lt-avatar\" data-size=\"small\" aria-hidden=\"true\">NV</span></li>\n<li><span class=\"lt-avatar\" data-size=\"small\" aria-hidden=\"true\">CK</span></li>\n</ul>\n<p>Dead Pixel, Nine Volt and Cold Kettle have decks in the queue</p>\n",
+          "code": "\n<ul class=\"lt-avatar-stack\" role=\"list\">\n<li><span class=\"lt-avatar\" data-size=\"small\" aria-hidden=\"true\">DP</span></li>\n<li><span class=\"lt-avatar\" data-size=\"small\" aria-hidden=\"true\">NV</span></li>\n<li><span class=\"lt-avatar\" data-size=\"small\" aria-hidden=\"true\">CK</span></li>\n</ul>\n<p>Dead Pixel, Nine Volt and Cold Kettle have decks in the queue</p>\n",
           "styles": [
             "avatar"
           ],
@@ -900,6 +1036,7 @@
         "@lo-tek/interfaces",
         "class",
         "for",
+        "role=\"list\"",
         "lo-tek-kotlinx-html",
         "Lt",
         "data-size=\"small\"",
@@ -971,7 +1108,7 @@
         {
           "section": "In a list",
           "recipe": false,
-          "code": "\n<ul class=\"lt-list\" data-variant=\"divided\">\n<li>Premium for February <span class=\"lt-badge\" data-color=\"success\">Paid</span></li>\n<li>Premium for March <span class=\"lt-badge\" data-color=\"danger\">Overdue</span></li>\n</ul>\n",
+          "code": "\n<ul class=\"lt-list\" data-variant=\"divided\" role=\"list\">\n<li>Premium for February <span class=\"lt-badge\" data-color=\"success\">Paid</span></li>\n<li>Premium for March <span class=\"lt-badge\" data-color=\"danger\">Overdue</span></li>\n</ul>\n",
           "styles": [
             "badge",
             "list"
@@ -1149,6 +1286,46 @@
           }
         },
         {
+          "section": "Small, and with an icon alone",
+          "recipe": false,
+          "code": "\n<button class=\"lt-button\" data-variant=\"secondary\" data-size=\"small\">Open the job</button>\n\n<button class=\"lt-button\" data-variant=\"ghost\" data-icon-only type=\"button\" aria-label=\"Delete ticket #0331\">\n<svg class=\"lt-icon\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\"\n     stroke=\"currentColor\" stroke-width=\"2\">\n  <path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13\" />\n</svg>\n</button>\n\n<button class=\"lt-button\" data-variant=\"ghost\" data-icon-only data-size=\"small\" type=\"button\" aria-label=\"Delete ticket #0332\">\n<svg class=\"lt-icon\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\"\n     stroke=\"currentColor\" stroke-width=\"2\">\n  <path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13\" />\n</svg>\n</button>\n",
+          "styles": [
+            "button",
+            "icon"
+          ],
+          "layout": "row",
+          "ts": [],
+          "kotlin": [],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "button.css",
+              "icon.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
+        },
+        {
+          "section": "Pressed",
+          "recipe": false,
+          "code": "\n<button class=\"lt-button\" data-variant=\"secondary\" aria-pressed=\"true\" type=\"button\">Watch this floor</button>\n<button class=\"lt-button\" data-variant=\"secondary\" aria-pressed=\"false\" type=\"button\">Show the tides</button>\n",
+          "styles": [
+            "button"
+          ],
+          "layout": "row",
+          "ts": [],
+          "kotlin": [],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "button.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
+        },
+        {
           "section": "Disabled",
           "recipe": false,
           "code": "\n<button class=\"lt-button\" disabled>Order the job</button>\n<button class=\"lt-button\" data-variant=\"secondary\" disabled>Save draft</button>\n<a class=\"lt-button\" role=\"link\" tabindex=\"0\" aria-disabled=\"true\">Back to open jobs</a>\n",
@@ -1187,12 +1364,12 @@
         {
           "section": "Classes you can style",
           "recipe": false,
-          "code": "\n<button class=\"lt-button\">Open the job</button>\n<button class=\"lt-button row-button\" data-variant=\"secondary\">Open</button>\n",
+          "code": "\n<button class=\"lt-button\">Open the ticket</button>\n<button class=\"lt-button bench-button\" data-variant=\"secondary\">Dumped</button>\n",
           "styles": [
             "button"
           ],
           "layout": "row",
-          "customCss": "\n.row-button {\n--lt-button-padding: var(--lt-spacing-1) var(--lt-spacing-3);\n--lt-button-radius: var(--lt-spacing-4);\n}\n",
+          "customCss": "\n.bench-button {\n--lt-button-padding: var(--lt-spacing-4) var(--lt-spacing-6);\n--lt-button-radius: var(--lt-spacing-4);\n}\n",
           "ts": [],
           "kotlin": [],
           "setup": {
@@ -1206,6 +1383,12 @@
         }
       ],
       "rest": [
+        {
+          "lang": "ts",
+          "meta": null,
+          "code": "lt.button({ variant: \"ghost\", size: \"small\", iconOnly: true })",
+          "section": "Small, and with an icon alone"
+        },
         {
           "lang": "css",
           "meta": null,
@@ -1245,6 +1428,14 @@
         "secondary",
         "ghost",
         "danger",
+        "data-size=\"small\"",
+        "data-icon-only",
+        "aria-label",
+        "aria-pressed",
+        "\"true\"",
+        "secondary",
+        "ghost",
+        "primary",
         "disabled",
         "<button>",
         "<a>",
@@ -1255,8 +1446,12 @@
         "<a>",
         ".lt-button",
         "data-variant",
+        "data-size",
+        "data-icon-only",
         "--lt-button-padding",
         "var(--lt-spacing-2) var(--lt-spacing-4)",
+        "data-size=\"small\"",
+        "var(--lt-spacing-3)",
         "--lt-button-radius",
         "var(--lt-spacing-1)",
         "--lt-button-border-width",
@@ -1265,7 +1460,9 @@
         "var(--lt-font-weight-medium)",
         "--lt-button-line-height",
         "var(--lt-line-height-default)",
-        "row-button",
+        "--lt-button-padding",
+        "data-icon-only",
+        "bench-button",
         "--lt-spacing-*",
         "<button>",
         "<a>",
@@ -1689,6 +1886,139 @@
         "aria-live=\"polite\"",
         "alert",
         "CanvasText"
+      ]
+    },
+    {
+      "path": "components/description-list.mdx",
+      "tabs": [],
+      "examples": [
+        {
+          "section": "How to use it",
+          "recipe": true,
+          "code": "\n<dl class=\"lt-description-list\">\n<div>\n  <dt>Objective</dt>\n  <dd>Recover the courier's bag, clean, before the deadline</dd>\n</div>\n<div>\n  <dt>Budget</dt>\n  <dd>EB 5,000,000</dd>\n</div>\n<div>\n  <dt>Delivery</dt>\n  <dd>Saltline Tower</dd>\n  <dd>Dock 4, after dark</dd>\n</div>\n<div>\n  <dt>Status</dt>\n  <dd><span class=\"lt-badge\" data-color=\"warning\">Waiting for a crew</span></dd>\n</div>\n</dl>\n",
+          "styles": [
+            "description-list",
+            "badge"
+          ],
+          "layout": "stack",
+          "maxWidth": "36rem",
+          "ts": [
+            {
+              "lang": "tsx",
+              "meta": null,
+              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<dl {...lt.descriptionList()}>\n  {facts.map(({ label, value }) => (\n    <div key={label}>\n      <dt>{label}</dt>\n      <dd>{value}</dd>\n    </div>\n  ))}\n</dl>"
+            },
+            {
+              "lang": "ts",
+              "meta": null,
+              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst facts = document.querySelector<HTMLDListElement>(\"#facts\")\n\nlt.setAttributes(facts, lt.descriptionList({ variant: \"divided\" }))"
+            }
+          ],
+          "kotlin": [
+            {
+              "lang": "kotlin",
+              "meta": null,
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\nimport no.lotek.html.ltDescriptionListPair\n\nfun FlowContent.facts() {\n    dl {\n        lt(Lt.descriptionList())\n        ltDescriptionListPair {\n            dt { +\"Objective\" }\n            dd { +\"Recover the courier's bag, clean, before the deadline\" }\n        }\n        ltDescriptionListPair {\n            dt { +\"Budget\" }\n            dd { +\"EB 5,000,000\" }\n        }\n        ltDescriptionListPair {\n            dt { +\"Delivery\" }\n            dd { +\"Saltline Tower\" }\n            dd { +\"Dock 4, after dark\" }\n        }\n        ltDescriptionListPair {\n            dt { +\"Status\" }\n            dd { span { lt(Lt.badge(color = BadgeColor.WARNING)); +\"Waiting for a crew\" } }\n        }\n    }\n}"
+            }
+          ],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "description-list.css",
+              "badge.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
+        },
+        {
+          "section": "A line between the pairs",
+          "recipe": false,
+          "code": "\n<dl class=\"lt-description-list\" data-variant=\"divided\">\n<div>\n  <dt>Objective</dt>\n  <dd>\n    Recover the courier's bag\n    <a class=\"lt-link\" href=\"#objective\">Change <span class=\"lt-sr-only\">the objective</span></a>\n  </dd>\n</div>\n<div>\n  <dt>Deadline</dt>\n  <dd>\n    31 May 2079\n    <a class=\"lt-link\" href=\"#deadline\">Change <span class=\"lt-sr-only\">the deadline</span></a>\n  </dd>\n</div>\n</dl>\n",
+          "styles": [
+            "description-list",
+            "link",
+            "sr-only"
+          ],
+          "layout": "stack",
+          "maxWidth": "36rem",
+          "ts": [],
+          "kotlin": [],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "description-list.css",
+              "link.css",
+              "sr-only.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
+        },
+        {
+          "section": "Amounts",
+          "recipe": false,
+          "code": "\n<dl class=\"lt-description-list\" data-variant=\"divided\">\n<div>\n  <dt>Crowbar, three nights</dt>\n  <dd data-align=\"end\">EB 900</dd>\n</div>\n<div>\n  <dt>Deposit</dt>\n  <dd data-align=\"end\">EB 1,000</dd>\n</div>\n<div>\n  <dt><strong>Total</strong></dt>\n  <dd data-align=\"end\"><strong>EB 1,900</strong></dd>\n</div>\n</dl>\n",
+          "styles": [
+            "description-list"
+          ],
+          "layout": "stack",
+          "maxWidth": "22rem",
+          "ts": [],
+          "kotlin": [],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "description-list.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
+        }
+      ],
+      "rest": [
+        {
+          "lang": "css",
+          "meta": null,
+          "code": ".incident-panel {\n\t--lt-description-list-label-width: 5rem;\n}",
+          "section": "Classes you can style"
+        }
+      ],
+      "inline": [
+        "<dl>",
+        "<div>",
+        "lt",
+        "/react",
+        "className",
+        "htmlFor",
+        "@lo-tek/interfaces",
+        "class",
+        "for",
+        "lo-tek-kotlinx-html",
+        "dt",
+        "dd",
+        "dl",
+        "div",
+        "ltDescriptionListPair",
+        "<div>",
+        "<dd>",
+        "<dt>",
+        "data-variant=\"divided\"",
+        "data-align=\"end\"",
+        "<dl>",
+        ".lt-description-list",
+        "data-variant",
+        "--lt-description-list-label-width",
+        "10rem",
+        "--lt-description-list-gap",
+        "var(--lt-spacing-2)",
+        "--lt-description-list-label-width",
+        "10rem",
+        "--lt-description-list-gap",
+        "divided",
+        "<dt>",
+        "<dd>",
+        "lt-sr-only"
       ]
     },
     {
@@ -2989,7 +3319,7 @@
         {
           "section": "The list of chosen files",
           "recipe": false,
-          "code": "\n<label class=\"lt-label\" for=\"firmware-2\">Upload firmware</label>\n<input class=\"lt-file-upload\" type=\"file\" id=\"firmware-2\" multiple />\n\n<ul class=\"lt-file-upload-list\">\n<li>\n  firmware-0331.bin\n  <button class=\"lt-button\" data-variant=\"ghost\" type=\"button\">Remove firmware-0331.bin</button>\n</li>\n<li>\n  bootrom-0331.bin\n  <button class=\"lt-button\" data-variant=\"ghost\" type=\"button\">Remove bootrom-0331.bin</button>\n</li>\n</ul>\n",
+          "code": "\n<label class=\"lt-label\" for=\"firmware-2\">Upload firmware</label>\n<input class=\"lt-file-upload\" type=\"file\" id=\"firmware-2\" multiple />\n\n<ul class=\"lt-file-upload-list\" role=\"list\">\n<li>\n  firmware-0331.bin\n  <button class=\"lt-button\" data-variant=\"ghost\" type=\"button\">Remove firmware-0331.bin</button>\n</li>\n<li>\n  bootrom-0331.bin\n  <button class=\"lt-button\" data-variant=\"ghost\" type=\"button\">Remove bootrom-0331.bin</button>\n</li>\n</ul>\n",
           "styles": [
             "file-upload",
             "button",
@@ -3015,7 +3345,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<form action=\"/tickets/0331/firmware\">\n  <label class=\"lt-label\" for=\"firmware\">Upload firmware</label>\n  <input class=\"lt-file-upload\" type=\"file\" id=\"firmware\" name=\"firmware\" multiple />\n  <ul class=\"lt-file-upload-list\"></ul>\n  <button class=\"lt-button\" type=\"submit\">Send</button>\n</form>",
+          "code": "<form action=\"/tickets/0331/firmware\">\n  <label class=\"lt-label\" for=\"firmware\">Upload firmware</label>\n  <input class=\"lt-file-upload\" type=\"file\" id=\"firmware\" name=\"firmware\" multiple />\n  <ul class=\"lt-file-upload-list\" role=\"list\"></ul>\n  <button class=\"lt-button\" type=\"submit\">Send</button>\n</form>",
           "section": "The list of chosen files"
         },
         {
@@ -3043,6 +3373,7 @@
         "aria-invalid=\"true\"",
         "data-state=\"success\"",
         "accept",
+        "role=\"list\"",
         "<form>",
         "name",
         "fetch",
@@ -3221,6 +3552,9 @@
       ],
       "rest": [],
       "inline": [
+        "data-variant=\"muted\"",
+        "data-size=\"small\"",
+        "lotek check",
         "aria-describedby",
         "lt",
         "/react",
@@ -3255,7 +3589,7 @@
         {
           "section": "How to use it",
           "recipe": true,
-          "code": "\n<button class=\"lt-button\" type=\"button\">\n<svg class=\"lt-icon\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\"\n     stroke=\"currentColor\" stroke-width=\"2\">\n  <path d=\"M12 5v14M5 12h14\" />\n</svg>\nNew ticket\n</button>\n\n<button class=\"lt-button\" data-variant=\"ghost\" type=\"button\" aria-label=\"Delete ticket #0331\">\n<svg class=\"lt-icon\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\"\n     stroke=\"currentColor\" stroke-width=\"2\">\n  <path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13\" />\n</svg>\n</button>\n",
+          "code": "\n<button class=\"lt-button\" type=\"button\">\n<svg class=\"lt-icon\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\"\n     stroke=\"currentColor\" stroke-width=\"2\">\n  <path d=\"M12 5v14M5 12h14\" />\n</svg>\nNew ticket\n</button>\n\n<button class=\"lt-button\" data-variant=\"ghost\" data-icon-only type=\"button\" aria-label=\"Delete ticket #0331\">\n<svg class=\"lt-icon\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\"\n     stroke=\"currentColor\" stroke-width=\"2\">\n  <path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13\" />\n</svg>\n</button>\n",
           "styles": [
             "button",
             "icon"
@@ -3264,7 +3598,7 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<button {...lt.button({ variant: \"ghost\" })} type=\"button\" aria-label=\"Delete ticket #0331\">\n  <svg {...lt.icon()} viewBox=\"0 0 24 24\">…</svg>\n</button>"
+              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<button {...lt.button({ variant: \"ghost\", iconOnly: true })} type=\"button\" aria-label=\"Delete ticket #0331\">\n  <svg {...lt.icon()} viewBox=\"0 0 24 24\">…</svg>\n</button>"
             },
             {
               "lang": "ts",
@@ -3276,7 +3610,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.tickets() {\n    button {\n        lt(Lt.button())\n        type = ButtonType.button\n        svg {\n            lt(Lt.icon())\n            attributes[\"viewBox\"] = \"0 0 24 24\"\n            attributes[\"fill\"] = \"none\"\n            attributes[\"stroke\"] = \"currentColor\"\n            attributes[\"stroke-width\"] = \"2\"\n            unsafe { +\"\"\"<path d=\"M12 5v14M5 12h14\" />\"\"\" }\n        }\n        +\"New ticket\"\n    }\n    button {\n        lt(Lt.button(variant = ButtonVariant.GHOST))\n        type = ButtonType.button\n        attributes[\"aria-label\"] = \"Delete ticket #0331\"\n        svg {\n            lt(Lt.icon())\n            attributes[\"viewBox\"] = \"0 0 24 24\"\n            attributes[\"fill\"] = \"none\"\n            attributes[\"stroke\"] = \"currentColor\"\n            attributes[\"stroke-width\"] = \"2\"\n            unsafe { +\"\"\"<path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13\" />\"\"\" }\n        }\n    }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.tickets() {\n    button {\n        lt(Lt.button())\n        type = ButtonType.button\n        svg {\n            lt(Lt.icon())\n            attributes[\"viewBox\"] = \"0 0 24 24\"\n            attributes[\"fill\"] = \"none\"\n            attributes[\"stroke\"] = \"currentColor\"\n            attributes[\"stroke-width\"] = \"2\"\n            unsafe { +\"\"\"<path d=\"M12 5v14M5 12h14\" />\"\"\" }\n        }\n        +\"New ticket\"\n    }\n    button {\n        lt(Lt.button(variant = ButtonVariant.GHOST, iconOnly = true))\n        type = ButtonType.button\n        attributes[\"aria-label\"] = \"Delete ticket #0331\"\n        svg {\n            lt(Lt.icon())\n            attributes[\"viewBox\"] = \"0 0 24 24\"\n            attributes[\"fill\"] = \"none\"\n            attributes[\"stroke\"] = \"currentColor\"\n            attributes[\"stroke-width\"] = \"2\"\n            unsafe { +\"\"\"<path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13\" />\"\"\" }\n        }\n    }\n}"
             }
           ],
           "setup": {
@@ -3310,6 +3644,7 @@
         "lo-tek-kotlinx-html",
         "Lt",
         "aria-label",
+        "data-icon-only",
         "1em",
         "font-size",
         "currentColor",
@@ -3535,7 +3870,7 @@
             "input",
             "help-text"
           ],
-          "layout": "stack",
+          "layout": "flow",
           "maxWidth": "26rem",
           "ts": [],
           "kotlin": [],
@@ -3590,6 +3925,9 @@
         "data-optional",
         "for",
         "id",
+        ".lt-help-text",
+        ".lt-error-text",
+        "gap",
         ".lt-label",
         "::after",
         "data-required",
@@ -3722,7 +4060,7 @@
         {
           "section": "How to use it",
           "recipe": true,
-          "code": "\n<ul class=\"lt-list\">\n<li>Floor plans</li>\n<li>Guard rotation for sub-level two</li>\n<li>Camera map of the loading dock</li>\n</ul>\n\n<ol class=\"lt-list\">\n<li>State the objective</li>\n<li>Set the budget</li>\n<li>Order the job</li>\n</ol>\n\n<ul class=\"lt-list\" data-variant=\"divided\">\n<li>Job 222-0481, deliver by 4 April</li>\n<li>Job 222-0482, deliver by 4 May</li>\n</ul>\n",
+          "code": "\n<ul class=\"lt-list\">\n<li>Floor plans</li>\n<li>Guard rotation for sub-level two</li>\n<li>Camera map of the loading dock</li>\n</ul>\n\n<ol class=\"lt-list\">\n<li>State the objective</li>\n<li>Set the budget</li>\n<li>Order the job</li>\n</ol>\n\n<ul class=\"lt-list\" data-variant=\"divided\" role=\"list\">\n<li>Job 222-0481, deliver by 4 April</li>\n<li>Job 222-0482, deliver by 4 May</li>\n</ul>\n",
           "styles": [
             "list"
           ],
@@ -3759,7 +4097,7 @@
         {
           "section": "Why the variant exists",
           "recipe": false,
-          "code": "\n<ul class=\"lt-list\" data-variant=\"plain\">\n<li>\n  <div class=\"lt-card\">\n    <h3 class=\"lt-card__title\">Job 222-0481</h3>\n    <p>Ordered 4 March.</p>\n  </div>\n</li>\n<li>\n  <div class=\"lt-card\">\n    <h3 class=\"lt-card__title\">Job 222-0482</h3>\n    <p>Waiting for a crew.</p>\n  </div>\n</li>\n</ul>\n",
+          "code": "\n<ul class=\"lt-list\" data-variant=\"plain\" role=\"list\">\n<li>\n  <div class=\"lt-card\">\n    <h3 class=\"lt-card__title\">Job 222-0481</h3>\n    <p>Ordered 4 March.</p>\n  </div>\n</li>\n<li>\n  <div class=\"lt-card\">\n    <h3 class=\"lt-card__title\">Job 222-0482</h3>\n    <p>Waiting for a crew.</p>\n  </div>\n</li>\n</ul>\n",
           "styles": [
             "list",
             "card"
@@ -3779,15 +4117,21 @@
           }
         }
       ],
-      "rest": [],
+      "rest": [
+        {
+          "lang": "css",
+          "meta": null,
+          "code": ".jobs {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));\n  gap: var(--lt-spacing-4);\n}",
+          "section": "Items beside each other"
+        }
+      ],
       "inline": [
         "<ul>",
         "<ol>",
-        "<ul>",
-        "<ol>",
-        "<nav>",
+        "plain",
+        "divided",
         "role=\"list\"",
-        "<ul>",
+        "lt.list()",
         "lt",
         "/react",
         "className",
@@ -3799,9 +4143,25 @@
         "Lt",
         "data-variant",
         "plain",
+        "role=\"list\"",
         "divided",
+        "role=\"list\"",
         "plain",
         "<div>",
+        "role=\"list\"",
+        "plain",
+        "display: grid",
+        "display: flex",
+        "plain",
+        "display: inline-block",
+        "float",
+        "display: flex",
+        "--lt-list-gap",
+        "grid-auto-rows: auto",
+        "grid-auto-columns: auto",
+        "<li>",
+        "lt-list",
+        "--lt-list-gap",
         ".lt-list",
         "data-variant",
         "--lt-list-gap",
@@ -3810,10 +4170,418 @@
         "divided",
         "--lt-list-gap",
         "divided",
+        "role=\"list\"",
+        "<ul>",
+        "<ol>",
+        "<nav>",
         "<ol>",
         "<ul>",
         "<li>",
         "<div>"
+      ]
+    },
+    {
+      "path": "components/menu.mdx",
+      "tabs": [
+        {
+          "label": "Try it",
+          "group": 0,
+          "section": "How to use it",
+          "blocks": [],
+          "setup": null
+        },
+        {
+          "label": "Plain HTML",
+          "group": 0,
+          "section": "How to use it",
+          "blocks": [
+            {
+              "lang": "html",
+              "meta": null,
+              "code": "<!-- The stylesheets the page needs. Without a build step it is `<link>`,\n     not `import`: a browser does not resolve a package name. -->\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/popover/popover.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/menu/menu.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->"
+            },
+            {
+              "lang": "html",
+              "meta": null,
+              "code": "<lt-popover id=\"job-menu\">\n  <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\"\n          popovertarget=\"job-actions\">Job 222-0481</button>\n\n  <!-- Each action posts to the server, so the menu closes when the next\n       page arrives, and no script has to close it. -->\n  <ul class=\"lt-popover lt-menu\" id=\"job-actions\" role=\"list\" popover=\"auto\">\n    <li>\n      <form action=\"/jobs/222-0481/extend\" method=\"post\">\n        <button class=\"lt-button\" data-variant=\"ghost\">Extend the deadline</button>\n      </form>\n    </li>\n    <li>\n      <form action=\"/jobs/222-0481/hold\" method=\"post\">\n        <button class=\"lt-button\" data-variant=\"ghost\">Put it on hold</button>\n      </form>\n    </li>\n    <li class=\"lt-menu__group\">\n      <form action=\"/jobs/222-0481/cancel\" method=\"post\">\n        <button class=\"lt-button\" data-variant=\"danger\">Cancel the job</button>\n      </form>\n    </li>\n  </ul>\n</lt-popover>\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtPopover } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/popover/lt-popover.js\"\n\n  defineLtPopover()\n</script>"
+            }
+          ],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "popover.css",
+              "menu.css"
+            ],
+            "register": [
+              "defineLtPopover"
+            ],
+            "datastar": false
+          }
+        },
+        {
+          "label": "React",
+          "group": 0,
+          "section": "How to use it",
+          "blocks": [
+            {
+              "lang": "ts",
+              "meta": null,
+              "code": "// src/lotek.d.ts, gives <lt-popover> types in JSX\nimport \"@lo-tek/interfaces/react-jsx\""
+            },
+            {
+              "lang": "tsx",
+              "meta": null,
+              "code": "// main.tsx, runs once when the app starts\nimport { defineLtPopover } from \"@lo-tek/interfaces/popover\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/popover.css\"\nimport \"@lo-tek/interfaces/menu.css\"\n\ndefineLtPopover()"
+            },
+            {
+              "lang": "tsx",
+              "meta": null,
+              "code": "import { useRef } from \"react\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\ntype Props = { job: string; onExtend: () => void; onCancel: () => void }\n\nexport function JobMenu({ job, onExtend, onCancel }: Props) {\n  const menu = useRef<HTMLElement & { hide(): void }>(null)\n  const box = lt.popover({ id: `actions-${job}`, menu: true })\n\n  const choose = (action: () => void) => () => {\n    action()\n    menu.current?.hide()\n  }\n\n  return (\n    <lt-popover ref={menu} {...box.host}>\n      <button {...box.trigger} {...lt.button({ variant: \"secondary\" })}>\n        Job {job}\n      </button>\n\n      <ul {...box.panel}>\n        <li>\n          <button {...lt.button({ variant: \"ghost\" })} type=\"button\" onClick={choose(onExtend)}>\n            Extend the deadline\n          </button>\n        </li>\n        <li className={lt.menu.group}>\n          <button {...lt.button({ variant: \"danger\" })} type=\"button\" onClick={choose(onCancel)}>\n            Cancel the job\n          </button>\n        </li>\n      </ul>\n    </lt-popover>\n  )\n}"
+            }
+          ],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "popover.css",
+              "menu.css"
+            ],
+            "register": [
+              "defineLtPopover"
+            ],
+            "datastar": false
+          }
+        },
+        {
+          "label": "Astro",
+          "group": 0,
+          "section": "How to use it",
+          "blocks": [
+            {
+              "lang": "astro",
+              "meta": null,
+              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/popover.css\"\nimport \"@lo-tek/interfaces/menu.css\"\n\nconst { job } = Astro.props\nconst box = lt.popover({ id: `actions-${job}`, menu: true })\n---\n\n<lt-popover {...box.host}>\n  <button {...box.trigger} {...lt.button({ variant: \"secondary\" })}>Job {job}</button>\n\n  <ul {...box.panel}>\n    <li>\n      <a {...lt.button({ variant: \"ghost\" })} href={`/jobs/${job}/history`}>See the history</a>\n    </li>\n    <li class={lt.menu.group}>\n      <form action={`/jobs/${job}/cancel`} method=\"post\">\n        <button {...lt.button({ variant: \"danger\" })}>Cancel the job</button>\n      </form>\n    </li>\n  </ul>\n</lt-popover>\n\n<script>\n  import { defineLtPopover } from \"@lo-tek/interfaces/popover\"\n  defineLtPopover()\n</script>"
+            }
+          ],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "popover.css",
+              "menu.css"
+            ],
+            "register": [
+              "defineLtPopover"
+            ],
+            "datastar": false
+          }
+        },
+        {
+          "label": "Datastar",
+          "group": 0,
+          "section": "How to use it",
+          "blocks": [
+            {
+              "lang": "html",
+              "meta": null,
+              "code": "<!-- The stylesheets the page needs. Without a build step it is `<link>`,\n     not `import`: a browser does not resolve a package name. -->\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/popover/popover.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/menu/menu.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->\n\n<div data-signals=\"{jobMenuOpen: false}\">\n  <lt-popover\n    server-controlled\n    data-attr:open=\"$jobMenuOpen\"\n    data-on:popover-toggle=\"$jobMenuOpen = evt.detail.open\"\n  >\n    <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\">Job 222-0481</button>\n\n    <ul class=\"lt-popover lt-menu\" id=\"job-actions\" role=\"list\">\n      <li>\n        <button class=\"lt-button\" data-variant=\"ghost\" type=\"button\"\n                data-on:click=\"$jobMenuOpen = false; @post('/jobs/222-0481/extend')\">\n          Extend the deadline\n        </button>\n      </li>\n      <li class=\"lt-menu__group\">\n        <button class=\"lt-button\" data-variant=\"danger\" type=\"button\"\n                data-on:click=\"$jobMenuOpen = false; @post('/jobs/222-0481/cancel')\">\n          Cancel the job\n        </button>\n      </li>\n    </ul>\n  </lt-popover>\n</div>\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtPopover } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/popover/lt-popover.js\"\n\n  defineLtPopover()\n</script>\n\n<!-- Datastar itself, after the registration: module scripts run in the\n     order they stand, so no request goes out before the web components\n     exist. Without it the `data-` attributes below do nothing. -->\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>"
+            }
+          ],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "popover.css",
+              "menu.css"
+            ],
+            "register": [
+              "defineLtPopover"
+            ],
+            "datastar": true
+          }
+        },
+        {
+          "label": "kotlinx.html",
+          "group": 0,
+          "section": "How to use it",
+          "blocks": [
+            {
+              "lang": "kotlin",
+              "meta": null,
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\nimport no.lotek.html.ltPopover\n\nfun FlowContent.jobMenu() {\n    val menu = Lt.popover(id = \"job-actions\", menu = true)\n    ltPopover {\n        id = \"job-menu\"\n        lt(menu.host)\n        button { lt(Lt.button(variant = ButtonVariant.SECONDARY), menu.trigger); type = ButtonType.button; +\"Job 222-0481\" }\n        ul {\n            lt(menu.panel)\n            li {\n                form(action = \"/jobs/222-0481/extend\", method = FormMethod.post) {\n                    button { lt(Lt.button(variant = ButtonVariant.GHOST)); +\"Extend the deadline\" }\n                }\n            }\n            li {\n                form(action = \"/jobs/222-0481/hold\", method = FormMethod.post) {\n                    button { lt(Lt.button(variant = ButtonVariant.GHOST)); +\"Put it on hold\" }\n                }\n            }\n            li {\n                lt(Lt.menu.group)\n                form(action = \"/jobs/222-0481/cancel\", method = FormMethod.post) {\n                    button { lt(Lt.button(variant = ButtonVariant.DANGER)); +\"Cancel the job\" }\n                }\n            }\n        }\n    }\n}"
+            },
+            {
+              "lang": "kotlin",
+              "meta": null,
+              "code": "// Once for the whole app, in the page template. Not once per component.\nhead { link(rel = \"stylesheet\", href = LotekWebJar.CSS) }\nbody {\n    jobMenu()\n    script(type = \"module\") { unsafe { +\"import { defineLt } from \\\"${LotekWebJar.REGISTER}\\\"; defineLt()\" } }\n}"
+            }
+          ],
+          "setup": null
+        }
+      ],
+      "examples": [
+        {
+          "section": "The items",
+          "recipe": false,
+          "code": "\n<ul class=\"lt-popover lt-menu\" id=\"sector-9\" role=\"list\">\n<li><a class=\"lt-button\" data-variant=\"ghost\" href=\"#\" aria-current=\"page\">Overview</a></li>\n<li><a class=\"lt-button\" data-variant=\"ghost\" href=\"#\">Incidents</a></li>\n<li class=\"lt-menu__group\">\n  <button class=\"lt-button\" data-variant=\"ghost\" type=\"button\">\n    <svg class=\"lt-icon\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\"\n         stroke=\"currentColor\" stroke-width=\"2\">\n      <path d=\"M12 5v14M5 12h14\" />\n    </svg>\n    Add a relay\n  </button>\n</li>\n</ul>\n",
+          "styles": [
+            "popover",
+            "menu",
+            "icon"
+          ],
+          "layout": "stack",
+          "maxWidth": "22rem",
+          "previewCss": "\n.lt-popover.lt-menu { display: block; position: static; }\n",
+          "ts": [],
+          "kotlin": [],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "popover.css",
+              "menu.css",
+              "icon.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
+        }
+      ],
+      "rest": [
+        {
+          "lang": "ts",
+          "meta": null,
+          "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst box = lt.popover({ id: \"job-actions\" })\n\nlt.setAttributes(document.querySelector(\"#job-actions\"), box.panel, lt.menu())",
+          "section": "How to use it"
+        }
+      ],
+      "inline": [
+        "<ul>",
+        "<li>",
+        "menu: true",
+        "hide()",
+        "menu: true",
+        "server-controlled",
+        "open",
+        "Lt.popover()",
+        "lo-tek-kotlinx-html",
+        "menu = true",
+        "lt.menu()",
+        "<button class=\"lt-button\" data-variant=\"ghost\">",
+        "<a class=\"lt-button\" data-variant=\"ghost\" href=\"…\">",
+        "<button class=\"lt-button\" data-variant=\"danger\">",
+        "<li class=\"lt-menu__group\">",
+        "aria-current=\"page\"",
+        "aria-pressed=\"true\"",
+        "--lt-menu-item-padding",
+        "--lt-button-padding",
+        ".lt-menu",
+        "<ul>",
+        ".lt-popover",
+        ".lt-menu__group",
+        "<li>",
+        "--lt-menu-item-padding",
+        "var(--lt-spacing-2) var(--lt-spacing-3)",
+        "--lt-popover-padding",
+        "var(--lt-spacing-1)",
+        "role=\"menu\"",
+        "<ul>",
+        "role=\"list\""
+      ]
+    },
+    {
+      "path": "components/navigation.mdx",
+      "tabs": [
+        {
+          "label": "Plain HTML",
+          "group": 0,
+          "section": "Closing it on a choice",
+          "blocks": [
+            {
+              "lang": "html",
+              "meta": null,
+              "code": "<nav class=\"lt-navigation\" aria-label=\"Main menu\">\n  <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\" popovertarget=\"main-menu\">Menu</button>\n  <ul class=\"lt-navigation__list\" id=\"main-menu\" popover=\"auto\">\n    <li><a href=\"#sectors\">Sectors</a></li>\n    <li><a href=\"#relays\">Relays</a></li>\n  </ul>\n</nav>\n\n<script type=\"module\">\n  const list = document.getElementById(\"main-menu\")\n  const navigation = list.parentElement\n\n  // A place was chosen.\n  list.addEventListener(\"click\", (event) => {\n    if (event.target.closest(\"a\")) list.hidePopover()\n  })\n\n  // The focus went on to something outside the navigation.\n  navigation.addEventListener(\"focusout\", (event) => {\n    const next = event.relatedTarget\n    if (next && !navigation.contains(next)) list.hidePopover()\n  })\n</script>"
+            }
+          ],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "navigation.css",
+              "button.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
+        },
+        {
+          "label": "React",
+          "group": 0,
+          "section": "Closing it on a choice",
+          "blocks": [
+            {
+              "lang": "tsx",
+              "meta": null,
+              "code": "import { type ReactNode, useRef } from \"react\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\nexport function MainMenu({ children }: { children: ReactNode }) {\n  const list = useRef<HTMLUListElement>(null)\n  const menu = lt.navigation({ id: \"main-menu\", label: \"Main menu\" })\n\n  return (\n    <nav\n      {...menu.nav}\n      onBlur={(event) => {\n        // The focus went on to something outside the navigation.\n        const next = event.relatedTarget\n        if (next && !event.currentTarget.contains(next)) list.current?.hidePopover()\n      }}\n    >\n      <button {...lt.button({ variant: \"secondary\" })} {...menu.button}>Menu</button>\n      <ul\n        {...menu.list}\n        ref={list}\n        onClick={(event) => {\n          // A place was chosen.\n          if ((event.target as Element).closest(\"a\")) list.current?.hidePopover()\n        }}\n      >\n        {children}\n      </ul>\n    </nav>\n  )\n}"
+            }
+          ],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "navigation.css",
+              "button.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
+        },
+        {
+          "label": "Datastar",
+          "group": 0,
+          "section": "Closing it on a choice",
+          "blocks": [
+            {
+              "lang": "html",
+              "meta": null,
+              "code": "<!-- Datastar itself. Without it the `data-` attributes below do nothing. -->\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n\n<nav class=\"lt-navigation\" id=\"main-navigation\" aria-label=\"Main menu\"\n     data-on:focusout=\"evt.relatedTarget && !el.contains(evt.relatedTarget) && el.querySelector('#main-menu').hidePopover()\">\n  <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\" popovertarget=\"main-menu\">Menu</button>\n  <ul class=\"lt-navigation__list\" id=\"main-menu\" popover=\"auto\"\n      data-on:click=\"evt.target.closest('a') && el.hidePopover()\">\n    <li><a href=\"/\">Overview</a></li>\n    <li><a href=\"/incidents\" aria-current=\"page\">Incidents</a></li>\n  </ul>\n</nav>"
+            }
+          ],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "navigation.css",
+              "button.css"
+            ],
+            "register": [],
+            "datastar": true
+          }
+        }
+      ],
+      "examples": [
+        {
+          "section": "How to use it",
+          "recipe": true,
+          "code": "\n<nav class=\"lt-navigation\" aria-label=\"Main menu\">\n<button class=\"lt-button\" data-variant=\"secondary\" type=\"button\" popovertarget=\"main-menu\">Menu</button>\n<ul class=\"lt-navigation__list\" id=\"main-menu\" popover=\"auto\">\n  <li><a href=\"#\">Overview</a></li>\n  <li><a href=\"#\" aria-current=\"page\">Incidents</a></li>\n  <li><a href=\"#\">Relays</a></li>\n  <li><a href=\"#\">Crews</a></li>\n</ul>\n</nav>\n",
+          "styles": [
+            "navigation",
+            "button"
+          ],
+          "layout": "stack",
+          "ts": [
+            {
+              "lang": "tsx",
+              "meta": null,
+              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\nconst PLACES = [\n  { href: \"/\", name: \"Overview\" },\n  { href: \"/incidents\", name: \"Incidents\" },\n  { href: \"/relays\", name: \"Relays\" },\n  { href: \"/crews\", name: \"Crews\" },\n]\n\nexport function MainMenu({ path }: { path: string }) {\n  const menu = lt.navigation({ id: \"main-menu\", label: \"Main menu\" })\n\n  return (\n    <nav {...menu.nav}>\n      <button {...lt.button({ variant: \"secondary\" })} {...menu.button}>Menu</button>\n      <ul {...menu.list}>\n        {PLACES.map((place) => (\n          <li key={place.href}>\n            <a href={place.href} aria-current={place.href === path ? \"page\" : undefined}>\n              {place.name}\n            </a>\n          </li>\n        ))}\n      </ul>\n    </nav>\n  )\n}"
+            }
+          ],
+          "kotlin": [
+            {
+              "lang": "kotlin",
+              "meta": null,
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.mainMenu() {\n    val menu = Lt.navigation(id = \"main-menu\", label = \"Main menu\")\n    nav {\n        lt(menu.nav)\n        button { lt(Lt.button(variant = ButtonVariant.SECONDARY), menu.button); +\"Menu\" }\n        ul {\n            lt(menu.list)\n            li { a(href = \"#\") { +\"Overview\" } }\n            li { a(href = \"#\") { attributes[\"aria-current\"] = \"page\"; +\"Incidents\" } }\n            li { a(href = \"#\") { +\"Relays\" } }\n            li { a(href = \"#\") { +\"Crews\" } }\n        }\n    }\n}"
+            }
+          ],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "navigation.css",
+              "button.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
+        },
+        {
+          "section": "At the side",
+          "recipe": false,
+          "code": "\n<nav class=\"lt-navigation\" data-orientation=\"vertical\" aria-label=\"Console\">\n<button class=\"lt-button\" data-variant=\"secondary\" type=\"button\" popovertarget=\"console-menu\">Menu</button>\n<ul class=\"lt-navigation__list\" id=\"console-menu\" popover=\"auto\">\n  <li>\n    <a href=\"#\">\n      <svg class=\"lt-icon\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M4 12 12 4l8 8v8H4z\" /></svg>\n      Overview\n    </a>\n  </li>\n  <li>\n    <span class=\"lt-navigation__heading\" id=\"console-menu-operations\">Operations</span>\n    <ul aria-labelledby=\"console-menu-operations\">\n      <li>\n        <a href=\"#\" aria-current=\"true\">\n          <svg class=\"lt-icon\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M12 4 21 20H3zM12 10v4\" /></svg>\n          Incidents <span class=\"lt-badge\" data-color=\"danger\">3 <span class=\"lt-sr-only\">critical</span></span>\n        </a>\n      </li>\n      <li>\n        <a href=\"#\">\n          <svg class=\"lt-icon\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M12 12v8M8 8a5 5 0 0 1 8 0M5 5a10 10 0 0 1 14 0\" /></svg>\n          Relays\n        </a>\n      </li>\n    </ul>\n  </li>\n  <li>\n    <ul aria-label=\"Records\">\n      <li>\n        <a href=\"#\">\n          <svg class=\"lt-icon\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M4 7h16M4 12h10M4 17h13\" /></svg>\n          Log\n        </a>\n      </li>\n    </ul>\n  </li>\n</ul>\n</nav>\n",
+          "styles": [
+            "navigation",
+            "button",
+            "icon",
+            "badge",
+            "sr-only"
+          ],
+          "layout": "stack",
+          "maxWidth": "17rem",
+          "ts": [],
+          "kotlin": [],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "navigation.css",
+              "button.css",
+              "icon.css",
+              "badge.css",
+              "sr-only.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
+        }
+      ],
+      "rest": [],
+      "inline": [
+        "popovertarget",
+        "lt.navigation()",
+        "/react",
+        "className",
+        "popoverTarget",
+        "@lo-tek/interfaces",
+        "id",
+        "label",
+        "orientation",
+        "horizontal",
+        "vertical",
+        "horizontal",
+        "fold",
+        "md",
+        "lg",
+        "md",
+        "lt.navigation.orientations",
+        "lt.navigation.folds",
+        "isOrientation",
+        "isFold",
+        "lo-tek-kotlinx-html",
+        "Lt",
+        "aria-label",
+        "<nav>",
+        "popovertarget",
+        "popover",
+        "<ul>",
+        "<li>",
+        "lt-button",
+        "<li><a class=\"lt-button\" href=\"/order\">Order</a></li>",
+        "popover",
+        "aria-current=\"page\"",
+        "aria-current=\"true\"",
+        "data-orientation=\"vertical\"",
+        "aria-labelledby",
+        "aria-label",
+        "lt-icon",
+        "aria-hidden=\"true\"",
+        "<span>",
+        "aria-label",
+        "lt-sr-only",
+        "lt-badge",
+        "lt-sr-only",
+        "48rem",
+        "md",
+        "data-fold=\"lg\"",
+        "64rem",
+        "48rem",
+        "4.5rem",
+        "aria-current",
+        ".lt-navigation",
+        "<nav>",
+        ".lt-navigation__list",
+        ".lt-navigation__heading",
+        "--lt-navigation-gap",
+        "var(--lt-spacing-1)",
+        "--lt-navigation-padding-block",
+        "var(--lt-spacing-2)",
+        "--lt-navigation-padding-inline",
+        "var(--lt-spacing-3)",
+        "--lt-navigation-radius",
+        "var(--lt-spacing-1)",
+        "--lt-navigation-menu-radius",
+        "var(--lt-spacing-1)",
+        "aria-label"
       ]
     },
     {
@@ -3891,7 +4659,7 @@
         {
           "section": "How to use it",
           "recipe": true,
-          "code": "\n<h2 class=\"lt-heading\">The small print</h2>\n\n<p class=\"lt-paragraph\" data-variant=\"lead\">\nEverything a runner's policy covers, and everything it does not.\n</p>\n\n<p class=\"lt-paragraph\">\nThe premium is drawn on the first of every month. A claim must be filed within 30 days, with a death certificate and the runner's last log. Black ICE, power surges and other runners count as acts of God, and are not covered.\n</p>\n\n<p class=\"lt-paragraph\" data-size=\"small\">\nLast updated 4 March 2079.\n</p>\n",
+          "code": "\n<h2 class=\"lt-heading\">The small print</h2>\n\n<p class=\"lt-paragraph\" data-variant=\"lead\">\nEverything a runner's policy covers, and everything it does not.\n</p>\n\n<p class=\"lt-paragraph\">\nThe premium is drawn on the first of every month. A claim must be filed within 30 days, with a death certificate and the runner's last log. Black ICE, power surges and other runners count as acts of God, and are not covered.\n</p>\n\n<p class=\"lt-paragraph\" data-variant=\"muted\" data-size=\"small\">\nLast updated 4 March 2079.\n</p>\n",
           "styles": [
             "paragraph",
             "heading"
@@ -3914,7 +4682,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.smallPrint() {\n    h2 { lt(Lt.heading()); +\"The small print\" }\n    p { lt(Lt.paragraph(variant = ParagraphVariant.LEAD)); +\"Everything a runner's policy covers, and everything it does not.\" }\n    p {\n        lt(Lt.paragraph())\n        +\"The premium is drawn on the first of every month. A claim must be filed within 30 days, with a death certificate and the runner's last log. Black ICE, power surges and other runners count as acts of God, and are not covered.\"\n    }\n    p { lt(Lt.paragraph(size = Size.SMALL)); +\"Last updated 4 March 2079.\" }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.smallPrint() {\n    h2 { lt(Lt.heading()); +\"The small print\" }\n    p { lt(Lt.paragraph(variant = ParagraphVariant.LEAD)); +\"Everything a runner's policy covers, and everything it does not.\" }\n    p {\n        lt(Lt.paragraph())\n        +\"The premium is drawn on the first of every month. A claim must be filed within 30 days, with a death certificate and the runner's last log. Black ICE, power surges and other runners count as acts of God, and are not covered.\"\n    }\n    p { lt(Lt.paragraph(variant = ParagraphVariant.MUTED, size = Size.SMALL)); +\"Last updated 4 March 2079.\" }\n}"
             }
           ],
           "setup": {
@@ -3926,9 +4694,37 @@
             "register": [],
             "datastar": false
           }
+        },
+        {
+          "section": "Muted text in a line",
+          "recipe": false,
+          "code": "\n<ul class=\"lt-list\" data-variant=\"divided\">\n<li>\n  The crew has taken the job.\n  <time class=\"lt-paragraph\" data-variant=\"muted\" data-size=\"small\" datetime=\"2079-03-04T09:12\">4 March, 09:12</time>\n</li>\n<li>\n  The job was ordered.\n  <span class=\"lt-paragraph\" data-variant=\"muted\" data-size=\"small\">By the board</span>\n</li>\n</ul>\n",
+          "styles": [
+            "paragraph",
+            "list"
+          ],
+          "layout": "stack",
+          "maxWidth": "32rem",
+          "ts": [],
+          "kotlin": [],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "list.css",
+              "paragraph.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
         }
       ],
       "rest": [
+        {
+          "lang": "tsx",
+          "meta": null,
+          "code": "<time {...lt.paragraph({ variant: \"muted\", size: \"small\" })} dateTime=\"2079-03-04\">4 March</time>",
+          "section": "Muted text in a line"
+        },
         {
           "lang": "css",
           "meta": null,
@@ -3947,8 +4743,15 @@
         "lo-tek-kotlinx-html",
         "Lt",
         "data-variant=\"lead\"",
+        "data-variant=\"muted\"",
         "data-size=\"large\"",
         "data-size=\"small\"",
+        "data-size=\"small\"",
+        "lead",
+        "data-size",
+        "<span>",
+        "<time>",
+        "data-size",
         ".lt-paragraph",
         "data-size",
         "data-variant",
@@ -3984,19 +4787,19 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- The stylesheets the page needs. Without a build step it is `<link>`,\n     not `import`: a browser does not resolve a package name. -->\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/popover/popover.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/button/button.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->"
+              "code": "<!-- The stylesheets the page needs. Without a build step it is `<link>`,\n     not `import`: a browser does not resolve a package name. -->\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/popover/popover.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/menu/menu.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->"
             },
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- The component sets `popover` and `aria-controls`. You write the id on\n     the panel: that is what the button points to. -->\n<lt-popover id=\"menu\" placement=\"bottom-end\">\n  <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\">Actions</button>\n\n  <!-- Each action posts to the server, so the menu closes when the next\n       page arrives, and no script has to close it. -->\n  <ul class=\"lt-popover\" id=\"actions\">\n    <li>\n      <form action=\"/loans/LDG-117/return\" method=\"post\">\n        <button class=\"lt-button\" data-variant=\"ghost\">Mark LDG-117 returned</button>\n      </form>\n    </li>\n    <li>\n      <form action=\"/loans/LDG-117/late-fee\" method=\"post\">\n        <button class=\"lt-button\" data-variant=\"ghost\">Charge the late fee</button>\n      </form>\n    </li>\n  </ul>\n</lt-popover>\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtPopover } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/popover/lt-popover.js\"\n\n  defineLtPopover()\n</script>"
+              "code": "<!-- `popovertarget` is the id of the panel. The browser opens it with that\n     and `popover`, also before the script has loaded. -->\n<lt-popover id=\"menu\" placement=\"bottom-end\">\n  <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\"\n          popovertarget=\"actions\">Actions</button>\n\n  <!-- Each action posts to the server, so the menu closes when the next\n       page arrives, and no script has to close it. -->\n  <ul class=\"lt-popover lt-menu\" id=\"actions\" role=\"list\" popover=\"auto\">\n    <li>\n      <form action=\"/loans/LDG-117/return\" method=\"post\">\n        <button class=\"lt-button\" data-variant=\"ghost\">Mark LDG-117 returned</button>\n      </form>\n    </li>\n    <li>\n      <form action=\"/loans/LDG-117/late-fee\" method=\"post\">\n        <button class=\"lt-button\" data-variant=\"ghost\">Charge the late fee</button>\n      </form>\n    </li>\n  </ul>\n</lt-popover>\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtPopover } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/popover/lt-popover.js\"\n\n  defineLtPopover()\n</script>"
             }
           ],
           "setup": {
             "stylesheets": [
               "tokens.css",
               "popover.css",
-              "button.css"
+              "menu.css"
             ],
             "register": [
               "defineLtPopover"
@@ -4017,19 +4820,19 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "// main.tsx, runs once when the app starts\nimport { defineLtPopover } from \"@lo-tek/interfaces/popover\"\nimport \"@lo-tek/interfaces/popover.css\"\nimport \"@lo-tek/interfaces/button.css\"\n\ndefineLtPopover()"
+              "code": "// main.tsx, runs once when the app starts\nimport { defineLtPopover } from \"@lo-tek/interfaces/popover\"\nimport \"@lo-tek/interfaces/popover.css\"\nimport \"@lo-tek/interfaces/menu.css\"\n\ndefineLtPopover()"
             },
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { useRef } from \"react\"\nimport { lt } from \"@lo-tek/interfaces/react\"\nimport \"@lo-tek/interfaces/tokens.css\"\n\nexport function ActionsMenu({ onReturned }: { onReturned: () => void }) {\n  const menu = useRef<HTMLElement & { hide(): void }>(null)\n  const box = lt.popover({ id: \"actions\", placement: \"bottom-end\" })\n\n  const choose = (action: () => void) => () => {\n    action()\n    menu.current?.hide()\n  }\n\n  return (\n    <lt-popover ref={menu} {...box.host}>\n      <button {...box.trigger} {...lt.button({ variant: \"secondary\" })}>\n        Actions\n      </button>\n\n      <ul {...box.panel}>\n        <li>\n          <button {...lt.button({ variant: \"ghost\" })} onClick={choose(onReturned)}>\n            Mark LDG-117 returned\n          </button>\n        </li>\n      </ul>\n    </lt-popover>\n  )\n}"
+              "code": "import { useRef } from \"react\"\nimport { lt } from \"@lo-tek/interfaces/react\"\nimport \"@lo-tek/interfaces/tokens.css\"\n\nexport function ActionsMenu({ onReturned }: { onReturned: () => void }) {\n  const menu = useRef<HTMLElement & { hide(): void }>(null)\n  const box = lt.popover({ id: \"actions\", placement: \"bottom-end\", menu: true })\n\n  const choose = (action: () => void) => () => {\n    action()\n    menu.current?.hide()\n  }\n\n  return (\n    <lt-popover ref={menu} {...box.host}>\n      <button {...box.trigger} {...lt.button({ variant: \"secondary\" })}>\n        Actions\n      </button>\n\n      <ul {...box.panel}>\n        <li>\n          <button {...lt.button({ variant: \"ghost\" })} onClick={choose(onReturned)}>\n            Mark LDG-117 returned\n          </button>\n        </li>\n      </ul>\n    </lt-popover>\n  )\n}"
             }
           ],
           "setup": {
             "stylesheets": [
               "tokens.css",
               "popover.css",
-              "button.css"
+              "menu.css"
             ],
             "register": [
               "defineLtPopover"
@@ -4045,15 +4848,14 @@
             {
               "lang": "astro",
               "meta": null,
-              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\nimport \"@lo-tek/interfaces/button.css\"\nimport \"@lo-tek/interfaces/link.css\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/popover.css\"\n\nconst box = lt.popover({ id: \"actions\", placement: \"bottom-end\" })\n\n---\n\n<lt-popover {...box.host}>\n  <button {...box.trigger} {...lt.button({ variant: \"secondary\" })}>Actions</button>\n\n  <ul {...box.panel}>\n    <li><a {...lt.link()} href=\"/breakers/LDG-117/history\">Rental history</a></li>\n    <li><a {...lt.link()} href=\"/breakers/LDG-117/terms\">Rental terms</a></li>\n  </ul>\n</lt-popover>\n\n<script>\n  import { defineLtPopover } from \"@lo-tek/interfaces/popover\"\n  defineLtPopover()\n</script>"
+              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/popover.css\"\nimport \"@lo-tek/interfaces/menu.css\"\n\nconst box = lt.popover({ id: \"actions\", placement: \"bottom-end\", menu: true })\nconst item = lt.button({ variant: \"ghost\" })\n---\n\n<lt-popover {...box.host}>\n  <button {...box.trigger} {...lt.button({ variant: \"secondary\" })}>Actions</button>\n\n  <ul {...box.panel}>\n    <li><a {...item} href=\"/breakers/LDG-117/history\">Rental history</a></li>\n    <li><a {...item} href=\"/breakers/LDG-117/terms\">Rental terms</a></li>\n  </ul>\n</lt-popover>\n\n<script>\n  import { defineLtPopover } from \"@lo-tek/interfaces/popover\"\n  defineLtPopover()\n</script>"
             }
           ],
           "setup": {
             "stylesheets": [
               "tokens.css",
               "popover.css",
-              "button.css",
-              "link.css"
+              "menu.css"
             ],
             "register": [
               "defineLtPopover"
@@ -4069,14 +4871,14 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- The stylesheets the page needs. Without a build step it is `<link>`,\n     not `import`: a browser does not resolve a package name. -->\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/popover/popover.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/button/button.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->\n\n<div data-signals=\"{menuOpen: false}\">\n  <lt-popover\n    server-controlled\n    placement=\"bottom-end\"\n    data-attr:open=\"$menuOpen\"\n    data-on:popover-toggle=\"$menuOpen = evt.detail.open\"\n  >\n    <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\">Actions</button>\n\n    <ul class=\"lt-popover\" id=\"actions\">\n      <li>\n        <button class=\"lt-button\" data-variant=\"ghost\" type=\"button\" data-on:click=\"$menuOpen = false\">\n          Mark LDG-117 returned\n        </button>\n      </li>\n    </ul>\n  </lt-popover>\n</div>\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtPopover } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/popover/lt-popover.js\"\n\n  defineLtPopover()\n</script>\n\n<!-- Datastar itself, after the registration: module scripts run in the\n     order they stand, so no request goes out before the web components\n     exist. Without it the `data-` attributes below do nothing. -->\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>"
+              "code": "<!-- The stylesheets the page needs. Without a build step it is `<link>`,\n     not `import`: a browser does not resolve a package name. -->\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/popover/popover.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/menu/menu.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->\n\n<div data-signals=\"{menuOpen: false}\">\n  <lt-popover\n    server-controlled\n    placement=\"bottom-end\"\n    data-attr:open=\"$menuOpen\"\n    data-on:popover-toggle=\"$menuOpen = evt.detail.open\"\n  >\n    <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\">Actions</button>\n\n    <ul class=\"lt-popover lt-menu\" id=\"actions\" role=\"list\">\n      <li>\n        <button class=\"lt-button\" data-variant=\"ghost\" type=\"button\" data-on:click=\"$menuOpen = false\">\n          Mark LDG-117 returned\n        </button>\n      </li>\n    </ul>\n  </lt-popover>\n</div>\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtPopover } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/popover/lt-popover.js\"\n\n  defineLtPopover()\n</script>\n\n<!-- Datastar itself, after the registration: module scripts run in the\n     order they stand, so no request goes out before the web components\n     exist. Without it the `data-` attributes below do nothing. -->\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>"
             }
           ],
           "setup": {
             "stylesheets": [
               "tokens.css",
               "popover.css",
-              "button.css"
+              "menu.css"
             ],
             "register": [
               "defineLtPopover"
@@ -4092,7 +4894,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\nimport no.lotek.html.ltPopover\n\nfun FlowContent.actionsMenu() {\n    val menu = Lt.popover(id = \"actions\", placement = PopoverPlacement.BOTTOM_END)\n    ltPopover {\n        id = \"menu\"\n        lt(menu.host)\n        button { lt(Lt.button(variant = ButtonVariant.SECONDARY), menu.trigger); type = ButtonType.button; +\"Actions\" }\n        ul {\n            lt(menu.panel)\n            li {\n                form(action = \"/loans/LDG-117/return\", method = FormMethod.post) {\n                    button { lt(Lt.button(variant = ButtonVariant.GHOST)); +\"Mark LDG-117 returned\" }\n                }\n            }\n            li {\n                form(action = \"/loans/LDG-117/late-fee\", method = FormMethod.post) {\n                    button { lt(Lt.button(variant = ButtonVariant.GHOST)); +\"Charge the late fee\" }\n                }\n            }\n        }\n    }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\nimport no.lotek.html.ltPopover\n\nfun FlowContent.actionsMenu() {\n    val menu = Lt.popover(id = \"actions\", placement = PopoverPlacement.BOTTOM_END, menu = true)\n    ltPopover {\n        id = \"menu\"\n        lt(menu.host)\n        button { lt(Lt.button(variant = ButtonVariant.SECONDARY), menu.trigger); type = ButtonType.button; +\"Actions\" }\n        ul {\n            lt(menu.panel)\n            li {\n                form(action = \"/loans/LDG-117/return\", method = FormMethod.post) {\n                    button { lt(Lt.button(variant = ButtonVariant.GHOST)); +\"Mark LDG-117 returned\" }\n                }\n            }\n            li {\n                form(action = \"/loans/LDG-117/late-fee\", method = FormMethod.post) {\n                    button { lt(Lt.button(variant = ButtonVariant.GHOST)); +\"Charge the late fee\" }\n                }\n            }\n        }\n    }\n}"
             },
             {
               "lang": "kotlin",
@@ -4114,13 +4916,13 @@
         {
           "lang": "ts",
           "meta": null,
-          "code": "const box = lt.popover({ id: \"actions\", placement: \"bottom-end\" })",
+          "code": "const box = lt.popover({ id: \"actions\", placement: \"bottom-end\", menu: true })",
           "section": "How to use it"
         },
         {
           "lang": "html",
           "meta": null,
-          "code": "<lt-popover placement=\"bottom-end\">\n  <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\"\n          aria-expanded=\"false\" aria-controls=\"actions\">Actions</button>\n\n  <ul class=\"lt-popover\" id=\"actions\" popover=\"manual\">\n    <li><button class=\"lt-button\" data-variant=\"ghost\" type=\"button\">Mark LDG-117 returned</button></li>\n    <li><button class=\"lt-button\" data-variant=\"ghost\" type=\"button\">Charge the late fee</button></li>\n  </ul>\n</lt-popover>",
+          "code": "<lt-popover placement=\"bottom-end\">\n  <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\"\n          aria-expanded=\"false\" aria-controls=\"actions\" popovertarget=\"actions\">Actions</button>\n\n  <ul class=\"lt-popover lt-menu\" id=\"actions\" role=\"list\" popover=\"auto\">\n    <li><button class=\"lt-button\" data-variant=\"ghost\" type=\"button\">Mark LDG-117 returned</button></li>\n    <li><button class=\"lt-button\" data-variant=\"ghost\" type=\"button\">Charge the late fee</button></li>\n  </ul>\n</lt-popover>",
           "section": "How to use it"
         },
         {
@@ -4133,17 +4935,15 @@
       "inline": [
         "popover",
         "z-index",
-        "manual",
-        "auto",
+        "popovertarget",
         "popover",
-        "auto",
-        "position-anchor",
         "lt.popover()",
         "popover",
+        "popovertarget",
         "lt-popover",
-        "popover=\"manual\"",
+        "popover",
         "aria-controls",
-        "aria-controls",
+        "aria-expanded",
         "lotek check",
         "fetch",
         "menu.hide()",
@@ -4159,13 +4959,16 @@
         "Lt.popover()",
         "lo-tek-kotlinx-html",
         "attributes[\"form\"]",
+        "lt-menu",
+        "lt.popover()",
+        "menu: true",
+        "<div class=\"lt-popover\">",
         "popover",
         "lt-popover",
         "aria-controls",
-        "aria-controls",
+        "popovertarget",
         "lt.popover()",
         "popover",
-        "popover=\"manual\"",
         "aria-controls",
         "open",
         "aria-expanded",
@@ -4178,6 +4981,19 @@
         "popover-toggle",
         "data-attr:open",
         "server-controlled",
+        "popover-toggle",
+        "<iframe>",
+        "popovertarget",
+        "popover",
+        "popover=\"manual\"",
+        "popover",
+        "popovertarget",
+        "popover=\"auto\"",
+        "lt.popover()",
+        "placement",
+        "open",
+        "server-controlled",
+        "popovertarget",
         "open",
         "placement",
         "bottom-start",
@@ -4215,7 +5031,9 @@
         "--lt-popover-left",
         "--lt-popover-top",
         "--lt-popover-left",
-        "!important"
+        "!important",
+        "popovertarget",
+        "aria-expanded"
       ]
     },
     {
@@ -4918,6 +5736,7 @@
         "--lt-select-width: auto",
         ".lt-label",
         "display: flex",
+        "align-items: baseline",
         "<option>",
         "<label>",
         "<optgroup label=\"…\">",
@@ -5510,7 +6329,7 @@
         {
           "section": "How to use it",
           "recipe": true,
-          "code": "\n<ol class=\"lt-steps\" aria-label=\"Order\">\n<li><a href=\"#\">Site</a></li>\n<li><a href=\"#\">Survey</a></li>\n<li aria-current=\"step\">Walls</li>\n<li>Payment</li>\n<li>Confirmation</li>\n</ol>\n",
+          "code": "\n<ol class=\"lt-steps\" role=\"list\" aria-label=\"Order\">\n<li><a href=\"#\">Site</a></li>\n<li><a href=\"#\">Survey</a></li>\n<li aria-current=\"step\">Walls</li>\n<li>Payment</li>\n<li>Confirmation</li>\n</ol>\n",
           "styles": [
             "steps"
           ],
@@ -5547,7 +6366,7 @@
         {
           "section": "In a narrow box",
           "recipe": false,
-          "code": "\n<ol class=\"lt-steps\" aria-label=\"Order\">\n<li><a href=\"#\">Site</a></li>\n<li><a href=\"#\">Survey</a></li>\n<li aria-current=\"step\">Walls</li>\n<li>Payment</li>\n<li>Confirmation</li>\n</ol>\n",
+          "code": "\n<ol class=\"lt-steps\" role=\"list\" aria-label=\"Order\">\n<li><a href=\"#\">Site</a></li>\n<li><a href=\"#\">Survey</a></li>\n<li aria-current=\"step\">Walls</li>\n<li>Payment</li>\n<li>Confirmation</li>\n</ol>\n",
           "styles": [
             "steps"
           ],
@@ -5581,6 +6400,9 @@
         "Lt",
         "<ol>",
         "<ul>",
+        "role=\"list\"",
+        "<ol>",
+        "lt.steps()",
         "aria-current=\"step\"",
         "<li>",
         "<li>",
@@ -7375,6 +8197,36 @@
             "register": [],
             "datastar": false
           }
+        },
+        {
+          "section": "With a heading that shows",
+          "recipe": false,
+          "code": "\n<fieldset class=\"lt-fieldset\" aria-describedby=\"lease-help\">\n<legend class=\"lt-legend\">Lease length</legend>\n\n<div class=\"lt-toggle-group\">\n  <label class=\"lt-toggle-group__option\">\n    <input type=\"radio\" name=\"lease\" value=\"1\" checked /> One month\n  </label>\n  <label class=\"lt-toggle-group__option\">\n    <input type=\"radio\" name=\"lease\" value=\"6\" /> Six months\n  </label>\n  <label class=\"lt-toggle-group__option\">\n    <input type=\"radio\" name=\"lease\" value=\"12\" /> Twelve months\n  </label>\n</div>\n\n<p class=\"lt-help-text\" id=\"lease-help\">The rent is fixed for the whole lease.</p>\n</fieldset>\n",
+          "styles": [
+            "toggle-group",
+            "fieldset",
+            "help-text"
+          ],
+          "layout": "stack",
+          "maxWidth": "32rem",
+          "ts": [
+            {
+              "lang": "tsx",
+              "meta": null,
+              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<fieldset {...lt.fieldset()} aria-describedby=\"lease-help\">\n  <legend {...lt.legend()}>Lease length</legend>\n  <div {...lt.toggleGroup()}>\n    <label className={lt.toggleGroup.option}>\n      <input type=\"radio\" name=\"lease\" value=\"1\" defaultChecked />\n      One month\n    </label>\n    <label className={lt.toggleGroup.option}>\n      <input type=\"radio\" name=\"lease\" value=\"6\" />\n      Six months\n    </label>\n    <label className={lt.toggleGroup.option}>\n      <input type=\"radio\" name=\"lease\" value=\"12\" />\n      Twelve months\n    </label>\n  </div>\n  <p {...lt.helpText()} id=\"lease-help\">The rent is fixed for the whole lease.</p>\n</fieldset>"
+            }
+          ],
+          "kotlin": [],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "fieldset.css",
+              "toggle-group.css",
+              "help-text.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
         }
       ],
       "rest": [],
@@ -7393,8 +8245,21 @@
         "lo-tek-kotlinx-html",
         "Lt",
         "<legend>",
+        "lt-legend",
+        "lt-toggle-group",
+        "<div>",
+        "lt.toggleGroup()",
+        "<div>",
+        "<fieldset>",
+        "Lt.fieldset()",
+        "Lt.legend()",
+        "Lt.toggleGroup()",
+        "lt-legend",
+        "<fieldset class=\"lt-toggle-group\">",
         "aria-pressed",
         ".lt-toggle-group",
+        "<fieldset>",
+        "<div>",
         ".lt-toggle-group__option",
         "--lt-toggle-group-radius",
         "var(--lt-spacing-1)",
@@ -7658,6 +8523,7 @@
         "--lt-color-disabled-text",
         "[data-theme=\"light\"]",
         "[data-theme=\"dark\"]",
+        "data-surface",
         "data-theme",
         "<html>",
         "button { background: none; border: none }",
@@ -7718,6 +8584,8 @@
         ":root",
         "--lt-button-padding",
         "var(--lt-spacing-2) var(--lt-spacing-4)",
+        "data-size=\"small\"",
+        "data-icon-only",
         "--lt-button-radius",
         "var(--lt-spacing-1)",
         "--lt-button-border-width",
@@ -7746,6 +8614,10 @@
         "var(--lt-spacing-4)",
         "--lt-card-radius",
         "var(--lt-spacing-2)",
+        "--lt-description-list-label-width",
+        "10rem",
+        "--lt-description-list-gap",
+        "var(--lt-spacing-2)",
         "--lt-divider-space",
         "var(--lt-spacing-4)",
         "--lt-spinner-size",
@@ -7766,6 +8638,8 @@
         "var(--lt-spacing-1)",
         "var(--lt-spacing-2)",
         "divided",
+        "--lt-menu-item-padding",
+        "var(--lt-spacing-2) var(--lt-spacing-3)",
         "--lt-tag-padding",
         "var(--lt-spacing-0-5) var(--lt-spacing-2)",
         "--lt-tag-radius",
@@ -7784,6 +8658,16 @@
         "text",
         "--lt-breadcrumbs-gap",
         "var(--lt-spacing-2)",
+        "--lt-navigation-gap",
+        "var(--lt-spacing-1)",
+        "--lt-navigation-padding-block",
+        "var(--lt-spacing-2)",
+        "--lt-navigation-padding-inline",
+        "var(--lt-spacing-3)",
+        "--lt-navigation-radius",
+        "var(--lt-spacing-1)",
+        "--lt-navigation-menu-radius",
+        "var(--lt-spacing-1)",
         "--lt-pagination-gap",
         "var(--lt-spacing-1)",
         "--lt-pagination-size",
@@ -8079,6 +8963,7 @@
         "canvas",
         "neutral-surface",
         "neutral-raised",
+        "data-surface",
         "lotek check-theme theme.css",
         "--lt-color-disabled-surface",
         "--lt-color-disabled-text",
@@ -8091,12 +8976,25 @@
         "--lt-icon-dash",
         "--lt-icon-calendar",
         "--lt-icon-clock",
+        "--lt-theme-<family>-<role>",
+        "--lt-theme-focus-ring",
+        "disabled",
+        "--lt-surface-fill",
+        "--lt-surface-content",
+        "--lt-surface-text",
+        "data-surface",
+        "--lt-surface-ring",
+        "data-surface",
+        "var(--lt-surface-ring, <the colour>)",
+        "--lt-surface-icon-check",
+        "--lt-surface-icon-dash",
         "--lt-focus-ring",
         "--lt-color-disabled-surface",
         "--lt-color-disabled-text",
         "--lt-focus-ring",
         ":root",
         "data-theme",
+        "data-surface",
         "[data-theme=\"light\"]",
         "[data-theme=\"dark\"]",
         "background-image",
@@ -9185,6 +10083,7 @@
         "for",
         "id",
         "href",
+        "popovertarget",
         "popover",
         "aria-controls",
         "role=\"combobox\"",
@@ -9214,6 +10113,7 @@
         "lt.tabs()",
         "/react",
         "<lt-popover>",
+        "popovertarget",
         "popover",
         "popover",
         "aria-controls",
@@ -9535,7 +10435,7 @@
         {
           "lang": "css",
           "meta": null,
-          "code": ".table-footer,\n.table-footer__count {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: var(--lt-spacing-2) var(--lt-spacing-6);\n}\n\n.table-footer__count {\n  --lt-select-width: auto;\n  gap: var(--lt-spacing-2);\n}",
+          "code": ".table-footer,\n.table-footer__count {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: var(--lt-spacing-2) var(--lt-spacing-6);\n}\n\n.table-footer__count {\n  --lt-select-width: auto;\n  align-items: baseline;\n  gap: var(--lt-spacing-2);\n}",
           "section": "The table"
         },
         {
@@ -9566,7 +10466,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<body>\n  <a class=\"lt-skip-link\" href=\"#main-content\">Skip to main content</a>\n\n  <header>\n    <a class=\"lt-link\" href=\"/\" aria-label=\"Meridian Lattice, console home\">\n      <strong>Meridian Lattice</strong>\n    </a>\n\n    <nav aria-label=\"Main menu\">\n      <ul class=\"lt-list\" data-variant=\"plain\">\n        <li><a class=\"lt-link\" href=\"/incidents\">Incidents</a></li>\n      </ul>\n    </nav>\n  </header>\n\n  <nav aria-label=\"You are here\">\n    <ol class=\"lt-breadcrumbs\">\n      <li><a class=\"lt-link\" href=\"/\">Console</a></li>\n      <li><a class=\"lt-link\" href=\"/incidents\" aria-current=\"page\">Incidents</a></li>\n    </ol>\n  </nav>\n\n  <main id=\"main-content\" tabindex=\"-1\">\n    <h1 class=\"lt-heading\" data-size=\"xl\">Incidents</h1>\n    …\n  </main>\n\n  <footer>…</footer>\n</body>",
+          "code": "<body>\n  <a class=\"lt-skip-link\" href=\"#main-content\">Skip to main content</a>\n\n  <header>\n    <a class=\"name\" href=\"/\" aria-label=\"Meridian Lattice, console home\">Meridian Lattice</a>\n\n    <nav class=\"lt-navigation\" aria-label=\"Main menu\">\n      <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\" popovertarget=\"main-menu\">Menu</button>\n      <ul class=\"lt-navigation__list\" id=\"main-menu\" popover=\"auto\">\n        <li><a href=\"/incidents\" aria-current=\"page\">Incidents</a></li>\n        <li><a href=\"/sectors\">Sectors</a></li>\n        <li><a href=\"/relays\">Relays</a></li>\n      </ul>\n    </nav>\n  </header>\n\n  <nav aria-label=\"You are here\">\n    <ol class=\"lt-breadcrumbs\">\n      <li><a class=\"lt-link\" href=\"/\">Console</a></li>\n      <li><a class=\"lt-link\" href=\"/incidents\" aria-current=\"page\">Incidents</a></li>\n    </ol>\n  </nav>\n\n  <main id=\"main-content\" tabindex=\"-1\">\n    <h1 class=\"lt-heading\" data-size=\"xl\">Incidents</h1>\n    …\n  </main>\n\n  <footer>…</footer>\n</body>",
           "section": "The order"
         },
         {
@@ -9578,8 +10478,20 @@
         {
           "lang": "css",
           "meta": null,
-          "code": ".page-width {\n\tmax-inline-size: 60rem;\n\tmargin-inline: auto;\n\tpadding-inline: var(--lt-spacing-4);\n}\n\n.top {\n\tbackground: var(--lt-color-neutral-surface);\n\tborder-block-end: 1px solid var(--lt-color-neutral-border-subtle);\n}",
+          "code": ".page-width {\n\tmax-inline-size: 60rem;\n\tmargin-inline: auto;\n\tpadding-inline: var(--lt-spacing-4);\n}\n\n.top {\n\tdisplay: flex;\n\tflex-wrap: wrap;\n\talign-items: center;\n\tjustify-content: space-between;\n\tgap: var(--lt-spacing-2) var(--lt-spacing-4);\n\tpadding-block: var(--lt-spacing-2);\n\tbackground: var(--lt-color-neutral-surface);\n\tborder-block-end: 1px solid var(--lt-color-neutral-border-subtle);\n}",
           "section": "What you write yourself"
+        },
+        {
+          "lang": "html",
+          "meta": null,
+          "code": "<div class=\"shell\">\n  <header class=\"shell-top\">\n    <a class=\"shell-name\" href=\"/\">Meridian Lattice</a>\n    <button class=\"lt-button\" data-variant=\"ghost\" type=\"button\">Vera Lindqvist</button>\n  </header>\n\n  <div class=\"shell-side\">\n    <nav class=\"lt-navigation\" data-orientation=\"vertical\" aria-label=\"Main menu\">\n      <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\" popovertarget=\"main-menu\">Menu</button>\n      <ul class=\"lt-navigation__list\" id=\"main-menu\" popover=\"auto\">\n        <li><a href=\"/\">Overview</a></li>\n        <li><a href=\"/relays\" aria-current=\"page\">Relays</a></li>\n      </ul>\n    </nav>\n  </div>\n\n  <main class=\"shell-main\" id=\"main-content\" tabindex=\"-1\">…</main>\n</div>",
+          "section": "The navigation at the side"
+        },
+        {
+          "lang": "css",
+          "meta": null,
+          "code": ".shell {\n\tdisplay: flex;\n\tflex-wrap: wrap;\n\talign-content: flex-start;\n\tmin-block-size: 100dvh;\n}\n\n.shell-top,\n.shell-side {\n\tdisplay: flex;\n\tflex-wrap: wrap;\n\talign-items: center;\n\tgap: var(--lt-spacing-2);\n\tpadding: var(--lt-spacing-2) var(--lt-spacing-4);\n\tbackground: var(--lt-color-neutral-surface);\n}\n\n/* The two are one bar. With larger text the menu goes on to a line of its own. */\n.shell-top {\n\tflex: 999 1 12rem;\n}\n\n.shell-side {\n\tflex: 1 0 auto;\n\tjustify-content: flex-end;\n\tpadding-inline-start: 0;\n}\n\n.shell-name {\n\tmargin-inline-end: auto;\n}\n\n.shell-main {\n\tbox-sizing: border-box;\n\tflex: 1 0 100%;\n\tmin-inline-size: 0;\n\tpadding: var(--lt-spacing-6) var(--lt-spacing-4);\n\tborder-block-start: 1px solid var(--lt-color-neutral-border-subtle);\n}\n\n/* The navigation unfolds at the same width. */\n@media (width >= 48rem) {\n\t.shell {\n\t\tdisplay: grid;\n\t\tgrid-template: auto 1fr / 14rem minmax(0, 1fr);\n\t\talign-content: normal;\n\t}\n\n\t.shell-top {\n\t\tgrid-column: 1 / -1;\n\t\tborder-block-end: 1px solid var(--lt-color-neutral-border-subtle);\n\t}\n\n\t.shell-side {\n\t\tdisplay: block;\n\t\tpadding: var(--lt-spacing-4) var(--lt-spacing-2);\n\t\tborder-inline-end: 1px solid var(--lt-color-neutral-border-subtle);\n\t}\n\n\t.shell-main {\n\t\tpadding-inline: var(--lt-spacing-8);\n\t\tborder-block-start: 0;\n\t}\n}",
+          "section": "The navigation at the side"
         }
       ],
       "inline": [
@@ -9592,6 +10504,7 @@
         "<main>",
         "document.activeElement",
         "<body>",
+        "aria-current=\"page\"",
         "<h1>",
         "<main>",
         "lt.heading({ size })",
@@ -9605,10 +10518,15 @@
         "color-scheme: light dark",
         "<html>",
         ":root",
+        "data-orientation=\"vertical\"",
+        "48rem",
+        "64rem",
+        "data-fold=\"lg\"",
         "<main>",
         "<h1>",
         "<title>",
-        "role=\"status\""
+        "role=\"status\"",
+        "aria-current"
       ]
     },
     {
@@ -9980,6 +10898,7 @@
         "lt-",
         "data-variant",
         "lt-button",
+        "data-surface",
         "lt-",
         "lt-buton",
         "data-variant=\"secundary\"",
@@ -10060,6 +10979,7 @@
         "class=\"…\"",
         "lt-",
         "data-variant",
+        "data-surface",
         ":class=\"…\"",
         "lt-b",
         "<lt-…>",

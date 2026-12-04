@@ -41,10 +41,10 @@ const picture = document.querySelector<HTMLElement>("#owner")
 lt.setAttributes(picture, lt.avatar({ size: "large" }))
 ```
 
-The list that lets the pictures overlap has no attributes, only a class, and it hangs on the function:
+The list that lets the pictures overlap has only a class, and it hangs on the function. You write `role="list"` yourself, since Safari does not count a list without bullets as a list:
 
 ```tsx
-<ul className={lt.avatar.stack}>
+<ul className={lt.avatar.stack} role="list">
   <li><span {...lt.avatar({ size: "small" })} aria-hidden="true">DP</span></li>
 </ul>
 ```
@@ -99,7 +99,7 @@ When the picture stands alone, it has to say who it is:
 ## Several overlapping pictures
 
 <Example styles={["avatar"]} layout="stack" maxWidth="30rem" code={`
-<ul class="lt-avatar-stack">
+<ul class="lt-avatar-stack" role="list">
   <li><span class="lt-avatar" data-size="small" aria-hidden="true">DP</span></li>
   <li><span class="lt-avatar" data-size="small" aria-hidden="true">NV</span></li>
   <li><span class="lt-avatar" data-size="small" aria-hidden="true">CK</span></li>

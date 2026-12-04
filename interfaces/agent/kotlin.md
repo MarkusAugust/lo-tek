@@ -100,7 +100,7 @@ $content
 """
 ```
 
-`lotek.css` is 129 kB, 17 kB compressed, has every component, and is nearly
+`lotek.css` is 172 kB, 21 kB compressed, has every component, and is nearly
 always the right choice. If you want only the stylesheets the pages use,
 `tokens.css` defines all the variables, and all the other stylesheets build on
 it. It must be loaded, and comes first out of habit: the order between it and
@@ -109,7 +109,7 @@ tables below, each under `LotekWebJar.ROOT`.
 
 ## 2. What exists
 
-36 CSS components and 11 web components, and this is the whole list. The
+39 CSS components and 11 web components, and this is the whole list. The
 classes are `lt-` + kebab-case. Variants are always `data-*` attributes, never
 classes of their own: `data-variant="secondary"`, not `lt-button--secondary`.
 The default variant has no attribute.
@@ -123,9 +123,10 @@ The default variant has no attribute.
 | `lt-avatar`<br>`lt-avatar-stack` | `<span>`, `<button>` or another that fits<br>`<ul>` or another that fits | `${LotekWebJar.ROOT}/src/components/css/avatar/avatar.css` | `data-variant`: square<br>`data-size`: small, large |
 | `lt-badge` | `<span>` or another that fits | `${LotekWebJar.ROOT}/src/components/css/badge/badge.css` | `data-color`: success, warning, danger, neutral |
 | `lt-breadcrumbs` | `<ol>`, `<ul>`, `<menu>` | `${LotekWebJar.ROOT}/src/components/css/breadcrumbs/breadcrumbs.css` | none |
-| `lt-button` | `<button>`, `<a href>`, `<a role="link" tabindex="0" aria-disabled="true">`, `<summary>`, `<input type="submit">` | `${LotekWebJar.ROOT}/src/components/css/button/button.css` | `data-variant`: secondary, ghost, danger |
+| `lt-button` | `<button>`, `<a href>`, `<a role="link" tabindex="0" aria-disabled="true">`, `<summary>`, `<input type="submit">` | `${LotekWebJar.ROOT}/src/components/css/button/button.css` | `data-variant`: secondary, ghost, danger<br>`data-size`: small<br>`data-icon-only` (flag) |
 | `lt-card`<br>`lt-card__title` | `<div>`, `<article>`, `<section>`, `<a href>`, `<button>` or another that fits<br>`<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>` or another that fits | `${LotekWebJar.ROOT}/src/components/css/card/card.css` | `data-variant`: filled<br>`data-interactive` (flag) |
 | `lt-checkbox`<br>`lt-checkbox-row` | `<input type="checkbox">`<br>`<div>` or another that fits | `${LotekWebJar.ROOT}/src/components/css/checkbox/checkbox.css` | `data-state`: invalid, success |
+| `lt-description-list` | `<dl>` | `${LotekWebJar.ROOT}/src/components/css/description-list/description-list.css` | `data-variant`: divided |
 | `lt-divider` | `<hr>` or another that fits | `${LotekWebJar.ROOT}/src/components/css/divider/divider.css` | `data-variant`: subtle, strong |
 | `lt-error-text` | `<p>`, `<span>` or another that fits | `${LotekWebJar.ROOT}/src/components/css/error-text/error-text.css` | `data-variant`: warning |
 | `lt-fieldset`<br>`lt-legend` | `<fieldset>`<br>`<legend>` | `${LotekWebJar.ROOT}/src/components/css/fieldset/fieldset.css` | `data-state`: invalid, success<br>`data-required`: symbol, text<br>`data-optional` (flag) |
@@ -137,8 +138,10 @@ The default variant has no attribute.
 | `lt-label` | `<label>` | `${LotekWebJar.ROOT}/src/components/css/label/label.css` | `data-required`: symbol, text<br>`data-optional` (flag) |
 | `lt-link` | `<a href>`, `<a role="link" tabindex="0" aria-disabled="true">` | `${LotekWebJar.ROOT}/src/components/css/link/link.css` | none |
 | `lt-list` | `<ul>`, `<ol>`, `<menu>` | `${LotekWebJar.ROOT}/src/components/css/list/list.css` | `data-variant`: plain, divided |
+| `lt-menu`<br>`lt-menu__group` | `<ul>`<br>`<li>` | `${LotekWebJar.ROOT}/src/components/css/menu/menu.css` | none |
+| `lt-navigation`<br>`lt-navigation__list`<br>`lt-navigation__heading` | `<nav>`<br>`<ul>`<br>`<span>`, `<p>`, `<h2>`, `<h3>` | `${LotekWebJar.ROOT}/src/components/css/navigation/navigation.css` | `data-orientation`: vertical<br>`data-fold`: lg |
 | `lt-pagination`<br>`lt-pagination__gap` | `<ul>`, `<ol>`, `<menu>`<br>`<span>` or another that fits | `${LotekWebJar.ROOT}/src/components/css/pagination/pagination.css` | none |
-| `lt-paragraph` | `<p>` or another that fits | `${LotekWebJar.ROOT}/src/components/css/paragraph/paragraph.css` | `data-variant`: lead<br>`data-size`: small, large |
+| `lt-paragraph` | `<p>`, `<span>`, `<time>` or another that fits | `${LotekWebJar.ROOT}/src/components/css/paragraph/paragraph.css` | `data-variant`: lead, muted<br>`data-size`: small, large |
 | `lt-progress` | `<progress>` | `${LotekWebJar.ROOT}/src/components/css/progress/progress.css` | `data-color`: success, warning, danger |
 | `lt-radio`<br>`lt-radio-row` | `<input type="radio">`<br>`<div>` or another that fits | `${LotekWebJar.ROOT}/src/components/css/radio/radio.css` | `data-state`: invalid, success |
 | `lt-search`<br>`lt-search-row` | `<input type="search">`<br>`<form>` or another that fits | `${LotekWebJar.ROOT}/src/components/css/search/search.css` | `data-state`: invalid, success |
@@ -152,7 +155,7 @@ The default variant has no attribute.
 | `lt-table`<br>`lt-table__content`<br>`lt-table__opener`<br>`lt-table-scroll`<br>`lt-table__select`<br>`lt-table__sort` | `<table>`<br>`<div>` or another that fits<br>`<details>`<br>`<div>` or another that fits<br>`<label>`, `<span>` or another that fits<br>`<button>`, `<a href>` | `${LotekWebJar.ROOT}/src/components/css/table/table.css` | `data-variant`: striped<br>`data-density`: compact<br>`data-hoverable` (flag)<br>`data-sticky` (flag)<br>`data-axis`: both |
 | `lt-tag` | `<span>`, `<button>`, `<li>` or another that fits | `${LotekWebJar.ROOT}/src/components/css/tag/tag.css` | `data-variant`: filled<br>`data-selectable` (flag) |
 | `lt-textarea` | `<textarea>` | `${LotekWebJar.ROOT}/src/components/css/textarea/textarea.css` | `data-state`: invalid, success |
-| `lt-toggle-group`<br>`lt-toggle-group__option` | `<fieldset>`<br>`<label>` | `${LotekWebJar.ROOT}/src/components/css/toggle-group/toggle-group.css` | none |
+| `lt-toggle-group`<br>`lt-toggle-group__option` | `<fieldset>`, `<div>`<br>`<label>` | `${LotekWebJar.ROOT}/src/components/css/toggle-group/toggle-group.css` | none |
 | `lt-tooltip`<br>`lt-tooltip__bubble` | `<span>` or another that fits<br>`<span>` or another that fits | `${LotekWebJar.ROOT}/src/components/css/tooltip/tooltip.css` | none |
 
 There is also `lt-theme-control`, a class on a radio button that lets the user
@@ -316,6 +319,22 @@ it must be in the **same tree as `<html>`**, since `:has()` does not see out
 of its own tree; a control inside a shadow root does not set the theme on the
 page.
 
+### A surface in a brand colour
+
+`data-surface` fills an element, such as a header or a band, with a brand
+colour, and gives everything in it colours that hold there. The values are
+`accent`, `brand1`, `brand2`, `brand3`. Write the components as usual inside,
+also in React and kotlinx.html: the attribute has no builder function.
+
+Never paint with `--lt-color-<family>-fill` yourself and put components on it.
+The links, the buttons and the focus ring are made for the page, and cannot be
+read there.
+
+Inside, every colour role keeps its job: `--lt-color-neutral-canvas` is the
+fill, and the text roles are the text to read on it. A component that paints a
+surface of its own, such as a card, a dialog or a text field, is as usual, and
+so is what is in it.
+
 ## 4. Web components
 
 Three rules apply to all of them:
@@ -376,19 +395,21 @@ Both give
 kotlinx.html several sets are applied in order, a later one wins, and the
 classes are added to those the tag already has.
 
-The 49 builder functions:
+The 52 builder functions:
 
 `Lt.accordion()`, `Lt.alert()`, `Lt.avatar()`, `Lt.badge()`,
 `Lt.breadcrumbs()`, `Lt.button()`, `Lt.card()`, `Lt.checkbox()`,
-`Lt.connectionStatus()`, `Lt.dialog()`, `Lt.divider()`, `Lt.errorSummary()`,
-`Lt.errorText()`, `Lt.field()`, `Lt.fieldset()`, `Lt.fileUpload()`,
-`Lt.heading()`, `Lt.helpText()`, `Lt.icon()`, `Lt.input()`, `Lt.label()`,
-`Lt.legend()`, `Lt.link()`, `Lt.list()`, `Lt.pagination()`, `Lt.paragraph()`,
-`Lt.popover()`, `Lt.progress()`, `Lt.radio()`, `Lt.search()`, `Lt.select()`,
-`Lt.sessionTimeout()`, `Lt.skeleton()`, `Lt.skipLink()`, `Lt.spinner()`,
-`Lt.srOnly()`, `Lt.steps()`, `Lt.suggestion()`, `Lt.switchControl()`,
-`Lt.table()`, `Lt.tableScroll()`, `Lt.tableSort()`, `Lt.tabs()`, `Lt.tag()`,
-`Lt.term()`, `Lt.textarea()`, `Lt.toast()`, `Lt.toggleGroup()`, `Lt.tooltip()`
+`Lt.connectionStatus()`, `Lt.descriptionList()`, `Lt.dialog()`,
+`Lt.divider()`, `Lt.errorSummary()`, `Lt.errorText()`, `Lt.field()`,
+`Lt.fieldset()`, `Lt.fileUpload()`, `Lt.heading()`, `Lt.helpText()`,
+`Lt.icon()`, `Lt.input()`, `Lt.label()`, `Lt.legend()`, `Lt.link()`,
+`Lt.list()`, `Lt.menu()`, `Lt.navigation()`, `Lt.pagination()`,
+`Lt.paragraph()`, `Lt.popover()`, `Lt.progress()`, `Lt.radio()`,
+`Lt.search()`, `Lt.select()`, `Lt.sessionTimeout()`, `Lt.skeleton()`,
+`Lt.skipLink()`, `Lt.spinner()`, `Lt.srOnly()`, `Lt.steps()`,
+`Lt.suggestion()`, `Lt.switchControl()`, `Lt.table()`, `Lt.tableScroll()`,
+`Lt.tableSort()`, `Lt.tabs()`, `Lt.tag()`, `Lt.term()`, `Lt.textarea()`,
+`Lt.toast()`, `Lt.toggleGroup()`, `Lt.tooltip()`
 
 A builder function for several elements gives a data class with one field per
 element, such as `label`, `control`, `help` and `error` from `Lt.field()`. A
@@ -404,7 +425,9 @@ gives writes no attribute.
 | `AlertColor` | `INFO`, `SUCCESS`, `WARNING`, `DANGER` | `color` in `Lt.alert()` |
 | `AvatarVariant` | `CIRCLE`, `SQUARE` | `variant` in `Lt.avatar()` |
 | `BadgeColor` | `INFO`, `SUCCESS`, `WARNING`, `DANGER`, `NEUTRAL` | `color` in `Lt.badge()` |
+| `ButtonSize` | `SMALL`, `MEDIUM` | `size` in `Lt.button()` |
 | `ButtonVariant` | `PRIMARY`, `SECONDARY`, `GHOST`, `DANGER` | `variant` in `Lt.button()` |
+| `DescriptionListVariant` | `DEFAULT`, `DIVIDED` | `variant` in `Lt.descriptionList()` |
 | `DialogColor` | `NEUTRAL`, `BRAND`, `INFO`, `SUCCESS`, `WARNING`, `DANGER` | `color` in `Lt.dialog()` |
 | `DividerVariant` | `DEFAULT`, `SUBTLE`, `STRONG` | `variant` in `Lt.divider()` |
 | `ErrorTextVariant` | `ERROR`, `WARNING` | `variant` in `Lt.errorText()` |
@@ -413,7 +436,9 @@ gives writes no attribute.
 | `HelpTextVariant` | `MUTED`, `STRONG`, `SUCCESS`, `WARNING` | `variant` in `Lt.helpText()` |
 | `InputType` | `TEXT`, `PASSWORD`, `EMAIL`, `NUMBER`, `DATE`, `DATETIME_LOCAL`, `WEEK`, `MONTH`, `TEL`, `URL`, `SEARCH`, `TIME` | `type` in `Lt.input()` |
 | `ListVariant` | `DEFAULT`, `PLAIN`, `DIVIDED` | `variant` in `Lt.list()` |
-| `ParagraphVariant` | `DEFAULT`, `LEAD` | `variant` in `Lt.paragraph()` |
+| `NavigationFold` | `MD`, `LG` | `fold` in `Lt.navigation()` |
+| `NavigationOrientation` | `HORIZONTAL`, `VERTICAL` | `orientation` in `Lt.navigation()` |
+| `ParagraphVariant` | `DEFAULT`, `LEAD`, `MUTED` | `variant` in `Lt.paragraph()` |
 | `PopoverPlacement` | `BOTTOM_START`, `BOTTOM_END`, `TOP_START`, `TOP_END` | `placement` in `Lt.popover()` |
 | `ProgressColor` | `SUCCESS`, `WARNING`, `DANGER` | `color` in `Lt.progress()` |
 | `RequiredMarker` | `SYMBOL`, `TEXT` | `required` in `Lt.field()`<br>`required` in `Lt.label()`<br>`required` in `Lt.legend()`<br>`required` in `Lt.suggestion()` |
@@ -615,6 +640,7 @@ without `field.error` and `warning = true` without `field.warning`.
 | An `<lt-toast>` or `<lt-connection-status>` shows nothing, an `<lt-session-timeout>` never warns, or another component does nothing | The `define` function has not run. `<lt-toast>` and `<lt-connection-status>` create their content themselves and are empty without it, and `<lt-session-timeout>` does not count the time. The markup in the others comes from you and is there regardless, with two exceptions until they are registered. `<lt-tabs>` shows one panel: of those the server left without `hidden`, the one the URL points to, otherwise the first, and under `server-controlled` always the first. `<lt-suggestion>` hides the list |
 | A component speaks English on a page in another language | The text in the markup comes from you, and is written with the app's own translation setup. The few default texts the package has are replaced with `close-label` on `<lt-toast>`, `offline-text` and `online-text` on `<lt-connection-status>`, `count-none`, `count-one` and `count-other` on `<lt-suggestion>`, and `--lt-label-required-text`, `--lt-label-optional-text`, `--lt-label-required-symbol` and `--lt-steps-done-text` in CSS. Numbers and durations follow the nearest `lang`, usually the one on `<html>`. See https://lo-tek.sobernetics.no/translation/ |
 | The error text never shows, and the field counts as valid | `attributes["hidden"] = "false"` on the error text, which hides it all the same. Leave the attribute out, or let `Lt.field(invalid = …)` decide |
+| A list is only a group to VoiceOver in Safari | Safari does not count a list without bullets or numbers as a list. Write `role="list"` on `lt-list` with `data-variant`, on `lt-steps`, on `lt-avatar-stack` and on `lt-file-upload-list`. The builder functions write it on the first two |
 | `Type mismatch` on `InputType` | kotlinx.html has an `InputType` too. Import `no.lotek.InputType` by name |
 | A field loses what the user typed after an update from the server | The id comes from the loop index, a counter or a random value, and changed between two renders |
 | `Unresolved reference` or the wrong value in a Datastar attribute | Kotlin read the `$` as a template. Write `${'$'}` |

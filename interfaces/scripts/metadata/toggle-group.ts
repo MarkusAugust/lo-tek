@@ -1,17 +1,39 @@
+import type { ManifestAnatomyNode } from "../../src/vocabulary/manifest.js"
 import { type ComponentDoc, nameHole } from "./shared.js"
+
+/** An option, the same whether the heading shows or not. */
+const option: ManifestAnatomyNode = {
+  tag: "label",
+  from: ["toggleGroup.option"],
+  repeat: "option",
+  children: [
+    {
+      tag: "input",
+      attributes: {
+        type: "radio",
+        name: { hole: "name" },
+        value: { hole: "value" },
+        checked: { hole: "checked" },
+      },
+    },
+    { hole: "label" },
+  ],
+}
 
 export const toggleGroup: ComponentDoc = {
   classes: {
     "lt-toggle-group": {
       content: "parts",
-      tags: [{ tag: "fieldset" }],
+      // On a <div> the group is the <fieldset> around it, with its heading.
+      tags: [{ tag: "fieldset" }, { tag: "div" }],
       name: {},
       parts: {
         legend: {
           selector: "> legend",
           description:
-            "What the options choose between. Can be hidden with `lt-sr-only`, but must be there.",
+            "What the options choose between, hidden with `lt-sr-only`. It must be there when the class is on the `<fieldset>`. A heading that shows is the `lt-legend` of an `lt-fieldset` around the group instead, and the class is then on a `<div>`.",
           content: "text",
+          optional: true,
           unique: true,
         },
         option: {
@@ -39,7 +61,7 @@ export const toggleGroup: ComponentDoc = {
     toggleGroup: {
       holes: {
         legend: {
-          description: "What the group chooses, for screen readers.",
+          description: "What the group chooses.",
           content: "text",
           example: "View",
         },
@@ -70,28 +92,35 @@ export const toggleGroup: ComponentDoc = {
       repeats: { option: { min: 2, description: "The options." } },
       nodes: [
         {
-          tag: "fieldset",
-          from: ["toggleGroup"],
-          children: [
-            { tag: "legend", from: ["srOnly"], children: [{ hole: "legend" }] },
-            {
-              tag: "label",
-              from: ["toggleGroup.option"],
-              repeat: "option",
+          name: "heading",
+          description:
+            "Hidden, and read by screen readers, or shown over the options.",
+          oneOf: {
+            hidden: {
+              tag: "fieldset",
+              from: ["toggleGroup"],
               children: [
                 {
-                  tag: "input",
-                  attributes: {
-                    type: "radio",
-                    name: { hole: "name" },
-                    value: { hole: "value" },
-                    checked: { hole: "checked" },
-                  },
+                  tag: "legend",
+                  from: ["srOnly"],
+                  children: [{ hole: "legend" }],
                 },
-                { hole: "label" },
+                option,
               ],
             },
-          ],
+            shown: {
+              tag: "fieldset",
+              from: ["fieldset"],
+              children: [
+                {
+                  tag: "legend",
+                  from: ["legend"],
+                  children: [{ hole: "legend" }],
+                },
+                { tag: "div", from: ["toggleGroup"], children: [option] },
+              ],
+            },
+          },
         },
       ],
     },

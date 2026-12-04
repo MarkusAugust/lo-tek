@@ -2322,7 +2322,7 @@ mod tests {
             ),
             (
                 r##"<form><label for="a">A</label><input id="a"><p class="lt-help-text" id="h">Help.</p><button>Go</button></form>"##,
-                r##"The help text is not wired to any field: its id "h" is not in aria-describedby on any field. A screen reader does not announce it together with the field. Write that id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby."##,
+                r##"The help text is not wired to any field: its id "h" is not in aria-describedby on any field. A screen reader does not announce it together with the field. Write that id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby. If it belongs to no field, it is ordinary text: class="lt-paragraph" with data-variant="muted" looks the same."##,
             ),
             (
                 r##"<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label></fieldset><p class="lt-error-text">Choose how it comes.</p>"##,
@@ -2363,6 +2363,10 @@ mod tests {
                 "Write that id on the element that names this one, or take it out of aria-labelledby.",
             ),
             ("aria-controls", "the wiring to what the element controls."),
+            (
+                "popovertarget",
+                "opens nothing when the button is pressed. Write that id on the panel.",
+            ),
         ] {
             let html = format!(r#"<label class="lt-label" {attribute}="borte">x</label>"#);
             let findings = check(&html);

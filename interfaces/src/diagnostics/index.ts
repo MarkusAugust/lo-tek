@@ -42,6 +42,7 @@ export type {
   ManifestDefaultText,
   ManifestElement,
   ManifestElementEvent,
+  ManifestGlobalAttribute,
   ManifestName,
   ManifestPart,
   ManifestTable,

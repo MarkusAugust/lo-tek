@@ -9,7 +9,7 @@ export const popover: ComponentDoc = {
   element: element<typeof LtPopover>(
     LT_POPOVER_TAG,
     "popover",
-    "A panel that hangs from a button and closes itself. A button and a panel with the class `lt-popover` and an id from the template; the component sets `popover` and `aria-controls` where the markup came without them, but never the id.",
+    "A panel that hangs from a button and closes itself. A button with `popovertarget` and a panel with the class `lt-popover`, `popover` and an id from the template, which the browser opens also before the component is there. The component sets `popover` and `aria-controls` where the markup came without them, but never the id.",
     {
       open: flag(
         "The panel is open. The server can send the attribute to open the panel.",
@@ -53,12 +53,12 @@ export const popover: ComponentDoc = {
   parts: parts(LT_POPOVER_PARTS, {
     trigger: {
       description:
-        "The button that opens and closes the panel: the one with `aria-controls` pointing at the panel's id, otherwise the first button outside the panel.",
+        "The button that opens and closes the panel: the one with `aria-controls` or `popovertarget` pointing at the panel's id, otherwise the first button outside the panel. With `popovertarget` the browser opens the panel also without JavaScript.",
       content: "text",
     },
     panel: {
       description:
-        "The panel that opens: the element with `popover`, or the class. It needs an id from the server, which `aria-controls` on the button points to. The component never creates one, and without it the button cannot be wired to the panel.",
+        "The panel that opens: the element with `popover`, or the class. It needs an id from the server, which `popovertarget` and `aria-controls` on the button point to. The component never creates one, and without it the button cannot be wired to the panel.",
       content: "free",
       stableId: true,
     },
@@ -98,6 +98,9 @@ export const popover: ComponentDoc = {
         {
           tag: "lt-popover",
           from: ["popover.host"],
+          // The items are actions, so the list is a menu. Its class comes from
+          // `menu`, and not from the option, which writes the same one.
+          options: { popover: { menu: false } },
           children: [
             {
               tag: "button",
@@ -108,7 +111,7 @@ export const popover: ComponentDoc = {
             },
             {
               tag: "ul",
-              from: ["popover.panel"],
+              from: ["popover.panel", "menu"],
               children: [
                 { tag: "li", repeat: "item", children: [{ hole: "item" }] },
               ],

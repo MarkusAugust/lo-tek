@@ -1,0 +1,53 @@
+@import "../button/button.css";
+
+/*
+ * The rules reach a button that is the item itself, also in a form of its own,
+ * and no further: what else an item holds, such as a dialog with its own
+ * buttons, is left alone.
+ */
+@layer lotek {
+  /* With the tag, so it wins over the panel's whichever stylesheet comes last.
+     Room for the focus ring, and no more: the items have their own. */
+  ul.lt-menu {
+    padding: var(--lt-popover-padding, var(--lt-spacing-1));
+  }
+
+  /* The room is the menu's own. `--lt-button-padding` is inherited, and a
+     table with less room in its buttons would otherwise shrink the menus in
+     it too. */
+  :is(.lt-menu > li, .lt-menu > li > form) > .lt-button {
+    inline-size: 100%;
+    justify-content: flex-start;
+    padding: var(
+      --lt-menu-item-padding,
+      var(--lt-spacing-2) var(--lt-spacing-3)
+    );
+    text-align: start;
+    vertical-align: top;
+  }
+
+  /* A filled row would be the first thing seen each time the menu opens. The
+     text has the colour, and the row is filled under the mouse. */
+  :is(.lt-menu > li, .lt-menu > li > form)
+    > .lt-button[data-variant="danger"]:not(
+      :hover,
+      :disabled,
+      [aria-disabled="true"],
+      [aria-pressed="true"]
+    ) {
+    background: transparent;
+    border-color: transparent;
+  }
+
+  :is(.lt-menu > li, .lt-menu > li > form)
+    > .lt-button[aria-current]:not([aria-current="false"]) {
+    background: var(--lt-color-accent-surface);
+    font-weight: var(--lt-font-weight-bold);
+  }
+
+  .lt-menu > li + .lt-menu__group {
+    margin-block-start: var(--lt-spacing-1);
+    border-block-start: 1px solid var(--lt-color-neutral-border-subtle);
+    padding-block-start: var(--lt-spacing-1);
+  }
+}

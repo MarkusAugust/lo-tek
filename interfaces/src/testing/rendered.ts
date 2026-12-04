@@ -23,6 +23,7 @@
  * - `data-lt-ax-invalid`, `data-lt-ax-selected`: "1" on a field that fails a
  *   constraint other than being empty, or matches `:user-invalid`, and on a
  *   chosen option.
+ * - `data-lt-ax-popover-open`: "1" on a popover that is open.
  *
  * The function is self-contained, with no imports and nothing from the
  * scope around it, because Playwright sends its source to the page as it is.
@@ -74,6 +75,7 @@ export function renderedMarkup(): string {
       write("invalid", "1")
     if (element.matches(":disabled")) write("disabled", "1")
     if (element.matches("dialog:modal")) write("modal", "1")
+    if (element.matches(":popover-open")) write("popover-open", "1")
     if (
       element instanceof HTMLInputElement ||
       element instanceof HTMLTextAreaElement

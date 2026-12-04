@@ -76,6 +76,11 @@
         "$ref": "#/$defs/manifestClass"
       }
     },
+    "attributes": {
+      "type": "object",
+      "description": "The attributes that mean something on any element, such as data-surface.",
+      "additionalProperties": { "$ref": "#/$defs/globalAttribute" }
+    },
     "builders": {
       "type": "array",
       "description": "Every builder function in lt, with its options and the shape of its result.",
@@ -125,6 +130,20 @@
           }
         }
       ]
+    },
+    "globalAttribute": {
+      "type": "object",
+      "description": "An attribute any element can have. The values are the ones there are rules for.",
+      "required": ["description", "values", "link"],
+      "properties": {
+        "description": {
+          "type": "string",
+          "description": "What the attribute does."
+        },
+        "values": { "type": "array", "items": { "type": "string" } },
+        "link": { "type": "string" }
+      },
+      "additionalProperties": false
     },
     "part": {
       "description": "A part of an element, or of the markup of a class, such as the control in <lt-field>. Without multiple the first one applies, and without optional the element needs the part.",

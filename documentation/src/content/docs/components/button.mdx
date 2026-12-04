@@ -114,6 +114,49 @@ fun FlowContent.buttons() {
 | `ghost` | Low weight, for toolbars, actions in tables and cards |
 | `danger` | Deletes, or cannot be undone |
 
+## Small, and with an icon alone
+
+`data-size="small"` is 32 pixels high with smaller text, for a row in a table or a toolbar. `data-icon-only` makes a square for a button with an icon and no text, as high as a button with text in the same size:
+
+<Example styles={["button", "icon"]} layout="row" code={`
+<button class="lt-button" data-variant="secondary" data-size="small">Open the job</button>
+
+<button class="lt-button" data-variant="ghost" data-icon-only type="button" aria-label="Delete ticket #0331">
+  <svg class="lt-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"
+       stroke="currentColor" stroke-width="2">
+    <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+  </svg>
+</button>
+
+<button class="lt-button" data-variant="ghost" data-icon-only data-size="small" type="button" aria-label="Delete ticket #0332">
+  <svg class="lt-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"
+       stroke="currentColor" stroke-width="2">
+    <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+  </svg>
+</button>
+`} />
+
+```ts
+lt.button({ variant: "ghost", size: "small", iconOnly: true })
+```
+
+The icon alone gives no name, so write `aria-label` on the button. See [Icon](../icon/#accessibility).
+
+The square keeps its size in a narrow row, and with a [small spinner](../spinner/) in it while something is under way.
+
+## Pressed
+
+A button that is on or off says so with `aria-pressed`, and looks pressed when it is `"true"`:
+
+<Example styles={["button"]} layout="row" code={`
+<button class="lt-button" data-variant="secondary" aria-pressed="true" type="button">Watch this floor</button>
+<button class="lt-button" data-variant="secondary" aria-pressed="false" type="button">Show the tides</button>
+`} />
+
+You change the attribute when the button is pressed, since only you know whether it is on. Keep the text the same: "Watch this floor, pressed" is what a screen reader says, and "Stop watching, pressed" says the opposite. The size does not change.
+
+A `secondary` or `ghost` button is filled when it is pressed. `primary` is filled already, and gets a ring inside the edge, so use one of the other two when several stand together. For filters, use [Tag](../tag/), and for one choice among several, [Toggle Group](../toggle-group/).
+
 ## Disabled
 
 <Example styles={["button"]} code={`
@@ -149,11 +192,11 @@ If you need a full-width button, that is the app's layout:
 
 | Class | What it is |
 | --- | --- |
-| `.lt-button` | The button. The variant comes from `data-variant`. |
+| `.lt-button` | The button. The variant comes from `data-variant`, the size from `data-size`, and the square from `data-icon-only`. |
 
 | Variable | Default |
 | --- | --- |
-| `--lt-button-padding` | `var(--lt-spacing-2) var(--lt-spacing-4)` |
+| `--lt-button-padding` | `var(--lt-spacing-2) var(--lt-spacing-4)`, and with `data-size="small"` what makes it 32 pixels high, with `var(--lt-spacing-3)` at the sides |
 | `--lt-button-radius` | `var(--lt-spacing-1)` |
 | `--lt-button-border-width` | `1px` |
 | `--lt-button-font-weight` | `var(--lt-font-weight-medium)` |
@@ -165,19 +208,21 @@ If you need a full-width button, that is the app's layout:
 }
 ```
 
-An example. A button in a table row needs less space than one standing on its own:
+`--lt-button-padding` does not apply to a square with `data-icon-only`, or to an item in a [Menu](../menu/), which has its own.
+
+An example. The buttons on a tablet at a bench, for hands in gloves:
 
 <Example styles={["button"]} layout="row" customCss={`
-.row-button {
-	--lt-button-padding: var(--lt-spacing-1) var(--lt-spacing-3);
+.bench-button {
+	--lt-button-padding: var(--lt-spacing-4) var(--lt-spacing-6);
 	--lt-button-radius: var(--lt-spacing-4);
 }
 `} code={`
-<button class="lt-button">Open the job</button>
-<button class="lt-button row-button" data-variant="secondary">Open</button>
+<button class="lt-button">Open the ticket</button>
+<button class="lt-button bench-button" data-variant="secondary">Dumped</button>
 `} />
 
-The class `row-button` is yours. The system does not know it, and it works because the variable is inherited down into the button.
+The class `bench-button` is yours. The system does not know it, and it works because the variable is inherited down into the button.
 
 The default value follows the `--lt-spacing-*` scale, so the button stays in step with the rest when you rewrite the scale, step by step. See [Customising](../../customising/).
 
@@ -187,5 +232,6 @@ The default value follows the `--lt-spacing-*` scale, so the button stays in ste
 
 - `<button>` performs an action, `<a>` takes you somewhere else. Choose by what happens, not by how it looks.
 - Inside a `<form>`, `type="submit"` is the default. If the button should not submit the form, write `type="button"`.
+- A small button is 32 pixels high, more than the 24 that WCAG 2.5.8 asks for. On a screen used mostly by hand, use the ordinary size.
 - Let the text describe the action: "Delete user" says more than "OK".
 - Do not use a disabled button as the only explanation of why something cannot be done. Show an error message the user can act on.

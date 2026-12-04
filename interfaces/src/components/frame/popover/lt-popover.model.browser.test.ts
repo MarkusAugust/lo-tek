@@ -19,8 +19,9 @@
  * page promises, from the page as it stood before the step: the user's open
  * survives a morph, `open` from the server opens it, and under
  * `server-controlled` the server's `open` decides. The component's memory of
- * what the user asked for is part of the context, so the state search keeps
- * two paths apart that differ only there.
+ * what the user asked for, and of whether the user has been in the popover, is
+ * part of the context, so the state search keeps two paths apart that differ
+ * only there.
  *
  * The page is the recipe from the component page, with a button outside the
  * popover to click and focus. The component is the real one, and so are
@@ -54,6 +55,7 @@ import { popover } from "./popover"
 import "../../../tokens/tokens.css"
 import "./popover.css"
 import "../../css/button/button.css"
+import "../../css/menu/menu.css"
 
 /**
  * The popover in the "Plain HTML" recipe, without its scripts and without the
@@ -95,23 +97,27 @@ function swap(text: string, from: string | RegExp, to: string): string {
 /** The recipe's button, its panel and their texts, read from it. */
 const TRIGGER_TAG = HOST.match(/<button[^>]*>/)?.[0] ?? ""
 const TRIGGER_TEXT = HOST.match(/<button[^>]*>([^<]+)<\/button>/)?.[1] ?? ""
-const PANEL_TAG = HOST.match(/<ul class="lt-popover"[^>]*>/)?.[0] ?? ""
+const PANEL_TAG = HOST.match(/<ul class="lt-popover[^>]*>/)?.[0] ?? ""
 const PANEL_ID = PANEL_TAG.match(/\sid="([^"]+)"/)?.[1]
 const ITEMS = [
   ...(HOST.match(/<ul[\s\S]*<\/ul>/)?.[0] ?? "").matchAll(
     /<button[^>]*>([^<]+)<\/button>/g,
   ),
 ].map((m) => m[1])
-// The recipe must be what the versions below change: a button with no
-// wiring, and a panel with the class and an id but no `popover`.
+/** What makes the browser open the panel by itself, with the space before it. */
+const TARGET = TRIGGER_TAG.match(/\spopovertarget="[^"]*"/)?.[0] ?? ""
+// The recipe must be what the versions below change: a button that opens the
+// panel with `popovertarget` alone, and a panel with the class, an id and
+// `popover`.
 if (
   !TRIGGER_TEXT ||
   !PANEL_ID ||
   ITEMS.length < 2 ||
+  !TARGET ||
   /aria-controls|aria-expanded/.test(TRIGGER_TAG) ||
-  /\spopover/.test(PANEL_TAG)
+  !/\spopover="auto">$/.test(PANEL_TAG)
 )
-  throw new Error("the recipe is not a bare button and a panel with an id")
+  throw new Error("the recipe is not a button that opens a panel with an id")
 
 const withHost = (html: string, extra: string) =>
   swap(html, HOST_TAG, HOST_TAG.replace(/>$/, ` ${extra}>`))
@@ -123,23 +129,24 @@ const builder = (open: boolean) => {
     id: PANEL_ID,
     open,
     placement: PLACEMENT as "bottom-end",
+    menu: true,
   })
-  // The builder's host can be the recipe's exactly, so it is not `swap`ed.
+  // The builder's host and panel can be the recipe's exactly, so they are not
+  // `swap`ed.
   const hostTag = `<lt-popover id="${HOST_ID}" ${attr(box.host)}>`
   return swap(
-    swap(
-      HOST.replace(HOST_TAG, hostTag),
-      TRIGGER_TAG,
-      `<button class="lt-button" data-variant="secondary" ${attr(box.trigger)}>`,
+    HOST.replace(HOST_TAG, hostTag).replace(
+      PANEL_TAG,
+      `<ul ${attr(box.panel)}>`,
     ),
-    PANEL_TAG,
-    `<ul ${attr(box.panel)}>`,
+    TRIGGER_TAG,
+    `<button class="lt-button" data-variant="secondary" ${attr(box.trigger)}>`,
   )
 }
 
 /** What the server can send. The host's attributes and the content are both in it. */
 const VERSIONS: Record<string, string> = {
-  // A bare button and a panel without `popover`: the component adds it.
+  // The browser opens the panel too, and the component takes the press.
   recipe: HOST,
   // The server opens the panel.
   open: withHost(HOST, "open"),
@@ -149,14 +156,16 @@ const VERSIONS: Record<string, string> = {
   placement: swap(HOST, `placement="${PLACEMENT}"`, 'placement="top-start"'),
   builder: builder(false),
   builderOpen: builder(true),
-  // A bare `popover` written by hand is `auto`: the browser closes it too.
-  auto: swap(HOST, PANEL_TAG, PANEL_TAG.replace(/>$/, " popover>")),
-  // The server wrote the wiring itself.
-  controls: swap(
-    HOST,
-    TRIGGER_TAG,
-    TRIGGER_TAG.replace(/>$/, ` aria-controls="${PANEL_ID}">`),
+  // A bare button and a panel without `popover`: the component adds it, and
+  // nothing but the component opens the panel.
+  bare: swap(
+    swap(HOST, TARGET, ""),
+    PANEL_TAG,
+    PANEL_TAG.replace(' popover="auto"', ""),
   ),
+  // `popover` and no `popovertarget`: the browser closes the panel, and does
+  // not know its button.
+  auto: swap(HOST, TARGET, ""),
   // Another action in the panel: a morph adds a node.
   content: swap(
     HOST,
@@ -176,8 +185,10 @@ const RECIPE = `${RECIPE_BLOCK}<button id="${OUTSIDE_ID}" class="lt-button" type
 type Info = {
   open: boolean
   serverControlled: boolean
-  /** The panel is `popover="auto"`, which the browser closes too. */
+  /** The server wrote `popover` on the panel, without a value or as `auto`. */
   auto: boolean
+  /** And no `popovertarget` says which button is the panel's. */
+  autoAlone: boolean
   panelId: string | null
   ids: Set<string>
   /** What `innerHTML` on the host writes. */
@@ -190,10 +201,12 @@ function info(html: string): Info {
   const host = t.content.querySelector("lt-popover") as Element
   const panel = host.querySelector(".lt-popover, [popover]")
   const popoverValue = panel?.getAttribute("popover")
+  const auto = popoverValue === "" || popoverValue === "auto"
   return {
     open: host.hasAttribute("open"),
     serverControlled: host.hasAttribute("server-controlled"),
-    auto: popoverValue === "" || popoverValue === "auto",
+    auto,
+    autoAlone: auto && !host.querySelector("[popovertarget]"),
     panelId: panel?.id || null,
     ids: new Set([...t.content.querySelectorAll("[id]")].map((e) => e.id)),
     inner: host.innerHTML,
@@ -289,7 +302,7 @@ const STATE_STEPS = pick(STEPS, [
     "builder",
     "builderOpen",
     "auto",
-    "controls",
+    "bare",
     "noId",
   ].map((v) => `${v} by Datastar`),
   ...["recipe", "open", "controlledOpen"].map((v) => `${v} by idiomorph`),
@@ -313,7 +326,7 @@ const SEQUENCE_STEPS = pick(STEPS, [
     "open",
     "controlled",
     "controlledOpen",
-    "auto",
+    "bare",
     "builderOpen",
   ].map((v) => `${v} by Datastar`),
   "recipe by idiomorph",
@@ -343,6 +356,11 @@ type Context = {
   host: string
   body: string
   wants: boolean
+  /**
+   * The user has been in the open popover: focus that goes on from there
+   * closes it. Focus moving elsewhere does not.
+   */
+  entered: boolean
   /** Nothing but updates since the version was sent: the page is as it left it. */
   fresh: boolean
 }
@@ -351,6 +369,7 @@ const INITIAL: Context = {
   host: "recipe",
   body: "recipe",
   wants: false,
+  entered: false,
   fresh: true,
 }
 
@@ -393,7 +412,7 @@ function expectAction(ctx: Context, action: Action): Expectation {
   const panel = panelOf(h)
   const open = panel?.matches(":popover-open") ?? false
   const controlled = INFO[ctx.host].serverControlled
-  const auto = INFO[ctx.body].auto
+  const autoAlone = INFO[ctx.body].autoAlone
   const active = document.activeElement
   const onTrigger = active === trigger
   const unchanged: Expectation = {
@@ -409,6 +428,7 @@ function expectAction(ctx: Context, action: Action): Expectation {
     next: boolean,
     why: Expectation["why"],
     events: boolean,
+    pressed = false,
   ): Expectation => ({
     open: next,
     why,
@@ -417,25 +437,32 @@ function expectAction(ctx: Context, action: Action): Expectation {
     context: {
       ...ctx,
       wants: controlled ? false : next,
+      entered: next && (ctx.entered || pressed),
       fresh: false,
     },
   })
   switch (action) {
     case "click trigger":
       /*
-       * A real click on an `auto` panel's button while it is open: the
-       * browser closes the panel on the press, before the click, and the
-       * click opens it again. That is why `lt.popover()` writes `manual`;
-       * the page promises only that the component follows along.
+       * A real click on an `auto` panel's button while it is open, where no
+       * `popovertarget` says the button is the panel's: the browser closes
+       * the panel on the press, before the click, and the click opens it
+       * again. The page says to write both; the component follows along.
        */
-      if (auto && open)
-        return { ...unchanged, open: null, why: null, events: null }
-      return to(!open, "user", true)
+      if (autoAlone && open)
+        return {
+          ...unchanged,
+          open: null,
+          why: null,
+          events: null,
+          context: { ...unchanged.context, entered: true },
+        }
+      return to(!open, "user", true, true)
     case "Enter":
     case "Space":
       // The key activates the focused button: the trigger toggles, a button
       // outside is a click outside, and one in the panel is a click inside.
-      if (onTrigger) return to(!open, "user", true)
+      if (onTrigger) return to(!open, "user", true, true)
       if (active === outside() && open) return to(false, "user", true)
       return unchanged
     case "click outside":
@@ -460,12 +487,17 @@ function expectAction(ctx: Context, action: Action): Expectation {
           focus: panel?.querySelector("button") ?? null,
         }
       return unchanged
+    case "focus outside":
+      // The user has been in the popover and goes on: it closes, and the
+      // focus stays where the user went.
+      if (open && ctx.entered)
+        return { ...to(false, "user", true), focus: outside() }
+      return unchanged
     case "focus trigger":
     case "focus item":
-    case "focus outside":
     case "blur":
-      // No promise closes the panel when the focus leaves it.
-      return { ...unchanged, focus: null }
+      // Within the popover, or nowhere.
+      return unchanged
     case "show()":
       // Also on a panel the server opened: the call is the app's word, and
       // a patch without `open` keeps it open.
@@ -494,6 +526,7 @@ function expectUpdate(ctx: Context, send: string, way: Way): Expectation {
         host: send,
         body: send,
         wants: false,
+        entered: false,
         fresh: true,
       },
     }
@@ -522,6 +555,7 @@ function expectUpdate(ctx: Context, send: string, way: Way): Expectation {
         host: send,
         body: send,
         wants: false,
+        entered: ctx.entered && v.open,
         fresh: true,
       },
     }
@@ -843,7 +877,10 @@ function violations(
     before.panel === panel &&
     before.active !== null &&
     before.panel?.contains(before.active) &&
-    !("user" in step && step.user === "click outside")
+    !(
+      "user" in step &&
+      (step.user === "click outside" || step.user === "focus outside")
+    )
   ) {
     seen.focusInside++
     const lost =
@@ -859,7 +896,11 @@ function violations(
 
   /*
    * A morph keeps the button and the panel, which have no id the server did
-   * not send, and the element with the focus keeps it while it is shown.
+   * not send, and the element with the focus keeps it while it is shown. Not
+   * when the server takes `popover` off a panel it sent with it: the browser
+   * then closes the `auto` panel and gives its focus back to the button, before
+   * the component can open it again. No template does that between two
+   * renders.
    */
   if ("send" in step && (step.way === "Datastar" || step.way === "idiomorph")) {
     const old = INFO[was.body].panelId
@@ -875,6 +916,7 @@ function violations(
         focused !== document.body &&
         before.host?.contains(focused) &&
         focused.isConnected &&
+        !(INFO[was.body].auto && !INFO[now.body].auto) &&
         (focused === trigger || after.shown) &&
         after.active !== focused
       )
@@ -983,16 +1025,25 @@ const model: Model<Step, Snapshot, Context> = {
   snapshot,
   initial: INITIAL,
   next: () => {
-    current = expectation.context
+    // The focus in the open popover is the user in it, however it got there.
+    const h = host()
+    const shown = panelOf(h)?.matches(":popover-open") ?? false
+    current = {
+      ...expectation.context,
+      entered:
+        shown &&
+        (expectation.context.entered ||
+          (h?.contains(document.activeElement) ?? false)),
+    }
     return current
   },
   /*
    * What the page does not show: whether the component holds the user's
-   * open. The versions differ in what the page shows (`server-controlled`,
+   * open, and whether the user has been in the popover. The versions differ in what the page shows (`server-controlled`,
    * `popover`, the id), so the version's name is left out, and two versions
    * that give the same page are continued once.
    */
-  contextKey: (c) => `${c.wants}`,
+  contextKey: (c) => `${c.wants} ${c.entered}`,
   violations,
   seen,
   // The toggle event is a task of its own, after the step's.

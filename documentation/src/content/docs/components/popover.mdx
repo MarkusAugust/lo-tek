@@ -9,12 +9,12 @@ import ScreenReaderContract from "../../../components/ScreenReaderContract.astro
 
 The panel uses the browser's own `popover`, so it ends up in the top layer and sits above everything else without anyone having to find a `z-index` that is high enough.
 
-The component does the rest. The panel is opened in `manual` mode, not `auto`, since the browser's own light dismiss closes the panel before the button gets its click, and the button then cannot be used to close it again. Escape, click outside and focus back to the button are therefore written in the component. If you write `popover` without a value by hand, the panel is `auto`, and then the component follows along when the browser closes it.
+`popovertarget` on the button and `popover` on the panel are enough for the browser to open and close it, so the button works before the script has loaded, and [without JavaScript](#without-javascript). The component does the rest: it places the panel by the button, closes it when the focus leaves it, keeps it open through an update from the server, and tells the app when it opens and closes.
 
-The positioning is also ours. `position-anchor` is not yet available in all browsers, so the component computes the position relative to the button and sets it as two variables on the panel.
+The positioning is ours because the browser's own is not yet in every browser people use. The component computes the position relative to the button and sets it as two variables on the panel.
 
 :::note[Two paths to the same markup]
-When the code that renders the markup can call a builder function, in TypeScript, Kotlin or Java, `lt.popover()` gives the wiring between button and panel, the id and the `popover` attribute, ready in the HTML. When it cannot, in a Go template, PHP or plain HTML, a button and a panel with the class `lt-popover` and an id are enough: the component sets `popover="manual"` and writes `aria-controls` on the button. The template writes the id, since `aria-controls` points to it. The component never creates one: a panel with an id the server did not send was replaced on the next update, along with focus. If the id is missing, the popover works, but the button is not wired to the panel, and the component, `lotek check` and the editors warn about it. The position, Escape and click outside come from the component in both cases. See [Markup and behaviour](/markup-and-behaviour/#builder-function-or-web-component).
+When the code that renders the markup can call a builder function, in TypeScript, Kotlin or Java, `lt.popover()` gives the wiring between button and panel, the id and the `popover` attribute, ready in the HTML. When it cannot, in a Go template, PHP or plain HTML, write `popovertarget` on the button, and the class `lt-popover`, an id and `popover` on the panel. The component writes `aria-controls` and `aria-expanded`. The template writes the id, since the button points to it. The component never creates one: a panel with an id the server did not send was replaced on the next update, along with focus. If the id is missing, the popover works, but the button is not wired to the panel, and the component, `lotek check` and the editors warn about it. What the component does is the same in both cases. See [Markup and behaviour](/markup-and-behaviour/#builder-function-or-web-component).
 :::
 
 ```ts
@@ -37,19 +37,20 @@ defineLtPopover()
          not `import`: a browser does not resolve a package name. -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/popover/popover.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/button/button.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/menu/menu.css">
     <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
     ```
 
     ```html
-    <!-- The component sets `popover` and `aria-controls`. You write the id on
-         the panel: that is what the button points to. -->
+    <!-- `popovertarget` is the id of the panel. The browser opens it with that
+         and `popover`, also before the script has loaded. -->
     <lt-popover id="menu" placement="bottom-end">
-      <button class="lt-button" data-variant="secondary" type="button">Actions</button>
+      <button class="lt-button" data-variant="secondary" type="button"
+              popovertarget="actions">Actions</button>
 
       <!-- Each action posts to the server, so the menu closes when the next
            page arrives, and no script has to close it. -->
-      <ul class="lt-popover" id="actions">
+      <ul class="lt-popover lt-menu" id="actions" role="list" popover="auto">
         <li>
           <form action="/loans/LDG-117/return" method="post">
             <button class="lt-button" data-variant="ghost">Mark LDG-117 returned</button>
@@ -86,7 +87,7 @@ defineLtPopover()
     // main.tsx, runs once when the app starts
     import { defineLtPopover } from "@lo-tek/interfaces/popover"
     import "@lo-tek/interfaces/popover.css"
-    import "@lo-tek/interfaces/button.css"
+    import "@lo-tek/interfaces/menu.css"
 
     defineLtPopover()
     ```
@@ -98,7 +99,7 @@ defineLtPopover()
 
     export function ActionsMenu({ onReturned }: { onReturned: () => void }) {
       const menu = useRef<HTMLElement & { hide(): void }>(null)
-      const box = lt.popover({ id: "actions", placement: "bottom-end" })
+      const box = lt.popover({ id: "actions", placement: "bottom-end", menu: true })
 
       const choose = (action: () => void) => () => {
         action()
@@ -129,21 +130,20 @@ defineLtPopover()
     ```astro
     ---
     import { lt } from "@lo-tek/interfaces"
-    import "@lo-tek/interfaces/button.css"
-    import "@lo-tek/interfaces/link.css"
     import "@lo-tek/interfaces/tokens.css"
     import "@lo-tek/interfaces/popover.css"
+    import "@lo-tek/interfaces/menu.css"
 
-    const box = lt.popover({ id: "actions", placement: "bottom-end" })
-
+    const box = lt.popover({ id: "actions", placement: "bottom-end", menu: true })
+    const item = lt.button({ variant: "ghost" })
     ---
 
     <lt-popover {...box.host}>
       <button {...box.trigger} {...lt.button({ variant: "secondary" })}>Actions</button>
 
       <ul {...box.panel}>
-        <li><a {...lt.link()} href="/breakers/LDG-117/history">Rental history</a></li>
-        <li><a {...lt.link()} href="/breakers/LDG-117/terms">Rental terms</a></li>
+        <li><a {...item} href="/breakers/LDG-117/history">Rental history</a></li>
+        <li><a {...item} href="/breakers/LDG-117/terms">Rental terms</a></li>
       </ul>
     </lt-popover>
 
@@ -153,7 +153,7 @@ defineLtPopover()
     </script>
     ```
 
-    When the actions are links, they are in the page source and can be followed by a search engine. The panel itself is hidden by `popover` until the component opens it.
+    When the actions are links, they are in the page source and can be followed by a search engine. The panel itself is hidden by `popover` until the button is pressed, and the browser opens it also without JavaScript.
   </TabItem>
   <TabItem label="Datastar">
     ```html
@@ -161,7 +161,7 @@ defineLtPopover()
          not `import`: a browser does not resolve a package name. -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/popover/popover.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/button/button.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/menu/menu.css">
     <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
 
     <div data-signals="{menuOpen: false}">
@@ -173,7 +173,7 @@ defineLtPopover()
       >
         <button class="lt-button" data-variant="secondary" type="button">Actions</button>
 
-        <ul class="lt-popover" id="actions">
+        <ul class="lt-popover lt-menu" id="actions" role="list">
           <li>
             <button class="lt-button" data-variant="ghost" type="button" data-on:click="$menuOpen = false">
               Mark LDG-117 returned
@@ -212,7 +212,7 @@ defineLtPopover()
     import no.lotek.html.ltPopover
 
     fun FlowContent.actionsMenu() {
-        val menu = Lt.popover(id = "actions", placement = PopoverPlacement.BOTTOM_END)
+        val menu = Lt.popover(id = "actions", placement = PopoverPlacement.BOTTOM_END, menu = true)
         ltPopover {
             id = "menu"
             lt(menu.host)
@@ -245,31 +245,58 @@ defineLtPopover()
   </TabItem>
 </Tabs>
 
+The panel is a list of actions here, and `lt-menu` gives the list its look. `lt.popover()` writes it with `menu: true`. See [Menu](../menu/). Anything else can be in the panel, as a text or a field, and then it is a `<div class="lt-popover">`.
+
 The panel's id comes from the template, and the button points to it. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render: a morph recognises an element by its id. See [Ids that survive an update](/markup-and-behaviour/#ids-that-survive-an-update).
 
 ```ts
-const box = lt.popover({ id: "actions", placement: "bottom-end" })
+const box = lt.popover({ id: "actions", placement: "bottom-end", menu: true })
 ```
 
 ```html
 <lt-popover placement="bottom-end">
   <button class="lt-button" data-variant="secondary" type="button"
-          aria-expanded="false" aria-controls="actions">Actions</button>
+          aria-expanded="false" aria-controls="actions" popovertarget="actions">Actions</button>
 
-  <ul class="lt-popover" id="actions" popover="manual">
+  <ul class="lt-popover lt-menu" id="actions" role="list" popover="auto">
     <li><button class="lt-button" data-variant="ghost" type="button">Mark LDG-117 returned</button></li>
     <li><button class="lt-button" data-variant="ghost" type="button">Charge the late fee</button></li>
   </ul>
 </lt-popover>
 ```
 
-The component recognises the panel by `popover` or the class `lt-popover`, and the button by `aria-controls` pointing to the panel, otherwise by it being the first button outside the panel that does not point to something else with `aria-controls`.
+The component recognises the panel by `popover` or the class `lt-popover`, and the button by `aria-controls` or `popovertarget` pointing to the panel, otherwise by it being the first button outside the panel that does not point to something else.
 
-When the markup is rendered with a builder function, `lt.popover()` writes the wiring, the id, the class and `popover`. When it comes from a template without one, the template writes the id on the panel, and the component sets `popover="manual"` and `aria-controls`, and leaves what the server wrote in place. The component also sets `open` on the host, `aria-expanded` on the button and the position on the panel. Everything it wrote, it puts back when an update from the server tears it away.
+When the markup is rendered with a builder function, `lt.popover()` writes the wiring, the id, the class and `popover`. When it comes from a template without one, the template writes the id on the panel, and the component writes `aria-controls`, and leaves what the server wrote in place. The component also sets `open` on the host, `aria-expanded` on the button and the position on the panel. Everything it wrote, it puts back when an update from the server tears it away.
 
 The repair goes one way: if someone has asked for the popover to be open, it stays open. If the server sends `open`, it opens, because that is something the server actually said.
 
 Close with the property, `menu.open = false`, `hide()` or `toggle()`. That is a message the component can see. The difference between them is the event: `hide()` and `toggle()` send `popover-toggle`, the property does not. If you remove the attribute from outside instead, as with Datastar's `data-attr:open`, it cannot be told apart from an update that tears it off, and then the component puts it back. There `server-controlled` is the answer. See [Markup and behaviour](/markup-and-behaviour/).
+
+## When it closes
+
+The panel closes when the reader
+
+- presses the button again,
+- presses Escape, which also gives the focus back to the button,
+- presses something outside it,
+- moves the focus on to something outside the panel and its button, as with Tab past the last action. The focus stays where the reader went.
+
+Each of them sends `popover-toggle`. It does not close when the focus goes nowhere, such as when the reader switches to another window, or when an update from the server replaces the action that had the focus. Nor does it close when Tab goes straight into an `<iframe>`, since the browsers do not all tell the page.
+
+A popover inside the panel keeps it open, and so does one opened from a button in it, wherever on the page it stands. Any other popover closes the panel when it opens, and so does a modal dialog. When that dialog closes, the focus goes back to the button.
+
+Put a modal dialog outside the panel, not in it. In WebKit, Escape in a dialog inside the panel closes both, and the focus is lost to the page.
+
+Write both `popovertarget` and `popover`, or neither. With neither, the component sets `popover="manual"` on the panel: it opens only once the component is there, and stays open behind a modal dialog. With `popover` alone the browser does not know that the button belongs to the panel, and takes a press on it for one outside.
+
+## Without JavaScript
+
+With `popovertarget` on the button and `popover="auto"` on the panel, as `lt.popover()` writes them, the button opens and closes the panel without JavaScript, and Escape and a press outside close it. Links and forms in the panel work. A panel that is open when the component arrives stays open.
+
+The stylesheet places it by the button on the side `placement` names, in browsers with [anchor positioning](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning). In others it stands in the middle of the window.
+
+Three things need the component: the panel does not close when the focus leaves it, `open` from the server does not open it, and `server-controlled` does nothing. The Datastar recipe above has no `popovertarget`, since there the signal opens the panel, and it does not open without JavaScript.
 
 ## Attributes
 
@@ -320,7 +347,8 @@ See [Customising](../../customising/) for how the variables and the layer work.
 
 <ScreenReaderContract component="popover" />
 
-- The panel is not a dialog. Focus is not moved inside automatically, and the rest of the page is still usable. If you need to stop the user, use [Dialog](../dialog/).
+- The panel is not a dialog. Focus is not moved inside automatically, and the rest of the page is still usable. Tab goes from the last action on to what comes after the popover, and the panel closes, so it does not cover what has the focus. If you need to stop the user, use [Dialog](../dialog/).
 - Escape closes it and returns focus to the button. Without that, focus is on something that no longer exists.
+- A screen reader is told that the button opens something, and whether it is open. The browser says it from `popovertarget`, and the component writes the same in `aria-expanded`.
 - The content of the panel should be reachable with Tab, in the same order as in the markup.
 - Do not put a form that must be filled in inside a panel that closes on a click outside.

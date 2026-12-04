@@ -6,7 +6,7 @@ description: Bulleted lists, numbered lists and lists without bullets. A CSS com
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-The class goes on `<ul>` or `<ol>` and gives the list the right spacing and indentation. The variants remove the bullets visually without removing the list itself. The exception is Safari, where VoiceOver may not read a `<ul>` without visible bullets as a list. An `<ol>` and a list inside `<nav>` keep it. If the count matters to someone listening to the page, set `role="list"` on the `<ul>`.
+The class goes on `<ul>` or `<ol>` and gives the list the right spacing and indentation. The variants `plain` and `divided` remove the bullets and not the list: write `role="list"` with them, since Safari does not count a list without visible bullets or numbers as a list. `lt.list()` writes it for you.
 
 ## How to use it
 
@@ -24,7 +24,7 @@ The class goes on `<ul>` or `<ol>` and gives the list the right spacing and inde
   <li>Order the job</li>
 </ol>
 
-<ul class="lt-list" data-variant="divided">
+<ul class="lt-list" data-variant="divided" role="list">
   <li>Job 222-0481, deliver by 4 April</li>
   <li>Job 222-0482, deliver by 4 May</li>
 </ul>
@@ -93,15 +93,15 @@ fun FlowContent.lists() {
 | `data-variant` | Used for |
 | --- | --- |
 | *(omitted)* | Bullets or numbers, with indentation |
-| `plain` | No bullets, for lists that carry their own structure |
-| `divided` | No bullets, with a line between the rows |
+| `plain` | No bullets, for lists that carry their own structure. With `role="list"` |
+| `divided` | No bullets, with a line between the rows. With `role="list"` |
 
 ## Why the variant exists
 
-Without `plain`, people would write `<div>` to get rid of the bullets, and the information that this is a list of four items is lost. The variant removes the look, not the meaning, with the Safari exception above.
+Without `plain`, people would write `<div>` to get rid of the bullets, and the information that this is a list of four items is lost. The variant removes the look, and `role="list"` keeps the meaning.
 
 <Example styles={["list", "card"]} layout="stack" maxWidth="32rem" code={`
-<ul class="lt-list" data-variant="plain">
+<ul class="lt-list" data-variant="plain" role="list">
   <li>
     <div class="lt-card">
       <h3 class="lt-card__title">Job 222-0481</h3>
@@ -117,6 +117,28 @@ Without `plain`, people would write `<div>` to get rid of the bullets, and the i
 </ul>
 `} />
 
+## Items beside each other
+
+A `plain` list is for items beside each other, such as cards in a grid or the places in a menu. Give it a `display: grid` or a `display: flex` of your own, with the gap the layout needs:
+
+```css
+.jobs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: var(--lt-spacing-4);
+}
+```
+
+One below the other, the items of a `plain` list are rows in a grid, with the space between the rows:
+
+- Items with `display: inline-block` or `float` stand one below the other. Use `display: flex` on the list.
+- A margin on the items is added to the space. Set the space with `--lt-list-gap`, also when there should be none.
+- A grid of your own that has a height fills it only with `grid-auto-rows: auto`, and one that flows in columns keeps each column as wide as its longest word only with `grid-auto-columns: auto`.
+
+## A list inside an item
+
+A list inside an `<li>` is styled by its own classes. With `lt-list` it has the look of its own variant, and stands as far below the text as `--lt-list-gap` says. Without a class it is the browser's.
+
 ## Classes you can style
 
 | Class | What it is |
@@ -127,12 +149,13 @@ Without `plain`, people would write `<div>` to get rid of the bullets, and the i
 | --- | --- |
 | `--lt-list-gap` | `var(--lt-spacing-1)`, and `var(--lt-spacing-2)` in `divided` |
 
-`--lt-list-gap` is the space between the items, and becomes the space above and below each row in `divided`. The two have different defaults, so if you set the variable, your value applies in both places. See [Customising](../../customising/).
+`--lt-list-gap` is the space between the items, one below the other, and becomes the space above and below each row in `divided`. The two have different defaults, so if you set the variable, your value applies in both places. See [Customising](../../customising/).
 
 ## Accessibility
 
 <ScreenReaderContract component="list" />
 
+- `role="list"` belongs on every list without visible bullets or numbers, whether `<ul>` or `<ol>`. Without it Safari gives VoiceOver a group and not a list. Inside `<nav>` Safari keeps the list, and the role does no harm there.
 - Use `<ol>` when the order matters, as in a recipe or a sequence of steps in a case. Use `<ul>` otherwise.
 - Put nothing but `<li>` directly inside the list. A `<div>` in between breaks the link between the list and its items.
 - Lists of links should be in a list even when they look like a menu. The screen reader then says how many choices there are.

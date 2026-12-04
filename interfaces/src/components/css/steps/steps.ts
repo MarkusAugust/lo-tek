@@ -4,6 +4,7 @@ export const STEPS_CLASS = "lt-steps" as const
 
 export type StepsAttributes = {
   class: typeof STEPS_CLASS
+  role: "list"
 }
 
 /**
@@ -14,6 +15,8 @@ export type StepsAttributes = {
  * user is on has `aria-current="step"`. The steps before it are drawn as
  * done, with a check the screen reader reads as "Completed", so the markup
  * only says where the user is. A done step can be a link back to it.
+ * `role="list"` is there since Safari does not count an `<ol>` without its
+ * numbers as a list.
  *
  * ```ts
  * <ol {...steps()} aria-label="Order">
@@ -23,4 +26,5 @@ export type StepsAttributes = {
  * </ol>
  * ```
  */
-export const steps = (): StepsAttributes => attributes({ class: STEPS_CLASS })
+export const steps = (): StepsAttributes =>
+  attributes({ class: STEPS_CLASS, role: "list" })

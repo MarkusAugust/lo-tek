@@ -180,7 +180,7 @@ describe("lt-steps", () => {
   })
 
   it("sets the attributes from the builder function", () => {
-    expect(steps()).toEqual({ class: "lt-steps" })
+    expect(steps()).toEqual({ class: "lt-steps", role: "list" })
   })
 
   it("has no accessibility violations", async () => {

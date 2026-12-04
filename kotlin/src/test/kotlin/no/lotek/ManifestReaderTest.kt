@@ -49,10 +49,22 @@ class ManifestReaderTest {
 
     @Test
     fun `the package manifest is the one in the jar`() {
-        known(raw, "\$schema", "schemaVersion", "version", "textLanguage", "rulebooks", "elements", "classes", "builders", "tokens", of = schema, at = "the manifest")
+        known(raw, "\$schema", "schemaVersion", "version", "textLanguage", "rulebooks", "elements", "classes", "attributes", "builders", "tokens", of = schema, at = "the manifest")
         assertEquals(Manifest.parse(text), Lotek.manifest)
         assertEquals(raw["version"], Lotek.manifest.version)
         assertEquals(raw["textLanguage"], Lotek.manifest.textLanguage)
+    }
+
+    @Test
+    fun `every attribute any element can have keeps its fields, in order`() {
+        val attributes = raw["attributes"].map()
+        assertEquals(attributes.keys.toList(), Lotek.manifest.attributes.keys.toList())
+        assertTrue("data-surface" in attributes)
+        for ((name, a) in attributes) {
+            known(a, "description", "values", "link", of = definition("globalAttribute"), at = name)
+            val read = Lotek.manifest.attributes.getValue(name)
+            assertEquals(a, mapOf("description" to read.description, "values" to read.values, "link" to read.link), name)
+        }
     }
 
     @Test
@@ -394,7 +406,7 @@ class ManifestReaderTest {
         assertTrue(defaults > 0, "No option had a default, so that branch of the reader is untested.")
         assertEquals(
             listOf(
-                "dialog.titleId", "errorSummary.id", "errorSummary.titleId", "field.errorId", "field.helpId", "field.id", "field.warningId", "popover.id",
+                "dialog.titleId", "errorSummary.id", "errorSummary.titleId", "field.errorId", "field.helpId", "field.id", "field.warningId", "navigation.id", "popover.id",
                 "sessionTimeout.titleId", "suggestion.errorId", "suggestion.helpId", "suggestion.id", "suggestion.keys", "suggestion.warningId", "tabs.id", "tabs.keys", "term.id",
             ),
             stable.sorted(),

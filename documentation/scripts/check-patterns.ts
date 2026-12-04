@@ -14,8 +14,8 @@
 import { readFileSync } from "node:fs"
 import { site } from "./site"
 
-// the six pages below, each opened by its own steps.
-const s = await site({ pages: 6 })
+// the seven pages below, each opened by its own steps.
+const s = await site({ pages: 7 })
 const page = s.page
 
 const code = await s.run(async () => {
@@ -513,6 +513,106 @@ const code = await s.run(async () => {
       `the page has ${structure.h1} h1 elements, expected 1`,
     )
     expect(structure.landmarks === 3, "the page lacks a landmark")
+
+    // The main menu: in view on a wide window, behind its button on a phone.
+    const places = page.locator("#main-menu a")
+    const button = page.locator("[popovertarget=main-menu]")
+    expect(await places.first().isVisible(), "the main menu is not in view")
+    expect(!(await button.isVisible()), "the menu button is on a wide window")
+    const wide = page.viewportSize()
+    await page.setViewportSize({ width: 375, height: 700 })
+    expect(!(await places.first().isVisible()), "the main menu did not fold")
+    await button.click()
+    expect(await places.first().isVisible(), "the button opens no menu")
+    if (wide) await page.setViewportSize(wide)
+  }
+
+  // The app shell: the navigation at the side, and in the bar on a phone
+  {
+    // The reader copies the rules from the page, so they are the demo's.
+    const rules = (path: string, from: string, to: string) => {
+      const text = readFileSync(new URL(path, import.meta.url), "utf8")
+      const start = text.indexOf(from)
+      const end = text.indexOf(to, start)
+      return start < 0 || end < 0
+        ? `nothing from "${from}" to "${to}"`
+        : text.slice(start, end).replace(/\s+/g, " ").trim()
+    }
+    expect(
+      rules(
+        "../src/content/docs/patterns/page-skeleton.mdx",
+        ".shell {",
+        "```",
+      ) ===
+        rules(
+          "../src/pages/demo/app-shell.astro",
+          ".shell {",
+          "/* What every page has",
+        ),
+      "the layout on the page is not the one in the demo",
+    )
+
+    await s.open("/demo/app-shell/")
+    const wide = page.viewportSize()
+    const box = async (selector: string) => {
+      const found = await page.locator(selector).first().boundingBox()
+      if (!found) throw new Error(`the app shell shows no ${selector}`)
+      return found
+    }
+    const side = await box("#main-menu")
+    const main = await box("main")
+    expect(
+      side.x + side.width <= main.x && side.y >= main.y,
+      "the navigation is not at the side of the content",
+    )
+
+    await page.setViewportSize({ width: 375, height: 700 })
+    const top = await box(".shell-top")
+    const button = await box("[popovertarget=main-menu]")
+    expect(
+      button.y >= top.y && button.y + button.height <= top.y + top.height,
+      "the menu button is not in the bar with the name",
+    )
+
+    // With larger text the name and the account go on to lines of their own.
+    // They ran under the menu, which then lay over them.
+    for (const [width, size] of [
+      [320, "125%"],
+      [375, "200%"],
+      [320, "200%"],
+    ] as const) {
+      await page.setViewportSize({ width, height: 700 })
+      const found = await page.evaluate((size) => {
+        document.documentElement.style.fontSize = size
+        // What can be seen and pressed: the text of both, and the button.
+        const texts = [...document.querySelectorAll(".shell-top > *")].map(
+          (el) => {
+            const range = document.createRange()
+            range.selectNodeContents(el)
+            return range.getBoundingClientRect()
+          },
+        )
+        const side = document
+          .querySelector(".shell-side")
+          ?.getBoundingClientRect()
+        return {
+          apart:
+            side !== undefined &&
+            texts.length === 2 &&
+            texts.every(
+              (t) =>
+                t.right <= side.left ||
+                t.bottom <= side.top ||
+                t.top >= side.bottom,
+            ),
+          wide: document.documentElement.scrollWidth,
+        }
+      }, size)
+      const at = `${width} pixels with text at ${size}`
+      expect(found.apart, `the menu covers the name or the account at ${at}`)
+      expect(found.wide <= width, `the app shell scrolls sideways at ${at}`)
+    }
+    if (wide) await page.setViewportSize(wide)
   }
 })
 

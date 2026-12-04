@@ -96,12 +96,14 @@ fn role_of(node: &Node) -> Option<String> {
 /// its wiring both end with.
 pub(crate) const HOW: &str = "Write for on the label and id on the field in the template, or put the label around the field. If the code that renders the markup can call a builder function, lt.field({ id }) or Lt.field(id = ...) does it.";
 
-/// The attributes that point at ids, and what the screen reader loses when they miss.
+/// The attributes that point at ids, and what the screen reader loses when
+/// they miss. `popovertarget` has its own message: there everybody loses.
 const REFERENCES: &[(&str, &str)] = &[
     ("for", "the label"),
     ("aria-describedby", "the description"),
     ("aria-labelledby", "the name"),
     ("aria-controls", "the wiring to what the element controls"),
+    ("popovertarget", ""),
 ];
 
 const LABELABLE: &[&str] = &[
@@ -695,6 +697,8 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                             // worked out from; there is no label to lose.
                             if *name == "for" && node.name == "output" {
                                 "The <output> is then not tied to the field it shows the result of".to_string()
+                            } else if *name == "popovertarget" {
+                                "The browser then opens nothing when the button is pressed".to_string()
                             } else {
                                 format!("The screen reader loses {loses}")
                             },
@@ -707,6 +711,7 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                                 "for" => format!(" {HOW}"),
                                 "aria-describedby" => " Write that id on the text that describes this element, or take it out of aria-describedby.".into(),
                                 "aria-labelledby" => " Write that id on the element that names this one, or take it out of aria-labelledby.".into(),
+                                "popovertarget" => " Write that id on the panel.".into(),
                                 _ => String::new(),
                             }
                         ),
@@ -854,10 +859,18 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                         })
                         .map(|on| format!(" If it is about the whole group, aria-describedby on {on} is where the id goes."))
                         .unwrap_or_default();
+                    // The look of a help text is what a date or a source
+                    // elsewhere on the page wants, and it has its own. In a
+                    // group the text is about something in the form.
+                    let elsewhere = if kind == "The help text" && group.is_empty() {
+                        " If it belongs to no field, it is ordinary text: class=\"lt-paragraph\" with data-variant=\"muted\" looks the same."
+                    } else {
+                        ""
+                    };
                     let message = if let Some(button) = &button {
                         format!("{kind} is not wired to the {button}: {middle}A screen reader does not announce it together with the button. {write}.{group}")
                     } else {
-                        format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the field. {write}, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({{ id, {typescript} }}) or Lt.field(id = ..., {kotlin}) writes both the id and aria-describedby.{group}")
+                        format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the field. {write}, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({{ id, {typescript} }}) or Lt.field(id = ..., {kotlin}) writes both the id and aria-describedby.{group}{elsewhere}")
                     };
                     out.push(findings(
                         "text-not-wired",

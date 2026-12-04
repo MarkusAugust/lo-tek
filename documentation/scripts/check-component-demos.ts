@@ -248,9 +248,16 @@ const code = await s.run(async () => {
         open: trigger?.getAttribute("aria-expanded") ?? "",
         visible: panel?.matches(":popover-open") ?? false,
         wired: Boolean(trigger?.getAttribute("aria-controls")),
+        // The list of actions is a menu: every item as wide as the widest.
+        widths: new Set(
+          [...(panel?.querySelectorAll("button") ?? [])].map((b) =>
+            Math.round(b.getBoundingClientRect().width),
+          ),
+        ).size,
       }
     }, id)
 
+    expect(result.widths === 1, "the actions do not fill their rows")
     expect(result.wired, "the button is not wired to the panel")
     expect(result.open === "true", "a click does not open the panel")
     expect(result.visible, "the panel does not end up in the top layer")

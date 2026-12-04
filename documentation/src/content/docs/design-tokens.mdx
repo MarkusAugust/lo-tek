@@ -63,6 +63,8 @@ The neutral family has two extra roles, because it carries the page itself:
 
 Text has to hold against all three layers: the page, `neutral-surface` and `neutral-raised`. A plain card has the page background (`canvas`), a filled card has `neutral-surface`, and a surface above a card has `neutral-raised`. If text only held against the page, a card on a card would become unreadable without anything saying so.
 
+The promises are about the page and what lies on it. On a surface filled with a brand colour the roles have other values: `data-surface` sets them, see [Brand surfaces](../brand-surfaces/).
+
 Each row is a family, each square a role, in the order above:
 
 <TokenSamples matrix={[
@@ -92,10 +94,14 @@ If you write your own values, keeping the promises is up to you. `lotek check-th
 | `--lt-shadow-overlay` | The shadow under a panel lying above the page |
 | `--lt-focus-ring` | The whole ring around whatever has focus, as an `outline` shorthand. The width and style apply everywhere, the colour does not (see below the table) |
 | `--lt-icon-search`, `--lt-icon-check`, `--lt-icon-dash`, `--lt-icon-calendar`, `--lt-icon-clock` | Icons drawn into a background |
+| `--lt-theme-<family>-<role>` | The value the theme gives a colour, also inside a [brand surface](../brand-surfaces/), where the colour itself has another. `--lt-theme-focus-ring`, the two `disabled` colours and the two icons in a checkbox have one too |
+| `--lt-surface-fill`, `--lt-surface-content`, `--lt-surface-text` | Set by `data-surface`: the fill of the surface, the text on it, and the tint of the rows and buttons under the mouse |
+| `--lt-surface-ring` | Set by `data-surface`: the colour of a focus ring drawn on the surface. A component that gives its ring a colour of its own writes `var(--lt-surface-ring, <the colour>)` |
+| `--lt-surface-icon-check`, `--lt-surface-icon-dash` | The tick and the dash of a checkbox on a brand surface |
 
 The colour in `--lt-focus-ring` does not apply everywhere. It is replaced on purpose in the invalid state (Input, Textarea, Select, Checkbox, Radio), in the success state (Input, Textarea, Select), in Skip Link and Error Summary, and on the selected option in Select with a styled list and in Toggle Group, where the ring sits on a coloured surface. If you change the colour in the token, it does not apply there.
 
-`--lt-color-disabled-surface`, `--lt-color-disabled-text` and `--lt-focus-ring` are built from other tokens and declared again at every theme boundary, so they follow the element's theme. If you override one of them on `:root`, the override does not apply inside a `data-theme`. Write it on `[data-theme="light"]` and `[data-theme="dark"]` as well, the way the colours are written in [Customising](../customising/).
+`--lt-color-disabled-surface`, `--lt-color-disabled-text` and `--lt-focus-ring` are built from other tokens and declared again at every theme boundary, so they follow the element's theme. If you override one of them on `:root`, the override does not apply inside a `data-theme` or a [`data-surface`](../brand-surfaces/). Write it on `[data-theme="light"]` and `[data-theme="dark"]` as well, the way the colours are written in [Customising](../customising/).
 
 **The icons do not follow the matrix.** An icon drawn into a background cannot read a CSS variable: the stroke is painted into the image itself. They therefore have a dark and a light version, and switch with the theme. If you use them yourself, set them as `background-image`.
 

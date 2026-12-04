@@ -304,6 +304,17 @@ const roles = new Set<string>(
 const others = new Set<string>()
 
 for (const token of allTokens) {
+  // The value a theme gives a role is under the role's name with `theme` in
+  // it. The page has one row for all of them, and the role has its own.
+  const kept = token.match(/^--lt-theme-(.+)$/)
+  if (
+    kept &&
+    (allTokens.includes(`--lt-color-${kept[1]}`) ||
+      allTokens.includes(`--lt-${kept[1]}`))
+  ) {
+    others.add("--lt-theme-<family>-<role>")
+    continue
+  }
   const cell = token.match(/^--lt-color-([a-z0-9]+)-(.+)$/)
   if (cell && families.has(cell[1]) && roles.has(cell[2])) continue
   others.add(token)

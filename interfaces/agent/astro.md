@@ -59,7 +59,7 @@ component, `tokens.css` belongs there, once for the whole page.
 
 ## 2. What exists
 
-36 CSS components and 11 web components, and this is the whole list. The
+39 CSS components and 11 web components, and this is the whole list. The
 classes are `lt-` + kebab-case. Variants are always `data-*` attributes, never
 classes of their own: `data-variant="secondary"`, not `lt-button--secondary`.
 The default variant has no attribute.
@@ -73,9 +73,10 @@ The default variant has no attribute.
 | `lt-avatar`<br>`lt-avatar-stack` | `<span>`, `<button>` or another that fits<br>`<ul>` or another that fits | `@lo-tek/interfaces/avatar.css` | `data-variant`: square<br>`data-size`: small, large |
 | `lt-badge` | `<span>` or another that fits | `@lo-tek/interfaces/badge.css` | `data-color`: success, warning, danger, neutral |
 | `lt-breadcrumbs` | `<ol>`, `<ul>`, `<menu>` | `@lo-tek/interfaces/breadcrumbs.css` | none |
-| `lt-button` | `<button>`, `<a href>`, `<a role="link" tabindex="0" aria-disabled="true">`, `<summary>`, `<input type="submit">` | `@lo-tek/interfaces/button.css` | `data-variant`: secondary, ghost, danger |
+| `lt-button` | `<button>`, `<a href>`, `<a role="link" tabindex="0" aria-disabled="true">`, `<summary>`, `<input type="submit">` | `@lo-tek/interfaces/button.css` | `data-variant`: secondary, ghost, danger<br>`data-size`: small<br>`data-icon-only` (flag) |
 | `lt-card`<br>`lt-card__title` | `<div>`, `<article>`, `<section>`, `<a href>`, `<button>` or another that fits<br>`<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>` or another that fits | `@lo-tek/interfaces/card.css` | `data-variant`: filled<br>`data-interactive` (flag) |
 | `lt-checkbox`<br>`lt-checkbox-row` | `<input type="checkbox">`<br>`<div>` or another that fits | `@lo-tek/interfaces/checkbox.css` | `data-state`: invalid, success |
+| `lt-description-list` | `<dl>` | `@lo-tek/interfaces/description-list.css` | `data-variant`: divided |
 | `lt-divider` | `<hr>` or another that fits | `@lo-tek/interfaces/divider.css` | `data-variant`: subtle, strong |
 | `lt-error-text` | `<p>`, `<span>` or another that fits | `@lo-tek/interfaces/error-text.css` | `data-variant`: warning |
 | `lt-fieldset`<br>`lt-legend` | `<fieldset>`<br>`<legend>` | `@lo-tek/interfaces/fieldset.css` | `data-state`: invalid, success<br>`data-required`: symbol, text<br>`data-optional` (flag) |
@@ -87,8 +88,10 @@ The default variant has no attribute.
 | `lt-label` | `<label>` | `@lo-tek/interfaces/label.css` | `data-required`: symbol, text<br>`data-optional` (flag) |
 | `lt-link` | `<a href>`, `<a role="link" tabindex="0" aria-disabled="true">` | `@lo-tek/interfaces/link.css` | none |
 | `lt-list` | `<ul>`, `<ol>`, `<menu>` | `@lo-tek/interfaces/list.css` | `data-variant`: plain, divided |
+| `lt-menu`<br>`lt-menu__group` | `<ul>`<br>`<li>` | `@lo-tek/interfaces/menu.css` | none |
+| `lt-navigation`<br>`lt-navigation__list`<br>`lt-navigation__heading` | `<nav>`<br>`<ul>`<br>`<span>`, `<p>`, `<h2>`, `<h3>` | `@lo-tek/interfaces/navigation.css` | `data-orientation`: vertical<br>`data-fold`: lg |
 | `lt-pagination`<br>`lt-pagination__gap` | `<ul>`, `<ol>`, `<menu>`<br>`<span>` or another that fits | `@lo-tek/interfaces/pagination.css` | none |
-| `lt-paragraph` | `<p>` or another that fits | `@lo-tek/interfaces/paragraph.css` | `data-variant`: lead<br>`data-size`: small, large |
+| `lt-paragraph` | `<p>`, `<span>`, `<time>` or another that fits | `@lo-tek/interfaces/paragraph.css` | `data-variant`: lead, muted<br>`data-size`: small, large |
 | `lt-progress` | `<progress>` | `@lo-tek/interfaces/progress.css` | `data-color`: success, warning, danger |
 | `lt-radio`<br>`lt-radio-row` | `<input type="radio">`<br>`<div>` or another that fits | `@lo-tek/interfaces/radio.css` | `data-state`: invalid, success |
 | `lt-search`<br>`lt-search-row` | `<input type="search">`<br>`<form>` or another that fits | `@lo-tek/interfaces/search.css` | `data-state`: invalid, success |
@@ -102,7 +105,7 @@ The default variant has no attribute.
 | `lt-table`<br>`lt-table__content`<br>`lt-table__opener`<br>`lt-table-scroll`<br>`lt-table__select`<br>`lt-table__sort` | `<table>`<br>`<div>` or another that fits<br>`<details>`<br>`<div>` or another that fits<br>`<label>`, `<span>` or another that fits<br>`<button>`, `<a href>` | `@lo-tek/interfaces/table.css` | `data-variant`: striped<br>`data-density`: compact<br>`data-hoverable` (flag)<br>`data-sticky` (flag)<br>`data-axis`: both |
 | `lt-tag` | `<span>`, `<button>`, `<li>` or another that fits | `@lo-tek/interfaces/tag.css` | `data-variant`: filled<br>`data-selectable` (flag) |
 | `lt-textarea` | `<textarea>` | `@lo-tek/interfaces/textarea.css` | `data-state`: invalid, success |
-| `lt-toggle-group`<br>`lt-toggle-group__option` | `<fieldset>`<br>`<label>` | `@lo-tek/interfaces/toggle-group.css` | none |
+| `lt-toggle-group`<br>`lt-toggle-group__option` | `<fieldset>`, `<div>`<br>`<label>` | `@lo-tek/interfaces/toggle-group.css` | none |
 | `lt-tooltip`<br>`lt-tooltip__bubble` | `<span>` or another that fits<br>`<span>` or another that fits | `@lo-tek/interfaces/tooltip.css` | none |
 
 There is also `lt-theme-control`, a class on a radio button that lets the user
@@ -256,6 +259,22 @@ it must be in the **same tree as `<html>`**, since `:has()` does not see out
 of its own tree; a control inside a shadow root does not set the theme on the
 page.
 
+### A surface in a brand colour
+
+`data-surface` fills an element, such as a header or a band, with a brand
+colour, and gives everything in it colours that hold there. The values are
+`accent`, `brand1`, `brand2`, `brand3`. Write the components as usual inside,
+also in React and kotlinx.html: the attribute has no builder function.
+
+Never paint with `--lt-color-<family>-fill` yourself and put components on it.
+The links, the buttons and the focus ring are made for the page, and cannot be
+read there.
+
+Inside, every colour role keeps its job: `--lt-color-neutral-canvas` is the
+fill, and the text roles are the text to read on it. A component that paints a
+surface of its own, such as a card, a dialog or a text field, is as usual, and
+so is what is in it.
+
 ## 4. Web components
 
 Three rules apply to all of them:
@@ -331,20 +350,22 @@ const list = lt.list()
 </ul>
 ```
 
-`lt` is imported from the main entry, which gives `class` and `for`. The 49
+`lt` is imported from the main entry, which gives `class` and `for`. The 52
 builder functions:
 
 `lt.accordion()`, `lt.alert()`, `lt.avatar()`, `lt.badge()`,
 `lt.breadcrumbs()`, `lt.button()`, `lt.card()`, `lt.checkbox()`,
-`lt.connectionStatus()`, `lt.dialog()`, `lt.divider()`, `lt.errorSummary()`,
-`lt.errorText()`, `lt.field()`, `lt.fieldset()`, `lt.fileUpload()`,
-`lt.heading()`, `lt.helpText()`, `lt.icon()`, `lt.input()`, `lt.label()`,
-`lt.legend()`, `lt.link()`, `lt.list()`, `lt.pagination()`, `lt.paragraph()`,
-`lt.popover()`, `lt.progress()`, `lt.radio()`, `lt.search()`, `lt.select()`,
-`lt.sessionTimeout()`, `lt.skeleton()`, `lt.skipLink()`, `lt.spinner()`,
-`lt.srOnly()`, `lt.steps()`, `lt.suggestion()`, `lt.switchControl()`,
-`lt.table()`, `lt.tableScroll()`, `lt.tableSort()`, `lt.tabs()`, `lt.tag()`,
-`lt.term()`, `lt.textarea()`, `lt.toast()`, `lt.toggleGroup()`, `lt.tooltip()`
+`lt.connectionStatus()`, `lt.descriptionList()`, `lt.dialog()`,
+`lt.divider()`, `lt.errorSummary()`, `lt.errorText()`, `lt.field()`,
+`lt.fieldset()`, `lt.fileUpload()`, `lt.heading()`, `lt.helpText()`,
+`lt.icon()`, `lt.input()`, `lt.label()`, `lt.legend()`, `lt.link()`,
+`lt.list()`, `lt.menu()`, `lt.navigation()`, `lt.pagination()`,
+`lt.paragraph()`, `lt.popover()`, `lt.progress()`, `lt.radio()`,
+`lt.search()`, `lt.select()`, `lt.sessionTimeout()`, `lt.skeleton()`,
+`lt.skipLink()`, `lt.spinner()`, `lt.srOnly()`, `lt.steps()`,
+`lt.suggestion()`, `lt.switchControl()`, `lt.table()`, `lt.tableScroll()`,
+`lt.tableSort()`, `lt.tabs()`, `lt.tag()`, `lt.term()`, `lt.textarea()`,
+`lt.toast()`, `lt.toggleGroup()`, `lt.tooltip()`
 
 ## 6. Fields without JavaScript
 
@@ -415,6 +436,7 @@ builder functions write the flag so that it comes out bare.
 | An `<lt-toast>` or `<lt-connection-status>` shows nothing, an `<lt-session-timeout>` never warns, or another component does nothing | The `define` function has not run. `<lt-toast>` and `<lt-connection-status>` create their content themselves and are empty without it, and `<lt-session-timeout>` does not count the time. The markup in the others comes from you and is there regardless, with two exceptions until they are registered. `<lt-tabs>` shows one panel: of those the server left without `hidden`, the one the URL points to, otherwise the first, and under `server-controlled` always the first. `<lt-suggestion>` hides the list |
 | A component speaks English on a page in another language | The text in the markup comes from you, and is written with the app's own translation setup. The few default texts the package has are replaced with `close-label` on `<lt-toast>`, `offline-text` and `online-text` on `<lt-connection-status>`, `count-none`, `count-one` and `count-other` on `<lt-suggestion>`, and `--lt-label-required-text`, `--lt-label-optional-text`, `--lt-label-required-symbol` and `--lt-steps-done-text` in CSS. Numbers and durations follow the nearest `lang`, usually the one on `<html>`. See https://lo-tek.sobernetics.no/translation/ |
 | The error text never shows, and the field counts as valid | `hidden="false"` is set on the error text, and it hides it all the same. The attribute must be removed, not set to `false` |
+| A list is only a group to VoiceOver in Safari | Safari does not count a list without bullets or numbers as a list. Write `role="list"` on `lt-list` with `data-variant`, on `lt-steps`, on `lt-avatar-stack` and on `lt-file-upload-list`. The builder functions write it on the first two |
 | The component does nothing, and nothing says so | The registration is in the frontmatter, which never runs in the browser. It belongs in a `<script>` in the template |
 
 ## When CSS is not enough

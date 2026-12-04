@@ -58,14 +58,15 @@
   "lt-popover": {
     "prefix": "lt-popover",
     "body": [
-      "<!-- The component sets `popover` and `aria-controls`. You write the id on",
-      "     the panel: that is what the button points to. -->",
+      "<!-- `popovertarget` is the id of the panel. The browser opens it with that",
+      "     and `popover`, also before the script has loaded. -->",
       "<lt-popover id=\"$1\" placement=\"bottom-end\">",
-      "  <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\">Actions</button>",
+      "  <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\"",
+      "          popovertarget=\"$2\">Actions</button>",
       "",
       "  <!-- Each action posts to the server, so the menu closes when the next",
       "       page arrives, and no script has to close it. -->",
-      "  <ul class=\"lt-popover\" id=\"$2\">",
+      "  <ul class=\"lt-popover lt-menu\" id=\"$2\" role=\"list\" popover=\"auto\">",
       "    <li>",
       "      <form action=\"/loans/LDG-117/return\" method=\"post\">",
       "        <button class=\"lt-button\" data-variant=\"ghost\">Mark LDG-117 returned</button>",
@@ -79,7 +80,7 @@
       "  </ul>",
       "</lt-popover>"
     ],
-    "description": "A panel that hangs from a button and closes itself. A button and a panel with the class `lt-popover` and an id from the template; the component sets `popover` and `aria-controls` where the markup came without them, but never the id."
+    "description": "A panel that hangs from a button and closes itself. A button with `popovertarget` and a panel with the class `lt-popover`, `popover` and an id from the template, which the browser opens also before the component is there. The component sets `popover` and `aria-controls` where the markup came without them, but never the id."
   },
   "lt-rows": {
     "prefix": "lt-rows",
