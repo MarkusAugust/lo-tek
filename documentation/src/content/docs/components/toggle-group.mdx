@@ -143,31 +143,9 @@ import { lt } from "@lo-tek/interfaces/react"
 ```
 
 </Fragment>
-<Fragment slot="kotlin">
-
-```kotlin
-import kotlinx.html.*
-import no.lotek.*
-import no.lotek.html.lt
-
-fun FlowContent.leaseLength() {
-    fieldSet {
-        lt(Lt.fieldset())
-        attributes["aria-describedby"] = "lease-help"
-        legend { lt(Lt.legend()); +"Lease length" }
-        div {
-            lt(Lt.toggleGroup())
-            label { lt(Lt.toggleGroup.option); radioInput(name = "lease") { value = "1"; checked = true }; +" One month" }
-            label { lt(Lt.toggleGroup.option); radioInput(name = "lease") { value = "6" }; +" Six months" }
-            label { lt(Lt.toggleGroup.option); radioInput(name = "lease") { value = "12" }; +" Twelve months" }
-        }
-        p { lt(Lt.helpText()); id = "lease-help"; +"The rent is fixed for the whole lease." }
-    }
-}
-```
-
-</Fragment>
 </Example>
+
+In Kotlin it is `Lt.fieldset()`, `Lt.legend()` and `Lt.toggleGroup()` on the same three elements.
 
 `lt-legend` directly in a `<fieldset class="lt-toggle-group">` lies across the frame. There the legend has to be hidden.
 
