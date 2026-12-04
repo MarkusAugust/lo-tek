@@ -50,7 +50,7 @@ defineLtPopover()
 
       <!-- Each action posts to the server, so the menu closes when the next
            page arrives, and no script has to close it. -->
-      <ul class="lt-popover lt-menu" id="actions" popover="auto">
+      <ul class="lt-popover lt-menu" id="actions" role="list" popover="auto">
         <li>
           <form action="/loans/LDG-117/return" method="post">
             <button class="lt-button" data-variant="ghost">Mark LDG-117 returned</button>
@@ -173,7 +173,7 @@ defineLtPopover()
       >
         <button class="lt-button" data-variant="secondary" type="button">Actions</button>
 
-        <ul class="lt-popover lt-menu" id="actions">
+        <ul class="lt-popover lt-menu" id="actions" role="list">
           <li>
             <button class="lt-button" data-variant="ghost" type="button" data-on:click="$menuOpen = false">
               Mark LDG-117 returned
@@ -258,7 +258,7 @@ const box = lt.popover({ id: "actions", placement: "bottom-end", menu: true })
   <button class="lt-button" data-variant="secondary" type="button"
           aria-expanded="false" aria-controls="actions" popovertarget="actions">Actions</button>
 
-  <ul class="lt-popover lt-menu" id="actions" popover="auto">
+  <ul class="lt-popover lt-menu" id="actions" role="list" popover="auto">
     <li><button class="lt-button" data-variant="ghost" type="button">Mark LDG-117 returned</button></li>
     <li><button class="lt-button" data-variant="ghost" type="button">Charge the late fee</button></li>
   </ul>

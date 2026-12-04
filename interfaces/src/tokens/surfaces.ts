@@ -28,6 +28,7 @@ export const WITH_OWN_SURFACE = [
   ".lt-error-summary",
   ".lt-file-upload",
   ".lt-input",
+  ".lt-navigation__list:popover-open",
   ".lt-popover",
   ".lt-select",
   ".lt-session-timeout__dialog",

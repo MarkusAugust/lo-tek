@@ -189,7 +189,7 @@ const COMPONENTS: Record<string, Case[]> = {
     {
       markup: `<lt-popover open>
         <button class="lt-button" type="button">Actions</button>
-        <ul class="lt-popover lt-menu" id="menu-actions">
+        <ul class="lt-popover lt-menu" id="menu-actions" role="list">
           <li><button class="lt-button" data-variant="ghost" type="button">${LONG}</button></li>
           <li class="lt-menu__group"><button class="lt-button" data-variant="danger" type="button">Cancel it</button></li>
         </ul>

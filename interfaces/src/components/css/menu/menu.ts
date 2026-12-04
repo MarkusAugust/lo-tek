@@ -7,6 +7,7 @@ export const MENU_GROUP_CLASS = "lt-menu__group" as const
 
 export type MenuAttributes = {
   class: typeof MENU_CLASS
+  role: "list"
 }
 
 /**
@@ -18,7 +19,8 @@ export type MenuAttributes = {
  * one, or a form with one.
  *
  * It is a list of buttons, and not `role="menu"`: Tab goes from one to the
- * next, as the reader expects of buttons.
+ * next, as the reader expects of buttons. `role="list"` is there since Safari
+ * does not count a `<ul>` without bullets as a list.
  *
  * ```ts
  * const box = lt.popover({ id: "actions", menu: true })
@@ -30,7 +32,7 @@ export type MenuAttributes = {
  * ```
  */
 export const menu = Object.assign(
-  (): MenuAttributes => attributes({ class: MENU_CLASS }),
+  (): MenuAttributes => attributes({ class: MENU_CLASS, role: "list" }),
   {
     /** The class on the `<li>` that starts a new group. */
     group: MENU_GROUP_CLASS,

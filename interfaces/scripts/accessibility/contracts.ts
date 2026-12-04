@@ -471,7 +471,7 @@ const popover: Contract = {
       // opens is what fails.
       name: "the panel not recognised",
       replace: [
-        '<ul class="lt-popover lt-menu" id="actions" popover="auto">',
+        '<ul class="lt-popover lt-menu" id="actions" role="list" popover="auto">',
         '<ul id="actions">',
       ],
       failsAt: "focus-trigger",

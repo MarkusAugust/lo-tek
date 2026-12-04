@@ -454,7 +454,7 @@ describe("the popover through a server update", () => {
 
   it("reads the recipe from the component page, with an id on the panel", () => {
     expect(POPOVER).toContain(
-      'class="lt-popover lt-menu" id="actions" popover="auto"',
+      'class="lt-popover lt-menu" id="actions" role="list" popover="auto"',
     )
     expect(POPOVER_BARE).not.toMatch(/id="actions"| popover=/)
   })

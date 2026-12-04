@@ -30,11 +30,12 @@ The opening, the position, Escape and the click outside are the popover's.
 
     ```html
     <lt-popover id="job-menu">
-      <button class="lt-button" data-variant="secondary" type="button">Job 222-0481</button>
+      <button class="lt-button" data-variant="secondary" type="button"
+              popovertarget="job-actions">Job 222-0481</button>
 
       <!-- Each action posts to the server, so the menu closes when the next
            page arrives, and no script has to close it. -->
-      <ul class="lt-popover lt-menu" id="job-actions">
+      <ul class="lt-popover lt-menu" id="job-actions" role="list" popover="auto">
         <li>
           <form action="/jobs/222-0481/extend" method="post">
             <button class="lt-button" data-variant="ghost">Extend the deadline</button>
@@ -170,7 +171,7 @@ The opening, the position, Escape and the click outside are the popover's.
       >
         <button class="lt-button" data-variant="secondary" type="button">Job 222-0481</button>
 
-        <ul class="lt-popover lt-menu" id="job-actions">
+        <ul class="lt-popover lt-menu" id="job-actions" role="list">
           <li>
             <button class="lt-button" data-variant="ghost" type="button"
                     data-on:click="$jobMenuOpen = false; @post('/jobs/222-0481/extend')">
@@ -279,7 +280,7 @@ An icon goes before the text. Here the panel is held open, to show the items:
 <Example styles={["popover", "menu", "icon"]} layout="stack" maxWidth="22rem" previewCss={`
 .lt-popover.lt-menu { display: block; position: static; }
 `} code={`
-<ul class="lt-popover lt-menu" id="sector-9">
+<ul class="lt-popover lt-menu" id="sector-9" role="list">
   <li><a class="lt-button" data-variant="ghost" href="#" aria-current="page">Overview</a></li>
   <li><a class="lt-button" data-variant="ghost" href="#">Incidents</a></li>
   <li class="lt-menu__group">

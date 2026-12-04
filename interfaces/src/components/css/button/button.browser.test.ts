@@ -168,9 +168,20 @@ describe("lt-button sizes", () => {
       <a class="lt-button" data-icon-only href="#" aria-label="Add" id="link">${ICON}</a>
     `)
 
-    expect(size("medium")).toEqual([40, 40])
+    expect(size("medium")).toEqual([42, 42])
     expect(size("small")).toEqual([32, 32])
-    expect(size("link")).toEqual([40, 40])
+    expect(size("link")).toEqual([42, 42])
+  })
+
+  it("is as high as the button with text beside it, also with the theme's own border and line height", () => {
+    mount(`
+      <div style="display: flex; align-items: start; --lt-button-border-width: 3px; --lt-button-line-height: 1.25">
+        <button class="lt-button" id="text">Open</button>
+        <button class="lt-button" data-icon-only aria-label="Add" id="icon">${ICON}</button>
+      </div>
+    `)
+
+    expect(size("icon")).toEqual([size("text")[1], size("text")[1]])
   })
 
   it("keeps the square with a spinner in it, in a narrow row and in a table with less room in its buttons", () => {
@@ -190,8 +201,8 @@ describe("lt-button sizes", () => {
       </td></tr></tbody></table>
     `)
 
-    expect(size("squeezed")).toEqual([40, 40])
-    expect(size("spinner")).toEqual([40, 40])
+    expect(size("squeezed")).toEqual([42, 42])
+    expect(size("spinner")).toEqual([42, 42])
     expect(size("small-spinner")).toEqual([32, 32])
     expect(size("in-table")).toEqual([32, 32])
   })

@@ -75,7 +75,7 @@ const cases: Case[] = [
         },
       },
     },
-    expected: `<lt-popover><button class="lt-button" type="button" aria-expanded="false" aria-controls="actions">Actions</button><ul class="lt-popover lt-menu" id="actions" popover="manual"><li><button class="lt-button" data-variant="ghost">Put it on hold</button></li></ul></lt-popover>`,
+    expected: `<lt-popover><button class="lt-button" type="button" aria-expanded="false" aria-controls="actions" popovertarget="actions">Actions</button><ul class="lt-popover lt-menu" id="actions" popover="auto" role="list"><li><button class="lt-button" data-variant="ghost">Put it on hold</button></li></ul></lt-popover>`,
   },
   {
     builder: "checkbox",

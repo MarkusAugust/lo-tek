@@ -55,19 +55,31 @@
 
   /* A square. It has its size from here and not from its padding, which is
      inherited from whatever is around it, and it never gives way: in a narrow
-     row it is the text beside it that wraps. */
+     row it is the text beside it that wraps. It is as high as a button with
+     text and no `--lt-button-padding`, so the two stand on one line. */
   .lt-button[data-icon-only] {
     flex: none;
     justify-content: center;
-    inline-size: var(--lt-spacing-10);
-    block-size: var(--lt-spacing-10);
+    inline-size: calc(
+      1lh + 2 * (var(--lt-spacing-2) + var(--lt-button-border-width, 1px))
+    );
+    block-size: calc(
+      1lh + 2 * (var(--lt-spacing-2) + var(--lt-button-border-width, 1px))
+    );
     padding: 0;
-    font-size: var(--lt-font-size-l);
   }
 
   .lt-button[data-icon-only][data-size="small"] {
     inline-size: var(--lt-spacing-8);
     block-size: var(--lt-spacing-8);
+  }
+
+  /* The icon is larger than one beside a text. */
+  .lt-button[data-icon-only] > * {
+    font-size: var(--lt-font-size-l);
+  }
+
+  .lt-button[data-icon-only][data-size="small"] > * {
     font-size: var(--lt-font-size-m);
   }
 
