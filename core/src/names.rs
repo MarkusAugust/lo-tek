@@ -172,9 +172,15 @@ pub(crate) fn check_names(
                             index(s).is_some_and(|j| names.referenced(j) != Name::Missing)
                                 && (!named.id || id)
                         });
-                        // So can what another file puts in the host.
+                        // So can what another file puts in the host, but not
+                        // in a button, a link, a label or a paragraph, where
+                        // it is an icon or a text and no heading.
+                        let in_text =
+                            |m: &Node| matches!(m.name.as_str(), "button" | "a" | "label" | "p");
                         let filled = !reading.page()
-                            && own.iter().any(|&o| is_filled_elsewhere(&nodes[o].name));
+                            && own.iter().any(|&o| {
+                                is_filled_elsewhere(&nodes[o].name) && !within(nodes, o, in_text)
+                            });
                         if gives || filled {
                             continue;
                         }
@@ -206,6 +212,17 @@ pub(crate) fn check_names(
             || node.name == "button"
             || (node.name == "a" && value(node, "href").is_some());
         if !ours {
+            continue;
+        }
+        // In a piece of a page, the <lt-dialog> that names it after its heading
+        // can be in another piece.
+        if !reading.page()
+            && node.name == "dialog"
+            && nodes
+                .iter()
+                .enumerate()
+                .any(|(h, m)| is_heading(&m.name) && within(nodes, h, |m| std::ptr::eq(m, node)))
+        {
             continue;
         }
         let Some(i) = index(n) else { continue };
@@ -251,6 +268,10 @@ pub(crate) fn check_names(
         ));
     }
     out
+}
+
+fn is_heading(name: &str) -> bool {
+    matches!(name, "h1" | "h2" | "h3" | "h4" | "h5" | "h6")
 }
 
 /// An element or a class from the manifest, as a host of parts.
@@ -526,9 +547,10 @@ mod tests {
         let found = host(r#"<dialog class="lt-dialog"><p>Delete?</p></dialog>"#);
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].contains("no title with text"), "{found:?}");
-        // Without the host nothing names it, and WAI-ARIA demands a name.
+        // Without the host nothing names it, and WAI-ARIA demands a name. In a
+        // piece of a page, the host can be in another piece.
         assert_eq!(
-            markup(r#"<dialog class="lt-dialog"><h2>Delete?</h2></dialog>"#).len(),
+            page(r#"<dialog class="lt-dialog"><h2>Delete?</h2></dialog>"#).len(),
             1
         );
         assert!(markup(

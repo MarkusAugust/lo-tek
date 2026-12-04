@@ -770,13 +770,20 @@ impl Facts for Markup {
         let named_by_child =
             matches!(tag.as_str(), "table" | "fieldset" | "figure") || in_svg(dom, n);
         if named_by_child {
-            let templated_text = dom.nodes[n]
-                .children
-                .iter()
-                .any(|&c| match &dom.nodes[c].kind {
+            // A caption comes before everything else in its table.
+            let can_name = |c: &&usize| {
+                tag != "table"
+                    || match &dom.nodes[**c].kind {
+                        Kind::Text(_) => true,
+                        Kind::Element { name, .. } => is_filled_elsewhere(name),
+                    }
+            };
+            let templated_text = dom.nodes[n].children.iter().take_while(can_name).any(|&c| {
+                match &dom.nodes[c].kind {
                     Kind::Text(t) => t.contains('{') || t.contains("<%") || templated(t),
                     Kind::Element { name, .. } => is_filled_elsewhere(name),
-                });
+                }
+            });
             if templated_text {
                 return Err(format!(
                     "<{tag}> has content from the template, which can be what names it"
