@@ -33,7 +33,9 @@ export { breadcrumbs } from "./components/css/breadcrumbs/breadcrumbs.js"
 export type {
   ButtonAttributes,
   ButtonOptions,
+  ButtonSize,
   ButtonVariant,
+  NonDefaultButtonSize,
   NonPrimaryButtonVariant,
 } from "./components/css/button/button.js"
 export { button } from "./components/css/button/button.js"

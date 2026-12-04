@@ -10,6 +10,7 @@ import { mount, waitForPaint } from "./testing/a11y"
 import { pixel } from "./testing/pixel"
 
 import "./tokens/tokens.css"
+import "./components/css/button/button.css"
 import "./components/css/checkbox/checkbox.css"
 import "./components/css/divider/divider.css"
 import "./components/css/skeleton/skeleton.css"
@@ -147,6 +148,52 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
       expect(style(on).backgroundColor, on).not.toBe(style(off).backgroundColor)
       expect(style(on).color, on).not.toBe(style(off).color)
     }
+  })
+
+  it("shows which buttons are pressed, under the mouse and disabled too", async () => {
+    const variants = ["primary", "secondary", "ghost", "danger"]
+    mount(
+      variants
+        .map(
+          (variant) => `
+            <button class="lt-button" data-variant="${variant}" aria-pressed="true" id="${variant}-on">Bold</button>
+            <button class="lt-button" data-variant="${variant}" aria-pressed="false" id="${variant}-off">Bold</button>
+            <button class="lt-button" data-variant="${variant}" aria-pressed="true" disabled id="${variant}-on-disabled">Bold</button>
+            <button class="lt-button" data-variant="${variant}" aria-pressed="false" disabled id="${variant}-off-disabled">Bold</button>`,
+        )
+        .join(""),
+    )
+    await setHighContrast(true)
+
+    const shown = (id: string) => [style(id).backgroundColor, style(id).color]
+    for (const variant of variants) {
+      const on = shown(`${variant}-on`)
+      expect(on[0], variant).not.toBe(shown(`${variant}-off`)[0])
+      expect(on[0], variant).not.toBe(on[1])
+      expect(shown(`${variant}-on-disabled`)[0], variant).not.toBe(
+        shown(`${variant}-off-disabled`)[0],
+      )
+
+      const element = document.getElementById(`${variant}-on`) as HTMLElement
+      await userEvent.hover(element)
+      await waitForPaint()
+      expect(shown(`${variant}-on`), `${variant} under the mouse`).toEqual(on)
+      await userEvent.unhover(element)
+    }
+  })
+
+  it("paints no plate behind the text of a pressed button", async () => {
+    // Chromium paints one in the page's colour behind all text, and the text
+    // on `Highlight` is in that colour too. Computed style does not show it,
+    // so the pixel between the two letters is read.
+    const spaces = "&nbsp;".repeat(8)
+    mount(
+      `<button class="lt-button" aria-pressed="true" id="pressed">A${spaces}A</button>`,
+    )
+    await setHighContrast(true)
+
+    const button = document.getElementById("pressed") as HTMLElement
+    expect(await pixel(button, 0.5)).toEqual(await pixel(button, 0.1))
   })
 
   it("tells the done, the current and the coming steps apart", async () => {

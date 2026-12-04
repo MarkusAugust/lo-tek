@@ -42,6 +42,43 @@ const cases: Case[] = [
     expected: `<button class="lt-button">Order the job</button>`,
   },
   {
+    builder: "button",
+    instance: {
+      id: "delete",
+      choices: { kind: "icon" },
+      options: { variant: "ghost" },
+      holes: { name: "Delete ticket #0331" },
+      content: { paths: '<path d="M4 7h16" />' },
+    },
+    expected: `<button class="lt-button" data-variant="ghost" data-icon-only aria-label="Delete ticket #0331"><svg class="lt-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16" /></svg></button>`,
+  },
+  {
+    builder: "descriptionList",
+    instance: {
+      id: "facts",
+      options: { variant: "divided" },
+      repeats: { pair: ["budget", "deadline"] },
+      holes: { label: { budget: "Budget", deadline: "Deadline" } },
+      content: { value: { budget: "EB 5,000,000", deadline: "31 May 2079" } },
+    },
+    expected: `<dl class="lt-description-list" data-variant="divided"><div><dt>Budget</dt><dd>EB 5,000,000</dd></div><div><dt>Deadline</dt><dd>31 May 2079</dd></div></dl>`,
+  },
+  // The menu gives the panel's class too, and it is written once.
+  {
+    builder: "popover",
+    instance: {
+      id: "menu",
+      repeats: { item: ["hold"] },
+      holes: { panel: "actions", label: "Actions" },
+      content: {
+        item: {
+          hold: '<button class="lt-button" data-variant="ghost">Put it on hold</button>',
+        },
+      },
+    },
+    expected: `<lt-popover><button class="lt-button" type="button" aria-expanded="false" aria-controls="actions">Actions</button><ul class="lt-popover lt-menu" id="actions" popover="manual"><li><button class="lt-button" data-variant="ghost">Put it on hold</button></li></ul></lt-popover>`,
+  },
+  {
     builder: "checkbox",
     instance: {
       id: "lease",

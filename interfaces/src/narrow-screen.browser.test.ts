@@ -99,6 +99,7 @@ const COMPONENTS: Record<string, Case[]> = {
       markup: `<button class="lt-button">Order the job now</button>
         <button class="lt-button" data-variant="secondary">Save as draft</button>`,
     },
+    { markup: `<button class="lt-button" data-size="small">${LONG}</button>` },
   ],
   card: [
     {

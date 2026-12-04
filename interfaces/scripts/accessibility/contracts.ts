@@ -1667,6 +1667,31 @@ const card: Contract = {
   example: 0,
   steps: [
     {
+/** Pressed is the state a screen reader says, and what the look comes from. */
+const buttonPressed: Contract = {
+  component: "button",
+  example: 2,
+  steps: [
+    {
+      name: "focus-pressed-button",
+      do: [{ focus: "button:nth-of-type(1)" }],
+      focus: { role: "button", name: "Watch this floor", states: ["pressed"] },
+    },
+    {
+      name: "focus-button-that-is-not",
+      do: [{ focus: "button:nth-of-type(2)" }],
+      focus: { role: "button", name: "Show the tides", notStates: ["pressed"] },
+    },
+  ],
+  mutations: [
+    {
+      name: "the state left out",
+      replace: [' aria-pressed="true"', ""],
+      failsAt: "focus-pressed-button",
+    },
+  ],
+}
+
       name: "read-the-card",
       do: [],
       nodes: [
@@ -1708,7 +1733,7 @@ const card: Contract = {
  */
 const cardInteractive: Contract = {
   component: "card",
-  example: 1,
+  example: 3,
   steps: [
     {
       name: "focus-card",
@@ -2837,3 +2862,4 @@ export const CONTRACTS: Contract[] = [
   tag,
   tooltip,
 ]
+  buttonPressed,

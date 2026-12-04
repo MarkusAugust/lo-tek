@@ -20,7 +20,7 @@ The class goes on an `<svg>`. LO-TEK ships no icons, so the svg comes from the s
   New ticket
 </button>
 
-<button class="lt-button" data-variant="ghost" type="button" aria-label="Delete ticket #0331">
+<button class="lt-button" data-variant="ghost" data-icon-only type="button" aria-label="Delete ticket #0331">
   <svg class="lt-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"
        stroke="currentColor" stroke-width="2">
     <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
@@ -34,7 +34,7 @@ The class goes on an `<svg>`. LO-TEK ships no icons, so the svg comes from the s
 ```tsx
 import { lt } from "@lo-tek/interfaces/react"
 
-<button {...lt.button({ variant: "ghost" })} type="button" aria-label="Delete ticket #0331">
+<button {...lt.button({ variant: "ghost", iconOnly: true })} type="button" aria-label="Delete ticket #0331">
   <svg {...lt.icon()} viewBox="0 0 24 24">…</svg>
 </button>
 ```
@@ -76,7 +76,7 @@ fun FlowContent.tickets() {
         +"New ticket"
     }
     button {
-        lt(Lt.button(variant = ButtonVariant.GHOST))
+        lt(Lt.button(variant = ButtonVariant.GHOST, iconOnly = true))
         type = ButtonType.button
         attributes["aria-label"] = "Delete ticket #0331"
         svg {
@@ -94,7 +94,7 @@ fun FlowContent.tickets() {
 </Fragment>
 </Example>
 
-The first button has text, and the icon is decoration next to it. The second has only the icon, and gets its name from `aria-label` on the button.
+The first button has text, and the icon is decoration next to it. The second has only the icon, and gets its name from `aria-label` on the button. `data-icon-only` makes that button a square. See [Button](../button/#small-and-with-an-icon-alone).
 
 ## Size and colour
 

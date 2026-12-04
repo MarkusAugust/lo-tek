@@ -40,6 +40,37 @@
     text-wrap: balance;
   }
 
+  /* For a row or a toolbar, 32 pixels high whatever the theme's border and
+     line height are. The padding is what is left of that, so the page's
+     `--lt-button-padding` replaces it as it does in the ordinary size. */
+  .lt-button[data-size="small"] {
+    gap: var(--lt-spacing-1);
+    padding: var(
+      --lt-button-padding,
+      calc((var(--lt-spacing-8) - 1lh) / 2 - var(--lt-button-border-width, 1px))
+        var(--lt-spacing-3)
+    );
+    font-size: var(--lt-font-size-s);
+  }
+
+  /* A square. It has its size from here and not from its padding, which is
+     inherited from whatever is around it, and it never gives way: in a narrow
+     row it is the text beside it that wraps. */
+  .lt-button[data-icon-only] {
+    flex: none;
+    justify-content: center;
+    inline-size: var(--lt-spacing-10);
+    block-size: var(--lt-spacing-10);
+    padding: 0;
+    font-size: var(--lt-font-size-l);
+  }
+
+  .lt-button[data-icon-only][data-size="small"] {
+    inline-size: var(--lt-spacing-8);
+    block-size: var(--lt-spacing-8);
+    font-size: var(--lt-font-size-m);
+  }
+
   /* Hover moves away from `content`: darker in the light theme, lighter in
      the dark one. `text` is the role that sits there, and since the
      lightness belongs to the role and not the brand colour, the text on the
@@ -55,28 +86,31 @@
     outline-offset: 2px;
   }
 
-  /* Secondary: outline, transparent background */
-  .lt-button[data-variant="secondary"] {
+  /* Secondary: outline, transparent background.
+
+     Pressed, secondary and ghost are left out of their own rules, and so they
+     are filled like the primary button, under the mouse too. It is the look of
+     a pressed `.lt-tag`. */
+  .lt-button[data-variant="secondary"]:where(:not([aria-pressed="true"])) {
     background: transparent;
     color: var(--lt-color-accent-text);
     border-color: var(--lt-color-accent-border);
   }
 
-  .lt-button[data-variant="secondary"]:hover:not(
-    :disabled,
-    [aria-disabled="true"]
-  ) {
+  .lt-button[data-variant="secondary"]:where(
+    :not([aria-pressed="true"])
+  ):hover:not(:disabled, [aria-disabled="true"]) {
     background: var(--lt-color-accent-surface);
   }
 
   /* Ghost: no border, no background */
-  .lt-button[data-variant="ghost"] {
+  .lt-button[data-variant="ghost"]:where(:not([aria-pressed="true"])) {
     background: transparent;
     color: var(--lt-color-accent-text);
     border-color: transparent;
   }
 
-  .lt-button[data-variant="ghost"]:hover:not(
+  .lt-button[data-variant="ghost"]:where(:not([aria-pressed="true"])):hover:not(
     :disabled,
     [aria-disabled="true"]
   ) {
@@ -90,13 +124,23 @@
     border-color: var(--lt-color-danger-text);
   }
 
-  .lt-button[data-variant="danger"]:hover:not(
-    :disabled,
-    [aria-disabled="true"]
+  .lt-button[data-variant="danger"]:where(:hover, [aria-pressed="true"]):where(
+    :not(:disabled, [aria-disabled="true"])
   ) {
     background: var(--lt-color-danger-fill);
     border-color: var(--lt-color-danger-fill);
     color: var(--lt-color-danger-content);
+  }
+
+  /* Primary is filled before it is pressed, so a darker surface would only look
+     like the mouse. The ring inside the edge is what tells. */
+  .lt-button[aria-pressed="true"]:where(
+    :not([data-variant]),
+    [data-variant="primary"]
+  ) {
+    background: var(--lt-color-accent-text);
+    border-color: var(--lt-color-accent-text);
+    box-shadow: inset 0 0 0 2px var(--lt-color-accent-content);
   }
 
   /*
@@ -119,10 +163,39 @@
     cursor: not-allowed;
   }
 
+  /* Every variant has the same surface when it is disabled, so the ring says it
+     there too. */
+  .lt-button[aria-pressed="true"]:is(:disabled, [aria-disabled="true"]) {
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
+
   /* aria-disabled is only information for screen readers; the element still
      works. Here pointer-events stops the mouse, at the cost of the cursor.
      If the field should really be off, use `disabled` or `readonly`. */
   .lt-button[aria-disabled="true"] {
     pointer-events: none;
+  }
+
+  /* High contrast: our surfaces and the ring are gone, and the variants look
+     alike. System colours get through. Without `forced-color-adjust` Chromium
+     paints a plate in the page's colour behind the text, and the text, in the
+     colour for text on `Highlight`, was white on white. Then the focus ring is
+     ours to give a system colour too. */
+  @media (forced-colors: active) {
+    .lt-button[aria-pressed="true"] {
+      forced-color-adjust: none;
+      background: Highlight;
+      border-color: Highlight;
+      outline-color: CanvasText;
+      box-shadow: none;
+      color: HighlightText;
+    }
+
+    .lt-button[aria-pressed="true"]:is(:disabled, [aria-disabled="true"]) {
+      background: GrayText;
+      border-color: GrayText;
+      box-shadow: none;
+      color: Canvas;
+    }
   }
 }

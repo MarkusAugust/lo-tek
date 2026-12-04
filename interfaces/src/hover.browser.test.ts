@@ -53,17 +53,17 @@ const CASES: Case[] = [
     selector: ".lt-button",
   },
   {
-    rule: '.lt-button[data-variant="secondary"]:hover:not( :disabled, [aria-disabled="true"] )',
+    rule: '.lt-button[data-variant="secondary"]:where( :not([aria-pressed="true"]) ):hover:not(:disabled, [aria-disabled="true"])',
     markup: `<button class="lt-button" data-variant="secondary">Cancel</button>`,
     selector: ".lt-button",
   },
   {
-    rule: '.lt-button[data-variant="ghost"]:hover:not( :disabled, [aria-disabled="true"] )',
+    rule: '.lt-button[data-variant="ghost"]:where(:not([aria-pressed="true"])):hover:not( :disabled, [aria-disabled="true"] )',
     markup: `<button class="lt-button" data-variant="ghost">Close</button>`,
     selector: ".lt-button",
   },
   {
-    rule: '.lt-button[data-variant="danger"]:hover:not( :disabled, [aria-disabled="true"] )',
+    rule: '.lt-button[data-variant="danger"]:where(:hover, [aria-pressed="true"]):where( :not(:disabled, [aria-disabled="true"]) )',
     markup: `<button class="lt-button" data-variant="danger">Delete</button>`,
     selector: ".lt-button",
   },
@@ -346,6 +346,7 @@ describe("hover does not beat the state", () => {
         <input type="checkbox" class="lt-checkbox" id="box-off" disabled />
         <input type="radio" class="lt-radio" id="radio-invalid" data-state="invalid" />
         <input type="radio" class="lt-radio" id="radio-checked" checked />
+        <button class="lt-button" aria-pressed="true" id="pressed-off" disabled>Off</button>
         <input type="checkbox" role="switch" class="lt-switch" id="switch-checked" checked />
       </div>`
     // To a separate, empty element. `unhover(body)` moves the mouse to the
@@ -362,7 +363,12 @@ describe("hover does not beat the state", () => {
     expect(border("box-plain")).not.toBe(rest)
   })
 
-  for (const id of ["secondary-off", "ghost-off", "danger-off"]) {
+  for (const id of [
+    "secondary-off",
+    "ghost-off",
+    "danger-off",
+    "pressed-off",
+  ]) {
     it(`gives no hover colour to ${id}`, async () => {
       const rest = atRest(id, surfaceAndText)
       await over(id)
