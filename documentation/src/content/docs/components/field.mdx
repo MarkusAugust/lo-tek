@@ -7,24 +7,9 @@ import { TabItem, Tabs } from "@astrojs/starlight/components"
 import FieldDemo from "../../../components/FieldDemo.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-A form field is accessible when the help text and the error text are wired to the field itself. LO-TEK gives you that wiring in two ways, and **you use one of them, not both**.
-
-| Can the code that renders the markup call a builder function? | Use |
-| --- | --- |
-| **Yes.** React, Astro, a Node server, an app with no server at all, a Kotlin or Java server, or a JTE template | [`lt.field()`](#as-a-function), or [`Lt.field()`](/kotlin/). Then you do not need the web component |
-| **No.** A Go template, a PHP file, a Razor view, a Thymeleaf template, a CMS or hand-written HTML | [`<lt-field>`](#as-an-element) |
-
-Both use the same function underneath, so the contract cannot drift apart. The only difference is whether the code that produces the HTML can call a builder function, in TypeScript, Kotlin or Java.
-
-`<lt-field>` creates no markup itself and does not use Shadow DOM, so `FormData`, form libraries and test tools find the elements as before.
-
-:::note[Other components are not either-or]
-`<lt-field>` can be replaced entirely by the builder function, because the wiring is markup and not behaviour. The same goes for [Dialog](../dialog/), when the app calls `showModal()` itself and the dialog is not in [a region the server morphs](../dialog/#a-dialog-in-a-region-the-server-morphs). [Tabs](../tabs/), [Popover](../popover/), [Suggestion](../suggestion/) and [Error Summary](../error-summary/) do something a function cannot, like arrow keys and focus, so there you use the builder function **and** the component. See [Markup and behaviour](../../markup-and-behaviour/#builder-function-or-web-component).
-:::
+A form field where the label, the help text and the error text are connected to the input, so a screen reader reads them together. You connect them with the function `lt.field()`, or with the web component `<lt-field>`.
 
 ## How to use it
-
-`defineLtField()` registers the web component in the browser, and is called once at startup. More calls are harmless. The stylesheet must be imported because the children are elements you write, with the classes `lt-label`, `lt-input` and so on, and those classes must be on the page. `field.css` collects them.
 
 <Tabs>
   <TabItem label="Try it">
@@ -32,12 +17,7 @@ Both use the same function underneath, so the contract cannot drift apart. The o
   </TabItem>
   <TabItem label="Plain HTML">
     ```html
-    <!-- The stylesheets the page needs. Without a build step it is `<link>`,
-         not `import`: a browser does not resolve a package name. -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/field/field.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/button/button.css">
-    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
     ```
 
     ```html
@@ -53,12 +33,10 @@ Both use the same function underneath, so the contract cannot drift apart. The o
       <button class="lt-button" type="submit">Order the job</button>
     </form>
 
-    <!-- Once for the whole app, in the page template. Not once per component. -->
+    <!-- Once, in the page template. -->
     <script type="module">
-      import { defineLtField } from
-        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/field/lt-field.js"
-
-      defineLtField()
+      import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
+      defineLt()
     </script>
 
     <script type="module">
@@ -70,6 +48,7 @@ Both use the same function underneath, so the contract cannot drift apart. The o
       // checks it again, since a script can always be switched off.
       form.addEventListener("submit", (event) => {
         const empty = codenameInput.value.trim() === ""
+        // <lt-field> marks the field as invalid while the error text is shown.
         error.hidden = !empty
 
         if (empty) {
@@ -80,11 +59,8 @@ Both use the same function underneath, so the contract cannot drift apart. The o
     </script>
     ```
 
-    You write `for` and `id` yourself, as HTML requires for the field to have a name before the script has run. The field is invalid when the error text is visible: the script toggles `hidden`, and the component wires the error text to the field and sets `aria-invalid`. `new FormData(form)` picks up the field by itself. That is the whole point of the component staying in plain DOM.
   </TabItem>
   <TabItem label="React">
-    In React you call `lt.field()`. Then the wiring is in the markup React renders itself, on the server as in the browser, and you do not need to register anything.
-
     ```tsx
     // main.tsx, runs once when the app starts
     import "@lo-tek/interfaces/tokens.css"
@@ -105,6 +81,8 @@ Both use the same function underneath, so the contract cannot drift apart. The o
 
       const invalid = touched && codename.trim() === ""
       const field = lt.field({
+        // The same id on the server and in the browser. Any other one makes
+        // React report a hydration mismatch.
         id: useId(),
         required: "symbol",
         error: true,
@@ -137,69 +115,55 @@ Both use the same function underneath, so the contract cannot drift apart. The o
     }
     ```
 
-    `required: "symbol"` gives the asterisk on the label. That the field must be filled in is said by `required` on the field itself.
-
-    :::caution[In React the id comes from `useId()`]
-    An id that is generated on its own is not the same on the server and in the browser, and React then reports a hydration mismatch on the label, the field and the error text. The warning itself says the mismatch will not be patched up. `createFieldId()` will not do in a component body either: it gives a new id on every render.
-    :::
-
-    :::caution[Elements written by hand in `<lt-field>` give hydration errors in React with server rendering]
-    The component writes `aria-describedby`, ids and the class on the elements when it is registered, before React hydrates. React then finds attributes it did not render, and the React 19 development build reports "A tree hydrated but some attributes of the server rendered HTML didn't match the client properties". The field works, but the error is in the console on every page with a field. Use `lt.field()`: everything is then in the markup, and there is nothing for a component to write.
-
-    If the app renders only in the browser, without a server, `<lt-field>` also works in React. Invalid is then controlled with `hidden={!invalid}` on the error text, a plain HTML attribute React writes the same way in all versions.
-    :::
   </TabItem>
   <TabItem label="Astro">
-    If the field only needs to be shown in one state, `lt.field()` does the wiring at build time. Then no JavaScript is sent for the field at all:
-
-    ```astro
-    ---
-    import { lt } from "@lo-tek/interfaces"
-    import "@lo-tek/interfaces/tokens.css"
-    import "@lo-tek/interfaces/field.css"
-
-    const codename = lt.field({ id: "codename", required: "symbol", error: true })
-    ---
-
-    <label {...codename.label}>Codename</label>
-    <input {...lt.input({ type: "text" })} {...codename.control} name="codename" required />
-    <p {...lt.errorText()} {...codename.error}>Enter a codename.</p>
-    ```
-
-    If the field should be able to become invalid while the user is in it, use `<lt-field>` and register it in a `<script>` tag. Astro bundles it and runs it on the client:
-
     ```astro
     ---
     import { lt } from "@lo-tek/interfaces"
 
     import "@lo-tek/interfaces/tokens.css"
     import "@lo-tek/interfaces/field.css"
+    import "@lo-tek/interfaces/button.css"
 
     const codename = lt.field({ id: "codename", required: "symbol", error: true })
     ---
 
-    <lt-field>
-      <label {...codename.label}>Codename</label>
-      <input {...lt.input({ type: "text" })} {...codename.control} name="codename" required />
-      <p {...lt.errorText()} {...codename.error}>Enter a codename.</p>
-    </lt-field>
+    <form id="order-form" action="/jobs" method="post" novalidate>
+      <!-- <lt-field> is here because the script below shows the error text. A
+           field that does not change in the browser needs neither of them. -->
+      <lt-field>
+        <label {...codename.label}>Codename</label>
+        <input {...lt.input({ type: "text" })} {...codename.control} name="codename" required />
+        <p {...lt.errorText()} {...codename.error}>Enter a codename.</p>
+      </lt-field>
+
+      <button {...lt.button()} type="submit">Order the job</button>
+    </form>
 
     <script>
       import { defineLtField } from "@lo-tek/interfaces/field"
       defineLtField()
+
+      // On the document, so it also works after a <ClientRouter /> navigation.
+      document.addEventListener("submit", (event) => {
+        const control = document.querySelector<HTMLInputElement>("#order-form #codename")
+        const error = control?.closest("lt-field")?.querySelector<HTMLElement>(".lt-error-text")
+        if (!control || !error || event.target !== control.form) return
+
+        // <lt-field> marks the field as invalid while the error text is shown.
+        error.hidden = control.value.trim() !== ""
+        if (!error.hidden) {
+          event.preventDefault()
+          control.focus()
+        }
+      })
     </script>
     ```
+
   </TabItem>
   <TabItem label="Datastar">
-    [Datastar](https://data-star.dev) adds reactivity to plain HTML with `data-*` attributes. One script, no build step.
-
     ```html
-    <!-- The stylesheets the page needs. Without a build step it is `<link>`,
-         not `import`: a browser does not resolve a package name. -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/field/field.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/button/button.css">
-    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
     ```
 
     ```html
@@ -220,38 +184,33 @@ Both use the same function underneath, so the contract cannot drift apart. The o
           data-bind:codename
           data-on:blur="$touched = true"
         />
+        <!-- <lt-field> marks the field as invalid while this is shown. -->
         <p class="lt-error-text" hidden data-attr:hidden="!$invalid">Enter a codename.</p>
       </lt-field>
 
       <button class="lt-button" type="submit">Order the job</button>
     </form>
 
-    <!-- Once for the whole app, in the page template. Not once per component. -->
+    <!-- Once, in the page template, outside what the server sends again.
+         Datastar last, so the web component is there at the first request. -->
     <script type="module">
-      import { defineLtField } from
-        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/field/lt-field.js"
-
-      defineLtField()
+      import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
+      defineLt()
     </script>
-
-    <!-- Datastar itself, after the registration: module scripts run in the
-         order they stand, so no request goes out before the web components
-         exist. Without it the `data-` attributes below do nothing. -->
     <script type="module"
             src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
     ```
 
-    `data-attr:hidden` hides the error text when the field is valid and shows it when it is invalid. `<lt-field>` sees that the error text is visible, and sets `aria-invalid` and `aria-describedby` on the field. The field has no id the component created, so a patch from the server recognises it, and what the user has typed stays.
   </TabItem>
   <TabItem label="kotlinx.html">
-    On a Kotlin server you call `Lt.field()`, here with kotlinx.html and `lo-tek-kotlinx-html`. The server writes the whole wiring every time it renders the form, and the error text is shown when it renders the field as invalid, so the field needs no `<lt-field>` and no script, as in the React tab. The handler for `POST /jobs` renders the form again with what was typed and `invalid = codename.isBlank()`, in the same shape as the round trip in [With Ktor](/kotlin/#with-ktor). The invalid field gets `autofocus`, so it takes focus when the page arrives, as the HTML tab focuses it in its script. Only the first invalid field in a form should have it, and none when the form has an [error summary](/components/error-summary/): then the summary takes focus, and its links lead to the fields.
-
     ```kotlin
     import kotlinx.html.*
     import no.lotek.*
     import no.lotek.InputType
     import no.lotek.html.lt
 
+    // When POST /jobs gets an empty codename, it renders the form again, with
+    // what was typed and invalid = true.
     fun FlowContent.orderForm(codename: String = "", invalid: Boolean = false) {
         val field = Lt.field(id = "codename", required = RequiredMarker.SYMBOL, error = true, invalid = invalid)
         form(action = "/jobs", method = FormMethod.post) {
@@ -262,8 +221,9 @@ Both use the same function underneath, so the contract cannot drift apart. The o
                 lt(Lt.input(type = InputType.TEXT), field.control)
                 name = "codename"
                 required = true
-                // What the user typed comes back, so a failed submission loses nothing.
                 if (codename.isNotEmpty()) value = codename
+                // Only on the first invalid field in the form, and on none of
+                // them when the form has an error summary, which takes the focus.
                 if (invalid) autoFocus = true
             }
             p { lt(Lt.errorText(), field.error); +"Enter a codename." }
@@ -273,7 +233,8 @@ Both use the same function underneath, so the contract cannot drift apart. The o
     ```
 
     ```kotlin
-    // Once for the whole app, in the page template. Not once per component.
+    // Once, in the page template. The script registers the web components.
+    // This field works without it.
     head { link(rel = "stylesheet", href = LotekWebJar.CSS) }
     body {
         orderForm()
@@ -283,63 +244,59 @@ Both use the same function underneath, so the contract cannot drift apart. The o
   </TabItem>
 </Tabs>
 
-**`lt.input()` should only get `type`.** The state is in `field.control`, and the two deliberately do not overlap. If you passed `state` to both, `aria-invalid` would be written out twice in templates that render the attributes literally, like Astro and plain HTML. `field.state` still exists if you want to drive something else with it.
+| What writes your HTML | What you use |
+| --- | --- |
+| React, Astro, Node, Kotlin, Java, JTE | `lt.field()`, or `Lt.field()` in [Kotlin and Java](../../kotlin/). It writes all the connections, so you do not need the web component unless a script shows the error text, as in the Astro tab |
+| Go, PHP, Razor, Thymeleaf, a CMS, by hand | `<lt-field>` around the elements. It writes the connections in the browser |
 
-### The required marker
+- With the function, you say that the field is invalid with `invalid`. With the web component, the field is invalid while its error text is shown. A script can show and hide the text, or the server can leave it out until something is wrong.
+- The function gives the state of the field in `field.control`. Do not give `lt.input()` a `state` as well, since Astro then writes `aria-invalid` twice.
+- The input stays an ordinary part of the form. `new FormData(form)`, form libraries and tests find it as before.
 
-`data-required` on the label chooses how a required field is marked, `symbol` or `text`, and is in the markup, so the marker is visible also before the script has run. `optional` on `<lt-field>` turns it around: mark the optional field instead of the required one, when almost everything in the form must be filled in. `optional` has no place in the recipe above, since it shows one field and not a form.
+## A help text
+
+Put the help text below the input. `help: true` gives it an id and connects the input to it:
+
+```tsx
+const field = lt.field({ id: "fixer", required: "text", help: true, error: true, invalid })
+
+<label {...field.label}>Fixer's address</label>
+<input {...lt.input({ type: "email" })} {...field.control} name="fixer" required />
+<p {...lt.helpText()} {...field.help}>The board writes to the fixer, never to the crew.</p>
+<p {...lt.errorText()} {...field.error}>Enter the fixer's address, for example fixer@relay.example.</p>
+```
+
+`<lt-field>` finds the texts by their classes, and gives them their ids:
 
 ```html
 <lt-field>
   <label class="lt-label" for="fixer" data-required="text">Fixer's address</label>
   <input class="lt-input" id="fixer" type="email" name="fixer" required />
-</lt-field>
-
-<lt-field optional>
-  <label for="note">Note for the fixer</label>
-  <textarea class="lt-textarea" id="note" rows="3"></textarea>
+  <p class="lt-help-text">The board writes to the fixer, never to the crew.</p>
+  <p class="lt-error-text" hidden>Enter the fixer's address, for example fixer@relay.example.</p>
 </lt-field>
 ```
 
-The component sets `lt-label` on a label that lacks it. Until it is registered, `label.css` gives the first `<label>` directly in an `<lt-field>` with a control the same look, writes the marker for `optional`, and dims it when the field's first control, directly in it or in that label, has `disabled`, so nothing moves or changes colour when the script arrives. A label that is further in, or outside the element and connected with `for`, gets the look only at registration: write `lt-label` on that one yourself, as `lotek check` tells you.
+## A required or an optional field
 
-## Why the wiring is hard
+Mark the required fields, or mark the optional ones when almost everything in the form has to be filled in. The marker is part of the label, and [you can translate it](../label/#classes-you-can-style).
 
-A field with help text and an error text needs five connections that must all be right at once:
+| On the label | `lt.field()` | What is shown |
+| --- | --- | --- |
+| `data-required="symbol"` | `required: "symbol"` | Codename * |
+| `data-required="text"` | `required: "text"` | Codename (required) |
+| `data-optional`, or `optional` on `<lt-field>` | `optional: true` | Codename (optional) |
 
 ```html
-<label for="fixer">Fixer's address</label>
-<input id="fixer" aria-invalid="true" aria-describedby="fixer-help fixer-error" />
-<p id="fixer-help">The board writes to the fixer, never to the crew.</p>
-<p id="fixer-error">Enter the fixer's address, for example fixer@relay.example.</p>
+<lt-field optional>
+  <label class="lt-label" for="note">Note for the fixer</label>
+  <textarea class="lt-textarea" id="note" name="note" rows="3"></textarea>
+</lt-field>
 ```
 
-Every `id` must be unique, `aria-describedby` must point to both texts, and `aria-invalid` must follow the validation. Five places to get it wrong per field, multiplied by the number of fields. And nothing shows on the screen when one of them is missing.
+## A warning
 
-## As a function
-
-`lt.field()` computes the attributes where you render, whether at build time in Astro, on every render in React, or on the server. On a Kotlin or Java server it is `Lt.field()`, with the same options, as the kotlinx.html tab above shows. The browser needs no registered component, and the wiring is ready in the HTML before any script has run:
-
-```tsx
-const field = lt.field({ id: "fixer", required: "symbol", help: true, error: true, invalid })
-
-<label {...field.label}>Fixer's address</label>
-<input {...lt.input({ type: "email" })} {...field.control} />
-<p {...lt.helpText()} {...field.help}>The board writes to the fixer, never to the crew.</p>
-<p {...lt.errorText()} {...field.error}>Enter the fixer's address, for example fixer@relay.example.</p>
-```
-
-If you use React, import from `@lo-tek/interfaces/react`, which gives `className` and `htmlFor` instead of the HTML names.
-
-**`id` is required.** In React it comes from `useId()`. Otherwise the field's own name is usually the obvious choice. If you know for certain that the markup is rendered once, as on an Astro page, you can call `createFieldId()`, which you get from both `@lo-tek/interfaces` and `@lo-tek/interfaces/react`.
-
-The reason is that an id generated on its own is random: two runs give two different ones. If the same field is rendered on a server and then in the browser, `for` and `aria-describedby` point to something other than what is there, and React reports a hydration mismatch.
-
-If you write JavaScript without types, you see no type. Then the function creates an id anyway, and warns in the console, so the field works while you fix it.
-
-### A warning
-
-A warning is an error text with the variant `warning`. It is read out with the field, and the field is not invalid because of it. `warning: true` gives it an id and names that id in `aria-describedby`, after the help text and the error text:
+A warning is an error text with the variant `warning`. It is read together with the field, and the field is not marked as invalid.
 
 ```tsx
 const field = lt.field({ id: "budget", warning: true })
@@ -349,58 +306,63 @@ const field = lt.field({ id: "budget", warning: true })
 <p {...lt.errorText({ variant: "warning" })} {...field.warning}>Above what this fixer usually takes.</p>
 ```
 
-Turn `warning` on only when the warning is rendered and shown: the function names its id whenever the option is on, and a screen reader reads a text it is pointed at even when the text is hidden. A warning that the browser shows and hides belongs in `<lt-field>`, which names it only while it shows. In Kotlin it is `Lt.field(id = "budget", warning = true)`.
+Only pass `warning: true` when the warning is on the page and shown, since a screen reader also reads a hidden text that a field is connected to. If a script shows and hides the warning, use `<lt-field>`, which connects it only while it is shown.
 
-The warning is read out when the field gets focus. One that appears while the user is in the field is not announced.
+## The options of `lt.field()`
 
-## As an element
+`Lt.field()` in Kotlin and Java has the same options.
 
-If the code that produces the HTML cannot call a builder function, `<lt-field>` does the same wiring in the browser. You write your elements as usual, with `for` on the label and `id` on the field, or with the label around the field. That is what HTML requires for the field to have a name before the script has run, and for voice control to find it. The component sets `aria-describedby` and `aria-invalid` on the field and gives the help text and the error text ids.
+| Option | Effect |
+| --- | --- |
+| `id` | The id of the input, and required. In React, use `useId()`. Otherwise use the field's name, and in a loop [the name with a key from the data](../../when-the-server-updates-the-page/#an-id-in-a-loop). `createFieldId()` makes a random id, for markup that is rendered only once, as on an Astro page |
+| `help`, `error`, `warning` | The field has this text. You get its id in `field.help`, `field.error` and `field.warning` |
+| `invalid` | The field is invalid, and the error text is shown |
+| `required`, `optional` | The marker on the label. Write `required` on the input as well |
+| `disabled` | The input is disabled, and the label is dimmed |
+| `describedBy` | A list of ids of other texts that belong to the field |
+| `helpId`, `errorId`, `warningId` | An id of your own for the text. Otherwise it is made from `id`, as in `fixer-help` |
 
-The component never writes an id on the field. Datastar and idiomorph recognise an element by its id, and a field with an id the server did not send would be replaced on the next update, along with focus and what the user has typed. Without an id from the component the field stays.
+## Attributes and events
 
-If the server sends the same region again while the user is working, as in a Datastar app, the morph tears the wiring away: none of it was in the HTML the server sent. The component sees that and puts it back, so your template needs no `data-preserve-attr`. See [When the server updates the page](/when-the-server-updates-the-page/).
+| On `<lt-field>` | Effect |
+| --- | --- |
+| `disabled` | Disables the input and dims the label. Write `disabled` on the input as well, or it can be used until the script has run |
+| `optional` | Marks the label as optional |
+| `described-by` | Ids of other texts that belong to the field, with a space between them |
 
-Without an id on the field, with the label around it, the morph goes by the order. That holds as long as nothing can come before the field. When the server can put another field in front, write `id` on the field, or the user's focus and what they type end up in the new one.
+`<lt-field>` sends no events. It looks for these parts every time something in it changes, and only for its own when another `<lt-field>` is inside it:
 
-In a loop you make the id from a key in the data, like `note-{{.Code}}`, never from the index or a counter. An id that follows the position moves what the user typed to the wrong row when the server inserts a new one. If the template makes the id from something that changes between renders, the component warns in the console when an update replaced the field for that reason.
-
-Send the field and its error text in the same patch. If the server clears the error by sending only the `<input>`, the old error text stays visible, and the component reads that as invalid and writes `aria-invalid` back.
-
-If the component cannot find its parts, it warns in the console. An `<lt-field>` without a control gives a warning naming what is missing, instead of a field that silently has no wiring. The same goes for a field without a label, but only when it has no name in any other way either: a `<label for>` outside the element, `aria-label` or `aria-labelledby` on the control counts, as in a search field with only an icon. And a field with more than one control gives a warning, since only the first gets the wiring.
-
-## Automatic wiring
-
-Every time the content or the attributes change, it finds the `<label>` and the first control among its own parts and:
-
-1. Sets `label[for]` to the control's `id` when the control has one, and the label is not around the control. The control never gets an id from the component.
-2. Gives the help text, the error text and a warning an `id` when needed.
-3. Sets `aria-describedby` on the control: the help text always, and the error text and a warning as well when they are visible. A hidden text should not be announced.
-4. Sets `aria-invalid="true"` on the control when the error text is visible, meaning it has text and is without `hidden` and without `display: none`. `data-show` in Datastar and `data-text` in a container that is empty therefore also work. A warning, an error text with `data-variant="warning"`, does not make the field invalid.
-5. Sets `data-optional` on the label when `<lt-field>` has `optional`.
-
-The error text can be in the markup all the time with `hidden`, or be rendered by the template only when the field is invalid. The component never touches `hidden` on it.
-
-The component requires two class names from you: `lt-help-text` on the help text and `lt-error-text` on the error text. A warning is `lt-error-text` with `data-variant="warning"`. It finds the control by tag name, `<input>`, `<textarea>` or `<select>`, and a `type="hidden"` does not count as a control. It finds the label as a `<label>` inside the element, or as a `<label for>` outside that points to the control's `id`. If the control has no `id`, and the label is not around it, the component warns: the field then has no name without JavaScript. If the control has an `id`, the component writes `for` from it, and warns in the console when the label pointed to a different id: without JavaScript the field would then have had no label. Write `for` in the template too; that is what gives the field a name before the script runs.
-
-The parts are only those that belong to this field. If one `<lt-field>` is inside another, like a search field in a popover inside the field, the outer field sees only the control, label, help text and error text that belong to it, and the inner field likewise.
-
-## Attributes
-
-| Attribute | Type | What it does |
+| Part | How it is found | What the web component writes on it |
 | --- | --- | --- |
-| `disabled` | boolean | Sets `disabled` on the control and dims the label. Write `disabled` on the control as well: until the script runs, the field can be used. `lt.field({ id, disabled })` writes it on the control |
-| `optional` | boolean | Sets `data-optional` on the label |
-| `described-by` | string | Adds extra `id`s to `aria-describedby`, in addition to help and error |
+| Label | The `<label>` inside, or one outside with `for` | `lt-label`, and `for` when the input has an id and is not inside the label |
+| Input | The first `<input>`, `<textarea>` or `<select>`. `type="hidden"` does not count | `aria-describedby`, and `aria-invalid` while the error text is shown. Never an id, since [the server's updates](../../when-the-server-updates-the-page/) would then replace the input |
+| Help text | `.lt-help-text` | An id, when it has none |
+| Error text | `.lt-error-text`. It is shown when it has text and is not hidden with `hidden` or `display: none` | An id, when it has none |
+| Warning | `.lt-error-text` with `data-variant="warning"` | An id, when it has none |
 
-There is no `invalid` attribute. The field is invalid when the error text is visible, or when the server has written `aria-invalid` on the control. The required marker is `data-required` on the label, and is only visual: `required` must be on the `<input>` itself.
+If the server has written `aria-invalid` on the input, the field is invalid also when no error text is shown.
 
 ## Accessibility
 
+- Write `for` on the label and `id` on the input, or put the label around the input. The field then has its name before the script has run.
+- Write `required` on the input too. The marker on the label is only something to look at.
+- Show the error text when the user has left the field, and not while they type. An error text or a warning is read when the field gets the focus, and is not announced when it appears. After a submission, an [Error Summary](../error-summary/) takes the user to the fields that failed.
+- Use one `<lt-field>` for each input. Checkboxes and radio buttons that belong together go in a [Fieldset](../fieldset/).
+
 <ScreenReaderContract component="field" />
 
-- The component does the wiring, not the content. You still have to write the label and the error message well.
-- Write `for` on the label and `id` on the field, or put the label around the field. Without that the field has no name before the script has run. Without an id the field does not get focus back after an `innerHTML` update with htmx, which finds it again by id, and voice control on Windows has not been checked with the label around the field.
-- Set `required` on the `<input>` in addition to `data-required` on the label.
-- Show the error message when the user has left the field, not on every keystroke. It is read with the field, when the field gets focus. One that appears while the user is in the field, or after they have left it, is not announced by itself. After a submission, [Error Summary](../error-summary/) takes the user to the fields that failed.
-- One control per `<lt-field>`. The component wires itself to the first one it finds. Groups belong in a `<fieldset>` with `<legend>`.
+## If something is wrong
+
+| What you see | Why, and what to do |
+| --- | --- |
+| React reports "A tree hydrated but some attributes of the server rendered HTML didn't match the client properties" | `<lt-field>` changed the HTML before React took over the page, or the id was not the same on the server and in the browser. Use `lt.field()` with `useId()`. `<lt-field>` works in React when there is no server rendering |
+| The console says "`lt.field()`: no id given, so a random one is created" | Give it an `id` |
+| The error is still there after the server has approved the field | The server sent only the input. Send the input and its error text in the same update |
+| The console says "a server update replaced the control and lost what the user had typed in it" | The input had another id than last time. [Make the id from a key in the data](../../when-the-server-updates-the-page/#an-id-in-a-loop) |
+| What the user types ends up in another field after an update | The input has no id, and the server has put a field in front of it. Write an id on the input |
+| After an update with htmx, the field has lost the focus | htmx finds the field again by its id. Write one on the input |
+| The console says "found no control to connect" | There is no `<input>`, `<textarea>` or `<select>` in `<lt-field>` |
+| The console says "has more than one control" | Only the first one is connected. Give each its own `<lt-field>` |
+| The console says "found no `<label>`", or "`<label>` is not connected to the field" | Write `for` on the label and the same `id` on the input. An input without a visible label needs `aria-label` |
+| The console says "for on the label pointed to a different id than the field's" | The web component corrected it, but the field has no name without JavaScript. Correct it in the template |
+| The label jumps or changes colour when the page loads | It is not a direct child of `<lt-field>`, so it gets its class when the script runs. Write `class="lt-label"` on it |

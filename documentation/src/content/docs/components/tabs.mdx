@@ -12,13 +12,7 @@ import ScreenReaderContract from "../../../components/ScreenReaderContract.astro
   “Claim denied. Black ICE is an act of God.”
 </Epigraph>
 
-The tabs are links to their panels. Without JavaScript the row is a table of contents, and the panels follow one after another below it. With JavaScript the component turns the links into tabs: Tab skips past the whole row and into the selected panel, the arrow keys move between the tabs, and the screen reader says "tab, 2 of 3, selected" where it would otherwise have said "link".
-
-:::note[Two paths to the same markup]
-When the code that renders the markup can call a builder function, in TypeScript, Kotlin or Java, `lt.tabs()` writes the links, the ids on the panels and the headings, and the classes. When it cannot, in a Go template or plain HTML, you write the same by hand: a `.lt-tabs__list` with links and one `.lt-tabs__panel` per link, with the id the link points to. The component writes the rest in both cases: the roles, `aria-selected`, `aria-controls` from `href`, the tab stops, `hidden="until-found"` on the panels that are not selected, and the panel's name. Only the panels need an id, and it comes from `href`. The links have none, and the component never writes one: an update from the server therefore recognises them, and the selection stays. See [An id in a loop](/when-the-server-updates-the-page/#an-id-in-a-loop).
-
-The exception is React: there `lt.tabs()` from `@lo-tek/interfaces/react` writes the whole state, see the React tab below.
-:::
+A row of tabs that shows one part of the content at a time. If the parts are to be read in order, or compared, use an [Accordion](../accordion/).
 
 ## How to use it
 
@@ -28,16 +22,12 @@ The exception is React: there `lt.tabs()` from `@lo-tek/interfaces/react` writes
   </TabItem>
   <TabItem label="Plain HTML">
     ```html
-    <!-- The stylesheets the page needs. Without a build step it is `<link>`,
-         not `import`: a browser does not resolve a package name. -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/tabs/tabs.css">
-    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
     ```
 
     ```html
-    <!-- The links point to the panels. The component writes the roles, the
-         selection and `hidden`. Without JavaScript this is a table of contents. -->
+    <!-- Each link leads to the id of its panel. The web component makes the
+         links into tabs, and hides the panels that are not selected. -->
     <lt-tabs>
       <ul class="lt-tabs__list" aria-label="Parts of the claim">
         <li><a href="#claim">Claim</a></li>
@@ -53,16 +43,13 @@ The exception is React: there `lt.tabs()` from `@lo-tek/interfaces/react` writes
       </section>
     </lt-tabs>
 
-    <!-- Once for the whole app, in the page template. Not once per component. -->
+    <!-- Once, in the page template. -->
     <script type="module">
-      import { defineLtTabs } from
-        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/tabs/lt-tabs.js"
-
-      defineLtTabs()
+      import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
+      defineLt()
     </script>
     ```
 
-    The heading in the panel gives the panel its name when it says the same as the tab. If it says something else, the panel gets the tab's name as `aria-label`.
   </TabItem>
   <TabItem label="React">
     ```ts
@@ -73,6 +60,7 @@ The exception is React: there `lt.tabs()` from `@lo-tek/interfaces/react` writes
     ```tsx
     import { lt } from "@lo-tek/interfaces/react"
     import { defineLtTabs } from "@lo-tek/interfaces/tabs"
+
     import "@lo-tek/interfaces/tokens.css"
     import "@lo-tek/interfaces/tabs.css"
 
@@ -89,6 +77,7 @@ The exception is React: there `lt.tabs()` from `@lo-tek/interfaces/react` writes
         id: "file",
         keys: PARTS.map((part) => part.key),
         label: "Parts of the claim",
+        // The tab that is selected when the page loads, counted from 0.
         selected,
       })
 
@@ -112,18 +101,12 @@ The exception is React: there `lt.tabs()` from `@lo-tek/interfaces/react` writes
     }
     ```
 
-    `lt.tabs()` from `@lo-tek/interfaces/react` writes the whole state: the roles, `aria-selected`, `aria-controls`, the tab stops and `hidden`, and gives the links ids so the panel can point to its tab with `aria-labelledby`. The component then has nothing to write when it is registered, and React hydrates without mismatches. The import also gives `className` and `tabIndex` instead of the HTML names, so React does not warn.
-
-    `selected` applies when the page loads, and is the index in `keys`. The server does not see the fragment in the address, so a shared link to `#file-attachments` opens the first tab in a React app. If you want to follow the address, read it yourself after the page has loaded, and pass the index as `selected`. If the app should move the selection after the user has clicked, set `server-controlled` on `<lt-tabs>`, see [When the server decides the tab](#when-the-server-decides-the-tab).
-
-    React 19 writes `hidden="until-found"` as `hidden=""`. Find in page and links into a hidden panel therefore do not open the tab in a React app until React supports the value.
-
-    If you write the tabs by hand in JSX, without `lt.tabs()`, the component writes the roles before React hydrates, and React reports one mismatch per element. Then set `suppressHydrationWarning` on the row, the list items, the links and the panels. Use `lt.tabs()` instead.
   </TabItem>
   <TabItem label="Astro">
     ```astro
     ---
     import { lt } from "@lo-tek/interfaces"
+
     import "@lo-tek/interfaces/tokens.css"
     import "@lo-tek/interfaces/tabs.css"
 
@@ -157,31 +140,26 @@ The exception is React: there `lt.tabs()` from `@lo-tek/interfaces/react` writes
     </script>
     ```
 
-    An Astro page hydrates nothing, so here the plain `lt.tabs()` applies, and the component writes the roles when it is registered. `headings` gives the headings a stable id, so the panel's name points to the same thing after an update.
   </TabItem>
   <TabItem label="Datastar">
     ```html
-    <!-- The stylesheets the page needs. Without a build step it is `<link>`,
-         not `import`: a browser does not resolve a package name. -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/tabs/tabs.css">
-    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
 
-    <!-- Once for the whole app, in the page template. Not once per component. -->
+    <!-- Once, in the page template, outside what the server sends again.
+         Datastar last, so the web component is there at the first request. -->
     <script type="module">
-      import { defineLtTabs } from
-        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/tabs/lt-tabs.js"
-
-      defineLtTabs()
+      import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
+      defineLt()
     </script>
-
-    <!-- Datastar itself, after the registration: module scripts run in the
-         order they stand, so no request goes out before the web components
-         exist. Without it the `data-` attributes below do nothing. -->
     <script type="module"
             src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
 
-    <lt-tabs server-controlled data-signals__ifmissing="{selectedTab: 0}" data-on:tab-select="$selectedTab = evt.detail.index">
+    <!-- Datastar sends $selectedTab with every request, and the server writes
+         hidden on the other panels. When the server does not need to know,
+         leave out the attributes on <lt-tabs>, and `hidden` on the panel. -->
+    <lt-tabs server-controlled
+             data-signals__ifmissing="{selectedTab: 0}"
+             data-on:tab-select="$selectedTab = evt.detail.index">
       <ul class="lt-tabs__list" aria-label="Parts of the claim">
         <li><a href="#claim">Claim</a></li>
         <li><a href="#attachments">Attachments</a></li>
@@ -197,13 +175,8 @@ The exception is React: there `lt.tabs()` from `@lo-tek/interfaces/react` writes
     </lt-tabs>
     ```
 
-    The signal `$selectedTab` is sent with the next action Datastar makes against the server, like `@get` or `@post`, so the server knows which tab the user chose and writes `hidden` on the panels accordingly. Then it is the server that controls the tab, and `server-controlled` belongs with it. Without it the two fight over the same thing: the component puts back the tab the user chose, while the server sends its own. If you leave the signal out, nothing is needed, and the component keeps the selection itself.
-
-    Hide the panels with `hidden="until-found"`, not bare `hidden`, so find in page can find the text in them. The component writes `hidden` back in the form the server used.
   </TabItem>
   <TabItem label="kotlinx.html">
-    On a Kotlin server you call `Lt.tabs()`, here with kotlinx.html and `lo-tek-kotlinx-html`. It writes the links, the ids and the classes, and the panels get their ids from the keys.
-
     ```kotlin
     import kotlinx.html.*
     import no.lotek.*
@@ -236,7 +209,7 @@ The exception is React: there `lt.tabs()` from `@lo-tek/interfaces/react` writes
     ```
 
     ```kotlin
-    // Once for the whole app, in the page template. Not once per component.
+    // Once, in the page template.
     head { link(rel = "stylesheet", href = LotekWebJar.CSS) }
     body {
         claimTabs()
@@ -246,24 +219,20 @@ The exception is React: there `lt.tabs()` from `@lo-tek/interfaces/react` writes
   </TabItem>
 </Tabs>
 
-## Tabs or accordion
-
-Tabs fit when the first part matters most to most people, and nobody needs everything at once. If the content is to be read in order, or compared part by part, use an [accordion](/components/accordion/) instead: there several panels can be open, and `name` gives you one at a time when that is the point. Tabs hide everything except the selected one, also for someone printing the page.
+- Each tab is a link to the id of its panel. If JavaScript is turned off, the tabs are a list of links, and all the panels are shown below it.
+- `lt.tabs()` makes the ids from `id` and `keys`, as in `file-attachments`. Take the keys from the data, so a panel [has the same id every time](../../when-the-server-updates-the-page/#an-id-in-a-loop).
+- In React, import `lt` from `@lo-tek/interfaces/react`. It also writes the roles and which tab is selected, so React finds the HTML it expects.
 
 ## Which tab is selected
 
-The first tab is selected when the page loads, with two exceptions: the address points to a panel or something inside it, or the server has written the selection in the markup. The component reads in this order:
+When the page loads, the web component looks for the selected tab in this order:
 
-1. `aria-selected="true"` on a tab, as `lt.tabs()` from the React entry point writes it. The address then selects no tab, and if it points to another tab in the row, it is corrected to the selected one.
-2. The address, when it points to a panel or something inside it.
-3. The first panel without `hidden`. The server can therefore select a tab in markup without roles by writing `hidden="until-found"` on the other panels.
-4. Otherwise the first.
+1. The tab where the server has written `aria-selected="true"`, as `lt.tabs()` does in React.
+2. The tab of the panel the address points to, or points into.
+3. The first panel without `hidden`. The server can choose a tab by writing `hidden="until-found"` on the other panels.
+4. The first tab.
 
-What the component itself wrote does not count as the markup's answer: if the server switches tab by moving `hidden` alone, the highlight follows.
-
-When the server wrote the roles, a link without `role="tab"` is not a tab. It can be something else in the row, and the component leaves it alone. A tab the server adds later must therefore come as the server writes the others: with `role="tab"`, and with `hidden` on its panel when it is not the selected one. A bare link is not made a tab, and a panel of its own without `hidden` is shown beside the selected one.
-
-The plain `lt.tabs()` has no `selected`. A different starting point comes from the address or from the server's `hidden`, and afterwards from the app through `selected` and `select()` on the element:
+After that, the user chooses, or your own code:
 
 ```ts
 const tabs = document.querySelector("lt-tabs")
@@ -274,108 +243,94 @@ tabs.select(1) // selects "Attachments" and sends `tab-select`
 tabs.selected = 2 // the same as select(2)
 ```
 
-The component has no `selected` attribute. The answer is in the markup, as `aria-selected` on the tab, and is read from there. Two places to keep in sync is one too many.
-
-`lt.tabs()` gives each link an id. If you write the tabs by hand, and the server can add or remove a tab in a page that is open, give the links an id too, made from a key in the data. A morph knows a link by its id. Without one the selection stays right, but focus ends up on the tab that took the place in the row.
-
-The panel is found by the id in `href`, and `aria-controls` is written from it. The panels can therefore be in a different order than the tabs, and outside `<lt-tabs>`. A panel outside is still not in what the component observes, so if an update tears `hidden` off it, it does not come back by itself. If a link points to an id that does not exist, the tab can be selected without anything being shown, and the component warns in the console.
-
-`tab-select` is sent when the user or the component changes the selection: click, arrow keys, `select()`, the address and find in page. It is not sent when the server moves the selection in an update, so the app does not react to its own echo, and not when the tab being selected is already selected.
-
 ## The address and find in page
 
-Every selection is written to the address, like `#file-attachments`, without a new history entry. A shared link therefore opens the tab the reader was on, and a link to something inside a panel, like `#attachments-list`, selects the tab and scrolls there. That address is not rewritten, so the link into the content is not lost. If the address changes while the page is open, the tab is selected.
+When the user selects a tab, the address changes to the panel's, such as `#attachments`, without a new step in the browser's history. A link that is shared then opens the same tab. A link to something inside a panel selects the tab and scrolls to the place.
 
-Find in page finds text in the panels that are hidden, because they are hidden with `hidden="until-found"`. If the search hits a hidden panel, the component selects that tab, and only that panel is shown. The search does not change the address.
+The hidden panels are hidden with `hidden="until-found"`, so the browser's search finds the text in them too. The web component then selects that tab.
 
-If the address cannot be written, as in Safari after many quick selections or in an `<iframe srcdoc>`, the tab is selected anyway.
-
-Two limitations follow from there being only one address:
-
-- Two tab lists on the same page share it. A selection in one overwrites the address of the other, and only the last can be restored from a shared link.
-- An app that routes on the fragment, like `#/claim/1`, gets the address overwritten by the tabs when the user selects one. `server-controlled` stops the address from selecting a tab, see below, but a click still writes the tab to the address.
-
-## Why the panels are hidden with `hidden="until-found"`
-
-The HTML standard says that `hidden` should not be used to hide the panels in a tab list, and that a visible element should not link to a hidden one. LO-TEK departs from that, on purpose. `until-found` was made precisely so that links to fragments and find in page can reveal content that has been put away, and that is what a tab list does: the content exists, the reader just has not asked for it yet. With a class and `display: none` instead, find in page would not find the text, and the server could no longer select a tab with `hidden`.
-
-A panel hidden with `until-found` keeps its box, so the stylesheet zeroes the space around it. The content of a hidden panel cannot get focus, and the panel itself has no tab stop.
-
-## Before the component is registered
-
-The panels are on the page before `defineLtTabs()` has run. The plain `lt.tabs()` does not write `hidden`, so without JavaScript all the panels are shown one below the other, as a table of contents should be. With JavaScript, `tabs.css` shows only one panel until the component is registered, the one the component is going to select, so the content does not jump:
-
-- If the server wrote `hidden` itself, that applies.
-- Otherwise the panel the address points to, or the panel with that inside it. That is also where a link in the row leads when the component is never registered.
-- Otherwise the first.
-
-The first tab looks selected from the start too when it is the one the component selects, so the tabs do not move when it turns semibold. That holds for the plain recipe: the list directly in `<lt-tabs>` with the panels in it, no `hidden`, roles or `aria-selected` from the server, an address that points to none of the panels (under `server-controlled` the address does not count), and a first item in the list that is a tab and not disabled. A tab the server wrote `aria-selected="true"` on looks selected from the start as well. In every other case no tab looks selected until the component is registered, and the selected tab gets a little wider then. A stylesheet cannot follow a link to its panel, and the panels can be in another order than the tabs, so it does not guess.
-
-With JavaScript a panel that is shown is `display: flow-root`: it keeps the margin of its last child inside itself, so the content after the tabs stands the same distance below whichever tab is selected, and before the component is registered. It also means the panel contains a float in it and does not flow round one beside it.
-
-Under `server-controlled` the address does not select, and the first visible panel is shown. The rule only reaches the panels inside `<lt-tabs>`: a panel outside must have `hidden` from the server. And it cannot connect `aria-selected` on a tab to its panel, so markup with `aria-selected`, as from the React entry point, must also have `hidden` on the panels that are not selected. The React entry point writes both.
-
-See [Markup and behaviour](/markup-and-behaviour/#before-the-component-is-registered).
+There is only one address, so two rows of tabs on a page write over each other, and a shared link only opens the tab that was selected last. An app that keeps its route in the address, as in `#/claim/1`, also loses it when the user selects a tab.
 
 ## When the server decides the tab
 
-With `server-controlled` on `<lt-tabs>` the server decides which tab is selected. The component does not put the user's choice back after an update from the server, but it still does the rest:
+If the server updates the page, the web component keeps the tab the user chose. With `server-controlled` on `<lt-tabs>`, the server's choice counts instead. A form with several steps needs this when the server moves the user on to the next one.
 
-- It writes out what the markup says: `aria-selected`, the tab stop and `hidden` in step. The server can therefore move the tab by moving `hidden` alone.
-- A click selects the tab at once, sends `tab-select` and writes the tab to the address. The selection stands until the server answers, and then the answer applies.
-- Find in page and a link to something in a hidden panel select the tab the same way as a click.
-- The address selects no tab, neither when the page loads nor when the address changes. It is the server that knows which tab applies.
-- Before the component is registered, `tabs.css` shows the first panel that is not hidden, and not the one the address points to.
-
-If the attribute is set while the page is open, what is in the markup is the starting point, and a choice the user made before is forgotten.
-
-## Attributes
-
-| Attribute | Type | Effect |
+| | Without the attribute | With `server-controlled` |
 | --- | --- | --- |
-| `activation` | `automatic` or `manual` | What the arrow keys do. With `automatic`, the default, they select the tab at once. With `manual` they only move focus, and Enter or Space selects. That fits when the content of a panel takes time to load. |
-| `server-controlled` | boolean | The server decides which tab is selected. See [When the server decides the tab](#when-the-server-decides-the-tab). |
+| After an update from the server | The tab the user chose is still selected | The tab the server chose is selected |
+| A click, or a find in page | Selects the tab | Selects the tab, until the server answers |
+| The address | Selects a tab when the page loads, and when the address changes | Selects no tab. A click still writes to it |
+
+The server chooses a tab by writing `hidden="until-found"` on the panels of the others. The web component makes the tabs follow.
+
+## Before the component is registered
+
+Until the script has run, the stylesheet shows only the panel that is going to be selected, so the page does not jump. The stylesheet needs help from the server in two cases. Write `hidden="until-found"` on the panels that are not selected when:
+
+- the panel is outside `<lt-tabs>`
+- you have written `aria-selected` on the tabs yourself
+
+## Attributes and events
+
+| On `<lt-tabs>` | Effect |
+| --- | --- |
+| `activation="manual"` | The arrow keys only move the focus, and Enter or Space selects the tab. Use it when the content of a panel takes time to load. Without it, or with `automatic`, the arrow keys select the tab at once |
+| `server-controlled` | [The server decides which tab is selected](#when-the-server-decides-the-tab) |
+
+| Event | When |
+| --- | --- |
+| `tab-select` | A tab was selected, by the user, the address or your code. `detail.index` is its number, counted from 0. Not sent when the server moves the selection |
+
+| Property or method | What it does |
+| --- | --- |
+| `selected` | The number of the selected tab, counted from 0. Set it to select another |
+| `select(index)` | Selects a tab |
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-tabs__list` | The list of links. Gets `role="tablist"` from the component, or from `lt.tabs()` in the React entry point |
-| `.lt-tabs__panel` | One panel. Those that are not selected have `hidden="until-found"` |
+| `.lt-tabs__list` | The list of tabs |
+| `.lt-tabs__list a` | A tab. The selected one has `aria-selected="true"`, and a disabled one has `aria-disabled="true"` |
+| `.lt-tabs__panel` | A panel |
 
-The links have no class of their own; they are styled as `.lt-tabs__list a`. The selected one has `aria-selected="true"`, and a disabled tab has `aria-disabled="true"`.
-
-| Variable | Fallback |
+| Variable | Default |
 | --- | --- |
 | `--lt-tabs-gap` | `var(--lt-spacing-1)` |
 | `--lt-tabs-padding` | `var(--lt-spacing-2) var(--lt-spacing-4)` |
 | `--lt-tabs-panel-space` | `var(--lt-spacing-4)` |
 
-```css
-.lt-tabs__list {
-  --lt-tabs-gap: 0;
-}
-```
+See [Customising](../../customising/).
 
 ## Accessibility
 
+- Give the list a name that says what the tabs choose between, with `aria-label` or with `aria-labelledby` and a heading. In `lt.tabs()` it is `label`, and is required.
+- Start each panel with a heading that says the same as the tab. It becomes the name of the panel. If there is no such heading, the panel gets the text of the tab as its name.
+- To disable a tab, write `aria-disabled="true"` on the link. The arrow keys then skip it, and it cannot be selected.
+- Only the selected panel is printed. Do not use tabs for something the reader needs on paper.
+
+| Key | What it does |
+| --- | --- |
+| Right and Left | Go to the next or the previous tab, and around from the last to the first. When the text is read from right to left, the keys swap. With `aria-orientation="vertical"` on the list, the keys are Down and Up |
+| Home and End | Go to the first and the last tab |
+| Enter and Space | Select the tab with the focus, when `activation="manual"` |
+| Tab | Goes out of the row of tabs and into the selected panel |
+
 <ScreenReaderContract component="tabs" />
 
-The tabs are `role="tab"` in a `role="tablist"`, the list items around them are `role="presentation"` so the screen reader does not count them as a list, and the panels are `role="tabpanel"`. If you write them with `lt.tabs()` from the React entry point, the roles are in the HTML before the script has run. Otherwise the component sets them when it is registered, and puts them back if an update removes them.
+## If something is wrong
 
-The panel gets its name from the heading in it, when it says the same as the tab. If it says something else, or does not exist, the panel gets the tab's name as `aria-label`. A connection the server wrote itself, `aria-label` or `aria-labelledby`, the component never touches.
-
-The row must have a name: `aria-label` on `.lt-tabs__list`, or `aria-labelledby` pointing at a heading. `label` is therefore required in `lt.tabs()`, and the component warns in the console when the name is missing. Without it the screen reader just says "tab list".
-
-| Key | Does |
+| What you see | Why, and what to do |
 | --- | --- |
-| Arrow keys | Move between the tabs, and wrap around from last to first. With `automatic` they select the tab at once |
-| Home and End | First and last tab |
-| Enter and Space | Select the tab that has focus, when `activation="manual"` |
-| Tab | Out of the row and into the selected panel. Nothing in a panel that is not selected can be reached with Tab |
-
-Right and left arrow move in a horizontal row. If the list has `aria-orientation="vertical"`, it is up and down arrow, and in a horizontal row those scroll the page as usual. On a page with `dir="rtl"` left and right arrow swap direction, so the next tab is always the one next to it in the reading direction. A key with Alt, Ctrl or Cmd held down belongs to the browser: Cmd-click and middle-click on a tab open the panel in a new browser tab, like a link.
-
-A tab with `aria-disabled="true"` is skipped, and cannot be selected. One tab has `tabindex="0"`, normally the selected one. If the selected one is disabled, the tab stop moves to the next enabled one. The selected panel has `tabindex="0"`, so it gets focus also when it has nothing focusable inside, otherwise Tab skips straight past the content that was just shown. The hidden panels do not have it.
-
-Without JavaScript the row is a plain list of links, without tab roles, and every link can be reached with Tab. The stylesheet gives them a target size of at least 24 pixels.
+| The console says "found no tabs" | The links must be in an element with the class `lt-tabs__list`, and each must lead to a panel, as in `href="#attachments"` |
+| The console says "has tabs without a panel" | A link leads to an id that does not exist. Write it on the panel |
+| The console says "has a tab without href" | `role="tab"` is on something that is not a link. Use `<a href="#attachments">` |
+| The console says "has a tab list without a name" | Write `aria-label` on the list |
+| React reports a mismatch on the tabs | They are written by hand, or with `lt` from `@lo-tek/interfaces`. Use `lt.tabs()` from `@lo-tek/interfaces/react` |
+| In React, a shared link opens the first tab | The server does not see the part of the address after `#`. Read `location.hash` before you call `defineLtTabs()`, since the web component changes the address to the selected tab. Pass the number of the tab as `selected` from an effect |
+| Find in page does not find the text in the hidden panels | The server has written only `hidden`. Write `hidden="until-found"`. React 19 cannot write it, so there the search does not reach them |
+| A tab the server added cannot be selected, and its panel is shown below the selected one | The server has written `role="tab"` on the other tabs, so a link without it is not a tab. Write it on the new one too, and `hidden` on its panel |
+| The focus moves to another tab when the server adds one | The links have no ids. `lt.tabs()` writes them. By hand, make each from a key in the data |
+| In React, a new `selected` does nothing after the user has chosen a tab | The user's choice counts. Write `server-controlled` on `<lt-tabs>` |
+| After an update, a panel is shown that should be hidden | It is outside `<lt-tabs>`, where the web component does not notice that the update took `hidden` away. Write `hidden="until-found"` on it in the update |
+| The tabs move a little when the page loads | The selected tab becomes bold, and wider, when the script runs. It looks right from the start when it is the first one, or when the server has written `aria-selected="true"` on it |

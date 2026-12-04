@@ -2,8 +2,8 @@
 import Preview from "./Preview.astro"
 ---
 
-<Preview id="demo-session" styles={["session-timeout", "button", "sr-only"]} maxWidth="34rem">
-	<p class="lt-paragraph">
+<Preview id="demo-session" styles={["session-timeout", "button", "sr-only", "paragraph"]} maxWidth="34rem">
+	<p class="lt-paragraph" data-said>
 		Here the session is set to five seconds, so you do not have to wait 25 minutes.
 		Stop touching the keyboard and mouse, and the warning appears.
 	</p>
@@ -31,4 +31,21 @@ import Preview from "./Preview.astro"
 	import { defineLtSessionTimeout } from "@lo-tek/interfaces/session-timeout"
 
 	defineLtSessionTimeout()
+
+	// An app would send the user to the log-in page. Here the text says it.
+	const surface = document.getElementById("demo-session")?.shadowRoot
+	const session = surface?.querySelector("lt-session-timeout")
+	const said = surface?.querySelector("[data-said]")
+	const say = (text: string) => {
+		if (said) said.textContent = text
+	}
+	session?.addEventListener("session-extend", () =>
+		say("You are still logged in. The warning comes again after five seconds without activity."),
+	)
+	session?.addEventListener("session-logout", () =>
+		say("You are logged out. Load the page again to start over."),
+	)
+	session?.addEventListener("session-expired", () =>
+		say("The time is up, and you are logged out. Load the page again to start over."),
+	)
 </script>

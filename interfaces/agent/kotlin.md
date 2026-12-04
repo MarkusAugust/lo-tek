@@ -483,6 +483,8 @@ import no.lotek.*
 import no.lotek.InputType
 import no.lotek.html.lt
 
+// When POST /jobs gets an empty codename, it renders the form again, with
+// what was typed and invalid = true.
 fun FlowContent.orderForm(codename: String = "", invalid: Boolean = false) {
     val field = Lt.field(id = "codename", required = RequiredMarker.SYMBOL, error = true, invalid = invalid)
     form(action = "/jobs", method = FormMethod.post) {
@@ -493,8 +495,9 @@ fun FlowContent.orderForm(codename: String = "", invalid: Boolean = false) {
             lt(Lt.input(type = InputType.TEXT), field.control)
             name = "codename"
             required = true
-            // What the user typed comes back, so a failed submission loses nothing.
             if (codename.isNotEmpty()) value = codename
+            // Only on the first invalid field in the form, and on none of
+            // them when the form has an error summary, which takes the focus.
             if (invalid) autoFocus = true
         }
         p { lt(Lt.errorText(), field.error); +"Enter a codename." }
@@ -506,7 +509,8 @@ fun FlowContent.orderForm(codename: String = "", invalid: Boolean = false) {
 The page template around it:
 
 ```kotlin
-// Once for the whole app, in the page template. Not once per component.
+// Once, in the page template. The script registers the web components.
+// This field works without it.
 head { link(rel = "stylesheet", href = LotekWebJar.CSS) }
 body {
     orderForm()

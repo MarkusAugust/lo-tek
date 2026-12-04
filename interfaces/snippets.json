@@ -19,8 +19,8 @@
   "lt-tabs": {
     "prefix": "lt-tabs",
     "body": [
-      "<!-- The links point to the panels. The component writes the roles, the",
-      "     selection and `hidden`. Without JavaScript this is a table of contents. -->",
+      "<!-- Each link leads to the id of its panel. The web component makes the",
+      "     links into tabs, and hides the panels that are not selected. -->",
       "<lt-tabs>",
       "  <ul class=\"lt-tabs__list\" aria-label=\"Parts of the claim\">",
       "    <li><a href=\"#$1\">Claim</a></li>",
@@ -58,14 +58,14 @@
   "lt-popover": {
     "prefix": "lt-popover",
     "body": [
-      "<!-- `popovertarget` is the id of the panel. The browser opens it with that",
-      "     and `popover`, also before the script has loaded. -->",
+      "<!-- `popovertarget` is the id of the panel. The browser itself opens and",
+      "     closes the panel with it, also before the script has run. -->",
       "<lt-popover id=\"$1\" placement=\"bottom-end\">",
       "  <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\"",
       "          popovertarget=\"$2\">Actions</button>",
       "",
-      "  <!-- Each action posts to the server, so the menu closes when the next",
-      "       page arrives, and no script has to close it. -->",
+      "  <!-- Each action leads to a new page. If yours stays on this one, close",
+      "       the menu with hide() on <lt-popover> when it is done. -->",
       "  <ul class=\"lt-popover lt-menu\" id=\"$2\" role=\"list\" popover=\"auto\">",
       "    <li>",
       "      <form action=\"/loans/LDG-117/return\" method=\"post\">",
@@ -158,9 +158,8 @@
   "lt-suggestion": {
     "prefix": "lt-suggestion",
     "body": [
-      "<!-- You write for and id, so the field has a name without JavaScript. The",
-      "     component sets the roles and the wiring to the list. You write the",
-      "     status element: that is where the number of matches is announced. -->",
+      "<!-- The web component writes the number of matches in the empty element at",
+      "     the end, and a screen reader announces it. -->",
       "<lt-suggestion id=\"$1\">",
       "  <label class=\"lt-label\" for=\"$2\">Breaker</label>",
       "  <input class=\"lt-input\" id=\"$2\" name=\"breaker\" type=\"text\">",
@@ -209,6 +208,9 @@
   "lt-session-timeout": {
     "prefix": "lt-session-timeout",
     "body": [
+      "<!-- Warns after 25 minutes without activity, and the session is over after",
+      "     30. The web component fills in the two elements that are empty.",
+      "     \"Log out\" posts to the server, which ends the session. -->",
       "<lt-session-timeout class=\"lt-session-timeout\" warn-at=\"1500\" expires-at=\"1800\"",
       "                    data-ignore-morph>",
       "  <dialog class=\"lt-session-timeout__dialog\" role=\"alertdialog\" aria-labelledby=\"$1\">",

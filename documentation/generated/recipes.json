@@ -2715,12 +2715,12 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- The stylesheets the page needs. Without a build step it is `<link>`,\n     not `import`: a browser does not resolve a package name. -->\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/field/field.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/button/button.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->"
+              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">"
             },
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- novalidate: otherwise the browser stops an empty required field before\n     the submit event, and the error text below is never shown. -->\n<form id=\"order-form\" action=\"/jobs\" method=\"post\" novalidate>\n  <lt-field>\n    <label class=\"lt-label\" for=\"codename\" data-required=\"symbol\">Codename</label>\n    <input class=\"lt-input\" id=\"codename\" type=\"text\" name=\"codename\" required />\n    <p class=\"lt-error-text\" hidden>Enter a codename.</p>\n  </lt-field>\n\n  <button class=\"lt-button\" type=\"submit\">Order the job</button>\n</form>\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtField } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/field/lt-field.js\"\n\n  defineLtField()\n</script>\n\n<script type=\"module\">\n  const form = document.getElementById(\"order-form\")\n  const codenameInput = document.getElementById(\"codename\")\n  const error = codenameInput.closest(\"lt-field\").querySelector(\".lt-error-text\")\n\n  // Stops the submission only when the codename is empty. The server\n  // checks it again, since a script can always be switched off.\n  form.addEventListener(\"submit\", (event) => {\n    const empty = codenameInput.value.trim() === \"\"\n    error.hidden = !empty\n\n    if (empty) {\n      event.preventDefault()\n      codenameInput.focus()\n    }\n  })\n</script>"
+              "code": "<!-- novalidate: otherwise the browser stops an empty required field before\n     the submit event, and the error text below is never shown. -->\n<form id=\"order-form\" action=\"/jobs\" method=\"post\" novalidate>\n  <lt-field>\n    <label class=\"lt-label\" for=\"codename\" data-required=\"symbol\">Codename</label>\n    <input class=\"lt-input\" id=\"codename\" type=\"text\" name=\"codename\" required />\n    <p class=\"lt-error-text\" hidden>Enter a codename.</p>\n  </lt-field>\n\n  <button class=\"lt-button\" type=\"submit\">Order the job</button>\n</form>\n\n<!-- Once, in the page template. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>\n\n<script type=\"module\">\n  const form = document.getElementById(\"order-form\")\n  const codenameInput = document.getElementById(\"codename\")\n  const error = codenameInput.closest(\"lt-field\").querySelector(\".lt-error-text\")\n\n  // Stops the submission only when the codename is empty. The server\n  // checks it again, since a script can always be switched off.\n  form.addEventListener(\"submit\", (event) => {\n    const empty = codenameInput.value.trim() === \"\"\n    // <lt-field> marks the field as invalid while the error text is shown.\n    error.hidden = !empty\n\n    if (empty) {\n      event.preventDefault()\n      codenameInput.focus()\n    }\n  })\n</script>"
             }
           ],
           "setup": {
@@ -2748,7 +2748,7 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "// OrderForm.tsx\nimport { lt } from \"@lo-tek/interfaces/react\"\nimport { useId, useState } from \"react\"\n\nexport function OrderForm() {\n  const [codename, setCodename] = useState(\"\")\n  const [touched, setTouched] = useState(false)\n\n  const invalid = touched && codename.trim() === \"\"\n  const field = lt.field({\n    id: useId(),\n    required: \"symbol\",\n    error: true,\n    invalid,\n  })\n\n  return (\n    <form\n      noValidate\n      onSubmit={(e) => {\n        e.preventDefault()\n        setTouched(true)\n      }}\n    >\n      <label {...field.label}>Codename</label>\n      <input\n        {...lt.input({ type: \"text\" })}\n        {...field.control}\n        name=\"codename\"\n        required\n        value={codename}\n        onChange={(e) => setCodename(e.target.value)}\n        onBlur={() => setTouched(true)}\n      />\n      <p {...lt.errorText()} {...field.error}>Enter a codename.</p>\n\n      <button {...lt.button()} type=\"submit\">Order the job</button>\n    </form>\n  )\n}"
+              "code": "// OrderForm.tsx\nimport { lt } from \"@lo-tek/interfaces/react\"\nimport { useId, useState } from \"react\"\n\nexport function OrderForm() {\n  const [codename, setCodename] = useState(\"\")\n  const [touched, setTouched] = useState(false)\n\n  const invalid = touched && codename.trim() === \"\"\n  const field = lt.field({\n    // The same id on the server and in the browser. Any other one makes\n    // React report a hydration mismatch.\n    id: useId(),\n    required: \"symbol\",\n    error: true,\n    invalid,\n  })\n\n  return (\n    <form\n      noValidate\n      onSubmit={(e) => {\n        e.preventDefault()\n        setTouched(true)\n      }}\n    >\n      <label {...field.label}>Codename</label>\n      <input\n        {...lt.input({ type: \"text\" })}\n        {...field.control}\n        name=\"codename\"\n        required\n        value={codename}\n        onChange={(e) => setCodename(e.target.value)}\n        onBlur={() => setTouched(true)}\n      />\n      <p {...lt.errorText()} {...field.error}>Enter a codename.</p>\n\n      <button {...lt.button()} type=\"submit\">Order the job</button>\n    </form>\n  )\n}"
             }
           ],
           "setup": {
@@ -2771,18 +2771,14 @@
             {
               "lang": "astro",
               "meta": null,
-              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/field.css\"\n\nconst codename = lt.field({ id: \"codename\", required: \"symbol\", error: true })\n---\n\n<label {...codename.label}>Codename</label>\n<input {...lt.input({ type: \"text\" })} {...codename.control} name=\"codename\" required />\n<p {...lt.errorText()} {...codename.error}>Enter a codename.</p>"
-            },
-            {
-              "lang": "astro",
-              "meta": null,
-              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\n\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/field.css\"\n\nconst codename = lt.field({ id: \"codename\", required: \"symbol\", error: true })\n---\n\n<lt-field>\n  <label {...codename.label}>Codename</label>\n  <input {...lt.input({ type: \"text\" })} {...codename.control} name=\"codename\" required />\n  <p {...lt.errorText()} {...codename.error}>Enter a codename.</p>\n</lt-field>\n\n<script>\n  import { defineLtField } from \"@lo-tek/interfaces/field\"\n  defineLtField()\n</script>"
+              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\n\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/field.css\"\nimport \"@lo-tek/interfaces/button.css\"\n\nconst codename = lt.field({ id: \"codename\", required: \"symbol\", error: true })\n---\n\n<form id=\"order-form\" action=\"/jobs\" method=\"post\" novalidate>\n  <!-- <lt-field> is here because the script below shows the error text. A\n       field that does not change in the browser needs neither of them. -->\n  <lt-field>\n    <label {...codename.label}>Codename</label>\n    <input {...lt.input({ type: \"text\" })} {...codename.control} name=\"codename\" required />\n    <p {...lt.errorText()} {...codename.error}>Enter a codename.</p>\n  </lt-field>\n\n  <button {...lt.button()} type=\"submit\">Order the job</button>\n</form>\n\n<script>\n  import { defineLtField } from \"@lo-tek/interfaces/field\"\n  defineLtField()\n\n  // On the document, so it also works after a <ClientRouter /> navigation.\n  document.addEventListener(\"submit\", (event) => {\n    const control = document.querySelector<HTMLInputElement>(\"#order-form #codename\")\n    const error = control?.closest(\"lt-field\")?.querySelector<HTMLElement>(\".lt-error-text\")\n    if (!control || !error || event.target !== control.form) return\n\n    // <lt-field> marks the field as invalid while the error text is shown.\n    error.hidden = control.value.trim() !== \"\"\n    if (!error.hidden) {\n      event.preventDefault()\n      control.focus()\n    }\n  })\n</script>"
             }
           ],
           "setup": {
             "stylesheets": [
               "tokens.css",
-              "field.css"
+              "field.css",
+              "button.css"
             ],
             "register": [
               "defineLtField"
@@ -2798,12 +2794,12 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- The stylesheets the page needs. Without a build step it is `<link>`,\n     not `import`: a browser does not resolve a package name. -->\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/field/field.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/button/button.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->"
+              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">"
             },
             {
               "lang": "html",
               "meta": null,
-              "code": "<form\n  novalidate\n  data-signals=\"{codename: '', touched: false}\"\n  data-computed:invalid=\"$touched && $codename.trim() === ''\"\n  data-on:submit__prevent=\"$touched = true; !$invalid && @post('/jobs')\"\n>\n  <lt-field>\n    <label class=\"lt-label\" for=\"codename\" data-required=\"symbol\">Codename</label>\n    <input\n      class=\"lt-input\"\n      id=\"codename\"\n      type=\"text\"\n      name=\"codename\"\n      required\n      data-bind:codename\n      data-on:blur=\"$touched = true\"\n    />\n    <p class=\"lt-error-text\" hidden data-attr:hidden=\"!$invalid\">Enter a codename.</p>\n  </lt-field>\n\n  <button class=\"lt-button\" type=\"submit\">Order the job</button>\n</form>\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtField } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/field/lt-field.js\"\n\n  defineLtField()\n</script>\n\n<!-- Datastar itself, after the registration: module scripts run in the\n     order they stand, so no request goes out before the web components\n     exist. Without it the `data-` attributes below do nothing. -->\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>"
+              "code": "<form\n  novalidate\n  data-signals=\"{codename: '', touched: false}\"\n  data-computed:invalid=\"$touched && $codename.trim() === ''\"\n  data-on:submit__prevent=\"$touched = true; !$invalid && @post('/jobs')\"\n>\n  <lt-field>\n    <label class=\"lt-label\" for=\"codename\" data-required=\"symbol\">Codename</label>\n    <input\n      class=\"lt-input\"\n      id=\"codename\"\n      type=\"text\"\n      name=\"codename\"\n      required\n      data-bind:codename\n      data-on:blur=\"$touched = true\"\n    />\n    <!-- <lt-field> marks the field as invalid while this is shown. -->\n    <p class=\"lt-error-text\" hidden data-attr:hidden=\"!$invalid\">Enter a codename.</p>\n  </lt-field>\n\n  <button class=\"lt-button\" type=\"submit\">Order the job</button>\n</form>\n\n<!-- Once, in the page template, outside what the server sends again.\n     Datastar last, so the web component is there at the first request. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>"
             }
           ],
           "setup": {
@@ -2826,12 +2822,12 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.InputType\nimport no.lotek.html.lt\n\nfun FlowContent.orderForm(codename: String = \"\", invalid: Boolean = false) {\n    val field = Lt.field(id = \"codename\", required = RequiredMarker.SYMBOL, error = true, invalid = invalid)\n    form(action = \"/jobs\", method = FormMethod.post) {\n        id = \"order-form\"\n        attributes[\"novalidate\"] = \"\"\n        label { lt(field.label); +\"Codename\" }\n        input {\n            lt(Lt.input(type = InputType.TEXT), field.control)\n            name = \"codename\"\n            required = true\n            // What the user typed comes back, so a failed submission loses nothing.\n            if (codename.isNotEmpty()) value = codename\n            if (invalid) autoFocus = true\n        }\n        p { lt(Lt.errorText(), field.error); +\"Enter a codename.\" }\n        button { lt(Lt.button()); type = ButtonType.submit; +\"Order the job\" }\n    }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.InputType\nimport no.lotek.html.lt\n\n// When POST /jobs gets an empty codename, it renders the form again, with\n// what was typed and invalid = true.\nfun FlowContent.orderForm(codename: String = \"\", invalid: Boolean = false) {\n    val field = Lt.field(id = \"codename\", required = RequiredMarker.SYMBOL, error = true, invalid = invalid)\n    form(action = \"/jobs\", method = FormMethod.post) {\n        id = \"order-form\"\n        attributes[\"novalidate\"] = \"\"\n        label { lt(field.label); +\"Codename\" }\n        input {\n            lt(Lt.input(type = InputType.TEXT), field.control)\n            name = \"codename\"\n            required = true\n            if (codename.isNotEmpty()) value = codename\n            // Only on the first invalid field in the form, and on none of\n            // them when the form has an error summary, which takes the focus.\n            if (invalid) autoFocus = true\n        }\n        p { lt(Lt.errorText(), field.error); +\"Enter a codename.\" }\n        button { lt(Lt.button()); type = ButtonType.submit; +\"Order the job\" }\n    }\n}"
             },
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "// Once for the whole app, in the page template. Not once per component.\nhead { link(rel = \"stylesheet\", href = LotekWebJar.CSS) }\nbody {\n    orderForm()\n    script(type = \"module\") { unsafe { +\"import { defineLt } from \\\"${LotekWebJar.REGISTER}\\\"; defineLt()\" } }\n}"
+              "code": "// Once, in the page template. The script registers the web components.\n// This field works without it.\nhead { link(rel = \"stylesheet\", href = LotekWebJar.CSS) }\nbody {\n    orderForm()\n    script(type = \"module\") { unsafe { +\"import { defineLt } from \\\"${LotekWebJar.REGISTER}\\\"; defineLt()\" } }\n}"
             }
           ],
           "setup": null
@@ -2840,182 +2836,124 @@
       "examples": [],
       "rest": [
         {
-          "lang": "html",
-          "meta": null,
-          "code": "<lt-field>\n  <label class=\"lt-label\" for=\"fixer\" data-required=\"text\">Fixer's address</label>\n  <input class=\"lt-input\" id=\"fixer\" type=\"email\" name=\"fixer\" required />\n</lt-field>\n\n<lt-field optional>\n  <label for=\"note\">Note for the fixer</label>\n  <textarea class=\"lt-textarea\" id=\"note\" rows=\"3\"></textarea>\n</lt-field>",
-          "section": "How to use it"
-        },
-        {
-          "lang": "html",
-          "meta": null,
-          "code": "<label for=\"fixer\">Fixer's address</label>\n<input id=\"fixer\" aria-invalid=\"true\" aria-describedby=\"fixer-help fixer-error\" />\n<p id=\"fixer-help\">The board writes to the fixer, never to the crew.</p>\n<p id=\"fixer-error\">Enter the fixer's address, for example fixer@relay.example.</p>",
-          "section": "Why the wiring is hard"
-        },
-        {
           "lang": "tsx",
           "meta": null,
-          "code": "const field = lt.field({ id: \"fixer\", required: \"symbol\", help: true, error: true, invalid })\n\n<label {...field.label}>Fixer's address</label>\n<input {...lt.input({ type: \"email\" })} {...field.control} />\n<p {...lt.helpText()} {...field.help}>The board writes to the fixer, never to the crew.</p>\n<p {...lt.errorText()} {...field.error}>Enter the fixer's address, for example fixer@relay.example.</p>",
-          "section": "As a function"
+          "code": "const field = lt.field({ id: \"fixer\", required: \"text\", help: true, error: true, invalid })\n\n<label {...field.label}>Fixer's address</label>\n<input {...lt.input({ type: \"email\" })} {...field.control} name=\"fixer\" required />\n<p {...lt.helpText()} {...field.help}>The board writes to the fixer, never to the crew.</p>\n<p {...lt.errorText()} {...field.error}>Enter the fixer's address, for example fixer@relay.example.</p>",
+          "section": "A help text"
+        },
+        {
+          "lang": "html",
+          "meta": null,
+          "code": "<lt-field>\n  <label class=\"lt-label\" for=\"fixer\" data-required=\"text\">Fixer's address</label>\n  <input class=\"lt-input\" id=\"fixer\" type=\"email\" name=\"fixer\" required />\n  <p class=\"lt-help-text\">The board writes to the fixer, never to the crew.</p>\n  <p class=\"lt-error-text\" hidden>Enter the fixer's address, for example fixer@relay.example.</p>\n</lt-field>",
+          "section": "A help text"
+        },
+        {
+          "lang": "html",
+          "meta": null,
+          "code": "<lt-field optional>\n  <label class=\"lt-label\" for=\"note\">Note for the fixer</label>\n  <textarea class=\"lt-textarea\" id=\"note\" name=\"note\" rows=\"3\"></textarea>\n</lt-field>",
+          "section": "A required or an optional field"
         },
         {
           "lang": "tsx",
           "meta": null,
           "code": "const field = lt.field({ id: \"budget\", warning: true })\n\n<label {...field.label}>Budget</label>\n<input {...lt.input()} {...field.control} />\n<p {...lt.errorText({ variant: \"warning\" })} {...field.warning}>Above what this fixer usually takes.</p>",
-          "section": "As a function"
+          "section": "A warning"
         }
       ],
       "inline": [
         "lt.field()",
+        "<lt-field>",
+        "lt.field()",
         "Lt.field()",
         "<lt-field>",
-        "<lt-field>",
-        "FormData",
-        "<lt-field>",
-        "showModal()",
-        "defineLtField()",
-        "lt-label",
-        "lt-input",
-        "field.css",
-        "for",
-        "id",
-        "hidden",
-        "aria-invalid",
-        "new FormData(form)",
-        "lt.field()",
-        "required: \"symbol\"",
-        "required",
-        "useId()",
-        "createFieldId()",
-        "<lt-field>",
-        "aria-describedby",
-        "lt.field()",
-        "<lt-field>",
-        "hidden={!invalid}",
-        "lt.field()",
-        "<lt-field>",
-        "<script>",
-        "data-*",
-        "data-attr:hidden",
-        "<lt-field>",
-        "aria-invalid",
-        "aria-describedby",
-        "Lt.field()",
-        "lo-tek-kotlinx-html",
-        "<lt-field>",
-        "POST /jobs",
-        "invalid = codename.isBlank()",
-        "autofocus",
-        "lt.input()",
-        "type",
+        "invalid",
         "field.control",
+        "lt.input()",
         "state",
         "aria-invalid",
-        "field.state",
-        "data-required",
-        "symbol",
-        "text",
+        "new FormData(form)",
+        "help: true",
+        "<lt-field>",
+        "lt.field()",
+        "data-required=\"symbol\"",
+        "required: \"symbol\"",
+        "data-required=\"text\"",
+        "required: \"text\"",
+        "data-optional",
         "optional",
         "<lt-field>",
-        "optional",
-        "lt-label",
-        "label.css",
-        "<label>",
+        "optional: true",
+        "warning",
+        "warning: true",
         "<lt-field>",
-        "optional",
-        "disabled",
-        "for",
-        "lt-label",
-        "lotek check",
-        "id",
-        "aria-describedby",
-        "aria-invalid",
         "lt.field()",
         "Lt.field()",
-        "@lo-tek/interfaces/react",
-        "className",
-        "htmlFor",
         "id",
         "useId()",
         "createFieldId()",
-        "@lo-tek/interfaces",
-        "@lo-tek/interfaces/react",
-        "for",
-        "aria-describedby",
+        "help",
+        "error",
         "warning",
-        "warning: true",
-        "aria-describedby",
-        "warning",
-        "<lt-field>",
-        "Lt.field(id = \"budget\", warning = true)",
-        "<lt-field>",
-        "for",
-        "id",
-        "aria-describedby",
-        "aria-invalid",
-        "data-preserve-attr",
-        "id",
-        "note-{{.Code}}",
-        "<input>",
-        "aria-invalid",
-        "<lt-field>",
-        "<label for>",
-        "aria-label",
-        "aria-labelledby",
-        "<label>",
-        "label[for]",
-        "id",
-        "id",
-        "aria-describedby",
-        "aria-invalid=\"true\"",
-        "hidden",
-        "display: none",
-        "data-show",
-        "data-text",
-        "data-variant=\"warning\"",
-        "data-optional",
-        "<lt-field>",
+        "field.help",
+        "field.error",
+        "field.warning",
+        "invalid",
+        "required",
         "optional",
-        "hidden",
-        "hidden",
-        "lt-help-text",
-        "lt-error-text",
-        "lt-error-text",
-        "data-variant=\"warning\"",
+        "required",
+        "disabled",
+        "describedBy",
+        "helpId",
+        "errorId",
+        "warningId",
+        "id",
+        "fixer-help",
+        "<lt-field>",
+        "disabled",
+        "disabled",
+        "optional",
+        "described-by",
+        "<lt-field>",
+        "<lt-field>",
+        "<label>",
+        "for",
+        "lt-label",
+        "for",
         "<input>",
         "<textarea>",
         "<select>",
         "type=\"hidden\"",
-        "<label>",
-        "<label for>",
-        "id",
-        "id",
-        "id",
-        "for",
-        "for",
-        "<lt-field>",
-        "disabled",
-        "disabled",
-        "disabled",
-        "lt.field({ id, disabled })",
-        "optional",
-        "data-optional",
-        "described-by",
-        "id",
         "aria-describedby",
-        "invalid",
         "aria-invalid",
-        "data-required",
-        "required",
-        "<input>",
+        ".lt-help-text",
+        ".lt-error-text",
+        "hidden",
+        "display: none",
+        ".lt-error-text",
+        "data-variant=\"warning\"",
+        "aria-invalid",
         "for",
         "id",
-        "innerHTML",
         "required",
-        "<input>",
-        "data-required",
         "<lt-field>",
-        "<fieldset>",
-        "<legend>"
+        "<lt-field>",
+        "lt.field()",
+        "useId()",
+        "<lt-field>",
+        "lt.field()",
+        "id",
+        "<input>",
+        "<textarea>",
+        "<select>",
+        "<lt-field>",
+        "<lt-field>",
+        "<label>",
+        "<label>",
+        "for",
+        "id",
+        "aria-label",
+        "<lt-field>",
+        "class=\"lt-label\""
       ]
     },
     {
@@ -4676,12 +4614,12 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- The stylesheets the page needs. Without a build step it is `<link>`,\n     not `import`: a browser does not resolve a package name. -->\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/popover/popover.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/menu/menu.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->"
+              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">"
             },
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- `popovertarget` is the id of the panel. The browser opens it with that\n     and `popover`, also before the script has loaded. -->\n<lt-popover id=\"menu\" placement=\"bottom-end\">\n  <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\"\n          popovertarget=\"actions\">Actions</button>\n\n  <!-- Each action posts to the server, so the menu closes when the next\n       page arrives, and no script has to close it. -->\n  <ul class=\"lt-popover lt-menu\" id=\"actions\" role=\"list\" popover=\"auto\">\n    <li>\n      <form action=\"/loans/LDG-117/return\" method=\"post\">\n        <button class=\"lt-button\" data-variant=\"ghost\">Mark LDG-117 returned</button>\n      </form>\n    </li>\n    <li>\n      <form action=\"/loans/LDG-117/late-fee\" method=\"post\">\n        <button class=\"lt-button\" data-variant=\"ghost\">Charge the late fee</button>\n      </form>\n    </li>\n  </ul>\n</lt-popover>\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtPopover } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/popover/lt-popover.js\"\n\n  defineLtPopover()\n</script>"
+              "code": "<!-- `popovertarget` is the id of the panel. The browser itself opens and\n     closes the panel with it, also before the script has run. -->\n<lt-popover id=\"menu\" placement=\"bottom-end\">\n  <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\"\n          popovertarget=\"actions\">Actions</button>\n\n  <!-- Each action leads to a new page. If yours stays on this one, close\n       the menu with hide() on <lt-popover> when it is done. -->\n  <ul class=\"lt-popover lt-menu\" id=\"actions\" role=\"list\" popover=\"auto\">\n    <li>\n      <form action=\"/loans/LDG-117/return\" method=\"post\">\n        <button class=\"lt-button\" data-variant=\"ghost\">Mark LDG-117 returned</button>\n      </form>\n    </li>\n    <li>\n      <form action=\"/loans/LDG-117/late-fee\" method=\"post\">\n        <button class=\"lt-button\" data-variant=\"ghost\">Charge the late fee</button>\n      </form>\n    </li>\n  </ul>\n</lt-popover>\n\n<!-- Once, in the page template. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>"
             }
           ],
           "setup": {
@@ -4709,12 +4647,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "// main.tsx, runs once when the app starts\nimport { defineLtPopover } from \"@lo-tek/interfaces/popover\"\nimport \"@lo-tek/interfaces/popover.css\"\nimport \"@lo-tek/interfaces/menu.css\"\n\ndefineLtPopover()"
+              "code": "// main.tsx, runs once when the app starts\nimport { defineLtPopover } from \"@lo-tek/interfaces/popover\"\n\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/popover.css\"\nimport \"@lo-tek/interfaces/menu.css\"\n\ndefineLtPopover()"
             },
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { useRef } from \"react\"\nimport { lt } from \"@lo-tek/interfaces/react\"\nimport \"@lo-tek/interfaces/tokens.css\"\n\nexport function ActionsMenu({ onReturned }: { onReturned: () => void }) {\n  const menu = useRef<HTMLElement & { hide(): void }>(null)\n  const box = lt.popover({ id: \"actions\", placement: \"bottom-end\", menu: true })\n\n  const choose = (action: () => void) => () => {\n    action()\n    menu.current?.hide()\n  }\n\n  return (\n    <lt-popover ref={menu} {...box.host}>\n      <button {...box.trigger} {...lt.button({ variant: \"secondary\" })}>\n        Actions\n      </button>\n\n      <ul {...box.panel}>\n        <li>\n          <button {...lt.button({ variant: \"ghost\" })} onClick={choose(onReturned)}>\n            Mark LDG-117 returned\n          </button>\n        </li>\n      </ul>\n    </lt-popover>\n  )\n}"
+              "code": "import { useRef } from \"react\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\nexport function ActionsMenu({ onReturned }: { onReturned: () => void }) {\n  const menu = useRef<HTMLElement & { hide(): void }>(null)\n  const box = lt.popover({ id: \"actions\", placement: \"bottom-end\", menu: true })\n\n  // The web component opens and closes the panel, so there is no state\n  // for it here. After an action you close it yourself.\n  const choose = (action: () => void) => () => {\n    action()\n    menu.current?.hide()\n  }\n\n  return (\n    <lt-popover ref={menu} {...box.host}>\n      <button {...box.trigger} {...lt.button({ variant: \"secondary\" })}>\n        Actions\n      </button>\n\n      <ul {...box.panel}>\n        <li>\n          <button {...lt.button({ variant: \"ghost\" })} onClick={choose(onReturned)}>\n            Mark LDG-117 returned\n          </button>\n        </li>\n      </ul>\n    </lt-popover>\n  )\n}"
             }
           ],
           "setup": {
@@ -4737,7 +4675,7 @@
             {
               "lang": "astro",
               "meta": null,
-              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/popover.css\"\nimport \"@lo-tek/interfaces/menu.css\"\n\nconst box = lt.popover({ id: \"actions\", placement: \"bottom-end\", menu: true })\nconst item = lt.button({ variant: \"ghost\" })\n---\n\n<lt-popover {...box.host}>\n  <button {...box.trigger} {...lt.button({ variant: \"secondary\" })}>Actions</button>\n\n  <ul {...box.panel}>\n    <li><a {...item} href=\"/breakers/LDG-117/history\">Rental history</a></li>\n    <li><a {...item} href=\"/breakers/LDG-117/terms\">Rental terms</a></li>\n  </ul>\n</lt-popover>\n\n<script>\n  import { defineLtPopover } from \"@lo-tek/interfaces/popover\"\n  defineLtPopover()\n</script>"
+              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\n\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/popover.css\"\nimport \"@lo-tek/interfaces/menu.css\"\n\nconst box = lt.popover({ id: \"actions\", placement: \"bottom-end\", menu: true })\nconst item = lt.button({ variant: \"ghost\" })\n---\n\n<lt-popover {...box.host}>\n  <button {...box.trigger} {...lt.button({ variant: \"secondary\" })}>Actions</button>\n\n  <ul {...box.panel}>\n    <li><a {...item} href=\"/breakers/LDG-117/history\">Rental history</a></li>\n    <li><a {...item} href=\"/breakers/LDG-117/terms\">Rental terms</a></li>\n  </ul>\n</lt-popover>\n\n<script>\n  import { defineLtPopover } from \"@lo-tek/interfaces/popover\"\n  defineLtPopover()\n</script>"
             }
           ],
           "setup": {
@@ -4760,7 +4698,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- The stylesheets the page needs. Without a build step it is `<link>`,\n     not `import`: a browser does not resolve a package name. -->\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/popover/popover.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/menu/menu.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->\n\n<div data-signals=\"{menuOpen: false}\">\n  <lt-popover\n    server-controlled\n    placement=\"bottom-end\"\n    data-attr:open=\"$menuOpen\"\n    data-on:popover-toggle=\"$menuOpen = evt.detail.open\"\n  >\n    <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\">Actions</button>\n\n    <ul class=\"lt-popover lt-menu\" id=\"actions\" role=\"list\">\n      <li>\n        <button class=\"lt-button\" data-variant=\"ghost\" type=\"button\" data-on:click=\"$menuOpen = false\">\n          Mark LDG-117 returned\n        </button>\n      </li>\n    </ul>\n  </lt-popover>\n</div>\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtPopover } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/popover/lt-popover.js\"\n\n  defineLtPopover()\n</script>\n\n<!-- Datastar itself, after the registration: module scripts run in the\n     order they stand, so no request goes out before the web components\n     exist. Without it the `data-` attributes below do nothing. -->\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>"
+              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n\n<!-- The signal opens and closes the panel, and `popover-toggle` tells the\n     signal when the user did. `server-controlled` is what lets the signal\n     close it: otherwise the web component opens it again. -->\n<div data-signals=\"{menuOpen: false}\">\n  <lt-popover\n    server-controlled\n    placement=\"bottom-end\"\n    data-attr:open=\"$menuOpen\"\n    data-on:popover-toggle=\"$menuOpen = evt.detail.open\"\n  >\n    <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\">Actions</button>\n\n    <ul class=\"lt-popover lt-menu\" id=\"actions\" role=\"list\">\n      <li>\n        <button class=\"lt-button\" data-variant=\"ghost\" type=\"button\" data-on:click=\"$menuOpen = false\">\n          Mark LDG-117 returned\n        </button>\n      </li>\n    </ul>\n  </lt-popover>\n</div>\n\n<!-- Once, in the page template, outside what the server sends again.\n     Datastar last, so the web component is there at the first request. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>"
             }
           ],
           "setup": {
@@ -4783,12 +4721,12 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\nimport no.lotek.html.ltPopover\n\nfun FlowContent.actionsMenu() {\n    val menu = Lt.popover(id = \"actions\", placement = PopoverPlacement.BOTTOM_END, menu = true)\n    ltPopover {\n        id = \"menu\"\n        lt(menu.host)\n        button { lt(Lt.button(variant = ButtonVariant.SECONDARY), menu.trigger); type = ButtonType.button; +\"Actions\" }\n        ul {\n            lt(menu.panel)\n            li {\n                form(action = \"/loans/LDG-117/return\", method = FormMethod.post) {\n                    button { lt(Lt.button(variant = ButtonVariant.GHOST)); +\"Mark LDG-117 returned\" }\n                }\n            }\n            li {\n                form(action = \"/loans/LDG-117/late-fee\", method = FormMethod.post) {\n                    button { lt(Lt.button(variant = ButtonVariant.GHOST)); +\"Charge the late fee\" }\n                }\n            }\n        }\n    }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\nimport no.lotek.html.ltPopover\n\nfun FlowContent.actionsMenu() {\n    val menu = Lt.popover(id = \"actions\", placement = PopoverPlacement.BOTTOM_END, menu = true)\n    ltPopover {\n        id = \"menu\"\n        lt(menu.host)\n        button { lt(Lt.button(variant = ButtonVariant.SECONDARY), menu.trigger); type = ButtonType.button; +\"Actions\" }\n        ul {\n            lt(menu.panel)\n            // Each action leads to a new page, so nothing has to close the menu.\n            li {\n                form(action = \"/loans/LDG-117/return\", method = FormMethod.post) {\n                    button { lt(Lt.button(variant = ButtonVariant.GHOST)); +\"Mark LDG-117 returned\" }\n                }\n            }\n            li {\n                form(action = \"/loans/LDG-117/late-fee\", method = FormMethod.post) {\n                    button { lt(Lt.button(variant = ButtonVariant.GHOST)); +\"Charge the late fee\" }\n                }\n            }\n        }\n    }\n}"
             },
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "// Once for the whole app, in the page template. Not once per component.\nhead { link(rel = \"stylesheet\", href = LotekWebJar.CSS) }\nbody {\n    actionsMenu()\n    script(type = \"module\") { unsafe { +\"import { defineLt } from \\\"${LotekWebJar.REGISTER}\\\"; defineLt()\" } }\n}"
+              "code": "// Once, in the page template.\nhead { link(rel = \"stylesheet\", href = LotekWebJar.CSS) }\nbody {\n    actionsMenu()\n    script(type = \"module\") { unsafe { +\"import { defineLt } from \\\"${LotekWebJar.REGISTER}\\\"; defineLt()\" } }\n}"
             }
           ],
           "setup": null
@@ -4797,119 +4735,56 @@
       "examples": [],
       "rest": [
         {
-          "lang": "ts",
-          "meta": null,
-          "code": "// main.ts, runs once when the app starts\nimport { defineLtPopover } from \"@lo-tek/interfaces/popover\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/popover.css\"\n\ndefineLtPopover()",
-          "section": null
-        },
-        {
-          "lang": "ts",
-          "meta": null,
-          "code": "const box = lt.popover({ id: \"actions\", placement: \"bottom-end\", menu: true })",
-          "section": "How to use it"
-        },
-        {
           "lang": "html",
           "meta": null,
-          "code": "<lt-popover placement=\"bottom-end\">\n  <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\"\n          aria-expanded=\"false\" aria-controls=\"actions\" popovertarget=\"actions\">Actions</button>\n\n  <ul class=\"lt-popover lt-menu\" id=\"actions\" role=\"list\" popover=\"auto\">\n    <li><button class=\"lt-button\" data-variant=\"ghost\" type=\"button\">Mark LDG-117 returned</button></li>\n    <li><button class=\"lt-button\" data-variant=\"ghost\" type=\"button\">Charge the late fee</button></li>\n  </ul>\n</lt-popover>",
-          "section": "How to use it"
-        },
-        {
-          "lang": "js",
-          "meta": null,
-          "code": "const menu = document.querySelector(\"lt-popover\")\n\nmenu.addEventListener(\"popover-toggle\", (event) => {\n  console.log(event.detail.open ? \"opened\" : \"closed\")\n})",
-          "section": "Events and methods"
+          "code": "<form action=\"/loans/LDG-117\" method=\"post\">\n  <label class=\"lt-label\" for=\"return-by\">Return by</label>\n  <input class=\"lt-input\" id=\"return-by\" name=\"return-by\" type=\"date\">\n\n  <lt-popover>\n    <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\"\n            popovertarget=\"loan-actions\">Actions</button>\n    <ul class=\"lt-popover lt-menu\" id=\"loan-actions\" role=\"list\" popover=\"auto\">\n      <li><button class=\"lt-button\" data-variant=\"ghost\" form=\"late-fee\">Charge the late fee</button></li>\n    </ul>\n  </lt-popover>\n\n  <button class=\"lt-button\">Save the loan</button>\n</form>\n\n<form id=\"late-fee\" action=\"/loans/LDG-117/late-fee\" method=\"post\"></form>",
+          "section": "A menu inside a form"
         }
       ],
       "inline": [
-        "popover",
-        "z-index",
-        "popovertarget",
-        "popover",
-        "lt.popover()",
-        "popover",
-        "popovertarget",
-        "lt-popover",
-        "popover",
-        "aria-controls",
-        "aria-expanded",
-        "lotek check",
-        "fetch",
-        "menu.hide()",
-        "<form>",
-        "form=\"…\"",
-        "hide()",
-        "popover",
-        "data-attr:open",
-        "data-on:popover-toggle",
-        "server-controlled",
-        "open",
-        "menu.open = false",
-        "Lt.popover()",
-        "lo-tek-kotlinx-html",
-        "attributes[\"form\"]",
         "lt-menu",
         "lt.popover()",
         "menu: true",
         "<div class=\"lt-popover\">",
-        "popover",
-        "lt-popover",
-        "aria-controls",
-        "popovertarget",
-        "lt.popover()",
-        "popover",
-        "aria-controls",
-        "open",
-        "aria-expanded",
-        "open",
-        "menu.open = false",
-        "hide()",
-        "toggle()",
-        "hide()",
-        "toggle()",
-        "popover-toggle",
-        "data-attr:open",
-        "server-controlled",
-        "popover-toggle",
-        "<iframe>",
-        "popovertarget",
-        "popover",
-        "popover=\"manual\"",
-        "popover",
         "popovertarget",
         "popover=\"auto\"",
         "lt.popover()",
-        "placement",
+        "form",
+        "attributes[\"form\"] = \"late-fee\"",
+        "show()",
+        "hide()",
+        "toggle()",
+        "<lt-popover>",
+        "popover-toggle",
+        "menu.open = true",
+        "menu.open = false",
+        "open",
+        "<lt-popover>",
         "open",
         "server-controlled",
-        "popovertarget",
+        "<lt-popover>",
+        "popover=\"auto\"",
+        "<iframe>",
+        "open",
+        "server-controlled",
+        "<lt-popover>",
         "open",
         "placement",
         "bottom-start",
         "bottom-end",
         "top-start",
         "top-end",
-        "start",
-        "end",
-        "dir=\"rtl\"",
-        "start",
-        "lt.popover({ id, placement })",
-        "lt.popover.isPlacement",
-        "popoverPlacements",
+        "bottom-start",
+        "lt.popover.isPlacement()",
         "server-controlled",
         "open",
         "popover-toggle",
-        "{ open: boolean }",
-        "detail",
         "show()",
         "hide()",
         "toggle()",
+        "detail.open",
         "open",
-        "show()",
-        "hide()",
-        "toggle()",
         ".lt-popover",
-        "popover",
         "--lt-popover-width",
         "min(20rem, calc(100vw - var(--lt-spacing-8)))",
         "--lt-popover-padding",
@@ -4918,11 +4793,16 @@
         "var(--lt-spacing-1)",
         "--lt-popover-top",
         "--lt-popover-left",
-        "--lt-popover-top",
-        "--lt-popover-left",
-        "!important",
         "popovertarget",
-        "aria-expanded"
+        "lt-popover",
+        "<lt-popover>",
+        "<button>",
+        "<lt-popover>",
+        "open",
+        "hide()",
+        "server-controlled",
+        "popover",
+        "popovertarget"
       ]
     },
     {
@@ -5650,12 +5530,12 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- The stylesheets the page needs. Without a build step it is `<link>`,\n     not `import`: a browser does not resolve a package name. -->\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/session-timeout/session-timeout.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->"
+              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">"
             },
             {
               "lang": "html",
               "meta": null,
-              "code": "<lt-session-timeout class=\"lt-session-timeout\" warn-at=\"1500\" expires-at=\"1800\"\n                    data-ignore-morph>\n  <dialog class=\"lt-session-timeout__dialog\" role=\"alertdialog\" aria-labelledby=\"session-title\">\n    <h2 class=\"lt-session-timeout__title\" id=\"session-title\">Your session is ending</h2>\n    <p class=\"lt-session-timeout__text\">\n      Your session on the Lattice ends in <span class=\"lt-session-timeout__count\" aria-hidden=\"true\"></span>.\n      Unsaved routes will be lost.\n    </p>\n    <span class=\"lt-sr-only\" role=\"status\"></span>\n    <form method=\"dialog\" class=\"lt-session-timeout__actions\">\n      <button class=\"lt-button\" value=\"extend\">Stay connected</button>\n      <button class=\"lt-button\" data-variant=\"secondary\" value=\"logout\" formmethod=\"post\" formaction=\"/log-out\">Log out</button>\n    </form>\n  </dialog>\n</lt-session-timeout>\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtSessionTimeout } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/session-timeout/lt-session-timeout.js\"\n\n  defineLtSessionTimeout()\n</script>\n\n<script type=\"module\">\n  const session = document.querySelector(\"lt-session-timeout\")\n\n  session.addEventListener(\"session-extend\", async () => {\n    // No answer leaves the user here with what is not saved: the\n    // session may well still be there.\n    const answer = await fetch(\"/api/extend-session\", { method: \"POST\" })\n      .catch(() => null)\n    // A session the server says is gone, or a redirect to its log-in.\n    if (answer && (answer.redirected || [401, 403].includes(answer.status)))\n      location.href = \"/log-in?reason=expired\"\n  })\n\n  session.addEventListener(\"session-expired\", () => {\n    location.href = \"/log-in?reason=expired\"\n  })\n</script>"
+              "code": "<!-- Warns after 25 minutes without activity, and the session is over after\n     30. The web component fills in the two elements that are empty.\n     \"Log out\" posts to the server, which ends the session. -->\n<lt-session-timeout class=\"lt-session-timeout\" warn-at=\"1500\" expires-at=\"1800\"\n                    data-ignore-morph>\n  <dialog class=\"lt-session-timeout__dialog\" role=\"alertdialog\" aria-labelledby=\"session-title\">\n    <h2 class=\"lt-session-timeout__title\" id=\"session-title\">Your session is ending</h2>\n    <p class=\"lt-session-timeout__text\">\n      Your session on the Lattice ends in <span class=\"lt-session-timeout__count\" aria-hidden=\"true\"></span>.\n      Unsaved routes will be lost.\n    </p>\n    <span class=\"lt-sr-only\" role=\"status\"></span>\n    <form method=\"dialog\" class=\"lt-session-timeout__actions\">\n      <button class=\"lt-button\" value=\"extend\">Stay connected</button>\n      <button class=\"lt-button\" data-variant=\"secondary\" value=\"logout\" formmethod=\"post\" formaction=\"/log-out\">Log out</button>\n    </form>\n  </dialog>\n</lt-session-timeout>\n\n<!-- Once, in the page template. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>\n\n<script type=\"module\">\n  const session = document.querySelector(\"lt-session-timeout\")\n\n  session.addEventListener(\"session-extend\", async () => {\n    // No answer leaves the user here with what is not saved: the\n    // session may well still be there.\n    const answer = await fetch(\"/api/extend-session\", { method: \"POST\" })\n      .catch(() => null)\n    // A session the server says is gone, or a redirect to its log-in.\n    if (answer && (answer.redirected || [401, 403].includes(answer.status)))\n      location.href = \"/log-in?reason=expired\"\n  })\n\n  session.addEventListener(\"session-expired\", () => {\n    location.href = \"/log-in?reason=expired\"\n  })\n</script>"
             }
           ],
           "setup": {
@@ -5682,7 +5562,7 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import \"@lo-tek/interfaces/session-timeout.css\"\nimport { useEffect, useId, useRef } from \"react\"\nimport { lt } from \"@lo-tek/interfaces/react\"\nimport { defineLtSessionTimeout } from \"@lo-tek/interfaces/session-timeout\"\nimport \"@lo-tek/interfaces/tokens.css\"\n\ndefineLtSessionTimeout()\n\nexport function SessionWarning() {\n  const ref = useRef<HTMLElement>(null)\n  const session = lt.sessionTimeout({ titleId: useId(), warnAt: 1500, expiresAt: 1800 })\n\n  useEffect(() => {\n    const element = ref.current\n    if (!element) return\n\n    const expired = () => { location.href = \"/log-in?reason=expired\" }\n    const extend = async () => {\n      // No answer leaves the user here with what is not saved.\n      const answer = await fetch(\"/api/extend-session\", { method: \"POST\" })\n        .catch(() => null)\n      // A session the server says is gone, or a redirect to its log-in.\n      if (answer && (answer.redirected || [401, 403].includes(answer.status)))\n        expired()\n    }\n\n    element.addEventListener(\"session-extend\", extend)\n    element.addEventListener(\"session-expired\", expired)\n    return () => {\n      element.removeEventListener(\"session-extend\", extend)\n      element.removeEventListener(\"session-expired\", expired)\n    }\n  }, [])\n\n  return (\n    <lt-session-timeout ref={ref} {...session.host}>\n      <dialog {...session.dialog}>\n        <h2 {...session.title}>Your session is ending</h2>\n        <p {...session.text}>\n          Your session on the Lattice ends in <span {...session.count} />. Unsaved routes will be lost.\n        </p>\n        <span {...session.live} />\n        <form {...session.actions}>\n          <button {...session.extend}>Stay connected</button>\n          {/* Posts to the logout on the server, which ends the session there. */}\n          <button {...session.logout} formMethod=\"post\" formAction=\"/log-out\">Log out</button>\n        </form>\n      </dialog>\n    </lt-session-timeout>\n  )\n}"
+              "code": "import { useEffect, useId, useRef } from \"react\"\nimport { lt } from \"@lo-tek/interfaces/react\"\nimport { defineLtSessionTimeout } from \"@lo-tek/interfaces/session-timeout\"\n\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/session-timeout.css\"\n\ndefineLtSessionTimeout()\n\nexport function SessionWarning() {\n  const ref = useRef<HTMLElement>(null)\n  const session = lt.sessionTimeout({ titleId: useId(), warnAt: 1500, expiresAt: 1800 })\n\n  useEffect(() => {\n    const element = ref.current\n    if (!element) return\n\n    const expired = () => { location.href = \"/log-in?reason=expired\" }\n    const extend = async () => {\n      // No answer leaves the user here with what is not saved.\n      const answer = await fetch(\"/api/extend-session\", { method: \"POST\" })\n        .catch(() => null)\n      // A session the server says is gone, or a redirect to its log-in.\n      if (answer && (answer.redirected || [401, 403].includes(answer.status)))\n        expired()\n    }\n\n    element.addEventListener(\"session-extend\", extend)\n    element.addEventListener(\"session-expired\", expired)\n    return () => {\n      element.removeEventListener(\"session-extend\", extend)\n      element.removeEventListener(\"session-expired\", expired)\n    }\n  }, [])\n\n  return (\n    <lt-session-timeout ref={ref} {...session.host}>\n      <dialog {...session.dialog}>\n        <h2 {...session.title}>Your session is ending</h2>\n        <p {...session.text}>\n          Your session on the Lattice ends in <span {...session.count} />. Unsaved routes will be lost.\n        </p>\n        <span {...session.live} />\n        <form {...session.actions}>\n          <button {...session.extend}>Stay connected</button>\n          {/* Posts to the logout on the server, which ends the session there. */}\n          <button {...session.logout} formMethod=\"post\" formAction=\"/log-out\">Log out</button>\n        </form>\n      </dialog>\n    </lt-session-timeout>\n  )\n}"
             }
           ],
           "setup": {
@@ -5704,12 +5584,12 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- The stylesheets the page needs. Without a build step it is `<link>`,\n     not `import`: a browser does not resolve a package name. -->\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/session-timeout/session-timeout.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtSessionTimeout } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/session-timeout/lt-session-timeout.js\"\n\n  defineLtSessionTimeout()\n</script>\n\n<!-- Datastar itself, after the registration: module scripts run in the\n     order they stand, so no request goes out before the web components\n     exist. Without it the `data-` attributes below do nothing. -->\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n\n<lt-session-timeout class=\"lt-session-timeout\" warn-at=\"1500\" expires-at=\"1800\"\n                    data-ignore-morph\n                    data-on:session-extend=\"@post('/api/extend-session')\"\n                    data-on:session-expired=\"window.location = '/log-in?reason=expired'\">\n  <dialog class=\"lt-session-timeout__dialog\" role=\"alertdialog\" aria-labelledby=\"session-title\">\n    <h2 class=\"lt-session-timeout__title\" id=\"session-title\">Your session is ending</h2>\n    <p class=\"lt-session-timeout__text\">\n      Your session on the Lattice ends in <span class=\"lt-session-timeout__count\" aria-hidden=\"true\"></span>.\n      Unsaved routes will be lost.\n    </p>\n    <span class=\"lt-sr-only\" role=\"status\"></span>\n    <form method=\"dialog\" class=\"lt-session-timeout__actions\">\n      <button class=\"lt-button\" value=\"extend\">Stay connected</button>\n      <button class=\"lt-button\" data-variant=\"secondary\" value=\"logout\" formmethod=\"post\" formaction=\"/log-out\">Log out</button>\n    </form>\n  </dialog>\n</lt-session-timeout>"
+              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n\n<!-- Once, in the page template, outside what the server sends again.\n     Datastar last, so the web component is there at the first request. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n\n<!-- data-ignore-morph: an update from the server leaves the warning alone. -->\n<lt-session-timeout class=\"lt-session-timeout\" warn-at=\"1500\" expires-at=\"1800\"\n                    data-ignore-morph\n                    data-on:session-extend=\"@post('/api/extend-session')\"\n                    data-on:session-expired=\"window.location = '/log-in?reason=expired'\">\n  <dialog class=\"lt-session-timeout__dialog\" role=\"alertdialog\" aria-labelledby=\"session-title\">\n    <h2 class=\"lt-session-timeout__title\" id=\"session-title\">Your session is ending</h2>\n    <p class=\"lt-session-timeout__text\">\n      Your session on the Lattice ends in <span class=\"lt-session-timeout__count\" aria-hidden=\"true\"></span>.\n      Unsaved routes will be lost.\n    </p>\n    <span class=\"lt-sr-only\" role=\"status\"></span>\n    <form method=\"dialog\" class=\"lt-session-timeout__actions\">\n      <button class=\"lt-button\" value=\"extend\">Stay connected</button>\n      <button class=\"lt-button\" data-variant=\"secondary\" value=\"logout\" formmethod=\"post\" formaction=\"/log-out\">Log out</button>\n    </form>\n  </dialog>\n</lt-session-timeout>"
             },
             {
               "lang": "js",
               "meta": null,
-              "code": "window.location = \"/log-in?reason=expired\""
+              "code": "// What the server answers when the session is already gone, with status 200\n// and content-type: text/javascript, so that Datastar runs it. It does not\n// run an error, and it would put a page you redirect to into this one.\nwindow.location = \"/log-in?reason=expired\""
             }
           ],
           "setup": {
@@ -5731,12 +5611,12 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\nimport no.lotek.html.ltSessionTimeout\n\nfun FlowContent.sessionWarning() {\n    val session = Lt.sessionTimeout(titleId = \"session-title\", warnAt = 1500, expiresAt = 1800)\n    ltSessionTimeout {\n        lt(session.host)\n        attributes[\"data-on:session-extend\"] = \"@post('/api/extend-session')\"\n        attributes[\"data-on:session-expired\"] = \"window.location = '/log-in?reason=expired'\"\n        dialog {\n            lt(session.dialog)\n            h2 { lt(session.title); +\"Your session is ending\" }\n            p {\n                lt(session.text)\n                +\"Your session on the Lattice ends in \"\n                span { lt(session.count) }\n                +\". Unsaved routes will be lost.\"\n            }\n            span { lt(session.live) }\n            form {\n                lt(session.actions)\n                attributes[\"method\"] = \"dialog\"\n                button { lt(Lt.button(), session.extend); +\"Stay connected\" }\n                button {\n                    lt(Lt.button(variant = ButtonVariant.SECONDARY), session.logout)\n                    // Logging out is a post to the server, which ends the session.\n                    formMethod = ButtonFormMethod.post\n                    formAction = \"/log-out\"\n                    +\"Log out\"\n                }\n            }\n        }\n    }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\nimport no.lotek.html.ltSessionTimeout\n\nfun FlowContent.sessionWarning() {\n    val session = Lt.sessionTimeout(titleId = \"session-title\", warnAt = 1500, expiresAt = 1800)\n    ltSessionTimeout {\n        lt(session.host)\n        // If the session is already gone, answer with 200 and a script that\n        // leads to the log-in page, as in the Datastar recipe.\n        attributes[\"data-on:session-extend\"] = \"@post('/api/extend-session')\"\n        attributes[\"data-on:session-expired\"] = \"window.location = '/log-in?reason=expired'\"\n        dialog {\n            lt(session.dialog)\n            h2 { lt(session.title); +\"Your session is ending\" }\n            p {\n                lt(session.text)\n                +\"Your session on the Lattice ends in \"\n                span { lt(session.count) }\n                +\". Unsaved routes will be lost.\"\n            }\n            span { lt(session.live) }\n            form {\n                lt(session.actions)\n                attributes[\"method\"] = \"dialog\"\n                button { lt(Lt.button(), session.extend); +\"Stay connected\" }\n                button {\n                    lt(Lt.button(variant = ButtonVariant.SECONDARY), session.logout)\n                    // Logging out is a post to the server, which ends the session.\n                    formMethod = ButtonFormMethod.post\n                    formAction = \"/log-out\"\n                    +\"Log out\"\n                }\n            }\n        }\n    }\n}"
             },
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "// Once for the whole app, in the page template. Not once per component.\nhead { link(rel = \"stylesheet\", href = LotekWebJar.CSS) }\nbody {\n    sessionWarning()\n    script(type = \"module\") { unsafe { +\"import { defineLt } from \\\"${LotekWebJar.REGISTER}\\\"; defineLt()\" } }\n    // Datastar itself, once for the whole app, after the registration:\n    // module scripts run in the order they stand, so no request goes out\n    // before the web components exist.\n    script(type = \"module\", src = \"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\") {}\n}"
+              "code": "// Once, in the page template.\nhead { link(rel = \"stylesheet\", href = LotekWebJar.CSS) }\nbody {\n    sessionWarning()\n    script(type = \"module\") { unsafe { +\"import { defineLt } from \\\"${LotekWebJar.REGISTER}\\\"; defineLt()\" } }\n    // Datastar last, so the web component is there at the first request.\n    script(type = \"module\", src = \"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\") {}\n}"
             }
           ],
           "setup": null
@@ -5745,79 +5625,52 @@
       "examples": [],
       "rest": [
         {
-          "lang": "ts",
+          "lang": "js",
           "meta": null,
-          "code": "// main.ts, runs once when the app starts\nimport { defineLtSessionTimeout } from \"@lo-tek/interfaces/session-timeout\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/session-timeout.css\"\n\ndefineLtSessionTimeout()",
-          "section": null
+          "code": "const session = document.querySelector(\"lt-session-timeout\")\n\n// At most once a minute. `activity-interval` sets how often.\nsession.addEventListener(\"session-activity\", () => {\n  fetch(\"/api/extend-session\", { method: \"POST\" }).catch(() => {})\n})",
+          "section": "Keep the session on the server alive"
         },
         {
           "lang": "js",
           "meta": null,
-          "code": "const channel = new BroadcastChannel(\"session\")\nlet loggedOut = false\nfor (const name of [\"session-activity\", \"session-extend\"]) {\n\tsession.addEventListener(name, () => channel.postMessage(\"active\"))\n}\nfor (const name of [\"session-expired\", \"session-logout\"]) {\n\tsession.addEventListener(name, () => (loggedOut = true))\n}\nchannel.addEventListener(\"message\", () => {\n\tif (!loggedOut) session.reset()\n})",
-          "section": "Events"
-        },
-        {
-          "lang": "css",
-          "meta": null,
-          "code": ".lt-session-timeout__dialog {\n  --lt-session-timeout-width: 32rem;\n}",
-          "section": "Classes you can style"
+          "code": "const session = document.querySelector(\"lt-session-timeout\")\nconst channel = new BroadcastChannel(\"session\")\n\nfor (const name of [\"session-activity\", \"session-extend\"]) {\n  session.addEventListener(name, () => channel.postMessage(\"active\"))\n}\n\n// A tab that has logged out is not started again.\nlet loggedOut = false\nfor (const name of [\"session-expired\", \"session-logout\"]) {\n  session.addEventListener(name, () => (loggedOut = true))\n}\nchannel.addEventListener(\"message\", () => {\n  if (!loggedOut) session.reset()\n})",
+          "section": "Several tabs in the browser"
         }
       ],
       "inline": [
-        "t()",
-        "@post",
-        "content-type: text/javascript",
-        "Datastar-Request",
-        "data-ignore-morph",
-        "open",
-        "open",
-        "Lt.sessionTimeout()",
-        "lo-tek-kotlinx-html",
-        "@post",
-        "<dialog>",
-        ".lt-session-timeout__count",
-        "[role=status]",
-        "<form method=\"dialog\">",
-        "returnValue",
-        "value",
         "value=\"logout\"",
-        "value=\"extend\"",
-        "formmethod=\"post\"",
-        "formaction",
-        "session-expired",
-        "lt-session-timeout__dialog",
+        "session-extend",
+        "reset()",
+        "<dialog>",
         "role=\"alertdialog\"",
-        "data-ignore-morph",
-        "open",
+        "lt-session-timeout__text",
+        "lt-session-timeout__count",
+        "role=\"status\"",
+        "<form method=\"dialog\">",
+        "<lt-session-timeout>",
         "warn-at",
         "expires-at",
         "activity-interval",
         "session-activity",
-        "warn-at",
-        "expires-at",
-        "warn-at",
-        "expires-at",
-        "session-expired",
-        "session-logout",
-        "extend()",
-        "reset()",
-        "session-expired",
-        "expires-at",
+        "data-ignore-morph",
+        "lt.sessionTimeout()",
+        "lt.sessionTimeout()",
+        "warnAt",
+        "expiresAt",
+        "activityInterval",
+        "titleId",
         "session-warn",
         "session-extend",
         "session-logout",
+        "value=\"logout\"",
         "formmethod=\"post\"",
         "session-expired",
         "session-activity",
-        "activity-interval",
-        "session-activity",
-        "session-expired",
         "reset()",
         "extend()",
         "session-extend",
-        "reset()",
-        "extendSession(element)",
         "resetSession(element)",
+        "extendSession(element)",
         "@lo-tek/interfaces/session-timeout",
         ".lt-session-timeout",
         "display: contents",
@@ -5832,12 +5685,17 @@
         "var(--lt-spacing-5)",
         "--lt-session-timeout-radius",
         "var(--lt-spacing-1)",
+        "lang",
+        "extend()",
+        "session-extend",
+        "reset()",
+        "data-ignore-morph",
+        "<lt-session-timeout>",
+        "warn-at",
         "<dialog>",
-        "showModal()",
-        "role=\"alertdialog\"",
-        "aria-hidden",
-        "Intl",
-        "lang"
+        "<lt-session-timeout>",
+        ".lt-session-timeout__count",
+        "[role=status]"
       ]
     },
     {
@@ -6330,12 +6188,12 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- The stylesheets the page needs. Without a build step it is `<link>`,\n     not `import`: a browser does not resolve a package name. -->\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/suggestion/suggestion.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->"
+              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">"
             },
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- You write for and id, so the field has a name without JavaScript. The\n     component sets the roles and the wiring to the list. You write the\n     status element: that is where the number of matches is announced. -->\n<lt-suggestion id=\"breaker-search\">\n  <label class=\"lt-label\" for=\"breaker\">Breaker</label>\n  <input class=\"lt-input\" id=\"breaker\" name=\"breaker\" type=\"text\">\n  <ul class=\"lt-suggestion__list\">\n    <li>Crowbar</li>\n    <li>Needle</li>\n  </ul>\n  <p class=\"lt-suggestion__empty\">No matches</p>\n  <span class=\"lt-sr-only\" role=\"status\"></span>\n</lt-suggestion>\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtSuggestion } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/suggestion/lt-suggestion.js\"\n\n  defineLtSuggestion()\n</script>"
+              "code": "<!-- The web component writes the number of matches in the empty element at\n     the end, and a screen reader announces it. -->\n<lt-suggestion id=\"breaker-search\">\n  <label class=\"lt-label\" for=\"breaker\">Breaker</label>\n  <input class=\"lt-input\" id=\"breaker\" name=\"breaker\" type=\"text\">\n  <ul class=\"lt-suggestion__list\">\n    <li>Crowbar</li>\n    <li>Needle</li>\n  </ul>\n  <p class=\"lt-suggestion__empty\">No matches</p>\n  <span class=\"lt-sr-only\" role=\"status\"></span>\n</lt-suggestion>\n\n<!-- Once, in the page template. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>"
             }
           ],
           "setup": {
@@ -6362,7 +6220,7 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\nimport { defineLtSuggestion } from \"@lo-tek/interfaces/suggestion\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/suggestion.css\"\n\ndefineLtSuggestion()\n\n// The key is the catalogue number: it gives the option a stable id.\nconst BREAKERS = [\n  { code: \"LDG-117\", name: \"Crowbar\" },\n  { code: \"LDG-042\", name: \"Needle\" },\n  { code: \"LDG-063\", name: \"Lockjaw\" },\n  { code: \"LDG-088\", name: \"Saltwater\" },\n]\n\nexport function BreakerSearch() {\n  const suggestion = lt.suggestion({ id: \"breaker\", keys: BREAKERS.map((b) => b.code) })\n\n  return (\n    <lt-suggestion>\n      <label {...suggestion.label}>Breaker</label>\n      <input {...suggestion.control} name=\"breaker\" />\n      <ul {...suggestion.list}>\n        {suggestion.options.map((option, i) => (\n          <li key={option.id} {...option}>{BREAKERS[i].name}</li>\n        ))}\n      </ul>\n      <p {...suggestion.empty}>No matches</p>\n      <span {...suggestion.status} />\n    </lt-suggestion>\n  )\n}"
+              "code": "import { lt } from \"@lo-tek/interfaces/react\"\nimport { defineLtSuggestion } from \"@lo-tek/interfaces/suggestion\"\n\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/suggestion.css\"\n\ndefineLtSuggestion()\n\n// The code becomes part of the option's id, so the id is always the same.\nconst BREAKERS = [\n  { code: \"LDG-117\", name: \"Crowbar\" },\n  { code: \"LDG-042\", name: \"Needle\" },\n  { code: \"LDG-063\", name: \"Lockjaw\" },\n  { code: \"LDG-088\", name: \"Saltwater\" },\n]\n\nexport function BreakerSearch() {\n  const suggestion = lt.suggestion({ id: \"breaker\", keys: BREAKERS.map((b) => b.code) })\n\n  return (\n    <lt-suggestion>\n      <label {...suggestion.label}>Breaker</label>\n      <input {...suggestion.control} name=\"breaker\" />\n      <ul {...suggestion.list}>\n        {suggestion.options.map((option, i) => (\n          <li key={option.id} {...option}>{BREAKERS[i].name}</li>\n        ))}\n      </ul>\n      <p {...suggestion.empty}>No matches</p>\n      <span {...suggestion.status} />\n    </lt-suggestion>\n  )\n}"
             }
           ],
           "setup": {
@@ -6384,7 +6242,7 @@
             {
               "lang": "astro",
               "meta": null,
-              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/suggestion.css\"\n\nconst breakers = [\n  { code: \"LDG-117\", name: \"Crowbar\" },\n  { code: \"LDG-042\", name: \"Needle\" },\n  { code: \"LDG-063\", name: \"Lockjaw\" },\n  { code: \"LDG-088\", name: \"Saltwater\" },\n]\nconst suggestion = lt.suggestion({ id: \"breaker\", keys: breakers.map((b) => b.code) })\n\n---\n\n<lt-suggestion>\n  <label {...suggestion.label}>Breaker</label>\n  <input {...suggestion.control} name=\"breaker\" />\n  <ul {...suggestion.list}>\n    {suggestion.options.map((option, i) => <li {...option}>{breakers[i].name}</li>)}\n  </ul>\n  <p {...suggestion.empty}>No matches</p>\n  <span {...suggestion.status}></span>\n</lt-suggestion>\n\n<script>\n  import { defineLtSuggestion } from \"@lo-tek/interfaces/suggestion\"\n  defineLtSuggestion()\n</script>"
+              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\n\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/suggestion.css\"\n\nconst breakers = [\n  { code: \"LDG-117\", name: \"Crowbar\" },\n  { code: \"LDG-042\", name: \"Needle\" },\n  { code: \"LDG-063\", name: \"Lockjaw\" },\n  { code: \"LDG-088\", name: \"Saltwater\" },\n]\nconst suggestion = lt.suggestion({ id: \"breaker\", keys: breakers.map((b) => b.code) })\n---\n\n<lt-suggestion>\n  <label {...suggestion.label}>Breaker</label>\n  <input {...suggestion.control} name=\"breaker\" />\n  <ul {...suggestion.list}>\n    {suggestion.options.map((option, i) => <li {...option}>{breakers[i].name}</li>)}\n  </ul>\n  <p {...suggestion.empty}>No matches</p>\n  <span {...suggestion.status}></span>\n</lt-suggestion>\n\n<script>\n  import { defineLtSuggestion } from \"@lo-tek/interfaces/suggestion\"\n  defineLtSuggestion()\n</script>"
             }
           ],
           "setup": {
@@ -6406,7 +6264,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- The stylesheets the page needs. Without a build step it is `<link>`,\n     not `import`: a browser does not resolve a package name. -->\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/suggestion/suggestion.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtSuggestion } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/suggestion/lt-suggestion.js\"\n\n  defineLtSuggestion()\n</script>\n\n<!-- Datastar itself, after the registration: module scripts run in the\n     order they stand, so no request goes out before the web components\n     exist. Without it the `data-` attributes below do nothing. -->\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n\n<lt-suggestion prefiltered\n               data-on:input__debounce.300ms=\"@get('/breakers?q=' + evt.target.value)\"\n               data-on:suggestion-select=\"$breaker = evt.detail.value\">\n  <label class=\"lt-label\" for=\"breaker\">Breaker</label>\n  <input class=\"lt-input\" id=\"breaker\" name=\"breaker\" type=\"text\">\n  <ul class=\"lt-suggestion__list\" id=\"breakers\"></ul>\n  <span class=\"lt-sr-only\" role=\"status\"></span>\n</lt-suggestion>"
+              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n\n<!-- Once, in the page template, outside what the server sends again.\n     Datastar last, so the web component is there at the first request. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n\n<!-- The server answers with <ul class=\"lt-suggestion__list\" id=\"breakers\">\n     and an <li> for each match. `prefiltered` shows them as they are. -->\n<lt-suggestion prefiltered\n               data-on:input__debounce.300ms=\"@get('/breakers?q=' + evt.target.value)\"\n               data-on:suggestion-select=\"$breaker = evt.detail.value\">\n  <label class=\"lt-label\" for=\"breaker\">Breaker</label>\n  <input class=\"lt-input\" id=\"breaker\" name=\"breaker\" type=\"text\">\n  <ul class=\"lt-suggestion__list\" id=\"breakers\"></ul>\n  <span class=\"lt-sr-only\" role=\"status\"></span>\n</lt-suggestion>"
             }
           ],
           "setup": {
@@ -6433,7 +6291,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "// Once for the whole app, in the page template. Not once per component.\nhead { link(rel = \"stylesheet\", href = LotekWebJar.CSS) }\nbody {\n    breakerSearch()\n    script(type = \"module\") { unsafe { +\"import { defineLt } from \\\"${LotekWebJar.REGISTER}\\\"; defineLt()\" } }\n}"
+              "code": "// Once, in the page template.\nhead { link(rel = \"stylesheet\", href = LotekWebJar.CSS) }\nbody {\n    breakerSearch()\n    script(type = \"module\") { unsafe { +\"import { defineLt } from \\\"${LotekWebJar.REGISTER}\\\"; defineLt()\" } }\n}"
             }
           ],
           "setup": null
@@ -6442,86 +6300,35 @@
       "examples": [],
       "rest": [
         {
-          "lang": "ts",
-          "meta": null,
-          "code": "// main.ts, runs once when the app starts\nimport { defineLtSuggestion } from \"@lo-tek/interfaces/suggestion\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/suggestion.css\"\n\ndefineLtSuggestion()",
-          "section": null
-        },
-        {
-          "lang": "ts",
-          "meta": null,
-          "code": "const suggestion = lt.suggestion({ id: \"breaker\", keys: [\"LDG-117\", \"LDG-042\"], help: true })",
-          "section": "The markup"
-        },
-        {
           "lang": "html",
           "meta": null,
-          "code": "<lt-suggestion>\n  <label class=\"lt-label\" for=\"breaker\" id=\"breaker-label\">Breaker</label>\n  <input class=\"lt-input\" id=\"breaker\" name=\"breaker\" type=\"text\" role=\"combobox\"\n         autocomplete=\"off\" aria-expanded=\"false\" aria-controls=\"breaker-list\"\n         aria-autocomplete=\"list\" aria-describedby=\"breaker-help breaker-status\">\n\n  <ul class=\"lt-suggestion__list\" id=\"breaker-list\" role=\"listbox\" tabindex=\"-1\"\n      aria-labelledby=\"breaker-label\" popover=\"manual\" hidden>\n    <li class=\"lt-suggestion__option\" id=\"breaker-option-LDG-117\" role=\"option\"\n        aria-selected=\"false\">Crowbar</li>\n    <li class=\"lt-suggestion__option\" id=\"breaker-option-LDG-042\" role=\"option\"\n        aria-selected=\"false\">Needle</li>\n  </ul>\n\n  <p class=\"lt-suggestion__empty\" popover=\"manual\" hidden>No matches</p>\n  <span class=\"lt-sr-only\" id=\"breaker-status\" role=\"status\"></span>\n  <p class=\"lt-help-text\" id=\"breaker-help\">Type the name or the catalogue number.</p>\n  <p class=\"lt-error-text\" id=\"breaker-error\" hidden>Choose a breaker from the list.</p>\n</lt-suggestion>",
-          "section": "The markup"
-        },
-        {
-          "lang": "html",
-          "meta": null,
-          "code": "<lt-suggestion>\n  <label class=\"lt-label\" for=\"breaker\">Breaker</label>\n  <input class=\"lt-input\" id=\"breaker\" name=\"breaker-text\" type=\"text\">\n  <input class=\"lt-suggestion__value\" type=\"hidden\" name=\"breaker\">\n  <ul class=\"lt-suggestion__list\">\n    <li data-value=\"LDG-117\">Crowbar</li>\n    <li data-value=\"LDG-042\">Needle</li>\n  </ul>\n  <span class=\"lt-sr-only\" role=\"status\"></span>\n</lt-suggestion>",
-          "section": "The markup"
-        },
-        {
-          "lang": "html",
-          "meta": null,
-          "code": "<lt-suggestion prefiltered>…</lt-suggestion>",
-          "section": "When someone else filters"
+          "code": "<lt-suggestion>\n  <label class=\"lt-label\" for=\"breaker\">Breaker</label>\n  <input class=\"lt-input\" id=\"breaker\" name=\"breaker-text\" type=\"text\">\n  <!-- Gets the code when the user chooses, and is\n       emptied when they change the text. -->\n  <input class=\"lt-suggestion__value\" type=\"hidden\" name=\"breaker\">\n  <ul class=\"lt-suggestion__list\">\n    <li data-value=\"LDG-117\">Crowbar</li>\n    <li data-value=\"LDG-042\">Needle</li>\n  </ul>\n  <span class=\"lt-sr-only\" role=\"status\"></span>\n</lt-suggestion>",
+          "section": "Text and code"
         },
         {
           "lang": "tsx",
           "meta": null,
-          "code": "// Search on the code too, so LDG-117 finds Crowbar. The component's own filter would hide it again.\nconst matches = breakers.filter((b) => [b.name, b.code].some((n) => n.toLowerCase().includes(query.toLowerCase())))\nconst suggestion = lt.suggestion({ id: \"breaker\", keys: matches.map((b) => b.code) })\n\n<lt-suggestion prefiltered>\n  …\n  <ul {...suggestion.list}>\n    {matches.map((b, i) => <li {...suggestion.options[i]} key={b.code}>{b.name}</li>)}\n  </ul>\n</lt-suggestion>",
-          "section": "When someone else filters"
+          "code": "// Finds Crowbar on its code too.\nconst matches = breakers.filter((b) => [b.name, b.code].some((n) => n.toLowerCase().includes(query.toLowerCase())))\n// The keys of the matches, and not of the whole list.\n// \"No matches\" is hidden when there are any.\nconst suggestion = lt.suggestion({ id: \"breaker\", keys: matches.map((b) => b.code) })\n\n<lt-suggestion prefiltered>\n  …\n  <ul {...suggestion.list}>\n    {matches.map((b, i) => <li {...suggestion.options[i]} key={b.code}>{b.name}</li>)}\n  </ul>\n  <p {...suggestion.empty}>No matches</p>\n  …\n</lt-suggestion>",
+          "section": "When you filter the list yourself"
+        },
+        {
+          "lang": "html",
+          "meta": null,
+          "code": "<lt-suggestion>\n  <label class=\"lt-label\" for=\"breaker\">Breaker</label>\n  <!-- Without the error: only aria-describedby=\"breaker-help\". -->\n  <input class=\"lt-input\" id=\"breaker\" name=\"breaker\" type=\"text\"\n         aria-describedby=\"breaker-help breaker-error\" aria-invalid=\"true\" data-state=\"invalid\">\n  <ul class=\"lt-suggestion__list\">\n    <li class=\"lt-suggestion__option\">Crowbar</li>\n    <li class=\"lt-suggestion__option\">Needle</li>\n  </ul>\n  <p class=\"lt-suggestion__empty\">No matches</p>\n  <span class=\"lt-sr-only\" role=\"status\"></span>\n  <p class=\"lt-help-text\" id=\"breaker-help\">Write a part of the name.</p>\n  <p class=\"lt-error-text\" id=\"breaker-error\">Choose a breaker from the list.</p>\n</lt-suggestion>",
+          "section": "A help text or an error text"
         },
         {
           "lang": "html",
           "meta": null,
           "code": "<lt-suggestion count-none=\"Aucun résultat\" count-one=\"{n} résultat\" count-other=\"{n} résultats\">",
           "section": "Number of matches in other languages"
-        },
-        {
-          "lang": "css",
-          "meta": null,
-          "code": ".lt-suggestion__list {\n  --lt-suggestion-max-height: 24rem;\n}",
-          "section": "Classes you can style"
         }
       ],
       "inline": [
-        "<datalist>",
         "lt.suggestion()",
-        "for",
-        "id",
-        ".lt-suggestion__list",
-        "<li>",
-        "prefiltered",
-        "<ul class=\"lt-suggestion__list\" id=\"breakers\">",
-        "<li>",
-        "prefiltered",
-        "Lt.suggestion()",
-        "lo-tek-kotlinx-html",
-        "<input>",
-        "name",
-        "for",
-        "id",
-        "aria-controls",
+        "keys",
         "<li>",
         "role=\"presentation\"",
-        "for",
-        "<lt-field>",
-        "keys",
-        "data-value",
-        "input",
-        "change",
-        "data-bind",
-        "data-on:input",
-        "<lt-suggestion>",
-        "suggestion-select",
-        "evt.detail.label",
-        "evt.detail.value",
         "data-value",
         "lt.suggestion()",
         "suggestion.value",
@@ -6530,32 +6337,24 @@
         "name",
         "prefiltered",
         "prefiltered",
-        "spike",
-        "Needle",
         "LDG-117",
         "lokjaw",
         "Lockjaw",
-        "startsWith",
         "prefiltered",
-        "hidden",
-        "prefiltered",
-        "lt.suggestion({ id, keys, pending })",
-        "hidden",
+        "lt.suggestion()",
         "pending: true",
         "hidden",
-        "[role=\"status\"]",
-        "prefiltered",
-        "prefiltered",
-        "aria-activedescendant",
-        "prefiltered",
-        "server-controlled",
-        "aria-selected",
+        "lt.suggestion()",
+        "lt.field()",
+        "help",
+        "error",
+        "warning",
+        "invalid",
         "{n} matches",
         "<lt-suggestion>",
         "{n}",
         "count-none",
         "count-one",
-        "one",
         "{n}",
         "count-other",
         "count-zero",
@@ -6564,13 +6363,23 @@
         "count-many",
         "few",
         "many",
-        "Intl.PluralRules",
         "lang",
         "lt.suggestion()",
-        "hidden",
-        "lt-suggestion:not(:defined) .lt-suggestion__list",
-        "suggestion.css",
-        "defineLtSuggestion()",
+        "id",
+        "keys",
+        "pending",
+        "open",
+        "activeIndex",
+        "server-controlled",
+        "help",
+        "error",
+        "warning",
+        "invalid",
+        "required",
+        "optional",
+        "disabled",
+        "lt.field()",
+        "<lt-suggestion>",
         "prefiltered",
         "server-controlled",
         "count-none",
@@ -6580,38 +6389,43 @@
         "count-few",
         "count-many",
         "count-other",
+        "suggestion-select",
+        "detail.label",
+        "detail.value",
+        "data-value",
+        "input",
+        "change",
         ".lt-suggestion__list",
         "hidden",
         ".lt-suggestion__option",
         "aria-selected=\"true\"",
         ".lt-suggestion__empty",
-        "popover=\"manual\"",
         ".lt-suggestion__value",
         "--lt-suggestion-max-height",
-        "calc(var(--lt-spacing-10) * 4)",
+        "calc(var(--lt-spacing-10) * 4 + 2px)",
         "--lt-suggestion-option-padding",
         "var(--lt-spacing-2) var(--lt-spacing-3)",
         "--lt-suggestion-radius",
         "var(--lt-spacing-1)",
-        "z-index",
-        "overflow",
-        "role=\"combobox\"",
-        "aria-autocomplete=\"list\"",
-        "role=\"listbox\"",
-        "role=\"option\"",
+        "for",
+        "id",
         "lt.suggestion()",
-        "lt.suggestion()",
-        "aria-labelledby",
-        "aria-label",
-        "aria-selected",
-        "aria-busy=\"true\"",
-        "lt.suggestion({ id, pending: true })",
-        "aria-activedescendant",
-        "tabindex=\"-1\"",
+        "role=\"status\"",
         "aria-disabled=\"true\"",
-        "readonly",
-        "disabled",
-        "click"
+        "prefiltered",
+        "pending: true",
+        "hidden",
+        "data-value",
+        "[role=\"status\"]",
+        "<span class=\"lt-sr-only\" role=\"status\"></span>",
+        "<lt-suggestion>",
+        "lt-suggestion__list",
+        "<input>",
+        "<lt-suggestion>",
+        "<label>",
+        "<label>",
+        "for",
+        "id"
       ]
     },
     {
@@ -7109,12 +6923,12 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- The stylesheets the page needs. Without a build step it is `<link>`,\n     not `import`: a browser does not resolve a package name. -->\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/tabs/tabs.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->"
+              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">"
             },
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- The links point to the panels. The component writes the roles, the\n     selection and `hidden`. Without JavaScript this is a table of contents. -->\n<lt-tabs>\n  <ul class=\"lt-tabs__list\" aria-label=\"Parts of the claim\">\n    <li><a href=\"#claim\">Claim</a></li>\n    <li><a href=\"#attachments\">Attachments</a></li>\n  </ul>\n  <section class=\"lt-tabs__panel\" id=\"claim\">\n    <h2>Claim</h2>\n    <p>Claim AV-2079-0481 was filed on 4 March 2079.</p>\n  </section>\n  <section class=\"lt-tabs__panel\" id=\"attachments\">\n    <h2>Attachments</h2>\n    <p>Three attachments have been received. The death certificate arrived on 6 March.</p>\n  </section>\n</lt-tabs>\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtTabs } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/tabs/lt-tabs.js\"\n\n  defineLtTabs()\n</script>"
+              "code": "<!-- Each link leads to the id of its panel. The web component makes the\n     links into tabs, and hides the panels that are not selected. -->\n<lt-tabs>\n  <ul class=\"lt-tabs__list\" aria-label=\"Parts of the claim\">\n    <li><a href=\"#claim\">Claim</a></li>\n    <li><a href=\"#attachments\">Attachments</a></li>\n  </ul>\n  <section class=\"lt-tabs__panel\" id=\"claim\">\n    <h2>Claim</h2>\n    <p>Claim AV-2079-0481 was filed on 4 March 2079.</p>\n  </section>\n  <section class=\"lt-tabs__panel\" id=\"attachments\">\n    <h2>Attachments</h2>\n    <p>Three attachments have been received. The death certificate arrived on 6 March.</p>\n  </section>\n</lt-tabs>\n\n<!-- Once, in the page template. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>"
             }
           ],
           "setup": {
@@ -7141,7 +6955,7 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\nimport { defineLtTabs } from \"@lo-tek/interfaces/tabs\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/tabs.css\"\n\ndefineLtTabs()\n\nconst PARTS = [\n  { key: \"claim\", title: \"Claim\" },\n  { key: \"attachments\", title: \"Attachments\" },\n  { key: \"messages\", title: \"Messages\" },\n]\n\nexport function ClaimTabs({ selected = 0 }: { selected?: number }) {\n  const tabs = lt.tabs({\n    id: \"file\",\n    keys: PARTS.map((part) => part.key),\n    label: \"Parts of the claim\",\n    selected,\n  })\n\n  return (\n    <lt-tabs>\n      <ul {...tabs.list}>\n        {tabs.tabs.map((tab, i) => (\n          <li key={tab.id} {...tabs.item}>\n            <a {...tab}>{PARTS[i].title}</a>\n          </li>\n        ))}\n      </ul>\n      {tabs.panels.map((panel, i) => (\n        <section key={panel.id} {...panel}>\n          <h2>{PARTS[i].title}</h2>\n          <p>Content for {PARTS[i].title.toLowerCase()}.</p>\n        </section>\n      ))}\n    </lt-tabs>\n  )\n}"
+              "code": "import { lt } from \"@lo-tek/interfaces/react\"\nimport { defineLtTabs } from \"@lo-tek/interfaces/tabs\"\n\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/tabs.css\"\n\ndefineLtTabs()\n\nconst PARTS = [\n  { key: \"claim\", title: \"Claim\" },\n  { key: \"attachments\", title: \"Attachments\" },\n  { key: \"messages\", title: \"Messages\" },\n]\n\nexport function ClaimTabs({ selected = 0 }: { selected?: number }) {\n  const tabs = lt.tabs({\n    id: \"file\",\n    keys: PARTS.map((part) => part.key),\n    label: \"Parts of the claim\",\n    // The tab that is selected when the page loads, counted from 0.\n    selected,\n  })\n\n  return (\n    <lt-tabs>\n      <ul {...tabs.list}>\n        {tabs.tabs.map((tab, i) => (\n          <li key={tab.id} {...tabs.item}>\n            <a {...tab}>{PARTS[i].title}</a>\n          </li>\n        ))}\n      </ul>\n      {tabs.panels.map((panel, i) => (\n        <section key={panel.id} {...panel}>\n          <h2>{PARTS[i].title}</h2>\n          <p>Content for {PARTS[i].title.toLowerCase()}.</p>\n        </section>\n      ))}\n    </lt-tabs>\n  )\n}"
             }
           ],
           "setup": {
@@ -7163,7 +6977,7 @@
             {
               "lang": "astro",
               "meta": null,
-              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/tabs.css\"\n\nconst parts = [\n  { key: \"claim\", title: \"Claim\" },\n  { key: \"attachments\", title: \"Attachments\" },\n  { key: \"messages\", title: \"Messages\" },\n]\nconst tabs = lt.tabs({\n  id: \"file\",\n  keys: parts.map((part) => part.key),\n  label: \"Parts of the claim\",\n})\n---\n\n<lt-tabs>\n  <ul {...tabs.list}>\n    {tabs.tabs.map((tab, i) => <li><a {...tab}>{parts[i].title}</a></li>)}\n  </ul>\n  {tabs.panels.map((panel, i) => (\n    <section {...panel}>\n      <h2 {...tabs.headings[i]}>{parts[i].title}</h2>\n      <p>Content for {parts[i].title.toLowerCase()}.</p>\n    </section>\n  ))}\n</lt-tabs>\n\n<script>\n  import { defineLtTabs } from \"@lo-tek/interfaces/tabs\"\n  defineLtTabs()\n</script>"
+              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\n\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/tabs.css\"\n\nconst parts = [\n  { key: \"claim\", title: \"Claim\" },\n  { key: \"attachments\", title: \"Attachments\" },\n  { key: \"messages\", title: \"Messages\" },\n]\nconst tabs = lt.tabs({\n  id: \"file\",\n  keys: parts.map((part) => part.key),\n  label: \"Parts of the claim\",\n})\n---\n\n<lt-tabs>\n  <ul {...tabs.list}>\n    {tabs.tabs.map((tab, i) => <li><a {...tab}>{parts[i].title}</a></li>)}\n  </ul>\n  {tabs.panels.map((panel, i) => (\n    <section {...panel}>\n      <h2 {...tabs.headings[i]}>{parts[i].title}</h2>\n      <p>Content for {parts[i].title.toLowerCase()}.</p>\n    </section>\n  ))}\n</lt-tabs>\n\n<script>\n  import { defineLtTabs } from \"@lo-tek/interfaces/tabs\"\n  defineLtTabs()\n</script>"
             }
           ],
           "setup": {
@@ -7185,7 +6999,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- The stylesheets the page needs. Without a build step it is `<link>`,\n     not `import`: a browser does not resolve a package name. -->\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/tabs/tabs.css\">\n<!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtTabs } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/tabs/lt-tabs.js\"\n\n  defineLtTabs()\n</script>\n\n<!-- Datastar itself, after the registration: module scripts run in the\n     order they stand, so no request goes out before the web components\n     exist. Without it the `data-` attributes below do nothing. -->\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n\n<lt-tabs server-controlled data-signals__ifmissing=\"{selectedTab: 0}\" data-on:tab-select=\"$selectedTab = evt.detail.index\">\n  <ul class=\"lt-tabs__list\" aria-label=\"Parts of the claim\">\n    <li><a href=\"#claim\">Claim</a></li>\n    <li><a href=\"#attachments\">Attachments</a></li>\n  </ul>\n  <section class=\"lt-tabs__panel\" id=\"claim\">\n    <h2>Claim</h2>\n    <p>Claim AV-2079-0481 was filed on 4 March 2079.</p>\n  </section>\n  <section class=\"lt-tabs__panel\" id=\"attachments\" hidden=\"until-found\">\n    <h2>Attachments</h2>\n    <p>Three attachments have been received. The death certificate arrived on 6 March.</p>\n  </section>\n</lt-tabs>"
+              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n\n<!-- Once, in the page template, outside what the server sends again.\n     Datastar last, so the web component is there at the first request. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n\n<!-- Datastar sends $selectedTab with every request, and the server writes\n     hidden on the other panels. When the server does not need to know,\n     leave out the attributes on <lt-tabs>, and `hidden` on the panel. -->\n<lt-tabs server-controlled\n         data-signals__ifmissing=\"{selectedTab: 0}\"\n         data-on:tab-select=\"$selectedTab = evt.detail.index\">\n  <ul class=\"lt-tabs__list\" aria-label=\"Parts of the claim\">\n    <li><a href=\"#claim\">Claim</a></li>\n    <li><a href=\"#attachments\">Attachments</a></li>\n  </ul>\n  <section class=\"lt-tabs__panel\" id=\"claim\">\n    <h2>Claim</h2>\n    <p>Claim AV-2079-0481 was filed on 4 March 2079.</p>\n  </section>\n  <section class=\"lt-tabs__panel\" id=\"attachments\" hidden=\"until-found\">\n    <h2>Attachments</h2>\n    <p>Three attachments have been received. The death certificate arrived on 6 March.</p>\n  </section>\n</lt-tabs>"
             }
           ],
           "setup": {
@@ -7212,7 +7026,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "// Once for the whole app, in the page template. Not once per component.\nhead { link(rel = \"stylesheet\", href = LotekWebJar.CSS) }\nbody {\n    claimTabs()\n    script(type = \"module\") { unsafe { +\"import { defineLt } from \\\"${LotekWebJar.REGISTER}\\\"; defineLt()\" } }\n}"
+              "code": "// Once, in the page template.\nhead { link(rel = \"stylesheet\", href = LotekWebJar.CSS) }\nbody {\n    claimTabs()\n    script(type = \"module\") { unsafe { +\"import { defineLt } from \\\"${LotekWebJar.REGISTER}\\\"; defineLt()\" } }\n}"
             }
           ],
           "setup": null
@@ -7225,157 +7039,80 @@
           "meta": null,
           "code": "const tabs = document.querySelector(\"lt-tabs\")\nif (!tabs) throw new Error(\"element not found\")\n\ntabs.selected // 0\ntabs.select(1) // selects \"Attachments\" and sends `tab-select`\ntabs.selected = 2 // the same as select(2)",
           "section": "Which tab is selected"
-        },
-        {
-          "lang": "css",
-          "meta": null,
-          "code": ".lt-tabs__list {\n  --lt-tabs-gap: 0;\n}",
-          "section": "Classes you can style"
         }
       ],
       "inline": [
         "lt.tabs()",
-        ".lt-tabs__list",
-        ".lt-tabs__panel",
-        "aria-selected",
-        "aria-controls",
-        "href",
-        "hidden=\"until-found\"",
-        "href",
-        "lt.tabs()",
-        "@lo-tek/interfaces/react",
-        "aria-label",
-        "lt.tabs()",
-        "@lo-tek/interfaces/react",
-        "aria-selected",
-        "aria-controls",
-        "hidden",
-        "aria-labelledby",
-        "className",
-        "tabIndex",
-        "selected",
+        "id",
         "keys",
-        "#file-attachments",
-        "selected",
-        "server-controlled",
-        "<lt-tabs>",
-        "hidden=\"until-found\"",
-        "hidden=\"\"",
-        "lt.tabs()",
-        "suppressHydrationWarning",
-        "lt.tabs()",
-        "lt.tabs()",
-        "headings",
-        "$selectedTab",
-        "@get",
-        "@post",
-        "hidden",
-        "server-controlled",
-        "hidden=\"until-found\"",
-        "hidden",
-        "hidden",
-        "Lt.tabs()",
-        "lo-tek-kotlinx-html",
-        "name",
+        "file-attachments",
+        "lt",
+        "@lo-tek/interfaces/react",
         "aria-selected=\"true\"",
         "lt.tabs()",
         "hidden",
         "hidden=\"until-found\"",
-        "hidden",
-        "role=\"tab\"",
-        "role=\"tab\"",
-        "hidden",
-        "hidden",
-        "lt.tabs()",
-        "selected",
-        "hidden",
-        "selected",
-        "select()",
-        "selected",
-        "aria-selected",
-        "lt.tabs()",
-        "href",
-        "aria-controls",
-        "<lt-tabs>",
-        "hidden",
-        "tab-select",
-        "select()",
-        "#file-attachments",
-        "#attachments-list",
+        "#attachments",
         "hidden=\"until-found\"",
-        "<iframe srcdoc>",
         "#/claim/1",
         "server-controlled",
+        "<lt-tabs>",
+        "server-controlled",
         "hidden=\"until-found\"",
-        "hidden",
-        "until-found",
-        "display: none",
-        "hidden",
-        "until-found",
-        "defineLtTabs()",
-        "lt.tabs()",
-        "hidden",
-        "tabs.css",
-        "hidden",
-        "<lt-tabs>",
-        "hidden",
-        "aria-selected",
-        "server-controlled",
-        "aria-selected=\"true\"",
-        "display: flow-root",
-        "server-controlled",
-        "<lt-tabs>",
-        "hidden",
-        "aria-selected",
-        "aria-selected",
-        "hidden",
-        "server-controlled",
+        "hidden=\"until-found\"",
         "<lt-tabs>",
         "aria-selected",
-        "hidden",
-        "hidden",
+        "<lt-tabs>",
+        "activation=\"manual\"",
+        "automatic",
+        "server-controlled",
         "tab-select",
-        "tabs.css",
-        "activation",
-        "automatic",
-        "manual",
-        "automatic",
-        "manual",
-        "server-controlled",
+        "detail.index",
+        "selected",
+        "select(index)",
         ".lt-tabs__list",
-        "role=\"tablist\"",
-        "lt.tabs()",
-        ".lt-tabs__panel",
-        "hidden=\"until-found\"",
         ".lt-tabs__list a",
         "aria-selected=\"true\"",
         "aria-disabled=\"true\"",
+        ".lt-tabs__panel",
         "--lt-tabs-gap",
         "var(--lt-spacing-1)",
         "--lt-tabs-padding",
         "var(--lt-spacing-2) var(--lt-spacing-4)",
         "--lt-tabs-panel-space",
         "var(--lt-spacing-4)",
-        "role=\"tab\"",
-        "role=\"tablist\"",
-        "role=\"presentation\"",
-        "role=\"tabpanel\"",
+        "aria-label",
+        "aria-labelledby",
         "lt.tabs()",
-        "aria-label",
-        "aria-label",
-        "aria-labelledby",
-        "aria-label",
-        ".lt-tabs__list",
-        "aria-labelledby",
         "label",
-        "lt.tabs()",
-        "automatic",
-        "activation=\"manual\"",
-        "aria-orientation=\"vertical\"",
-        "dir=\"rtl\"",
         "aria-disabled=\"true\"",
-        "tabindex=\"0\"",
-        "tabindex=\"0\""
+        "aria-orientation=\"vertical\"",
+        "activation=\"manual\"",
+        "lt-tabs__list",
+        "href=\"#attachments\"",
+        "role=\"tab\"",
+        "<a href=\"#attachments\">",
+        "aria-label",
+        "lt",
+        "@lo-tek/interfaces",
+        "lt.tabs()",
+        "@lo-tek/interfaces/react",
+        "#",
+        "location.hash",
+        "defineLtTabs()",
+        "selected",
+        "hidden",
+        "hidden=\"until-found\"",
+        "role=\"tab\"",
+        "hidden",
+        "lt.tabs()",
+        "selected",
+        "server-controlled",
+        "<lt-tabs>",
+        "<lt-tabs>",
+        "hidden",
+        "hidden=\"until-found\"",
+        "aria-selected=\"true\""
       ]
     },
     {
