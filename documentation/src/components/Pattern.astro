@@ -18,7 +18,7 @@ interface Props {
   title: string
   /** The app's file in `kotlin/patterns`, when it has one. */
   kotlin?: string
-  /** The height of the frame. */
+  /** About how high the demo is, so the text below does not move when it has loaded. */
   height?: string
 }
 
@@ -33,7 +33,7 @@ const fold = (folds: { from: number; to: number; what: string }[]) =>
 
 <Tabs>
 	<TabItem label="Try it">
-		<FramedPage src={`/demo/${name}/`} title={title} height={height} skipLink={false} />
+		<FramedPage src={`/demo/${name}/`} title={title} height={height} fit skipLink={false} />
 	</TabItem>
 	<TabItem label="HTML">
 		<Code code={page.code} lang="html" title={`${name}.html`} meta={fold(page.folds)} />

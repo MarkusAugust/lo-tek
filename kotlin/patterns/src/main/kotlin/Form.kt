@@ -181,7 +181,6 @@ fun HTML.orderPage(content: FlowContent.() -> Unit) {
                 }
                 main {
                   max-inline-size: 34rem;
-                  margin-inline: auto;
                   padding: var(--lt-spacing-5);
                 }
                 form, main { display: flex; flex-direction: column; gap: var(--lt-spacing-5); }

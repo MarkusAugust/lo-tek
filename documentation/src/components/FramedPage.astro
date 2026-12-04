@@ -20,6 +20,12 @@ interface Props {
   /** The height of the frame. */
   height?: string
   /**
+   * Whether the frame is as high as what is in it, and follows it when that
+   * grows, as a demo in the text of the page would. `height` then only holds
+   * the place until the page has loaded.
+   */
+  fit?: boolean
+  /**
    * Whether the page in the frame takes the theme the reader chose for the
    * documentation. Off for a demo whose point is to follow the system by
    * itself, such as the theme picker.
@@ -33,6 +39,7 @@ const {
   src,
   title,
   height = "34rem",
+  fit = false,
   followTheme = true,
   skipLink = true,
 } = Astro.props
@@ -45,6 +52,7 @@ const {
 		loading="lazy"
 		style={`height: ${height}`}
 		data-follow-theme={followTheme ? "" : undefined}
+		data-fit={fit ? "" : undefined}
 	></iframe>
 
 	<figcaption>
@@ -86,6 +94,25 @@ const {
 		frame.addEventListener("load", () => handOver(frame))
 		handOver(frame)
 	}
+	/* The frame stands in a tab, and is nothing high while another one shows. */
+	function fit(frame: HTMLIFrameElement) {
+		const body = frame.contentDocument?.body
+		if (!body) return
+		const border = frame.offsetHeight - frame.clientHeight
+		const follow = () => {
+			if (body.offsetHeight > 0)
+				frame.style.height = `${body.offsetHeight + border}px`
+		}
+		new ResizeObserver(follow).observe(body)
+		follow()
+	}
+	for (const frame of document.querySelectorAll<HTMLIFrameElement>(
+		".framed-page iframe[data-fit]",
+	)) {
+		frame.addEventListener("load", () => fit(frame))
+		if (frame.contentDocument?.readyState === "complete") fit(frame)
+	}
+
 	new MutationObserver(() => frames.forEach(handOver)).observe(root, {
 		attributes: true,
 		attributeFilter: ["data-theme"],
