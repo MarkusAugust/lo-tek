@@ -7,7 +7,7 @@
       "text": "<button class=\"lt-bu|t\"></button>",
       "html": true,
       "expect": {
-        "count": 86,
+        "count": 89,
         "kinds": ["class"],
         "range": {
           "start": 15,
@@ -46,7 +46,7 @@
       "text": "<button class=\"lt-bu|t\"></button>",
       "html": false,
       "expect": {
-        "count": 86,
+        "count": 89,
         "kinds": ["class"],
         "range": {
           "start": 15,
@@ -85,7 +85,7 @@
       "text": "<div class=\"lt-card |\"></div>",
       "html": true,
       "expect": {
-        "count": 86,
+        "count": 89,
         "kinds": ["class"],
         "range": {
           "start": 20,
@@ -124,7 +124,7 @@
       "text": "<p>Blåbærsyltetøy 🫐 «æøå»</p>\n<hr class=\"lt-div|\">",
       "html": true,
       "expect": {
-        "count": 86,
+        "count": 89,
         "kinds": ["class"],
         "range": {
           "start": 42,
@@ -236,7 +236,7 @@
       "text": "<button :class=\"lt-|\">",
       "html": true,
       "expect": {
-        "count": 86,
+        "count": 89,
         "kinds": ["class"],
         "range": {
           "start": 16,
@@ -513,7 +513,8 @@
           {
             "label": "data-surface",
             "kind": "attribute",
-            "detail": "accent | brand1 | brand2 | brand3"
+            "detail": "accent | brand1 | brand2 | brand3",
+            "documentation": "Fills the element with a brand colour, and gives what is in it the colours that hold on it. A card, a dialog or a field inside is as usual."
           }
         ]
       }
@@ -761,6 +762,17 @@
         "text": "**Divider** · A line between parts of the content. A CSS component with one class and no JavaScript.\n\n`data-variant`: subtle, strong (default without the attribute)\n\n[Documentation](https://lo-tek.sobernetics.no/components/divider/)",
         "start": 42,
         "end": 52
+      }
+    },
+    {
+      "name": "an attribute any element can have, outside HTML",
+      "call": "hover",
+      "text": "<header data-sur|face=\"brand1\">",
+      "html": false,
+      "expect": {
+        "text": "**`data-surface`** · Fills the element with a brand colour, and gives what is in it the colours that hold on it. A card, a dialog or a field inside is as usual.\n\n`data-surface`: accent | brand1 | brand2 | brand3\n\n[Documentation](https://lo-tek.sobernetics.no/brand-surfaces/)",
+        "start": 8,
+        "end": 20
       }
     }
   ]

@@ -424,6 +424,7 @@ fn from_value(root: &Json) -> Result<Vocabulary, String> {
             let path = format!("attributes.{name}");
             attributes.push(GlobalAttribute {
                 name: name.clone(),
+                description: text(field(attribute, "description", &path)?, &path)?,
                 values: texts(field(attribute, "values", &path)?, &path)?,
                 link: text(field(attribute, "link", &path)?, &path)?,
             });

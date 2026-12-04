@@ -191,6 +191,7 @@ pub struct Class {
 #[derive(Clone, Debug)]
 pub struct GlobalAttribute {
     pub name: String,
+    pub description: String,
     pub values: Vec<String>,
     pub link: String,
 }

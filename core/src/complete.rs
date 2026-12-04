@@ -444,7 +444,10 @@ pub fn complete(
         .attributes
         .iter()
         .filter(|a| begun.starts_with("data-") && a.name.starts_with(&begun))
-        .map(|a| suggestion(&a.name, SuggestionKind::Attribute, a.values.join(" | ")));
+        .map(|a| Suggestion {
+            documentation: Some(a.description.clone()),
+            ..suggestion(&a.name, SuggestionKind::Attribute, a.values.join(" | "))
+        });
     let own = element.map_or(Vec::new(), |element| {
         element
             .attributes
@@ -487,8 +490,16 @@ pub fn hover(text: &[u16], offset: usize, html: bool, vocabulary: &Vocabulary) -
     if value_of(&tag).is_some() || open_quote(&tag.before).is_some() {
         return None;
     }
-    let element = element(&element_of(&tag)?)?;
     let name = word.to_lowercase();
+    if let Some(global) = vocabulary.attributes.iter().find(|a| a.name == name) {
+        return Some(said(format!(
+            "**`{name}`** · {}\n\n`{name}`: {}\n\n[Documentation]({})",
+            global.description,
+            global.values.join(" | "),
+            global.link
+        )));
+    }
+    let element = element(&element_of(&tag)?)?;
     let (_, attribute) = element.attributes.iter().find(|(a, _)| *a == name)?;
     let description =
         attribute_documentation(element, &name).map_or_else(String::new, |d| format!(" · {d}"));
@@ -720,6 +731,7 @@ mod tests {
             let name = found.last().unwrap();
             assert_eq!(name.label, "data-surface", "{markup}");
             assert_eq!(name.detail.as_deref(), Some("warm | cold"), "{markup}");
+            assert_eq!(name.documentation.as_deref(), Some("Fills."), "{markup}");
         }
         // In HTML the editor's own service has both, from html-data.json.
         assert!(at(values, true).is_empty());
