@@ -56,17 +56,10 @@ const BEFORE_CODE = 150
 /** Words in one paragraph, or in one point of a list. */
 const PARAGRAPH = 80
 
-const LATER = "not shortened yet"
-
 /** The pages over a limit, and why. */
 const OVER: Record<string, string> = {
   accessibility:
     "what the developer has to do comes first, and most of it is not code",
-  "brand-surfaces": LATER,
-  customising: LATER,
-  "design-tokens": LATER,
-  tailwind: LATER,
-  "your-own-theme": LATER,
 }
 
 type Node = {

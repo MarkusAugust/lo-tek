@@ -245,9 +245,14 @@ export default defineConfig({
             { label: "Customising", slug: "customising" },
             { label: "Theme builder", link: "/theme-builder/" },
             { label: "Your own theme", slug: "your-own-theme" },
+            { label: "The theme in code", slug: "the-theme-in-code" },
             { label: "Brand surfaces", slug: "brand-surfaces" },
             { label: "Design tokens", slug: "design-tokens" },
             { label: "Tailwind", slug: "tailwind" },
+            {
+              label: "All component variables",
+              slug: "all-component-variables",
+            },
           ],
         },
         {

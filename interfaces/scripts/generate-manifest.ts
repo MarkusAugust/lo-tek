@@ -894,7 +894,9 @@ function classEntriesOf(
  * fallbacks, such as `--lt-list-gap` in a shared list, the first one in the
  * stylesheet applies. Each belongs to the component its name starts with,
  * not to the stylesheet it is read in: `fieldset.css` reads
- * `--lt-label-required-symbol`, and it belongs to the label.
+ * `--lt-label-required-symbol`, and it belongs to the label. Its own
+ * stylesheet also decides the default: `menu.css` reads `--lt-popover-padding`
+ * with the one of a menu, and comes before `popover.css`.
  */
 function tokensOf({ tokens, components }: Input) {
   const componentNames = components.map((d) => d.name)
@@ -926,6 +928,8 @@ function tokensOf({ tokens, components }: Input) {
         ))
           setByComponent.add(m[1])
   const componentVariables: Record<string, Record<string, string>> = {}
+  /** The variables whose default is from the stylesheet of their own component. */
+  const fromOwner = new Set<string>()
   for (const { name, sources } of components) {
     for (const [file, text] of Object.entries(sources)) {
       if (!file.endsWith(".css")) continue
@@ -962,6 +966,10 @@ function tokensOf({ tokens, components }: Input) {
           )
         const owner = ownerOf(variable, name)
         componentVariables[owner] ??= {}
+        if (owner === name && !fromOwner.has(variable)) {
+          fromOwner.add(variable)
+          componentVariables[owner][variable] = fallback
+        }
         componentVariables[owner][variable] ??= fallback
       }
     }

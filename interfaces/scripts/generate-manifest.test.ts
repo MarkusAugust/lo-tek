@@ -265,7 +265,7 @@ const folder = (name: string, css: string, source = "") => ({
   sources: { [`${name}.css`]: css, [`${name}.ts`]: source },
 })
 
-test("a component variable belongs to the component its name starts with, with the first fallback", () => {
+test("a component variable belongs to the component its name starts with, with the first fallback in its own stylesheet", () => {
   const { components } = manifestOf(
     input({
       components: [
@@ -273,13 +273,16 @@ test("a component variable belongs to the component its name starts with, with t
           "fieldset",
           ".a { gap: var(--lt-fieldset-gap, calc(1px + var(--x))); content: var(--lt-label-mark, '*'); }",
         ),
-        folder("label", ".b { content: var(--lt-label-mark, '+'); }"),
+        folder(
+          "label",
+          ".b { content: var(--lt-label-mark, '+'); } .c { content: var(--lt-label-mark, '-'); }",
+        ),
       ],
     }),
   ).tokens
   expect(components).toEqual({
     fieldset: { "--lt-fieldset-gap": "calc(1px + var(--x))" },
-    label: { "--lt-label-mark": "'*'" },
+    label: { "--lt-label-mark": "'+'" },
   })
 })
 
