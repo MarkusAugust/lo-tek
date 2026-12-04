@@ -112,7 +112,7 @@ The documentation on each builder function, the options with their defaults and 
 
 ### In an editor of your own
 
-`Lotek.complete(text, offset)` gives what there is to write at a position in a template: the classes inside a class attribute, the values of an attribute, and the `<lt-…>` elements with their attributes. `Lotek.hover(text, offset)` gives what there is to say about the class at a position, as Markdown, or `null`. The language server and the IntelliJ plugin answer with the same two, and `complete()` and `hover()` on the core from `loadCore()` in `@lo-tek/interfaces/diagnostics` are the same in TypeScript.
+`Lotek.complete(text, offset)` gives what there is to write at a position in a template: the classes inside a class attribute, the values of an attribute, and the `<lt-…>` elements with their attributes. `Lotek.hover(text, offset)` gives what there is to say about the class, the element or the attribute at a position, as Markdown, or `null`. The language server and the IntelliJ plugin answer with the same two, and `complete()` and `hover()` on the core from `loadCore()` in `@lo-tek/interfaces/diagnostics` are the same in TypeScript.
 
 ```kotlin
 val text = """<hr class="lt-divider" data-variant="">"""

@@ -44,8 +44,9 @@ position has to be converted. Line and column start at 1.
 `complete_raw(pointer, length)` takes `{"text": "…", "offset": 12, "html": true}`
 and answers with what there is to write at that position: classes, attribute
 values, and the elements and their attributes when `html` is false.
-`hover_raw(pointer, length)` takes `{"text": "…", "offset": 12}` and answers with
-what there is to say about the class there, or `null`. Both answer 1 with
+`hover_raw(pointer, length)` takes the same and answers with what there is to say
+about the class there, and about the element or the attribute when `html` is false,
+or `null`. Both answer 1 with
 `{"error": …}` for input of another shape.
 
 The loader for JavaScript is in `interfaces/src/diagnostics/core.ts`, and

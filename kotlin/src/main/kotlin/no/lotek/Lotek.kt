@@ -349,11 +349,12 @@ object Lotek {
 
     /**
      * What there is to say about the word at [offset]: an `lt-` class in a
-     * class attribute, or `null`. [offset] and [manifest] are as in
-     * [complete].
+     * class attribute, an `<lt-…>` element or an attribute of one, or `null`.
+     * [offset], [html] and [manifest] are as in [complete]: with [html] it
+     * says nothing about the elements and their attributes.
      */
-    fun hover(text: String, offset: Int, manifest: String? = null): Hover? {
-        val input = "{\"text\":${Json.string(text)},\"offset\":$offset}"
+    fun hover(text: String, offset: Int, html: Boolean = false, manifest: String? = null): Hover? {
+        val input = "{\"text\":${Json.string(text)},\"offset\":$offset,\"html\":$html}"
         val m = Json.parse(edit(HOVER, input, manifest)) as Map<*, *>? ?: return null
         return Hover(text = m["text"] as String, start = (m["start"] as Double).toInt(), end = (m["end"] as Double).toInt())
     }

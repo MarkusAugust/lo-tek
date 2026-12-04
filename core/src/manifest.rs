@@ -342,6 +342,7 @@ fn from_value(root: &Json) -> Result<Vocabulary, String> {
     for (tag, element) in entries(field(root, "elements", "The manifest")?, "elements")? {
         let path = format!("elements.{tag}");
         let mut attributes = Vec::new();
+        let mut attribute_descriptions = Vec::new();
         for (name, attribute) in entries(
             field(element, "attributes", &path)?,
             &format!("{path}.attributes"),
@@ -363,14 +364,23 @@ fn from_value(root: &Json) -> Result<Vocabulary, String> {
                 }
             };
             attributes.push((name.clone(), parsed));
+            if let Some(description) = attribute.get("description") {
+                attribute_descriptions.push((name.clone(), text(description, &attribute_path)?));
+            }
         }
         let element_parts = parts(element, &path)?;
         let element_named = named(element, &path)?;
         check_named(&element_parts, element_named.as_ref(), &path)?;
         elements.push(Element {
             tag: tag.clone(),
+            description: element
+                .get("description")
+                .map(|d| text(d, &path))
+                .transpose()?
+                .unwrap_or_default(),
             link: text(field(element, "link", &path)?, &path)?,
             attributes,
+            attribute_descriptions,
             parts: element_parts,
             removed: removed(element, &path)?,
             named: element_named,

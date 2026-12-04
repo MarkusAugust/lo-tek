@@ -95,8 +95,12 @@ pub struct Named {
 #[derive(Clone, Debug)]
 pub struct Element {
     pub tag: String,
+    /// What the element does. Empty when the manifest says nothing.
+    pub description: String,
     pub link: String,
     pub attributes: Vec<(String, Attribute)>,
+    /// What each attribute does, for those the manifest says it of.
+    pub attribute_descriptions: Vec<(String, String)>,
     pub parts: Vec<Part>,
     /// Attributes that have been removed, with what to use instead.
     pub removed: Vec<(String, String)>,

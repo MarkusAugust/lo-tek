@@ -123,6 +123,7 @@ test("html that is not true or false is refused, and html left out is false", ()
     expect({ input, status }).toEqual({ input, status: 1 })
     const { error } = answer as { error?: unknown }
     expect(typeof error === "string" && error.length > 0).toBe(true)
+    expect(ask("hover_raw", input).status).toBe(1)
   }
   // Left out, it is a file the editor has no service of its own for: the
   // ten elements, as with `false`.
@@ -151,6 +152,8 @@ test("an answer with nothing in it is a list without suggestions, and null from 
   const core = loadCore(MODULE)
   core.loadManifest(MANIFEST)
   expect(core.hover("<p>lt-button</p>", 6)).toBeNull()
+  expect(core.hover("<lt-popover>", 6)).not.toBeNull()
+  expect(core.hover("<lt-popover>", 6, true)).toBeNull()
   expect(core.complete("<p>lt-</p>", 6, false)).toEqual([])
 })
 
@@ -183,7 +186,7 @@ test("what the exports answer is what the port's types say", () => {
     label: "lt-popover",
     kind: "element",
     documentation:
-      "[Documentation](https://lo-tek.sobernetics.no/components/popover/)",
+      "**`<lt-popover>`** · A panel that hangs from a button and closes itself. A button and a panel with the class `lt-popover` and an id from the template; the component sets `popover` and `aria-controls` where the markup came without them, but never the id.\n\n[Documentation](https://lo-tek.sobernetics.no/components/popover/)",
     start: 1,
     end: 6,
   })

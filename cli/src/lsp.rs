@@ -640,7 +640,8 @@ impl Server {
             return Json::Null;
         };
         let document = &self.documents[index];
-        match lotek_core::complete::hover(&document.text, offset, &vocabulary) {
+        let html = self.html_service.contains(&document.language);
+        match lotek_core::complete::hover(&document.text, offset, html, &vocabulary) {
             Some(found) => object(vec![
                 ("contents", markdown(&found.text)),
                 (
@@ -1424,6 +1425,26 @@ mod tests {
             server.take()[0].get("result").cloned().unwrap()
         };
         assert_eq!(unopened, Json::Null);
+    }
+
+    #[test]
+    fn hovers_over_an_element_where_the_editor_has_no_html_service() {
+        let mut server = started();
+        let says = |server: &mut Server, language: &str, marked: &str| {
+            let hover = asked(server, "textDocument/hover", language, marked);
+            let value = hover.get("contents").and_then(|c| c.get("value").cloned());
+            value.and_then(|v| v.as_str().map(str::to_string))
+        };
+        let element = says(&mut server, "php", "<lt-pop|over>").unwrap();
+        assert!(element.starts_with("**`<lt-popover>`** · "), "{element}");
+        let attribute = says(&mut server, "php", "<lt-popover op|en>").unwrap();
+        assert!(
+            attribute.starts_with("**`open`** on `<lt-popover>`"),
+            "{attribute}"
+        );
+        server.html_service = vec!["html".into()];
+        assert_eq!(says(&mut server, "html", "<lt-pop|over>"), None);
+        assert!(says(&mut server, "html", "<b class=\"lt-bu|tton\">").is_some());
     }
 
     #[test]

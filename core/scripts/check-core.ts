@@ -416,6 +416,7 @@ type EditingCase = {
     }
   | {
       call: "hover"
+      html?: boolean
       expect: { text: string; start: number; end: number } | null
     }
 )
@@ -427,7 +428,7 @@ const SAYS: Record<string, string[]> = {
   class: ["detail", "documentation"],
   value: ["detail"],
   element: ["documentation"],
-  attribute: ["detail"],
+  attribute: ["detail", "documentation"],
 }
 let editingCases = 0
 for (const entry of editing.cases) {
@@ -442,7 +443,7 @@ for (const entry of editing.cases) {
   }
   try {
     if (entry.call === "hover") {
-      const answer = core.hover(text, offset)
+      const answer = core.hover(text, offset, entry.html)
       if (sorted(answer) !== sorted(entry.expect))
         failures.push(
           `${at}\n  Expected: ${sorted(entry.expect).slice(0, 400)}\n  Core:     ${sorted(answer).slice(0, 400)}`,

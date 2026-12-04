@@ -716,6 +716,18 @@ fn editing_input(input: &str, shape: &str) -> Result<(Vec<u16>, usize, json::Jso
     Ok((utf16(text), offset as usize, root))
 }
 
+/// Whether the editor has a service of its own for the elements, in `html`.
+/// Left out, it has none.
+fn editing_html(root: &json::Json, shape: &str) -> Result<bool, String> {
+    match root.get("html") {
+        None => Ok(false),
+        Some(json::Json::Bool(html)) => Ok(*html),
+        Some(_) => Err(format!(
+            "The input must be {shape}, where html is true or false."
+        )),
+    }
+}
+
 /// What there is to write where the cursor is:
 /// `{"text": "…", "offset": 12, "html": true}` in, see [`complete::complete`]
 /// for `html`, which is false when it is left out. Answers 0 with the
@@ -736,14 +748,9 @@ pub unsafe extern "C" fn complete_raw(ptr: *mut u8, length: usize) -> u32 {
         Ok(read) => read,
         Err(error) => return refuse(&error),
     };
-    let html = match root.get("html") {
-        None => false,
-        Some(json::Json::Bool(html)) => *html,
-        Some(_) => {
-            return refuse(&format!(
-                "The input must be {shape}, where html is true or false."
-            ))
-        }
+    let html = match editing_html(&root, shape) {
+        Ok(html) => html,
+        Err(error) => return refuse(&error),
     };
     let suggestions: Vec<String> = complete::complete(&text, offset, html, &vocabulary)
         .iter()
@@ -770,9 +777,10 @@ pub unsafe extern "C" fn complete_raw(ptr: *mut u8, length: usize) -> u32 {
 }
 
 /// What there is to say about the word at the cursor:
-/// `{"text": "…", "offset": 12}` in. Answers 0 with `text`, as Markdown, and
-/// the `start` and `end` of the word, or with `null` when there is nothing to
-/// say, or 1 with `{"error": "…"}` like `complete_raw`.
+/// `{"text": "…", "offset": 12, "html": true}` in, with `html` as in
+/// `complete_raw`. Answers 0 with `text`, as Markdown, and the `start` and
+/// `end` of the word, or with `null` when there is nothing to say, or 1 with
+/// `{"error": "…"}` like `complete_raw`.
 ///
 /// # Safety
 /// `ptr` and `length` must come from `alloc(length)`, filled with UTF-8.
@@ -782,11 +790,16 @@ pub unsafe extern "C" fn hover_raw(ptr: *mut u8, length: usize) -> u32 {
     let Some(vocabulary) = manifest::current() else {
         return refuse(NO_MANIFEST);
     };
-    let (text, offset, _) = match editing_input(&input, "{\"text\": \"…\", \"offset\": 12}") {
+    let shape = "{\"text\": \"…\", \"offset\": 12, \"html\": true}";
+    let (text, offset, root) = match editing_input(&input, shape) {
         Ok(read) => read,
         Err(error) => return refuse(&error),
     };
-    respond(match complete::hover(&text, offset, &vocabulary) {
+    let html = match editing_html(&root, shape) {
+        Ok(html) => html,
+        Err(error) => return refuse(&error),
+    };
+    respond(match complete::hover(&text, offset, html, &vocabulary) {
         Some(hover) => format!(
             "{{\"text\":{},\"start\":{},\"end\":{}}}",
             json_string(&hover.text),
@@ -2394,6 +2407,8 @@ mod tests {
         let mut vocabulary = (*manifest::for_tests()).clone();
         vocabulary.elements.push(types::Element {
             tag: "lt-kart".into(),
+            description: String::new(),
+            attribute_descriptions: Vec::new(),
             link: String::new(),
             attributes: vec![("sone".into(), types::Attribute::Text)],
             parts: Vec::new(),
