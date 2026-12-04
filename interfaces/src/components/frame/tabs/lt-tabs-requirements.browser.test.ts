@@ -1510,8 +1510,9 @@ describe("F. Updates from the server", () => {
    * idiomorph recognises an element by its id, as Datastar does. The server
    * sends the markup as the template writes it, without `aria-selected` and
    * without `hidden`, so the morph strips everything the component wrote.
-   * The links have no id, and the panels have the server's, so the nodes are
-   * kept, and the component writes the selection back on the same nodes.
+   * The links and the panels have the ids the server sent, or none, so the
+   * nodes are kept, and the component writes the selection back on the same
+   * nodes.
    */
   for (const [source, markup] of [
     ["bare markup", bar],
@@ -1549,7 +1550,10 @@ describe("F. Updates from the server", () => {
         null,
         "until-found",
       ])
-      expect(links().map((f) => f.id)).toEqual(["", "", ""])
+      const sent = new DOMParser().parseFromString(markup(), "text/html")
+      expect(links().map((f) => f.id)).toEqual(
+        [...sent.querySelectorAll(".lt-tabs__list a")].map((f) => f.id),
+      )
       expect(await warnings(spy)).toEqual([])
     })
   }
