@@ -175,8 +175,8 @@ could be what reads it.
 A page as the server sends it is whole. Then `check` can also require that
 the wiring is right:
 
-- every id in `for`, `aria-describedby`, `aria-labelledby` and `aria-controls`
-  exists on the page, and `for` points to a field or a button;
+- every id in `for`, `aria-describedby`, `aria-labelledby`, `aria-controls` and
+  `popovertarget` exists on the page, and `for` points to a field or a button;
 - no id appears more than once;
 - every field with an `lt-` class has a label: a `<label for>`, a
   `<label>` around it, `aria-label` or `aria-labelledby`;

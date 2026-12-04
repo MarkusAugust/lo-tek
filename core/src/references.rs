@@ -96,12 +96,14 @@ fn role_of(node: &Node) -> Option<String> {
 /// its wiring both end with.
 pub(crate) const HOW: &str = "Write for on the label and id on the field in the template, or put the label around the field. If the code that renders the markup can call a builder function, lt.field({ id }) or Lt.field(id = ...) does it.";
 
-/// The attributes that point at ids, and what the screen reader loses when they miss.
+/// The attributes that point at ids, and what the screen reader loses when
+/// they miss. `popovertarget` has its own message: there everybody loses.
 const REFERENCES: &[(&str, &str)] = &[
     ("for", "the label"),
     ("aria-describedby", "the description"),
     ("aria-labelledby", "the name"),
     ("aria-controls", "the wiring to what the element controls"),
+    ("popovertarget", ""),
 ];
 
 const LABELABLE: &[&str] = &[
@@ -695,6 +697,8 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                             // worked out from; there is no label to lose.
                             if *name == "for" && node.name == "output" {
                                 "The <output> is then not tied to the field it shows the result of".to_string()
+                            } else if *name == "popovertarget" {
+                                "The browser then opens nothing when the button is pressed".to_string()
                             } else {
                                 format!("The screen reader loses {loses}")
                             },
@@ -707,6 +711,7 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                                 "for" => format!(" {HOW}"),
                                 "aria-describedby" => " Write that id on the text that describes this element, or take it out of aria-describedby.".into(),
                                 "aria-labelledby" => " Write that id on the element that names this one, or take it out of aria-labelledby.".into(),
+                                "popovertarget" => " Write that id on the panel.".into(),
                                 _ => String::new(),
                             }
                         ),

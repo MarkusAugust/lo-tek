@@ -2363,6 +2363,10 @@ mod tests {
                 "Write that id on the element that names this one, or take it out of aria-labelledby.",
             ),
             ("aria-controls", "the wiring to what the element controls."),
+            (
+                "popovertarget",
+                "opens nothing when the button is pressed. Write that id on the panel.",
+            ),
         ] {
             let html = format!(r#"<label class="lt-label" {attribute}="borte">x</label>"#);
             let findings = check(&html);

@@ -1159,6 +1159,18 @@ cases.push(
     mentions: ["aria-controls", '"menu"'],
     notMentions: ["lt.field(", "for on the label", "Write that id"],
   },
+  {
+    name: "page: popovertarget points at an id that does not exist",
+    html: `<button class="lt-button" type="button" popovertarget="menu">Menu</button>`,
+    count: 1,
+    page: true,
+    severity: "error",
+    rule: "id-not-found",
+    mentions: [
+      'popovertarget="menu" points at the id "menu", which does not exist on the page. The browser then opens nothing when the button is pressed. Write that id on the panel.',
+    ],
+    notMentions: ["screen reader", "lt.field("],
+  },
   /*
    * `for` on an `<output>` names the fields its result is worked out from.
    * It is not a label, and the advice for one is not for it.
