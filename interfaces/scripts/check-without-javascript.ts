@@ -24,6 +24,7 @@ import { fileURLToPath } from "node:url"
 import { type Browser, chromium, firefox, type Page, webkit } from "playwright"
 import { tabs } from "../src/components/frame/tabs/tabs.js"
 import { attr } from "../src/testing/markup.js"
+import { firefoxLaunch } from "./firefox-launch"
 
 const SRC = fileURLToPath(new URL("../src/", import.meta.url))
 const css = (
@@ -230,7 +231,7 @@ async function axe(engine: string, page: Page, source: string) {
 for (const [engine, type] of Object.entries({ chromium, firefox, webkit })) {
   let browser: Browser | undefined
   try {
-    browser = await type.launch()
+    browser = await type.launch(type === firefox ? firefoxLaunch() : {})
     for (const [source, markup] of Object.entries(SOURCES)) {
       const context = await browser.newContext({ javaScriptEnabled: false })
       const page = await context.newPage()
