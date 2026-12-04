@@ -88,9 +88,11 @@ Object.assign(onTheArea, {
 const kept = (name: string) => name.replace(/^--lt-(color-)?/, "--lt-theme-")
 
 /**
- * The ring is drawn outside the element, on what is around it. So a field in
- * the area has the ring of the area around its ordinary box, and only what is
- * inside a card has the ordinary one. `--lt-surface-ring` is for a component
+ * The ring is drawn outside the element, on what is around it, so it is set on
+ * the children and not on the element. A field in the area has the ring of the
+ * area around its ordinary box, and only what is inside a card has the
+ * ordinary one. A card that is an area and a link has the ring of the page it
+ * lies on. `--lt-surface-ring` is for a component
  * that gives its ring another colour, such as the red one of an invalid
  * field: it is set only where the area decides the colour.
  */
@@ -122,11 +124,28 @@ const areas = SURFACES.map((family) => `[data-surface="${family}"]`)
  * values, or the two would refer to each other, and a generated theme, in a
  * later layer, would win anyway. There the children get the area's.
  */
-const INSIDE = `:is(
+const ROLES_IN_THE_AREA = `:is(
 ${listed(areas, 8)}
       ):not(:where(${HOLDERS.join(", ")})),
     :where(
         :is(${HOLDERS.join(", ")}):is(
+${listed(areas, 12)}
+          )
+          > *
+      )`
+
+/**
+ * The attribute fills the element, whatever component it is on. Three
+ * attributes of specificity, since `.lt-card[data-variant="filled"]` has two,
+ * and a card with `data-theme` on it as well paints itself with the colours of
+ * the theme. CSS outside a layer still wins.
+ */
+const FILLED = `[data-surface][data-surface]:is(
+${listed(areas, 8)}
+      )`
+
+const CHILDREN = `:where(
+        :is(
 ${listed(areas, 12)}
           )
           > *
@@ -148,7 +167,8 @@ const rule = (selector: string, declarations: Declarations) => [
 /**
  * The rules, as lines inside `@layer lotek`.
  *
- * For the screen: a browser leaves the backgrounds out on paper, and the
+ * The ordinary values are kept everywhere, since a rule of the app's own can
+ * read them. The areas are for the screen: a browser leaves the backgrounds out on paper, and the
  * light text of the area would stand on white. And not in forced colours,
  * where the background is the system's and the icons must match it.
  *
@@ -158,15 +178,15 @@ const rule = (selector: string, declarations: Declarations) => [
 export function surfaceLines(): string[] {
   const names = Object.keys(onTheArea)
   return [
-    "  @media screen and (forced-colors: none) {",
-    ...rule(HOLDERS.join(",\n    "), {
+    ...rule(HOLDERS.join(",\n  "), {
       ...Object.fromEntries(
         [...names, RING].map((name) => [kept(name), `var(${name})`]),
       ),
       // A theme inside an area is no longer in the area.
       "--lt-surface-ring": "initial",
-    }),
+    }).map((line) => line.slice(2)),
     "",
+    "  @media screen and (forced-colors: none) {",
     ...SURFACES.flatMap((family) => [
       ...rule(`[data-surface="${family}"]`, {
         "--lt-surface-fill": `var(--lt-theme-${family}-fill)`,
@@ -175,21 +195,19 @@ export function surfaceLines(): string[] {
       }),
       "",
     ]),
-    ...rule(`:where(\n${listed(areas, 8)}\n      )`, {
-      "background-color": FILL,
-      color: CONTENT,
-    }),
+    ...rule(FILLED, { "background-color": FILL, color: CONTENT }),
     "",
     ...rule(ownSurface("\n          > *"), {
       [RING]: `var(${kept(RING)})`,
       "--lt-surface-ring": "initial",
     }),
     "",
-    ...rule(INSIDE, {
-      ...onTheArea,
+    ...rule(CHILDREN, {
       [RING]: `2px solid ${CONTENT}`,
       "--lt-surface-ring": CONTENT,
     }),
+    "",
+    ...rule(ROLES_IN_THE_AREA, onTheArea),
     "",
     ...rule(ownSurface(), {
       // For text in a panel that sets no colour itself, and would otherwise

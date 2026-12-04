@@ -41,7 +41,7 @@ struct Rules {
 fn rules() -> Rules {
     let css = crate::package_file("src/tokens/tokens.css");
     Rules {
-        roles: rule(&css, ":is(\n        [data-surface=\"accent\"]"),
+        roles: rule(&css, "    :is(\n        [data-surface=\"accent\"]"),
         areas: AREAS
             .iter()
             .map(|a| (*a, rule(&css, &format!("    [data-surface=\"{a}\"] {{"))))

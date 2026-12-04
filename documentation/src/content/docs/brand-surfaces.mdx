@@ -136,6 +136,8 @@ To change one colour on one surface, set the role there. This gives the lines be
 }
 ```
 
+When the element has `data-theme` too, that does nothing: set the role on what is inside, or put `data-theme` on an element around it. `--lt-focus-ring` is always set on what is inside, since the ring of the surface itself lies on the page.
+
 The value the theme gives a role, whatever surface it is read on, is in a variable with `theme` where the role has `color`: `--lt-theme-accent-fill` for `--lt-color-accent-fill`.
 
 Two things do not follow the surface. A link without `lt-link` has the browser's blue. `--lt-icon-search`, `--lt-icon-calendar` and `--lt-icon-clock` have the grey of a field.

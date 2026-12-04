@@ -640,6 +640,81 @@ describe("the area, a theme and a colour of the app's own", () => {
     expect(tooFaint(get("card")).faint).toEqual([])
   })
 
+  /*
+   * A component with the attribute on itself is filled, whatever its own
+   * stylesheet paints it with. `.lt-card` won over a background without
+   * specificity, and with `data-theme` on it as well the card kept the page's
+   * colour under links in the area's: 1.03:1.
+   */
+  const INSIDE = `<h3 class="lt-heading">Job</h3>Text ${LINK}<button class="lt-button">x</button>`
+  const FILLED: Record<string, (more: string) => string> = {
+    "a card": (more) => `<div class="lt-card" ${more}>${INSIDE}</div>`,
+    "a filled card": (more) =>
+      `<div class="lt-card" data-variant="filled" ${more}>${INSIDE}</div>`,
+    "a card that is a link": (more) =>
+      `<a class="lt-card" data-interactive href="#a" ${more}><h3 class="lt-card__title">Job</h3><p>Text</p><span class="lt-button">x</span></a>`,
+    "an alert": (more) => `<div class="lt-alert" ${more}>${INSIDE}</div>`,
+    "an alert in a colour": (more) =>
+      `<div class="lt-alert" data-color="danger" ${more}>${INSIDE}</div>`,
+    "an accordion": (more) =>
+      `<details class="lt-accordion" open ${more}><summary>Terms</summary><div class="lt-accordion__content">${INSIDE}</div></details>`,
+    "an accordion without a surface": (more) =>
+      `<details class="lt-accordion" data-variant="ghost" open ${more}><summary>Terms</summary><div class="lt-accordion__content">${INSIDE}</div></details>`,
+    "a badge": (more) => `<span class="lt-badge" ${more}>New</span>`,
+    "a tag": (more) => `<span class="lt-tag" ${more}>New</span>`,
+    "an avatar": (more) => `<span class="lt-avatar" ${more}>MA</span>`,
+  }
+  for (const [what, markup] of Object.entries(FILLED))
+    it(`fills ${what} with the attribute on it, also with a theme`, () => {
+      for (const theme of THEMES)
+        for (const own of ["", ...THEMES])
+          for (const surface of SURFACES) {
+            const where = `${surface} in ${own || "no theme of its own"} on a ${theme} page`
+            const more = own ? `data-theme="${own}"` : ""
+            page(
+              `<div data-theme="${own || theme}"><div data-surface="${surface}" id="plain"></div></div>
+              ${markup(`id="it" data-surface="${surface}" ${more}`)}`,
+              theme,
+            )
+            const { backgroundColor } = getComputedStyle(get("it"))
+            expect(backgroundColor, where).toBe(
+              getComputedStyle(get("plain")).backgroundColor,
+            )
+            expect(tooFaint(get("it")).faint, where).toEqual([])
+            for (const button of get("it").querySelectorAll(".lt-button"))
+              expect(
+                contrast(
+                  getComputedStyle(button).backgroundColor,
+                  backgroundColor,
+                ),
+                where,
+              ).toBeGreaterThanOrEqual(GRAPHIC)
+          }
+    })
+
+  it("draws the ring of a filled card on what is around the card", () => {
+    const card = (id: string) =>
+      `<a class="lt-card" data-interactive data-surface="brand1" href="#a" id="${id}">Job</a>`
+    for (const theme of THEMES) {
+      page(
+        `<div>${card("on-the-page")}</div>
+        <div data-surface="brand2">${card("in-an-area")}</div>
+        <div data-surface="brand2"><div class="lt-card">${card("in-a-card")}</div></div>`,
+        theme,
+      )
+      for (const id of ["on-the-page", "in-an-area", "in-a-card"]) {
+        get(id).focus({ focusVisible: true } as FocusOptions)
+        expect(
+          contrast(
+            getComputedStyle(get(id)).outlineColor,
+            paintedBackground(get(id).parentElement as Element),
+          ),
+          `${id}, ${theme}`,
+        ).toBeGreaterThanOrEqual(GRAPHIC)
+      }
+    }
+  })
+
   it("is written from a theme the generator made", () => {
     // As `lotek theme` writes the file, also before there were areas.
     css(`
@@ -749,6 +824,27 @@ describe.skipIf(server.browser !== "chromium")(
       page(AREA)
       await media("print", {})
       expect(look("area")).toEqual(look("usual"))
+    })
+
+    it("has the theme's own values on paper and in high contrast too", async () => {
+      // The names are for any rule of the app's, and not only in an area.
+      page(
+        `<hr id="rule" style="border: 1px solid var(--lt-theme-neutral-border)">`,
+      )
+      const value = () =>
+        getComputedStyle(get("rule"))
+          .getPropertyValue("--lt-theme-neutral-border")
+          .trim()
+      const onScreen = value()
+      expect(onScreen).toMatch(/^#/)
+      for (const [type, features] of [
+        ["print", {}],
+        ["", { "forced-colors": "active" }],
+      ] as const) {
+        await media(type, features)
+        expect(value()).toBe(onScreen)
+        expect(getComputedStyle(get("rule")).borderTopStyle).toBe("solid")
+      }
     })
 
     it("leaves the colours to the system in high contrast", async () => {
