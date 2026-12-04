@@ -150,7 +150,7 @@
       "additionalProperties": false,
       "properties": {
         "buttonRadius": {
-          "description": "The corners of the button, the pagination and the skip link, as a CSS length, or the number 0. Left out, it is 0.25rem.",
+          "description": "The corners of the button, the pagination, the skip link and the places in the navigation, as a CSS length, or the number 0. Left out, it is 0.25rem.",
           "anyOf": [
             {
               "type": "string"
@@ -176,7 +176,7 @@
           "default": "0.25rem"
         },
         "surfaceRadius": {
-          "description": "The corners of the card, dialog, popover, alert, accordion, error summary, file upload, session timeout, suggestion list, toast, tooltip and the panel of a term, as a CSS length, or the number 0. Left out, each surface keeps its own corner: 0.25rem, and 0.5rem on the card and the dialog.",
+          "description": "The corners of the card, dialog, popover, alert, accordion, error summary, file upload, session timeout, suggestion list, toast, tooltip, the panel of a term and the open menu of the navigation, as a CSS length, or the number 0. Left out, each surface keeps its own corner: 0.25rem, and 0.5rem on the card and the dialog.",
           "anyOf": [
             {
               "type": "string"

@@ -441,5 +441,50 @@
         }
       ]
     }
+  ],
+  "globalAttributes": [
+    {
+      "name": "data-surface",
+      "description": {
+        "kind": "markdown",
+        "value": "Fills the element with a brand colour, and gives what is in it the colours that hold on it. A card, a dialog or a field inside is as usual."
+      },
+      "values": [
+        {
+          "name": "accent",
+          "description": {
+            "kind": "markdown",
+            "value": "The colour of the primary button and the links."
+          }
+        },
+        {
+          "name": "brand1",
+          "description": {
+            "kind": "markdown",
+            "value": "The first brand colour."
+          }
+        },
+        {
+          "name": "brand2",
+          "description": {
+            "kind": "markdown",
+            "value": "The second brand colour."
+          }
+        },
+        {
+          "name": "brand3",
+          "description": {
+            "kind": "markdown",
+            "value": "The third brand colour."
+          }
+        }
+      ],
+      "references": [
+        {
+          "name": "Documentation",
+          "url": "https://lo-tek.sobernetics.no/brand-surfaces/"
+        }
+      ]
+    }
   ]
 }

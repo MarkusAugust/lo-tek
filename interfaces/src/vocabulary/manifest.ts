@@ -16,6 +16,17 @@ export type ManifestAttribute = {
 }
 
 /**
+ * An attribute any element can have. The values are the ones there are rules
+ * for.
+ */
+export type ManifestGlobalAttribute = {
+  /** What the attribute does. */
+  description: string
+  values: readonly string[]
+  link: string
+}
+
+/**
  * A part of an element, or of the markup of a class, such as the control in
  * <lt-field>. Without multiple the first one applies, and without optional
  * the element needs the part.
@@ -659,6 +670,10 @@ export type Manifest = {
    * takes.
    */
   classes: Record<string, ManifestClass>
+  /**
+   * The attributes that mean something on any element, such as data-surface.
+   */
+  attributes?: Record<string, ManifestGlobalAttribute>
   /**
    * Every builder function in lt, with its options and the shape of its
    * result.

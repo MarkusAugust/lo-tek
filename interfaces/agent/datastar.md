@@ -52,14 +52,14 @@ they stand. With Datastar first, the answer to a request at load can reach a
 web component before it is registered, and a `data-on` that calls one of its
 methods throws. Never `async` on either.
 
-`lotek.css` is 135 kB, 17 kB compressed, and has all the components. If you
+`lotek.css` is 172 kB, 21 kB compressed, and has all the components. If you
 want only what you use, `tokens.css` defines all the variables, and all the
 other stylesheets build on it. It must be loaded, and comes first out of
 habit: the order between it and the others does not matter.
 
 ## 2. What exists
 
-36 CSS components and 11 web components, and this is the whole list. The
+39 CSS components and 11 web components, and this is the whole list. The
 classes are `lt-` + kebab-case. Variants are always `data-*` attributes, never
 classes of their own: `data-variant="secondary"`, not `lt-button--secondary`.
 The default variant has no attribute.
@@ -73,9 +73,10 @@ The default variant has no attribute.
 | `lt-avatar`<br>`lt-avatar-stack` | `<span>`, `<button>` or another that fits<br>`<ul>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/avatar/avatar.css` | `data-variant`: square<br>`data-size`: small, large |
 | `lt-badge` | `<span>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/badge/badge.css` | `data-color`: success, warning, danger, neutral |
 | `lt-breadcrumbs` | `<ol>`, `<ul>`, `<menu>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/breadcrumbs/breadcrumbs.css` | none |
-| `lt-button` | `<button>`, `<a href>`, `<a role="link" tabindex="0" aria-disabled="true">`, `<summary>`, `<input type="submit">` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/button/button.css` | `data-variant`: secondary, ghost, danger |
+| `lt-button` | `<button>`, `<a href>`, `<a role="link" tabindex="0" aria-disabled="true">`, `<summary>`, `<input type="submit">` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/button/button.css` | `data-variant`: secondary, ghost, danger<br>`data-size`: small<br>`data-icon-only` (flag) |
 | `lt-card`<br>`lt-card__title` | `<div>`, `<article>`, `<section>`, `<a href>`, `<button>` or another that fits<br>`<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/card/card.css` | `data-variant`: filled<br>`data-interactive` (flag) |
 | `lt-checkbox`<br>`lt-checkbox-row` | `<input type="checkbox">`<br>`<div>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/checkbox/checkbox.css` | `data-state`: invalid, success |
+| `lt-description-list` | `<dl>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/description-list/description-list.css` | `data-variant`: divided |
 | `lt-divider` | `<hr>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/divider/divider.css` | `data-variant`: subtle, strong |
 | `lt-error-text` | `<p>`, `<span>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/error-text/error-text.css` | `data-variant`: warning |
 | `lt-fieldset`<br>`lt-legend` | `<fieldset>`<br>`<legend>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/fieldset/fieldset.css` | `data-state`: invalid, success<br>`data-required`: symbol, text<br>`data-optional` (flag) |
@@ -87,8 +88,10 @@ The default variant has no attribute.
 | `lt-label` | `<label>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/label/label.css` | `data-required`: symbol, text<br>`data-optional` (flag) |
 | `lt-link` | `<a href>`, `<a role="link" tabindex="0" aria-disabled="true">` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/link/link.css` | none |
 | `lt-list` | `<ul>`, `<ol>`, `<menu>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/list/list.css` | `data-variant`: plain, divided |
+| `lt-menu`<br>`lt-menu__group` | `<ul>`<br>`<li>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/menu/menu.css` | none |
+| `lt-navigation`<br>`lt-navigation__list`<br>`lt-navigation__heading` | `<nav>`<br>`<ul>`<br>`<span>`, `<p>`, `<h2>`, `<h3>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/navigation/navigation.css` | `data-orientation`: vertical<br>`data-fold`: lg |
 | `lt-pagination`<br>`lt-pagination__gap` | `<ul>`, `<ol>`, `<menu>`<br>`<span>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/pagination/pagination.css` | none |
-| `lt-paragraph` | `<p>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/paragraph/paragraph.css` | `data-variant`: lead<br>`data-size`: small, large |
+| `lt-paragraph` | `<p>`, `<span>`, `<time>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/paragraph/paragraph.css` | `data-variant`: lead, muted<br>`data-size`: small, large |
 | `lt-progress` | `<progress>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/progress/progress.css` | `data-color`: success, warning, danger |
 | `lt-radio`<br>`lt-radio-row` | `<input type="radio">`<br>`<div>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/radio/radio.css` | `data-state`: invalid, success |
 | `lt-search`<br>`lt-search-row` | `<input type="search">`<br>`<form>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/search/search.css` | `data-state`: invalid, success |
@@ -255,6 +258,22 @@ and store the choice in a cookie the server reads, or in `localStorage`. And
 it must be in the **same tree as `<html>`**, since `:has()` does not see out
 of its own tree; a control inside a shadow root does not set the theme on the
 page.
+
+### A surface in a brand colour
+
+`data-surface` fills an element, such as a header or a band, with a brand
+colour, and gives everything in it colours that hold there. The values are
+`accent`, `brand1`, `brand2`, `brand3`. Write the components as usual inside,
+also in React and kotlinx.html: the attribute has no builder function.
+
+Never paint with `--lt-color-<family>-fill` yourself and put components on it.
+The links, the buttons and the focus ring are made for the page, and cannot be
+read there.
+
+Inside, every colour role keeps its job: `--lt-color-neutral-canvas` is the
+fill, and the text roles are the text to read on it. A component that paints a
+surface of its own, such as a card, a dialog or a text field, is as usual, and
+so is what is in it.
 
 ## 4. Web components
 

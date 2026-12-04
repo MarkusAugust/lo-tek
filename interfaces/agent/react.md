@@ -55,7 +55,7 @@ The name of each stylesheet is in the tables below.
 
 ## 2. What exists
 
-36 CSS components and 11 web components, and this is the whole list. The
+39 CSS components and 11 web components, and this is the whole list. The
 classes are `lt-` + kebab-case. Variants are always `data-*` attributes, never
 classes of their own: `data-variant="secondary"`, not `lt-button--secondary`.
 The default variant has no attribute.
@@ -69,9 +69,10 @@ The default variant has no attribute.
 | `lt-avatar`<br>`lt-avatar-stack` | `<span>`, `<button>` or another that fits<br>`<ul>` or another that fits | `@lo-tek/interfaces/avatar.css` | `data-variant`: square<br>`data-size`: small, large |
 | `lt-badge` | `<span>` or another that fits | `@lo-tek/interfaces/badge.css` | `data-color`: success, warning, danger, neutral |
 | `lt-breadcrumbs` | `<ol>`, `<ul>`, `<menu>` | `@lo-tek/interfaces/breadcrumbs.css` | none |
-| `lt-button` | `<button>`, `<a href>`, `<a role="link" tabindex="0" aria-disabled="true">`, `<summary>`, `<input type="submit">` | `@lo-tek/interfaces/button.css` | `data-variant`: secondary, ghost, danger |
+| `lt-button` | `<button>`, `<a href>`, `<a role="link" tabindex="0" aria-disabled="true">`, `<summary>`, `<input type="submit">` | `@lo-tek/interfaces/button.css` | `data-variant`: secondary, ghost, danger<br>`data-size`: small<br>`data-icon-only` (flag) |
 | `lt-card`<br>`lt-card__title` | `<div>`, `<article>`, `<section>`, `<a href>`, `<button>` or another that fits<br>`<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>` or another that fits | `@lo-tek/interfaces/card.css` | `data-variant`: filled<br>`data-interactive` (flag) |
 | `lt-checkbox`<br>`lt-checkbox-row` | `<input type="checkbox">`<br>`<div>` or another that fits | `@lo-tek/interfaces/checkbox.css` | `data-state`: invalid, success |
+| `lt-description-list` | `<dl>` | `@lo-tek/interfaces/description-list.css` | `data-variant`: divided |
 | `lt-divider` | `<hr>` or another that fits | `@lo-tek/interfaces/divider.css` | `data-variant`: subtle, strong |
 | `lt-error-text` | `<p>`, `<span>` or another that fits | `@lo-tek/interfaces/error-text.css` | `data-variant`: warning |
 | `lt-fieldset`<br>`lt-legend` | `<fieldset>`<br>`<legend>` | `@lo-tek/interfaces/fieldset.css` | `data-state`: invalid, success<br>`data-required`: symbol, text<br>`data-optional` (flag) |
@@ -83,8 +84,10 @@ The default variant has no attribute.
 | `lt-label` | `<label>` | `@lo-tek/interfaces/label.css` | `data-required`: symbol, text<br>`data-optional` (flag) |
 | `lt-link` | `<a href>`, `<a role="link" tabindex="0" aria-disabled="true">` | `@lo-tek/interfaces/link.css` | none |
 | `lt-list` | `<ul>`, `<ol>`, `<menu>` | `@lo-tek/interfaces/list.css` | `data-variant`: plain, divided |
+| `lt-menu`<br>`lt-menu__group` | `<ul>`<br>`<li>` | `@lo-tek/interfaces/menu.css` | none |
+| `lt-navigation`<br>`lt-navigation__list`<br>`lt-navigation__heading` | `<nav>`<br>`<ul>`<br>`<span>`, `<p>`, `<h2>`, `<h3>` | `@lo-tek/interfaces/navigation.css` | `data-orientation`: vertical<br>`data-fold`: lg |
 | `lt-pagination`<br>`lt-pagination__gap` | `<ul>`, `<ol>`, `<menu>`<br>`<span>` or another that fits | `@lo-tek/interfaces/pagination.css` | none |
-| `lt-paragraph` | `<p>` or another that fits | `@lo-tek/interfaces/paragraph.css` | `data-variant`: lead<br>`data-size`: small, large |
+| `lt-paragraph` | `<p>`, `<span>`, `<time>` or another that fits | `@lo-tek/interfaces/paragraph.css` | `data-variant`: lead, muted<br>`data-size`: small, large |
 | `lt-progress` | `<progress>` | `@lo-tek/interfaces/progress.css` | `data-color`: success, warning, danger |
 | `lt-radio`<br>`lt-radio-row` | `<input type="radio">`<br>`<div>` or another that fits | `@lo-tek/interfaces/radio.css` | `data-state`: invalid, success |
 | `lt-search`<br>`lt-search-row` | `<input type="search">`<br>`<form>` or another that fits | `@lo-tek/interfaces/search.css` | `data-state`: invalid, success |
@@ -255,6 +258,22 @@ it must be in the **same tree as `<html>`**, since `:has()` does not see out
 of its own tree; a control inside a shadow root does not set the theme on the
 page.
 
+### A surface in a brand colour
+
+`data-surface` fills an element, such as a header or a band, with a brand
+colour, and gives everything in it colours that hold there. The values are
+`accent`, `brand1`, `brand2`, `brand3`. Write the components as usual inside,
+also in React and kotlinx.html: the attribute has no builder function.
+
+Never paint with `--lt-color-<family>-fill` yourself and put components on it.
+The links, the buttons and the focus ring are made for the page, and cannot be
+read there.
+
+Inside, every colour role keeps its job: `--lt-color-neutral-canvas` is the
+fill, and the text roles are the text to read on it. A component that paints a
+surface of its own, such as a card, a dialog or a text field, is as usual, and
+so is what is in it.
+
 ## 4. Web components
 
 Three rules apply to all of them:
@@ -366,19 +385,21 @@ one.
 
 `lt` is imported from `@lo-tek/interfaces/react`, never from the main entry:
 the React entry gives `className` and `htmlFor`, the main entry gives `class`
-and `for`. The 49 builder functions are in both:
+and `for`. The 52 builder functions are in both:
 
 `lt.accordion()`, `lt.alert()`, `lt.avatar()`, `lt.badge()`,
 `lt.breadcrumbs()`, `lt.button()`, `lt.card()`, `lt.checkbox()`,
-`lt.connectionStatus()`, `lt.dialog()`, `lt.divider()`, `lt.errorSummary()`,
-`lt.errorText()`, `lt.field()`, `lt.fieldset()`, `lt.fileUpload()`,
-`lt.heading()`, `lt.helpText()`, `lt.icon()`, `lt.input()`, `lt.label()`,
-`lt.legend()`, `lt.link()`, `lt.list()`, `lt.pagination()`, `lt.paragraph()`,
-`lt.popover()`, `lt.progress()`, `lt.radio()`, `lt.search()`, `lt.select()`,
-`lt.sessionTimeout()`, `lt.skeleton()`, `lt.skipLink()`, `lt.spinner()`,
-`lt.srOnly()`, `lt.steps()`, `lt.suggestion()`, `lt.switchControl()`,
-`lt.table()`, `lt.tableScroll()`, `lt.tableSort()`, `lt.tabs()`, `lt.tag()`,
-`lt.term()`, `lt.textarea()`, `lt.toast()`, `lt.toggleGroup()`, `lt.tooltip()`
+`lt.connectionStatus()`, `lt.descriptionList()`, `lt.dialog()`,
+`lt.divider()`, `lt.errorSummary()`, `lt.errorText()`, `lt.field()`,
+`lt.fieldset()`, `lt.fileUpload()`, `lt.heading()`, `lt.helpText()`,
+`lt.icon()`, `lt.input()`, `lt.label()`, `lt.legend()`, `lt.link()`,
+`lt.list()`, `lt.menu()`, `lt.navigation()`, `lt.pagination()`,
+`lt.paragraph()`, `lt.popover()`, `lt.progress()`, `lt.radio()`,
+`lt.search()`, `lt.select()`, `lt.sessionTimeout()`, `lt.skeleton()`,
+`lt.skipLink()`, `lt.spinner()`, `lt.srOnly()`, `lt.steps()`,
+`lt.suggestion()`, `lt.switchControl()`, `lt.table()`, `lt.tableScroll()`,
+`lt.tableSort()`, `lt.tabs()`, `lt.tag()`, `lt.term()`, `lt.textarea()`,
+`lt.toast()`, `lt.toggleGroup()`, `lt.tooltip()`
 
 ## 6. Only `open={isOpen || undefined}` works
 
