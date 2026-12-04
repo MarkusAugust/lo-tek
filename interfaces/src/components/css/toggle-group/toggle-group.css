@@ -106,12 +106,19 @@
    * High contrast: the selected option differs only by background colour,
    * and custom colours are overridden in the mode. System colours get
    * through, and `Highlight` with `HighlightText` is exactly the pair the
-   * operating system uses to show that something is selected.
+   * operating system uses to show that something is selected. Adjusted,
+   * Chromium paints a plate in the page's colour behind the text, which is
+   * often that of the text.
    */
   @media (forced-colors: active) {
     .lt-toggle-group__option:has(input:checked) {
+      forced-color-adjust: none;
       background-color: Highlight;
       color: HighlightText;
+    }
+
+    .lt-toggle-group__option:has(input:checked:focus-visible) {
+      outline-color: HighlightText;
     }
   }
 

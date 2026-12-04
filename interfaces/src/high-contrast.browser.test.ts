@@ -183,18 +183,37 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
     }
   })
 
-  it("paints no plate behind the text of a pressed button", async () => {
+  it("paints no plate behind the text of what is chosen, under the mouse too", async () => {
     // Chromium paints one in the page's colour behind all text, and the text
     // on `Highlight` is in that colour too. Computed style does not show it,
     // so the pixel between the two letters is read.
-    const spaces = "&nbsp;".repeat(8)
-    mount(
-      `<button class="lt-button" aria-pressed="true" id="pressed">A${spaces}A</button>`,
-    )
-    await setHighContrast(true)
+    const text = `A${"&nbsp;".repeat(8)}A`
+    const chosen: Record<string, string> = {
+      button: `<button class="lt-button" aria-pressed="true" id="chosen">${text}</button>`,
+      tag: `<button class="lt-tag" data-selectable aria-pressed="true" id="chosen">${text}</button>`,
+      "toggle group": `<fieldset class="lt-toggle-group"><legend class="lt-sr-only">View</legend>
+        <label class="lt-toggle-group__option" id="chosen"><input type="radio" name="v" checked />${text}</label></fieldset>`,
+      pagination: `<ul class="lt-pagination"><li><a href="#" aria-current="page" id="chosen">${text}</a></li></ul>`,
+      suggestion: `<ul class="lt-suggestion__list" role="listbox" style="display: block">
+        <li class="lt-suggestion__option" role="option" aria-selected="true" id="chosen" style="inline-size: fit-content">${text}</li></ul>`,
+    }
 
-    const button = document.getElementById("pressed") as HTMLElement
-    expect(await pixel(button, 0.5)).toEqual(await pixel(button, 0.1))
+    for (const [name, markup] of Object.entries(chosen)) {
+      mount(markup)
+      await setHighContrast(true)
+      const element = document.getElementById("chosen") as HTMLElement
+      const [between, beside] = [0.5, 0.05]
+      expect(await pixel(element, between), name).toEqual(
+        await pixel(element, beside),
+      )
+      const still = await pixel(element, beside)
+
+      await userEvent.hover(element)
+      await waitForPaint()
+      expect(await pixel(element, between), `${name}, hovered`).toEqual(still)
+      await userEvent.unhover(element)
+      await setHighContrast(false)
+    }
   })
 
   it("tells the done, the current and the coming steps apart", async () => {

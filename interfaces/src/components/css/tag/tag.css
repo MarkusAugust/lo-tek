@@ -48,10 +48,14 @@
   }
 
   /* High contrast: the selected tag differs only by colour. System colours
-     get through where ours do not. */
+     get through where ours do not. Adjusted, Chromium paints a plate in the
+     page's colour behind the text, which is often that of the text. */
   @media (forced-colors: active) {
     .lt-tag[aria-pressed="true"] {
+      forced-color-adjust: none;
       background-color: Highlight;
+      border-color: Highlight;
+      outline-color: CanvasText;
       color: HighlightText;
     }
   }
