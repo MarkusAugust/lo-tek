@@ -6,7 +6,7 @@ description: A checkbox for a choice that stands on its own. CSS component with 
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-Plain CSS on an ordinary `<input type="checkbox">`, so the keyboard, `FormData` and the browser's own validation work as before. If the user should choose one of several options, [Radio](../radio/) is right. If the choice turns a setting on or off and takes effect at once, use [Switch](../switch/).
+A box the user ticks, for a choice that stands on its own. For one choice among several, use [Radio](../radio/). For a setting that takes effect at once, use [Switch](../switch/).
 
 ## How to use it
 
@@ -34,24 +34,20 @@ Plain CSS on an ordinary `<input type="checkbox">`, so the keyboard, `FormData` 
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** you spread the attributes in. That is the route in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces",
+// and write `class` and `for` where this has `className` and `htmlFor`
 import { lt } from "@lo-tek/interfaces/react"
 
 <div className={lt.checkbox.row}>
+  {/* lt.checkbox() writes type="checkbox" too */}
   <input {...lt.checkbox()} id="seasonal" name="seasonal" />
   <label {...lt.label()} htmlFor="seasonal">I accept that floors below 12 are seasonal.</label>
 </div>
 ```
 
-The import goes to `/react` here, since the block is JSX. From there the keys are called `className` and `htmlFor`. In Astro and anything else without React you import `@lo-tek/interfaces` and get `class` and `for`.
-
-**If the element is already there,** you set them on it. That is the route when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on a box that is already on the page
 import { lt, type FieldState } from "@lo-tek/interfaces"
 
 const box = document.querySelector<HTMLInputElement>("#confirm")
@@ -64,12 +60,8 @@ box.addEventListener("change", () => {
 })
 ```
 
-`lt.checkbox()` sets `type` for you, so the box cannot become a text field with the checkbox's style. `lt.checkbox.row` gives the class for the row around it. See [Type-safe use](../../type-safe-use/).
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -103,17 +95,15 @@ fun FlowContent.leaseTerms() {
 </Fragment>
 </Example>
 
-| `data-state` | Used for |
-| --- | --- |
-| *(omitted)* | Normal state |
-| `invalid` | Validation has failed |
-| `success` | The choice is confirmed valid. Use sparingly. |
-
-`data-state` is colour. Screen readers also need `aria-invalid="true"`. `lt.checkbox({ state: "invalid" })` and [Field](../field/) both set it.
+| `data-state` | `state` | Used for |
+| --- | --- | --- |
+| *(omitted)* | `default` | The normal state |
+| `invalid` | `invalid` | Validation has failed. The screen reader needs `aria-invalid="true"` too, which `lt.checkbox()` and [Field](../field/) write |
+| `success` | `success` | The choice is confirmed valid. Use it sparingly |
 
 ## Partly checked
 
-"Select all" is neither on nor off when some of the options under it are checked. That state exists only as a property in JavaScript, not as an HTML attribute:
+A "Select all" box is partly checked when only some of the boxes under it are. HTML has no attribute for that, so a script sets `indeterminate`:
 
 ```html
 <div class="lt-checkbox-row">
@@ -137,6 +127,7 @@ fun FlowContent.leaseTerms() {
     const count = [...options].filter((box) => box.checked).length
 
     all.checked = count === options.length
+    // A screen reader says "partially checked" by itself.
     all.indeterminate = count > 0 && count < options.length
   }
 
@@ -150,11 +141,9 @@ fun FlowContent.leaseTerms() {
 </script>
 ```
 
-Screen readers announce the state as "partially checked" by themselves. You do not need `aria-checked="mixed"` on a real `<input>`.
-
 ## Several choices that belong together
 
-If the boxes belong to the same question, group them in a [Fieldset](../fieldset/). The question is then announced before each option.
+Put boxes that answer the same question in a [Fieldset](../fieldset/), so the question is read out too.
 
 <Example styles={["checkbox", "label", "fieldset"]} layout="stack" maxWidth="28rem" code={`
 <fieldset class="lt-fieldset">
@@ -172,13 +161,13 @@ If the boxes belong to the same question, group them in a [Fieldset](../fieldset
 </fieldset>
 `} />
 
-Identical `name` values give one key with several values in `FormData`. Read them with `formData.getAll("notify")`.
+Boxes with the same `name` are sent as several values. Read them with `formData.getAll("notify")`.
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-checkbox` | The box itself |
+| `.lt-checkbox` | The box. The tick is `--lt-icon-check` and the dash is `--lt-icon-dash`, and both follow the theme |
 | `.lt-checkbox-row` | The row that holds the box and the text side by side |
 
 | Variable | Default |
@@ -186,13 +175,13 @@ Identical `name` values give one key with several values in `FormData`. Read the
 | `--lt-checkbox-size` | `var(--lt-spacing-5)`. Set it on the row or further out, so the label follows the middle of the box |
 | `--lt-checkbox-radius` | `var(--lt-spacing-1)` |
 
-The tick and the dash are drawn from `--lt-icon-check` and `--lt-icon-dash`, which follow the theme. See [Customising](../../customising/).
+See [Customising](../../customising/).
 
 ## Accessibility
 
-<ScreenReaderContract component="checkbox" />
+- Give every box a `<label>` with `for`. Otherwise it has no name, and the text cannot be clicked.
+- Let the label say what a tick means: "Tell me when a dry floor comes free", not "Vacancies".
+- Do not send the form when a box changes.
+- If the box has to be checked, write `required` on it.
 
-- Every box needs a `<label>` with `for`. Without it the click area is only the box itself, and the screen reader reads nothing.
-- The text should say what happens when the box is checked, not what the question was called. "Tell me when a dry floor comes free", not "Vacancies".
-- Do not submit the form or navigate when a box changes. The user expects to be able to check several before anything happens.
-- If checking is required, set `required` on the box. The browser then stops the submission itself.
+<ScreenReaderContract component="checkbox" />

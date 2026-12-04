@@ -6,9 +6,7 @@ description: A panel that can be expanded, built on details and summary. CSS com
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-The class goes on a `<details>` with a `<summary>` first. The browser handles opening, closing, the keyboard and screen readers announcing "expanded" or "collapsed".
-
-If you build the same thing from buttons and `aria-expanded`, all of that has to be written again. And the text in a closed panel is hidden with `hidden`, so the browser's own find in page no longer finds it.
+A panel the user opens and closes, built on the browser's own `<details>` and `<summary>`. The browser handles the keyboard, and tells a screen reader whether it is open.
 
 ## How to use it
 
@@ -30,11 +28,9 @@ If you build the same thing from buttons and `aria-expanded`, all of that has to
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** you spread the attributes in. That is the route in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces",
+// and write `class` where this has `className`
 import { lt } from "@lo-tek/interfaces/react"
 
 <details {...lt.accordion()}>
@@ -43,11 +39,8 @@ import { lt } from "@lo-tek/interfaces/react"
 </details>
 ```
 
-The import goes to `/react` here, since the block is JSX. From there the keys are called `className` and `htmlFor`. In Astro and anything else without React you import `@lo-tek/interfaces` and get `class` and `for`.
-
-**If the element is already there,** you set them on it. That is the route when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on a panel that is already on the page
 import { lt } from "@lo-tek/interfaces"
 
 const panel = document.querySelector<HTMLDetailsElement>("#runners-policy")
@@ -55,17 +48,15 @@ if (!panel) throw new Error("element not found")
 
 lt.setAttributes(panel, lt.accordion({ variant: "plain" }))
 
+// The browser's own event. It is sent when the user opens or closes the panel,
+// and when your code sets `open`.
 panel.addEventListener("toggle", () => {
   console.log(panel.open ? "opened" : "closed")
 })
 ```
 
-`lt.accordion.content` gives the class for the content. `toggle` is the browser's own event, and fires both when the user opens the panel and when you set `open` from code.
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -101,20 +92,11 @@ fun FlowContent.questions() {
 | `open` | The panel is open when the page loads |
 | `data-variant="plain"` | Without its own border, for panels stacked directly under each other |
 | `data-variant="ghost"` | Without border or surface and with less room at the sides, for one panel inside something else, such as a card or a form |
-| `name` on several panels | Only one can be open at a time |
-
-`name` is the browser's own way to make an accordion where one panel closes the previous one:
-
-```html
-<details class="lt-accordion" name="questions">…</details>
-<details class="lt-accordion" name="questions">…</details>
-```
-
-If the server sends the panel again in an update, an open panel closes: `open` is the browser's own attribute, and the server's version does not have it. If it should stay open, the server sends `open` back, in Datastar with `data-preserve-attr="open"` on the panel. And TalkBack in Firefox on Android does not open `<details>` on activation; there the user has to tap the `<summary>` itself.
+| The same `name` on several panels | Only one of them is open at a time. Opening one closes the others |
 
 ## One panel inside something else
 
-In a card or a form, a panel with its own frame is a box in a box. `data-variant="ghost"` takes the frame and the surface away, and the summary and the content keep less room at the sides, the same for both, so they line up:
+In a card or a form, `data-variant="ghost"` takes away the frame around the panel.
 
 <Example recipe
   styles={["accordion", "card"]} layout="stack" maxWidth="34rem" code={`
@@ -130,7 +112,7 @@ In a card or a form, a panel with its own frame is a box in a box. `data-variant
 
 ## Heading inside
 
-If the panels should be part of the page structure, put a heading inside the `<summary>`:
+With a heading in the `<summary>`, screen reader users can jump between the panels. The level has to fit the page.
 
 ```html
 <details class="lt-accordion">
@@ -139,24 +121,13 @@ If the panels should be part of the page structure, put a heading inside the `<s
 </details>
 ```
 
-Screen reader users can then jump between the questions with heading navigation. The level must fit the rest of the page.
+## Another symbol than the arrow
 
-## Classes you can style
-
-| Class | What it is |
-| --- | --- |
-| `.lt-accordion` | The panel. The variant comes from `data-variant`. |
-| `.lt-accordion__content` | The content under the heading |
-
-| Variable | Default |
-| --- | --- |
-| `--lt-accordion-radius` | `var(--lt-spacing-1)` |
-| `--lt-accordion-padding` | `var(--lt-spacing-3) var(--lt-accordion-padding-inline)`, the space in the heading |
-| `--lt-accordion-padding-inline` | `var(--lt-spacing-4)`, or `var(--lt-spacing-2)` with `data-variant="ghost"`, the space at the sides, in the heading and the content |
-
-The arrow is drawn with `::after` on the `<summary>`, because the browser's own triangle looks different in every browser. To replace it, overriding `content` and `border` is not enough: the pseudo-element has a fixed width and height and is rotated with `transform`, and the angle changes when the panel is open and in right-to-left. Reset them in the same rule. Give a visible symbol an empty alternative text, otherwise it becomes part of the button's name: the screen reader says "Who can take out a policy? +" when the `<summary>` gets focus. The heading keeps its name, so someone navigating by headings does not hear the symbol. The rule is outside the layer and therefore wins over all the variants in the stylesheet:
+This puts a plus sign where the arrow is. For another symbol while the panel is open, set `content` on `.lt-accordion[open] > summary::after` too.
 
 ```css
+/* The arrow is `::after`, a small box with two borders, turned with
+   `transform`. All of it has to be reset. */
 .lt-accordion > summary::after {
 	content: "+";
 	inline-size: auto;
@@ -165,6 +136,8 @@ The arrow is drawn with `::after` on the `<summary>`, because the browser's own 
 	transform: none;
 }
 
+/* The empty text after the slash keeps the symbol out of the name
+   the screen reader says. */
 @supports (content: "/" / "") {
 	.lt-accordion > summary::after {
 		content: "+" / "";
@@ -172,15 +145,33 @@ The arrow is drawn with `::after` on the `<summary>`, because the browser's own 
 }
 ```
 
-If the symbol should change when the panel is open, set it on `.lt-accordion[open] > summary::after` in the same way.
+## Classes you can style
 
-See [Customising](../../customising/) for how the variables and the layer work.
+| Class | What it is |
+| --- | --- |
+| `.lt-accordion` | The panel, on the `<details>` |
+| `.lt-accordion__content` | The content under the summary |
+
+| Variable | Default |
+| --- | --- |
+| `--lt-accordion-radius` | `var(--lt-spacing-1)` |
+| `--lt-accordion-padding` | `var(--lt-spacing-3) var(--lt-accordion-padding-inline)`, the space in the summary |
+| `--lt-accordion-padding-inline` | `var(--lt-spacing-4)`, or `var(--lt-spacing-2)` with `data-variant="ghost"`, the space at the sides, in the summary and the content |
+
+See [Customising](../../customising/).
 
 ## Accessibility
 
+- Do not put anything the user has to fill in or read in a closed panel.
+- If a field in the panel has an error, open the panel, so the user finds it.
+- Let the `<summary>` say what the panel is about, not "Read more".
+- The `<summary>` is a button already. Do not put another one in it.
+
 <ScreenReaderContract component="accordion" />
 
-- Do not hide anything the user needs to move on. A required form field does not belong in a closed panel.
-- The heading in the `<summary>` should say what comes, not "Read more".
-- Let the panel that contains an error open when the form is validated. Otherwise the user sees an error message without finding the field.
-- The `<summary>` is already a button to the browser. Do not put a button inside it.
+## If something is wrong
+
+| What you see | Why, and what to do |
+| --- | --- |
+| An open panel closes when the server sends it again | The browser keeps the state in `open`, and the server's version does not have it. Send `open` from the server, or write `data-preserve-attr="open"` on the panel if you use Datastar |
+| TalkBack does not open the panel in Firefox on Android | Firefox there does not open `<details>` when TalkBack activates it. The user has to tap the `<summary>` itself |

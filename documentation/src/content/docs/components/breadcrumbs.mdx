@@ -6,7 +6,7 @@ description: A breadcrumb trail that shows where on the site the user is. A CSS 
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-The path from the front page to where the user is now. The class goes on an `<ol>` inside a `<nav>`: the order matters, so the list has to be numbered even though the numbers are not shown.
+Shows the way from the front page to the page the user is on. The class goes on an `<ol>` inside a `<nav>`.
 
 ## How to use it
 
@@ -22,11 +22,8 @@ The path from the front page to where the user is now. The class goes on an `<ol
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** spread the attributes in. That is the way in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
 <nav aria-label="You are here">
@@ -37,11 +34,8 @@ import { lt } from "@lo-tek/interfaces/react"
 </nav>
 ```
 
-The import is from `/react` here, since the block is JSX. From there the keys are `className` and `htmlFor`. In Astro and anything else without React, import `@lo-tek/interfaces` and you get `class` and `for`.
-
-**If the element is already there,** set them on it. That is the way when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on a list that is already on the page
 import { lt } from "@lo-tek/interfaces"
 
 const trail = document.querySelector<HTMLOListElement>("#breadcrumbs")
@@ -51,8 +45,6 @@ lt.setAttributes(trail, lt.breadcrumbs())
 
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -75,15 +67,30 @@ fun FlowContent.trail() {
 </Fragment>
 </Example>
 
-Three things have to be in the markup:
-
-| What | Why |
+| What has to be there | Why |
 | --- | --- |
-| `<nav aria-label="You are here">` | Screen readers list the navigation regions on the page. Without the text this one is just called "navigation". |
-| `<ol>`, not `<ul>` | The order is part of the meaning |
-| `aria-current="page"` on the last step | Says which page the user is on. Colour alone says nothing. |
+| `aria-label="You are here"` on the `<nav>` | A screen reader lists the navigation regions of a page. Without a name this one is only "navigation" |
+| `<ol>`, not `<ul>` | The order is part of the meaning, even though the numbers do not show |
+| `aria-current="page"` on the last step | Says which page the user is on. The step can be a link or plain text |
 
-The separator is added with CSS. If the slash were in the markup, screen readers would read "slash" between every step.
+## Another separator
+
+The slash comes from `::before` on every step after the first, so that it is not in the markup for a screen reader to read. This rule puts another character there:
+
+```css
+.lt-breadcrumbs li + li::before {
+	content: "›";
+}
+
+/* The empty text after the slash keeps the screen reader from saying the
+   character between the steps. The rule above is for browsers that do not
+   know this syntax. */
+@supports (content: "/" / "") {
+	.lt-breadcrumbs li + li::before {
+		content: "›" / "";
+	}
+}
+```
 
 ## Classes you can style
 
@@ -95,26 +102,11 @@ The separator is added with CSS. If the slash were in the markup, screen readers
 | --- | --- |
 | `--lt-breadcrumbs-gap` | `var(--lt-spacing-2)` |
 
-The separator comes from `::before` on every step after the first, and can be replaced. Keep the empty alternative text after the character: generated content is read out, and without it the screen reader says the new character between every step, just as it used to say "slash". The first rule is the fallback for browsers that do not know the syntax and would otherwise discard the whole declaration, as in the stylesheet itself:
-
-```css
-.lt-breadcrumbs li + li::before {
-	content: "›";
-}
-
-@supports (content: "/" / "") {
-	.lt-breadcrumbs li + li::before {
-		content: "›" / "";
-	}
-}
-```
-
-See [Customising](../../customising/) for how the variables and the layer work.
+See [Customising](../../customising/).
 
 ## Accessibility
 
-<ScreenReaderContract component="breadcrumbs" />
+- Do not shorten the steps to "…" on a small screen unless the user can open them again. The trail is there to give the overview.
+- Keep the way back as well. The trail shows where the page is on the site, not where the user came from.
 
-- The last step should be where the user is now, not somewhere to go. Either as a link with `aria-current="page"`, or as plain text.
-- Do not shorten the steps to "..." on a small screen unless they can be expanded. The user then loses exactly the overview the trail is for.
-- The trail does not replace a back button. It shows where in the structure the user is, not where they came from.
+<ScreenReaderContract component="breadcrumbs" />

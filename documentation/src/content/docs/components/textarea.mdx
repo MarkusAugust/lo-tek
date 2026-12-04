@@ -6,7 +6,7 @@ description: A multi-line text field. A CSS component with one class and no Java
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-The same look and states as [Input](../input/), for answers longer than one line.
+A text field for answers that are longer than one line, with the same look and states as [Input](../input/).
 
 ## How to use it
 
@@ -30,21 +30,15 @@ The same look and states as [Input](../input/), for answers longer than one line
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** spread the attributes in. That is the way in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
 <textarea {...lt.textarea({ state: "invalid" })} id="objective" rows={3} />
 ```
 
-The import is from `/react` here, since the block is JSX. From there the keys are `className` and `htmlFor`. In Astro and anything else without React, import `@lo-tek/interfaces` and you get `class` and `for`.
-
-**If the element is already there,** set them on it. That is the way when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on a field that is already on the page
 import { lt, type FieldState } from "@lo-tek/interfaces"
 
 const field = document.querySelector<HTMLTextAreaElement>("#objective")
@@ -53,16 +47,13 @@ if (!field) throw new Error("element not found")
 field.addEventListener("blur", () => {
   const state: FieldState = field.value.trim().length >= 20 ? "success" : "invalid"
 
+  // Also removes the state from the last time
   lt.setAttributes(field, lt.textarea({ state }))
 })
 ```
 
-`state` is the same type as in [Input](../input/) and [Select](../select/), so the value can be passed between them. `lt.setAttributes` clears the state from the previous call, so the field does not stay red after the error is fixed.
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -84,35 +75,33 @@ fun FlowContent.order() {
 </Fragment>
 </Example>
 
-| `data-state` | Used for |
-| --- | --- |
-| *(omitted)* | Normal state |
-| `invalid` | Validation has failed |
-| `success` | The content is confirmed valid |
-
-`data-state` is colour. Screen readers need `aria-invalid="true"` as well, or [Field](../field/), which sets both.
+| `data-state` | `state` | Used for |
+| --- | --- | --- |
+| *(omitted)* | `default` | The normal state |
+| `invalid` | `invalid` | Validation has failed. The screen reader needs `aria-invalid="true"` too, which `lt.textarea()` and [Field](../field/) write |
+| `success` | `success` | The content is confirmed valid |
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-textarea` | The field. The state comes from `data-state`. |
+| `.lt-textarea` | The field. The user can make it taller, but not wider |
 
 | Variable | Default |
 | --- | --- |
-| `--lt-textarea-min-height` | `calc(var(--lt-spacing-4) * 5)` |
+| `--lt-textarea-min-height` | `calc(var(--lt-spacing-4) * 5)`, a little under three rows |
 | `--lt-textarea-padding` | `var(--lt-spacing-2) var(--lt-spacing-3)` |
 | `--lt-textarea-radius` | `var(--lt-spacing-1)` |
 
-`--lt-textarea-min-height` is a minimum height, not a fixed height. `rows` works above it, and the user can still drag the field taller. With the default font and padding the minimum height is a little under three rows, so `rows="1"` and `rows="2"` give the same field, and only `rows="3"` is taller. If `rows` alone should decide the height, set `--lt-textarea-min-height: 0`. The width is locked, since the class sets `resize: vertical`.
+Because of the smallest height, `rows="1"` and `rows="2"` look the same. To let `rows` alone decide, set `--lt-textarea-min-height: 0`.
 
-See [Customising](../../customising/) for how the variables and the layer work.
+See [Customising](../../customising/).
 
 ## Accessibility
 
-<ScreenReaderContract component="textarea" />
+- Give every field a `<label>` that shows, with `for`.
+- If the text has a longest length, say so in the help text. `maxlength` stops the user without saying why.
+- If you count the characters, put the number in an element with `aria-live="polite"`, and change it only near the limit. Otherwise it is read out on every keystroke.
+- Do not turn off `resize`. The user may need it to see a long text.
 
-- Every field needs a visible `<label>` with `for` pointing to the `id`.
-- If the field has an upper limit, say so in the help text before the user types. `maxlength` alone blocks typing without explaining why.
-- If you use a character counter, put it in an element with `aria-live="polite"` and let it announce only when the limit is near. Otherwise it interrupts the reading on every keystroke.
-- Do not turn off `resize`. It is often the only way the user gets an overview of a long text.
+<ScreenReaderContract component="textarea" />

@@ -6,7 +6,7 @@ description: Profile picture or initials. A CSS component with two classes and n
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-A round surface with a picture or initials. The component says nothing about who the person is: the text next to it does that, or a text you give the picture.
+A round picture of a person, or their initials. The name itself has to stand beside the picture, or be the text of the picture when it stands alone.
 
 ## How to use it
 
@@ -19,21 +19,23 @@ A round surface with a picture or initials. The component says nothing about who
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** spread the attributes in. That is the way in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces",
+// and write `class` where this has `className`
 import { lt } from "@lo-tek/interfaces/react"
 
 <span {...lt.avatar({ size: "small" })} aria-hidden="true">DP</span>
 ```
 
-The import is from `/react` here, since the block is JSX. From there the keys are `className` and `htmlFor`. In Astro and anything else without React, import `@lo-tek/interfaces` and you get `class` and `for`.
-
-**If the element is already there,** set them on it. That is the way when you enhance HTML a server or a template has sent:
+```tsx
+// Several that overlap. `lt.avatar.stack` is only the class.
+<ul className={lt.avatar.stack} role="list">
+  <li><span {...lt.avatar({ size: "small" })} aria-hidden="true">DP</span></li>
+</ul>
+```
 
 ```ts
+// Without JSX, on an element that is already on the page
 import { lt } from "@lo-tek/interfaces"
 
 const picture = document.querySelector<HTMLElement>("#owner")
@@ -41,18 +43,8 @@ const picture = document.querySelector<HTMLElement>("#owner")
 lt.setAttributes(picture, lt.avatar({ size: "large" }))
 ```
 
-The list that lets the pictures overlap has only a class, and it hangs on the function. You write `role="list"` yourself, since Safari does not count a list without bullets as a list:
-
-```tsx
-<ul className={lt.avatar.stack} role="list">
-  <li><span {...lt.avatar({ size: "small" })} aria-hidden="true">DP</span></li>
-</ul>
-```
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -84,11 +76,9 @@ fun FlowContent.avatars() {
 <span>Dead Pixel</span>
 `} />
 
-When the name is already there, the picture is decoration. `aria-hidden="true"` stops the initials being read out as "S M" before the name.
+`aria-hidden="true"` keeps the screen reader from saying "D P" before the name. Your page lays out the two, with `display: flex` and a `gap` for example.
 
-The picture and the name are two elements side by side. How they are laid out is the app's layout, not the component's: a flex row with `gap`, a table cell, or whatever else the page uses.
-
-When the picture stands alone, it has to say who it is:
+When the picture stands alone, its `alt` has to say who it is:
 
 ```html
 <span class="lt-avatar">
@@ -107,32 +97,27 @@ When the picture stands alone, it has to say who it is:
 <p>Dead Pixel, Nine Volt and Cold Kettle have decks in the queue</p>
 `} />
 
-The order is reversed in CSS: the first element in the markup sits furthest to the right in the stack. The names have to be somewhere, as in the text below: initials are not identification.
+The first picture in the list is the one furthest to the right. Write `role="list"` on the list, since Safari does not count a list without bullets as a list.
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
 | `.lt-avatar` | The surface with the picture or the initials |
-
-| Class | What it is |
-| --- | --- |
 | `.lt-avatar-stack` | The list of overlapping pictures |
 
 | Variable | Default |
 | --- | --- |
-| `--lt-avatar-size` | `var(--lt-spacing-10)` |
-| `--lt-avatar-radius` | `var(--lt-spacing-1)` |
+| `--lt-avatar-size` | `var(--lt-spacing-10)`. The small and the large one have their own size |
+| `--lt-avatar-radius` | `var(--lt-spacing-1)`. Only for the square one |
 | `--lt-avatar-stack-overlap` | `calc(var(--lt-spacing-2) * -1)` |
 
-`--lt-avatar-size` applies to the default size. `data-size="small"` and `data-size="large"` set their own.
-
-`--lt-avatar-radius` applies only to the square variant. The round one is always round. See [Customising](../../customising/).
+See [Customising](../../customising/).
 
 ## Accessibility
 
-<ScreenReaderContract component="avatar" />
+- Write the name somewhere, also for several pictures. Two people can have the same initials.
+- Write `alt=""` on an `<img>` that is decoration. Without `alt` a screen reader reads the file name.
+- Do not let the colour of the surface mean anything. Not everyone sees it.
 
-- Initials are not identification. Two people can have the same ones, so the name has to be somewhere.
-- An `<img>` without `alt` is read out as the file name. If the picture is decoration, write `alt=""`.
-- Do not let the colour of the surface mean anything. It is arbitrary to anyone who cannot see it.
+<ScreenReaderContract component="avatar" />

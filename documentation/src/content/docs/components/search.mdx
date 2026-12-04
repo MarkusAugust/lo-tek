@@ -6,7 +6,7 @@ description: A search field with a magnifying glass. A CSS component with two cl
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-An `lt-input` with room for a magnifying glass. Both classes are set, so every state and variable from [Input](../input/) applies here too.
+A search field with a magnifying glass. It is an [Input](../input/) with one more class, so write both, and the states and variables of the input apply here too.
 
 ## How to use it
 
@@ -20,24 +20,20 @@ An `lt-input` with room for a magnifying glass. Both classes are set, so every s
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** spread the attributes in. That is the way in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces",
+// and write `class` and `for` where this has `className` and `htmlFor`
 import { lt } from "@lo-tek/interfaces/react"
 
 <form className={lt.search.row} role="search">
   <label {...lt.label()} htmlFor="search">Search breakers</label>
+  {/* Writes both classes, and type="search" */}
   <input {...lt.search()} id="search" />
 </form>
 ```
 
-The import is from `/react` here, since the block is JSX. From there the keys are `className` and `htmlFor`. In Astro and anything else without React, import `@lo-tek/interfaces` and you get `class` and `for`.
-
-**If the element is already there,** set them on it. That is the way when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on a field that is already on the page
 import { lt } from "@lo-tek/interfaces"
 
 const field = document.querySelector<HTMLInputElement>("#search")
@@ -45,12 +41,8 @@ const field = document.querySelector<HTMLInputElement>("#search")
 lt.setAttributes(field, lt.search())
 ```
 
-`lt.search()` sets both `lt-input` and `lt-search`, and `type="search"`. `lt.search.row` gives the class for the row with the field and the button.
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -71,15 +63,15 @@ fun FlowContent.breakerSearch() {
 </Fragment>
 </Example>
 
-`type="search"` gives the browser's own cross for clearing the field, and "Search" instead of "Enter" on the mobile keyboard. Safari and Chrome draw the cross differently, Firefox does not draw it at all, and whether Escape clears the field varies.
-
-`role="search"` on the form lets screen readers jump straight to the search on the page.
-
-## The label cannot be dropped
-
-The placeholder disappears as soon as the user types, and several screen readers do not read it out. If the field is so obviously a search that a visible label becomes noise, hide it with [`.lt-sr-only`](../sr-only/) rather than leaving it out.
+| What you write | What it gives |
+| --- | --- |
+| `type="search"` on the field | "Search" on the keyboard of a phone, and a cross that clears the field in Chrome and Safari. Firefox has none |
+| `role="search"` on the form | A screen reader can jump straight to the search |
+| A `<label>`, with [`lt-sr-only`](../sr-only/) if it need not show | The name of the field. A `placeholder` disappears when the user types, and several screen readers do not read it |
 
 ## Searching as the user types
+
+The number of matches goes in an element with `role="status"`, so that someone who listens to the page knows whether the search found anything:
 
 ```html
 <label class="lt-label lt-sr-only" for="search">Search the catalogue</label>
@@ -92,25 +84,25 @@ The placeholder disappears as soon as the user types, and several screen readers
   let timeout
 
   field.addEventListener("input", () => {
+    // The search waits until the user has stopped typing. Otherwise the number of
+    // matches is read out on every keystroke.
     clearTimeout(timeout)
     timeout = setTimeout(async () => {
       const response = await fetch(`/api/breakers?q=${encodeURIComponent(field.value)}`)
       const breakers = await response.json()
 
-      renderResults(breakers)
+      renderResults(breakers) // your own function, which shows the list
       status.textContent = `${breakers.length} matches`
     }, 300)
   })
 </script>
 ```
 
-The 300 millisecond delay is not only for the server. Without it the number of matches is read out on every keystroke.
-
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-search` | The search field. Used together with `.lt-input`. |
+| `.lt-search` | The search field, together with `.lt-input`. The icon is `--lt-icon-search`, and follows the theme |
 | `.lt-search-row` | The row with the field and the button |
 
 | Variable | Default |
@@ -118,12 +110,11 @@ The 300 millisecond delay is not only for the server. Without it the number of m
 | `--lt-search-icon-space` | `var(--lt-spacing-10)` |
 | `--lt-search-icon-size` | `var(--lt-spacing-5)` |
 
-The icon comes from `--lt-icon-search` and follows the theme. See [Customising](../../customising/).
+See [Customising](../../customising/).
 
 ## Accessibility
 
-<ScreenReaderContract component="search" />
+- If you take away the browser's cross, give the user another way to clear the field. It is awkward by hand on a phone.
+- Let the field have the focus from the start only when searching is what the page is for.
 
-- Announce the number of matches in an element with `role="status"`. Without it, someone listening to the page does not know whether the search found anything.
-- Do not remove the browser's cross without offering something else. Clearing the field by hand is awkward on a phone.
-- If search is the main function of the page, let the field have focus from the start. If it is one of several tools, do not: focus that jumps is confusing.
+<ScreenReaderContract component="search" />

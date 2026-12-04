@@ -6,13 +6,9 @@ description: A small help text shown on hover and focus. CSS component with two 
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-A bubble with an addition to something that is already on the screen. It must never carry information the user needs: on a touch screen there is neither hover nor focus until something is tapped.
-
-If the text is needed to fill in a field, it belongs in a [Help Text](../help-text/) under the field.
+A small text that shows when the user points at something or moves the focus to it. Use it only for an addition. What the user needs in a field belongs in a [Help Text](../help-text/).
 
 ## How to use it
-
-The bubble is hidden until the trigger gets the mouse or focus. Hold the mouse over the button below, or move to it with Tab, and it appears:
 
 <Example
   recipe
@@ -36,11 +32,9 @@ The bubble is hidden until the trigger gets the mouse or focus. Hold the mouse o
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** you spread the attributes in. That is the route in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces",
+// and write `class` where this has `className`
 import { lt } from "@lo-tek/interfaces/react"
 
 <span {...lt.tooltip()}>
@@ -49,11 +43,8 @@ import { lt } from "@lo-tek/interfaces/react"
 </span>
 ```
 
-The import goes to `/react` here, since the block is JSX. From there the keys are called `className` and `htmlFor`. In Astro and anything else without React you import `@lo-tek/interfaces` and get `class` and `for`.
-
-**If the element is already there,** you set them on it. That is the route when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on an element that is already on the page
 import { lt } from "@lo-tek/interfaces"
 
 const wrapper = document.querySelector<HTMLElement>("#appraise")
@@ -61,12 +52,8 @@ const wrapper = document.querySelector<HTMLElement>("#appraise")
 lt.setAttributes(wrapper, lt.tooltip())
 ```
 
-`lt.tooltip.bubble` gives the class for the bubble. See [Type-safe use](../../type-safe-use/).
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -95,18 +82,16 @@ fun FlowContent.appraise() {
 </Fragment>
 </Example>
 
-Two things must be right:
+Hold the mouse over the button, or move to it with Tab.
 
-| What | Why |
+| What you write | Why |
 | --- | --- |
-| `aria-describedby` from the trigger to the bubble | Without it the bubble is just something that appears on the screen, and is never announced |
+| `aria-describedby` on the button, with the id of the bubble | The screen reader reads the text with the button, also while the bubble is hidden. Without it the text is never read |
 | `role="tooltip"` on the bubble | Says what kind of text it is |
-
-The bubble is shown on `:hover` and on `:focus-within`. The focus part is not optional: a bubble that only appears with the mouse does not exist for someone using the keyboard.
 
 ## Icon button with a name
 
-A button with only an icon needs a name, not a help bubble. The two are different things:
+A button with only an icon needs a name, and the bubble is not one. Write the name in `aria-label`:
 
 ```html
 <span class="lt-tooltip">
@@ -120,14 +105,12 @@ A button with only an icon needs a name, not a help bubble. The two are differen
 </span>
 ```
 
-`aria-label` is the name the button is announced with. The bubble is the addition. If you use the bubble as the name, the button has no name until it gets focus.
-
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
 | `.lt-tooltip` | The wrapper around the trigger and the bubble |
-| `.lt-tooltip__bubble` | The bubble with the text |
+| `.lt-tooltip__bubble` | The bubble with the text. It is centred above the trigger, moves in from the edge of the window, and goes below when there is no room above |
 
 | Variable | Default |
 | --- | --- |
@@ -135,18 +118,21 @@ A button with only an icon needs a name, not a help bubble. The two are differen
 | `--lt-tooltip-padding` | `var(--lt-spacing-1) var(--lt-spacing-2)` |
 | `--lt-tooltip-radius` | `var(--lt-spacing-1)` |
 
-The bubble sits centred above the trigger, and keeps inside the window: at a side edge it is moved in, and where there is no room above, as at the top of the window, it goes below the trigger. An invisible bridge as wide as the trigger covers the gap on the side the bubble went to, so the mouse can move onto it. That uses anchor positioning in CSS, in left-to-right text. In right-to-left text, and in a browser without it, older than Chromium 131, Safari 26 or Firefox 147, the bubble stays centred above, and part of it can end up outside the window at an edge: Firefox placed a right-to-left bubble on the wrong side. Inside an element with `transform` or a filter, the bubble keeps inside that element instead, and stays above the trigger if there is no room. It is not cut off by `overflow: hidden` or a scrolling box around the trigger. In vertical writing it is not kept inside the window. The bubble is not in the top layer: where the trigger sits in a stacking context, as a main area with `isolation: isolate` beside a sidebar, what stands outside it can cover the bubble.
-
-The bubble is `display: none` when hidden, so it takes no space, and fades in with `opacity`. A hidden bubble is out of the accessibility tree, but `aria-describedby` reads the text it points to even when it is hidden, so the description follows the button before the bubble is shown.
-
-See [Customising](../../customising/) for how the variables and the layer work.
+See [Customising](../../customising/).
 
 ## Accessibility
 
+- Do not put anything the user needs in the bubble. A touch screen has no hover.
+- **Escape does not close the bubble,** and WCAG 1.4.13 requires that the user can close it. Use it only where it covers nothing the user needs to see. If not, use [Popover](../popover/), which closes with Escape.
+- Keep the text short, since the bubble cannot scroll, and put no links or buttons in it.
+- Do not use it on a field that has a help text.
+
 <ScreenReaderContract component="tooltip" />
 
-- Nothing that exists only in the bubble can be necessary. Assume half the users never see it.
-- Keep the text short. The bubble cannot scroll. The mouse can move from the button onto the bubble without it disappearing, but it closes when the mouse leaves both.
-- Do not put links or buttons inside. The bubble is a description, not a panel.
-- **The bubble cannot be dismissed with Escape.** WCAG 1.4.13 requires that content appearing on hover and focus can be dismissed without moving the mouse or focus. That requires JavaScript, and Tooltip is only CSS. So use it only where the bubble does not cover anything the user needs to see, or use [Popover](../popover/), which closes with Escape.
-- A bubble on a field that already has help text is doubling up. Choose one.
+## If something is wrong
+
+| What you see | Why, and what to do |
+| --- | --- |
+| Part of the bubble is outside the window, or cut off by a box that scrolls | The browser is older than Chromium 131, Safari 26 or Firefox 147, or the text is right to left or vertical. The bubble then stands above the trigger whatever is around it, so make room for it there |
+| The bubble is kept inside a box on the page, and not inside the window | The box has `transform` or a filter. Move the trigger out of it, or give the box room above the trigger |
+| Something on the page covers the bubble | The bubble is not in the top layer, as a popover is. If the trigger is in an area with `isolation: isolate`, what stands outside the area can cover it. Give the area `position: relative` and a higher `z-index` |

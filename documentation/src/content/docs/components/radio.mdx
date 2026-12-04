@@ -6,9 +6,7 @@ description: Radio buttons for one choice among several. A CSS component with tw
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-Plain CSS on an ordinary `<input type="radio">`. The buttons in a group are tied together by `name`, and that is what lets only one be selected, and lets the arrow keys move between them.
-
-If the user can choose several, use [Checkbox](../checkbox/). If there are many options, [Select](../select/) takes less room on the screen.
+Radio buttons, for one choice among several. If the user can choose several, use [Checkbox](../checkbox/). If there are many options, [Select](../select/) takes less room.
 
 ## How to use it
 
@@ -35,24 +33,20 @@ If the user can choose several, use [Checkbox](../checkbox/). If there are many 
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** spread the attributes in. That is the way in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces",
+// and write `class` and `for` where this has `className` and `htmlFor`
 import { lt } from "@lo-tek/interfaces/react"
 
 <div className={lt.radio.row}>
+  {/* All the buttons in the group have the same `name`. */}
   <input {...lt.radio()} id="lease-1" name="lease" value="1" />
   <label {...lt.label()} htmlFor="lease-1">One month</label>
 </div>
 ```
 
-The import is from `/react` here, since the block is JSX. From there the keys are `className` and `htmlFor`. In Astro and anything else without React, import `@lo-tek/interfaces` and you get `class` and `for`.
-
-**If the element is already there,** set them on it. That is the way when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on buttons that are already on the page
 import { lt } from "@lo-tek/interfaces"
 
 const buttons = document.querySelectorAll<HTMLInputElement>("[name='lease']")
@@ -64,12 +58,8 @@ function mark(invalid: boolean) {
 }
 ```
 
-You set `name` yourself, since only you know what the group is called. `lt.radio.row` gives the class for the row around it. See [Type-safe use](../../type-safe-use/).
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -102,7 +92,8 @@ fun FlowContent.lease() {
 </Fragment>
 </Example>
 
-The group always belongs in a [Fieldset](../fieldset/). Without it only the option is read out, not the question it answers.
+- Put the group in a [Fieldset](../fieldset/). Without it only the option is read out, and not the question.
+- Give all the buttons in the group the same `name`. That is what lets only one be selected, and what lets the arrow keys move between them.
 
 ## States
 
@@ -113,32 +104,29 @@ The group always belongs in a [Fieldset](../fieldset/). Without it only the opti
 </div>
 `} />
 
-| `data-state` | Used for |
-| --- | --- |
-| *(omitted)* | Normal state |
-| `invalid` | Validation has failed |
-| `success` | The choice is confirmed valid. Use sparingly. |
-
-If validation fails, set the state on every button in the group. It is the group that is invalid, not one of the buttons.
+| `data-state` | `state` | Used for |
+| --- | --- | --- |
+| *(omitted)* | `default` | The normal state |
+| `invalid` | `invalid` | Validation has failed. Write it on every button in the group, with `aria-invalid="true"`, which `lt.radio()` writes |
+| `success` | `success` | The choice is confirmed valid. Use it sparingly |
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-radio` | The button itself |
+| `.lt-radio` | The button. The dot is drawn in `--lt-color-accent-content` |
 | `.lt-radio-row` | The row that holds the button and the text side by side |
 
 | Variable | Default |
 | --- | --- |
 | `--lt-radio-size` | `var(--lt-spacing-5)`. Set it on the row or further out, so the label follows the middle of the button |
 
-The dot is a gradient drawn in `--lt-color-accent-content`, so it follows the theme without a separate image. See [Customising](../../customising/).
+See [Customising](../../customising/).
 
 ## Accessibility
 
-<ScreenReaderContract component="radio" />
+- Do not select an option in advance when the choice has a consequence. The user may then send an answer they never thought about.
+- Leave the keys as they are. The arrow keys move and select at the same time, and Tab leaves the group.
+- For two options that are the opposite of each other, consider a [Checkbox](../checkbox/) or a [Switch](../switch/).
 
-- Every button in the group has to share `name`. Without it each button becomes its own group, and the user can choose several.
-- The arrow keys move between the buttons and select at the same time. Tab leaves the whole group. That is the browser's own behaviour, and it should not be overridden.
-- Do not preselect an option when the choice has a consequence. The default then becomes an answer the user never considered.
-- If you only have two options that are each other's opposite, consider [Checkbox](../checkbox/) or [Switch](../switch/) instead.
+<ScreenReaderContract component="radio" />

@@ -6,11 +6,9 @@ description: A link that skips past the menu to the main content. A CSS componen
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-Otherwise someone navigating by keyboard has to go through the whole menu on every single page. The link sits off screen until it gets focus, and is usually the first element in `<body>`.
+A link that takes keyboard users past the menu to the main content. It is off the screen until it gets the focus, and is the first element in `<body>`.
 
 ## How to use it
-
-The link sits off screen until it gets focus. The preview below forces it into view, so you can see how it looks when it is visible. The markup is the same as in a real page:
 
 <Example
   recipe
@@ -27,21 +25,15 @@ The link sits off screen until it gets focus. The preview below forces it into v
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** spread the attributes in. That is the way in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
 <a {...lt.skipLink()} href="#main-content">Skip to main content</a>
 ```
 
-The import is from `/react` here, since the block is JSX. From there the keys are `className` and `htmlFor`. In Astro and anything else without React, import `@lo-tek/interfaces` and you get `class` and `for`.
-
-**If you have the element in a variable,** set them on it with `setAttributes`. That is the way without JSX, whether you just created the element or found it in a page the server sent:
-
 ```ts
+// Without JSX
 import { lt } from "@lo-tek/interfaces"
 
 const link = document.createElement("a")
@@ -54,8 +46,6 @@ document.body.prepend(link)
 
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -70,7 +60,7 @@ fun FlowContent.skip() {
 </Fragment>
 </Example>
 
-The placement is the only thing that comes in addition. The link should be the first thing in `<body>`, and the target has to be able to receive focus:
+The example shows the link all the time. On a page it shows when it gets the focus:
 
 ```html
 <body>
@@ -78,17 +68,11 @@ The placement is the only thing that comes in addition. The link should be the f
 
   <header>…</header>
 
+  <!-- With tabindex="-1" the focus moves here too, and the screen reader says where
+       the user is. Without it, only the view moves. -->
   <main id="main-content" tabindex="-1">…</main>
 </body>
 ```
-
-`tabindex="-1"` on the target is necessary. Without it the browser moves the view there, but not focus: `document.activeElement` becomes `<body>`, and the screen reader is not told that the user has reached the content. With the attribute `<main>` gets focus, and the assistive technology reads out where the user is. The keyboard order is not the problem, since the browser continues from the target after the jump anyway. It is the focus and the announcement that are missing without the attribute.
-
-## Why it cannot be hidden
-
-The link is moved off screen with `transform`, not with `display: none` or `visibility: hidden`. The last two take the element out of the keyboard order, and the link then does not exist for the person who needs it.
-
-It appears on `:focus`, not `:focus-visible`. Focus set from code after a mouse click does not count as visible focus, and the link would then stay hidden for someone who jumps there from a script, for example from a button. After a keystroke, and right after the page has loaded, it counts as visible, but it is the mouse click that decides the choice.
 
 ## Classes you can style
 
@@ -101,13 +85,19 @@ It appears on `:focus`, not `:focus-visible`. Focus set from code after a mouse 
 | `--lt-skip-link-padding` | `var(--lt-spacing-2) var(--lt-spacing-4)` |
 | `--lt-skip-link-radius` | `var(--lt-spacing-1)` |
 
-See [Customising](../../customising/) for how the variables and the layer work.
+See [Customising](../../customising/).
 
 ## Accessibility
 
+- Say where the link goes: "Skip to main content", not "Skip".
+- Do not hide the link with `display: none` or `visibility: hidden`. The keyboard does not reach it then.
+- If there is a search at the top as well, one more link can go there. More than two are a menu of their own.
+- Load the page and press Tab once. The link has to be the first thing that gets the focus.
+
 <ScreenReaderContract component="skip-link" />
 
-- The link should be the first element on the page to get focus. If it comes after the menu, it helps nobody.
-- The text should say where you end up. "Skip to main content", not "Skip".
-- If the page has both a menu and a search at the top, one more link can be justified, for example to the search. More than two become a menu in themselves.
-- Test it with Tab as the first keystroke after the page has loaded. That is the only way to see that it works.
+## If something is wrong
+
+| What you see | Why, and what to do |
+| --- | --- |
+| The page moves when the link is followed, but the screen reader says nothing | The target cannot get the focus. Write `tabindex="-1"` on it |

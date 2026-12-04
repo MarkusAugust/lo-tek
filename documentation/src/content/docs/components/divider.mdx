@@ -6,7 +6,7 @@ description: A line between parts of the content. A CSS component with one class
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-The class goes on a plain `<hr>`. The browser's own rule has both a border and a height, and both have to be reset before the colour from the tokens is the only one shown. It also has auto margins at the sides, which in a flex column make the line 0 pixels wide. The class resets them, so the line fills the width.
+A line between two parts of the content. The class goes on a plain `<hr>`, and the line fills the width it is given.
 
 ## How to use it
 
@@ -22,21 +22,15 @@ The class goes on a plain `<hr>`. The browser's own rule has both a border and a
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** spread the attributes in. That is the way in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
 <hr {...lt.divider({ variant: "subtle" })} />
 ```
 
-The import is from `/react` here, since the block is JSX. From there the keys are `className` and `htmlFor`. In Astro and anything else without React, import `@lo-tek/interfaces` and you get `class` and `for`.
-
-**If you have the element in a variable,** set them on it with `setAttributes`. That is the way without JSX, whether you just created the element or found it in a page the server sent:
-
 ```ts
+// Without JSX
 import { lt } from "@lo-tek/interfaces"
 
 const rule = document.createElement("hr")
@@ -46,8 +40,6 @@ lt.setAttributes(rule, lt.divider({ variant: "subtle" }))
 
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -68,37 +60,37 @@ fun FlowContent.recovery() {
 </Fragment>
 </Example>
 
-| `data-variant` | Used for |
-| --- | --- |
-| *(omitted)* | An ordinary break between two parts |
-| `strong` | A clear break, for example before a summary |
-| `subtle` | A faint break between rows in a list |
+| `data-variant` | `variant` | Used for |
+| --- | --- | --- |
+| *(omitted)* | `default` | An ordinary break between two parts |
+| `strong` | `strong` | A clear break, for example before a summary |
+| `subtle` | `subtle` | A faint break between rows in a list |
 
 ## When the line should not be read out
 
-`<hr>` is announced as a break in the content. If the line is only decoration between two boxes that are already visually separate, say that it means nothing:
+A screen reader announces an `<hr>` as a break in the content. If the line is only decoration between two boxes that already look separate, hide it:
 
 ```html
 <hr class="lt-divider" data-variant="subtle" aria-hidden="true" />
 ```
 
-If it separates two real parts of the page, it should stay in the accessibility tree. It is then the only way the screen reader learns that a topic has ended.
+Do not hide a line between two real parts of the page. It may be all that tells the screen reader that a topic has ended.
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-divider` | The line. The strength comes from `data-variant`. |
+| `.lt-divider` | The line |
 
 | Variable | Default |
 | --- | --- |
-| `--lt-divider-space` | `var(--lt-spacing-4)` |
+| `--lt-divider-space` | `var(--lt-spacing-4)`, above and below the line |
 
-`--lt-divider-space` is the space above and below the line. See [Customising](../../customising/).
+See [Customising](../../customising/).
 
 ## Accessibility
 
-<ScreenReaderContract component="divider" />
+- Use a heading where the reader needs to know what comes next. A line only says that something has ended.
+- Between the items of a list, hide the line with `aria-hidden="true"` or leave it out. Otherwise it is read out for every item.
 
-- Do not use a line where a heading belongs. A heading says what is coming; a line only says that something has ended.
-- A line between every item in a list is noise to someone listening to the page. Use `aria-hidden="true"`, or leave it out.
+<ScreenReaderContract component="divider" />

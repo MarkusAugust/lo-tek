@@ -6,7 +6,7 @@ description: Link style for navigation in running text. A CSS component with one
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-A link style with a clear underline, hover and a focus indicator. If the link should look like a button, use [Button](../button/) on the `<a>` element instead.
+A link in running text, with an underline, hover and a focus indicator. If the link should look like a button, use [Button](../button/) on the `<a>`.
 
 ## How to use it
 
@@ -20,37 +20,30 @@ A link style with a clear underline, hover and a focus indicator. If the link sh
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** spread the attributes in. That is the way in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
 <a {...lt.link()} href="/small-print">Read the small print</a>
 ```
 
-The import is from `/react` here, since the block is JSX. From there the keys are `className` and `htmlFor`. In Astro and anything else without React, import `@lo-tek/interfaces` and you get `class` and `for`.
-
-**If the element is already there,** set them on it. That is the way when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, here a link to something that may not be ready
 import { lt } from "@lo-tek/interfaces"
 
 const link = document.querySelector<HTMLAnchorElement>("#payout-statement")
 const ready = await hasPayoutStatement() // the app's own check
 
+// Writes aria-disabled, role and tabindex, or removes them. Run it again when the
+// statement is ready. A role or tabindex of your own has to be set after this.
 lt.setAttributes(link, lt.link({ disabled: !ready }))
+// You set and remove href yourself.
 if (ready) link?.setAttribute("href", "/payout-statement")
 else link?.removeAttribute("href")
 ```
 
-`href` belongs to the app, not the builder function, so you set and remove it yourself. If the payout statement becomes ready later, run the lines again. `aria-disabled`, `role` and `tabindex` are then removed, and the link works again. `lt.link()` manages all three, so a `role` or `tabindex` you set yourself on the same link is removed too. If the link needs them, set them after `setAttributes`.
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -76,24 +69,32 @@ fun FlowContent.filed() {
 <a class="lt-link" role="link" tabindex="0" aria-disabled="true">See payout statement</a>
 `} />
 
-A disabled link has no `href`. `aria-disabled="true"` mutes the colour and turns off the mouse with `pointer-events: none`, but the keyboard follows `href` with Enter regardless. That is why it has to go.
+| On the disabled link | Why |
+| --- | --- |
+| No `href` | The link cannot be followed. With `href`, Enter follows it even though the mouse does not |
+| `aria-disabled="true"` | Mutes the colour, turns off the mouse, and tells the screen reader that the link is unavailable |
+| `role="link"` and `tabindex="0"` | Without `href`, an `<a>` is neither a link to a screen reader nor in the tab order. These give it both back |
 
-Without `href` an `<a>` is not a link to the screen reader, and it is not in the tab order. `role="link"` and `tabindex="0"` give it both back, so screen readers find it and can say that it is unavailable. `lt.link({ disabled: true })` gives all three.
-
-`lotek check` reports an `lt-link` or `lt-button` with both `aria-disabled="true"` and `href` (the rule `disabled-with-href`).
+`lt.link({ disabled: true })` writes the attributes, and you take away `href`.
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-link` | The link. Visited and disabled are told apart by `:visited` and `aria-disabled`. |
+| `.lt-link` | The link. Style a visited one with `:visited`, and a disabled one with `[aria-disabled="true"]` |
 
-See [Customising](../../customising/) for how the layer works.
+See [Customising](../../customising/).
 
 ## Accessibility
 
+- Write a link text that makes sense alone, such as "Read the terms of the policy". A screen reader can list all the links on the page, and "Click here" says nothing there.
+- Do not remove the `outline` on `:focus-visible`. It shows keyboard users where they are.
+- If the link opens in a new tab, say so in the text.
+
 <ScreenReaderContract component="link" />
 
-- The link text should make sense read on its own. Screen readers can list every link on the page, and there "Read the terms of the policy" helps where "Click here" says nothing.
-- Do not remove `outline` on `:focus-visible`. It is the only thing keyboard users navigate by.
-- If the link opens in a new tab, say so in the text or with `aria-label`.
+## If something is wrong
+
+| What you see | Why, and what to do |
+| --- | --- |
+| `lotek check` reports `disabled-with-href` | The link has both `aria-disabled="true"` and `href`, and Enter still follows it. Remove `href`, and write `role="link"` and `tabindex="0"` |

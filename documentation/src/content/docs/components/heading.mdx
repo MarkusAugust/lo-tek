@@ -6,7 +6,7 @@ description: Headings in six sizes, independent of level. A CSS component with o
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-Size and level are two different things. The level is `<h1>` to `<h6>` and decides the structure screen readers navigate by. `data-size` only decides how large the text looks.
+A heading in one of six sizes. The element, `<h1>` to `<h6>`, says which level it has on the page, and `data-size` only decides how large it looks.
 
 ## How to use it
 
@@ -21,34 +21,25 @@ Size and level are two different things. The level is `<h1>` to `<h6>` and decid
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** spread the attributes in. That is the way in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
 <h1 {...lt.heading({ size: "mega" })}>Runner's policy terms</h1>
 ```
 
-The import is from `/react` here, since the block is JSX. From there the keys are `className` and `htmlFor`. In Astro and anything else without React, import `@lo-tek/interfaces` and you get `class` and `for`.
-
-**If the element is already there,** set them on it. That is the way when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on a heading that is already on the page
 import { lt } from "@lo-tek/interfaces"
 
 const title = document.querySelector<HTMLHeadingElement>("#section")
 
+// If the size comes from outside, lt.heading.isSize(x) says whether it is one of these.
 lt.setAttributes(title, lt.heading({ size: "m" }))
 ```
 
-If the size comes from outside content, validate it with `lt.heading.isSize(x)`. See [Type-safe use](../../type-safe-use/).
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -68,46 +59,40 @@ fun FlowContent.terms() {
 </Fragment>
 </Example>
 
-| `data-size` | Font |
-| --- | --- |
-| `mega` | `--lt-font-size-mega` |
-| `xl` | `--lt-font-size-xxl` |
-| *(omitted)* | `--lt-font-size-xl` |
-| `m` | `--lt-font-size-l` |
-| `s` | `--lt-font-size-m` |
-| `xs` | `--lt-font-size-s`, in capitals |
+| `data-size` | `size` | Font size |
+| --- | --- | --- |
+| `mega` | `mega` | `--lt-font-size-mega` |
+| `xl` | `xl` | `--lt-font-size-xxl` |
+| *(omitted)* | `l` | `--lt-font-size-xl` |
+| `m` | `m` | `--lt-font-size-l` |
+| `s` | `s` | `--lt-font-size-m` |
+| `xs` | `xs` | `--lt-font-size-s`, in capitals |
 
-## Level follows the structure, not the look
+## A level that looks smaller
 
-An `<h2>` that should look small is correct. An `<h4>` chosen because it was small enough skips a level, and the table of contents the screen reader builds is then wrong:
+Choose the level from where the heading is on the page, and change its look with `data-size`. This is a main section with a small heading:
 
 ```html
 <h2 class="lt-heading" data-size="s">The small print</h2>
 ```
 
-The page should have one `<h1>`, and the levels below should follow each other without skipping.
-
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-heading` | The heading. The size comes from `data-size`. |
-
-The sizes are the `--lt-font-size` tokens directly, so a change to the scale applies everywhere at once. Weight and line height are separate variables, because an organisation adopting the system often has its own typography:
+| `.lt-heading` | The heading. If it is too long for one line, the lines become about equally long |
 
 | Variable | Default |
 | --- | --- |
 | `--lt-heading-font-weight` | `var(--lt-font-weight-bold)` |
 | `--lt-heading-line-height` | `var(--lt-line-height-heading)` |
 
-The headings use `text-wrap: balance`, so a heading over two lines does not end with a single word on the last one.
-
-See [Customising](../../customising/) for how the layer works.
+The sizes are tokens, so a change to one of them changes it everywhere. See [Customising](../../customising/).
 
 ## Accessibility
 
-<ScreenReaderContract component="heading" />
+- Have one `<h1>` on the page, and do not skip a level below it. Many who use a screen reader find their way by jumping between the headings.
+- Do not use a heading only to make text large. Use a [Paragraph](../paragraph/) with `data-size="large"`.
+- Have some content under every heading.
 
-- Screen readers can list every heading and jump between them. That is the most common way to find your way around a long page.
-- Do not use a heading to make text large. Use [Paragraph](../paragraph/) with `data-size="large"`.
-- A heading with no content below it is not a heading.
+<ScreenReaderContract component="heading" />

@@ -743,12 +743,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<details {...lt.accordion()}>\n  <summary>What counts as an act of God?</summary>\n  <div className={lt.accordion.content}>Black ICE, power surges and other runners.</div>\n</details>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\",\n// and write `class` where this has `className`\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<details {...lt.accordion()}>\n  <summary>What counts as an act of God?</summary>\n  <div className={lt.accordion.content}>Black ICE, power surges and other runners.</div>\n</details>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst panel = document.querySelector<HTMLDetailsElement>(\"#runners-policy\")\nif (!panel) throw new Error(\"element not found\")\n\nlt.setAttributes(panel, lt.accordion({ variant: \"plain\" }))\n\npanel.addEventListener(\"toggle\", () => {\n  console.log(panel.open ? \"opened\" : \"closed\")\n})"
+              "code": "// Without JSX, on a panel that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst panel = document.querySelector<HTMLDetailsElement>(\"#runners-policy\")\nif (!panel) throw new Error(\"element not found\")\n\nlt.setAttributes(panel, lt.accordion({ variant: \"plain\" }))\n\n// The browser's own event. It is sent when the user opens or closes the panel,\n// and when your code sets `open`.\npanel.addEventListener(\"toggle\", () => {\n  console.log(panel.open ? \"opened\" : \"closed\")\n})"
             }
           ],
           "kotlin": [
@@ -794,53 +794,29 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<details class=\"lt-accordion\" name=\"questions\">…</details>\n<details class=\"lt-accordion\" name=\"questions\">…</details>",
-          "section": "How to use it"
-        },
-        {
-          "lang": "html",
-          "meta": null,
           "code": "<details class=\"lt-accordion\">\n  <summary><h3>Who can take out a runner's policy?</h3></summary>\n  <div class=\"lt-accordion__content\">…</div>\n</details>",
           "section": "Heading inside"
         },
         {
           "lang": "css",
           "meta": null,
-          "code": ".lt-accordion > summary::after {\n\tcontent: \"+\";\n\tinline-size: auto;\n\tblock-size: auto;\n\tborder: 0;\n\ttransform: none;\n}\n\n@supports (content: \"/\" / \"\") {\n\t.lt-accordion > summary::after {\n\t\tcontent: \"+\" / \"\";\n\t}\n}",
-          "section": "Classes you can style"
+          "code": "/* The arrow is `::after`, a small box with two borders, turned with\n   `transform`. All of it has to be reset. */\n.lt-accordion > summary::after {\n\tcontent: \"+\";\n\tinline-size: auto;\n\tblock-size: auto;\n\tborder: 0;\n\ttransform: none;\n}\n\n/* The empty text after the slash keeps the symbol out of the name\n   the screen reader says. */\n@supports (content: \"/\" / \"\") {\n\t.lt-accordion > summary::after {\n\t\tcontent: \"+\" / \"\";\n\t}\n}",
+          "section": "Another symbol than the arrow"
         }
       ],
       "inline": [
         "<details>",
         "<summary>",
-        "aria-expanded",
-        "hidden",
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "lt.accordion.content",
-        "toggle",
-        "open",
-        "lo-tek-kotlinx-html",
-        "Lt",
         "open",
         "data-variant=\"plain\"",
         "data-variant=\"ghost\"",
         "name",
-        "name",
-        "open",
-        "open",
-        "data-preserve-attr=\"open\"",
-        "<details>",
-        "<summary>",
         "data-variant=\"ghost\"",
         "<summary>",
+        "content",
+        ".lt-accordion[open] > summary::after",
         ".lt-accordion",
-        "data-variant",
+        "<details>",
         ".lt-accordion__content",
         "--lt-accordion-radius",
         "var(--lt-spacing-1)",
@@ -850,14 +826,12 @@
         "var(--lt-spacing-4)",
         "var(--lt-spacing-2)",
         "data-variant=\"ghost\"",
-        "::after",
         "<summary>",
-        "content",
-        "border",
-        "transform",
         "<summary>",
-        ".lt-accordion[open] > summary::after",
-        "<summary>",
+        "open",
+        "open",
+        "data-preserve-attr=\"open\"",
+        "<details>",
         "<summary>"
       ]
     },
@@ -878,12 +852,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<div {...lt.alert({ color: \"success\" })}>\n  <p>Relay 14 is back. Traffic for sector 9 runs through it again.</p>\n</div>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\",\n// and write `class` where this has `className`\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<div {...lt.alert({ color: \"danger\" })}>\n  <p className={lt.alert.title}>Sector 9 is dark</p>\n  <p>Crews are on the way.</p>\n</div>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt, type AlertColor } from \"@lo-tek/interfaces\"\n\nconst box = document.querySelector<HTMLElement>(\"#status\")\nif (!box) throw new Error(\"element not found\")\n\n// Arrow function, not `function`: a hoisted function declaration does not\n// inherit the narrowing of `box` above, and then it is `null` again inside the body.\nconst show = (color: AlertColor, text: string) => {\n  lt.setAttributes(box, lt.alert({ color }))\n  box.textContent = text\n}"
+              "code": "// Without JSX, on a box that is already on the page\nimport { lt, type AlertColor } from \"@lo-tek/interfaces\"\n\nconst box = document.querySelector<HTMLElement>(\"#status\")\nif (!box) throw new Error(\"element not found\")\n\n// If the colour comes from outside, lt.alert.isColor(x) says whether it is one of\n// these.\n//\n// Arrow function, not `function`: a hoisted function declaration does not\n// inherit the narrowing of `box` above, and then it is `null` again inside the body.\nconst show = (color: AlertColor, text: string) => {\n  lt.setAttributes(box, lt.alert({ color }))\n  box.textContent = text\n}"
             }
           ],
           "kotlin": [
@@ -908,31 +882,17 @@
           "lang": "html",
           "meta": null,
           "code": "<div class=\"lt-alert\" data-color=\"danger\" role=\"alert\">\n  <p class=\"lt-alert__title\">Your routes were not saved</p>\n  <p>The wire did not respond. Try again in a moment.</p>\n</div>",
-          "section": "Role when the message appears later"
+          "section": "A message that appears later"
         }
       ],
       "inline": [
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "lt.alert.isColor(x)",
-        "lt.alert.title",
-        "lo-tek-kotlinx-html",
-        "Lt",
         "data-color",
         "info",
         "success",
         "warning",
         "danger",
-        "data-color",
         "role=\"status\"",
         "role=\"alert\"",
-        "role=\"alert\"",
-        "role=\"status\"",
         ".lt-alert",
         "data-color",
         ".lt-alert__title",
@@ -959,17 +919,17 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<span {...lt.avatar({ size: \"small\" })} aria-hidden=\"true\">DP</span>"
-            },
-            {
-              "lang": "ts",
-              "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst picture = document.querySelector<HTMLElement>(\"#owner\")\n\nlt.setAttributes(picture, lt.avatar({ size: \"large\" }))"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\",\n// and write `class` where this has `className`\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<span {...lt.avatar({ size: \"small\" })} aria-hidden=\"true\">DP</span>"
             },
             {
               "lang": "tsx",
               "meta": null,
-              "code": "<ul className={lt.avatar.stack} role=\"list\">\n  <li><span {...lt.avatar({ size: \"small\" })} aria-hidden=\"true\">DP</span></li>\n</ul>"
+              "code": "// Several that overlap. `lt.avatar.stack` is only the class.\n<ul className={lt.avatar.stack} role=\"list\">\n  <li><span {...lt.avatar({ size: \"small\" })} aria-hidden=\"true\">DP</span></li>\n</ul>"
+            },
+            {
+              "lang": "ts",
+              "meta": null,
+              "code": "// Without JSX, on an element that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst picture = document.querySelector<HTMLElement>(\"#owner\")\n\nlt.setAttributes(picture, lt.avatar({ size: \"large\" }))"
             }
           ],
           "kotlin": [
@@ -1036,21 +996,14 @@
         }
       ],
       "inline": [
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "role=\"list\"",
-        "lo-tek-kotlinx-html",
-        "Lt",
         "data-size=\"small\"",
         "data-size=\"large\"",
         "data-variant=\"square\"",
         "aria-hidden=\"true\"",
+        "display: flex",
         "gap",
+        "alt",
+        "role=\"list\"",
         ".lt-avatar",
         ".lt-avatar-stack",
         "--lt-avatar-size",
@@ -1059,13 +1012,9 @@
         "var(--lt-spacing-1)",
         "--lt-avatar-stack-overlap",
         "calc(var(--lt-spacing-2) * -1)",
-        "--lt-avatar-size",
-        "data-size=\"small\"",
-        "data-size=\"large\"",
-        "--lt-avatar-radius",
+        "alt=\"\"",
         "<img>",
-        "alt",
-        "alt=\"\""
+        "alt"
       ]
     },
     {
@@ -1171,12 +1120,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<nav aria-label=\"You are here\">\n  <ol {...lt.breadcrumbs()}>\n    <li><a href=\"/\">Home</a></li>\n    <li aria-current=\"page\">The small print</li>\n  </ol>\n</nav>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<nav aria-label=\"You are here\">\n  <ol {...lt.breadcrumbs()}>\n    <li><a href=\"/\">Home</a></li>\n    <li aria-current=\"page\">The small print</li>\n  </ol>\n</nav>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst trail = document.querySelector<HTMLOListElement>(\"#breadcrumbs\")\n\nlt.setAttributes(trail, lt.breadcrumbs())"
+              "code": "// Without JSX, on a list that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst trail = document.querySelector<HTMLOListElement>(\"#breadcrumbs\")\n\nlt.setAttributes(trail, lt.breadcrumbs())"
             }
           ],
           "kotlin": [
@@ -1200,31 +1149,22 @@
         {
           "lang": "css",
           "meta": null,
-          "code": ".lt-breadcrumbs li + li::before {\n\tcontent: \"›\";\n}\n\n@supports (content: \"/\" / \"\") {\n\t.lt-breadcrumbs li + li::before {\n\t\tcontent: \"›\" / \"\";\n\t}\n}",
-          "section": "Classes you can style"
+          "code": ".lt-breadcrumbs li + li::before {\n\tcontent: \"›\";\n}\n\n/* The empty text after the slash keeps the screen reader from saying the\n   character between the steps. The rule above is for browsers that do not\n   know this syntax. */\n@supports (content: \"/\" / \"\") {\n\t.lt-breadcrumbs li + li::before {\n\t\tcontent: \"›\" / \"\";\n\t}\n}",
+          "section": "Another separator"
         }
       ],
       "inline": [
         "<ol>",
         "<nav>",
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "lo-tek-kotlinx-html",
-        "Lt",
-        "<nav aria-label=\"You are here\">",
+        "aria-label=\"You are here\"",
+        "<nav>",
         "<ol>",
         "<ul>",
         "aria-current=\"page\"",
+        "::before",
         ".lt-breadcrumbs",
         "--lt-breadcrumbs-gap",
-        "var(--lt-spacing-2)",
-        "::before",
-        "aria-current=\"page\""
+        "var(--lt-spacing-2)"
       ]
     },
     {
@@ -1481,12 +1421,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<div {...lt.card({ variant: \"outline\" })}>\n  <h3 className={lt.card.title}>Claim AV-2079-0477</h3>\n  <p>In progress.</p>\n</div>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\",\n// and write `class` where this has `className`\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<div {...lt.card({ variant: \"outline\" })}>\n  <h3 className={lt.card.title}>Claim AV-2079-0477</h3>\n  <p>In progress.</p>\n</div>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst card = document.createElement(\"a\")\ncard.href = `/claims/${claim.id}`\n\nlt.setAttributes(card, lt.card({ interactive: true }))"
+              "code": "// Without JSX, here a whole card as a link\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst card = document.createElement(\"a\")\ncard.href = `/claims/${claim.id}`\n\nlt.setAttributes(card, lt.card({ interactive: true }))"
             }
           ],
           "kotlin": [
@@ -1554,32 +1494,21 @@
       ],
       "rest": [],
       "inline": [
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "setAttributes",
-        "lt.card.title",
-        "lo-tek-kotlinx-html",
-        "Lt",
         "data-variant",
+        "variant",
+        "outline",
+        "filled",
         "filled",
         "data-interactive",
         "<a>",
         "<button>",
-        "<div>",
         ".lt-card",
-        "data-variant",
         ".lt-card__title",
         "--lt-card-padding",
         "var(--lt-spacing-4)",
         "--lt-card-radius",
         "var(--lt-spacing-2)",
-        "<ul>",
-        "<li>"
+        "<ul>"
       ]
     },
     {
@@ -1600,12 +1529,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<div className={lt.checkbox.row}>\n  <input {...lt.checkbox()} id=\"seasonal\" name=\"seasonal\" />\n  <label {...lt.label()} htmlFor=\"seasonal\">I accept that floors below 12 are seasonal.</label>\n</div>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\",\n// and write `class` and `for` where this has `className` and `htmlFor`\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<div className={lt.checkbox.row}>\n  {/* lt.checkbox() writes type=\"checkbox\" too */}\n  <input {...lt.checkbox()} id=\"seasonal\" name=\"seasonal\" />\n  <label {...lt.label()} htmlFor=\"seasonal\">I accept that floors below 12 are seasonal.</label>\n</div>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt, type FieldState } from \"@lo-tek/interfaces\"\n\nconst box = document.querySelector<HTMLInputElement>(\"#confirm\")\nif (!box) throw new Error(\"element not found\")\n\nbox.addEventListener(\"change\", () => {\n  const state: FieldState = box.checked ? \"default\" : \"invalid\"\n\n  lt.setAttributes(box, lt.checkbox({ state }))\n})"
+              "code": "// Without JSX, on a box that is already on the page\nimport { lt, type FieldState } from \"@lo-tek/interfaces\"\n\nconst box = document.querySelector<HTMLInputElement>(\"#confirm\")\nif (!box) throw new Error(\"element not found\")\n\nbox.addEventListener(\"change\", () => {\n  const state: FieldState = box.checked ? \"default\" : \"invalid\"\n\n  lt.setAttributes(box, lt.checkbox({ state }))\n})"
             }
           ],
           "kotlin": [
@@ -1653,44 +1582,31 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<div class=\"lt-checkbox-row\">\n  <input class=\"lt-checkbox\" type=\"checkbox\" id=\"all\" />\n  <label class=\"lt-label\" for=\"all\">Select all extras</label>\n</div>\n<div class=\"lt-checkbox-row\">\n  <input class=\"lt-checkbox extra\" type=\"checkbox\" id=\"extra-pump\" name=\"extra\" value=\"pump\" checked />\n  <label class=\"lt-label\" for=\"extra-pump\">Weekly pump-out</label>\n</div>\n<div class=\"lt-checkbox-row\">\n  <input class=\"lt-checkbox extra\" type=\"checkbox\" id=\"extra-barrier\" name=\"extra\" value=\"barrier\" />\n  <label class=\"lt-label\" for=\"extra-barrier\">Flood barrier at the stairwell</label>\n</div>\n\n<script type=\"module\">\n  const all = document.getElementById(\"all\")\n  const options = document.querySelectorAll(\".extra\")\n\n  function update() {\n    const count = [...options].filter((box) => box.checked).length\n\n    all.checked = count === options.length\n    all.indeterminate = count > 0 && count < options.length\n  }\n\n  // \"Select all\" checks or unchecks everything under it.\n  all.addEventListener(\"change\", () => {\n    for (const box of options) box.checked = all.checked\n    update()\n  })\n  for (const box of options) box.addEventListener(\"change\", update)\n  update()\n</script>",
+          "code": "<div class=\"lt-checkbox-row\">\n  <input class=\"lt-checkbox\" type=\"checkbox\" id=\"all\" />\n  <label class=\"lt-label\" for=\"all\">Select all extras</label>\n</div>\n<div class=\"lt-checkbox-row\">\n  <input class=\"lt-checkbox extra\" type=\"checkbox\" id=\"extra-pump\" name=\"extra\" value=\"pump\" checked />\n  <label class=\"lt-label\" for=\"extra-pump\">Weekly pump-out</label>\n</div>\n<div class=\"lt-checkbox-row\">\n  <input class=\"lt-checkbox extra\" type=\"checkbox\" id=\"extra-barrier\" name=\"extra\" value=\"barrier\" />\n  <label class=\"lt-label\" for=\"extra-barrier\">Flood barrier at the stairwell</label>\n</div>\n\n<script type=\"module\">\n  const all = document.getElementById(\"all\")\n  const options = document.querySelectorAll(\".extra\")\n\n  function update() {\n    const count = [...options].filter((box) => box.checked).length\n\n    all.checked = count === options.length\n    // A screen reader says \"partially checked\" by itself.\n    all.indeterminate = count > 0 && count < options.length\n  }\n\n  // \"Select all\" checks or unchecks everything under it.\n  all.addEventListener(\"change\", () => {\n    for (const box of options) box.checked = all.checked\n    update()\n  })\n  for (const box of options) box.addEventListener(\"change\", update)\n  update()\n</script>",
           "section": "Partly checked"
         }
       ],
       "inline": [
-        "<input type=\"checkbox\">",
-        "FormData",
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "lt.checkbox()",
-        "type",
-        "lt.checkbox.row",
-        "lo-tek-kotlinx-html",
-        "Lt",
         "data-state",
+        "state",
+        "default",
         "invalid",
-        "success",
-        "data-state",
+        "invalid",
         "aria-invalid=\"true\"",
-        "lt.checkbox({ state: \"invalid\" })",
-        "aria-checked=\"mixed\"",
-        "<input>",
+        "lt.checkbox()",
+        "success",
+        "success",
+        "indeterminate",
         "name",
-        "FormData",
         "formData.getAll(\"notify\")",
         ".lt-checkbox",
+        "--lt-icon-check",
+        "--lt-icon-dash",
         ".lt-checkbox-row",
         "--lt-checkbox-size",
         "var(--lt-spacing-5)",
         "--lt-checkbox-radius",
         "var(--lt-spacing-1)",
-        "--lt-icon-check",
-        "--lt-icon-dash",
         "<label>",
         "for",
         "required"
@@ -1897,19 +1813,19 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<dl {...lt.descriptionList()}>\n  {facts.map(({ label, value }) => (\n    <div key={label}>\n      <dt>{label}</dt>\n      <dd>{value}</dd>\n    </div>\n  ))}\n</dl>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<dl {...lt.descriptionList()}>\n  {facts.map(({ label, value }) => (\n    <div key={label}>\n      <dt>{label}</dt>\n      <dd>{value}</dd>\n    </div>\n  ))}\n</dl>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst facts = document.querySelector<HTMLDListElement>(\"#facts\")\n\nlt.setAttributes(facts, lt.descriptionList({ variant: \"divided\" }))"
+              "code": "// Without JSX, on a list that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst facts = document.querySelector<HTMLDListElement>(\"#facts\")\n\nlt.setAttributes(facts, lt.descriptionList({ variant: \"divided\" }))"
             }
           ],
           "kotlin": [
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\nimport no.lotek.html.ltDescriptionListPair\n\nfun FlowContent.facts() {\n    dl {\n        lt(Lt.descriptionList())\n        ltDescriptionListPair {\n            dt { +\"Objective\" }\n            dd { +\"Recover the courier's bag, clean, before the deadline\" }\n        }\n        ltDescriptionListPair {\n            dt { +\"Budget\" }\n            dd { +\"EB 5,000,000\" }\n        }\n        ltDescriptionListPair {\n            dt { +\"Delivery\" }\n            dd { +\"Saltline Tower\" }\n            dd { +\"Dock 4, after dark\" }\n        }\n        ltDescriptionListPair {\n            dt { +\"Status\" }\n            dd { span { lt(Lt.badge(color = BadgeColor.WARNING)); +\"Waiting for a crew\" } }\n        }\n    }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\nimport no.lotek.html.ltDescriptionListPair\n\nfun FlowContent.facts() {\n    dl {\n        lt(Lt.descriptionList())\n        // The <div> around a pair. kotlinx.html allows dt and dd only directly in dl.\n        ltDescriptionListPair {\n            dt { +\"Objective\" }\n            dd { +\"Recover the courier's bag, clean, before the deadline\" }\n        }\n        ltDescriptionListPair {\n            dt { +\"Budget\" }\n            dd { +\"EB 5,000,000\" }\n        }\n        ltDescriptionListPair {\n            dt { +\"Delivery\" }\n            dd { +\"Saltline Tower\" }\n            dd { +\"Dock 4, after dark\" }\n        }\n        ltDescriptionListPair {\n            dt { +\"Status\" }\n            dd { span { lt(Lt.badge(color = BadgeColor.WARNING)); +\"Waiting for a crew\" } }\n        }\n    }\n}"
             }
           ],
           "setup": {
@@ -1976,39 +1892,23 @@
         }
       ],
       "inline": [
-        "<dl>",
         "<div>",
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "lo-tek-kotlinx-html",
-        "dt",
-        "dd",
-        "dl",
-        "div",
-        "ltDescriptionListPair",
         "<div>",
         "<dd>",
+        "<div>",
         "<dt>",
+        "<div>",
+        "<dl>",
         "data-variant=\"divided\"",
         "data-align=\"end\"",
-        "<dl>",
         ".lt-description-list",
-        "data-variant",
+        "<dl>",
         "--lt-description-list-label-width",
+        "10rem",
         "10rem",
         "--lt-description-list-gap",
         "var(--lt-spacing-2)",
-        "--lt-description-list-label-width",
-        "10rem",
-        "--lt-description-list-gap",
         "divided",
-        "<dt>",
-        "<dd>",
         "lt-sr-only"
       ]
     },
@@ -2316,12 +2216,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<hr {...lt.divider({ variant: \"subtle\" })} />"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<hr {...lt.divider({ variant: \"subtle\" })} />"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst rule = document.createElement(\"hr\")\n\nlt.setAttributes(rule, lt.divider({ variant: \"subtle\" }))"
+              "code": "// Without JSX\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst rule = document.createElement(\"hr\")\n\nlt.setAttributes(rule, lt.divider({ variant: \"subtle\" }))"
             }
           ],
           "kotlin": [
@@ -2351,25 +2251,17 @@
       ],
       "inline": [
         "<hr>",
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "setAttributes",
-        "lo-tek-kotlinx-html",
-        "Lt",
         "data-variant",
+        "variant",
+        "default",
         "strong",
+        "strong",
+        "subtle",
         "subtle",
         "<hr>",
         ".lt-divider",
-        "data-variant",
         "--lt-divider-space",
         "var(--lt-spacing-4)",
-        "--lt-divider-space",
         "aria-hidden=\"true\""
       ]
     },
@@ -2615,19 +2507,19 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\nconst field = lt.field({ id: \"fixer\", error: true, invalid })\n\n<label {...field.label}>Fixer's address</label>\n<input {...lt.input({ type: \"email\" })} {...field.control} />\n<p {...lt.errorText()} {...field.error}>Enter the fixer's address with an at sign, for example fixer@relay.example.</p>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n// Writes data-state, aria-invalid and aria-describedby on the field when it is\n// invalid, and `hidden` on the message when it is not.\nconst field = lt.field({ id: \"fixer\", error: true, invalid })\n\n<label {...field.label}>Fixer's address</label>\n<input {...lt.input({ type: \"email\" })} {...field.control} />\n<p {...lt.errorText()} {...field.error}>Enter the fixer's address with an at sign, for example fixer@relay.example.</p>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst input = document.querySelector<HTMLInputElement>(\"#fixer\")\nconst errorText = document.querySelector<HTMLElement>(\"#fixer-error\")\n\nfunction update(isValid: boolean) {\n  const field = lt.field({ id: \"fixer\", error: true, invalid: !isValid })\n\n  lt.setAttributes(input, lt.input({ type: \"email\" }), field.control)\n  lt.setAttributes(errorText, lt.errorText(), field.error)\n}"
+              "code": "// Without JSX, on a field that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst input = document.querySelector<HTMLInputElement>(\"#fixer\")\nconst errorText = document.querySelector<HTMLElement>(\"#fixer-error\")\n\nfunction update(isValid: boolean) {\n  const field = lt.field({ id: \"fixer\", error: true, invalid: !isValid })\n\n  lt.setAttributes(input, lt.input({ type: \"email\" }), field.control)\n  lt.setAttributes(errorText, lt.errorText(), field.error)\n}"
             }
           ],
           "kotlin": [
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.InputType\nimport no.lotek.html.lt\n\nfun FlowContent.fixerField(address: String = \"fixer.relay.example\", invalid: Boolean = true) {\n    val field = Lt.field(id = \"fixer\", error = true, invalid = invalid)\n    label { lt(field.label); +\"Fixer's address\" }\n    input { lt(Lt.input(type = InputType.EMAIL), field.control); value = address }\n    p { lt(Lt.errorText(), field.error); +\"Enter the fixer's address with an at sign, for example fixer@relay.example.\" }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.InputType\nimport no.lotek.html.lt\n\nfun FlowContent.fixerField(address: String = \"fixer.relay.example\", invalid: Boolean = true) {\n    // Writes the wiring, and hides the message while the field is valid.\n    val field = Lt.field(id = \"fixer\", error = true, invalid = invalid)\n    label { lt(field.label); +\"Fixer's address\" }\n    input { lt(Lt.input(type = InputType.EMAIL), field.control); value = address }\n    p { lt(Lt.errorText(), field.error); +\"Enter the fixer's address with an at sign, for example fixer@relay.example.\" }\n}"
             }
           ],
           "setup": {
@@ -2664,37 +2556,20 @@
       ],
       "rest": [],
       "inline": [
-        "data-state",
-        "aria-invalid",
-        "aria-describedby",
-        "invalid",
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
+        "data-state=\"invalid\"",
+        "aria-invalid=\"true\"",
+        "aria-describedby=\"fixer-error\"",
         "lt.field()",
-        "data-state",
-        "aria-invalid",
         "aria-describedby",
-        "field.error",
-        "hidden",
-        "aria-describedby",
-        "lo-tek-kotlinx-html",
-        "Lt",
-        "Lt.field()",
-        "aria-describedby",
-        "warning: true",
-        "lt.field()",
-        "<lt-field>",
         "data-variant",
+        "variant",
+        "error",
+        "warning",
         "warning",
         ".lt-error-text",
-        "data-variant",
         "role=\"alert\"",
-        "aria-invalid"
+        "lotek check",
+        "aria-describedby"
       ]
     },
     {
@@ -2975,12 +2850,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<fieldset {...lt.fieldset({ state: \"invalid\" })}>\n  <legend {...lt.legend()}>How does the crew report back?</legend>\n</fieldset>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<fieldset {...lt.fieldset({ state: \"invalid\" })}>\n  <legend {...lt.legend()}>How does the crew report back?</legend>\n</fieldset>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst group = document.querySelector<HTMLFieldSetElement>(\"#delivery\")\nconst title = document.querySelector<HTMLLegendElement>(\"#delivery-title\")\n\nlt.setAttributes(group, lt.fieldset({ state: \"invalid\" }))\nlt.setAttributes(title, lt.legend({ required: \"symbol\" }))"
+              "code": "// Without JSX, on a group that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst group = document.querySelector<HTMLFieldSetElement>(\"#delivery\")\nconst title = document.querySelector<HTMLLegendElement>(\"#delivery-title\")\n\nlt.setAttributes(group, lt.fieldset({ state: \"invalid\" }))\nlt.setAttributes(title, lt.legend({ required: \"symbol\" }))"
             }
           ],
           "kotlin": [
@@ -3037,17 +2912,6 @@
         }
       ],
       "inline": [
-        "<fieldset>",
-        "<legend>",
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "lo-tek-kotlinx-html",
-        "Lt",
         ".lt-legend",
         "data-required=\"symbol\"",
         " *",
@@ -3055,38 +2919,38 @@
         " (required)",
         "data-optional=\"\"",
         " (optional)",
+        "aria-disabled=\"true\"",
         "data-required",
         "data-optional",
         "aria-describedby",
         "<fieldset>",
-        "data-state=\"invalid\"",
-        "aria-invalid",
+        "data-state",
+        "invalid",
+        "aria-invalid=\"true\"",
         "lt.radio({ state: \"invalid\" })",
-        "data-state=\"success\"",
+        "success",
         "disabled",
         "<fieldset>",
-        "disabled",
-        "disabled",
+        "button.matches(\":disabled\")",
         "button.disabled",
         "false",
-        "button.matches(\":disabled\")",
         ".lt-fieldset",
-        "data-state",
+        "<fieldset>",
         ".lt-legend",
+        "<legend>",
         "--lt-fieldset-gap",
         "var(--lt-spacing-2)",
         "--lt-label-required-symbol",
         "\" *\"",
+        "data-required=\"symbol\"",
         "--lt-label-required-text",
         "\" (required)\"",
+        "data-required=\"text\"",
         "--lt-label-optional-text",
         "\" (optional)\"",
-        "data-required",
         "data-optional",
-        ".lt-legend",
         "<legend>",
-        "<fieldset>",
-        "<legend>"
+        "<fieldset>"
       ]
     },
     {
@@ -3108,12 +2972,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<input {...lt.fileUpload({ multiple: true })} id=\"firmware\" accept=\".bin\" />"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<input {...lt.fileUpload({ multiple: true })} id=\"firmware\" accept=\".bin\" />"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst field = document.querySelector<HTMLInputElement>(\"#firmware\")\n\nlt.setAttributes(field, lt.fileUpload({ multiple: true, accept: \".bin\" }))"
+              "code": "// Without JSX, on a field that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst field = document.querySelector<HTMLInputElement>(\"#firmware\")\n\nlt.setAttributes(field, lt.fileUpload({ multiple: true, accept: \".bin\" }))"
             }
           ],
           "kotlin": [
@@ -3163,47 +3027,33 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<form action=\"/tickets/0331/firmware\">\n  <label class=\"lt-label\" for=\"firmware\">Upload firmware</label>\n  <input class=\"lt-file-upload\" type=\"file\" id=\"firmware\" name=\"firmware\" multiple />\n  <ul class=\"lt-file-upload-list\" role=\"list\"></ul>\n  <button class=\"lt-button\" type=\"submit\">Send</button>\n</form>",
+          "code": "<!-- The field has to have a `name` and be in the <form>, which the script reads. -->\n<form action=\"/tickets/0331/firmware\">\n  <label class=\"lt-label\" for=\"firmware\">Upload firmware</label>\n  <input class=\"lt-file-upload\" type=\"file\" id=\"firmware\" name=\"firmware\" multiple />\n  <ul class=\"lt-file-upload-list\" role=\"list\"></ul>\n  <button class=\"lt-button\" type=\"submit\">Send</button>\n</form>",
           "section": "The list of chosen files"
         },
         {
           "lang": "js",
           "meta": null,
-          "code": "const field = document.getElementById(\"firmware\")\nconst form = field.form\nlet files = []\n\nfield.addEventListener(\"change\", () => {\n  files = [...files, ...field.files]\n  // Draw the list of files here, with a \"Remove\" button per file.\n  field.value = \"\"\n})\n\nform.addEventListener(\"submit\", async (event) => {\n  event.preventDefault()\n  const data = new FormData(form)\n  // The empty field would otherwise send an empty file under its own name.\n  data.delete(field.name)\n  for (const file of files) data.append(field.name, file)\n  await fetch(form.action, { method: \"POST\", body: data })\n})",
+          "code": "const field = document.getElementById(\"firmware\")\nconst form = field.form\nlet files = []\n\nfield.addEventListener(\"change\", () => {\n  files = [...files, ...field.files]\n  // Draw the list of files here, with a \"Remove\" button per file.\n\n  // Emptied, so that the user can choose again. That is also why the form is sent\n  // with fetch below: the browser would send none of the files.\n  field.value = \"\"\n})\n\nform.addEventListener(\"submit\", async (event) => {\n  event.preventDefault()\n  const data = new FormData(form)\n  // The empty field would otherwise send an empty file under its own name.\n  data.delete(field.name)\n  for (const file of files) data.append(field.name, file)\n  await fetch(form.action, { method: \"POST\", body: data })\n})",
           "section": "The list of chosen files"
         }
       ],
       "inline": [
-        "<input type=\"file\">",
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "lt.fileUpload.list",
-        "lo-tek-kotlinx-html",
-        "Lt",
         "multiple",
         "accept",
         "data-state=\"invalid\"",
         "aria-invalid=\"true\"",
+        "lt.fileUpload()",
         "data-state=\"success\"",
-        "accept",
         "role=\"list\"",
-        "<form>",
-        "name",
         "fetch",
-        "FormData",
         ".lt-file-upload",
-        "data-state",
+        "::file-selector-button",
         ".lt-file-upload-list",
+        "lt.fileUpload.list",
         "--lt-file-upload-padding",
         "var(--lt-spacing-2)",
         "--lt-file-upload-radius",
         "var(--lt-spacing-1)",
-        "::file-selector-button",
         "role=\"status\""
       ]
     },
@@ -3224,12 +3074,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<h1 {...lt.heading({ size: \"mega\" })}>Runner's policy terms</h1>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<h1 {...lt.heading({ size: \"mega\" })}>Runner's policy terms</h1>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst title = document.querySelector<HTMLHeadingElement>(\"#section\")\n\nlt.setAttributes(title, lt.heading({ size: \"m\" }))"
+              "code": "// Without JSX, on a heading that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst title = document.querySelector<HTMLHeadingElement>(\"#section\")\n\n// If the size comes from outside, lt.heading.isSize(x) says whether it is one of these.\nlt.setAttributes(title, lt.heading({ size: \"m\" }))"
             }
           ],
           "kotlin": [
@@ -3254,46 +3104,39 @@
           "lang": "html",
           "meta": null,
           "code": "<h2 class=\"lt-heading\" data-size=\"s\">The small print</h2>",
-          "section": "Level follows the structure, not the look"
+          "section": "A level that looks smaller"
         }
       ],
       "inline": [
         "<h1>",
         "<h6>",
         "data-size",
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "lt.heading.isSize(x)",
-        "lo-tek-kotlinx-html",
-        "Lt",
         "data-size",
+        "size",
+        "mega",
         "mega",
         "--lt-font-size-mega",
         "xl",
+        "xl",
         "--lt-font-size-xxl",
+        "l",
         "--lt-font-size-xl",
+        "m",
         "m",
         "--lt-font-size-l",
         "s",
+        "s",
         "--lt-font-size-m",
         "xs",
+        "xs",
         "--lt-font-size-s",
-        "<h2>",
-        "<h4>",
-        "<h1>",
-        ".lt-heading",
         "data-size",
-        "--lt-font-size",
+        ".lt-heading",
         "--lt-heading-font-weight",
         "var(--lt-font-weight-bold)",
         "--lt-heading-line-height",
         "var(--lt-line-height-heading)",
-        "text-wrap: balance",
+        "<h1>",
         "data-size=\"large\""
       ]
     },
@@ -3316,24 +3159,19 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\nconst field = lt.field({ id: \"budget\", help: true })\n\n<label {...field.label}>Budget</label>\n<input {...lt.input()} {...field.control} inputMode=\"numeric\" />\n<p {...lt.helpText()} {...field.help}>State the budget in EB. The crew sees the number.</p>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n// Writes the id on the text, and aria-describedby on the field.\nconst field = lt.field({ id: \"budget\", help: true })\n\n<label {...field.label}>Budget</label>\n<input {...lt.input()} {...field.control} inputMode=\"numeric\" />\n<p {...lt.helpText()} {...field.help}>State the budget in EB. The crew sees the number.</p>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst label = document.querySelector<HTMLLabelElement>('label[for=\"budget\"]')\nconst input = document.querySelector<HTMLInputElement>(\"#budget\")\nconst helpText = document.querySelector<HTMLElement>(\"#budget-help\")\n\nconst field = lt.field({ id: \"budget\", help: true })\n\nlt.setAttributes(label, field.label)\nlt.setAttributes(input, lt.input(), field.control)\nlt.setAttributes(helpText, lt.helpText(), field.help)"
-            },
-            {
-              "lang": "ts",
-              "meta": null,
-              "code": "lt.setAttributes(helpText, lt.helpText({ variant: \"warning\" }))"
+              "code": "// Without JSX, on a field that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst label = document.querySelector<HTMLLabelElement>('label[for=\"budget\"]')\nconst input = document.querySelector<HTMLInputElement>(\"#budget\")\nconst helpText = document.querySelector<HTMLElement>(\"#budget-help\")\n\nconst field = lt.field({ id: \"budget\", help: true })\n\nlt.setAttributes(label, field.label)\nlt.setAttributes(input, lt.input(), field.control)\nlt.setAttributes(helpText, lt.helpText(), field.help)"
             }
           ],
           "kotlin": [
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.InputType\nimport no.lotek.html.lt\n\nfun FlowContent.budgetField() {\n    val field = Lt.field(id = \"budget\", help = true)\n    label { lt(field.label); +\"Budget\" }\n    input { lt(Lt.input(type = InputType.TEXT), field.control); attributes[\"inputmode\"] = \"numeric\" }\n    p { lt(Lt.helpText(), field.help); +\"State the budget in EB. The crew sees the number.\" }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.InputType\nimport no.lotek.html.lt\n\nfun FlowContent.budgetField() {\n    // Writes the id on the text, and aria-describedby on the field.\n    val field = Lt.field(id = \"budget\", help = true)\n    label { lt(field.label); +\"Budget\" }\n    input { lt(Lt.input(type = InputType.TEXT), field.control); attributes[\"inputmode\"] = \"numeric\" }\n    p { lt(Lt.helpText(), field.help); +\"State the budget in EB. The crew sees the number.\" }\n}"
             }
           ],
           "setup": {
@@ -3370,34 +3208,23 @@
       ],
       "rest": [],
       "inline": [
-        "data-variant=\"muted\"",
-        "data-size=\"small\"",
-        "lotek check",
         "aria-describedby",
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "lt.field",
-        "id",
-        "aria-describedby",
-        "lo-tek-kotlinx-html",
-        "Lt",
-        "Lt.field()",
-        "id",
-        "aria-describedby",
-        "Lt.helpText(variant = HelpTextVariant.WARNING)",
+        "lt.field()",
         "data-variant",
+        "variant",
+        "muted",
+        "strong",
         "strong",
         "success",
+        "success",
+        "warning",
         "warning",
         ".lt-help-text",
-        "data-variant",
+        "warning",
+        "lotek check",
         "aria-describedby",
-        "warning"
+        "data-variant=\"muted\"",
+        "data-size=\"small\""
       ]
     },
     {
@@ -3416,12 +3243,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<button {...lt.button({ variant: \"ghost\", iconOnly: true })} type=\"button\" aria-label=\"Delete ticket #0331\">\n  <svg {...lt.icon()} viewBox=\"0 0 24 24\">…</svg>\n</button>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<button {...lt.button({ variant: \"ghost\", iconOnly: true })} type=\"button\" aria-label=\"Delete ticket #0331\">\n  <svg {...lt.icon()} viewBox=\"0 0 24 24\">…</svg>\n</button>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst icon = document.querySelector<SVGSVGElement>(\"#warning-icon\")\n\nlt.setAttributes(icon, lt.icon({ label: \"Warning\" }))"
+              "code": "// Without JSX, on an icon that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst icon = document.querySelector<SVGSVGElement>(\"#warning-icon\")\n\nlt.setAttributes(icon, lt.icon({ label: \"Warning\" }))"
             }
           ],
           "kotlin": [
@@ -3454,31 +3281,25 @@
         "<svg>",
         "lt.icon()",
         "label",
-        "lt.icon()",
         "aria-hidden=\"true\"",
         "label",
         "role=\"img\"",
         "aria-label",
-        "lo-tek-kotlinx-html",
-        "Lt",
-        "aria-label",
         "data-icon-only",
-        "1em",
         "font-size",
         "currentColor",
         "fill",
         "stroke",
-        "fill",
-        "fill=\"none\"",
-        "aria-hidden=\"true\"",
         ".lt-icon",
         "<svg>",
         "aria-label",
         "lt-sr-only",
         "lotek check",
         "without-name",
+        "aria-label",
         "<title>",
-        "aria-hidden"
+        "aria-hidden",
+        "aria-hidden=\"true\""
       ]
     },
     {
@@ -3506,17 +3327,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<input {...lt.input({ type: \"email\", state: \"invalid\" })} id=\"fixer\" />"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<input {...lt.input({ type: \"email\", state: \"invalid\" })} id=\"fixer\" />"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt, type FieldState } from \"@lo-tek/interfaces\"\n\nconst field = document.querySelector<HTMLInputElement>(\"#fixer\")\nif (!field) throw new Error(\"field not found\")\n\nlt.setAttributes(field, lt.input({ type: \"email\" }))"
-            },
-            {
-              "lang": "ts",
-              "meta": null,
-              "code": "field.addEventListener(\"blur\", () => {\n  const state: FieldState = field.validity.valid ? \"default\" : \"invalid\"\n\n  lt.setAttributes(field, lt.input({ type: \"email\", state }))\n})"
+              "code": "// Without JSX, on a field that is already on the page\nimport { lt, type FieldState } from \"@lo-tek/interfaces\"\n\nconst field = document.querySelector<HTMLInputElement>(\"#fixer\")\nif (!field) throw new Error(\"field not found\")\n\nlt.setAttributes(field, lt.input({ type: \"email\" }))\n\n// \"invalid\" writes both data-state and aria-invalid, and \"default\" removes them.\n// For values from outside there are lt.input.isType(x) and lt.input.isState(x).\nfield.addEventListener(\"blur\", () => {\n  const state: FieldState = field.validity.valid ? \"default\" : \"invalid\"\n\n  lt.setAttributes(field, lt.input({ type: \"email\", state }))\n})"
             }
           ],
           "kotlin": [
@@ -3585,38 +3401,19 @@
       "rest": [],
       "inline": [
         "<input>",
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "type",
-        "lt.input()",
-        "state: \"invalid\"",
         "data-state",
-        "aria-invalid",
-        "\"default\"",
-        "lt.setAttributes",
-        "lt.input.isType(x)",
-        "lt.input.isState(x)",
-        "lo-tek-kotlinx-html",
-        "Lt",
-        "data-state",
+        "state",
+        "default",
         "invalid",
-        "success",
-        "data-state",
+        "invalid",
         "aria-invalid=\"true\"",
-        "type",
+        "lt.input()",
+        "success",
+        "success",
         "date",
         "time",
         "datetime-local",
-        "type",
-        "type=\"date\"",
         ".lt-input",
-        "data-state",
-        "type",
         "--lt-input-width",
         "100%",
         "--lt-input-padding",
@@ -3649,17 +3446,17 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<label {...lt.label()} htmlFor=\"codename\">Codename</label>\n<input {...lt.input({ type: \"text\" })} id=\"codename\" />"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\",\n// and write `class` and `for` where this has `className` and `htmlFor`\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<label {...lt.label()} htmlFor=\"codename\">Codename</label>\n<input {...lt.input({ type: \"text\" })} id=\"codename\" />"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst label = document.querySelector<HTMLLabelElement>(\"#fixer-label\")\nif (!label) throw new Error(\"element not found\")\n\nlt.setAttributes(label, lt.label({ required: \"symbol\" }))\nlabel.htmlFor = \"fixer\""
+              "code": "// Without JSX, on a label that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst label = document.querySelector<HTMLLabelElement>(\"#fixer-label\")\nif (!label) throw new Error(\"element not found\")\n\nlt.setAttributes(label, lt.label({ required: \"symbol\" }))\n// You write `for` yourself.\nlabel.htmlFor = \"fixer\""
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "const input = document.querySelector<HTMLInputElement>(\"#fixer\")\n\nconst field = lt.field({ id: \"fixer\", required: \"symbol\" })\n\nlt.setAttributes(label, field.label)\nlt.setAttributes(input, lt.input({ type: \"email\" }), field.control)\nif (input) input.required = true"
+              "code": "// For a whole field, lt.field marks the label and wires it to the control.\n// The marker is only visual, so write `required` on the control too.\nconst input = document.querySelector<HTMLInputElement>(\"#fixer\")\n\nconst field = lt.field({ id: \"fixer\", required: \"symbol\" })\n\nlt.setAttributes(label, field.label)\nlt.setAttributes(input, lt.input({ type: \"email\" }), field.control)\nif (input) input.required = true"
             }
           ],
           "kotlin": [
@@ -3713,33 +3510,15 @@
         }
       ],
       "inline": [
-        "<label>",
-        "for",
-        "id",
-        "aria-describedby",
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "for",
-        "lt.field",
-        "required: \"symbol\"",
-        "required",
-        "lo-tek-kotlinx-html",
-        "Lt",
         "data-required=\"symbol\"",
         " *",
         "data-required=\"text\"",
         " (required)",
         "data-optional=\"\"",
         " (optional)",
+        "data-required",
         "aria-disabled=\"true\"",
         "data-required",
-        "data-optional",
-        "::after",
         "data-optional",
         "for",
         "id",
@@ -3748,33 +3527,31 @@
         "gap",
         ".lt-label",
         "::after",
-        "data-required",
-        "data-optional",
-        "::after",
         "--lt-label-required-symbol",
         "\" *\"",
+        "data-required=\"symbol\"",
         "--lt-label-required-text",
         "\" (required)\"",
+        "data-required=\"text\"",
         "--lt-label-optional-text",
         "\" (optional)\"",
-        ".lt-legend",
-        "data-required",
+        "data-optional",
         "required",
+        "data-required",
+        "lt-sr-only",
+        "placeholder",
         "lotek check",
+        "marker-without-required",
+        "required",
+        "data-required",
         ".cshtml",
-        "@(Model.Required ? Html.Raw(\"data-required=\\\"symbol\\\"\") : null)",
-        "@if",
-        "asp-for",
         "null",
         "data-",
         "data-required",
-        ".razor",
-        "::after",
-        "::after",
-        "required",
-        ".lt-sr-only",
-        "sr-only.css",
-        "placeholder"
+        "@(Model.Required ? Html.Raw(\"data-required=\\\"symbol\\\"\") : null)",
+        "asp-for",
+        "@if",
+        ".razor"
       ]
     },
     {
@@ -3794,12 +3571,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<a {...lt.link()} href=\"/small-print\">Read the small print</a>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<a {...lt.link()} href=\"/small-print\">Read the small print</a>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst link = document.querySelector<HTMLAnchorElement>(\"#payout-statement\")\nconst ready = await hasPayoutStatement() // the app's own check\n\nlt.setAttributes(link, lt.link({ disabled: !ready }))\nif (ready) link?.setAttribute(\"href\", \"/payout-statement\")\nelse link?.removeAttribute(\"href\")"
+              "code": "// Without JSX, here a link to something that may not be ready\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst link = document.querySelector<HTMLAnchorElement>(\"#payout-statement\")\nconst ready = await hasPayoutStatement() // the app's own check\n\n// Writes aria-disabled, role and tabindex, or removes them. Run it again when the\n// statement is ready. A role or tabindex of your own has to be set after this.\nlt.setAttributes(link, lt.link({ disabled: !ready }))\n// You set and remove href yourself.\nif (ready) link?.setAttribute(\"href\", \"/payout-statement\")\nelse link?.removeAttribute(\"href\")"
             }
           ],
           "kotlin": [
@@ -3840,44 +3617,27 @@
       "rest": [],
       "inline": [
         "<a>",
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
         "href",
-        "aria-disabled",
-        "role",
-        "tabindex",
-        "lt.link()",
-        "role",
-        "tabindex",
-        "setAttributes",
-        "lo-tek-kotlinx-html",
-        "Lt",
         "href",
         "aria-disabled=\"true\"",
-        "pointer-events: none",
-        "href",
-        "href",
-        "<a>",
         "role=\"link\"",
         "tabindex=\"0\"",
-        "lt.link({ disabled: true })",
-        "lotek check",
-        "lt-link",
-        "lt-button",
-        "aria-disabled=\"true\"",
         "href",
-        "disabled-with-href",
+        "<a>",
+        "lt.link({ disabled: true })",
+        "href",
         ".lt-link",
         ":visited",
-        "aria-disabled",
+        "[aria-disabled=\"true\"]",
         "outline",
         ":focus-visible",
-        "aria-label"
+        "lotek check",
+        "disabled-with-href",
+        "aria-disabled=\"true\"",
+        "href",
+        "href",
+        "role=\"link\"",
+        "tabindex=\"0\""
       ]
     },
     {
@@ -3897,12 +3657,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<ul {...lt.list({ variant: \"divided\" })}>\n  <li>Job 222-0481</li>\n  <li>Job 222-0482</li>\n</ul>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<ul {...lt.list({ variant: \"divided\" })}>\n  <li>Job 222-0481</li>\n  <li>Job 222-0482</li>\n</ul>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst list = document.querySelector<HTMLUListElement>(\"#attachments\")\n\nlt.setAttributes(list, lt.list({ variant: \"divided\" }))"
+              "code": "// Without JSX, on a list that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst list = document.querySelector<HTMLUListElement>(\"#attachments\")\n\nlt.setAttributes(list, lt.list({ variant: \"divided\" }))"
             }
           ],
           "kotlin": [
@@ -3922,7 +3682,7 @@
           }
         },
         {
-          "section": "Why the variant exists",
+          "section": "Cards in a list",
           "recipe": false,
           "code": "\n<ul class=\"lt-list\" data-variant=\"plain\" role=\"list\">\n<li>\n  <div class=\"lt-card\">\n    <h3 class=\"lt-card__title\">Job 222-0481</h3>\n    <p>Ordered 4 March.</p>\n  </div>\n</li>\n<li>\n  <div class=\"lt-card\">\n    <h3 class=\"lt-card__title\">Job 222-0482</h3>\n    <p>Waiting for a crew.</p>\n  </div>\n</li>\n</ul>\n",
           "styles": [
@@ -3955,56 +3715,39 @@
       "inline": [
         "<ul>",
         "<ol>",
-        "plain",
-        "divided",
-        "role=\"list\"",
-        "lt.list()",
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "lo-tek-kotlinx-html",
-        "Lt",
         "data-variant",
+        "variant",
+        "default",
         "plain",
-        "role=\"list\"",
+        "plain",
+        "divided",
         "divided",
         "role=\"list\"",
         "plain",
-        "<div>",
-        "role=\"list\"",
+        "divided",
+        "lt.list()",
         "plain",
         "display: grid",
         "display: flex",
+        "lt-list",
+        ".lt-list",
+        "<ul>",
+        "<ol>",
+        "--lt-list-gap",
+        "var(--lt-spacing-1)",
+        "divided",
+        "var(--lt-spacing-2)",
+        "<li>",
+        "<div>",
         "plain",
         "display: inline-block",
         "float",
         "display: flex",
+        "plain",
         "--lt-list-gap",
+        "plain",
         "grid-auto-rows: auto",
-        "grid-auto-columns: auto",
-        "<li>",
-        "lt-list",
-        "--lt-list-gap",
-        ".lt-list",
-        "data-variant",
-        "--lt-list-gap",
-        "var(--lt-spacing-1)",
-        "var(--lt-spacing-2)",
-        "divided",
-        "--lt-list-gap",
-        "divided",
-        "role=\"list\"",
-        "<ul>",
-        "<ol>",
-        "<nav>",
-        "<ol>",
-        "<ul>",
-        "<li>",
-        "<div>"
+        "grid-auto-columns: auto"
       ]
     },
     {
@@ -4428,12 +4171,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<nav aria-label=\"Pagination\">\n  <ul {...lt.pagination()}>\n    <li><a href=\"?page=1\" aria-current=\"page\">1</a></li>\n    <li><a href=\"?page=2\">2</a></li>\n  </ul>\n</nav>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\",\n// and write `class` where this has `className`\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<nav aria-label=\"Pagination\">\n  <ul {...lt.pagination()}>\n    <li><a href=\"?page=1\" aria-label=\"Page 1\" aria-current=\"page\">1</a></li>\n    <li><a href=\"?page=2\" aria-label=\"Page 2\">2</a></li>\n    <li><span className={lt.pagination.gap}>…</span></li>\n    <li><a href=\"?page=9\" aria-label=\"Page 9\">9</a></li>\n  </ul>\n</nav>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst list = document.querySelector<HTMLUListElement>(\"#pages\")\n\nlt.setAttributes(list, lt.pagination())"
+              "code": "// Without JSX, on a list that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst list = document.querySelector<HTMLUListElement>(\"#pages\")\n\nlt.setAttributes(list, lt.pagination())"
             }
           ],
           "kotlin": [
@@ -4455,16 +4198,6 @@
       ],
       "rest": [],
       "inline": [
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "lt.pagination.gap",
-        "lo-tek-kotlinx-html",
-        "Lt",
         "aria-label=\"Page 3\"",
         "aria-current=\"page\"",
         "<span aria-disabled=\"true\">",
@@ -4475,8 +4208,7 @@
         "--lt-pagination-size",
         "var(--lt-spacing-10)",
         "--lt-pagination-radius",
-        "var(--lt-spacing-1)",
-        "--lt-pagination-size"
+        "var(--lt-spacing-1)"
       ]
     },
     {
@@ -4497,12 +4229,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<p {...lt.paragraph({ variant: \"lead\" })}>\n  A runner's policy pays out when the runner flatlines, within the terms.\n</p>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<p {...lt.paragraph({ variant: \"lead\" })}>\n  A runner's policy pays out when the runner flatlines, within the terms.\n</p>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst lead = document.querySelector<HTMLParagraphElement>(\"#lead\")\n\nlt.setAttributes(lead, lt.paragraph({ variant: \"lead\" }))"
+              "code": "// Without JSX, on a paragraph that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst lead = document.querySelector<HTMLParagraphElement>(\"#lead\")\n\nlt.setAttributes(lead, lt.paragraph({ variant: \"lead\" }))"
             }
           ],
           "kotlin": [
@@ -4560,37 +4292,26 @@
         }
       ],
       "inline": [
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "lo-tek-kotlinx-html",
-        "Lt",
         "data-variant=\"lead\"",
+        "data-size",
         "data-variant=\"muted\"",
+        "data-size=\"small\"",
         "data-size=\"large\"",
         "data-size=\"small\"",
-        "data-size=\"small\"",
-        "lead",
-        "data-size",
         "<span>",
         "<time>",
         "data-size",
         ".lt-paragraph",
-        "data-size",
-        "data-variant",
+        "<p>",
+        "<span>",
+        "<time>",
         "--lt-paragraph-width",
         "70ch",
         "--lt-paragraph-gap",
         "var(--lt-spacing-3)",
         "--lt-paragraph-line-height",
         "var(--lt-line-height-article)",
-        "--lt-paragraph-line-height",
-        "data-size=\"large\"",
-        "data-variant=\"lead\"",
+        "<p>",
         "<br>",
         "<p>",
         "data-size=\"small\""
@@ -4822,12 +4543,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<progress {...lt.progress({ value: 27, max: 30, label: \"Subscription CM-2079-0090\", valueText: \"Your walls expire in 3 days.\" })} />"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<progress {...lt.progress({ value: 27, max: 30, label: \"Subscription CM-2079-0090\", valueText: \"Your walls expire in 3 days.\" })} />"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "const bar = document.querySelector<HTMLProgressElement>(\"#update\")\n\nif (bar) bar.value = 64"
+              "code": "// Without JSX, and while something is in progress\nconst bar = document.querySelector<HTMLProgressElement>(\"#update\")\n\nif (bar) bar.value = 64\n\n// Back to a bar without a number\nbar?.removeAttribute(\"value\")\n\n// lt.setAttributes(bar, lt.progress({ … })) needs all the options every time.\n// A call without `label` takes the name away."
             }
           ],
           "kotlin": [
@@ -4847,7 +4568,7 @@
           }
         },
         {
-          "section": "The colours mean something",
+          "section": "Colours",
           "recipe": false,
           "code": "\n<progress class=\"lt-progress\" value=\"72\" max=\"100\"\n        aria-label=\"Installing the ICE update\"></progress>\n\n<progress class=\"lt-progress\" value=\"100\" max=\"100\" data-color=\"success\"\n        aria-label=\"Renewal paid\"></progress>\n\n<progress class=\"lt-progress\" value=\"88\" max=\"100\" data-color=\"warning\"\n        aria-label=\"The intrusion log is almost full\"></progress>\n\n<progress class=\"lt-progress\" value=\"18\" max=\"100\" data-color=\"danger\"\n        aria-label=\"The ICE update stopped\"></progress>\n",
           "styles": [
@@ -4888,59 +4609,30 @@
           }
         }
       ],
-      "rest": [
-        {
-          "lang": "html",
-          "meta": null,
-          "code": "<progress value=\"40\"></progress>",
-          "section": "max defaults to 100"
-        },
-        {
-          "lang": "html",
-          "meta": null,
-          "code": "<progress class=\"lt-progress\" aria-label=\"Checking your walls\"></progress>",
-          "section": "Indeterminate progress"
-        }
-      ],
+      "rest": [],
       "inline": [
         "<progress>",
-        "role=\"progressbar\"",
-        "aria-valuenow",
-        "aria-valuemax",
-        "<div>",
-        "lt",
-        "valueText",
-        "aria-valuetext",
-        "max",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "bar.removeAttribute(\"value\")",
-        "lt.setAttributes(bar, lt.progress({ … }))",
         "lt.progress()",
         "value",
-        "max",
-        "aria-label",
-        "aria-valuetext",
-        "label",
-        "max",
-        "lo-tek-kotlinx-html",
-        "Lt",
-        "max",
+        "value",
         "max",
         "max",
         "1",
-        "value",
+        "value=\"40\"",
+        "max",
+        "lt.progress()",
+        "100",
+        "aria-label",
+        "label",
+        "aria-valuetext",
+        "valueText",
+        "data-color",
+        "color",
         "data-color",
         "success",
         "warning",
         "danger",
-        "aria-label",
         ".lt-progress",
-        "data-color",
         "--lt-progress-fill",
         "var(--lt-color-accent-fill)",
         "data-color",
@@ -4953,19 +4645,8 @@
         "var(--lt-spacing-2)",
         "--lt-progress-radius",
         "var(--lt-spacing-1)",
-        "color",
-        "currentColor",
-        "::-webkit-progress-value",
-        "::-moz-progress-bar",
-        "<progress>",
-        "color",
-        "--lt-progress-fill",
         "aria-label",
         "aria-labelledby",
-        "max",
-        "value",
-        "1",
-        "max",
         "role=\"status\""
       ]
     },
@@ -4988,12 +4669,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<div className={lt.radio.row}>\n  <input {...lt.radio()} id=\"lease-1\" name=\"lease\" value=\"1\" />\n  <label {...lt.label()} htmlFor=\"lease-1\">One month</label>\n</div>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\",\n// and write `class` and `for` where this has `className` and `htmlFor`\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<div className={lt.radio.row}>\n  {/* All the buttons in the group have the same `name`. */}\n  <input {...lt.radio()} id=\"lease-1\" name=\"lease\" value=\"1\" />\n  <label {...lt.label()} htmlFor=\"lease-1\">One month</label>\n</div>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst buttons = document.querySelectorAll<HTMLInputElement>(\"[name='lease']\")\n\nfunction mark(invalid: boolean) {\n  for (const button of buttons) {\n    lt.setAttributes(button, lt.radio({ state: invalid ? \"invalid\" : \"default\" }))\n  }\n}"
+              "code": "// Without JSX, on buttons that are already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst buttons = document.querySelectorAll<HTMLInputElement>(\"[name='lease']\")\n\nfunction mark(invalid: boolean) {\n  for (const button of buttons) {\n    lt.setAttributes(button, lt.radio({ state: invalid ? \"invalid\" : \"default\" }))\n  }\n}"
             }
           ],
           "kotlin": [
@@ -5038,28 +4719,21 @@
       ],
       "rest": [],
       "inline": [
-        "<input type=\"radio\">",
         "name",
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "name",
-        "lt.radio.row",
-        "lo-tek-kotlinx-html",
-        "Lt",
         "data-state",
+        "state",
+        "default",
         "invalid",
+        "invalid",
+        "aria-invalid=\"true\"",
+        "lt.radio()",
+        "success",
         "success",
         ".lt-radio",
+        "--lt-color-accent-content",
         ".lt-radio-row",
         "--lt-radio-size",
-        "var(--lt-spacing-5)",
-        "--lt-color-accent-content",
-        "name"
+        "var(--lt-spacing-5)"
       ]
     },
     {
@@ -5310,12 +4984,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<form className={lt.search.row} role=\"search\">\n  <label {...lt.label()} htmlFor=\"search\">Search breakers</label>\n  <input {...lt.search()} id=\"search\" />\n</form>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\",\n// and write `class` and `for` where this has `className` and `htmlFor`\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<form className={lt.search.row} role=\"search\">\n  <label {...lt.label()} htmlFor=\"search\">Search breakers</label>\n  {/* Writes both classes, and type=\"search\" */}\n  <input {...lt.search()} id=\"search\" />\n</form>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst field = document.querySelector<HTMLInputElement>(\"#search\")\n\nlt.setAttributes(field, lt.search())"
+              "code": "// Without JSX, on a field that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst field = document.querySelector<HTMLInputElement>(\"#search\")\n\nlt.setAttributes(field, lt.search())"
             }
           ],
           "kotlin": [
@@ -5342,38 +5016,25 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<label class=\"lt-label lt-sr-only\" for=\"search\">Search the catalogue</label>\n<input class=\"lt-input lt-search\" type=\"search\" id=\"search\" name=\"q\" />\n<p class=\"lt-sr-only\" role=\"status\" id=\"matches\"></p>\n\n<script type=\"module\">\n  const field = document.getElementById(\"search\")\n  const status = document.getElementById(\"matches\")\n  let timeout\n\n  field.addEventListener(\"input\", () => {\n    clearTimeout(timeout)\n    timeout = setTimeout(async () => {\n      const response = await fetch(`/api/breakers?q=${encodeURIComponent(field.value)}`)\n      const breakers = await response.json()\n\n      renderResults(breakers)\n      status.textContent = `${breakers.length} matches`\n    }, 300)\n  })\n</script>",
+          "code": "<label class=\"lt-label lt-sr-only\" for=\"search\">Search the catalogue</label>\n<input class=\"lt-input lt-search\" type=\"search\" id=\"search\" name=\"q\" />\n<p class=\"lt-sr-only\" role=\"status\" id=\"matches\"></p>\n\n<script type=\"module\">\n  const field = document.getElementById(\"search\")\n  const status = document.getElementById(\"matches\")\n  let timeout\n\n  field.addEventListener(\"input\", () => {\n    // The search waits until the user has stopped typing. Otherwise the number of\n    // matches is read out on every keystroke.\n    clearTimeout(timeout)\n    timeout = setTimeout(async () => {\n      const response = await fetch(`/api/breakers?q=${encodeURIComponent(field.value)}`)\n      const breakers = await response.json()\n\n      renderResults(breakers) // your own function, which shows the list\n      status.textContent = `${breakers.length} matches`\n    }, 300)\n  })\n</script>",
           "section": "Searching as the user types"
         }
       ],
       "inline": [
-        "lt-input",
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "lt.search()",
-        "lt-input",
-        "lt-search",
-        "type=\"search\"",
-        "lt.search.row",
-        "lo-tek-kotlinx-html",
-        "Lt",
         "type=\"search\"",
         "role=\"search\"",
-        ".lt-sr-only",
+        "<label>",
+        "lt-sr-only",
+        "placeholder",
+        "role=\"status\"",
         ".lt-search",
         ".lt-input",
+        "--lt-icon-search",
         ".lt-search-row",
         "--lt-search-icon-space",
         "var(--lt-spacing-10)",
         "--lt-search-icon-size",
-        "var(--lt-spacing-5)",
-        "--lt-icon-search",
-        "role=\"status\""
+        "var(--lt-spacing-5)"
       ]
     },
     {
@@ -5711,17 +5372,17 @@
           ],
           "layout": "stack",
           "maxWidth": "26rem",
-          "customCss": "\n/* Your own classes. These two rules are all it takes. */\n.sector-last-line {\ninline-size: 70%;\n}\n\n.sector-map {\n--lt-skeleton-height: var(--lt-spacing-12);\n}\n",
+          "customCss": "\n/* Your own classes. A last line that is shorter than the others looks more\n like text. */\n.sector-last-line {\ninline-size: 70%;\n}\n\n.sector-map {\n--lt-skeleton-height: var(--lt-spacing-12);\n}\n",
           "ts": [
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<div {...lt.skeleton({ variant: \"circle\" })} />"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<div {...lt.skeleton({ variant: \"circle\" })} />"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst line = document.createElement(\"div\")\n\nlt.setAttributes(line, lt.skeleton({ variant: \"text\" }))"
+              "code": "// Without JSX\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst line = document.createElement(\"div\")\n\nlt.setAttributes(line, lt.skeleton({ variant: \"text\" }))"
             }
           ],
           "kotlin": [
@@ -5746,32 +5407,22 @@
           "lang": "html",
           "meta": null,
           "code": "<div id=\"content\" aria-busy=\"true\">\n  <p class=\"lt-sr-only\" role=\"status\">Fetching the sector map</p>\n  <div class=\"lt-skeleton\" data-variant=\"text\" aria-hidden=\"true\"></div>\n  <div class=\"lt-skeleton\" data-variant=\"text\" aria-hidden=\"true\"></div>\n</div>",
-          "section": "The wait has to be announced somewhere"
+          "section": "Saying that something is loading"
         }
       ],
       "inline": [
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "setAttributes",
-        "lo-tek-kotlinx-html",
-        "Lt",
         "data-variant",
+        "variant",
+        "block",
+        "text",
         "text",
         "circle",
         "circle",
-        "sector-last-line",
-        "sector-map",
-        "lt.skeleton()",
         "aria-hidden=\"true\"",
+        "lt.skeleton()",
         "role=\"status\"",
         "aria-busy",
         ".lt-skeleton",
-        "data-variant",
         "--lt-skeleton-height",
         "var(--lt-spacing-4)",
         "var(--lt-spacing-10)",
@@ -5802,12 +5453,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<a {...lt.skipLink()} href=\"#main-content\">Skip to main content</a>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<a {...lt.skipLink()} href=\"#main-content\">Skip to main content</a>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst link = document.createElement(\"a\")\nlink.href = \"#main-content\"\nlink.textContent = \"Skip to main content\"\n\nlt.setAttributes(link, lt.skipLink())\ndocument.body.prepend(link)"
+              "code": "// Without JSX\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst link = document.createElement(\"a\")\nlink.href = \"#main-content\"\nlink.textContent = \"Skip to main content\"\n\nlt.setAttributes(link, lt.skipLink())\ndocument.body.prepend(link)"
             }
           ],
           "kotlin": [
@@ -5831,37 +5482,20 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<body>\n  <a class=\"lt-skip-link\" href=\"#main-content\">Skip to main content</a>\n\n  <header>…</header>\n\n  <main id=\"main-content\" tabindex=\"-1\">…</main>\n</body>",
+          "code": "<body>\n  <a class=\"lt-skip-link\" href=\"#main-content\">Skip to main content</a>\n\n  <header>…</header>\n\n  <!-- With tabindex=\"-1\" the focus moves here too, and the screen reader says where\n       the user is. Without it, only the view moves. -->\n  <main id=\"main-content\" tabindex=\"-1\">…</main>\n</body>",
           "section": "How to use it"
         }
       ],
       "inline": [
         "<body>",
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "setAttributes",
-        "lo-tek-kotlinx-html",
-        "Lt",
-        "<body>",
-        "tabindex=\"-1\"",
-        "document.activeElement",
-        "<body>",
-        "<main>",
-        "transform",
-        "display: none",
-        "visibility: hidden",
-        ":focus",
-        ":focus-visible",
         ".lt-skip-link",
         "--lt-skip-link-padding",
         "var(--lt-spacing-2) var(--lt-spacing-4)",
         "--lt-skip-link-radius",
-        "var(--lt-spacing-1)"
+        "var(--lt-spacing-1)",
+        "display: none",
+        "visibility: hidden",
+        "tabindex=\"-1\""
       ]
     },
     {
@@ -5879,12 +5513,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<span {...lt.spinner({ size: \"small\" })} />"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<span {...lt.spinner({ size: \"small\" })} />"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst ring = document.querySelector<HTMLElement>(\"#waiting\")\n\nlt.setAttributes(ring, lt.spinner({ size: \"small\", label: \"Loading sectors\" }))"
+              "code": "// Without JSX, on a ring that stands alone\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst ring = document.querySelector<HTMLElement>(\"#waiting\")\n\n// `label` writes role=\"status\" and aria-label. Without it the ring gets\n// aria-hidden=\"true\", so an aria-label you write by hand is never read.\nlt.setAttributes(ring, lt.spinner({ size: \"small\", label: \"Loading sectors\" }))"
             }
           ],
           "kotlin": [
@@ -5927,7 +5561,7 @@
           "lang": "html",
           "meta": null,
           "code": "<span class=\"lt-spinner\" role=\"status\" aria-label=\"Loading sectors\"></span>",
-          "section": "With text beside it"
+          "section": "A ring alone"
         },
         {
           "lang": "html",
@@ -5937,44 +5571,19 @@
         }
       ],
       "inline": [
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "label",
-        "role=\"status\"",
-        "aria-label",
-        "lt.spinner()",
-        "aria-hidden=\"true\"",
-        "label",
-        "aria-label",
-        "lo-tek-kotlinx-html",
-        "Lt",
         "data-size",
+        "size",
         "small",
+        "small",
+        "medium",
         "large",
-        "aria-label",
-        "label",
-        "lt.spinner()",
-        "aria-hidden=\"true\"",
+        "large",
         "<p role=\"status\">",
-        "inline-block",
-        "display: flex",
-        "align-items: center",
-        "gap",
-        "role=\"status\"",
         ".lt-spinner",
-        "data-size",
         "--lt-spinner-size",
         "var(--lt-spacing-6)",
         "--lt-spinner-thickness",
         "2px",
-        "data-size=\"small\"",
-        "data-size=\"large\"",
-        "large",
         "role=\"status\""
       ]
     },
@@ -5996,12 +5605,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<button {...lt.button({ variant: \"danger\" })} type=\"button\">\n  Delete{\" \"}\n  <span {...lt.srOnly()}>the report from 4 March</span>\n</button>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<button {...lt.button({ variant: \"danger\" })} type=\"button\">\n  {/* Without {\" \"} the button is read as \"Deletethe report from 4 March\". */}\n  Delete{\" \"}\n  <span {...lt.srOnly()}>the report from 4 March</span>\n</button>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst addition = document.createElement(\"span\")\naddition.textContent = \" the report from 4 March\"\n\nlt.setAttributes(addition, lt.srOnly())"
+              "code": "// Without JSX\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst addition = document.createElement(\"span\")\naddition.textContent = \" the report from 4 March\"\n\nlt.setAttributes(addition, lt.srOnly())"
             }
           ],
           "kotlin": [
@@ -6049,24 +5658,9 @@
       ],
       "rest": [],
       "inline": [
-        ".lt-sr-only",
-        "lt",
-        "{\" \"}",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "setAttributes",
-        "lo-tek-kotlinx-html",
-        "Lt",
-        "placeholder",
-        ".lt-sr-only",
         "hidden",
-        "display: none",
-        "visibility: hidden",
-        ":focus"
+        "placeholder",
+        ".lt-sr-only"
       ]
     },
     {
@@ -6086,12 +5680,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\nconst STEPS = [\n  { key: \"site\", name: \"Site\" },\n  { key: \"survey\", name: \"Survey\" },\n  { key: \"walls\", name: \"Walls\" },\n  { key: \"payment\", name: \"Payment\" },\n  { key: \"confirmation\", name: \"Confirmation\" },\n]\n\nexport function OrderSteps({ current }: { current: number }) {\n  return (\n    <ol {...lt.steps()} aria-label=\"Order\">\n      {STEPS.map((step, i) => (\n        <li key={step.key} aria-current={i === current ? \"step\" : undefined}>\n          {i < current ? <a href={`/order/${step.key}`}>{step.name}</a> : step.name}\n        </li>\n      ))}\n    </ol>\n  )\n}"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\nconst STEPS = [\n  { key: \"site\", name: \"Site\" },\n  { key: \"survey\", name: \"Survey\" },\n  { key: \"walls\", name: \"Walls\" },\n  { key: \"payment\", name: \"Payment\" },\n  { key: \"confirmation\", name: \"Confirmation\" },\n]\n\nexport function OrderSteps({ current }: { current: number }) {\n  return (\n    <ol {...lt.steps()} aria-label=\"Order\">\n      {STEPS.map((step, i) => (\n        <li key={step.key} aria-current={i === current ? \"step\" : undefined}>\n          {i < current ? <a href={`/order/${step.key}`}>{step.name}</a> : step.name}\n        </li>\n      ))}\n    </ol>\n  )\n}"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst order = document.querySelector<HTMLOListElement>(\"#order-steps\")\n\nlt.setAttributes(order, lt.steps())"
+              "code": "// Without JSX, on a list that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst order = document.querySelector<HTMLOListElement>(\"#order-steps\")\n\nlt.setAttributes(order, lt.steps())"
             }
           ],
           "kotlin": [
@@ -6134,30 +5728,19 @@
       "rest": [],
       "inline": [
         "<ol>",
-        "<li>",
-        "aria-current=\"step\"",
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "lo-tek-kotlinx-html",
-        "Lt",
-        "<ol>",
         "<ul>",
         "role=\"list\"",
         "<ol>",
         "lt.steps()",
         "aria-current=\"step\"",
         "<li>",
-        "<li>",
         "aria-label=\"Order\"",
-        "aria-current=\"step\"",
         "28rem",
-        "flex: 1",
         ".lt-steps",
+        "::before",
+        "<li>",
+        "::after",
+        "<li>",
         "--lt-steps-marker-size",
         "var(--lt-spacing-7)",
         "--lt-steps-done-icon",
@@ -6165,9 +5748,7 @@
         "url()",
         "--lt-steps-done-text",
         "\"Completed \"",
-        "::before",
-        "::after",
-        "--lt-steps-done-text"
+        "flex: 1"
       ]
     },
     {
@@ -7130,12 +6711,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<span {...lt.tag()}>cutter</span>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<span {...lt.tag()}>cutter</span>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst tag = document.createElement(\"button\")\ntag.type = \"button\"\n\nlt.setAttributes(tag, lt.tag({ selectable: true }))\ntag.setAttribute(\"aria-pressed\", \"false\")"
+              "code": "// Without JSX, here a filter the user can press\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst tag = document.createElement(\"button\")\ntag.type = \"button\"\n\nlt.setAttributes(tag, lt.tag({ selectable: true }))\ntag.setAttribute(\"aria-pressed\", \"false\")"
             }
           ],
           "kotlin": [
@@ -7186,26 +6767,13 @@
         }
       ],
       "inline": [
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "setAttributes",
-        "lo-tek-kotlinx-html",
-        "Lt",
-        "data-variant",
-        "filled",
-        "aria-pressed",
-        "<div role=\"group\">",
+        "data-variant=\"filled\"",
         "data-selectable",
         "<button>",
+        "aria-disabled=\"true\"",
         "aria-pressed",
-        "aria-pressed",
+        "role=\"group\"",
         ".lt-tag",
-        "data-variant",
         "--lt-tag-padding",
         "var(--lt-spacing-0-5) var(--lt-spacing-2)",
         "--lt-tag-radius",
@@ -7451,12 +7019,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<textarea {...lt.textarea({ state: \"invalid\" })} id=\"objective\" rows={3} />"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<textarea {...lt.textarea({ state: \"invalid\" })} id=\"objective\" rows={3} />"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt, type FieldState } from \"@lo-tek/interfaces\"\n\nconst field = document.querySelector<HTMLTextAreaElement>(\"#objective\")\nif (!field) throw new Error(\"element not found\")\n\nfield.addEventListener(\"blur\", () => {\n  const state: FieldState = field.value.trim().length >= 20 ? \"success\" : \"invalid\"\n\n  lt.setAttributes(field, lt.textarea({ state }))\n})"
+              "code": "// Without JSX, on a field that is already on the page\nimport { lt, type FieldState } from \"@lo-tek/interfaces\"\n\nconst field = document.querySelector<HTMLTextAreaElement>(\"#objective\")\nif (!field) throw new Error(\"element not found\")\n\nfield.addEventListener(\"blur\", () => {\n  const state: FieldState = field.value.trim().length >= 20 ? \"success\" : \"invalid\"\n\n  // Also removes the state from the last time\n  lt.setAttributes(field, lt.textarea({ state }))\n})"
             }
           ],
           "kotlin": [
@@ -7479,41 +7047,28 @@
       ],
       "rest": [],
       "inline": [
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
+        "data-state",
         "state",
-        "lt.setAttributes",
-        "lo-tek-kotlinx-html",
-        "Lt",
-        "data-state",
+        "default",
         "invalid",
-        "success",
-        "data-state",
+        "invalid",
         "aria-invalid=\"true\"",
+        "lt.textarea()",
+        "success",
+        "success",
         ".lt-textarea",
-        "data-state",
         "--lt-textarea-min-height",
         "calc(var(--lt-spacing-4) * 5)",
         "--lt-textarea-padding",
         "var(--lt-spacing-2) var(--lt-spacing-3)",
         "--lt-textarea-radius",
         "var(--lt-spacing-1)",
-        "--lt-textarea-min-height",
-        "rows",
         "rows=\"1\"",
         "rows=\"2\"",
-        "rows=\"3\"",
         "rows",
         "--lt-textarea-min-height: 0",
-        "resize: vertical",
         "<label>",
         "for",
-        "id",
         "maxlength",
         "aria-live=\"polite\"",
         "resize"
@@ -7795,17 +7350,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<fieldset {...lt.toggleGroup()}>\n  <legend {...lt.srOnly()}>View</legend>\n  <label className={lt.toggleGroup.option}>\n    <input type=\"radio\" name=\"view\" value=\"dry\" defaultChecked />\n    Dry\n  </label>\n</fieldset>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\",\n// and write `class` and `checked` where this has `className` and `defaultChecked`\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<fieldset {...lt.toggleGroup()}>\n  <legend {...lt.srOnly()}>View</legend>\n  <label className={lt.toggleGroup.option}>\n    <input type=\"radio\" name=\"view\" value=\"dry\" defaultChecked />\n    Dry\n  </label>\n</fieldset>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst group = document.querySelector<HTMLFieldSetElement>(\"#view\")\nif (!group) throw new Error(\"element not found\")\n\nlt.setAttributes(group, lt.toggleGroup())"
-            },
-            {
-              "lang": "ts",
-              "meta": null,
-              "code": "group.addEventListener(\"change\", (event) => {\n  const selected = (event.target as HTMLInputElement).value\n})"
+              "code": "// Without JSX, on a group that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst group = document.querySelector<HTMLFieldSetElement>(\"#view\")\nif (!group) throw new Error(\"element not found\")\n\nlt.setAttributes(group, lt.toggleGroup())\n\n// The choice is read as from any radio button.\ngroup.addEventListener(\"change\", (event) => {\n  const selected = (event.target as HTMLInputElement).value\n})"
             }
           ],
           "kotlin": [
@@ -7840,7 +7390,7 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<fieldset {...lt.fieldset()} aria-describedby=\"lease-help\">\n  <legend {...lt.legend()}>Lease length</legend>\n  <div {...lt.toggleGroup()}>\n    <label className={lt.toggleGroup.option}>\n      <input type=\"radio\" name=\"lease\" value=\"1\" defaultChecked />\n      One month\n    </label>\n    <label className={lt.toggleGroup.option}>\n      <input type=\"radio\" name=\"lease\" value=\"6\" />\n      Six months\n    </label>\n    <label className={lt.toggleGroup.option}>\n      <input type=\"radio\" name=\"lease\" value=\"12\" />\n      Twelve months\n    </label>\n  </div>\n  <p {...lt.helpText()} id=\"lease-help\">The rent is fixed for the whole lease.</p>\n</fieldset>"
+              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<fieldset {...lt.fieldset()} aria-describedby=\"lease-help\">\n  <legend {...lt.legend()}>Lease length</legend>\n  {/* The same on a <div> as on a <fieldset> */}\n  <div {...lt.toggleGroup()}>\n    <label className={lt.toggleGroup.option}>\n      <input type=\"radio\" name=\"lease\" value=\"1\" defaultChecked />\n      One month\n    </label>\n    <label className={lt.toggleGroup.option}>\n      <input type=\"radio\" name=\"lease\" value=\"6\" />\n      Six months\n    </label>\n    <label className={lt.toggleGroup.option}>\n      <input type=\"radio\" name=\"lease\" value=\"12\" />\n      Twelve months\n    </label>\n  </div>\n  <p {...lt.helpText()} id=\"lease-help\">The rent is fixed for the whole lease.</p>\n</fieldset>"
             }
           ],
           "kotlin": [],
@@ -7858,44 +7408,24 @@
       ],
       "rest": [],
       "inline": [
-        "<label>",
-        "<input type=\"radio\">",
         "FormData",
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "lt.toggleGroup.option",
-        "lo-tek-kotlinx-html",
-        "Lt",
         "<legend>",
         "lt-legend",
         "lt-toggle-group",
         "<div>",
-        "lt.toggleGroup()",
-        "<div>",
         "<fieldset>",
-        "Lt.fieldset()",
-        "Lt.legend()",
-        "Lt.toggleGroup()",
-        "lt-legend",
-        "<fieldset class=\"lt-toggle-group\">",
         "aria-pressed",
         ".lt-toggle-group",
         "<fieldset>",
         "<div>",
         ".lt-toggle-group__option",
+        ".lt-toggle-group__option:has(input:checked)",
         "--lt-toggle-group-radius",
         "var(--lt-spacing-1)",
         "--lt-toggle-group-height",
         "var(--lt-spacing-10)",
         "--lt-toggle-group-padding",
-        "0 var(--lt-spacing-4)",
-        ":has(input:checked)",
-        "display: none"
+        "0 var(--lt-spacing-4)"
       ]
     },
     {
@@ -7917,12 +7447,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<span {...lt.tooltip()}>\n  <button {...lt.button({ variant: \"ghost\" })} type=\"button\" aria-describedby=\"help\">?</button>\n  <span className={lt.tooltip.bubble} id=\"help\" role=\"tooltip\">Offers are valid for 24 hours.</span>\n</span>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\",\n// and write `class` where this has `className`\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<span {...lt.tooltip()}>\n  <button {...lt.button({ variant: \"ghost\" })} type=\"button\" aria-describedby=\"help\">?</button>\n  <span className={lt.tooltip.bubble} id=\"help\" role=\"tooltip\">Offers are valid for 24 hours.</span>\n</span>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst wrapper = document.querySelector<HTMLElement>(\"#appraise\")\n\nlt.setAttributes(wrapper, lt.tooltip())"
+              "code": "// Without JSX, on an element that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst wrapper = document.querySelector<HTMLElement>(\"#appraise\")\n\nlt.setAttributes(wrapper, lt.tooltip())"
             }
           ],
           "kotlin": [
@@ -7952,20 +7482,8 @@
         }
       ],
       "inline": [
-        "lt",
-        "/react",
-        "className",
-        "htmlFor",
-        "@lo-tek/interfaces",
-        "class",
-        "for",
-        "lt.tooltip.bubble",
-        "lo-tek-kotlinx-html",
-        "Lt",
         "aria-describedby",
         "role=\"tooltip\"",
-        ":hover",
-        ":focus-within",
         "aria-label",
         ".lt-tooltip",
         ".lt-tooltip__bubble",
@@ -7976,11 +7494,9 @@
         "--lt-tooltip-radius",
         "var(--lt-spacing-1)",
         "transform",
-        "overflow: hidden",
         "isolation: isolate",
-        "display: none",
-        "opacity",
-        "aria-describedby"
+        "position: relative",
+        "z-index"
       ]
     },
     {
