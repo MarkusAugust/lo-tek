@@ -203,7 +203,7 @@
     },
     "lt-popover": {
       "link": "https://lo-tek.sobernetics.no/components/popover/",
-      "description": "A panel that hangs from a button and closes itself. A button and a panel with the class `lt-popover` and an id from the template; the component sets `popover` and `aria-controls` where the markup came without them, but never the id.",
+      "description": "A panel that hangs from a button and closes itself. A button with `popovertarget` and a panel with the class `lt-popover`, `popover` and an id from the template, which the browser opens also before the component is there. The component sets `popover` and `aria-controls` where the markup came without them, but never the id.",
       "attributes": {
         "open": {
           "type": "flag",
@@ -227,12 +227,12 @@
       "parts": {
         "trigger": {
           "selector": "button, [role='button']",
-          "description": "The button that opens and closes the panel: the one with `aria-controls` pointing at the panel's id, otherwise the first button outside the panel.",
+          "description": "The button that opens and closes the panel: the one with `aria-controls` or `popovertarget` pointing at the panel's id, otherwise the first button outside the panel. With `popovertarget` the browser opens the panel also without JavaScript.",
           "content": "text"
         },
         "panel": {
           "selector": "[popover], .lt-popover",
-          "description": "The panel that opens: the element with `popover`, or the class. It needs an id from the server, which `aria-controls` on the button points to. The component never creates one, and without it the button cannot be wired to the panel.",
+          "description": "The panel that opens: the element with `popover`, or the class. It needs an id from the server, which `popovertarget` and `aria-controls` on the button point to. The component never creates one, and without it the button cannot be wired to the panel.",
           "content": "free",
           "stableId": true
         }
@@ -2145,8 +2145,9 @@
       "parts": {
         "legend": {
           "selector": "> legend",
-          "description": "What the options choose between. Can be hidden with `lt-sr-only`, but must be there.",
+          "description": "What the options choose between, hidden with `lt-sr-only`. It must be there when the class is on the `<fieldset>`. A heading that shows is the `lt-legend` of an `lt-fieldset` around the group instead, and the class is then on a `<div>`.",
           "content": "text",
+          "optional": true,
           "unique": true
         },
         "option": {
@@ -2166,6 +2167,9 @@
       "tags": [
         {
           "tag": "fieldset"
+        },
+        {
+          "tag": "div"
         }
       ],
       "attributes": {}
@@ -3241,6 +3245,9 @@
                 "from": [
                   "avatar.stack"
                 ],
+                "attributes": {
+                  "role": "list"
+                },
                 "children": [
                   {
                     "tag": "li",
@@ -5575,7 +5582,7 @@
     },
     {
       "name": "list",
-      "description": "The attributes for a list.\n\nThe class goes on `<ul>` or `<ol>`. `plain` and `divided` remove the bullets visually, but the list stays a list, so the screen reader still says how many items it has. That is why the variant exists: without it people would use `<div>` to get rid of the bullets. The exception is Safari, where a `<ul>` without visible bullets can need `role=\"list\"`. See the component page.",
+      "description": "The attributes for a list.\n\nThe class goes on `<ul>` or `<ol>`. `plain` and `divided` remove the bullets visually, but the list stays a list, so the screen reader still says how many items it has. That is why the variant exists: without it people would use `<div>` to get rid of the bullets. They also give `role=\"list\"`, since Safari does not count a `<ul>` without bullets as a list.",
       "example": "<ul {...list({ variant: \"divided\" })}>…</ul>",
       "options": [
         {
@@ -5607,10 +5614,12 @@
               "cases": {
                 "default": {},
                 "plain": {
-                  "data-variant": "plain"
+                  "data-variant": "plain",
+                  "role": "list"
                 },
                 "divided": {
-                  "data-variant": "divided"
+                  "data-variant": "divided",
+                  "role": "list"
                 }
               }
             }
@@ -5984,7 +5993,7 @@
     },
     {
       "name": "popover",
-      "description": "The attributes for a popover.\n\nThe server writes both the button and the panel, with the wiring between them. `<lt-popover>` works out the position and closes on a click outside.",
+      "description": "The attributes for a popover.\n\nThe server writes both the button and the panel, with the wiring between them, and the browser opens the panel with that alone. `<lt-popover>` works out the position, and closes the panel when the focus leaves it.",
       "example": "const box = lt.popover({ id: \"help\" })\n\n<lt-popover>\n  <button {...box.trigger}>What is the late fee?</button>\n  <div {...box.panel}>EB 100 a night past the return date. No exceptions.</div>\n</lt-popover>",
       "options": [
         {
@@ -5993,7 +6002,7 @@
           "type": {
             "kind": "text"
           },
-          "description": "Id of the panel. Connects the button to the panel with `aria-controls`. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render.",
+          "description": "Id of the panel. Connects the button to the panel with `aria-controls` and `popovertarget`. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render.",
           "stableId": true
         },
         {
@@ -6068,7 +6077,8 @@
             "base": {
               "type": "button",
               "aria-expanded": "false",
-              "aria-controls": "{id}"
+              "aria-controls": "{id}",
+              "popovertarget": "{id}"
             },
             "options": {
               "open": {
@@ -6093,7 +6103,7 @@
             "base": {
               "class": "lt-popover",
               "id": "{id}",
-              "popover": "manual"
+              "popover": "auto"
             },
             "options": {
               "open": {
@@ -7386,7 +7396,7 @@
     },
     {
       "name": "steps",
-      "description": "The attributes for a step indicator, which shows where the user is in a task over several pages, like an order.\n\nThe class goes on an `<ol>` with one `<li>` per step, and the step the user is on has `aria-current=\"step\"`. The steps before it are drawn as done, with a check the screen reader reads as \"Completed\", so the markup only says where the user is. A done step can be a link back to it.",
+      "description": "The attributes for a step indicator, which shows where the user is in a task over several pages, like an order.\n\nThe class goes on an `<ol>` with one `<li>` per step, and the step the user is on has `aria-current=\"step\"`. The steps before it are drawn as done, with a check the screen reader reads as \"Completed\", so the markup only says where the user is. A done step can be a link back to it. `role=\"list\"` is there since Safari does not count an `<ol>` without its numbers as a list.",
       "example": "<ol {...steps()} aria-label=\"Order\">\n  <li><a href=\"/order/site\">Site</a></li>\n  <li aria-current=\"step\">Walls</li>\n  <li>Payment</li>\n</ol>",
       "options": [],
       "returns": {
@@ -7396,7 +7406,8 @@
         "kind": "attributes",
         "table": {
           "base": {
-            "class": "lt-steps"
+            "class": "lt-steps",
+            "role": "list"
           },
           "options": {}
         }
@@ -9110,8 +9121,8 @@
     },
     {
       "name": "toggleGroup",
-      "description": "The attributes for a group where one option is selected at a time.\n\nThe group is radio buttons in disguise. Each option is a `<label>` with an `<input type=\"radio\">` inside, visually shrunk away. You then keep the arrow keys, `FormData` and the screen reader saying \"2 of 3\" without writing any of it again.\n\nIf the choices are actions rather than a setting, such as \"bold, italic, underline\", buttons with `aria-pressed` belong there instead.",
-      "example": "<fieldset {...toggleGroup()}>\n  <legend class=\"lt-sr-only\">View</legend>\n  <label class={toggleGroup.option}>\n    <input type=\"radio\" name=\"view\" value=\"dry\" checked /> Dry\n  </label>\n</fieldset>",
+      "description": "The attributes for a group where one option is selected at a time.\n\nThe group is radio buttons in disguise. Each option is a `<label>` with an `<input type=\"radio\">` inside, visually shrunk away. You then keep the arrow keys, `FormData` and the screen reader saying \"2 of 3\" without writing any of it again.\n\nIf the choices are actions rather than a setting, such as \"bold, italic, underline\", buttons with `aria-pressed` belong there instead.\n\nWith a heading that shows, the group is an ordinary `lt-fieldset`, and the class goes on a `<div>` around the options, so the frame is not around the heading too.",
+      "example": "<fieldset {...toggleGroup()}>\n  <legend class=\"lt-sr-only\">View</legend>\n  <label class={toggleGroup.option}>\n    <input type=\"radio\" name=\"view\" value=\"dry\" checked /> Dry\n  </label>\n</fieldset>\n\n<fieldset {...fieldset()}>\n  <legend {...legend()}>Lease length</legend>\n  <div {...toggleGroup()}>…</div>\n</fieldset>",
       "options": [],
       "returns": {
         "kind": "attributes"
@@ -9132,7 +9143,7 @@
       "anatomy": {
         "holes": {
           "legend": {
-            "description": "What the group chooses, for screen readers.",
+            "description": "What the group chooses.",
             "content": "text",
             "example": "View"
           },
@@ -9173,50 +9184,110 @@
         },
         "nodes": [
           {
-            "tag": "fieldset",
-            "from": [
-              "toggleGroup"
-            ],
-            "children": [
-              {
-                "tag": "legend",
+            "name": "heading",
+            "description": "Hidden, and read by screen readers, or shown over the options.",
+            "oneOf": {
+              "hidden": {
+                "tag": "fieldset",
                 "from": [
-                  "srOnly"
+                  "toggleGroup"
                 ],
                 "children": [
                   {
-                    "hole": "legend"
+                    "tag": "legend",
+                    "from": [
+                      "srOnly"
+                    ],
+                    "children": [
+                      {
+                        "hole": "legend"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "label",
+                    "from": [
+                      "toggleGroup.option"
+                    ],
+                    "repeat": "option",
+                    "children": [
+                      {
+                        "tag": "input",
+                        "attributes": {
+                          "type": "radio",
+                          "name": {
+                            "hole": "name"
+                          },
+                          "value": {
+                            "hole": "value"
+                          },
+                          "checked": {
+                            "hole": "checked"
+                          }
+                        }
+                      },
+                      {
+                        "hole": "label"
+                      }
+                    ]
                   }
                 ]
               },
-              {
-                "tag": "label",
+              "shown": {
+                "tag": "fieldset",
                 "from": [
-                  "toggleGroup.option"
+                  "fieldset"
                 ],
-                "repeat": "option",
                 "children": [
                   {
-                    "tag": "input",
-                    "attributes": {
-                      "type": "radio",
-                      "name": {
-                        "hole": "name"
-                      },
-                      "value": {
-                        "hole": "value"
-                      },
-                      "checked": {
-                        "hole": "checked"
+                    "tag": "legend",
+                    "from": [
+                      "legend"
+                    ],
+                    "children": [
+                      {
+                        "hole": "legend"
                       }
-                    }
+                    ]
                   },
                   {
-                    "hole": "label"
+                    "tag": "div",
+                    "from": [
+                      "toggleGroup"
+                    ],
+                    "children": [
+                      {
+                        "tag": "label",
+                        "from": [
+                          "toggleGroup.option"
+                        ],
+                        "repeat": "option",
+                        "children": [
+                          {
+                            "tag": "input",
+                            "attributes": {
+                              "type": "radio",
+                              "name": {
+                                "hole": "name"
+                              },
+                              "value": {
+                                "hole": "value"
+                              },
+                              "checked": {
+                                "hole": "checked"
+                              }
+                            }
+                          },
+                          {
+                            "hole": "label"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               }
-            ]
+            }
           }
         ]
       }

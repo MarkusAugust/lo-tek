@@ -450,6 +450,7 @@
         "aria-describedby",
         "aria-labelledby",
         "aria-controls",
+        "popovertarget",
         "for",
         "lt-",
         "<label for>",
@@ -826,7 +827,7 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "<ul className={lt.avatar.stack}>\n  <li><span {...lt.avatar({ size: \"small\" })} aria-hidden=\"true\">DP</span></li>\n</ul>"
+              "code": "<ul className={lt.avatar.stack} role=\"list\">\n  <li><span {...lt.avatar({ size: \"small\" })} aria-hidden=\"true\">DP</span></li>\n</ul>"
             }
           ],
           "kotlin": [
@@ -866,7 +867,7 @@
         {
           "section": "Several overlapping pictures",
           "recipe": false,
-          "code": "\n<ul class=\"lt-avatar-stack\">\n<li><span class=\"lt-avatar\" data-size=\"small\" aria-hidden=\"true\">DP</span></li>\n<li><span class=\"lt-avatar\" data-size=\"small\" aria-hidden=\"true\">NV</span></li>\n<li><span class=\"lt-avatar\" data-size=\"small\" aria-hidden=\"true\">CK</span></li>\n</ul>\n<p>Dead Pixel, Nine Volt and Cold Kettle have decks in the queue</p>\n",
+          "code": "\n<ul class=\"lt-avatar-stack\" role=\"list\">\n<li><span class=\"lt-avatar\" data-size=\"small\" aria-hidden=\"true\">DP</span></li>\n<li><span class=\"lt-avatar\" data-size=\"small\" aria-hidden=\"true\">NV</span></li>\n<li><span class=\"lt-avatar\" data-size=\"small\" aria-hidden=\"true\">CK</span></li>\n</ul>\n<p>Dead Pixel, Nine Volt and Cold Kettle have decks in the queue</p>\n",
           "styles": [
             "avatar"
           ],
@@ -900,6 +901,7 @@
         "@lo-tek/interfaces",
         "class",
         "for",
+        "role=\"list\"",
         "lo-tek-kotlinx-html",
         "Lt",
         "data-size=\"small\"",
@@ -971,7 +973,7 @@
         {
           "section": "In a list",
           "recipe": false,
-          "code": "\n<ul class=\"lt-list\" data-variant=\"divided\">\n<li>Premium for February <span class=\"lt-badge\" data-color=\"success\">Paid</span></li>\n<li>Premium for March <span class=\"lt-badge\" data-color=\"danger\">Overdue</span></li>\n</ul>\n",
+          "code": "\n<ul class=\"lt-list\" data-variant=\"divided\" role=\"list\">\n<li>Premium for February <span class=\"lt-badge\" data-color=\"success\">Paid</span></li>\n<li>Premium for March <span class=\"lt-badge\" data-color=\"danger\">Overdue</span></li>\n</ul>\n",
           "styles": [
             "badge",
             "list"
@@ -2989,7 +2991,7 @@
         {
           "section": "The list of chosen files",
           "recipe": false,
-          "code": "\n<label class=\"lt-label\" for=\"firmware-2\">Upload firmware</label>\n<input class=\"lt-file-upload\" type=\"file\" id=\"firmware-2\" multiple />\n\n<ul class=\"lt-file-upload-list\">\n<li>\n  firmware-0331.bin\n  <button class=\"lt-button\" data-variant=\"ghost\" type=\"button\">Remove firmware-0331.bin</button>\n</li>\n<li>\n  bootrom-0331.bin\n  <button class=\"lt-button\" data-variant=\"ghost\" type=\"button\">Remove bootrom-0331.bin</button>\n</li>\n</ul>\n",
+          "code": "\n<label class=\"lt-label\" for=\"firmware-2\">Upload firmware</label>\n<input class=\"lt-file-upload\" type=\"file\" id=\"firmware-2\" multiple />\n\n<ul class=\"lt-file-upload-list\" role=\"list\">\n<li>\n  firmware-0331.bin\n  <button class=\"lt-button\" data-variant=\"ghost\" type=\"button\">Remove firmware-0331.bin</button>\n</li>\n<li>\n  bootrom-0331.bin\n  <button class=\"lt-button\" data-variant=\"ghost\" type=\"button\">Remove bootrom-0331.bin</button>\n</li>\n</ul>\n",
           "styles": [
             "file-upload",
             "button",
@@ -3015,7 +3017,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<form action=\"/tickets/0331/firmware\">\n  <label class=\"lt-label\" for=\"firmware\">Upload firmware</label>\n  <input class=\"lt-file-upload\" type=\"file\" id=\"firmware\" name=\"firmware\" multiple />\n  <ul class=\"lt-file-upload-list\"></ul>\n  <button class=\"lt-button\" type=\"submit\">Send</button>\n</form>",
+          "code": "<form action=\"/tickets/0331/firmware\">\n  <label class=\"lt-label\" for=\"firmware\">Upload firmware</label>\n  <input class=\"lt-file-upload\" type=\"file\" id=\"firmware\" name=\"firmware\" multiple />\n  <ul class=\"lt-file-upload-list\" role=\"list\"></ul>\n  <button class=\"lt-button\" type=\"submit\">Send</button>\n</form>",
           "section": "The list of chosen files"
         },
         {
@@ -3043,6 +3045,7 @@
         "aria-invalid=\"true\"",
         "data-state=\"success\"",
         "accept",
+        "role=\"list\"",
         "<form>",
         "name",
         "fetch",
@@ -3535,7 +3538,7 @@
             "input",
             "help-text"
           ],
-          "layout": "stack",
+          "layout": "flow",
           "maxWidth": "26rem",
           "ts": [],
           "kotlin": [],
@@ -3590,6 +3593,9 @@
         "data-optional",
         "for",
         "id",
+        ".lt-help-text",
+        ".lt-error-text",
+        "gap",
         ".lt-label",
         "::after",
         "data-required",
@@ -3722,7 +3728,7 @@
         {
           "section": "How to use it",
           "recipe": true,
-          "code": "\n<ul class=\"lt-list\">\n<li>Floor plans</li>\n<li>Guard rotation for sub-level two</li>\n<li>Camera map of the loading dock</li>\n</ul>\n\n<ol class=\"lt-list\">\n<li>State the objective</li>\n<li>Set the budget</li>\n<li>Order the job</li>\n</ol>\n\n<ul class=\"lt-list\" data-variant=\"divided\">\n<li>Job 222-0481, deliver by 4 April</li>\n<li>Job 222-0482, deliver by 4 May</li>\n</ul>\n",
+          "code": "\n<ul class=\"lt-list\">\n<li>Floor plans</li>\n<li>Guard rotation for sub-level two</li>\n<li>Camera map of the loading dock</li>\n</ul>\n\n<ol class=\"lt-list\">\n<li>State the objective</li>\n<li>Set the budget</li>\n<li>Order the job</li>\n</ol>\n\n<ul class=\"lt-list\" data-variant=\"divided\" role=\"list\">\n<li>Job 222-0481, deliver by 4 April</li>\n<li>Job 222-0482, deliver by 4 May</li>\n</ul>\n",
           "styles": [
             "list"
           ],
@@ -3759,7 +3765,7 @@
         {
           "section": "Why the variant exists",
           "recipe": false,
-          "code": "\n<ul class=\"lt-list\" data-variant=\"plain\">\n<li>\n  <div class=\"lt-card\">\n    <h3 class=\"lt-card__title\">Job 222-0481</h3>\n    <p>Ordered 4 March.</p>\n  </div>\n</li>\n<li>\n  <div class=\"lt-card\">\n    <h3 class=\"lt-card__title\">Job 222-0482</h3>\n    <p>Waiting for a crew.</p>\n  </div>\n</li>\n</ul>\n",
+          "code": "\n<ul class=\"lt-list\" data-variant=\"plain\" role=\"list\">\n<li>\n  <div class=\"lt-card\">\n    <h3 class=\"lt-card__title\">Job 222-0481</h3>\n    <p>Ordered 4 March.</p>\n  </div>\n</li>\n<li>\n  <div class=\"lt-card\">\n    <h3 class=\"lt-card__title\">Job 222-0482</h3>\n    <p>Waiting for a crew.</p>\n  </div>\n</li>\n</ul>\n",
           "styles": [
             "list",
             "card"
@@ -3779,15 +3785,21 @@
           }
         }
       ],
-      "rest": [],
+      "rest": [
+        {
+          "lang": "css",
+          "meta": null,
+          "code": ".jobs {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));\n  gap: var(--lt-spacing-4);\n}",
+          "section": "Items beside each other"
+        }
+      ],
       "inline": [
         "<ul>",
         "<ol>",
-        "<ul>",
-        "<ol>",
-        "<nav>",
+        "plain",
+        "divided",
         "role=\"list\"",
-        "<ul>",
+        "lt.list()",
         "lt",
         "/react",
         "className",
@@ -3799,9 +3811,25 @@
         "Lt",
         "data-variant",
         "plain",
+        "role=\"list\"",
         "divided",
+        "role=\"list\"",
         "plain",
         "<div>",
+        "role=\"list\"",
+        "plain",
+        "display: grid",
+        "display: flex",
+        "plain",
+        "display: inline-block",
+        "float",
+        "display: flex",
+        "--lt-list-gap",
+        "grid-auto-rows: auto",
+        "grid-auto-columns: auto",
+        "<li>",
+        "lt-list",
+        "--lt-list-gap",
         ".lt-list",
         "data-variant",
         "--lt-list-gap",
@@ -3810,6 +3838,10 @@
         "divided",
         "--lt-list-gap",
         "divided",
+        "role=\"list\"",
+        "<ul>",
+        "<ol>",
+        "<nav>",
         "<ol>",
         "<ul>",
         "<li>",
@@ -3989,7 +4021,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- The component sets `popover` and `aria-controls`. You write the id on\n     the panel: that is what the button points to. -->\n<lt-popover id=\"menu\" placement=\"bottom-end\">\n  <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\">Actions</button>\n\n  <!-- Each action posts to the server, so the menu closes when the next\n       page arrives, and no script has to close it. -->\n  <ul class=\"lt-popover\" id=\"actions\">\n    <li>\n      <form action=\"/loans/LDG-117/return\" method=\"post\">\n        <button class=\"lt-button\" data-variant=\"ghost\">Mark LDG-117 returned</button>\n      </form>\n    </li>\n    <li>\n      <form action=\"/loans/LDG-117/late-fee\" method=\"post\">\n        <button class=\"lt-button\" data-variant=\"ghost\">Charge the late fee</button>\n      </form>\n    </li>\n  </ul>\n</lt-popover>\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtPopover } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/popover/lt-popover.js\"\n\n  defineLtPopover()\n</script>"
+              "code": "<!-- `popovertarget` is the id of the panel. The browser opens it with that\n     and `popover`, also before the script has loaded. -->\n<lt-popover id=\"menu\" placement=\"bottom-end\">\n  <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\"\n          popovertarget=\"actions\">Actions</button>\n\n  <!-- Each action posts to the server, so the menu closes when the next\n       page arrives, and no script has to close it. -->\n  <ul class=\"lt-popover\" id=\"actions\" popover=\"auto\">\n    <li>\n      <form action=\"/loans/LDG-117/return\" method=\"post\">\n        <button class=\"lt-button\" data-variant=\"ghost\">Mark LDG-117 returned</button>\n      </form>\n    </li>\n    <li>\n      <form action=\"/loans/LDG-117/late-fee\" method=\"post\">\n        <button class=\"lt-button\" data-variant=\"ghost\">Charge the late fee</button>\n      </form>\n    </li>\n  </ul>\n</lt-popover>\n\n<!-- Once for the whole app, in the page template. Not once per component. -->\n<script type=\"module\">\n  import { defineLtPopover } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/popover/lt-popover.js\"\n\n  defineLtPopover()\n</script>"
             }
           ],
           "setup": {
@@ -4120,7 +4152,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<lt-popover placement=\"bottom-end\">\n  <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\"\n          aria-expanded=\"false\" aria-controls=\"actions\">Actions</button>\n\n  <ul class=\"lt-popover\" id=\"actions\" popover=\"manual\">\n    <li><button class=\"lt-button\" data-variant=\"ghost\" type=\"button\">Mark LDG-117 returned</button></li>\n    <li><button class=\"lt-button\" data-variant=\"ghost\" type=\"button\">Charge the late fee</button></li>\n  </ul>\n</lt-popover>",
+          "code": "<lt-popover placement=\"bottom-end\">\n  <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\"\n          aria-expanded=\"false\" aria-controls=\"actions\" popovertarget=\"actions\">Actions</button>\n\n  <ul class=\"lt-popover\" id=\"actions\" popover=\"auto\">\n    <li><button class=\"lt-button\" data-variant=\"ghost\" type=\"button\">Mark LDG-117 returned</button></li>\n    <li><button class=\"lt-button\" data-variant=\"ghost\" type=\"button\">Charge the late fee</button></li>\n  </ul>\n</lt-popover>",
           "section": "How to use it"
         },
         {
@@ -4133,17 +4165,15 @@
       "inline": [
         "popover",
         "z-index",
-        "manual",
-        "auto",
+        "popovertarget",
         "popover",
-        "auto",
-        "position-anchor",
         "lt.popover()",
         "popover",
+        "popovertarget",
         "lt-popover",
-        "popover=\"manual\"",
+        "popover",
         "aria-controls",
-        "aria-controls",
+        "aria-expanded",
         "lotek check",
         "fetch",
         "menu.hide()",
@@ -4162,10 +4192,9 @@
         "popover",
         "lt-popover",
         "aria-controls",
-        "aria-controls",
+        "popovertarget",
         "lt.popover()",
         "popover",
-        "popover=\"manual\"",
         "aria-controls",
         "open",
         "aria-expanded",
@@ -4178,6 +4207,19 @@
         "popover-toggle",
         "data-attr:open",
         "server-controlled",
+        "popover-toggle",
+        "<iframe>",
+        "popovertarget",
+        "popover",
+        "popover=\"manual\"",
+        "popover",
+        "popovertarget",
+        "popover=\"auto\"",
+        "lt.popover()",
+        "placement",
+        "open",
+        "server-controlled",
+        "popovertarget",
         "open",
         "placement",
         "bottom-start",
@@ -4215,7 +4257,9 @@
         "--lt-popover-left",
         "--lt-popover-top",
         "--lt-popover-left",
-        "!important"
+        "!important",
+        "popovertarget",
+        "aria-expanded"
       ]
     },
     {
@@ -4918,6 +4962,7 @@
         "--lt-select-width: auto",
         ".lt-label",
         "display: flex",
+        "align-items: baseline",
         "<option>",
         "<label>",
         "<optgroup label=\"…\">",
@@ -5510,7 +5555,7 @@
         {
           "section": "How to use it",
           "recipe": true,
-          "code": "\n<ol class=\"lt-steps\" aria-label=\"Order\">\n<li><a href=\"#\">Site</a></li>\n<li><a href=\"#\">Survey</a></li>\n<li aria-current=\"step\">Walls</li>\n<li>Payment</li>\n<li>Confirmation</li>\n</ol>\n",
+          "code": "\n<ol class=\"lt-steps\" role=\"list\" aria-label=\"Order\">\n<li><a href=\"#\">Site</a></li>\n<li><a href=\"#\">Survey</a></li>\n<li aria-current=\"step\">Walls</li>\n<li>Payment</li>\n<li>Confirmation</li>\n</ol>\n",
           "styles": [
             "steps"
           ],
@@ -5547,7 +5592,7 @@
         {
           "section": "In a narrow box",
           "recipe": false,
-          "code": "\n<ol class=\"lt-steps\" aria-label=\"Order\">\n<li><a href=\"#\">Site</a></li>\n<li><a href=\"#\">Survey</a></li>\n<li aria-current=\"step\">Walls</li>\n<li>Payment</li>\n<li>Confirmation</li>\n</ol>\n",
+          "code": "\n<ol class=\"lt-steps\" role=\"list\" aria-label=\"Order\">\n<li><a href=\"#\">Site</a></li>\n<li><a href=\"#\">Survey</a></li>\n<li aria-current=\"step\">Walls</li>\n<li>Payment</li>\n<li>Confirmation</li>\n</ol>\n",
           "styles": [
             "steps"
           ],
@@ -5581,6 +5626,9 @@
         "Lt",
         "<ol>",
         "<ul>",
+        "role=\"list\"",
+        "<ol>",
+        "lt.steps()",
         "aria-current=\"step\"",
         "<li>",
         "<li>",
@@ -7375,6 +7423,36 @@
             "register": [],
             "datastar": false
           }
+        },
+        {
+          "section": "With a heading that shows",
+          "recipe": false,
+          "code": "\n<fieldset class=\"lt-fieldset\" aria-describedby=\"lease-help\">\n<legend class=\"lt-legend\">Lease length</legend>\n\n<div class=\"lt-toggle-group\">\n  <label class=\"lt-toggle-group__option\">\n    <input type=\"radio\" name=\"lease\" value=\"1\" checked /> One month\n  </label>\n  <label class=\"lt-toggle-group__option\">\n    <input type=\"radio\" name=\"lease\" value=\"6\" /> Six months\n  </label>\n  <label class=\"lt-toggle-group__option\">\n    <input type=\"radio\" name=\"lease\" value=\"12\" /> Twelve months\n  </label>\n</div>\n\n<p class=\"lt-help-text\" id=\"lease-help\">The rent is fixed for the whole lease.</p>\n</fieldset>\n",
+          "styles": [
+            "toggle-group",
+            "fieldset",
+            "help-text"
+          ],
+          "layout": "stack",
+          "maxWidth": "32rem",
+          "ts": [
+            {
+              "lang": "tsx",
+              "meta": null,
+              "code": "import { lt } from \"@lo-tek/interfaces/react\"\n\n<fieldset {...lt.fieldset()} aria-describedby=\"lease-help\">\n  <legend {...lt.legend()}>Lease length</legend>\n  <div {...lt.toggleGroup()}>\n    <label className={lt.toggleGroup.option}>\n      <input type=\"radio\" name=\"lease\" value=\"1\" defaultChecked />\n      One month\n    </label>\n    <label className={lt.toggleGroup.option}>\n      <input type=\"radio\" name=\"lease\" value=\"6\" />\n      Six months\n    </label>\n    <label className={lt.toggleGroup.option}>\n      <input type=\"radio\" name=\"lease\" value=\"12\" />\n      Twelve months\n    </label>\n  </div>\n  <p {...lt.helpText()} id=\"lease-help\">The rent is fixed for the whole lease.</p>\n</fieldset>"
+            }
+          ],
+          "kotlin": [],
+          "setup": {
+            "stylesheets": [
+              "tokens.css",
+              "fieldset.css",
+              "toggle-group.css",
+              "help-text.css"
+            ],
+            "register": [],
+            "datastar": false
+          }
         }
       ],
       "rest": [],
@@ -7393,8 +7471,21 @@
         "lo-tek-kotlinx-html",
         "Lt",
         "<legend>",
+        "lt-legend",
+        "lt-toggle-group",
+        "<div>",
+        "lt.toggleGroup()",
+        "<div>",
+        "<fieldset>",
+        "Lt.fieldset()",
+        "Lt.legend()",
+        "Lt.toggleGroup()",
+        "lt-legend",
+        "<fieldset class=\"lt-toggle-group\">",
         "aria-pressed",
         ".lt-toggle-group",
+        "<fieldset>",
+        "<div>",
         ".lt-toggle-group__option",
         "--lt-toggle-group-radius",
         "var(--lt-spacing-1)",
@@ -9185,6 +9276,7 @@
         "for",
         "id",
         "href",
+        "popovertarget",
         "popover",
         "aria-controls",
         "role=\"combobox\"",
@@ -9214,6 +9306,7 @@
         "lt.tabs()",
         "/react",
         "<lt-popover>",
+        "popovertarget",
         "popover",
         "popover",
         "aria-controls",
@@ -9535,7 +9628,7 @@
         {
           "lang": "css",
           "meta": null,
-          "code": ".table-footer,\n.table-footer__count {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: var(--lt-spacing-2) var(--lt-spacing-6);\n}\n\n.table-footer__count {\n  --lt-select-width: auto;\n  gap: var(--lt-spacing-2);\n}",
+          "code": ".table-footer,\n.table-footer__count {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: var(--lt-spacing-2) var(--lt-spacing-6);\n}\n\n.table-footer__count {\n  --lt-select-width: auto;\n  align-items: baseline;\n  gap: var(--lt-spacing-2);\n}",
           "section": "The table"
         },
         {
@@ -9566,7 +9659,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<body>\n  <a class=\"lt-skip-link\" href=\"#main-content\">Skip to main content</a>\n\n  <header>\n    <a class=\"lt-link\" href=\"/\" aria-label=\"Meridian Lattice, console home\">\n      <strong>Meridian Lattice</strong>\n    </a>\n\n    <nav aria-label=\"Main menu\">\n      <ul class=\"lt-list\" data-variant=\"plain\">\n        <li><a class=\"lt-link\" href=\"/incidents\">Incidents</a></li>\n      </ul>\n    </nav>\n  </header>\n\n  <nav aria-label=\"You are here\">\n    <ol class=\"lt-breadcrumbs\">\n      <li><a class=\"lt-link\" href=\"/\">Console</a></li>\n      <li><a class=\"lt-link\" href=\"/incidents\" aria-current=\"page\">Incidents</a></li>\n    </ol>\n  </nav>\n\n  <main id=\"main-content\" tabindex=\"-1\">\n    <h1 class=\"lt-heading\" data-size=\"xl\">Incidents</h1>\n    …\n  </main>\n\n  <footer>…</footer>\n</body>",
+          "code": "<body>\n  <a class=\"lt-skip-link\" href=\"#main-content\">Skip to main content</a>\n\n  <header>\n    <a class=\"lt-link\" href=\"/\" aria-label=\"Meridian Lattice, console home\">\n      <strong>Meridian Lattice</strong>\n    </a>\n\n    <nav aria-label=\"Main menu\">\n      <ul class=\"lt-list\" data-variant=\"plain\" role=\"list\">\n        <li><a class=\"lt-link\" href=\"/incidents\">Incidents</a></li>\n      </ul>\n    </nav>\n  </header>\n\n  <nav aria-label=\"You are here\">\n    <ol class=\"lt-breadcrumbs\">\n      <li><a class=\"lt-link\" href=\"/\">Console</a></li>\n      <li><a class=\"lt-link\" href=\"/incidents\" aria-current=\"page\">Incidents</a></li>\n    </ol>\n  </nav>\n\n  <main id=\"main-content\" tabindex=\"-1\">\n    <h1 class=\"lt-heading\" data-size=\"xl\">Incidents</h1>\n    …\n  </main>\n\n  <footer>…</footer>\n</body>",
           "section": "The order"
         },
         {

@@ -52,7 +52,7 @@ they stand. With Datastar first, the answer to a request at load can reach a
 web component before it is registered, and a `data-on` that calls one of its
 methods throws. Never `async` on either.
 
-`lotek.css` is 129 kB, 17 kB compressed, and has all the components. If you
+`lotek.css` is 134 kB, 17 kB compressed, and has all the components. If you
 want only what you use, `tokens.css` defines all the variables, and all the
 other stylesheets build on it. It must be loaded, and comes first out of
 habit: the order between it and the others does not matter.
@@ -102,7 +102,7 @@ The default variant has no attribute.
 | `lt-table`<br>`lt-table__content`<br>`lt-table__opener`<br>`lt-table-scroll`<br>`lt-table__select`<br>`lt-table__sort` | `<table>`<br>`<div>` or another that fits<br>`<details>`<br>`<div>` or another that fits<br>`<label>`, `<span>` or another that fits<br>`<button>`, `<a href>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/table/table.css` | `data-variant`: striped<br>`data-density`: compact<br>`data-hoverable` (flag)<br>`data-sticky` (flag)<br>`data-axis`: both |
 | `lt-tag` | `<span>`, `<button>`, `<li>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/tag/tag.css` | `data-variant`: filled<br>`data-selectable` (flag) |
 | `lt-textarea` | `<textarea>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/textarea/textarea.css` | `data-state`: invalid, success |
-| `lt-toggle-group`<br>`lt-toggle-group__option` | `<fieldset>`<br>`<label>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/toggle-group/toggle-group.css` | none |
+| `lt-toggle-group`<br>`lt-toggle-group__option` | `<fieldset>`, `<div>`<br>`<label>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/toggle-group/toggle-group.css` | none |
 | `lt-tooltip`<br>`lt-tooltip__bubble` | `<span>` or another that fits<br>`<span>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/tooltip/tooltip.css` | none |
 
 There is also `lt-theme-control`, a class on a radio button that lets the user
@@ -436,6 +436,7 @@ request, and an address from a user in `href` is still yours to check.
 | An `<lt-toast>` or `<lt-connection-status>` shows nothing, an `<lt-session-timeout>` never warns, or another component does nothing | The `define` function has not run. `<lt-toast>` and `<lt-connection-status>` create their content themselves and are empty without it, and `<lt-session-timeout>` does not count the time. The markup in the others comes from you and is there regardless, with two exceptions until they are registered. `<lt-tabs>` shows one panel: of those the server left without `hidden`, the one the URL points to, otherwise the first, and under `server-controlled` always the first. `<lt-suggestion>` hides the list |
 | A component speaks English on a page in another language | The text in the markup comes from you, and is written with the app's own translation setup. The few default texts the package has are replaced with `close-label` on `<lt-toast>`, `offline-text` and `online-text` on `<lt-connection-status>`, `count-none`, `count-one` and `count-other` on `<lt-suggestion>`, and `--lt-label-required-text`, `--lt-label-optional-text`, `--lt-label-required-symbol` and `--lt-steps-done-text` in CSS. Numbers and durations follow the nearest `lang`, usually the one on `<html>`. See https://lo-tek.sobernetics.no/translation/ |
 | The error text never shows, and the field counts as valid | `hidden="false"` is set on the error text, and it hides it all the same. The attribute must be removed, not set to `false` |
+| A list is only a group to VoiceOver in Safari | Safari does not count a list without bullets or numbers as a list. Write `role="list"` on `lt-list` with `data-variant`, on `lt-steps`, on `lt-avatar-stack` and on `lt-file-upload-list`. The builder functions write it on the first two |
 | The server still has a dialog as open after the user pressed Escape | Only the buttons post the choice. Escape is a close request, which the browser reports with `cancel` on the `<dialog>`: `data-on:cancel="@post(…)"`. Not `dialog-toggle`, which reports an empty `returnValue` both for Escape and for a close the server makes |
 | `SyntaxError` in the browser | TypeScript syntax in a `<script type="module">` without a build step |
 

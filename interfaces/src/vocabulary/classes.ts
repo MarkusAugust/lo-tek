@@ -1509,8 +1509,9 @@ export const classes: Classes = {
     "parts": {
       "legend": {
         "selector": "> legend",
-        "description": "What the options choose between. Can be hidden with `lt-sr-only`, but must be there.",
+        "description": "What the options choose between, hidden with `lt-sr-only`. It must be there when the class is on the `<fieldset>`. A heading that shows is the `lt-legend` of an `lt-fieldset` around the group instead, and the class is then on a `<div>`.",
         "content": "text",
+        "optional": true,
         "unique": true
       },
       "option": {
@@ -1530,6 +1531,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "fieldset"
+      },
+      {
+        "tag": "div"
       }
     ],
     "attributes": {}
