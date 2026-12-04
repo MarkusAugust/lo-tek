@@ -391,6 +391,18 @@ pub fn complete(
                 }
             }
         }
+        // In HTML the editor has them from `html-data.json`.
+        if !html {
+            for known in vocabulary.attributes.iter().filter(|a| a.name == attribute) {
+                for value in &known.values {
+                    found.push(suggestion(
+                        value,
+                        SuggestionKind::Value,
+                        format!("{attribute} on any element"),
+                    ));
+                }
+            }
+        }
         return found;
     }
 
@@ -422,17 +434,28 @@ pub fn complete(
             .collect();
     }
     // Attribute names: the cursor is in the tag, outside quotes.
-    match element {
-        Some(element) if open_quote(&tag.before).is_none() => element
+    if open_quote(&tag.before).is_some() {
+        return Vec::new();
+    }
+    // The ones any element can have, once a name is begun: there are tags
+    // enough where none of them is wanted.
+    let begun = lossy(&text[start..offset.clamp(start, end)]);
+    let global = vocabulary
+        .attributes
+        .iter()
+        .filter(|a| begun.starts_with("data-") && a.name.starts_with(&begun))
+        .map(|a| suggestion(&a.name, SuggestionKind::Attribute, a.values.join(" | ")));
+    let own = element.map_or(Vec::new(), |element| {
+        element
             .attributes
             .iter()
             .map(|(name, attribute)| Suggestion {
                 documentation: attribute_documentation(element, name),
                 ..suggestion(name, SuggestionKind::Attribute, takes(attribute))
             })
-            .collect(),
-        _ => Vec::new(),
-    }
+            .collect()
+    });
+    own.into_iter().chain(global).collect()
 }
 
 /// What there is to say about the word at the UTF-16 index `offset`: an
@@ -493,7 +516,8 @@ mod tests {
               "lt-box": {"title": "Box", "description": "Holds things.", "link": "https://example.test/box/", "attributes": {
                 "data-variant": {"values": ["quiet", "loud"], "default": "plain"},
                 "data-wide": {"flag": true}}},
-              "lt-line": {"title": "Line", "description": "Divides.", "link": "https://example.test/line/", "attributes": {}}}}"#,
+              "lt-line": {"title": "Line", "description": "Divides.", "link": "https://example.test/line/", "attributes": {}}},
+              "attributes": {"data-surface": {"description": "Fills.", "values": ["warm", "cold"], "link": "https://example.test/surface/"}}}"#,
         )
         .unwrap()
     }
@@ -679,6 +703,30 @@ mod tests {
         assert!(at(markup, true).is_empty());
         assert!(at(r#"<lt-x label="|">"#, false).is_empty());
         assert!(at(r#"<LT-X PLACEMENT="|">"#, false).len() == 2);
+    }
+
+    #[test]
+    fn an_attribute_any_element_can_have_outside_html() {
+        let values = r#"<p class="lt-box" data-surface="|">"#;
+        assert_eq!(
+            with_details(&at(values, false)),
+            [
+                ("warm", "data-surface on any element"),
+                ("cold", "data-surface on any element")
+            ]
+        );
+        for markup in ["<p data-|", "<p data-sur|face>", "<lt-x data-s|>"] {
+            let found = at(markup, false);
+            let name = found.last().unwrap();
+            assert_eq!(name.label, "data-surface", "{markup}");
+            assert_eq!(name.detail.as_deref(), Some("warm | cold"), "{markup}");
+        }
+        // In HTML the editor's own service has both, from html-data.json.
+        assert!(at(values, true).is_empty());
+        assert!(at("<p data-|", true).is_empty());
+        // Nobody who has begun nothing, or something else, asked for it.
+        assert!(at("<p |", false).is_empty());
+        assert!(at("<p data-t|", false).is_empty());
     }
 
     #[test]

@@ -186,6 +186,15 @@ pub struct Class {
     pub tags: Vec<Tag>,
 }
 
+/// An attribute that means something on any element, like `data-surface`,
+/// with the values it has a rule for.
+#[derive(Clone, Debug)]
+pub struct GlobalAttribute {
+    pub name: String,
+    pub values: Vec<String>,
+    pub link: String,
+}
+
 /// Everything the spell check checks against, read from one manifest.
 #[derive(Clone, Debug)]
 pub struct Vocabulary {
@@ -194,6 +203,8 @@ pub struct Vocabulary {
     pub schema_version: u32,
     pub elements: Vec<Element>,
     pub classes: Vec<Class>,
+    /// Empty in a manifest from before there were any.
+    pub attributes: Vec<GlobalAttribute>,
     /// The language of the texts the components and stylesheets write
     /// themselves, when the manifest says.
     pub text_language: Option<String>,

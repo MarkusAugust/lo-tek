@@ -104,6 +104,7 @@ import {
   BUILDER_PARTS,
   type BuilderPart,
   COMPONENTS,
+  GLOBAL_ATTRIBUTES,
 } from "./metadata.js"
 
 import { RULEBOOKS } from "./rulebook-choice.js"
@@ -894,11 +895,14 @@ function tokensOf({ tokens, components }: Input) {
     componentNames
       .filter((name) => variable.startsWith(`--lt-${name}-`))
       .sort((a, b) => b.length - a.length)[0] ?? fallback
-  const TOKEN_KINDS = new Set(
-    Object.keys({ ...tokens.css, ...tokens.colors }).map(
+  const TOKEN_KINDS = new Set([
+    ...Object.keys({ ...tokens.css, ...tokens.colors }).map(
       (name) => name.split("-")[3],
     ),
-  )
+    // Set by `data-surface`, and read by the fields that have a ring in a
+    // colour of their own.
+    "surface",
+  ])
   /*
    * The variables a web component writes itself, such as `--lt-popover-top`,
    * are not something the consumer overrides: the inline style beats a
@@ -1282,6 +1286,14 @@ function generated(input: Input) {
     rulebooks: RULEBOOKS,
     elements: elementsOf(input),
     classes: classEntriesOf(builderFunctions, cases, input.classes),
+    attributes: Object.fromEntries(
+      Object.entries(GLOBAL_ATTRIBUTES).map(
+        ([name, { description, values, link }]) => [
+          name,
+          { description, values: values.map((value) => value.name), link },
+        ],
+      ),
+    ),
     builders: builderFunctions,
     tokens: tokensOf(input),
   }

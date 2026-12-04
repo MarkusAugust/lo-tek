@@ -1,0 +1,56 @@
+{
+  "markup": [
+    {
+      "start": 116,
+      "end": 136,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/brand-surfaces/",
+      "message": "data-surface cannot be \"brnd2\". Valid values: accent, brand1, brand2, brand3.",
+      "fix": {
+        "title": "Change to brand2",
+        "edits": [
+          {
+            "start": 130,
+            "end": 135,
+            "text": "brand2"
+          }
+        ],
+        "preferred": false
+      }
+    },
+    {
+      "start": 188,
+      "end": 209,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/brand-surfaces/",
+      "message": "data-surface cannot be \"danger\". Valid values: accent, brand1, brand2, brand3."
+    }
+  ],
+  "page": [
+    {
+      "start": 116,
+      "end": 136,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/brand-surfaces/",
+      "message": "data-surface cannot be \"brnd2\". Valid values: accent, brand1, brand2, brand3.",
+      "fix": {
+        "title": "Change to brand2",
+        "edits": [
+          {
+            "start": 130,
+            "end": 135,
+            "text": "brand2"
+          }
+        ],
+        "preferred": false
+      }
+    },
+    {
+      "start": 188,
+      "end": 209,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/brand-surfaces/",
+      "message": "data-surface cannot be \"danger\". Valid values: accent, brand1, brand2, brand3."
+    }
+  ]
+}

@@ -56,6 +56,7 @@ import {
   classDocs,
   type ElementDoc,
   elements,
+  GLOBAL_ATTRIBUTES,
 } from "./metadata"
 import { allBlocks, kotlinTab, recipePage } from "./recipes.js"
 
@@ -100,6 +101,12 @@ export function htmlData() {
       ),
       references: [{ name: "Documentation", url: docsUrl(element) }],
     })),
+    globalAttributes: Object.entries(GLOBAL_ATTRIBUTES).map(
+      ([name, { description, values, link }]) => ({
+        ...htmlDataAttribute(name, { description, value: { values } }),
+        references: [{ name: "Documentation", url: link }],
+      }),
+    ),
   }
 }
 
@@ -161,6 +168,13 @@ export function webTypes(version: string) {
               }
             : {}),
         })),
+        // Directly under `html`, so on every element.
+        attributes: Object.entries(GLOBAL_ATTRIBUTES).map(
+          ([name, { description, values, link }]) => ({
+            ...webTypesAttribute(name, { description, value: { values } }),
+            "doc-url": link,
+          }),
+        ),
       },
       /*
        * The classes, so `class="lt-…"` gets completion in the JetBrains IDEs.

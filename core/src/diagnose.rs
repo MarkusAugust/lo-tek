@@ -1318,6 +1318,48 @@ fn check_unread(vocabulary: &Vocabulary, present: &[&Class], a: &ReadAttribute) 
     })
 }
 
+/// A value no rule is written for, on an attribute any element can have. A
+/// warning and not an error: another library can have an attribute of the
+/// same name.
+fn check_global(vocabulary: &Vocabulary, attributes: &[ReadAttribute]) -> Vec<Finding> {
+    attributes
+        .iter()
+        .filter_map(|a| {
+            let known = vocabulary
+                .attributes
+                .iter()
+                .find(|k| equals(&a.name, &k.name))?;
+            let value = a.non_empty_value()?;
+            if is_templated_value(value) || known.values.iter().any(|v| equals(value, v)) {
+                return None;
+            }
+            let candidates: Vec<&str> = known.values.iter().map(String::as_str).collect();
+            Some(Finding {
+                start: a.start,
+                end: a.value_end,
+                severity: Severity::Warning,
+                link: known.link.clone(),
+                message: format!(
+                    "{} cannot be \"{}\". Valid values: {}.",
+                    known.name,
+                    collapse_spaces(value),
+                    list(candidates.iter().copied())
+                ),
+                fix: closest(value, &candidates, None).map(|(meant, sure)| {
+                    Fix::one(
+                        format!("Change to {meant}"),
+                        a.value_start,
+                        a.value_start + value.len(),
+                        meant,
+                        sure,
+                    )
+                }),
+                rule: "invalid-value",
+            })
+        })
+        .collect()
+}
+
 /// `class-on-wrong-tag`: what is wrong when the class is on a tag its
 /// `tags` do not allow, or on one that lacks an attribute it requires. A
 /// class without `tags`, from a manifest before the field, is not checked.
@@ -1614,7 +1656,7 @@ pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, reading: Reading
     let mut findings = Vec::new();
     let mut cache = Cache::new();
 
-    // The classes, on every tag.
+    // The classes, and the attributes any element can have, on every tag.
     let mut i = 0;
     while i < source.len() {
         let Some(name_end) = tag_name_end(&source, i) else {
@@ -1627,10 +1669,15 @@ pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, reading: Reading
             continue;
         };
         let b = tag_body(&source, name_end, end);
-        if !has_class_attribute(b) {
+        let global = vocabulary
+            .attributes
+            .iter()
+            .any(|a| contains_str(b, &a.name));
+        if !global && !has_class_attribute(b) {
             continue;
         }
         let attributes = read_attributes(b, name_end);
+        findings.extend(check_global(vocabulary, &attributes));
         findings.extend(check_classes(
             vocabulary,
             tag,

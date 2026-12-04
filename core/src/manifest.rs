@@ -418,11 +418,24 @@ fn from_value(root: &Json) -> Result<Vocabulary, String> {
         });
     }
 
+    let mut attributes = Vec::new();
+    if let Some(global) = root.get("attributes") {
+        for (name, attribute) in entries(global, "attributes")? {
+            let path = format!("attributes.{name}");
+            attributes.push(GlobalAttribute {
+                name: name.clone(),
+                values: texts(field(attribute, "values", &path)?, &path)?,
+                link: text(field(attribute, "link", &path)?, &path)?,
+            });
+        }
+    }
+
     Ok(Vocabulary {
         version,
         schema_version,
         elements,
         classes,
+        attributes,
         text_language: root
             .get("textLanguage")
             .map(|l| text(l, "textLanguage"))

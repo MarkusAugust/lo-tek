@@ -473,6 +473,61 @@
       }
     },
     {
+      "name": "the values of an attribute any element can have, outside HTML",
+      "call": "complete",
+      "text": "<header data-surface=\"|\">",
+      "html": false,
+      "expect": {
+        "count": 4,
+        "kinds": ["value"],
+        "range": {
+          "start": 22,
+          "end": 22
+        },
+        "labels": ["accent", "brand1", "brand2", "brand3"]
+      }
+    },
+    {
+      "name": "in HTML the editor's own service has them",
+      "call": "complete",
+      "text": "<header data-surface=\"|\">",
+      "html": true,
+      "expect": {
+        "count": 0
+      }
+    },
+    {
+      "name": "an attribute any element can have, once its name is begun",
+      "call": "complete",
+      "text": "<header data-su|>",
+      "html": false,
+      "expect": {
+        "count": 1,
+        "kinds": ["attribute"],
+        "range": {
+          "start": 8,
+          "end": 15
+        },
+        "labels": ["data-surface"],
+        "has": [
+          {
+            "label": "data-surface",
+            "kind": "attribute",
+            "detail": "accent | brand1 | brand2 | brand3"
+          }
+        ]
+      }
+    },
+    {
+      "name": "and not before",
+      "call": "complete",
+      "text": "<header |>",
+      "html": false,
+      "expect": {
+        "count": 0
+      }
+    },
+    {
       "name": "the elements, outside HTML",
       "call": "complete",
       "text": "<main>\n  <lt-po|",
