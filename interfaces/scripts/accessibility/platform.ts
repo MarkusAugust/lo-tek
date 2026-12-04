@@ -455,14 +455,6 @@ export const KNOWN_ROLE_DEVIATIONS: RoleDeviation[] = [
     at: ["select:focus-field", "select:focus-invalid-field"],
     seen: "Safari 27.2 (macOS 27.2.1), 2026-11-16: a <select> shown as a drop-down is AXPopUpButton, where HTML-AAM maps it to the combobox role and the WAI-ARIA mapping, AXComboBox",
   },
-  {
-    engine: "safari",
-    role: "list",
-    platformRole: "AXGroup/AXApplicationGroup",
-    at: ["list:read-the-lists", "list:read-the-list"],
-    on: [":nth-child(3 of .lt-list)", ".lt-list"],
-    seen: 'Safari 27.2 (macOS 27.2.1), 2026-12-03: a <ul> without visible bullets is AXGroup with the subrole AXApplicationGroup, where HTML-AAM gives AXList. WebKit takes the list away with the bullets, and role="list" on the <ul> gives it back',
-  },
 ]
 
 /** Firefox's name for a list item, from its content. */

@@ -48,10 +48,12 @@ describe("lt-list", () => {
 
   it("sets the attributes from the builder function", () => {
     expect(list()).toEqual({ class: "lt-list" })
-    expect(list({ variant: "divided" })).toEqual({
-      class: "lt-list",
-      "data-variant": "divided",
-    })
+    for (const variant of ["plain", "divided"] as const)
+      expect(list({ variant })).toEqual({
+        class: "lt-list",
+        "data-variant": variant,
+        role: "list",
+      })
   })
 
   it("has no accessibility violations", async () => {

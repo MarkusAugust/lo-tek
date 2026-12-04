@@ -1232,6 +1232,8 @@ const steps: Contract = {
       name: "focus-done-step",
       do: [{ focus: "li:nth-child(1) > a" }],
       focus: { role: "link", name: "Completed Site" },
+      // A list though its numbers are the marker's, and with its name.
+      nodes: [{ element: ".lt-steps", is: { role: "list", name: "Order" } }],
     },
     {
       name: "focus-step-before-current",
@@ -1859,6 +1861,9 @@ const fileUploadList: Contract = {
       name: "focus-remove",
       do: [{ focus: "li:nth-child(1) button" }],
       focus: { role: "button", name: "Remove firmware-0331.bin" },
+      nodes: [
+        { element: ".lt-file-upload-list", is: { role: "list", name: "" } },
+      ],
     },
   ],
   mutations: [
@@ -2103,7 +2108,7 @@ const list: Contract = {
     {
       name: "the divided list made of a div",
       replace: [
-        '<ul class="lt-list" data-variant="divided">',
+        '<ul class="lt-list" data-variant="divided" role="list">',
         '<div class="lt-list" data-variant="divided">',
       ],
       failsAt: "read-the-lists",
@@ -2135,7 +2140,7 @@ const listOfCards: Contract = {
     {
       name: "the plain list made of a div",
       replace: [
-        '<ul class="lt-list" data-variant="plain">',
+        '<ul class="lt-list" data-variant="plain" role="list">',
         '<div class="lt-list" data-variant="plain">',
       ],
       failsAt: "read-the-list",

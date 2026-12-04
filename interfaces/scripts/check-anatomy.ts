@@ -395,7 +395,7 @@ const cases: Case[] = [
       holes: { "person-initials": { dp: "DP", nv: "NV" }, beside: true },
       options: { size: "small" },
     },
-    expected: `<ul class="lt-avatar-stack"><li><span class="lt-avatar" data-size="small" aria-hidden="true">DP</span></li><li><span class="lt-avatar" data-size="small" aria-hidden="true">NV</span></li></ul>`,
+    expected: `<ul class="lt-avatar-stack" role="list"><li><span class="lt-avatar" data-size="small" aria-hidden="true">DP</span></li><li><span class="lt-avatar" data-size="small" aria-hidden="true">NV</span></li></ul>`,
   },
   {
     builder: "radio",
@@ -537,7 +537,7 @@ const cases: Case[] = [
         },
       },
     },
-    expected: `<ol class="lt-steps" aria-label="Order"><li><a href="#">Site</a></li><li><a href="#">Survey</a></li><li aria-current="step">Walls</li><li>Payment</li></ol>`,
+    expected: `<ol class="lt-steps" role="list" aria-label="Order"><li><a href="#">Site</a></li><li><a href="#">Survey</a></li><li aria-current="step">Walls</li><li>Payment</li></ol>`,
   },
   {
     builder: "tooltip",
