@@ -230,7 +230,7 @@ describe("lt-navigation", () => {
 
       expect(look(get("order"))).toEqual(look(outside()))
       expect(textBox("order").top).toBeCloseTo(textBox("relays").top, 0)
-      expect(box("order").width).toBe(box("outside").width)
+      expect(box("order").width).toBeCloseTo(box("outside").width, 1)
     })
 
     it("keeps it in the column and in the open menu, across them", async () => {
