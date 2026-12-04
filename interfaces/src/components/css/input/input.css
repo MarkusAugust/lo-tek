@@ -142,6 +142,13 @@
     padding-block: 0;
   }
 
+  /* The same in WebKit on Linux and in iOS Safari, where the value is one
+     part and has a margin. By itself: one pseudo-element the browser does not
+     know takes the whole rule away. */
+  .lt-input::-webkit-date-and-time-value {
+    margin-block: 0;
+  }
+
   .lt-input[type="date"],
   .lt-input[type="datetime-local"] {
     background-image: var(--lt-icon-calendar);
@@ -243,7 +250,6 @@
        from. Not tried on an iPhone. */
     .lt-input::-webkit-date-and-time-value {
       min-block-size: 1lh;
-      margin-block: 0;
     }
   }
 

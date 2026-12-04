@@ -221,7 +221,11 @@ describe("a list inside an item", () => {
 
   for (const variant of ["", 'data-variant="plain"', 'data-variant="divided"'])
     it(`is the page's own when it has no class, in a list ${variant}`, () => {
-      mount(`${inner('style="margin: 0"')}`)
+      // In a list of the page's own, since the marker of a list in a list is
+      // another, and on Linux that gives another height.
+      mount(
+        `<ul style="font: inherit"><li>Breakers ${inner('style="margin: 0"')}</li></ul>`,
+      )
       const alone = rect("inner").height
       mount(`<ul class="lt-list" ${variant} style="line-height: normal; font: inherit">
         <li>Breakers ${inner('style="margin: 0"')}</li><li>Other</li></ul>`)
