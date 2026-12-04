@@ -248,6 +248,7 @@ fun HTML.floorsPage(content: FlowContent.() -> Unit) {
                   padding: var(--lt-spacing-5);
                 }
                 .filters { display: flex; flex-wrap: wrap; gap: var(--lt-spacing-2); }
+                .lt-paragraph + .lt-button { margin-block-start: var(--lt-spacing-4); }
                 .filters > h2 { flex-basis: 100%; }
                 main > button { align-self: start; }
                 """.trimIndent()

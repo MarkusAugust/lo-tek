@@ -148,6 +148,7 @@ private fun HEAD.layout() = style {
         .path { padding-block-start: var(--lt-spacing-4); }
         main, section { display: flex; flex-direction: column; gap: var(--lt-spacing-4); }
         main { padding-block: var(--lt-spacing-5) var(--lt-spacing-7); }
+        main li + li { margin-block-start: var(--lt-spacing-4); }
         /* The skip link moves focus here. A click somewhere on the page does too. */
         main:focus:not(:focus-visible) { outline: none; }
         body > footer {
