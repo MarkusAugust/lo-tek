@@ -17,6 +17,8 @@ import inputCss from "./input.css?inline"
 import "../../../tokens/tokens.css"
 import "./input.css"
 import "../label/label.css"
+import "../search/search.css"
+import "../select/select.css"
 
 function css(id: string) {
   const element = document.getElementById(id)
@@ -122,6 +124,60 @@ describe("lt-input without a CSS reset", () => {
 
     expect(findOverflow(box)).toEqual([])
   })
+})
+
+/*
+ * Two fields beside each other are as high, whatever they ask for, and the
+ * help texts under them are on one line.
+ */
+describe("the height of the fields", () => {
+  const VALUES = {
+    text: "Tidewall",
+    email: "fixer@relay.example",
+    number: "5000",
+    search: "Crowbar",
+    date: "2079-05-31",
+    time: "10:30",
+    "datetime-local": "2079-05-31T10:30",
+    month: "2079-05",
+    week: "2079-W22",
+  }
+
+  for (const [name, style, height] of [
+    ["as they come", "", 42],
+    ["with larger text", "--lt-font-size-m: 2rem", 66],
+    [
+      "with less padding",
+      "--lt-input-padding: 2px 8px; --lt-select-padding: 2px 8px",
+      30,
+    ],
+    [
+      "with more padding",
+      "--lt-input-padding: 20px; --lt-select-padding: 20px",
+      66,
+    ],
+  ] as const) {
+    it(`is the same for every type and for a select, ${name}`, () => {
+      mount(`<div style="${style}">
+        ${Object.entries(VALUES)
+          .map(
+            ([type, value]) =>
+              `<input class="lt-input" type="${type}" aria-label="${type}" value="${value}" />
+               <input class="lt-input" type="${type}" aria-label="${type}, empty" />`,
+          )
+          .join("")}
+        <input class="lt-input lt-search" type="search" aria-label="lt-search" />
+        <select class="lt-select" aria-label="select"><option>Tidewall</option></select>
+        <select class="lt-select" data-picker="styled" aria-label="styled select"><option>Tidewall</option></select>
+      </div>`)
+      const heights = [
+        ...document.querySelectorAll<HTMLElement>("input, select"),
+      ].map((field) => [field.ariaLabel, field.offsetHeight])
+
+      expect(heights).toHaveLength(21)
+      expect(heights.filter(([, is]) => is !== height)).toEqual([])
+    })
+  }
 })
 
 describe("lt-input disabled", () => {

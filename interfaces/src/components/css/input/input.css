@@ -105,7 +105,6 @@
   .lt-input[type="time"],
   .lt-input[type="datetime-local"] {
     position: relative;
-    min-height: calc(var(--lt-spacing-4) * 2.5);
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.01em;
     padding-inline-end: calc(var(--lt-spacing-6) + var(--lt-spacing-2));
@@ -121,6 +120,26 @@
   .lt-input[type="time"]:dir(rtl),
   .lt-input[type="datetime-local"]:dir(rtl) {
     background-position: left var(--lt-spacing-2) center;
+  }
+
+  /* As high as a text field. Chromium and WebKit draw the date as parts
+     inside the field, with padding of their own over and under: 2 pixels in
+     all in Chromium, and 4 in WebKit. Undocumented, read in Playwright's
+     builds on 2026-12-04. A field's own padding is `--lt-input-padding`.
+     `month` and `week` too: Chromium draws them the same way. */
+  .lt-input::-webkit-datetime-edit,
+  .lt-input::-webkit-datetime-edit-fields-wrapper,
+  .lt-input::-webkit-datetime-edit-year-field,
+  .lt-input::-webkit-datetime-edit-month-field,
+  .lt-input::-webkit-datetime-edit-week-field,
+  .lt-input::-webkit-datetime-edit-day-field,
+  .lt-input::-webkit-datetime-edit-hour-field,
+  .lt-input::-webkit-datetime-edit-minute-field,
+  .lt-input::-webkit-datetime-edit-second-field,
+  .lt-input::-webkit-datetime-edit-millisecond-field,
+  .lt-input::-webkit-datetime-edit-ampm-field,
+  .lt-input::-webkit-datetime-edit-meridiem-field {
+    padding-block: 0;
   }
 
   .lt-input[type="date"],
@@ -217,6 +236,14 @@
     .lt-input[type="time"]::-webkit-date-and-time-value,
     .lt-input[type="datetime-local"]::-webkit-date-and-time-value {
       text-align: start;
+    }
+
+    /* As high as a text field here too, where the value is one part and not
+       several, and an empty one has no line of text to take its height
+       from. Not tried on an iPhone. */
+    .lt-input::-webkit-date-and-time-value {
+      min-block-size: 1lh;
+      margin-block: 0;
     }
   }
 
