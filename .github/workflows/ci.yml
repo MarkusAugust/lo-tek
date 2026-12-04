@@ -703,3 +703,14 @@ jobs:
           (cd kotlin && ./gradlew :cli:fatJar -Plotek.package=../interfaces)
           LOTEK_COMPARE="[\"java\",\"-jar\",\"$PWD/kotlin/cli/build/libs/lotek.jar\"]" bun interfaces/scripts/check-cli.ts
           LOTEK_CLI="[\"java\",\"-jar\",\"$PWD/kotlin/cli/build/libs/lotek.jar\"]" bun interfaces/scripts/check-lsp.ts
+
+      # The patterns in the documentation as Ktor apps, each used in a browser
+      # the way its demo is. `docs` uses the demos, and has no Java.
+      - name: A browser
+        working-directory: documentation
+        run: bunx playwright install --with-deps --only-shell chromium
+
+      - name: The pattern apps
+        run: |
+          (cd kotlin && ./gradlew :patterns:app -Plotek.package=../interfaces)
+          bun documentation/scripts/check-pattern-apps.ts

@@ -10,23 +10,21 @@ import Pattern from "../../../components/Pattern.astro"
   “State the objective. State the budget. Do not state the method.”
 </Epigraph>
 
-The components exist separately. What decides whether a form is usable is the decisions around them: when you validate, where focus goes, and what the error message says.
+Submit the form empty, and then with an incomplete address for the fixer. `nobody@relay.example` is an address only the server refuses:
 
-Try submitting the form empty, and then with an incomplete address for the fixer. `nobody@relay.example` is an address only the server refuses:
+<Pattern name="form" kotlin="Form.kt" title="The job order" height="21rem" />
 
-<Pattern name="form" kotlin="Form.kt" title="The job order" height="22rem" />
-
-Under "HTML" the browser does the checking, and one function stands in for the server. Under "Kotlin" the server does it, and [Datastar](https://data-star.dev) puts its answers in the page. To the user they are the same form.
+Under "HTML" the browser checks, and one function stands in for the server. Under "Kotlin" the server checks, and [Datastar](https://data-star.dev) puts its answers in the page. To the user they are the same form.
 
 ## When to validate
 
 | When | What happens |
 | --- | --- |
-| While the user types | No new errors. An error message that is already there disappears as soon as the field becomes valid. |
-| When the field is left | Validate the field, if the user has typed in it. They are done with it then, and the message interrupts nobody. |
-| When the form is submitted | Validate everything. This is where all the errors exist at once. |
+| While the user types | No new errors. One that is there disappears as soon as the field is right |
+| When the field is left | The field is checked, if the user has typed in it |
+| When the form is submitted | Everything is checked, and the summary shows |
 
-A press on the submit button also leaves the field. If a message comes then, it moves the button down between the press and the release, the browser sees no click, and the form is not sent. So a press on a button in the form does not take focus from the field:
+A press on the submit button also leaves the field. A message that came then would move the button away under the press, and the form would not be sent. So a press on a button does not take the focus from the field:
 
 ```js
 form.addEventListener("mousedown", (event) => {
@@ -34,19 +32,9 @@ form.addEventListener("mousedown", (event) => {
 })
 ```
 
-A tap on a touch screen sends `mousedown` too, so this covers it.
+## The field and its message
 
-We say nothing about a field the user has not touched until submission. "Enter the fixer's address" before you have started is scolding someone who has not done anything yet.
-
-The summary is read from the fields and keeps up when something is validated. If you fix one of two errors, the remaining one stays on its own, and the heading counts down. A summary stuck on the first number is worse than none.
-
-Along the way you write it only when its content changes, and you do not show it. The box is `role="alert"`, and every change in it is announced immediately: rewritten on every keystroke or every Tab, it interrupts the label of the next field every time.
-
-## The three things that must match per field
-
-An invalid field has `data-state="invalid"`, which gives the colour, `aria-invalid`, which tells a screen reader that it is wrong, and the id of the error text in `aria-describedby`, which gives it the text. Without the last one, the message exists only for those who can see it. And all three must go again when the field is right.
-
-You do not write them. In HTML, [`<lt-field>`](../../components/field/) reads whether the error text shows, so a fault is one text and one attribute:
+An invalid field has `data-state="invalid"` for the colour, `aria-invalid` for the screen reader, and the id of the message in `aria-describedby`. All three must come and go together. [`<lt-field>`](../../components/field/) does that from whether the message shows, and on a server in Kotlin `Lt.field()` writes them. So a fault is one text and one attribute:
 
 ```js
 function show(field, fault) {
@@ -55,70 +43,32 @@ function show(field, fault) {
 }
 ```
 
-On a server in Kotlin, `Lt.field()` writes them into the markup, so they are right before any script has run.
-
 ## The summary
 
-[Error Summary](../../components/error-summary/) sits at the top of the form and collects the errors. The component moves focus to the box when it becomes visible. The heading and the list are written by whoever checks the form.
+[Error Summary](../../components/error-summary/) collects the errors, with a link to each field, and takes the focus when it becomes visible.
 
-The link text is the error message, not the name of the field. Someone hearing the list should understand what is wrong without jumping to the field first.
+- **The link is the message,** not the name of the field, so it can be understood without going there.
+- **Only a submission shows it.** It is an alert, and every change in it is announced, so it is written only when it says something new.
+- **Hide it and show it again on every submission.** Then it takes the focus, and is announced, also when the same errors remain.
 
-Only a submission shows the box. If the same errors remain, the box is hidden and shown again, so it is announced and takes focus the second time too, and the user knows the attempt was rejected:
-
-```js
-const right = faulty.length === 0
-if (submitted) summary.hidden = true
-if (submitted || right) summary.hidden = right
-```
-
-The message is put in with `textContent` and never with `innerHTML`, since it can contain what the user typed or what a server sent.
+An error without a field, such as "the service is down", belongs in an [Alert](../../components/alert/) above the form.
 
 ## What the browser misses
 
-`type="email"` accepts `fixer@relay`, without a dot and top-level domain. That is a valid address on an internal network, and so correct of the browser, but in a form that writes to the fixer by email it is almost always a typo. So the form adds one more check:
+`type="email"` takes `fixer@relay`, which is right on an internal network and a typo here. So the form has one more check. Anything stricter is not worth it: an address is only confirmed when someone has answered the email.
 
-```js
-const ADDRESS = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/
-```
-
-Anything stricter is not worth it. An address is only confirmed once someone has clicked the link in the email you sent.
-
-## Errors from the server
-
-Checking in the browser catches format. The server catches everything else: that no fixer on file has the address, that the deadline has passed, that a crew has already taken the job. The two end up in the same place, with the same function:
-
-```js
-const { reference, errors } = await orderJob(new FormData(form))
-for (const { field, message } of errors) {
-  show(form.elements[field], message)
-}
-if (!summarise(true)) return
-```
-
-The server must check everything the browser checked, since anyone can send it a request. That is why the Kotlin version has the rules in one place, and asks the server also about the field the user just left.
-
-If the error has no field, such as "the service is down", it belongs in an [Alert](../../components/alert/) above the form, not in the summary. The summary is a list of things the user can fix.
+The server must check everything again, and more than the browser can: that the fixer exists, or that no one has taken the job. Its faults go through the same function, so they end up in the same place.
 
 ## When the server does the checking
 
-Four things in the Kotlin version are easy to miss:
-
-- **The answer has status 200, also when something is wrong.** Datastar puts the elements of a `text/html` answer in the page by their ids, and leaves an answer with another status alone. A browser without the script gets the whole page and 422.
-- **The answer does not write over the user.** The field is sent again with what it had when the question was asked, and the user may have gone back to it since. `data-preserve-attr="value"` keeps what is there now.
-- **One function writes a field,** on the page and in the answer to the check of it, so the two cannot differ.
-- **The summary is sent along only while it shows.** It has a hidden field in it when it has errors, and the check of one field answers with the box when that came along. Otherwise a correction would bring the box back, and it would take focus from the next field.
-
-The form has `action` and `method`, so it is sent also when the script never came.
+- **The answer has status 200, also when something is wrong.** Datastar leaves an answer with another status alone. A browser without the script gets the whole page, and 422.
+- **The answer does not write over the user.** They may have gone back to the field since, and `data-preserve-attr="value"` keeps what is there now.
+- **One function writes a field,** on the page and in the answer, so the two cannot differ.
+- **The summary is sent along only while it shows.** Otherwise the check of one field would bring it back, and it would take the focus.
 
 ## Wording
 
-- Say what the user should do: "Enter a date that exists", not "Invalid value".
-- Include an example when the format is unusual: "for example fixer@relay.example".
-- Write in the page's language. The browser's own messages follow the browser language, not the page's, so `validationMessage` can turn up in another language in the middle of an English form. The form above therefore uses its own texts.
-- Drop the exclamation mark, and do not blame the user.
-
-## What the system does not do
-
-- **The order of the fields.** The keyboard follows the markup.
-- **What is required.** `data-required` is only visual, and `required` on the field is what stops the submission.
-- **Saving drafts.** A long form should survive the network going away, but that is the app's responsibility.
+- Say what to do: "Enter a date that exists", not "Invalid value".
+- Have an example when the format is unusual: "for example fixer@relay.example".
+- Write your own messages. The browser's are in the language of the browser, and not of the page.
+- No exclamation mark, and no blame.

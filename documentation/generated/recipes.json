@@ -10313,16 +10313,10 @@
       "examples": [],
       "rest": [
         {
-          "lang": "html",
-          "meta": null,
-          "code": "<button class=\"lt-button\" data-variant=\"danger\" id=\"cancel-job\" type=\"button\">\n  Cancel the job\n</button>\n\n<dialog class=\"lt-dialog\" id=\"confirm\" aria-labelledby=\"confirm-title\">\n  <h2 class=\"lt-dialog__title\" id=\"confirm-title\">Cancel job 222-0481?</h2>\n\n  <div class=\"lt-dialog__body\">\n    <p>The crew keeps the advance. This cannot be undone.</p>\n  </div>\n\n  <form method=\"dialog\" class=\"lt-dialog__footer\">\n    <button class=\"lt-button\" data-variant=\"secondary\" value=\"keep\">Keep the job</button>\n    <button class=\"lt-button\" data-variant=\"danger\" value=\"cancel\">Cancel the job</button>\n  </form>\n</dialog>\n\n<lt-toast id=\"messages\" class=\"lt-toast\" role=\"status\" aria-live=\"polite\"\n          aria-atomic=\"false\" data-ignore-morph></lt-toast>\n\n<script type=\"module\">\n  import { defineLtToast } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/standalone/toast/lt-toast.js\"\n\n  defineLtToast()\n\n  const dialog = document.getElementById(\"confirm\")\n  const messages = document.getElementById(\"messages\")\n\n  document.getElementById(\"cancel-job\").addEventListener(\"click\", () => {\n    // Escape and close() without a value leave the previous value in place.\n    dialog.returnValue = \"\"\n    dialog.showModal()\n  })\n\n  dialog.addEventListener(\"close\", async () => {\n    if (dialog.returnValue !== \"cancel\") return\n\n    await cancelJob()\n    messages.show(\"Job 222-0481 has been cancelled\", { color: \"success\" })\n  })\n</script>",
-          "section": "The markup"
-        },
-        {
           "lang": "js",
           "meta": null,
-          "code": "messages.show(\"Job 222-0481 has been cancelled\", { color: \"success\" })",
-          "section": "Afterwards"
+          "code": "question.returnValue = \"\"\nquestion.showModal()",
+          "section": "Opening and answering"
         }
       ],
       "inline": [
@@ -10330,62 +10324,28 @@
         "open",
         "<form method=\"dialog\">",
         "value",
-        "dialog.returnValue",
-        "duration: 0",
+        "returnValue",
+        "tabindex=\"-1\"",
         "aria-disabled=\"true\"",
-        "disabled",
-        "<body>",
-        "data-variant=\"danger\""
+        "disabled"
       ]
     },
     {
       "path": "patterns/date.mdx",
       "tabs": [],
       "examples": [],
-      "rest": [
-        {
-          "lang": "html",
-          "meta": null,
-          "code": "<lt-field>\n  <label class=\"lt-label\" for=\"deliver-by\">Deliver by</label>\n  <input class=\"lt-input\" id=\"deliver-by\"\n         name=\"deliver-by\" type=\"date\"\n         min=\"2079-01-01\" max=\"2079-12-31\">\n  <p class=\"lt-help-text\">Type the date as 31/05/2079, or pick it in the calendar.</p>\n</lt-field>",
-          "section": "The markup"
-        },
-        {
-          "lang": "ts",
-          "meta": null,
-          "code": "import { lt } from \"@lo-tek/interfaces\"\n\nconst field = lt.field({ id: \"deliver-by\", help: true, invalid })\nconst control = lt.input({ type: \"date\", state: field.state })",
-          "section": "The markup"
-        },
-        {
-          "lang": "ts",
-          "meta": null,
-          "code": "const date = formData.get(\"deliver-by\")\n\nif (typeof date !== \"string\" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {\n  return error(\"Enter the date as day, month and year.\")\n}\n\n// 2079-02-31 has the right shape, and is no date.\nconst [year, month, day] = date.split(\"-\").map(Number)\nconst parsed = new Date(Date.UTC(year, month - 1, day))\nif (parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) {\n  return error(\"Enter a date that exists.\")\n}\n\nif (date < \"2079-01-01\" || date > \"2079-12-31\") {\n  return error(\"The board only takes jobs for 2079.\")\n}",
-          "section": "Validating on the server"
-        }
-      ],
+      "rest": [],
       "inline": [
-        "<lt-field>",
-        "<lt-calendar>",
-        "min",
-        "max",
-        "lt.field()",
+        "2079-05-31",
         "<select>",
-        "nb",
         "31052079",
         "validity.badInput",
-        "31.05.2079",
         "20260531",
-        "validity.valid",
-        "true",
         "min",
         "max",
         "min",
         "max",
-        "rangeOverflow",
-        "badInput",
-        "min",
-        "max",
-        "novalidate",
-        "<p class=\"lt-error-text\">"
+        "novalidate"
       ]
     },
     {
@@ -10400,49 +10360,22 @@
           "section": "When to validate"
         },
         {
-          "lang": "html",
-          "meta": null,
-          "code": "<label class=\"lt-label\" data-required=\"symbol\" for=\"fixer\">Fixer's address</label>\n<input\n  class=\"lt-input\"\n  id=\"fixer\"\n  type=\"email\"\n  required\n  data-state=\"invalid\"\n  aria-invalid=\"true\"\n  aria-describedby=\"fixer-help fixer-error\"\n/>\n<p class=\"lt-help-text\" id=\"fixer-help\">The board writes to the fixer, never to the crew.</p>\n<p class=\"lt-error-text\" id=\"fixer-error\">Enter the full address, for example fixer@relay.example.</p>",
-          "section": "The three things that must match per field"
-        },
-        {
-          "lang": "html",
-          "meta": null,
-          "code": "<lt-error-summary class=\"lt-error-summary\" role=\"alert\" tabindex=\"-1\" data-autofocus=\"false\" id=\"form-errors\" aria-labelledby=\"form-errors-title\">\n  <h2 class=\"lt-error-summary__title\" id=\"form-errors-title\">The form has two errors</h2>\n  <ul class=\"lt-list\">\n    <li><a href=\"#fixer\">Enter the full address, for example fixer@relay.example</a></li>\n    <li><a href=\"#deliver-by\">Enter a date that exists</a></li>\n  </ul>\n</lt-error-summary>",
-          "section": "The summary"
-        },
-        {
           "lang": "js",
           "meta": null,
-          "code": "const ADDRESS = /^[^\\s@]+@[^\\s@.]+(\\.[^\\s@.]+)+$/\n\nconst valid = field.checkValidity() && ADDRESS.test(field.value)",
-          "section": "What the browser misses"
-        },
-        {
-          "lang": "js",
-          "meta": null,
-          "code": "const form = document.getElementById(\"order\")\n\nform.addEventListener(\"submit\", async (event) => {\n  event.preventDefault()\n\n  const response = await fetch(\"/api/jobs\", {\n    method: \"POST\",\n    body: new FormData(form),\n  })\n\n  if (response.ok) return\n\n  const { errors } = await response.json() // [{ field: \"fixer\", message: \"…\" }]\n\n  for (const { field: name, message } of errors) {\n    const field = form.elements[name]\n    const errorText = document.getElementById(`${field.id}-error`)\n\n    errorText.textContent = message\n    errorText.hidden = false\n\n    field.setAttribute(\"aria-invalid\", \"true\")\n    field.dataset.state = \"invalid\"\n\n    // The three things from the section above: without the id here, the\n    // message exists only for those who can see it.\n    const describedBy = new Set(\n      (field.getAttribute(\"aria-describedby\") ?? \"\").split(/\\s+/).filter(Boolean),\n    )\n    describedBy.add(errorText.id)\n    field.setAttribute(\"aria-describedby\", [...describedBy].join(\" \"))\n  }\n\n  // The same summary as above, built from the errors the server sent.\n  // `textContent` and not `innerHTML`: the message comes from outside.\n  const box = document.getElementById(\"form-errors\")\n\n  box.querySelector(\"ul\").replaceChildren(\n    ...errors.map(({ field: name, message }) => {\n      const item = document.createElement(\"li\")\n      const link = document.createElement(\"a\")\n      link.href = `#${form.elements[name].id}`\n      link.textContent = message\n      item.append(link)\n      return item\n    }),\n  )\n\n  // The heading is written here, as the server would otherwise do.\n  box.querySelector(\"h2\").textContent =\n    errors.length === 1 ? \"The form has one error\" : `The form has ${errors.length} errors`\n\n  box.hidden = false\n  box.focus()\n})",
-          "section": "Errors from the server"
+          "code": "function show(field, fault) {\n  errorText(field).textContent = fault\n  errorText(field).hidden = fault === \"\"\n}",
+          "section": "The field and its message"
         }
       ],
       "inline": [
-        "mousedown",
-        "role=\"alert\"",
-        "data-state",
+        "nobody@relay.example",
+        "data-state=\"invalid\"",
         "aria-invalid",
         "aria-describedby",
-        "aria-describedby",
         "<lt-field>",
-        "lt.field()",
-        "lt.errorSummary()",
-        "data-autofocus=\"false\"",
-        "hidden",
-        "lt.errorSummary({ count: 0 })",
-        "hidden",
+        "Lt.field()",
         "type=\"email\"",
         "fixer@relay",
-        "validationMessage",
-        "data-required",
-        "required"
+        "data-preserve-attr=\"value\""
       ]
     },
     {
@@ -10451,91 +10384,42 @@
       "examples": [],
       "rest": [
         {
-          "lang": "html",
+          "lang": "js",
           "meta": null,
-          "code": "<p class=\"lt-sr-only\" role=\"status\" id=\"matches\"></p>",
-          "section": "Announcing the number of matches"
-        },
-        {
-          "lang": "html",
-          "meta": null,
-          "code": "<div role=\"group\" aria-labelledby=\"filters\">\n  <h3 class=\"lt-heading\" data-size=\"xs\" id=\"filters\">Status</h3>\n\n  <button class=\"lt-tag\" data-selectable aria-pressed=\"true\" type=\"button\">Dry</button>\n  <button class=\"lt-tag\" data-selectable aria-pressed=\"false\" type=\"button\">Seasonal</button>\n</div>",
-          "section": "Filters"
-        },
-        {
-          "lang": "html",
-          "meta": null,
-          "code": "<div class=\"lt-table-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"Free floors\">\n  <table class=\"lt-table\" data-variant=\"striped\">\n    <caption class=\"lt-sr-only\">Free floors that match the search</caption>\n    …\n  </table>\n</div>",
-          "section": "The table"
+          "code": "if (mine !== latest) return",
+          "section": "Answers that come too late"
         },
         {
           "lang": "html",
           "meta": null,
           "code": "<div class=\"table-footer\">\n  <p class=\"lt-paragraph\">Showing 1 to 10 of 137 floors</p>\n  <div class=\"table-footer__count\">\n    <label class=\"lt-label\" for=\"per-page\">Per page</label>\n    <select class=\"lt-select\" id=\"per-page\"><option>10</option><option>50</option></select>\n  </div>\n  <nav aria-label=\"Pages\"><ul class=\"lt-pagination\">…</ul></nav>\n</div>",
-          "section": "The table"
+          "section": "The row below a long table"
         },
         {
           "lang": "css",
           "meta": null,
           "code": ".table-footer,\n.table-footer__count {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: var(--lt-spacing-2) var(--lt-spacing-6);\n}\n\n.table-footer__count {\n  --lt-select-width: auto;\n  align-items: baseline;\n  gap: var(--lt-spacing-2);\n}",
-          "section": "The table"
-        },
-        {
-          "lang": "html",
-          "meta": null,
-          "code": "<div class=\"lt-alert\" data-color=\"danger\" role=\"alert\">\n  <p class=\"lt-alert__title\">Could not fetch the floors</p>\n  <p>The network did not respond. Try again.</p>\n</div>",
-          "section": "Failed, not empty"
+          "section": "The row below a long table"
         }
       ],
       "inline": [
         "role=\"status\"",
-        "role=\"status\"",
-        "aria-pressed",
-        "aria-pressed",
-        "tabindex=\"0\"",
-        "aria-sort",
-        "--lt-select-width: auto",
-        ".lt-label",
         "role=\"alert\"",
-        "aria-sort"
+        "role=\"status\"",
+        "textContent",
+        "innerHTML",
+        "aria-pressed",
+        "aria-sort",
+        "tabindex=\"0\"",
+        "role=\"region\"",
+        "form=\"search\""
       ]
     },
     {
       "path": "patterns/page-skeleton.mdx",
       "tabs": [],
       "examples": [],
-      "rest": [
-        {
-          "lang": "html",
-          "meta": null,
-          "code": "<body>\n  <a class=\"lt-skip-link\" href=\"#main-content\">Skip to main content</a>\n\n  <header>\n    <a class=\"name\" href=\"/\" aria-label=\"Meridian Lattice, console home\">Meridian Lattice</a>\n\n    <nav class=\"lt-navigation\" aria-label=\"Main menu\">\n      <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\" popovertarget=\"main-menu\">Menu</button>\n      <ul class=\"lt-navigation__list\" id=\"main-menu\" popover=\"auto\">\n        <li><a href=\"/incidents\" aria-current=\"page\">Incidents</a></li>\n        <li><a href=\"/sectors\">Sectors</a></li>\n        <li><a href=\"/relays\">Relays</a></li>\n      </ul>\n    </nav>\n  </header>\n\n  <nav aria-label=\"You are here\">\n    <ol class=\"lt-breadcrumbs\">\n      <li><a class=\"lt-link\" href=\"/\">Console</a></li>\n      <li><a class=\"lt-link\" href=\"/incidents\" aria-current=\"page\">Incidents</a></li>\n    </ol>\n  </nav>\n\n  <main id=\"main-content\" tabindex=\"-1\">\n    <h1 class=\"lt-heading\" data-size=\"xl\">Incidents</h1>\n    …\n  </main>\n\n  <footer>…</footer>\n</body>",
-          "section": "The order"
-        },
-        {
-          "lang": "html",
-          "meta": null,
-          "code": "<h1 class=\"lt-heading\" data-size=\"xl\">Incidents</h1>\n\n<section aria-labelledby=\"this-week\">\n  <h2 class=\"lt-heading\" data-size=\"m\" id=\"this-week\">This week</h2>\n\n  <article class=\"lt-card\">\n    <h3 class=\"lt-card__title\">Sector 9 is dark</h3>\n  </article>\n</section>",
-          "section": "Heading levels"
-        },
-        {
-          "lang": "css",
-          "meta": null,
-          "code": ".page-width {\n\tmax-inline-size: 60rem;\n\tmargin-inline: auto;\n\tpadding-inline: var(--lt-spacing-4);\n}\n\n.top {\n\tdisplay: flex;\n\tflex-wrap: wrap;\n\talign-items: center;\n\tjustify-content: space-between;\n\tgap: var(--lt-spacing-2) var(--lt-spacing-4);\n\tpadding-block: var(--lt-spacing-2);\n\tbackground: var(--lt-color-neutral-surface);\n\tborder-block-end: 1px solid var(--lt-color-neutral-border-subtle);\n}",
-          "section": "What you write yourself"
-        },
-        {
-          "lang": "html",
-          "meta": null,
-          "code": "<div class=\"shell\">\n  <header class=\"shell-top\">\n    <a class=\"shell-name\" href=\"/\">Meridian Lattice</a>\n    <button class=\"lt-button\" data-variant=\"ghost\" type=\"button\">Vera Lindqvist</button>\n  </header>\n\n  <div class=\"shell-side\">\n    <nav class=\"lt-navigation\" data-orientation=\"vertical\" aria-label=\"Main menu\">\n      <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\" popovertarget=\"main-menu\">Menu</button>\n      <ul class=\"lt-navigation__list\" id=\"main-menu\" popover=\"auto\">\n        <li><a href=\"/\">Overview</a></li>\n        <li><a href=\"/relays\" aria-current=\"page\">Relays</a></li>\n      </ul>\n    </nav>\n  </div>\n\n  <main class=\"shell-main\" id=\"main-content\" tabindex=\"-1\">…</main>\n</div>",
-          "section": "The navigation at the side"
-        },
-        {
-          "lang": "css",
-          "meta": null,
-          "code": ".shell {\n\tdisplay: flex;\n\tflex-wrap: wrap;\n\talign-content: flex-start;\n\tmin-block-size: 100dvh;\n}\n\n.shell-top,\n.shell-side {\n\tdisplay: flex;\n\tflex-wrap: wrap;\n\talign-items: center;\n\tgap: var(--lt-spacing-2);\n\tpadding: var(--lt-spacing-2) var(--lt-spacing-4);\n\tbackground: var(--lt-color-neutral-surface);\n}\n\n/* The two are one bar. With larger text the menu goes on to a line of its own. */\n.shell-top {\n\tflex: 999 1 12rem;\n}\n\n.shell-side {\n\tflex: 1 0 auto;\n\tjustify-content: flex-end;\n\tpadding-inline-start: 0;\n}\n\n.shell-name {\n\tmargin-inline-end: auto;\n}\n\n.shell-main {\n\tbox-sizing: border-box;\n\tflex: 1 0 100%;\n\tmin-inline-size: 0;\n\tpadding: var(--lt-spacing-6) var(--lt-spacing-4);\n\tborder-block-start: 1px solid var(--lt-color-neutral-border-subtle);\n}\n\n/* The navigation unfolds at the same width. */\n@media (width >= 48rem) {\n\t.shell {\n\t\tdisplay: grid;\n\t\tgrid-template: auto 1fr / 14rem minmax(0, 1fr);\n\t\talign-content: normal;\n\t}\n\n\t.shell-top {\n\t\tgrid-column: 1 / -1;\n\t\tborder-block-end: 1px solid var(--lt-color-neutral-border-subtle);\n\t}\n\n\t.shell-side {\n\t\tdisplay: block;\n\t\tpadding: var(--lt-spacing-4) var(--lt-spacing-2);\n\t\tborder-inline-end: 1px solid var(--lt-color-neutral-border-subtle);\n\t}\n\n\t.shell-main {\n\t\tpadding-inline: var(--lt-spacing-8);\n\t\tborder-block-start: 0;\n\t}\n}",
-          "section": "The navigation at the side"
-        }
-      ],
+      "rest": [],
       "inline": [
         "<header>",
         "<main>",
@@ -10544,22 +10428,17 @@
         "<nav>",
         "tabindex=\"-1\"",
         "<main>",
-        "document.activeElement",
-        "<body>",
         "aria-current=\"page\"",
         "<h1>",
         "<main>",
-        "lt.heading({ size })",
+        "aria-labelledby",
+        "<section>",
+        "data-size",
         "<h2>",
         "data-size=\"s\"",
         "<h4>",
-        "aria-labelledby",
-        "<section>",
-        "<section>",
-        "dark:",
         "color-scheme: light dark",
         "<html>",
-        ":root",
         "data-orientation=\"vertical\"",
         "48rem",
         "64rem",
@@ -10567,7 +10446,6 @@
         "<main>",
         "<h1>",
         "<title>",
-        "role=\"status\"",
         "aria-current"
       ]
     },
@@ -10577,121 +10455,38 @@
       "examples": [],
       "rest": [
         {
-          "lang": "html",
-          "meta": null,
-          "code": "<fieldset class=\"lt-toggle-group\">\n  <legend class=\"lt-sr-only\">Theme</legend>\n  <label class=\"lt-toggle-group__option\">\n    <input class=\"lt-theme-control\" type=\"radio\" name=\"theme\"\n           value=\"auto\" checked /> Follow the system\n  </label>\n  <label class=\"lt-toggle-group__option\">\n    <input class=\"lt-theme-control\" type=\"radio\" name=\"theme\"\n           value=\"light\" /> Light\n  </label>\n  <label class=\"lt-toggle-group__option\">\n    <input class=\"lt-theme-control\" type=\"radio\" name=\"theme\"\n           value=\"dark\" /> Dark\n  </label>\n</fieldset>",
-          "section": "The markup"
-        },
-        {
-          "lang": "http",
-          "meta": null,
-          "code": "POST /theme          theme=dark\n→ Set-Cookie: theme=dark; Path=/; Max-Age=31536000; SameSite=Lax\n→ 303 See Other\n\nGET /jobs           Cookie: theme=dark\n→ <html data-theme=\"dark\">",
-          "section": "Making it last"
-        },
-        {
           "lang": "astro",
           "meta": null,
-          "code": "---\nconst stored = Astro.cookies.get(\"theme\")?.value\nconst theme = stored === \"light\" || stored === \"dark\" ? stored : undefined\n---\n\n<html lang=\"en\" data-theme={theme}>",
-          "section": "Making it last"
-        },
-        {
-          "lang": "html",
-          "meta": null,
-          "code": "<script>\n  {\n    const showStored = () => {\n      const stored = document.cookie.match(/(?:^|; )theme=([^;]*)/)?.[1]\n      const theme = stored === \"light\" || stored === \"dark\" ? stored : undefined\n      if (theme) document.documentElement.dataset.theme = theme\n      else delete document.documentElement.dataset.theme\n      for (const button of document.querySelectorAll(\".lt-theme-control\")) {\n        button.checked = button.value === (theme ?? \"auto\")\n      }\n    }\n    // Only Back and Forward can bring a page with the old choice. On any\n    // other load the server has written the stored one.\n    const [navigation] = performance.getEntriesByType(\"navigation\")\n    const back = navigation?.type === \"back_forward\"\n    if (back) {\n      showStored()\n      // Chrome sets the buttons back after DOMContentLoaded. This comes\n      // before the next frame is drawn.\n      document.addEventListener(\"DOMContentLoaded\", () => {\n        requestAnimationFrame(showStored)\n      })\n    }\n    // After the load, which Chrome can also wait for before it sets the\n    // buttons back; and the page as the user left it, brought back without\n    // a load\n    window.addEventListener(\"pageshow\", (event) => {\n      if (back || event.persisted) showStored()\n    })\n  }\n</script>",
-          "section": "Making it last"
-        },
-        {
-          "lang": "html",
-          "meta": null,
-          "code": "<!-- In <head>, without defer, before the page is drawn -->\n<script>\n  const applyTheme = () => {\n    const stored = localStorage.getItem(\"theme\")\n    if (stored === \"light\" || stored === \"dark\") {\n      document.documentElement.dataset.theme = stored\n    } else {\n      delete document.documentElement.dataset.theme\n    }\n  }\n  applyTheme()\n  // Back can bring the page as it was left, with the old choice\n  window.addEventListener(\"pageshow\", applyTheme)\n</script>",
-          "section": "Making it last"
-        },
-        {
-          "lang": "html",
-          "meta": null,
-          "code": "<script type=\"module\">\n  const buttons = document.querySelectorAll(\".lt-theme-control\")\n\n  const showChoice = () => {\n    const stored = localStorage.getItem(\"theme\")\n    const chosen = stored === \"light\" || stored === \"dark\" ? stored : \"auto\"\n    for (const button of buttons) {\n      button.checked = button.value === chosen\n    }\n  }\n  showChoice()\n  // Back can bring the buttons as they were left, with the old choice\n  window.addEventListener(\"pageshow\", showChoice)\n  // When it loads the page again, Chrome sets the buttons back after\n  // DOMContentLoaded. This comes before the next frame is drawn.\n  document.addEventListener(\"DOMContentLoaded\", () => {\n    requestAnimationFrame(showChoice)\n  })\n\n  for (const button of buttons) {\n    button.addEventListener(\"change\", () => {\n      localStorage.setItem(\"theme\", button.value)\n      // The attribute from the script in <head> has to go, or it stands in\n      // front of \"Follow the system\", which has no theme block to win with.\n      delete document.documentElement.dataset.theme\n    })\n  }\n</script>",
-          "section": "Making it last"
-        },
-        {
-          "lang": "astro",
-          "meta": null,
-          "code": "<!-- In <head> -->\n<script is:inline>\n  {\n    const applyTheme = () => {\n      const stored = localStorage.getItem(\"theme\")\n      if (stored === \"light\" || stored === \"dark\") {\n        document.documentElement.dataset.theme = stored\n      } else {\n        delete document.documentElement.dataset.theme\n      }\n    }\n    applyTheme()\n    // The router gives <html> the attributes of the new page\n    document.addEventListener(\"astro:after-swap\", applyTheme)\n    // Back can bring the page as it was left, with the old choice\n    window.addEventListener(\"pageshow\", applyTheme)\n  }\n</script>\n\n<!-- Anywhere after the group -->\n<script>\n  const showChoice = () => {\n    const stored = localStorage.getItem(\"theme\")\n    const chosen = stored === \"light\" || stored === \"dark\" ? stored : \"auto\"\n    for (const button of document.querySelectorAll<HTMLInputElement>(\n      \".lt-theme-control\",\n    )) {\n      button.checked = button.value === chosen\n    }\n  }\n  showChoice()\n  // The buttons of the new page come as the server wrote them\n  document.addEventListener(\"astro:after-swap\", showChoice)\n  // Back can bring the buttons as they were left, with the old choice\n  window.addEventListener(\"pageshow\", showChoice)\n  // When it loads the page again, Chrome sets the buttons back after\n  // DOMContentLoaded. This comes before the next frame is drawn.\n  document.addEventListener(\"DOMContentLoaded\", () => {\n    requestAnimationFrame(showChoice)\n  })\n\n  // On the document, so it also reaches the buttons of the next page\n  document.addEventListener(\"change\", (event) => {\n    if (!(event.target instanceof HTMLInputElement)) return\n    if (!event.target.matches(\".lt-theme-control\")) return\n    localStorage.setItem(\"theme\", event.target.value)\n    // The attribute has to go, or it stands in front of \"Follow the\n    // system\", which has no theme block to win with.\n    delete document.documentElement.dataset.theme\n  })\n</script>",
-          "section": "Making it last"
+          "code": "<!-- In <head>. is:inline is what makes it run before the page is drawn. -->\n<script is:inline>\n  {\n    const applyTheme = () => {\n      const stored = localStorage.getItem(\"theme\")\n      if (stored === \"light\" || stored === \"dark\") {\n        document.documentElement.dataset.theme = stored\n      } else {\n        delete document.documentElement.dataset.theme\n      }\n    }\n    applyTheme()\n    // The router gives <html> the attributes of the new page\n    document.addEventListener(\"astro:after-swap\", applyTheme)\n    // Back can bring the page as it was left, with the old choice\n    window.addEventListener(\"pageshow\", applyTheme)\n  }\n</script>\n\n<!-- Anywhere after the group -->\n<script>\n  const showChoice = () => {\n    const stored = localStorage.getItem(\"theme\")\n    const chosen = stored === \"light\" || stored === \"dark\" ? stored : \"auto\"\n    for (const button of document.querySelectorAll<HTMLInputElement>(\n      \".lt-theme-control\",\n    )) {\n      button.checked = button.value === chosen\n    }\n  }\n  showChoice()\n  // The buttons of the new page come as the server wrote them\n  document.addEventListener(\"astro:after-swap\", showChoice)\n  // Back can bring the buttons as they were left, with the old choice\n  window.addEventListener(\"pageshow\", showChoice)\n  // When it loads the page again, Chrome sets the buttons back after\n  // DOMContentLoaded. This comes before the next frame is drawn.\n  document.addEventListener(\"DOMContentLoaded\", () => {\n    requestAnimationFrame(showChoice)\n  })\n\n  // On the document, so it also reaches the buttons of the next page\n  document.addEventListener(\"change\", (event) => {\n    if (!(event.target instanceof HTMLInputElement)) return\n    if (!event.target.matches(\".lt-theme-control\")) return\n    localStorage.setItem(\"theme\", event.target.value)\n    // The attribute has to go, or it stands in front of \"Follow the\n    // system\", which has no theme block to win with.\n    delete document.documentElement.dataset.theme\n  })\n</script>",
+          "section": "With <ClientRouter /> in Astro"
         }
       ],
       "inline": [
         "lt-theme-control",
-        "value",
-        "<fieldset>",
         "auto",
-        "light",
-        "dark",
         "light",
         "dark",
         "data-theme",
         "<html>",
-        "auto",
-        "<html>",
-        ":has()",
-        "<select>",
-        "color-scheme",
-        "value",
-        "color-scheme",
-        "auto",
-        "data-theme",
-        "light dark",
-        "data-theme",
-        "light",
-        "light",
-        "dark",
-        "dark",
-        "light dark",
-        "light",
-        "dark",
-        "color-scheme",
-        "localStorage",
-        "Cache-Control",
-        "max-age",
-        "Vary: Cookie",
-        "303",
-        "<html>",
-        "data-theme",
-        "auto",
-        "data-theme",
-        "data-theme=\"auto\"",
-        "checked",
-        "HttpOnly",
         "localStorage",
         "<head>",
-        "auto",
-        "localStorage",
-        "<html>",
-        "data-theme",
-        "<body>",
+        "<head>",
         "defer",
+        "light",
+        "dark",
+        "data-theme",
+        "auto",
+        "data-theme",
         "pageshow",
-        "DOMContentLoaded",
-        "pageshow",
-        "DOMContentLoaded",
-        "pageshow",
-        "<ClientRouter />",
+        "HttpOnly",
+        "Vary: Cookie",
+        "color-scheme",
+        "<select>",
+        "<html>",
         "<ClientRouter />",
         "<head>",
         "<html>",
-        "localStorage",
-        "astro:after-swap",
-        "is:inline",
-        "applyTheme",
-        "astro:after-swap",
-        "localStorage",
-        ":has()",
-        "<html>",
-        "name",
-        "color-scheme",
-        "data-theme",
-        "color-scheme",
-        "<html>",
-        "@layer lotek"
+        "astro:after-swap"
       ]
     },
     {
@@ -10700,55 +10495,31 @@
       "examples": [],
       "rest": [
         {
-          "lang": "html",
+          "lang": "css",
           "meta": null,
-          "code": "<div class=\"lt-table-scroll\" data-axis=\"both\" tabindex=\"0\" role=\"region\" aria-label=\"Recoveries\">\n  <table class=\"lt-table\" data-sticky data-density=\"compact\">\n    <caption class=\"lt-sr-only\">Recoveries</caption>\n    …\n  </table>\n</div>",
-          "section": "The order of the columns"
+          "code": "#recoveries {\n  min-inline-size: 42rem;\n}",
+          "section": "The columns"
         },
         {
           "lang": "css",
           "meta": null,
           "code": "@media (width < 30rem) {\n  .recoveries > * > tr > :nth-child(4) {\n    display: none;\n  }\n}",
-          "section": "The order of the columns"
-        },
-        {
-          "lang": "js",
-          "meta": null,
-          "code": "/**\n * All the rows on the page with one box, and a range with Shift.\n *\n * The boxes are the state. Nothing is written on the rows, so a form posts the\n * choice, and a server may send the rows again: call `update()` after that.\n * `tBodies` and `rows` hold this table's own rows, so a box in a table in the\n * content of a row is never counted and never changed.\n */\nexport function chooseRows(table, changed = () => {}) {\n  const BOX = \":scope > * > .lt-table__select > input\"\n  const all = table.tHead?.querySelector(\".lt-table__select > input\")\n  const boxes = () =>\n    [...table.tBodies]\n      .flatMap((body) => [...body.rows])\n      .map((row) => row.querySelector(BOX))\n      .filter((box) => box && !box.disabled)\n  let from\n\n  function update() {\n    const every = boxes()\n    const chosen = every.filter((box) => box.checked)\n    if (all) {\n      all.checked = every.length > 0 && chosen.length === every.length\n      all.indeterminate = chosen.length > 0 && chosen.length < every.length\n    }\n    changed(chosen)\n  }\n\n  // Shift and Space on a box give a click with `shiftKey` too, so the range\n  // works from the keyboard without a line of its own.\n  table.addEventListener(\"click\", (event) => {\n    // Firefox does nothing with a press on a label while Shift is held. So the\n    // label passes the press on to its box, in every browser.\n    const label = event.target.closest(\".lt-table__select\")\n    if (event.shiftKey && label?.control && event.target !== label.control) {\n      event.preventDefault()\n      label.control.dispatchEvent(\n        new MouseEvent(\"click\", { bubbles: true, shiftKey: true }),\n      )\n      return\n    }\n    const every = boxes()\n    const to = every.indexOf(event.target)\n    if (to < 0) return\n    const start = every.indexOf(from)\n    if (event.shiftKey && start >= 0) {\n      const range = every.slice(Math.min(start, to), Math.max(start, to) + 1)\n      for (const box of range) box.checked = event.target.checked\n    }\n    from = event.target\n  })\n\n  table.addEventListener(\"change\", (event) => {\n    if (event.target === all) {\n      for (const box of boxes()) box.checked = all.checked\n    } else if (!boxes().includes(event.target)) return\n    update()\n  })\n\n  update()\n  return { update }\n}",
-          "section": "Choosing rows"
-        },
-        {
-          "lang": "js",
-          "meta": null,
-          "code": "import { chooseRows } from \"./choose-rows.js\"\n\nconst choosing = chooseRows(document.querySelector(\"#recoveries\"), (chosen) => {\n  document.querySelector(\"#release\").disabled = chosen.length === 0\n})\n\n// After the rows have been sent or drawn again:\nchoosing.update()",
-          "section": "Choosing rows"
-        },
-        {
-          "lang": "html",
-          "meta": null,
-          "code": "<div class=\"bar\">\n  <p class=\"lt-paragraph\" role=\"status\">3 chosen of 24 recoveries</p>\n  <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\">Release the chosen</button>\n</div>",
-          "section": "Choosing rows"
+          "section": "The columns"
         },
         {
           "lang": "css",
           "meta": null,
           "code": ".recoveries > tfoot {\n  position: sticky;\n  inset-block-end: 0;\n  z-index: 2;\n}",
-          "section": "A sum that stays in view"
+          "section": "Long tables"
         }
       ],
       "inline": [
-        "min-inline-size",
-        "white-space: nowrap",
         "<thead>",
-        "display: none",
-        "role=\"status\"",
-        "<lt-rows>",
+        "chooseRows",
         "update()",
-        "aria-hidden=\"true\"",
+        "<lt-rows>",
         "aria-busy=\"true\"",
-        "data-sticky",
-        "aria-sort",
-        "role=\"grid\""
+        "data-sticky"
       ]
     },
     {

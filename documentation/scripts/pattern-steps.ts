@@ -7,7 +7,7 @@
  * the user finds them by: the label, the role and the text. `check-patterns.ts`
  * takes the built demo through them, and `check-pattern-apps.ts` the app.
  */
-import type { Page } from "playwright"
+import type { Locator, Page } from "playwright"
 import { diagnoseRendered } from "../../interfaces/src/diagnostics/index.js"
 
 export type Expect = (claim: boolean, description: string) => void
@@ -33,6 +33,15 @@ const focused = (page: Page) =>
       ? "summary"
       : (element?.id ?? "")
   })
+
+/**
+ * Presses a button from the keyboard, where the focus afterwards matters.
+ * Safari gives a button no focus when it is clicked.
+ */
+const enter = async (button: Locator) => {
+  await button.focus()
+  await button.press("Enter")
+}
 
 /** Nothing for `lotek check` to say about the page as it is now. */
 async function clean(page: Page, expect: Expect, when: string) {
@@ -208,29 +217,35 @@ export async function form(page: Page, open: Open, expect: Expect) {
 /** List with filters. */
 export async function list(page: Page, open: Open, expect: Expect) {
   const search = page.getByRole("searchbox", { name: "Search floors" })
-  const filter = (name: string) => page.getByRole("button", { name, exact: true })
+  const filter = (name: string) =>
+    page.getByRole("button", { name, exact: true })
   const status = page.getByRole("status")
 
   const state = async () => ({
     says: (await status.textContent())?.trim(),
-    rows: await page.locator("tbody th").evaluateAll((all) =>
-      all.filter((e) => e.checkVisibility()).map((e) => e.textContent?.trim()),
-    ),
+    rows: await page
+      .locator("tbody th")
+      .evaluateAll((all) =>
+        all
+          .filter((e) => e.checkVisibility())
+          .map((e) => e.textContent?.trim()),
+      ),
     pressed: await page
       .locator("[aria-pressed='true']")
       .evaluateAll((all) => all.map((e) => e.textContent?.trim())),
     sorted: await page
       .locator("th[aria-sort]")
       .evaluateAll((all) =>
-        all.map((e) => `${e.textContent?.trim()} ${e.getAttribute("aria-sort")}`),
+        all.map(
+          (e) => `${e.textContent?.trim()} ${e.getAttribute("aria-sort")}`,
+        ),
       ),
   })
   const focusedText = () =>
-    page.evaluate(
-      () =>
-        document.activeElement?.getAttribute("name") === "q"
-          ? "the search"
-          : document.activeElement?.textContent?.trim(),
+    page.evaluate(() =>
+      document.activeElement?.getAttribute("name") === "q"
+        ? "the search"
+        : document.activeElement?.textContent?.trim(),
     )
   const all = ["Floor 22", "Floor 14", "Floor 12", "Floor 9"]
   const down = ["Above the water descending"]
@@ -251,9 +266,13 @@ export async function list(page: Page, open: Open, expect: Expect) {
   await clean(page, expect, "on arrival")
 
   // Sorting keeps the focus on the button that was pressed.
-  await filter("Floor").click()
+  await enter(filter("Floor"))
   const up = ["Floor ascending"]
-  await found("sorted by the floor", [...all].sort((a, b) => Number(a.slice(6)) - Number(b.slice(6))), { sorted: up })
+  await found(
+    "sorted by the floor",
+    [...all].sort((a, b) => Number(a.slice(6)) - Number(b.slice(6))),
+    { sorted: up },
+  )
   await becomes(expect, "sorted by the floor, the focus", focusedText, "Floor")
   await filter("Floor").click()
   await found("sorted the other way", all, { sorted: ["Floor descending"] })
@@ -262,7 +281,7 @@ export async function list(page: Page, open: Open, expect: Expect) {
   await found("sorted by the height again", all)
 
   // The filters add up, and the focus stays on them.
-  await filter("Dry").click()
+  await enter(filter("Dry"))
   await found("one filter", ["Floor 22", "Floor 14"], { pressed: ["Dry"] })
   await becomes(expect, "one filter, the focus", focusedText, "Dry")
   await filter("Damp").click()
@@ -284,7 +303,9 @@ export async function list(page: Page, open: Open, expect: Expect) {
   // Nothing found says what was searched for, and has a way on. What the user
   // typed is text, whatever it looks like.
   await search.fill("<img src=x onerror=alert(1)>")
-  const nothing = page.getByText("No floors match “<img src=x onerror=alert(1)>”.")
+  const nothing = page.getByText(
+    "No floors match “<img src=x onerror=alert(1)>”.",
+  )
   await becomes(expect, "no matches", () => nothing.isVisible(), true)
   await becomes(
     expect,
@@ -320,13 +341,19 @@ export async function list(page: Page, open: Open, expect: Expect) {
   await clean(page, expect, "the third reload")
   await reload.click()
   await found("the fourth reload", all)
-  expect(!(await alert.isVisible()), "the fourth reload: the alert is still there")
+  expect(
+    !(await alert.isVisible()),
+    "the fourth reload: the alert is still there",
+  )
 }
 
 /** Confirming an action. */
 export async function confirmation(page: Page, open: Open, expect: Expect) {
   const dialog = page.getByRole("dialog", { name: "Cancel job 222-0481?" })
-  const opener = page.locator("main").getByRole("button", { name: "Cancel the job" }).first()
+  const opener = page
+    .locator("main")
+    .getByRole("button", { name: "Cancel the job" })
+    .first()
   const focus = () =>
     page.evaluate(() => document.activeElement?.textContent?.trim())
   const state = async () => ({
@@ -342,7 +369,7 @@ export async function confirmation(page: Page, open: Open, expect: Expect) {
 
   // Escape and the first button leave the job as it was, and give the focus
   // back.
-  await opener.click()
+  await enter(opener)
   await is("opened", true, false)
   expect(
     await dialog.evaluate((d) => d.contains(document.activeElement)),
@@ -365,7 +392,11 @@ export async function confirmation(page: Page, open: Open, expect: Expect) {
   await becomes(
     expect,
     "cancelled, the message",
-    () => page.locator("lt-toast").getByText("Job 222-0481 has been cancelled").isVisible(),
+    () =>
+      page
+        .locator("lt-toast")
+        .getByText("Job 222-0481 has been cancelled")
+        .isVisible(),
     true,
   )
   expect((await opener.count()) === 0, "cancelled: it can be cancelled again")
@@ -375,7 +406,8 @@ export async function confirmation(page: Page, open: Open, expect: Expect) {
 /** A working table. */
 export async function workingTable(page: Page, open: Open, expect: Expect) {
   const table = page.locator("#recoveries")
-  const button = (name: string) => page.getByRole("button", { name, exact: true })
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true })
   const search = page.getByRole("searchbox", { name: "Search the recoveries" })
   const status = page.locator("#status")
   const all = page.getByLabel("Choose all the recoveries")
@@ -398,7 +430,12 @@ export async function workingTable(page: Page, open: Open, expect: Expect) {
       can: chosen > 0,
     })
   const says = (when: string, text: string) =>
-    becomes(expect, `${when}, the status`, async () => (await status.textContent())?.trim(), text)
+    becomes(
+      expect,
+      `${when}, the status`,
+      async () => (await status.textContent())?.trim(),
+      text,
+    )
   const focusIs = (when: string, name: string) =>
     becomes(
       expect,
@@ -412,7 +449,10 @@ export async function workingTable(page: Page, open: Open, expect: Expect) {
     )
   const opened = (reference: string) =>
     page.locator(`#${reference} .lt-table__content`).evaluate((e) =>
-      e.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true }),
+      e.checkVisibility({
+        contentVisibilityAuto: true,
+        visibilityProperty: true,
+      }),
     )
 
   await open()
@@ -434,9 +474,14 @@ export async function workingTable(page: Page, open: Open, expect: Expect) {
   const record = ref(10)
   await page.locator(`#${record} summary`).click()
   await becomes(expect, "a record opened", () => opened(record), true)
-  await button("Offer").click()
+  await enter(button("Offer"))
   await is("sorted by the offer", 24, ref(3), 4)
-  await becomes(expect, "sorted by the offer, the record", () => opened(record), true)
+  await becomes(
+    expect,
+    "sorted by the offer, the record",
+    () => opened(record),
+    true,
+  )
   await focusIs("sorted by the offer", "Offer")
   await button("Offer").click()
   await is("the highest offer first", 24, ref(23), 4)
@@ -508,4 +553,245 @@ export async function workingTable(page: Page, open: Open, expect: Expect) {
     true,
   )
   await focusIs("released the rest", "Search the recoveries")
+}
+
+/** A date in a form. */
+export async function date(page: Page, open: Open, expect: Expect) {
+  const field = page.getByLabel("Deliver by")
+  const set = page.getByRole("button", { name: "Set the date" })
+  const state = async () => ({
+    error: (await field.getAttribute("aria-invalid"))
+      ? await page.locator(".lt-error-text").innerText()
+      : "",
+    says: await page
+      .getByRole("status")
+      .allInnerTexts()
+      .then((texts) => texts.join("")),
+  })
+  const is = async (when: string, error: string, says = "") => {
+    await becomes(expect, when, state, { error, says })
+    await clean(page, expect, when)
+  }
+
+  await open()
+  await is("on arrival", "")
+  await set.click()
+  await is("nothing typed", "Enter the delivery date")
+  await becomes(
+    expect,
+    "nothing typed, the focus",
+    () => focused(page),
+    "deliver-by",
+  )
+  // The date picker on an iPhone offers it.
+  await field.fill("2081-04-25")
+  await set.click()
+  await is("another year", "The board only takes jobs for 2079")
+  await field.fill("2079-05-31")
+  await set.click()
+  await is(
+    "a date in the year",
+    "",
+    "The server receives 2079-05-31, whatever the date looks like in the field.",
+  )
+}
+
+/** Letting the user choose a theme. */
+export async function theme(page: Page, open: Open, expect: Expect) {
+  const state = () =>
+    page.evaluate(() => {
+      const root = getComputedStyle(document.documentElement)
+      return {
+        chosen: document.querySelector<HTMLInputElement>(
+          ".lt-theme-control:checked",
+        )?.value,
+        scheme: root.colorScheme,
+        dark: root.getPropertyValue("--lt-color-neutral-canvas").trim(),
+      }
+    })
+  const choose = (name: string) =>
+    page.locator("label", { hasText: name }).click()
+
+  await page.emulateMedia({ colorScheme: "light" })
+  await open()
+  const light = (await state()).dark
+  await choose("Dark")
+  await page.waitForTimeout(300)
+  const dark = (await state()).dark
+  expect(
+    dark !== "" && dark !== light,
+    `light and dark have the same canvas, ${light}`,
+  )
+  await clean(page, expect, "dark")
+
+  const is = (when: string, chosen: string, scheme: string, canvas: string) =>
+    becomes(expect, when, state, { chosen, scheme, dark: canvas })
+  await is("dark", "dark", "dark", dark)
+  // It is there when the page is loaded again, and on the way back to it.
+  await page.reload()
+  await is("dark, loaded again", "dark", "dark", dark)
+  await choose("Light")
+  await page.waitForTimeout(300)
+  await page.emulateMedia({ colorScheme: "dark" })
+  await page.reload()
+  await is("light on a dark machine", "light", "light", light)
+
+  // Following the system takes effect at once, and asks for both schemes.
+  await choose("Follow the system")
+  await page.waitForTimeout(300)
+  await is("the system, which is dark", "auto", "light dark", dark)
+  await page.reload()
+  await is("the system, loaded again", "auto", "light dark", dark)
+  await page.emulateMedia({ colorScheme: "light" })
+  await is("the system, which is light", "auto", "light dark", light)
+
+  // The page the user comes back to has the choice made since.
+  const first = page.url()
+  await page.goto(`${first.split("?")[0]}?another`)
+  await choose("Dark")
+  await page.waitForTimeout(300)
+  await page.goBack()
+  await is("dark, chosen on another page, after Back", "dark", "dark", dark)
+}
+
+/** The main menu: in view on a wide window, and behind its button on a phone. */
+async function folds(page: Page, expect: Expect) {
+  const place = page.locator("#main-menu a").first()
+  const button = page.getByRole("button", { name: "Menu", exact: true })
+  const wide = page.viewportSize()
+  await page.setViewportSize({ width: 1200, height: 800 })
+  expect(
+    await place.isVisible(),
+    "the main menu is not in view on a wide window",
+  )
+  expect(!(await button.isVisible()), "the menu button is on a wide window")
+  await page.setViewportSize({ width: 375, height: 700 })
+  expect(!(await place.isVisible()), "the main menu does not fold on a phone")
+  await button.click()
+  expect(await place.isVisible(), "the button opens no menu")
+  await clean(page, expect, "the menu open")
+  await page.keyboard.press("Escape")
+  expect(!(await place.isVisible()), "Escape does not close the menu")
+  if (wide) await page.setViewportSize(wide)
+}
+
+/** The skip link is the first stop, and takes the focus to the content. */
+async function skips(page: Page, expect: Expect) {
+  const skip = page.getByRole("link", { name: "Skip to main content" })
+  // WebKit goes past links with Tab, unless the user has asked for them.
+  await skip.focus()
+  await becomes(
+    expect,
+    "the skip link, first in the body and in view with the focus",
+    () =>
+      skip.evaluate((e) => {
+        const { top, height } = e.getBoundingClientRect()
+        return e === document.body.firstElementChild && top >= 0 && height > 0
+      }),
+    true,
+  )
+  await page.keyboard.press("Enter")
+  await becomes(
+    expect,
+    "skipped, the focus",
+    () => focused(page),
+    "main-content",
+  )
+}
+
+/** Page skeleton. */
+export async function pageSkeleton(page: Page, open: Open, expect: Expect) {
+  await open()
+  const landmarks = await page.evaluate(() => ({
+    header: document.querySelectorAll("body > header").length,
+    main: document.querySelectorAll("main").length,
+    footer: document.querySelectorAll("body > footer").length,
+    navigations: [...document.querySelectorAll("nav")].map((n) => n.ariaLabel),
+    levels: [...document.querySelectorAll("h1, h2, h3")]
+      .map((h) => h.tagName)
+      .join(" "),
+    here: [...document.querySelectorAll("[aria-current='page']")].map((e) =>
+      e.textContent?.trim(),
+    ),
+  }))
+  const wanted = {
+    header: 1,
+    main: 1,
+    footer: 1,
+    navigations: ["Main menu", "You are here"],
+    levels: "H1 H2 H3 H3",
+    here: ["Incidents", "Incidents"],
+  }
+  expect(
+    JSON.stringify(landmarks) === JSON.stringify(wanted),
+    `the page has ${JSON.stringify(landmarks)}, expected ${JSON.stringify(wanted)}`,
+  )
+  await clean(page, expect, "on arrival")
+  await skips(page, expect)
+  await folds(page, expect)
+}
+
+/** The navigation at the side. */
+export async function appShell(page: Page, open: Open, expect: Expect) {
+  await open()
+  await clean(page, expect, "on arrival")
+  await skips(page, expect)
+  await folds(page, expect)
+
+  const wide = page.viewportSize()
+  const box = async (selector: string) => {
+    const found = await page.locator(selector).first().boundingBox()
+    if (!found) throw new Error(`the app shell shows no ${selector}`)
+    return found
+  }
+  await page.setViewportSize({ width: 1200, height: 800 })
+  const side = await box("#main-menu")
+  const main = await box("main")
+  expect(
+    side.x + side.width <= main.x && side.y >= main.y,
+    "the navigation is not at the side of the content",
+  )
+  await page.setViewportSize({ width: 375, height: 700 })
+  const top = await box(".top")
+  const button = await box("[popovertarget=main-menu]")
+  expect(
+    button.y >= top.y && button.y + button.height <= top.y + top.height,
+    "the menu button is not in the bar with the name",
+  )
+
+  // With larger text the name and the account go on to lines of their own.
+  // They ran under the menu, which then lay over them.
+  for (const [width, size] of [
+    [320, "125%"],
+    [375, "200%"],
+    [320, "200%"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 700 })
+    const found = await page.evaluate((size) => {
+      document.documentElement.style.fontSize = size
+      // What can be seen and pressed: the text of both, and the button.
+      const texts = [...document.querySelectorAll(".top > *")].map((el) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        return range.getBoundingClientRect()
+      })
+      const side = document.querySelector(".side")?.getBoundingClientRect()
+      return {
+        apart:
+          side !== undefined &&
+          texts.length === 2 &&
+          texts.every(
+            (t) =>
+              t.right <= side.left ||
+              t.bottom <= side.top ||
+              t.top >= side.bottom,
+          ),
+        wide: document.documentElement.scrollWidth,
+      }
+    }, size)
+    const at = `${width} pixels with text at ${size}`
+    expect(found.apart, `the menu covers the name or the account at ${at}`)
+    expect(found.wide <= width, `the app shell scrolls sideways at ${at}`)
+  }
+  if (wide) await page.setViewportSize(wide)
 }

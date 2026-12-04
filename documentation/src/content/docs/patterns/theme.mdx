@@ -3,202 +3,36 @@ title: Letting the user choose a theme
 description: A theme picker in plain CSS, and the two ways to make the choice last.
 ---
 
-import FramedPage from "../../../components/FramedPage.astro"
+import Pattern from "../../../components/Pattern.astro"
 
-The colours follow the device setting without you doing anything. If the user wants to override it, the switch itself is plain CSS: `lt-theme-control` on a radio button turns its `value` into a theme choice. Making the choice **last** is something else, and that is the app's job.
+The colours follow the system without you doing anything. To let the user choose, put `lt-theme-control` on radio buttons with the values `auto`, `light` and `dark`. The stylesheet does the rest. Making the choice last is your job:
 
-<FramedPage src="/demo/theme/" title="The theme picker" height="34rem" followTheme={false} />
+<Pattern name="theme" kotlin="Theme.kt" title="The theme picker" height="20rem" followTheme={false} />
 
-## The markup
-
-The group is a plain `<fieldset>` with radio buttons, that is, the [toggle group](../../components/toggle-group/). The class goes on each button, not on the group.
-
-```html
-<fieldset class="lt-toggle-group">
-  <legend class="lt-sr-only">Theme</legend>
-  <label class="lt-toggle-group__option">
-    <input class="lt-theme-control" type="radio" name="theme"
-           value="auto" checked /> Follow the system
-  </label>
-  <label class="lt-toggle-group__option">
-    <input class="lt-theme-control" type="radio" name="theme"
-           value="light" /> Light
-  </label>
-  <label class="lt-toggle-group__option">
-    <input class="lt-theme-control" type="radio" name="theme"
-           value="dark" /> Dark
-  </label>
-</fieldset>
-```
-
-Three values mean something: `auto`, `light` and `dark`. "Follow the system" has no theme block, and that is on purpose: a value without a block matches nothing, so the device setting applies again.
-
-`light` and `dark` beat `data-theme` on `<html>`. So the server can send the choice it has stored, while a click still takes effect before the response is back.
-
-`auto` does not: its rule explicitly opts out when `<html>` carries a theme, so the server's value stands. Without that, `:has()` would beat the attribute on specificity. For "Follow the system" to work immediately, whatever stores the choice also has to remove the attribute. Both recipes below do.
-
-## What each option does
-
-The choice controls two things, and they are not the same. LO-TEK's colours come from the tokens. The browser's **own** surfaces, that is, scrollbars, the dropdown of a `<select>` and the calendar panel in a date field, are controlled by the CSS property `color-scheme`.
-
-| `value` | LO-TEK's colours | `color-scheme` |
+| You have | Keep the choice in | Under |
 | --- | --- | --- |
-| `auto` | no override: the media query, or `data-theme` if it is there | `light dark`, or that of `data-theme` |
-| `light` | light tokens | `light` |
-| `dark` | dark tokens | `dark` |
+| a server that renders HTML | a cookie, which the server reads and writes as `data-theme` on `<html>` | Kotlin |
+| a static site | `localStorage`, read by a script in `<head>` | HTML |
 
-`light dark` is not a theme. It tells the browser that the page works in both, so it can draw its own surfaces according to the system setting. `light` and `dark` lock it to one.
+The server's way needs no script to begin with: the buttons are in a form, and the theme is in the HTML, so the page is never drawn in the wrong one.
 
-You should not set `color-scheme` yourself when you use the picker. See the last point at the bottom.
+## What is easy to get wrong
 
-## Making it last
+- **The script in `<head>` must not have `defer`,** or the page is drawn in the wrong theme first.
+- **Let only `light` and `dark` through.** Anyone can write the cookie or the key. Any other value is a `data-theme` without a theme.
+- **`auto` gives no `data-theme`.** And when the user chooses it, take the attribute away: it stands in front of "Follow the system".
+- **Back can bring the page as it was left,** with the old choice. Both versions show the stored one at `pageshow`. The cookie can therefore not be `HttpOnly`.
+- **Send `Vary: Cookie`** if the page is cached, or Chrome serves it in the old theme.
+- **Do not write `color-scheme` yourself.** Each choice sets it, for the scrollbars, the calendar and the list of a `<select>`. Written on `<html>`, yours would win, and they would stay as the system has them.
 
-CSS can switch the theme, but not remember it. Three ways, with different requirements:
+One picker per page. It sets the theme of the whole document, and must not stand in a shadow root. A part of the page with its own theme is [another thing](../../customising/#light-and-dark).
 
-| Way | Requires | Survives a page load |
-| --- | --- | --- |
-| The control alone | nothing | no |
-| Cookie, read on the server | a server that renders HTML | yes |
-| `localStorage` | JavaScript | yes |
+## With `<ClientRouter />` in Astro
 
-None of them requires a framework.
-
-### Cookie read on the server
-
-This is the way for an app that renders HTML on a server, whatever language the server is written in. The group sits in a plain form, and the whole round trip is three steps without a line of JavaScript:
-
-```http
-POST /theme          theme=dark
-→ Set-Cookie: theme=dark; Path=/; Max-Age=31536000; SameSite=Lax
-→ 303 See Other
-
-GET /jobs           Cookie: theme=dark
-→ <html data-theme="dark">
-```
-
-The server reads the header and writes the attribute. A page whose theme comes from the cookie must not be cached without the cookie: if the server sends `Cache-Control` with a `max-age`, add `Vary: Cookie`, or Chromium serves other pages in the old theme from its cache, and under a client router also the page straight after the `303`. In Astro:
+Astro's router swaps the page without loading it: the script in `<head>` does not run again, `<html>` gets the attributes of the new page, and its buttons have no listener. So the scripts of the HTML version also do their work at `astro:after-swap`, before the new page is drawn, and listen on the document:
 
 ```astro
----
-const stored = Astro.cookies.get("theme")?.value
-const theme = stored === "light" || stored === "dark" ? stored : undefined
----
-
-<html lang="en" data-theme={theme}>
-```
-
-Allow-list the two values. A cookie comes from the client, so it can contain anything: an old value, or one someone wrote themselves. If you copy it straight in, `<html>` gets a `data-theme` without a block, and the page falls back to the system theme without any of the buttons being checked.
-
-`auto` should therefore give **no** `data-theme`. If you write `data-theme="auto"`, no theme block matches, and you have a value in the markup that means nothing.
-
-At the same time, set `checked` on the button that matches the cookie, so the group shows the stored choice.
-
-After a change, Back can show a page in the theme it had. The browser brings the page back as the user left it, reads it from its cache, or sets the buttons back as they were, and the choice the page shows is then the old one, until the page is loaded again. If that matters, this script puts it right. It goes after the group, it is the only JavaScript in the recipe, and the recipe works without it:
-
-```html
-<script>
-  {
-    const showStored = () => {
-      const stored = document.cookie.match(/(?:^|; )theme=([^;]*)/)?.[1]
-      const theme = stored === "light" || stored === "dark" ? stored : undefined
-      if (theme) document.documentElement.dataset.theme = theme
-      else delete document.documentElement.dataset.theme
-      for (const button of document.querySelectorAll(".lt-theme-control")) {
-        button.checked = button.value === (theme ?? "auto")
-      }
-    }
-    // Only Back and Forward can bring a page with the old choice. On any
-    // other load the server has written the stored one.
-    const [navigation] = performance.getEntriesByType("navigation")
-    const back = navigation?.type === "back_forward"
-    if (back) {
-      showStored()
-      // Chrome sets the buttons back after DOMContentLoaded. This comes
-      // before the next frame is drawn.
-      document.addEventListener("DOMContentLoaded", () => {
-        requestAnimationFrame(showStored)
-      })
-    }
-    // After the load, which Chrome can also wait for before it sets the
-    // buttons back; and the page as the user left it, brought back without
-    // a load
-    window.addEventListener("pageshow", (event) => {
-      if (back || event.persisted) showStored()
-    })
-  }
-</script>
-```
-
-The script does nothing on an ordinary load, where the server has written the stored choice. It reads the cookie, so the cookie cannot be `HttpOnly`: the script would then find no choice, and show a page that Back brings without one.
-
-### localStorage on a static site
-
-A fully static site has no server that can read the cookie. Then `localStorage` is the only thing that lasts, and the script has to be **blocking in `<head>`**, before the page is drawn:
-
-```html
-<!-- In <head>, without defer, before the page is drawn -->
-<script>
-  const applyTheme = () => {
-    const stored = localStorage.getItem("theme")
-    if (stored === "light" || stored === "dark") {
-      document.documentElement.dataset.theme = stored
-    } else {
-      delete document.documentElement.dataset.theme
-    }
-  }
-  applyTheme()
-  // Back can bring the page as it was left, with the old choice
-  window.addEventListener("pageshow", applyTheme)
-</script>
-```
-
-Check against the two values rather than against "not `auto`". `localStorage` is shared by everything on the same origin, so the key can contain something other than what you wrote: an old value, or another app's. If you write it straight in, `<html>` gets a `data-theme` without a block, and the page falls back to the system theme without any of the buttons being checked.
-
-If the script is at the bottom of `<body>`, or has `defer`, the page gets drawn in the wrong theme first.
-
-Something also has to store the choice. This can go anywhere after the group:
-
-```html
-<script type="module">
-  const buttons = document.querySelectorAll(".lt-theme-control")
-
-  const showChoice = () => {
-    const stored = localStorage.getItem("theme")
-    const chosen = stored === "light" || stored === "dark" ? stored : "auto"
-    for (const button of buttons) {
-      button.checked = button.value === chosen
-    }
-  }
-  showChoice()
-  // Back can bring the buttons as they were left, with the old choice
-  window.addEventListener("pageshow", showChoice)
-  // When it loads the page again, Chrome sets the buttons back after
-  // DOMContentLoaded. This comes before the next frame is drawn.
-  document.addEventListener("DOMContentLoaded", () => {
-    requestAnimationFrame(showChoice)
-  })
-
-  for (const button of buttons) {
-    button.addEventListener("change", () => {
-      localStorage.setItem("theme", button.value)
-      // The attribute from the script in <head> has to go, or it stands in
-      // front of "Follow the system", which has no theme block to win with.
-      delete document.documentElement.dataset.theme
-    })
-  }
-</script>
-```
-
-Both scripts do their work once more at `pageshow`, because of Back. The browser can bring the page back as the user left it, without running its scripts again, or load it again and then set the buttons as they were. Either way the page would show the choice it had when the user left it, not the one made since. Chrome sets the buttons back after `DOMContentLoaded`, sometimes not until the page has loaded, and always before `pageshow`: so the scripts show the choice in the first frame after `DOMContentLoaded`, and once more at `pageshow`.
-
-### With `<ClientRouter />` in Astro
-
-Astro's `<ClientRouter />` swaps the page without loading it. The script in `<head>` does not run again, `<html>` gets the attributes of the new page, and the buttons of the new page have no listener. Without anything more, the choice is gone at the first link the user follows.
-
-Both scripts of the `localStorage` recipe therefore do their work at `astro:after-swap` too, which comes before the new page is drawn, and the listener is on the document:
-
-```astro
-<!-- In <head> -->
+<!-- In <head>. is:inline is what makes it run before the page is drawn. -->
 <script is:inline>
   {
     const applyTheme = () => {
@@ -250,15 +84,3 @@ Both scripts of the `localStorage` recipe therefore do their work at `astro:afte
   })
 </script>
 ```
-
-`is:inline` is what keeps the first script blocking: without it Astro bundles the script and loads it as a module, which does not block. The braces keep `applyTheme` out of the global scope, so nothing fails if the router runs the script once more.
-
-The same two scripts work without the router, where `astro:after-swap` never comes.
-
-## What the system does not do
-
-- **Storing the choice.** The control switches the theme and remembers nothing. Making it last is the app's job, through a cookie or `localStorage`.
-- **Working inside a shadow root.** `:has()` does not see out of its own tree, so a control in a shadow root does not set the theme on the page. It has to be in the same tree as `<html>`.
-- **Deciding between two pickers.** If there are two groups on the page, that is, two different `name`s or two forms, one button is checked in each. If they say different things, CSS cannot know which applies, and the tokens and `color-scheme` can end up following different ones. Use one group per page.
-- **Giving part of the page its own theme.** The control applies to the whole document. If only a section should have its own theme, that is `data-theme` on that section, and it is a [theme boundary](../../customising/#light-and-dark).
-- **Needing `color-scheme` from you.** Each option sets it itself, "Follow the system" included. If you write it on `<html>` outside a layer, the rule beats `@layer lotek`, and the browser's own surfaces stay locked to the system while the user has chosen something else.

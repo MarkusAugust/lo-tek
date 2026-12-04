@@ -54,7 +54,7 @@ private val recoveries = ConcurrentHashMap(
 )
 private val fetches = AtomicInteger()
 
-/** The recoveries that match, or nothing when the database did not answer: every third "Fetch again". */
+/** What matches, or nothing when the database did not answer: every third "Fetch again". */
 private fun find(view: View, again: Boolean): List<Recovery>? {
     if (again && fetches.incrementAndGet() % 3 == 0) return null
     val ascending = recoveries.values
@@ -75,14 +75,13 @@ data class View(
 private fun Parameters.toView(): View {
     val sort = if (this["sort"] == "offer") "offer" else "reference"
     val ascending = this["direction"] == "ascending"
+    // A press on a column heading sorts by it, and a second one turns the order.
     val pressed = this["by"]?.takeIf { it in listOf("offer", "reference") }
+    val up = if (pressed == null) ascending else pressed != sort || !ascending
     return View(
         q = this["q"].orEmpty().trim(),
         sort = pressed ?: sort,
-        direction = when {
-            if (pressed == null) ascending else !(pressed == sort && ascending) -> TableSortDirection.ASCENDING
-            else -> TableSortDirection.DESCENDING
-        },
+        direction = if (up) TableSortDirection.ASCENDING else TableSortDirection.DESCENDING,
     )
 }
 
@@ -111,7 +110,11 @@ private fun FlowContent.controls(view: View, status: String) {
         id = "release"
         attributes["data-on:submit"] = "@post('/recoveries/release', {contentType: 'form'})"
         status(status)
-        button { lt(Lt.button(variant = ButtonVariant.SECONDARY)); type = ButtonType.submit; +"Release the chosen" }
+        button {
+            lt(Lt.button(variant = ButtonVariant.SECONDARY))
+            type = ButtonType.submit
+            +"Release the chosen"
+        }
         p { lt(Lt.paragraph()); id = "chosen"; role = "status" }
         button(name = "again") {
             lt(Lt.button(variant = ButtonVariant.GHOST))
@@ -307,10 +310,9 @@ const choosing = chooseRows(table, (chosen) => {
 // Datastar has put an answer in the page.
 document.addEventListener("datastar-fetch", ({ detail }) => {
   if (detail.type !== "finished") return
-  const released = document.activeElement === release
   choosing.update()
   // The button is disabled now, and the focus would be lost with it.
-  if (released && release.disabled) {
+  if (detail.el === release.form && release.disabled) {
     const onward = table.tBodies.length > 0 ? choosing.all : document.getElementById("q")
     onward.focus()
   }
@@ -421,7 +423,8 @@ fun main() {
                 val asked = call.receiveParameters()
                 val view = asked.toView()
                 val released = asked.getAll("recovery").orEmpty().count { recoveries.remove(it) != null }
-                call.respondRecoveries(view, find(view, again = false), said = "Released ${howMany(released)}")
+                val left = find(view, again = false)
+                call.respondRecoveries(view, left, said = "Released ${howMany(released)}")
             }
         }
     }.start(wait = true)

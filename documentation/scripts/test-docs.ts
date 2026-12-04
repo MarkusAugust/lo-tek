@@ -59,10 +59,16 @@ const CHECKS = [
   "check-markdown-pages",
 ]
 
+/**
+ * Checks that do not read the site, and run where what they read is built:
+ * the patterns' Ktor apps in the job with Java.
+ */
+const ELSEWHERE = ["check-pattern-apps"]
+
 const missing = readdirSync(HERE)
   .filter((file) => /^check-.*\.ts$/.test(file))
   .map((file) => file.slice(0, -".ts".length))
-  .filter((name) => !CHECKS.includes(name))
+  .filter((name) => !CHECKS.includes(name) && !ELSEWHERE.includes(name))
 if (missing.length > 0) {
   console.error(
     `✗ ${missing.join(", ")} is in documentation/scripts and not in test-docs.ts, so it does not run.`,

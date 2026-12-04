@@ -4,35 +4,33 @@ description: "A register people work in all day: sort, search, choose rows, open
 ---
 
 import Epigraph from "../../../components/Epigraph.astro"
-import WorkingTableDemo from "../../../components/WorkingTableDemo.astro"
+import Pattern from "../../../components/Pattern.astro"
 
 <Epigraph source="Lastrite, the register">
   “We keep everything. That is the business.”
 </Epigraph>
 
-A table for reading is a few rows and a caption. A table someone works in is long and wide, and the reader comes back to the same row ten times a day. The parts are in [Table](../../components/table/) and [Rows](../../components/rows/). This page is about how they go together.
+Someone works in this table all day. Choose a few rows with Shift, open one, sort by the offer, and press "Fetch again" a few times. Every third fetch fails on purpose:
 
-Choose a few rows with Shift, open one, sort by the offer, and press "Fetch again" a few times. Every third fetch fails on purpose:
+<Pattern name="working-table" kotlin="WorkingTable.kt" title="The recoveries" height="36rem" />
 
-<WorkingTableDemo />
+The parts are in [Table](../../components/table/) and [Rows](../../components/rows/), and the search is as in [List with filters](../list/).
 
-## The order of the columns
+## The columns
 
-The reader finds the row by its reference, so that column is first and stays in view. After it, put the columns in order of importance: on a narrow screen the last ones are the ones beyond the edge.
+The reference is first and stays in view, since the reader finds the row by it. After it, the most important first: on a narrow screen the last ones are beyond the edge.
 
-```html
-<div class="lt-table-scroll" data-axis="both" tabindex="0" role="region" aria-label="Recoveries">
-  <table class="lt-table" data-sticky data-density="compact">
-    <caption class="lt-sr-only">Recoveries</caption>
-    …
-  </table>
-</div>
+Give the table the width its columns need, and let the container scroll. Otherwise the browser squeezes the columns first:
+
+```css
+#recoveries {
+  min-inline-size: 42rem;
+}
 ```
 
-Give the table the width its columns need, with `min-inline-size`, and let the container scroll. Without it the browser squeezes the columns first, and a reference breaks at its hyphens. `white-space: nowrap` on the reference keeps it whole. Give the reference a width too: it stays in view, and on a phone it takes the room from the rest.
+To leave a column out on a narrow screen, hide it by its number in the heading and the rows alike, and have the value in the record that opens. Never hide `<thead>`: a screen reader then has no headings.
 
-To leave a column out on a narrow screen, hide it by its number, in the heading and the rows alike. The value is then gone for everyone there, so it must also stand in the record that opens:
-
+{/* not in the example */}
 ```css
 @media (width < 30rem) {
   .recoveries > * > tr > :nth-child(4) {
@@ -41,100 +39,16 @@ To leave a column out on a narrow screen, hide it by its number, in the heading 
 }
 ```
 
-Do not hide `<thead>` with `display: none`. The column headings are then gone for screen readers too.
+A value that is missing is a word that says why, such as "Not appraised". A screen reader reads neither a dash nor an empty cell.
 
 ## Choosing rows
 
-The box in each row is the state. The row takes its colour from it, a form posts it, and no script is needed for that. "Choose all" and a range with Shift need one:
+The box in each row is the state. The row takes its colour from it, and a form posts it. Only "Choose all" and a range with Shift need a script, `chooseRows` in the example. Call `update()` after the rows have been drawn or sent again.
 
-```js
-/**
- * All the rows on the page with one box, and a range with Shift.
- *
- * The boxes are the state. Nothing is written on the rows, so a form posts the
- * choice, and a server may send the rows again: call `update()` after that.
- * `tBodies` and `rows` hold this table's own rows, so a box in a table in the
- * content of a row is never counted and never changed.
- */
-export function chooseRows(table, changed = () => {}) {
-  const BOX = ":scope > * > .lt-table__select > input"
-  const all = table.tHead?.querySelector(".lt-table__select > input")
-  const boxes = () =>
-    [...table.tBodies]
-      .flatMap((body) => [...body.rows])
-      .map((row) => row.querySelector(BOX))
-      .filter((box) => box && !box.disabled)
-  let from
-
-  function update() {
-    const every = boxes()
-    const chosen = every.filter((box) => box.checked)
-    if (all) {
-      all.checked = every.length > 0 && chosen.length === every.length
-      all.indeterminate = chosen.length > 0 && chosen.length < every.length
-    }
-    changed(chosen)
-  }
-
-  // Shift and Space on a box give a click with `shiftKey` too, so the range
-  // works from the keyboard without a line of its own.
-  table.addEventListener("click", (event) => {
-    // Firefox does nothing with a press on a label while Shift is held. So the
-    // label passes the press on to its box, in every browser.
-    const label = event.target.closest(".lt-table__select")
-    if (event.shiftKey && label?.control && event.target !== label.control) {
-      event.preventDefault()
-      label.control.dispatchEvent(
-        new MouseEvent("click", { bubbles: true, shiftKey: true }),
-      )
-      return
-    }
-    const every = boxes()
-    const to = every.indexOf(event.target)
-    if (to < 0) return
-    const start = every.indexOf(from)
-    if (event.shiftKey && start >= 0) {
-      const range = every.slice(Math.min(start, to), Math.max(start, to) + 1)
-      for (const box of range) box.checked = event.target.checked
-    }
-    from = event.target
-  })
-
-  table.addEventListener("change", (event) => {
-    if (event.target === all) {
-      for (const box of boxes()) box.checked = all.checked
-    } else if (!boxes().includes(event.target)) return
-    update()
-  })
-
-  update()
-  return { update }
-}
-```
-
-```js
-import { chooseRows } from "./choose-rows.js"
-
-const choosing = chooseRows(document.querySelector("#recoveries"), (chosen) => {
-  document.querySelector("#release").disabled = chosen.length === 0
-})
-
-// After the rows have been sent or drawn again:
-choosing.update()
-```
-
-The box over the column is partly ticked when some of the rows are chosen. It is about the rows on the page. If there are more pages, say so: "Choose the 50 on this page". A row that a search takes away is no longer chosen, or the action would reach rows the reader cannot see.
-
-**The actions stand in a bar over the table, also when nothing is chosen.** A bar that appears pushes the table down, under the pointer of someone about to choose the next row. Here the button is there and disabled, and the count is in an element with `role="status"`:
-
-```html
-<div class="bar">
-  <p class="lt-paragraph" role="status">3 chosen of 24 recoveries</p>
-  <button class="lt-button" data-variant="secondary" type="button">Release the chosen</button>
-</div>
-```
-
-After the action the rows are gone or changed. Say what happened in the same element, and move the focus to the box over the column, since the button it was on is disabled. If no rows are left, move it to the way on that stands under the table.
+- **"All" is the rows on this page.** If there are more pages, say so: "Choose the 50 on this page".
+- **A row that a search takes away is no longer chosen,** or the action would reach rows the reader cannot see.
+- **The bar with the action is always there.** One that came with the first choice would push the table down, under the pointer.
+- **After the action, move the focus.** The button is disabled, so the focus goes to the box over the column, or to the search when no rows are left.
 
 ## Updates while the reader works
 
@@ -143,31 +57,28 @@ Someone else releases a recovery, and the server sends the table again. What the
 | What | How |
 | --- | --- |
 | The records they have opened | [`<lt-rows>`](../../components/rows/) around the table, outside what is sent again |
-| The rows they have chosen | Datastar's morph leaves the boxes as they are. idiomorph, in htmx, sets them as the server sent them, and replaced rows are new: tick them again from the values, as the demo does. Call `update()` after either |
-| The text they are typing | Datastar's morph keeps it. idiomorph sets the field as the server sent it, and a replaced field is new: send only the rows that changed |
+| The rows they have chosen | Datastar's morph leaves the boxes as they are. idiomorph, in htmx, sets them as the server sent them, and new rows are empty: tick them again from the values |
 | The place they are | The container that scrolls stays, and only what is in it is replaced |
-| The focus | A morph keeps it. Sorting leaves the headings alone, so the button that was pressed keeps it |
+| The focus | A morph keeps it on an element with an id, so the buttons in the headings have one |
 
 ## When something is missing
 
 | State | What the reader should see |
 | --- | --- |
-| First time | The headings, and a few placeholders with `aria-hidden="true"` |
-| Again | The old rows, still readable and not faded. `aria-busy="true"` on the table, and a word in the status |
-| No hits | The headings, what was searched for, and a way back |
-| Nothing yet | The headings, a sentence about what will stand here, and how to make the first one |
-| Failed | An [Alert](../../components/alert/) with what to do. The old rows can stay, if it says that they are old |
+| Fetched again | The old rows, still readable and not faded, and `aria-busy="true"` on the table |
+| No matches | What was searched for, and a way back |
+| Nothing yet | A sentence about what will stand here |
+| Failed | An [Alert](../../components/alert/) with what to do. The old rows stay, and it says that they are old |
 
-Put the message under the table and not in a cell across it. It is then as wide as the page and not as the columns, it does not scroll away sideways, and it is not counted as a row.
+Put the message under the table and not in a cell across it. It is then as wide as the page, and is not counted as a row.
 
-A value that is missing is a word that says why, such as "Not appraised". An empty cell and a dash say nothing, and a screen reader reads neither.
+## Long tables
 
-[List with filters](../list/) has more about the search and the announcements.
+Four hundred rows with boxes and records are drawn in an instant. What costs is what stands in each row, such as a menu with three actions: fetch it, or share one. Around two thousand rows, divide the table into [pages](../../components/pagination/).
 
-## A sum that stays in view
+`data-sticky` keeps the headings in view. To keep the sums too, when there are few rows to cover:
 
-`data-sticky` leaves the sums at the end of the table. If the reader needs them all the time, and there are few rows to cover:
-
+{/* not in the example */}
 ```css
 .recoveries > tfoot {
   position: sticky;
@@ -175,14 +86,3 @@ A value that is missing is a word that says why, such as "Not appraised". An emp
   z-index: 2;
 }
 ```
-
-## Hundreds of rows
-
-Four hundred rows with boxes and records are drawn in an instant by every browser we have tried. What costs is what stands in each row. A menu with three actions in every row is most of the HTML of the page, so fetch it, or share one, when there are hundreds. Around two thousand rows, divide the table into [pages](../../components/pagination/).
-
-## What the system does not do
-
-- **Sorting, searching and fetching.** LO-TEK draws the state from `aria-sort`, and the order is the app's.
-- **The bar with the actions.** It is a row of buttons and a text, and what is in it belongs to the app.
-- **Columns the reader moves, resizes or hides.**
-- **Arrow keys between the cells.** That is a spreadsheet, `role="grid"`, and needs another keyboard and another component.

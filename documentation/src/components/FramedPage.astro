@@ -21,8 +21,8 @@ interface Props {
   height?: string
   /**
    * Whether the frame is as high as what is in it, and follows it when that
-   * grows, as a demo in the text of the page would. `height` then only holds
-   * the place until the page has loaded.
+   * grows, as a demo in the text of the page would. `height` is then the least
+   * it can be: a dialog that opens needs room, and is in no one's height.
    */
   fit?: boolean
   /**
@@ -99,6 +99,7 @@ const {
 		const body = frame.contentDocument?.body
 		if (!body) return
 		const border = frame.offsetHeight - frame.clientHeight
+		frame.style.minHeight = frame.style.height
 		const follow = () => {
 			if (body.offsetHeight > 0)
 				frame.style.height = `${body.offsetHeight + border}px`

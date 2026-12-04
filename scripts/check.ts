@@ -75,6 +75,8 @@ const SKIPPED = new Map<string, string>(
       "Trust the checkout",
       "is only needed where the container runs as another user than the checkout",
     ),
+    "core/A browser":
+      "fetches Chromium and what Linux needs for it. Here the browsers are fetched once with `bun --filter @lo-tek/interfaces browsers`",
     "check/Every part passed":
       "reads the results of the other jobs from CI. Here the run stops at the first step that fails",
     "accessibility/Accessibility tools":

@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
     <script type="module">
       import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
+
       defineLt()
     </script>
     <style>
@@ -47,8 +48,12 @@
           <p>The crew keeps the advance. This cannot be undone.</p>
         </div>
         <form class="lt-dialog__footer" method="dialog">
-          <button class="lt-button" data-variant="secondary" value="keep">Keep the job</button>
-          <button class="lt-button" data-variant="danger" value="cancel">Cancel the job</button>
+          <button class="lt-button" data-variant="secondary" type="submit" value="keep">
+            Keep the job
+          </button>
+          <button class="lt-button" data-variant="danger" type="submit" value="cancel">
+            Cancel the job
+          </button>
         </form>
       </dialog>
     </main>

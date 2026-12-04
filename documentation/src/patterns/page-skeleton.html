@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Incidents | Meridian Lattice</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
+    <!-- fold: the layout, which is yours and not LO-TEK's -->
+    <style>
+      /* The scrollbar and the browser's own controls follow the system too. */
+      html {
+        color-scheme: light dark;
+      }
+
+      body {
+        margin: 0;
+        background: var(--lt-color-neutral-canvas);
+        color: var(--lt-color-neutral-text);
+        font-family: system-ui, sans-serif;
+      }
+
+      .width {
+        box-sizing: border-box;
+        max-inline-size: 60rem;
+        margin-inline: auto;
+        padding-inline: var(--lt-spacing-4);
+      }
+
+      body > header {
+        background: var(--lt-color-neutral-surface);
+        border-block-end: 1px solid var(--lt-color-neutral-border-subtle);
+      }
+
+      .top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--lt-spacing-2) var(--lt-spacing-4);
+        padding-block: var(--lt-spacing-2);
+      }
+
+      /* The product's name is a link home, and not a link in a text. */
+      .name {
+        color: inherit;
+        font-size: var(--lt-font-size-l);
+        font-weight: 700;
+        text-decoration: none;
+      }
+
+      .name:focus-visible {
+        outline: var(--lt-focus-ring);
+        outline-offset: 2px;
+      }
+
+      .path {
+        padding-block-start: var(--lt-spacing-4);
+      }
+
+      main,
+      section {
+        display: flex;
+        flex-direction: column;
+        gap: var(--lt-spacing-4);
+      }
+
+      main {
+        padding-block: var(--lt-spacing-5) var(--lt-spacing-7);
+      }
+
+      /* The skip link moves focus here. A click somewhere on the page does too. */
+      main:focus:not(:focus-visible) {
+        outline: none;
+      }
+
+      body > footer {
+        padding-block: var(--lt-spacing-5);
+        background: var(--lt-color-neutral-surface);
+        border-block-start: 1px solid var(--lt-color-neutral-border-subtle);
+      }
+    </style>
+    <!-- /fold -->
+  </head>
+  <body>
+    <!-- First, so it is the first stop for someone using the keyboard. -->
+    <a class="lt-skip-link" href="#main-content">Skip to main content</a>
+
+    <header>
+      <div class="width top">
+        <a class="name" href="#" aria-label="Meridian Lattice, console home">Meridian Lattice</a>
+
+        <nav class="lt-navigation" aria-label="Main menu">
+          <button class="lt-button" data-variant="secondary" type="button" popovertarget="main-menu">
+            Menu
+          </button>
+          <ul class="lt-navigation__list" id="main-menu" popover="auto">
+            <li><a href="#" aria-current="page">Incidents</a></li>
+            <li><a href="#sectors">Sectors</a></li>
+            <li><a href="#relays">Relays</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <nav class="width path" aria-label="You are here">
+      <ol class="lt-breadcrumbs">
+        <li><a class="lt-link" href="#console">Console</a></li>
+        <li><a class="lt-link" href="#operations">Operations</a></li>
+        <li><a class="lt-link" href="#" aria-current="page">Incidents</a></li>
+      </ol>
+    </nav>
+
+    <!-- tabindex, or the skip link moves the view and leaves the focus behind. -->
+    <main class="width" id="main-content" tabindex="-1">
+      <h1 class="lt-heading" data-size="xl">Incidents</h1>
+      <p class="lt-paragraph" data-variant="lead">
+        Every incident on the Lattice, and what the crews are doing about it.
+      </p>
+
+      <!-- The name makes the section a landmark. -->
+      <section aria-labelledby="this-week">
+        <h2 class="lt-heading" data-size="m" id="this-week">This week</h2>
+        <ul class="lt-list" data-variant="plain" role="list">
+          <li>
+            <article class="lt-card">
+              <h3 class="lt-card__title">Sector 9 is dark</h3>
+              <p class="lt-paragraph" data-size="small">Reported 4 March 2079. Incident LAT-0412.</p>
+              <p><span class="lt-badge" data-color="warning">Crews on the way</span></p>
+            </article>
+          </li>
+          <li>
+            <article class="lt-card">
+              <h3 class="lt-card__title">Someone on the wire in sector 3</h3>
+              <p class="lt-paragraph" data-size="small">Reported 2 March 2079. Incident LAT-0409. It was us.</p>
+              <p><span class="lt-badge" data-color="success">False alarm</span></p>
+            </article>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer>
+      <p class="lt-paragraph width" data-size="small">
+        Meridian Lattice, operations. The duty crew is on the wire around the clock.
+      </p>
+    </footer>
+  </body>
+</html>

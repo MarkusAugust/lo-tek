@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
     <script type="module">
       import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
+
       defineLt()
     </script>
     <style>
@@ -249,6 +250,8 @@
       const release = document.getElementById("release")
       let chosen = []
 
+      const howMany = (count) => (count === 1 ? "1 recovery" : `${count} recoveries`)
+
       /** The same text written in again is announced again. */
       function say(text) {
         if (status.textContent !== text) status.textContent = text
@@ -304,7 +307,7 @@
           for (const body of [...table.tBodies]) body.remove()
           table.append(...found.map(drawRecord))
           choosing.update()
-          say(found.length === 1 ? "1 recovery" : `${found.length} recoveries`)
+          say(howMany(found.length))
           document.querySelector("#no-match > p").textContent = `No recoveries match “${q}”.`
           show("no-match", found.length === 0 && q !== "")
           show("none", found.length === 0 && q === "")
@@ -349,7 +352,7 @@
         const references = chosen
         await releaseRecoveries(references)
         await load()
-        say(`Released ${references.length === 1 ? "1 recovery" : `${references.length} recoveries`}`)
+        say(`Released ${howMany(references.length)}`)
         // The button is disabled now, and the focus would be lost with it.
         const onward = table.tBodies.length > 0 ? choosing.all : search.elements.q
         onward.focus()

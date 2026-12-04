@@ -72,7 +72,8 @@ private fun Parameters.toSearch() = Search(
     q = this["q"].orEmpty().trim(),
     statuses = getAll("status").orEmpty().toSet().intersect(STATUSES.toSet()),
     sort = if (this["sort"] == "floor") "floor" else "height",
-    direction = if (this["direction"] == "ascending") TableSortDirection.ASCENDING else TableSortDirection.DESCENDING,
+    direction = TableSortDirection.entries.find { it.value == this["direction"] }
+        ?: TableSortDirection.DESCENDING,
 )
 
 /** The search and the list, on the page and in the answer to Datastar. */
@@ -187,8 +188,9 @@ private fun FlowContent.floorTable(search: Search, floors: List<Floor>) = div {
             }
         }
         tbody {
-            val ascending = floors.sortedBy { if (search.sort == "floor") it.floor else it.height }
-            for (floor in if (search.direction == TableSortDirection.ASCENDING) ascending else ascending.reversed()) {
+            val lowestFirst = floors.sortedBy { if (search.sort == "floor") it.floor else it.height }
+            val up = search.direction == TableSortDirection.ASCENDING
+            for (floor in if (up) lowestFirst else lowestFirst.reversed()) {
                 tr {
                     id = "floor-${floor.floor}"
                     th(scope = ThScope.row) { +"Floor ${floor.floor}" }

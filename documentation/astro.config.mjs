@@ -25,6 +25,12 @@ const AGENT_FILES = [
     .map((file) => `${BASE}/agent/${file}`),
 ]
 
+/* The demos of the patterns are whole files and not Astro pages, so the
+ * sitemap does not find them. The checks go by it. */
+const DEMOS = readdirSync(new URL("./src/patterns/", import.meta.url))
+  .filter((file) => file.endsWith(".html"))
+  .map((file) => `${BASE}/demo/${file.replace(".html", "/")}`)
+
 // https://astro.build/config
 export default defineConfig({
   /*
@@ -60,7 +66,7 @@ export default defineConfig({
   },
   integrations: [
     // Comes before Starlight, which then does not add its own.
-    sitemap({ customPages: AGENT_FILES }),
+    sitemap({ customPages: [...AGENT_FILES, ...DEMOS] }),
     startlight({
       title: "LO-TEK",
       // The pointer to llms.txt on every page, for an agent that reads the page head.

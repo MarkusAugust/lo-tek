@@ -55,12 +55,6 @@ const FRAGMENTS: Array<{ page: string; has: string; reason: string }> = [
     reason:
       "only what a colour changes in the recipe above it: the frontmatter has no import of `lt`, and the markup stops after the header",
   },
-  {
-    page: "patterns/theme.mdx",
-    has: "<html ",
-    reason:
-      "the opening tag of `<html>` alone, to show the attributes on it; the element is never closed",
-  },
 ]
 
 type Block = {
