@@ -17,7 +17,8 @@ export function isPopoverPlacement(value: unknown): value is PopoverPlacement {
 
 export type PopoverOptions = {
   /**
-   * Id of the panel. Connects the button to the panel with `aria-controls`.
+   * Id of the panel. Connects the button to the panel with `aria-controls`
+   * and `popovertarget`.
    * Make it from a key in the data, never from the loop index or a counter,
    * so it is unique on the page and the same on every render.
    */
@@ -37,11 +38,12 @@ export type PopoverAttributes = {
     type: "button"
     "aria-expanded": "true" | "false"
     "aria-controls": string
+    popovertarget: string
   }
   panel: {
     class: typeof POPOVER_CLASS
     id: string
-    popover: "manual"
+    popover: "auto"
   }
 }
 
@@ -49,7 +51,8 @@ export type PopoverAttributes = {
  * The attributes for a popover.
  *
  * The server writes both the button and the panel, with the wiring between
- * them. `<lt-popover>` works out the position and closes on a click outside.
+ * them, and the browser opens the panel with that alone. `<lt-popover>` works
+ * out the position, and closes the panel when the focus leaves it.
  *
  * ```ts
  * const box = lt.popover({ id: "help" })
@@ -85,13 +88,17 @@ export const popover = Object.assign(
         type: "button" as const,
         "aria-expanded": (open ? "true" : "false") as "true" | "false",
         "aria-controls": id,
+        // The browser opens the panel with it before the component is there,
+        // and without it. With `auto` below it must also be there: it is how
+        // the browser knows that a press on the button is not one outside.
+        popovertarget: id,
       }),
       panel: attributes({
         class: POPOVER_CLASS,
         id,
-        // `manual` and not `auto`: the component closes the panel itself, so
-        // the button can close it again without the browser closing it first.
-        popover: "manual" as const,
+        // `auto` and not `manual`: the browser closes it on Escape and on a
+        // press outside, also when the component is not there.
+        popover: "auto" as const,
       }),
     }
   },

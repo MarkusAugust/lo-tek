@@ -37,21 +37,28 @@ export const LT_POPOVER_PARTS = {
  *
  * The panel uses the browser's own `popover`, so it goes into the top layer
  * and lies above everything else without `z-index`. `lt.popover()` writes
- * `popover="manual"`, so Escape and clicks outside are handled by the
- * component: with `auto` the browser closed the panel before the button got
- * its click, and the button could not be used to close it again. Handwritten
- * markup with a bare `popover` is `auto`, and then the component follows along
- * when the browser closes it.
+ * `popover="auto"` on it and `popovertarget` on the button, so the browser
+ * opens and closes the panel before the component is there, and without it.
+ * With the component the button's press is the component's, and it follows
+ * along when the browser closes the panel.
+ *
+ * `auto` needs `popovertarget`. Without it the browser does not know which
+ * button is the panel's: it closes the panel on the press, before the button
+ * gets its click, and whether the click then opens it again depends on when
+ * the component hears of the closing. A panel the component makes itself is
+ * therefore `manual`, and Escape and clicks outside are the component's alone.
  *
  * What the top layer does not do is place the panel. `position-anchor` is not
- * yet in every browser, so the position is worked out here.
+ * yet in every browser, so the position is worked out here. Until the component
+ * is there, the stylesheet places the panel with it where it can.
  *
  * When the markup is made with a builder function, `lt.popover()` writes the
- * wiring: `aria-controls` on the button, and the class, the id and `popover`
- * on the panel. When the markup comes from a template without one, the
- * template writes a button and a panel with the class `lt-popover` and an id:
- * the component sets `popover="manual"` and writes `aria-controls` on the
- * button from the id. Only what is missing, so what the server wrote stays.
+ * wiring: `aria-controls` and `popovertarget` on the button, and the class,
+ * the id and `popover` on the panel. When the markup comes from a template
+ * without one, the template can write the same, or only a button and a panel
+ * with the class `lt-popover` and an id: the component then sets
+ * `popover="manual"`, and writes `aria-controls` on the button from the id.
+ * Only what is missing, so what the server wrote stays.
  * The component sets `open` on the host, `aria-expanded` on the button and the
  * position on the panel, and puts back everything it has written when a patch
  * removes it. The template needs no `data-preserve-attr`.
@@ -75,8 +82,9 @@ export const LT_POPOVER_PARTS = {
  *
  * ```html
  * <lt-popover placement="bottom-end">
- *   <button class="lt-button" aria-controls="menu" aria-expanded="false">Actions</button>
- *   <ul id="menu" class="lt-popover" popover="manual">…</ul>
+ *   <button class="lt-button" type="button" popovertarget="menu"
+ *           aria-controls="menu" aria-expanded="false">Actions</button>
+ *   <ul id="menu" class="lt-popover" popover="auto">…</ul>
  * </lt-popover>
  * ```
  */
@@ -107,6 +115,7 @@ export class LtPopover extends HostElement {
         "popover",
         "id",
         "aria-controls",
+        "popovertarget",
         "class",
         // A patch from a template without `type` removes it, and then the
         // button submits the form again.
@@ -132,6 +141,19 @@ export class LtPopover extends HostElement {
    * `server-controlled` and let the server decide the state.
    */
   private wantsOpen = false
+  /**
+   * Whether the reader is in the open popover: the focus has been in it, or
+   * its button was pressed. Focus that goes on to something else then closes
+   * it. Focus moving about elsewhere does not, as when the app opened the
+   * popover while the reader was writing in a field.
+   *
+   * Remembered, and not read from where the focus was the moment before: a
+   * press on text in the panel, and in Safari on any button, leaves the focus
+   * nowhere, and the next Tab starts from there.
+   */
+  private entered = false
+  /** The shadow root the popover is in, when it is in one. */
+  private shadow?: ShadowRoot
 
   /** Whether the panel is open. Mirrored, so CSS can match the state. */
   get open(): boolean {
@@ -175,8 +197,7 @@ export class LtPopover extends HostElement {
   disconnectedCallback(): void {
     window.removeEventListener("resize", this.reposition)
     window.removeEventListener("scroll", this.reposition, true)
-    document.removeEventListener("click", this.handleOutsideClick, true)
-    document.removeEventListener("keydown", this.handleKeydown)
+    this.stopListening()
     this.watch.stop()
     this.triggerElement?.removeEventListener("click", this.handleTriggerClick)
     this.panel?.removeEventListener("toggle", this.handlePanelToggle)
@@ -314,8 +335,7 @@ export class LtPopover extends HostElement {
       this.triggerElement = undefined
       this.panel?.removeEventListener("toggle", this.handlePanelToggle)
       this.panel = undefined
-      document.removeEventListener("click", this.handleOutsideClick, true)
-      document.removeEventListener("keydown", this.handleKeydown)
+      this.stopListening()
       return
     }
 
@@ -336,6 +356,12 @@ export class LtPopover extends HostElement {
       this.panel?.removeEventListener("toggle", this.handlePanelToggle)
       panel.addEventListener("toggle", this.handlePanelToggle)
       this.panel = panel
+      // The reader pressed the button before the component was there, and the
+      // browser opened the panel. It stays open, and is the component's now.
+      if (!this.open && panel.matches(":popover-open")) {
+        this.entered = true
+        this.show()
+      }
     }
 
     // Shown while a repair waits, so the button says the same as the panel.
@@ -347,8 +373,8 @@ export class LtPopover extends HostElement {
     if (shown) {
       if (!panel.matches(":popover-open")) panel.showPopover()
       this.reposition()
-      document.addEventListener("click", this.handleOutsideClick, true)
-      document.addEventListener("keydown", this.handleKeydown)
+      if (this.contains(document.activeElement)) this.entered = true
+      this.startListening()
     } else {
       if (panel.matches(":popover-open")) {
         /*
@@ -362,9 +388,51 @@ export class LtPopover extends HostElement {
         panel.hidePopover()
         if (inside) trigger.focus()
       }
-      document.removeEventListener("click", this.handleOutsideClick, true)
-      document.removeEventListener("keydown", this.handleKeydown)
+      if (this.entered) this.returnAfterDialog()
+      this.entered = false
+      this.stopListening()
     }
+  }
+
+  private startListening(): void {
+    document.addEventListener("click", this.handleOutsideClick, true)
+    document.addEventListener("keydown", this.handleKeydown)
+    document.addEventListener("focusin", this.handleFocusIn, true)
+    // Focus that moves within a shadow root is not heard outside it.
+    const root = this.getRootNode()
+    if (root instanceof ShadowRoot) {
+      this.shadow = root
+      root.addEventListener("focusin", this.handleFocusIn, true)
+    }
+  }
+
+  private stopListening(): void {
+    document.removeEventListener("click", this.handleOutsideClick, true)
+    document.removeEventListener("keydown", this.handleKeydown)
+    document.removeEventListener("focusin", this.handleFocusIn, true)
+    this.shadow?.removeEventListener("focusin", this.handleFocusIn, true)
+    this.shadow = undefined
+  }
+
+  /**
+   * The panel closed under a modal dialog opened from it. The browser closes
+   * an `auto` panel when the dialog opens, and an app can close the menu
+   * itself. When the dialog closes, the browser gives the focus back to the
+   * item it was on, which is no longer shown, and the focus was lost to the
+   * page. Then the button gets it.
+   */
+  private returnAfterDialog(): void {
+    const dialog = document.activeElement?.closest("dialog")
+    if (!dialog || !isModalOver(dialog, this)) return
+    dialog.addEventListener(
+      "close",
+      () => {
+        const active = document.activeElement
+        if (!active || active === document.body || dialog.contains(active))
+          this.triggerElement?.focus()
+      },
+      { once: true },
+    )
   }
 
   /**
@@ -406,29 +474,55 @@ export class LtPopover extends HostElement {
   }
 
   /**
-   * The button: the one pointing to the panel with `aria-controls`, otherwise
-   * the first button outside the panel that does not point to anything else. A
-   * button with an `aria-controls` pointing elsewhere is not a fallback: then
-   * the server has said something else, and that is not to be guessed around.
+   * The button: the one pointing to the panel with `aria-controls`, or with
+   * `popovertarget` from outside the panel, otherwise the first button outside
+   * the panel that does not point to anything else. A button pointing
+   * elsewhere is not a fallback: then the server has said something else, and
+   * that is not to be guessed around. `popovertarget` counts as that only when
+   * it points to a popover: a panel without an id has none it could name.
    */
   private findTrigger(panel: HTMLElement): HTMLElement | null {
+    const buttons = [
+      ...this.querySelectorAll<HTMLElement>(LT_POPOVER_PARTS.trigger),
+    ].filter((button) => !panel.contains(button))
     if (panel.id) {
-      const pointing = this.querySelector<HTMLElement>(
-        `[aria-controls="${CSS.escape(panel.id)}"]`,
-      )
+      const pointing =
+        this.querySelector<HTMLElement>(
+          `[aria-controls="${CSS.escape(panel.id)}"]`,
+        ) ??
+        buttons.find(
+          (button) => button.getAttribute("popovertarget") === panel.id,
+        )
       if (pointing) return pointing
     }
     return (
-      [...this.querySelectorAll<HTMLElement>(LT_POPOVER_PARTS.trigger)].find(
+      buttons.find(
         (button) =>
-          !panel.contains(button) && !button.hasAttribute("aria-controls"),
+          !button.hasAttribute("aria-controls") &&
+          !(button as HTMLButtonElement).popoverTargetElement,
       ) ?? null
     )
   }
 
-  private handleTriggerClick = (): void => {
+  private handleTriggerClick = (event: Event): void => {
     const closing = this.open
+    const trigger = event.currentTarget
+    /*
+     * With `popovertarget` the browser acts on the press too, after the
+     * listeners, and would undo what the component does here. It is told not
+     * to. A button that sends or clears a form does that and not this, and is
+     * left to it.
+     */
+    if (
+      trigger instanceof HTMLButtonElement &&
+      trigger.popoverTargetElement === this.panel &&
+      (trigger.type === "button" || !trigger.form)
+    ) {
+      event.preventDefault()
+      if (trigger.popoverTargetAction === (closing ? "show" : "hide")) return
+    }
     this.toggle()
+    this.entered = this.open
     // Safari gives a clicked button no focus: focus in the panel went to
     // `<body>` with the click, before the panel closed, and `sync()` did not
     // see it there. The other browsers have given the button focus already.
@@ -456,6 +550,28 @@ export class LtPopover extends HostElement {
     else if (state === "open" && !this.open && showing) this.show()
   }
 
+  /**
+   * The focus has gone on to something else, and the open panel would cover
+   * it. Focus that goes nowhere, such as to another window or with an item an
+   * update took away, does not come here, and neither the dialog or the
+   * `<main tabindex="-1">` the popover is in is something else: it gets the
+   * focus when the reader presses text in the panel.
+   */
+  private handleFocusIn = (event: Event): void => {
+    const path = event.composedPath()
+    if (path.includes(this)) {
+      this.entered = true
+      return
+    }
+    if ((path[0] as Node).contains(this)) return
+    // A modal dialog on top is something the reader comes back from, so the
+    // panel stays. But the browser closes an `auto` panel under it, and WebKit
+    // does so without a `toggle` event.
+    const under = path.some((node) => isModalOver(node, this))
+    if (under ? !this.panel?.matches(":popover-open") : this.entered)
+      this.hide()
+  }
+
   private handleOutsideClick = (event: Event): void => {
     // `composedPath()` and not `target`: when the component is in a shadow
     // root, `target` is retargeted to the shadow host, and a click in the panel
@@ -481,13 +597,7 @@ export class LtPopover extends HostElement {
       // outer one came first: before, it closed and left the inner one open.
       if (node instanceof LtPopover && node.open) return
       // A modal dialog opened on top of the popover is closed by its own press.
-      if (
-        node instanceof HTMLDialogElement &&
-        node.matches(":modal") &&
-        !node.contains(this)
-      ) {
-        return
-      }
+      if (isModalOver(node, this)) return
     }
 
     /*
@@ -568,6 +678,15 @@ export class LtPopover extends HostElement {
     if (this.open) this.hide()
     else this.show()
   }
+}
+
+/** Whether `node` is a modal dialog on top of the popover, and not one it is in. */
+function isModalOver(node: unknown, popover: LtPopover): boolean {
+  return (
+    node instanceof HTMLDialogElement &&
+    node.matches(":modal") &&
+    !node.contains(popover)
+  )
 }
 
 export function defineLtPopover(tagName: string = LT_POPOVER_TAG): void {

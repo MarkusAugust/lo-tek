@@ -1,5 +1,6 @@
 /**
- * The tabs on a page without JavaScript, in Chromium, Firefox and WebKit.
+ * The tabs and the popover on a page without JavaScript, in Chromium, Firefox
+ * and WebKit.
  *
  * Vitest cannot test this: the tests themselves run as scripts in the page.
  * Here the markup is loaded in a Playwright context with
@@ -7,11 +8,14 @@
  * reader without JavaScript gets it.
  *
  * The markup comes from two sources: a template written by hand, and
- * `lt.tabs()`. The Kotlin version, `Lt.tabs`, is covered by `ContractTest`,
- * which requires it to give the same as `lt.tabs()` for every case in
- * `manifest/build-cases.json`.
+ * the builder function. The Kotlin versions, `Lt.tabs` and `Lt.popover`, are
+ * covered by `ContractTest`, which requires them to give the same as the
+ * TypeScript for every case in `manifest/build-cases.json`.
  *
- * The requirements are those in `krav-faner.md` (the investigation): A1 all
+ * The popover: the button opens and closes the panel, Escape and a press
+ * outside close it, and it stands by the button on the side `placement` names.
+ *
+ * The requirements of the tabs are those in `krav-faner.md` (the investigation): A1 all
  * the panels are shown, A2 the tab list is a plain list of links that can
  * all be reached with Tab, A3 axe finds no violations, A8 none of the panels
  * becomes a landmark.
@@ -22,18 +26,25 @@
 import { createRequire } from "node:module"
 import { fileURLToPath } from "node:url"
 import { type Browser, chromium, firefox, type Page, webkit } from "playwright"
+import {
+  type PopoverPlacement,
+  popover,
+  popoverPlacements,
+} from "../src/components/frame/popover/popover.js"
 import { tabs } from "../src/components/frame/tabs/tabs.js"
 import { attr } from "../src/testing/markup.js"
 import { firefoxLaunch } from "./firefox-launch"
 
 const SRC = fileURLToPath(new URL("../src/", import.meta.url))
-const css = (
-  await Promise.all(
-    ["tokens/tokens.css", "components/frame/tabs/tabs.css"].map((file) =>
-      Bun.file(`${SRC}${file}`).text(),
-    ),
-  )
-).join("\n")
+const sheets = async (...files: string[]) =>
+  (
+    await Promise.all(files.map((file) => Bun.file(`${SRC}${file}`).text()))
+  ).join("\n")
+const css = await sheets("tokens/tokens.css", "components/frame/tabs/tabs.css")
+const popoverCss = await sheets(
+  "tokens/tokens.css",
+  "components/frame/popover/popover.css",
+)
 const axeSource = await Bun.file(
   createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
 ).text()
@@ -228,6 +239,91 @@ async function axe(engine: string, page: Page, source: string) {
     failures.push(`${engine}, ${source}: A3 axe: ${v}`)
 }
 
+const POPOVERS: Record<string, (placement: PopoverPlacement) => string> = {
+  "written by hand": (placement) => `<lt-popover placement="${placement}">
+      <button type="button" id="trigger" popovertarget="actions">Actions</button>
+      <ul class="lt-popover" id="actions" popover><li><a href="#terms">Rental terms</a></li></ul>
+    </lt-popover>`,
+  "lt.popover()": (placement) => {
+    const box = popover({ id: "actions", placement })
+    return `<lt-popover ${attr(box.host)}>
+      <button id="trigger" ${attr(box.trigger)}>Actions</button>
+      <ul ${attr(box.panel)}><li><a href="#terms">Rental terms</a></li></ul>
+    </lt-popover>`
+  },
+}
+
+async function checkPopover(
+  engine: string,
+  page: Page,
+  source: string,
+  placement: PopoverPlacement,
+) {
+  const report = (text: string) =>
+    failures.push(`${engine}, ${source}, ${placement}: ${text}`)
+  // Room on every side of the button, so the panel gets the side it asks for.
+  await page.setContent(
+    pageFor(
+      `<div style="padding: 10rem 20rem">${POPOVERS[source](placement)}</div><p id="outside">Breakers for rent</p>`,
+      popoverCss,
+    ),
+  )
+  const open = () =>
+    page.evaluate(
+      () =>
+        document.getElementById("actions")?.matches(":popover-open") ?? false,
+    )
+
+  if (await page.evaluate(() => customElements.get("lt-popover") !== undefined))
+    return report("the page ran with JavaScript, so nothing has been tested.")
+  if (await open()) report("the panel is open before the button is pressed.")
+
+  await page.click("#trigger")
+  if (!(await open())) return report("the button does not open the panel.")
+  const { button, panel, anchored } = await page.evaluate(() => {
+    const box = (id: string) =>
+      (document.getElementById(id) as HTMLElement).getBoundingClientRect()
+    return {
+      button: box("trigger"),
+      panel: box("actions"),
+      anchored: CSS.supports("position-area: block-end"),
+    }
+  })
+  // Where the browser cannot place it, it stands in the middle of the window.
+  if (anchored) {
+    const gap = placement.startsWith("bottom")
+      ? panel.top - button.bottom
+      : button.top - panel.bottom
+    const edge = placement.endsWith("start")
+      ? panel.left - button.left
+      : panel.right - button.right
+    if (Math.abs(gap - 4) > 1.5 || Math.abs(edge) > 1.5)
+      report(
+        `the panel stands ${gap} from the button and ${edge} from its edge, expected 4 and 0.`,
+      )
+  }
+
+  await page.click("#trigger")
+  if (await open()) report("the button does not close the panel.")
+
+  await page.click("#trigger")
+  await page.click("#outside")
+  if (await open()) report("a press outside does not close the panel.")
+
+  await page.focus("#trigger")
+  await page.keyboard.press("Enter")
+  // WebKit on macOS goes to links with Alt+Tab, as above.
+  await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab")
+  const active = () =>
+    page.evaluate(() => document.activeElement?.textContent?.trim())
+  if ((await active()) !== "Rental terms")
+    report(`Tab from the button goes to "${await active()}", not the panel.`)
+  await page.keyboard.press("Escape")
+  if (await open()) report("Escape does not close the panel.")
+  if ((await active()) !== "Actions")
+    report(`Escape gives the focus to "${await active()}", not the button.`)
+}
+
 /*
  * Closed when all three are done. With one closed before the next was started,
  * the next quit by itself with exit status 0 now and then, on Linux, and the
@@ -250,16 +346,27 @@ try {
       await axe(engine, await withScripts.newPage(), source)
       await withScripts.close()
     }
+    for (const source of Object.keys(POPOVERS))
+      for (const placement of popoverPlacements) {
+        const context = await browser.newContext({ javaScriptEnabled: false })
+        await checkPopover(engine, await context.newPage(), source, placement)
+        await context.close()
+      }
   }
 } finally {
   for (const browser of browsers) await browser.close()
 }
 
 if (failures.length > 0) {
-  console.error(`✗ The tabs without JavaScript, ${failures.length} failures:`)
+  console.error(
+    `✗ The tabs and the popover without JavaScript, ${failures.length} failures:`,
+  )
   for (const f of failures) console.error(`  ${f}`)
   process.exit(1)
 }
 console.log(
   `✓ The tabs without JavaScript: ${Object.keys(SOURCES).length} sources in three engines, requirements A1, A2, A3 and A8.`,
+)
+console.log(
+  `✓ The popover without JavaScript: ${Object.keys(POPOVERS).length} sources in three engines, ${popoverPlacements.length} placements.`,
 )
