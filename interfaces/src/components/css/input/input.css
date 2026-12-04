@@ -77,7 +77,7 @@
     :focus-visible,
     :where([type="date"], [type="time"], [type="datetime-local"]):focus
   ) {
-    outline-color: var(--lt-color-danger-text);
+    outline-color: var(--lt-surface-ring, var(--lt-color-danger-text));
   }
 
   .lt-input[data-state="success"] {
@@ -89,7 +89,7 @@
     :focus-visible,
     :where([type="date"], [type="time"], [type="datetime-local"]):focus
   ) {
-    outline-color: var(--lt-color-success-text);
+    outline-color: var(--lt-surface-ring, var(--lt-color-success-text));
   }
 
   /* Disabled wins over a state. `[data-state]` used to come after

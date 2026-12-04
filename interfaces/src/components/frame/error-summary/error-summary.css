@@ -22,7 +22,7 @@
 
   .lt-error-summary:focus-visible {
     outline: var(--lt-focus-ring);
-    outline-color: var(--lt-color-danger-text);
+    outline-color: var(--lt-surface-ring, var(--lt-color-danger-text));
     outline-offset: 2px;
   }
 
