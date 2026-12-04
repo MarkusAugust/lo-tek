@@ -406,13 +406,14 @@ async function suite() {
   // made inside each other in one go are not all watched: what happens in
   // the innermost is then not reported. Found by running this in VS Code
   // 1.94 and 1.147 on Linux with one processor; macOS watches the whole tree.
+  // One second was enough until the TypeScript service was started above.
   const makeFolder = async (relative) => {
     let here = folder.uri.fsPath
     for (const part of relative.split("/")) {
       here = path.join(here, part)
       if (fs.existsSync(here)) continue
       fs.mkdirSync(here)
-      await new Promise((resolve) => setTimeout(resolve, 1000))
+      await new Promise((resolve) => setTimeout(resolve, 4000))
     }
     return here
   }
