@@ -425,6 +425,8 @@
         "key",
         "htmlFor",
         "for",
+        ".vue",
+        "<template>",
         "<button />",
         "className",
         "{{ }}",
