@@ -128,7 +128,9 @@ them under "Brytende".
   `dist/lotek.css` is for the stylesheets, and `@lo-tek/interfaces/lotek.js`.
   It exports `defineLt()`. A page without a build step fetched 28 files and 126
   kB compressed from `dist/register.js`, and this is one file and 28 kB. With
-  one component alone, its own module is about as large.
+  one component alone, its own module is about as large. It has the functions
+  you call on them too, and so has `/register`: `showToast`, `reportFailure`,
+  `reportSuccess`, `extendSession` and `resetSession`.
 - **`lotek check` has notes: the severity `info`,** for valid markup that is
   probably not what was meant. A note is written and does not change the exit
   code, `assertLotek` does not fail on it, and the editors show it more

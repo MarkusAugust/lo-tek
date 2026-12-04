@@ -7,22 +7,9 @@ import { TabItem, Tabs } from "@astrojs/starlight/components"
 import ToastDemo from "../../../components/ToastDemo.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-The element is the container, not the message. You add it once in the app and call `show()` when there is something to report.
-
-The container is a `role="status"` region, not `role="alert"`. A message that appears in the corner should not interrupt what the screen reader is doing. If the message is important enough to interrupt, it belongs in an [Alert](../alert/) in the page itself.
-
-```ts
-// main.ts, runs once when the app starts
-import { defineLtToast } from "@lo-tek/interfaces/toast"
-import "@lo-tek/interfaces/tokens.css"
-import "@lo-tek/interfaces/toast.css"
-
-defineLtToast()
-```
+A queue of short messages in the corner of the screen, for something that has just happened. If the message has to interrupt the user, or be there to read later, use an [Alert](../alert/) in the page instead.
 
 ## How to use it
-
-The container is added once, and the messages come from your code. That is the difference from the other components: here you call a method instead of setting an attribute.
 
 <Tabs>
   <TabItem label="Try it">
@@ -30,26 +17,20 @@ The container is added once, and the messages come from your code. That is the d
   </TabItem>
   <TabItem label="Plain HTML">
     ```html
-    <!-- The stylesheets the page needs. Without a build step it is `<link>`, not
-         `import`: a browser does not resolve a package name. -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/standalone/toast/toast.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/button/button.css">
-    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
     ```
 
     ```html
+    <!-- Once, in the page template. The messages go in here. -->
     <lt-toast id="messages" class="lt-toast" role="status" aria-live="polite"
               aria-atomic="false" data-ignore-morph></lt-toast>
 
     <button class="lt-button" id="restart" type="button">Restart relay 14</button>
 
-    <!-- Once for the whole app, in the page template. Not once per component. -->
     <script type="module">
-      import { defineLtToast } from
-        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/standalone/toast/lt-toast.js"
+      import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
 
-      defineLtToast()
+      defineLt()
     </script>
 
     <script type="module">
@@ -60,15 +41,14 @@ The container is added once, and the messages come from your code. That is the d
         try {
           answer = await fetch("/relays/14/restart", { method: "POST" })
         } catch {}
-        // A gateway whose server is gone answers 502, 503 or 504, which is no
-        // answer from the relay either. Any other answer that is not ok means
-        // the server is there and said no.
+        // 502, 503 and 504 come from a gateway whose server is gone.
         if (answer && [502, 503, 504].includes(answer.status)) answer = undefined
         // fetch follows a redirect, as to the log-in page when the session has
         // run out, and the page it lands on is ok. That is no restart.
         if (answer?.ok && !answer.redirected) {
           messages.show("Relay 14 is back", { color: "success" })
         } else if (answer) {
+          // duration: 0 keeps an error until the user closes it.
           messages.show("Relay 14 refused the restart. Try again.", { color: "danger", duration: 0 })
         } else {
           messages.show("Relay 14 did not answer. Try again.", { color: "danger", duration: 0 })
@@ -77,7 +57,6 @@ The container is added once, and the messages come from your code. That is the d
     </script>
     ```
 
-    An error message stays until the user closes it, hence `duration: 0`.
   </TabItem>
   <TabItem label="React">
     ```ts
@@ -94,9 +73,8 @@ The container is added once, and the messages come from your code. That is the d
     defineLtToast()
     ```
 
-    Put the container in the root component, and share the reference through a context:
-
     ```tsx
+    // MessagesProvider.tsx, goes around the whole app
     import { createContext, useContext, useRef } from "react"
     import { lt } from "@lo-tek/interfaces/react"
     import { type LtToast, showToast } from "@lo-tek/interfaces/toast"
@@ -113,12 +91,14 @@ The container is added once, and the messages come from your code. That is the d
 
       const notify = (text: string, color?: "success" | "danger") => {
         if (!queue.current) return
+        // duration: 0 keeps an error until the user closes it.
         showToast(queue.current, text, { color, duration: color === "danger" ? 0 : undefined })
       }
 
       return (
         <Messages.Provider value={notify}>
           {children}
+          {/* The messages are in the DOM, so a render leaves them alone. */}
           <lt-toast ref={queue} {...toasts.host} />
         </Messages.Provider>
       )
@@ -128,6 +108,7 @@ The container is added once, and the messages come from your code. That is the d
     ```
 
     ```tsx
+    // In any component in the app
     const notify = useMessages()
 
     <button {...lt.button()} onClick={() => notify("Relay 14 is back", "success")}>
@@ -135,16 +116,14 @@ The container is added once, and the messages come from your code. That is the d
     </button>
     ```
 
-    The messages live in the DOM, not in React state. That is deliberate: they should not disappear because a component re-rendered. `showToast()` waits until `defineLtToast()` has run, so a call made before registration is carried out as soon as the element is registered, instead of failing.
   </TabItem>
   <TabItem label="Astro">
     ```astro
     ---
+    // The page layout, so the messages have a place on every page
     import { lt } from "@lo-tek/interfaces"
     import "@lo-tek/interfaces/tokens.css"
     import "@lo-tek/interfaces/toast.css"
-
-    // Put the container in the page layout, so it exists on every page
 
     const toasts = lt.toast()
 
@@ -162,32 +141,27 @@ The container is added once, and the messages come from your code. That is the d
       } from "@lo-tek/interfaces/toast"
       defineLtToast()
 
+      // If you check the islands with `tsc`, move this block to src/env.d.ts,
+      // with the import of ShowOptions.
       declare global {
         interface Window {
           notify: (text: string, options?: ShowOptions) => void
         }
       }
 
-      // Make the queue available to the islands on the page
+      // The islands on the page call window.notify("Relay 14 is back")
       window.notify = (text, options) => {
         document.querySelector<LtToast>("#messages")?.show(text, options)
       }
     </script>
     ```
 
-    The container is empty from the server, and is filled only by code running in the browser. It therefore costs nothing on a page that does not use it.
-
-    `astro check` reads the declaration of `window.notify` from the script. If you check an island with `tsc`, move the `declare global` block to `src/env.d.ts` with the import of `ShowOptions`, and both see it.
   </TabItem>
   <TabItem label="Datastar">
     ```html
-    <!-- The stylesheets the page needs. Without a build step it is `<link>`, not
-         `import`: a browser does not resolve a package name. -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/standalone/toast/toast.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/button/button.css">
-    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
 
+    <!-- Once, in the page template. The messages go in here. -->
     <lt-toast id="messages" class="lt-toast" role="status" aria-live="polite"
               aria-atomic="false" data-ignore-morph></lt-toast>
 
@@ -199,38 +173,32 @@ The container is added once, and the messages come from your code. That is the d
       Restart relay 14
     </button>
 
-    <!-- Once for the whole app, in the page template. Not once per component. -->
+    <!-- Datastar last, so the web component is there at the first request. -->
     <script type="module">
-      import { defineLtToast } from
-        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/standalone/toast/lt-toast.js"
+      import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
 
-      defineLtToast()
+      defineLt()
     </script>
-
-    <!-- Datastar itself, after the registration: module scripts run in the
-         order they stand, so no request goes out before the web components
-         exist. Without it the `data-` attributes below do nothing. -->
     <script type="module"
             src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
     ```
 
-    The messages are not state to be mirrored in a signal. They are something that happens, so the server answers `@post` with the call itself, as `content-type: text/javascript`, which Datastar runs:
-
     ```js
+    // The server's answer, as content-type: text/javascript. Datastar runs it
+    // only when the status is 200, so a refusal is a 200 too, with
+    // { color: "danger", duration: 0 }.
     document.getElementById("messages").show("Relay 14 is back", { color: "success" })
     ```
 
-    A refusal is the same answer with the danger message and `duration: 0`. Datastar runs the answer only from a 200: an error status runs nothing, and a server that does not answer gets no message, which is what [Connection Status](/components/connection-status/) is for. Datastar also follows a redirect, and morphs the log-in page into this one without a message, so a request with the `Datastar-Request` header is answered with the message when the session has run out, not redirected.
   </TabItem>
   <TabItem label="kotlinx.html">
-    On a Kotlin or Java server, with kotlinx.html and `lo-tek-kotlinx-html`, and the Datastar recipe. `Lt.toast()` gives the region its role and `data-ignore-morph`, so a patch from the server leaves the messages alone. The button posts with `@post`, and the server answers with the call to `show()`, as in the Datastar tab. The page has no script of its own. After an ordinary form submission and a redirect, the next page renders an [alert](/components/alert/) instead, as in [With Ktor](/kotlin/#with-ktor).
-
     ```kotlin
     import kotlinx.html.*
     import no.lotek.*
     import no.lotek.html.lt
     import no.lotek.html.ltToast
 
+    // The server answers the click with the script in the Datastar tab.
     fun FlowContent.relay() {
         ltToast { lt(Lt.toast().host); id = "messages" }
         button {
@@ -243,94 +211,67 @@ The container is added once, and the messages come from your code. That is the d
     ```
 
     ```kotlin
-    // Once for the whole app, in the page template. Not once per component.
+    // Once, in the page template.
     head { link(rel = "stylesheet", href = LotekWebJar.CSS) }
     body {
         relay()
         script(type = "module") { unsafe { +"import { defineLt } from \"${LotekWebJar.REGISTER}\"; defineLt()" } }
-        // Datastar itself, once for the whole app, after the registration:
-        // module scripts run in the order they stand, so no request goes out
-        // before the web components exist.
+        // Datastar last, so the web component is there at the first request.
         script(type = "module", src = "https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js") {}
     }
     ```
   </TabItem>
 </Tabs>
 
-## The markup
+- You write `<lt-toast>` once, and it stays empty until something happens. Each call to `show()` puts a message in it, with a button that closes the message.
+- A message goes away after six seconds. The time stops while the mouse is over the message or the focus is in it, and starts from the beginning afterwards.
+- `data-ignore-morph` tells an update from the server to leave the messages alone. `lt.toast()` and `Lt.toast()` write it, and the web component cannot do it for you.
+- When a form is submitted and the server redirects, there is no page left to show the message in. Let the next page show an [Alert](../alert/), as in [With Ktor](/kotlin/#with-ktor).
+- A server that does not answer cannot send a message either. [Connection Status](../connection-status/) tells the user about that.
 
-A toast has three parts, and `lt.toast()` gives one attribute set for each. It is the same `toasts` as in the React and Astro recipes above:
+## A message the server writes
 
-```ts
-const toasts = lt.toast()
-```
-
-| Set | Which part | Who writes it |
-| --- | --- | --- |
-| `toasts.host` | The container, that is `<lt-toast>` | **You**, once in the app |
-| `toasts.message` | The message itself | The component, when you call `show()` |
-| `toasts.close` | The close button in the message | The component |
-
-That is why you spread `host` and not the whole object. The container is the only element you write:
-
-```tsx
-<lt-toast {...toasts.host} />
-```
-
-If you spread the whole of `toasts`, you set three attributes called `host`, `message` and `close`, none of which the browser knows. The container then has no `role="status"` until `defineLtToast()` has run, because the component fills in the role when it is missing. Until then no screen reader announces what appears in it. Safari does not reliably pick up a role that a script adds to an element already on the page, so when any of the three region attributes is missing the component takes the region out and puts it back where it stood: a message that had focus loses it, and Datastar runs `data-init` on the region once more. And `data-ignore-morph` never arrives, since that is the one thing the component does not set itself.
-
-The other two sets are **names, not markup**. The component knows them and uses them on what it creates itself. You need them only when someone else writes the message: a Datastar app where the server patches a message straight into the region has to write `lt-toast__message` and `lt-toast__close` itself, and then they should have the same names as the ones the component uses. The close button of such a message works as the component's own does: a click on it removes the message and dispatches `toast-dismiss`. The message has no timer, so it stays until it is closed or the server takes it away.
-
-Without a build step, you write the same set out as plain attributes, as the "Plain HTML" and "Datastar" recipes do:
+Instead of calling `show()`, the server can put a message straight into `<lt-toast>`. It then writes the same elements as the web component does:
 
 ```html
-<lt-toast id="messages" class="lt-toast" role="status" aria-live="polite"
-          aria-atomic="false" data-ignore-morph></lt-toast>
+<div class="lt-toast__message" data-color="success">
+  <span>Relay 14 is back</span>
+  <button class="lt-toast__close" type="button" aria-label="Close message">×</button>
+</div>
 ```
 
-`data-ignore-morph` is the most important of them, and the only one the component does not set itself.
+The button closes the message as usual. The message has no time limit, so it stays until the user closes it or the server takes it away. The builder function has the two classes as `lt.toast().message` and `lt.toast().close`.
 
-`data-ignore-morph` is not optional. The component creates and removes the messages inside the region itself, and without the attribute an update from the server takes them out, because the server's version of the region is empty. See [When the server updates the page](/when-the-server-updates-the-page/#what-the-components-put-back).
+## Attributes and events
 
-A morph that does not know the attribute removes the messages anyway. The component puts back the ones `show()` made, in their order, without dispatching anything. That is a repair and not a replacement for the attribute: a message that is taken out and put back is passed to the screen reader once more in Firefox, though not in Chromium, and loses focus if it had it. For the same reason a message ends with `dismiss()` or `clear()`, not with `remove()` on the element: one that is only removed comes back.
-
-## Attributes and methods
-
-| Name | What it is |
+| On `<lt-toast>` | Effect |
 | --- | --- |
-| `duration` | Default lifetime in milliseconds. Without the attribute it is 6000. `0` leaves the messages in place. |
-| `close-label` | What the close button in each message is called for the screen reader. Default: "Close message". `lt.toast({ closeLabel })` writes it |
-| `show(text, options)` | Shows a message and returns the element |
-| `dismiss(message)` | Removes one message, and dispatches `toast-dismiss`. If the message had focus, focus moves to the message next to it |
-| `clear()` | Removes all of them, without dispatching anything |
+| `duration` | How long a message stays, in milliseconds. Without the attribute it is `6000`, and `0` keeps the message until it is closed |
+| `close-label` | What a screen reader calls the close button. Without the attribute it is "Close message". `lt.toast({ closeLabel })` writes it, and [Translation](/translation/) has the other texts |
 
-`showToast(element, text, options)` from `@lo-tek/interfaces/toast` does the same as `show()`, but first waits until the element is registered. Use it where the call can come before `defineLtToast()`, as in a module loaded alongside the registration.
+| Method | What it does |
+| --- | --- |
+| `show(text, options)` | Shows a message, and returns its element |
+| `dismiss(message)` | Removes that message. If the focus was in it, it moves to the next message, or back to where it came from |
+| `clear()` | Removes all the messages |
+| `showToast(element, text, options)` | The same as `show()`, but waits until `<lt-toast>` is registered. It is a function from `@lo-tek/interfaces/toast` |
 
-The options for `show()`:
-
-| Option | Default | Effect |
+| Option for `show()` | Default | Effect |
 | --- | --- | --- |
-| `color` | `neutral` | `success`, `warning` or `danger` gives a coloured border |
-| `duration` | from the element | Milliseconds before the message disappears |
-| `closeLabel` | from `close-label` | What the close button is called for the screen reader, for this one message |
+| `color` | `neutral` | `success`, `warning` or `danger` gives the message a coloured edge |
+| `duration` | From the element | How long this message stays |
+| `closeLabel` | From the element | What the close button in this message is called |
 
-The text of the close button can be translated. See [Translation](/translation/).
-
-## Messages that disappear
-
-A message that disappears by itself is an accessibility trap: someone who reads slowly, uses magnification or a screen reader may not have time to read it. The component does two things about that:
-
-- The close button is always there.
-- The timer stops while the mouse is over the message or focus is inside it, and the message gets its whole time again once both are outside.
-
-If the message needs to be readable later, it does not belong here. A receipt belongs in the page.
+| Event | When |
+| --- | --- |
+| `toast-dismiss` | A message was closed by the user, by its time limit or by `dismiss()`. `clear()` does not send it |
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-toast` | The region the messages are in, that is the host. It carries the placement in the corner |
-| `.lt-toast__message` | One message. The colour comes from `data-color`. |
+| `.lt-toast` | The place in the corner, on `<lt-toast>`. The user can click through it, except on a message |
+| `.lt-toast__message` | One message. The colour comes from `data-color` |
 | `.lt-toast__close` | The close button |
 
 | Variable | Default |
@@ -341,17 +282,25 @@ If the message needs to be readable later, it does not belong here. A receipt be
 | `--lt-toast-radius` | `var(--lt-spacing-1)` |
 | `--lt-toast-layer` | `60` |
 
-The container lets clicks through when it is empty, so it does not block buttons underneath it.
-
-See [Customising](../../customising/) for how the variables and the layer work.
+See [Customising](../../customising/).
 
 ## Accessibility
 
+- Say what happened: "Relay 14 is back", not "Done".
+- Someone who reads slowly or uses magnification may not reach a message before it goes away. Do not put anything the user needs in it, such as a button that undoes what they did.
+- An error that stops the user belongs in the page, in an [Alert](../alert/) or an [Error Summary](../error-summary/).
+- Show one message at a time. Several at once are read out one after another, and the user takes in none of them.
+- Do not give `<lt-toast>` a name with `aria-label`, `aria-labelledby` or `title`. Safari then announces none of the messages.
+
 <ScreenReaderContract component="toast" />
 
-- **The region has no name.** Safari announces nothing that is put into a live region with a name, from `aria-label`, `aria-labelledby` or `title`, so VoiceOver would say nothing about the messages. The component warns in the console when the markup names it. A `status` region needs no name, and the name is never read out with a message.
-- One thing at a time. Five messages on top of each other are read out one after another, and none of them gets attention.
-- Do not put important actions in a message that disappears. The undo button belongs in the page.
-- Errors that stop the user belong in an [Alert](../alert/) or an [Error Summary](../error-summary/), not in the corner.
-- The text should say what happened, not just "Done".
-- **Not while a modal dialog is open.** Everything outside a modal dialog is inert: the message sits under the backdrop, the close button cannot be pressed, and the screen reader probably does not announce it. If the message concerns something the user is doing in the dialog, show it in the dialog, for example with an [Alert](../alert/), or wait until the dialog is closed.
+## If something is wrong
+
+| What you see | Why, and what to do |
+| --- | --- |
+| VoiceOver says nothing about the messages, and the console says `the region has a name` | Take `aria-label`, `aria-labelledby` or `title` away from `<lt-toast>` |
+| `show is not a function` | The call came before `<lt-toast>` was registered. Call `showToast()` instead, which waits |
+| The user cannot close a message while a dialog is open | Nothing outside a modal dialog can be used, and a screen reader probably does not read it either. Show an [Alert](../alert/) in the dialog, or wait until it is closed |
+| A message your script removed comes back | The web component puts back what an update takes away. Use `dismiss()` or `clear()`, not `remove()` |
+| In Firefox, a message is read out again after an update from the server | `data-ignore-morph` is missing. The message was taken out and put back, and lost the focus if it had it |
+| With Datastar, the log-in page appears in the page, without a message | The session had run out, and Datastar followed the redirect. Answer a request that has the header `Datastar-Request` with a message, and not with a redirect |

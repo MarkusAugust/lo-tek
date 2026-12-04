@@ -42,7 +42,8 @@
     "prefix": "lt-error-summary",
     "body": [
       "<form action=\"/jobs\" method=\"post\" novalidate>",
-      "  <!-- The component sets the class, role=\"alert\" and tabindex=\"-1\"; the id and aria-labelledby that name the box are the template's. -->",
+      "  <!-- Hidden until the form fails. The heading is the box's name, so the",
+      "       box points at the heading's id. -->",
       "  <lt-error-summary id=\"$1\" aria-labelledby=\"$2\" hidden>",
       "    <h2 id=\"$2\"></h2>",
       "    <ul class=\"lt-list\"></ul>",
@@ -96,7 +97,8 @@
       "      </tr>",
       "    </thead>",
       "    <!-- One <tbody> per record, with an id made from the data. The first row",
-      "         is always shown, and the opener is in one of its cells. -->",
+      "         is always shown. scope=\"rowgroup\" makes the cell the heading of the",
+      "         whole record. -->",
       "    <tbody id=\"$1\">",
       "      <tr>",
       "        <th scope=\"rowgroup\">",
@@ -105,7 +107,7 @@
       "        <td>4 March 2079</td>",
       "        <td data-align=\"end\">EB 7,150</td>",
       "      </tr>",
-      "      <!-- What opens: one cell across the columns, with anything in it. -->",
+      "      <!-- What opens. colspan is the number of columns in the table. -->",
       "      <tr>",
       "        <td colspan=\"3\">",
       "          <div class=\"lt-table__content\">",
@@ -138,13 +140,13 @@
   "lt-term": {
     "prefix": "lt-term",
     "body": [
-      "<!-- The word links to the entry. The web component sets the class,",
-      "     aria-details and aria-expanded on the link. -->",
+      "<!-- The word links to its entry in the glossary. The web component writes",
+      "     the rest on the link. -->",
       "<p>",
       "  A claim is paid out unless the death was an <lt-term><a href=\"#$1\">act of God</a></lt-term>.",
       "</p>",
       "",
-      "<!-- The entry is a <div> in a <dl>, with the id the link points to. -->",
+      "<!-- The entry is a <div> around a <dt> and a <dd>. The link has its id. -->",
       "<h2>Glossary</h2>",
       "<dl>",
       "  <div id=\"$1\">",
@@ -198,6 +200,7 @@
   "lt-toast": {
     "prefix": "lt-toast",
     "body": [
+      "<!-- Once, in the page template. The messages go in here. -->",
       "<lt-toast id=\"$1\" class=\"lt-toast\" role=\"status\" aria-live=\"polite\"",
       "          aria-atomic=\"false\" data-ignore-morph></lt-toast>",
       "",
@@ -232,6 +235,7 @@
   "lt-connection-status": {
     "prefix": "lt-connection-status",
     "body": [
+      "<!-- Once, in the page template. It is empty until it is needed. -->",
       "<lt-connection-status class=\"lt-connection-status\" role=\"status\" aria-live=\"polite\" data-ignore-morph></lt-connection-status>"
     ],
     "description": "Tells the user when the connection to the server is lost. The app reports with `reportFailure()` and `reportSuccess()`."

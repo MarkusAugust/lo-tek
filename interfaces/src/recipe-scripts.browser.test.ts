@@ -198,13 +198,11 @@ describe("saveRoute in the connection status recipe", () => {
     // The recipe without the script that registers the component.
     const withoutRegistration = page.blocks.map((b) =>
       b.replace(
-        /<script\b[^>]*>(?:(?!<\/script>)[\s\S])*defineLtConnectionStatus\(\)[\s\S]*?<\/script>/,
+        /<script\b[^>]*>(?:(?!<\/script>)[\s\S])*defineLt\(\)[\s\S]*?<\/script>/,
         "",
       ),
     )
-    expect(withoutRegistration.join("")).not.toContain(
-      "defineLtConnectionStatus()",
-    )
+    expect(withoutRegistration.join("")).not.toContain("defineLt()")
     const frame = await mount(withoutRegistration)
     const view = frame.contentWindow as Saving
     let timer: ReturnType<typeof setTimeout> | undefined

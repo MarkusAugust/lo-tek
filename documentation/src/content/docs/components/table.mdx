@@ -11,7 +11,7 @@ import ScreenReaderContract from "../../../components/ScreenReaderContract.astro
   “Recovery reference LR-2079-0112. Next of kin: not found.”
 </Epigraph>
 
-The class goes on a real `<table>`. It is `<th>` with `scope` that lets screen readers say "Offer, EB 1,800" when the user is in a cell. If you build the table from `<div>` elements, that connection does not exist, and the numbers have no meaning.
+For data in rows and columns. Write a real `<table>` with headings in `<th>`, and a screen reader says "Offer, EB 1,800" when the user is in a cell.
 
 ## How to use it
 
@@ -47,27 +47,30 @@ The class goes on a real `<table>`. It is `<th>` with `scope` that lets screen r
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** you spread the attributes in. That is the route in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
-<div {...lt.tableScroll({ label: "Appraisal" })}>
-  <table {...lt.table({ variant: "striped" })}>
-    <caption>Appraisal LR-2079-0112</caption>
-    <thead><tr><th scope="col">Item</th></tr></thead>
-    <tbody><tr><th scope="row">Boosted reflexes</th></tr></tbody>
-  </table>
-</div>
+// The options are `variant`, `hoverable`, `density` and `sticky`.
+<table {...lt.table({ variant: "striped" })}>
+  <caption>Appraisal LR-2079-0112</caption>
+  <thead>
+    <tr>
+      <th scope="col">Item</th>
+      <th scope="col" data-align="end">Offer</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Boosted reflexes</th>
+      <td data-align="end">EB 4,400</td>
+    </tr>
+  </tbody>
+</table>
 ```
 
-The import goes to `/react` here, since the block is JSX. From there the keys are called `className` and `htmlFor`. In Astro and anything else without React you import `@lo-tek/interfaces` and get `class` and `for`.
-
-**If the element is already there,** you set them on it. That is the route when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on a table that is already on the page
 import { lt } from "@lo-tek/interfaces"
 
 const table = document.querySelector<HTMLTableElement>("#appraisal")
@@ -75,12 +78,8 @@ const table = document.querySelector<HTMLTableElement>("#appraisal")
 lt.setAttributes(table, lt.table({ variant: "striped", hoverable: true }))
 ```
 
-`lt.tableScroll()` gives the attributes for the container around a wide table, and `lt.table.scroll` the class alone. See [Type-safe use](../../type-safe-use/).
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -124,17 +123,15 @@ fun FlowContent.appraisal(
 
 | Attribute | Effect |
 | --- | --- |
-| `data-variant="striped"` | A muted surface on every other row |
-| `data-hoverable` | Colours the row under the mouse, so a wide row is easier to follow |
-| `data-density="compact"` | Less room in the cells, see [A denser table](#a-denser-table) |
-| `data-sticky` | The headings stay in view, see [Headings that stay in view](#headings-that-stay-in-view) |
-| `data-align="end"` on a cell | Right-aligns, for amounts and quantities. In `.lt-table-scroll` the amount stays on one line |
-
-Numbers are set in `tabular-nums`, so the digits have equal width and the column can be read downwards.
+| `data-variant="striped"` | Every other row has a surface |
+| `data-hoverable` | The row under the mouse is coloured, so a wide row is easier to follow |
+| `data-density="compact"` | Less room in the cells, as in [A denser table](#a-denser-table) |
+| `data-sticky` | The headings stay in view, and the sums do not. See [Headings that stay in view](#headings-that-stay-in-view) |
+| `data-align="end"`, on a cell and its heading | An amount is at the right, so the digits are below each other |
 
 ## Sortable columns
 
-A column that can be sorted has a button in its header, and the direction it is sorted in is in `aria-sort` on the `<th>`. The arrow is drawn from the same attribute, so what the screen reader says and what the reader sees are the same. The button fills the cell, so the header has the same height and indent as the cells below. Without `aria-sort` the button shows both arrows, muted.
+Put a button in the heading, and `aria-sort` on the `<th>` of the column the table is sorted by. The arrow follows `aria-sort`, and your app or your server sorts the rows.
 
 <Example styles={["table", "sr-only"]} layout="stack" maxWidth="30rem" code={`
 <table class="lt-table">
@@ -166,11 +163,11 @@ A column that can be sorted has a button in its header, and the direction it is 
 `}>
 <Fragment slot="ts">
 
-`lt.tableSort()` gives one attribute set for the cell and one for the button:
-
 ```tsx
 import { lt } from "@lo-tek/interfaces/react"
 
+// Leave out `direction` when the table is sorted by another column.
+// lt.tableSort.isDirection() checks a value from the address.
 const recovered = lt.tableSort({ direction: "descending" })
 
 <th scope="col" {...recovered.header}>
@@ -178,12 +175,10 @@ const recovered = lt.tableSort({ direction: "descending" })
 </th>
 ```
 
-Without `direction` the cell gets no `aria-sort`. `lt.tableSort.isDirection()` checks a value from the URL or the form, and `tableSortDirections` from the main entry point holds the two valid values.
-
 </Fragment>
 </Example>
 
-The sorting itself is up to you. In React the app keeps the column and the direction in state and redraws the rows. If the server sends HTML, in Datastar or a template, it sorts and writes `aria-sort` on the right header. Without JavaScript the button can be a link, `<a class="lt-table__sort" href="?sort=recovered&direction=ascending">`, and the server sorts on the next page load. The link gets the class alone, since `type="button"` means nothing on `<a>`: `lt.tableSort({ link: true }).button` gives that.
+If the server sorts, the button can be a link, with the attributes from `lt.tableSort({ link: true }).button`:
 
 <Example styles={["table"]} layout="stack" maxWidth="30rem" code={`
 <table class="lt-table">
@@ -205,11 +200,9 @@ The sorting itself is up to you. In React the app keeps the column and the direc
 </table>
 `} />
 
-If you redraw the table after a click, put focus back on the button the user pressed. Otherwise it ends up on `<body>`. [List with filters](../../patterns/list/) does this in its demo.
-
 ## Groups of rows and sums
 
-Each group of rows is a `<tbody>`, with a heading over it that spans the columns. The sums go in `<tfoot>`. The headings can be in two rows, when some columns belong together:
+Each group is a `<tbody>` with a heading across the columns, and the sums are in `<tfoot>`. Two rows of headings show which columns belong together:
 
 <Example styles={["table"]} layout="stack" maxWidth="34rem" code={`
 <table class="lt-table">
@@ -250,13 +243,15 @@ Each group of rows is a `<tbody>`, with a heading over it that spans the columns
 </table>
 `} />
 
-Put the unit in the caption or the heading when the whole column has it, and in the cell when it varies. An empty cell says nothing: write why it is empty, such as "Not appraised".
+In an empty cell, write why it is empty, such as "Not appraised".
 
 ## Wide tables
 
-A table wider than the screen must be scrollable sideways, and that area must be reachable with the keyboard:
+Put a table that can be wider than the window in a container that scrolls. `lt.tableScroll({ label })` writes the attributes:
 
 ```html
+<!-- tabindex lets someone with a keyboard scroll to the last columns. A
+     screen reader says the name when the focus gets there. -->
 <div class="lt-table-scroll" tabindex="0" role="region" aria-label="Appraisal">
   <table class="lt-table">
     <caption>Appraisal LR-2079-0112</caption>
@@ -265,13 +260,9 @@ A table wider than the screen must be scrollable sideways, and that area must be
 </div>
 ```
 
-`tabindex="0"` is not optional. Without it, nobody navigating by keyboard reaches the content beyond the edge. `role="region"` with a text makes the screen reader say what the area contains when focus lands there. `lt.tableScroll({ label: "Appraisal" })` writes all of it.
-
-The container scrolls sideways and no other way. Add `data-axis="both"`, or `axis: "both"` in the builder function, to give it a height of its own, 80 % of the window. A `max-block-size` of your own without it cuts the table off.
-
 ## Headings that stay in view
 
-`data-sticky` keeps the heading row and the row headings in view while the rest scrolls:
+With `data-sticky`, the headings stay while the rest scrolls:
 
 ```html
 <div class="lt-table-scroll" data-axis="both" tabindex="0" role="region" aria-label="Recoveries">
@@ -285,17 +276,12 @@ The container scrolls sideways and no other way. Add `data-axis="both"`, or `axi
 | The table | What to write |
 | --- | --- |
 | Long, and fits the width | `data-sticky` and no container. The heading row follows the page |
-| Long and wide | `data-sticky`, in a container with `data-axis="both"`. Both stay, and the scrollbar is within reach |
-| Wide, and not long | `data-sticky`, in a plain container. The row headings stay |
-
-- If the page has a header that stays at the top, set `--lt-table-sticky-offset` to its height.
-- The cells that stay need a surface. They have the page's, and `--lt-table-surface` names another when the table is on a card.
-- In a window under 20rem high the heading row lets go, and under 20rem wide the row headings do. With large text they would take all the room.
-- The sums do not stay. They cover rows, and most tables have none.
+| Long and wide | `data-sticky`, in a container with `data-axis="both"`, which is `axis: "both"` in `lt.tableScroll()`. The container then scrolls downwards too, and both the heading row and the row headings stay |
+| Wide, and not long | `data-sticky`, in a container without `data-axis`. The row headings stay |
 
 ## Choosing rows
 
-The box that chooses a row is in a cell of its own, in a label that fills the cell. The row takes a colour when the box is ticked, with no script, and the form sends the choice:
+Put a checkbox in a cell of its own, in a label that fills the cell. The row is coloured when the box is ticked:
 
 <Example styles={["table", "checkbox", "sr-only"]} layout="stack" maxWidth="34rem" code={`
 <table class="lt-table">
@@ -333,8 +319,6 @@ The box that chooses a row is in a cell of its own, in a label that fills the ce
 `}>
 <Fragment slot="ts">
 
-`lt.table.select` gives the class for the label:
-
 ```tsx
 import { lt } from "@lo-tek/interfaces/react"
 
@@ -349,13 +333,11 @@ import { lt } from "@lo-tek/interfaces/react"
 </Fragment>
 </Example>
 
-The hidden text names the row, so a screen reader does not say "Choose" for every box. A radio button works in the same way when only one row can be chosen. A box about something else, in another cell, does not colour the row.
-
-"Choose all" and a range with Shift take a script of some forty lines. It is in [A working table](../../patterns/working-table/#choosing-rows), with the bar for what to do with the chosen rows.
+[A working table](../../patterns/working-table/#choosing-rows) has the script for "Choose all", and for choosing a range with Shift.
 
 ## Rows that open
 
-A row can open to show more about it, with anything in it. One `<tbody>` is one record. The opener is a `<details>` in a cell of its first row, and what opens is in the next:
+One `<tbody>` is one record. The opener is in a cell of its first row, and what opens is in the next row:
 
 <Example styles={["table"]} layout="stack" maxWidth="34rem" code={`
 <table class="lt-table">
@@ -399,15 +381,11 @@ A row can open to show more about it, with anything in it. One `<tbody>` is one 
 </table>
 `} />
 
-[Rows](../rows/) has the rest, with the recipe for React, Astro, Datastar and Kotlin. It also has `<lt-rows>`, for a table the server writes again while the reader has rows open.
-
-## A table in a cell
-
-What is in a cell can be anything, also another table. The styles reach the table they stand on and no further, so a table in a cell looks as it does alone, with `lt-table` or without. A wide one makes its column wide: put it in a [record that opens](#rows-that-open), where it has the width of the whole table and scrolls in a `.lt-table-scroll` of its own.
+[Rows](../rows/) has the recipes for each environment, and `<lt-rows>`, for a table the server writes again while a record is open.
 
 ## A denser table
 
-`data-density="compact"` takes down the room in the cells, so there are more rows on the screen. It applies to the table it stands on, and not to a table in one of its cells:
+With `data-density="compact"`, more rows fit on the screen:
 
 <Example styles={["table"]} layout="stack" maxWidth="30rem" code={`
 <table class="lt-table" data-density="compact">
@@ -431,38 +409,45 @@ What is in a cell can be anything, also another table. The styles reach the tabl
 </table>
 `} />
 
-To give every table in the app another room, set `--lt-table-cell-padding` on `:root`. The variable is inherited, so on one table it reaches the tables in its cells too.
-
-Leave the font size alone. `--lt-font-size-m` in the table is the same as the body text, and numbers become harder to read down a column when they shrink. If you still want smaller text, it is an ordinary rule in your own CSS, not a variable, since it is not meant to be changed.
-
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-table` | The table itself. The variant comes from `data-variant`. |
+| `.lt-table` | The table |
 | `.lt-table-scroll` | The container that lets a wide table scroll |
-| `.lt-table__sort` | The button in a sortable column header. The arrow is `::after`. |
+| `.lt-table__sort` | The button in the heading of a column that can be sorted. The arrow is `::after` |
 | `.lt-table__opener`, `.lt-table__content` | The opener and the content of a row that opens, see [Rows](../rows/) |
-| `.lt-table__select` | In the heading a `<span>`, unless there is a box for all of them. In the rows the label around the box that chooses a row. The line at the start of the row is `::after`. |
+| `.lt-table__select` | The label around the box that chooses a row, or around a radio button when only one row can be chosen. In the heading it is a `<span>`. The line at the start of a chosen row is `::after` |
 
 | Variable | Default |
 | --- | --- |
-| `--lt-table-cell-padding` | `var(--lt-spacing-2) var(--lt-spacing-3)`, and less with `data-density="compact"` |
+| `--lt-table-cell-padding` | `var(--lt-spacing-2) var(--lt-spacing-3)`, and less with `data-density="compact"`. Set it on `:root` to change the room in every table |
 | `--lt-table-content-padding` | `var(--lt-spacing-3) var(--lt-spacing-3) var(--lt-spacing-5)`, the room in a record that is open |
-| `--lt-table-scroll-height` | `80dvh`, the greatest height of a container with `data-axis="both"` |
-| `--lt-table-sticky-offset` | `0`, how far from the top the heading row stays |
-| `--lt-table-surface` | `var(--lt-color-neutral-canvas)`, the surface of the rows with `data-sticky` |
+| `--lt-table-scroll-height` | `80dvh`, the maximum height of a container with `data-axis="both"` |
+| `--lt-table-sticky-offset` | `0`, how far from the top the heading row stays. Set it to the height of a page header that stays in view |
+| `--lt-table-surface` | `var(--lt-color-neutral-canvas)`, the surface behind the headings that stay. Set it when the table is on a card |
 
-See [Customising](../../customising/) for how the variables and the layer work, and [A working table](../../patterns/working-table/) for how the parts go together.
+See [Customising](../../customising/).
 
 ## Accessibility
 
+- Give the table a `<caption>` that says what is in it. It is the first thing a screen reader reads.
+- Write `scope="col"` on the heading of a column, and `<th scope="row">` around what a row is called.
+- If a row leads somewhere, put a link in one of its cells. The keyboard does not reach a whole row that can be clicked.
+- Say in the hidden text which row a box chooses, or a screen reader only says "Choose" at every box.
+- Say in the caption that the columns can be sorted, as in the example above.
+
 <ScreenReaderContract component="table" />
 
-- Every column header should be `<th scope="col">`, and the row's own key `<th scope="row">`. Then the screen reader knows which column and row a cell belongs to.
-- Give the table a `<caption>`. It says what the table contains, and is the first thing announced.
-- Never merge cells to make a layout look right. Merged cells make navigation unpredictable.
-- If rows should be clickable, put the link in a cell. A whole row that is clickable cannot be reached by keyboard.
-- `aria-sort` goes on the `<th>`, not on the button, and only on the column the table is sorted by. Columns that are not sorted do not have the attribute.
-- Say in the `<caption>` that the columns can be sorted, for example with `.lt-sr-only`. The screen reader reads the caption when the user reaches the table, and otherwise the buttons in the header are the only hint. Let the hidden text start with a word of its own, after a space, not with a comma: the class takes the text out of the line, browsers then read it with a space in front, and ", columns" becomes "Recovery orders , columns".
-- Screen readers announce a change in `aria-sort` differently, and some not at all. If the change should be spoken, write it in an element with `role="status"`.
+## If something is wrong
+
+| What you see | Why, and what to do |
+| --- | --- |
+| The last rows are cut off in a container you gave a height | Without `data-axis="both"` it only scrolls sideways |
+| The focus is at the top of the page after the user has sorted | The button was replaced when the table was written again. Give the focus to the new one, as [List with filters](../../patterns/list/) does |
+| A screen reader does not say that the order has changed | Some do not announce a change in `aria-sort`. Write it in an element with `role="status"` |
+| A screen reader pauses at an odd place in the caption | The hidden text begins with a comma, and browsers read a space before it. Begin with a word, or with a parenthesis as in the example |
+| An amount is split over two lines, with "EB" on the first | Put the table in `.lt-table-scroll`, where the amounts stay on one line |
+| A table in a cell makes its column too wide | Put it in [a record that opens](#rows-that-open), in a `.lt-table-scroll` of its own |
+| The heading row is hidden by the page's own header | Set `--lt-table-sticky-offset` to the height of the header |
+| The headings do not stay in view on a small screen | They let go in a window lower or narrower than 20rem, where they would take all the room |

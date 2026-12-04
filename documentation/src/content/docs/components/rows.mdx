@@ -7,23 +7,7 @@ import { TabItem, Tabs } from "@astrojs/starlight/components"
 import RowsDemo from "../../../components/RowsDemo.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-A row in a [Table](../table/) that opens to show more about it. What opens can be anything: a text, a form, tabs, or another table. The columns stay readable from top to bottom, and the reader opens the records they want to know more about.
-
-The opener is a `<details>`, so the browser has the keys and the state, and the rows open without JavaScript. The stylesheet shows the rest of the record from that. `<lt-rows>` is optional. It goes around the table when the server writes it again while the page is open, and does what a stylesheet cannot:
-
-- A record the reader has opened stays open through an update, and keeps the focus.
-- Find in page, a link to something in a closed record, and a form that stops on a field in one, open the record.
-- `openAll()` and `closeAll()`.
-
-```ts
-// main.ts, runs once when the app starts
-import { defineLtRows } from "@lo-tek/interfaces/rows"
-import "@lo-tek/interfaces/tokens.css"
-import "@lo-tek/interfaces/table.css"
-import "@lo-tek/interfaces/rows.css"
-
-defineLtRows()
-```
+A [Table](../table/) where a row opens to show more about it, such as a text, a form or another table. The rows open without JavaScript, and `<lt-rows>` [keeps them open](#when-you-need-the-web-component) when the server updates the table.
 
 ## How to use it
 
@@ -33,12 +17,7 @@ defineLtRows()
   </TabItem>
   <TabItem label="Plain HTML">
     ```html
-    <!-- The stylesheets the page needs. Without a build step it is `<link>`,
-         not `import`: a browser does not resolve a package name. -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/table/table.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/rows/rows.css">
-    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
     ```
 
     ```html
@@ -53,7 +32,8 @@ defineLtRows()
           </tr>
         </thead>
         <!-- One <tbody> per record, with an id made from the data. The first row
-             is always shown, and the opener is in one of its cells. -->
+             is always shown. scope="rowgroup" makes the cell the heading of the
+             whole record. -->
         <tbody id="LR-2079-0112">
           <tr>
             <th scope="rowgroup">
@@ -62,7 +42,7 @@ defineLtRows()
             <td>4 March 2079</td>
             <td data-align="end">EB 7,150</td>
           </tr>
-          <!-- What opens: one cell across the columns, with anything in it. -->
+          <!-- What opens. colspan is the number of columns in the table. -->
           <tr>
             <td colspan="3">
               <div class="lt-table__content">
@@ -90,14 +70,13 @@ defineLtRows()
       </table>
     </lt-rows>
 
-    <!-- Once for the whole app, in the page template. Not once per component. -->
     <script type="module">
-      import { defineLtRows } from
-        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/rows/lt-rows.js"
+      import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
 
-      defineLtRows()
+      defineLt()
     </script>
     ```
+
   </TabItem>
   <TabItem label="React">
     ```ts
@@ -110,6 +89,8 @@ defineLtRows()
     import { defineLtRows } from "@lo-tek/interfaces/rows"
     import "@lo-tek/interfaces/rows.css"
 
+    // Is the page rendered on a server? Then call this in a useEffect at the
+    // root. It writes attributes, and has to wait until React has hydrated.
     defineLtRows()
     ```
 
@@ -123,7 +104,8 @@ defineLtRows()
       reference: string
       recovered: string
       offer: string
-      /** What opens. Anything, also another table. */
+      /** What opens. It is rendered while the record is closed too. To wait
+          until it opens, keep `open` from `onToggle` on the <details> in state. */
       children: ReactNode
     }
 
@@ -146,6 +128,8 @@ defineLtRows()
       )
     }
 
+    // React keeps the records open by itself. Here <lt-rows> is for links and
+    // find in page, and you can leave it out.
     export function Recoveries() {
       return (
         <lt-rows>
@@ -170,9 +154,6 @@ defineLtRows()
     }
     ```
 
-    React keeps the `<details>` and its state through a new render by itself, so `<lt-rows>` is there for find in page and links, and can be left out. The children are rendered also while the record is closed, and keep their state. To leave them out until it opens, keep `open` from `onToggle` on the `<details>` in state.
-
-    `<lt-rows>` marks the closed content with `hidden="until-found"`. On a page React renders on the server, that must wait until React has hydrated, or React reports attributes it did not write: call `defineLtRows()` in a `useEffect` at the root, or leave `<lt-rows>` out.
   </TabItem>
   <TabItem label="Astro">
     ```astro
@@ -235,12 +216,9 @@ defineLtRows()
   </TabItem>
   <TabItem label="Datastar">
     ```html
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/table/table.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/rows/rows.css">
-    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
 
-    <!-- The host stands outside what the server sends again. Here that is the
+    <!-- <lt-rows> is outside what the server sends again. Here that is the
          table, by its id. -->
     <lt-rows>
       <table class="lt-table" id="recoveries">
@@ -253,7 +231,8 @@ defineLtRows()
           </tr>
         </thead>
         <!-- One <tbody> per record, with an id made from the data. The first row
-             is always shown, and the opener is in one of its cells. -->
+             is always shown. scope="rowgroup" makes the cell the heading of the
+             whole record. -->
         <tbody id="LR-2079-0112">
           <tr>
             <th scope="rowgroup">
@@ -262,7 +241,7 @@ defineLtRows()
             <td>4 March 2079</td>
             <td data-align="end">EB 7,150</td>
           </tr>
-          <!-- What opens: one cell across the columns, with anything in it. -->
+          <!-- What opens. colspan is the number of columns in the table. -->
           <tr>
             <td colspan="3">
               <div class="lt-table__content">
@@ -290,28 +269,18 @@ defineLtRows()
       </table>
     </lt-rows>
 
-    <!-- Once for the whole app, in the page template. Not once per component. -->
+    <!-- Datastar last, so the web component is there at the first request. -->
     <script type="module">
-      import { defineLtRows } from
-        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/rows/lt-rows.js"
+      import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
 
-      defineLtRows()
+      defineLt()
     </script>
-
-    <!-- Datastar itself, after the registration: module scripts run in the
-         order they stand, so no request goes out before the web components
-         exist. -->
     <script type="module"
             src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
     ```
 
-    The server sends the table again with `datastar-patch-elements`, as it would be for someone who has just arrived. The records the reader has opened stay open with the new content, and the focus stays where it was. Without `<lt-rows>` the morph removes `open`, which the server did not send, and the record closes under the reader.
-
-    To fetch the content when the record opens, put the request on the `<details>`, which sends `toggle`: `data-on:toggle="el.open && @get('/recoveries/LR-2079-0113')"`. Without `__once`: an update of the table writes over the content that was fetched, and a record that is put back open after it sends `toggle` again, so the content is fetched anew.
   </TabItem>
   <TabItem label="kotlinx.html">
-    On a Kotlin or Java server, with kotlinx.html and `lo-tek-kotlinx-html`. `content` is a function, so a record can hold anything, as `children` does in React. kotlinx.html has no `details` in a `th`, so `ltTableOpener` writes the opener.
-
     ```kotlin
     import kotlinx.html.*
     import no.lotek.*
@@ -348,6 +317,7 @@ defineLtRows()
                         id = recovery.reference
                         tr {
                             th(ThScope.rowGroup) {
+                                // kotlinx.html has no details in a th.
                                 ltTableOpener { +recovery.reference }
                             }
                             td { +recovery.recovered }
@@ -367,7 +337,7 @@ defineLtRows()
     ```
 
     ```kotlin
-    // Once for the whole app, in the page template. Not once per component.
+    // Once, in the page template.
     head { link(rel = "stylesheet", href = LotekWebJar.CSS) }
     body {
         recoveries()
@@ -377,27 +347,51 @@ defineLtRows()
   </TabItem>
 </Tabs>
 
-## The markup
-
-- **One `<tbody>` is one record.** The first row is always shown, and the rest of the `<tbody>` is what opens. The record is one element to send again, to sort and to give a key.
-- **The id on the `<tbody>` comes from the data,** never from the loop index or a counter. It is how a record is found again after an update. See [An id in a loop](/when-the-server-updates-the-page/#an-id-in-a-loop).
-- **The opener can stand in any cell of the first row.** Usually it is the heading. When the heading is a link to the record's own page, put the opener on the value there is more to say about, such as a status, and let its text say which record it is: `<summary>Denied<span class="lt-sr-only">, LR-2079-0112</span></summary>`.
-- **The `<details>` holds its `<summary>` and nothing else.** What opens is in the next row, where it can be as wide as the table.
-- **`scope="rowgroup"`** on the heading says that it is the heading of everything in the `<tbody>`, the content included.
-- **`colspan`** is the number of columns in the table.
-- **`<lt-rows>` goes around the container that scrolls,** and outside what the server sends again. A table that can be wider than a phone needs [the container](../table/#wide-tables), and three columns are enough: Firefox does not break a reference at its hyphens. What opens keeps to the width of the container.
+- One `<tbody>` is one record. The first row is always shown, and the rest of the `<tbody>` is what opens.
+- Make the id on each `<tbody>` from a key in the data, and not from its place in the list. The record is found again by the id after an update. See [An id in a loop](/when-the-server-updates-the-page/#an-id-in-a-loop).
+- Only the opener opens the record. The reader can still mark the text in the other cells, and the row can have a checkbox, a link or a menu of its own.
+- The opener can be in any cell of the first row. If the heading is a link to the record's own page, you can open the record from its status, and say there which record it is: `<summary>Denied<span class="lt-sr-only">, LR-2079-0112</span></summary>`.
 - To open a record from the server, write `open` on its `<details>`.
 
-Only the opener opens the record, and not a press anywhere in the row. The reader can mark the text in the other cells, and a row can have a checkbox, a link and a menu of its own.
+## When you need the web component
 
-With `data-variant="striped"` every other record is striped, and not every other row. `data-sticky`, `data-density` and [choosing rows](../table/#choosing-rows) work as in any table.
+The opener is the browser's own `<details>`, and the stylesheet shows the rest of the record when it is open. If that is all you need, leave out both `<lt-rows>` and the script.
+
+| What you need | What `<lt-rows>` does |
+| --- | --- |
+| The server sends the table again while the page is open | The records the reader has opened stay open, and the focus stays where it was |
+| A link, the browser's search in the page or a form with an error leads to something in a closed record | The record opens |
+| A button that opens every record | [`openAll()`](#open-all) opens them |
+
+## When the server sends the table again
+
+Send the table as you would to someone who has just opened the page, and keep `<lt-rows>` outside what you send.
+
+To fetch the content when a record is opened, put the request on the `<details>`. This is how it looks in Datastar:
+
+```html
+<!-- Do not add __once. An update writes over the content that was
+     fetched, and the record then sends `toggle` again, so that the
+     content is fetched anew. -->
+<details class="lt-table__opener" data-on:toggle="el.open && @get('/recoveries/LR-2079-0113')">
+  <summary>LR-2079-0113</summary>
+</details>
+```
+
+## Who decides what is open
+
+The reader decides until the server says something new. If it sends the same table again, with a record closed as before, the record stays open. If it sends `open` on a record that was closed the last time, the record opens. A record that a script of yours has closed stays closed.
+
+With `server-controlled` on `<lt-rows>`, every update decides. The server then has to know what the reader opens, and you tell it from the `toggle` event on the `<details>`.
 
 ## A table in the content
 
-A table in a record looks as it does alone, and can have records of its own:
+A record can hold another table, and that table can have records of its own:
 
 ```html
 <div class="lt-table__content">
+  <!-- The content is never wider than the outer table, so a wide table
+       scrolls in a container of its own. -->
   <div class="lt-table-scroll" tabindex="0" role="region" aria-label="Items in LR-2079-0112">
     <table class="lt-table">
       <caption>Items</caption>
@@ -411,11 +405,17 @@ A table in a record looks as it does alone, and can have records of its own:
 </div>
 ```
 
-The content takes the width there is and asks for none, so a wide table in it scrolls in its own container. If its records are to survive an update too, put another `<lt-rows>` around it. That one is inside what the outer table sends again, so it keeps its records through a morph, and not when the nodes are replaced.
+To keep the records in the inner table open too, put another `<lt-rows>` around that table. It works when the update is a morph, and not when it replaces the elements, as `innerHTML` does.
+
+## Wide and striped tables
+
+A table with three columns can already be too wide for a phone. Put [the container that scrolls](../table/#wide-tables) around the table, inside `<lt-rows>`.
+
+`data-variant="striped"` colours every other record instead of every other row. `data-sticky`, `data-density` and [choosing rows](../table/#choosing-rows) work as in any table.
 
 ## Open all
 
-When the reader will read many short texts one after another, give them a button that opens every record:
+Someone who is going to read many short texts one after another needs a button that opens every record:
 
 ```html
 <button class="lt-button" data-variant="secondary" type="button" id="open-all">Open all</button>
@@ -426,47 +426,48 @@ When the reader will read many short texts one after another, give them a button
 </script>
 ```
 
-`closeAll()` closes them. If the focus is in a record that closes, it goes to the record's opener.
+To have only one record open at a time, give every `<details>` the same `name`, and the browser closes the others. The reader can then not compare two records, so do it rarely.
 
-To have one record open at a time, give every `<details>` the same `name`, which is the browser's own way. Do it rarely: opening one then moves the others, and two records cannot be compared.
+## Attributes and events
 
-## Who decides what is open
-
-The reader does, until the server says something new. A table sent again with the record closed, as it was the first time, is not news, and the record stays open. One sent with `open` on a record that came without it is news, and the record opens.
-
-A script of your own that closes a record the reader opened, with `details.open = false`, is followed, and the record stays closed through the next update.
-
-With `server-controlled` on `<lt-rows>` the server's word counts every time. Then the server has to know what the reader opened, and the `toggle` event on the `<details>` tells it.
-
-| Attribute | Effect |
+| On `<lt-rows>` | Effect |
 | --- | --- |
 | `server-controlled` | The server decides what is open in every update |
 
 | Method | What it does |
 | --- | --- |
 | `openAll()` | Opens every record |
-| `closeAll()` | Closes every record |
+| `closeAll()` | Closes every record. If the focus is in one of them, it moves to its opener |
 
-The component has no events of its own: the browser sends `toggle` on the `<details>`. It does not bubble.
+| Event | When |
+| --- | --- |
+| `toggle`, on the `<details>` | The browser's own. The record has opened or closed. It does not bubble, so listen on the `<details>` itself |
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-table__opener` | The `<details>` in the cell. The arrow is `::after` on its `<summary>` |
+| `.lt-table__opener` | The `<details>` in the cell, with only a `<summary>` in it. The arrow is `::after` on the `<summary>` |
 | `.lt-table__content` | What opens |
 
 | Variable | Default |
 | --- | --- |
 | `--lt-table-content-padding` | `var(--lt-spacing-3) var(--lt-spacing-3) var(--lt-spacing-5)` |
 
-Both are in `table.css`, so a page that does not use `<lt-rows>` needs nothing from `rows.css`.
+They are all in `table.css`. You only need `rows.css` with `<lt-rows>`. See [Customising](../../customising/).
 
 ## Accessibility
 
+- Write something about the record in the opener, such as its reference, and not "Show more". A screen reader user can go from button to button, and then hears only that text.
+- The opener opens with Enter and Space. Tab goes on to the next control in the row, and then into the content.
+- A closed record is one row to a screen reader, and its content is neither read nor counted.
+
 <ScreenReaderContract component="rows" />
 
-- The opener is in the tab order and opens with Enter and Space. Every other key belongs to the content.
-- A closed record is one row to a screen reader. Its content is not read, and not counted, until it is open.
-- Tab goes from the opener to the next control in the row, and into the content after the row. A short text in the content is the next thing a screen reader reads after the row.
-- Write what the row says about the record, not "Show more". The name of the opener is how a reader who jumps between buttons knows which record it is.
+## If something is wrong
+
+| What you see | Why, and what to do |
+| --- | --- |
+| After an update a record has closed, or another one is open, and the console says `a <tbody> that opens has no id` | Give each `<tbody>` an id made from the data |
+| Every record closes when the server sends the table | There is no `<lt-rows>`, or it is part of what the server replaces. Put it outside |
+| React reports attributes it did not write, on a page rendered on the server | `<lt-rows>` marked the closed content before React had hydrated. Call `defineLtRows()` in a `useEffect` at the root, or leave `<lt-rows>` out |

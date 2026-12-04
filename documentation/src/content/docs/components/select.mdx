@@ -6,7 +6,7 @@ description: A dropdown list. CSS component with one class and no JavaScript.
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-The same appearance and states as [Input](../input/), on a real `<select>`. The browser's own list is then used, the one that already works with the keyboard, screen readers and the phone's built-in picker.
+A list where the user chooses one value. It is the browser's own `<select>`, so the keyboard, screen readers and the list on a phone work as the user is used to.
 
 ## How to use it
 
@@ -32,24 +32,20 @@ The same appearance and states as [Input](../input/), on a real `<select>`. The 
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** you spread the attributes in. That is the route in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
-<select {...lt.select({ picker: "styled" })} id="building" name="building">
+// The options are `state` and `picker: "styled"`.
+<label {...lt.label()} htmlFor="building">Building</label>
+<select {...lt.select()} id="building" name="building">
   <option value="">Choose a building</option>
   <option value="saltline">Saltline Tower</option>
 </select>
 ```
 
-The import goes to `/react` here, since the block is JSX. From there the keys are called `className` and `htmlFor`. In Astro and anything else without React you import `@lo-tek/interfaces` and get `class` and `for`.
-
-**If the element is already there,** you set them on it. That is the route when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on a field that is already on the page
 import { lt, type FieldState } from "@lo-tek/interfaces"
 
 const field = document.querySelector<HTMLSelectElement>("#building")
@@ -58,18 +54,13 @@ if (!field) throw new Error("element not found")
 field.addEventListener("change", () => {
   const state: FieldState = field.value === "" ? "invalid" : "default"
 
+  // Give all the options every time. The ones you leave out are taken away.
   lt.setAttributes(field, lt.select({ state, picker: "styled" }))
 })
 ```
 
-`state` is the same type as in [Input](../input/) and [Textarea](../textarea/). When the field goes back to `"default"`, `lt.setAttributes` removes both `data-state` and `aria-invalid`.
-
-Every call sets the whole state. If you leave out `picker`, `data-picker` is removed in the same way as `data-state`, so pass the options the field should keep.
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -106,17 +97,18 @@ fun FlowContent.building() {
 </Fragment>
 </Example>
 
-| `data-state` | Used for |
+| Attribute | Used for |
 | --- | --- |
-| *(omitted)* | Normal state |
-| `invalid` | Validation has failed |
-| `success` | The choice is confirmed valid. Use sparingly. |
+| `data-state="invalid"` and `aria-invalid="true"` | The choice is wrong, or missing |
+| `data-state="success"` | The choice has been checked and is right. Use it sparingly |
+| `data-picker="styled"` | The list has the look of the theme, as in [The list drawn in the page](#the-list-drawn-in-the-page) |
 
-The first `<option>` should have an empty `value` when the field is required. Then `required` actually stops the submission until the user has chosen something.
+- Give the first `<option>` an empty `value`. With `required` on the field, the form is then not sent before the user has chosen something.
+- To let the user search, use a [Suggestion](../suggestion/).
 
 ## The list drawn in the page
 
-The list that pops up is normally a window from the operating system, and no CSS reaches into it. With `data-picker="styled"` the field asks the browser to draw the list inside the page instead, so it gets the system's colours, spacing and shadow.
+The list normally comes from the operating system, and CSS cannot change it. With `data-picker="styled"`, the browser draws it in the page instead, with the colours and the spacing of the theme:
 
 <Example styles={["select", "label"]} layout="stack" maxWidth="26rem" code={`
 <label class="lt-label" for="floor-type">Floor type</label>
@@ -129,57 +121,62 @@ The list that pops up is normally a window from the operating system, and no CSS
 </select>
 `} />
 
-This is the same `<select>` as before. It is submitted with the form, read by screen readers and works with the keyboard in exactly the same way, and the markup is unchanged apart from the attribute.
-
-An option longer than the field then wraps over several lines, and the field gets taller. If it should be clipped with "…" instead, put `<button><selectedcontent></selectedcontent></button>` first in the `<select>`. The browser does not create `<selectedcontent>` by itself, but fills it with the selected option when it is there, and LO-TEK clips it. Browsers without support skip the button.
-
-Groups made with `<optgroup label="…">` get their heading in smaller, muted text, so it stands apart from the options.
-
-Support differs between browsers, which is why this has to be switched on:
-
 | Browser | What the user sees |
 | --- | --- |
-| Chromium and Safari that support `appearance: base-select` | The list is drawn in the page, with LO-TEK's colours |
-| Firefox | The browser's own list, as without the attribute |
+| Chromium and Safari, in the versions that support `appearance: base-select` | The list drawn in the page |
+| Firefox, and every browser in high contrast mode | The browser's own list |
 
-That is the one condition the stylesheet asks about, so every version that has `appearance: base-select` draws the list in the page. LO-TEK is tested in Chromium 148 and WebKit 26.4. Firefox gets no new functionality, but nothing that looks broken either. If all users should see the same thing, leave the attribute out.
+The field works in the same way in all of them. If everyone has to see the same list, leave the attribute out.
 
-In high contrast mode the field falls back to the browser's own list in all browsers. The system colours are the only ones guaranteed to be readable there.
+## Beside its label
 
-```ts
-import { lt } from "@lo-tek/interfaces"
+A small field, such as "Items per page", can be as wide as its text, and be on the same line as its label:
 
-lt.select({ picker: "styled" })
-// { class: "lt-select", "data-picker": "styled" }
+```css
+.page-size {
+  --lt-select-width: auto;
+  display: flex;
+  align-items: baseline;
+  gap: var(--lt-spacing-2);
+}
+```
+
+```html
+<div class="page-size">
+  <label class="lt-label" for="page-size">Items per page</label>
+  <select class="lt-select" id="page-size" name="page-size">
+    <option>25</option>
+    <option>50</option>
+  </select>
+</div>
 ```
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-select` | The dropdown list. The state comes from `data-state`, the list from `data-picker`. |
+| `.lt-select` | The field. The arrow is a background image, so `background-image: none` takes it away. With `data-picker="styled"` it is `::picker-icon` |
 
 | Variable | Default | Applies to |
 | --- | --- | --- |
 | `--lt-select-width` | `100%` | The width of the field |
-| `--lt-select-padding` | `var(--lt-spacing-2) var(--lt-spacing-3)` | The space inside the field |
+| `--lt-select-padding` | `var(--lt-spacing-2) var(--lt-spacing-3)` | The space inside the field. The side with the arrow only follows it with `data-picker="styled"` |
 | `--lt-select-radius` | `var(--lt-spacing-1)` | The field, and the list drawn in the page |
 | `--lt-select-option-padding` | `var(--lt-spacing-2) var(--lt-spacing-3)` | One option in the list drawn in the page |
 | `--lt-select-viewport-margin` | `var(--lt-spacing-2)` | Space between the list and the edge of the window |
 
-The arrow is two gradients in the background, drawn in `--lt-color-neutral-text-subtle`, so it follows the theme. To remove it, set `background-image: none`. With `data-picker="styled"` the browser draws the arrow itself, and it is styled with `::picker-icon`.
-
-In the default appearance the space for the arrow at the end of the field is fixed, since the arrow is drawn a fixed distance from the edge, and `--lt-select-padding` applies to the other three sides. With `data-picker="styled"` the arrow takes its own space, and the variable applies to all four.
-
-A compact field, such as "Items per page", becomes as wide as its content with `--lt-select-width: auto`. If the label should sit beside the field, the layout around them decides that, not LO-TEK. `.lt-label` is a block, and a row with `display: flex` and `align-items: baseline` around the two puts them on one line.
-
-See [Customising](../../customising/) for how the variables and the layer work.
+See [Customising](../../customising/).
 
 ## Accessibility
 
+- The field needs a [Label](../label/). An `<option>` that says "Choose a building" does not replace it.
+- If there are more than about seven options, put the ones that belong together in an `<optgroup label="…">`.
+- Do not send the form when the choice changes. Someone with a keyboard goes through the options with the arrow keys, and would send the form at the first one.
+
 <ScreenReaderContract component="select" />
 
-- An `<option>` that says "Choose a building" is a label in disguise, not a replacement for `<label>`.
-- If the list has more than about seven options that belong together logically, group them with `<optgroup label="…">`.
-- Do not submit the form automatically on change. Keyboard users move through the options with the arrow keys and would submit the form on the first one they pass.
-- If you need search, multiple selection or icons in the list, `<select>` is the wrong tool. Build it as a standalone component instead of restyling this element.
+## If something is wrong
+
+| What you see | Why, and what to do |
+| --- | --- |
+| With `data-picker="styled"`, a long choice makes the field higher | Write `<button><selectedcontent></selectedcontent></button>` first in the `<select>`. The text is then cut off with "…". A browser that does not know it ignores it |
