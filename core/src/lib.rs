@@ -36,6 +36,7 @@ mod names;
 mod nesting;
 mod parts;
 mod references;
+pub mod strings;
 pub mod styles;
 mod suppress;
 pub mod takeover;

@@ -12,6 +12,7 @@ use std::io::{IsTerminal, Read};
 
 use crate::fetch;
 use crate::output::{count, error, fail, log, shown};
+use lotek_core::strings::{diagnose_strings, strings_with_html, Markup};
 use lotek_core::styles::{read_styles, Styles};
 use lotek_core::text::utf16;
 use lotek_core::types::{Reading, Severity};
@@ -338,6 +339,21 @@ fn read_style_sheets(paths: &[&str]) -> Styles {
     styles
 }
 
+/// The HTML in the strings of a TypeScript or JavaScript file, or `None` for
+/// a file that is markup itself. The editor reads the same two languages the
+/// same way, see `lsp.rs`.
+///
+/// A `.js` file with JSX in it is read as markup, like `.jsx`: there the
+/// markup stands outside the strings.
+fn strings_of(file: Option<&str>, text: &[u16]) -> Option<Vec<Markup>> {
+    let extension = std::path::Path::new(file?).extension()?.to_str()?;
+    if !["ts", "mts", "cts", "js", "mjs", "cjs"].contains(&extension) {
+        return None;
+    }
+    let (strings, jsx) = strings_with_html(text);
+    (!jsx).then_some(strings)
+}
+
 struct Source {
     name: String,
     text: String,
@@ -457,12 +473,45 @@ pub fn run(arguments: &[String]) {
         });
     }
 
+    let read: Vec<(Vec<u16>, Option<Vec<Markup>>)> = sources
+        .iter()
+        .map(|source| {
+            let text = utf16(&source.text);
+            let strings = strings_of(source.file.as_deref(), &text);
+            (text, strings)
+        })
+        .collect();
+    // A script without HTML in its strings is like an empty file: one among
+    // several is not an error, but a run over nothing else has checked nothing.
+    let no_strings = !nothing
+        && read
+            .iter()
+            .all(|(_, strings)| strings.as_ref().is_some_and(Vec::is_empty));
+    if no_strings {
+        error(&if sources.len() == 1 {
+            format!(
+                "No markup to check: no string in \"{}\" is HTML with LO-TEK in it. Tag a template literal with html, or write /* HTML */ before a string, to have it checked.",
+                shown(&sources[0].name)
+            )
+        } else {
+            format!(
+                "No markup to check: no string in the {} files is HTML with LO-TEK in it. Tag a template literal with html, or write /* HTML */ before a string, to have it checked.",
+                sources.len()
+            )
+        });
+    }
+
     let mut found = 0;
-    for source in &sources {
-        let text = utf16(&source.text);
+    for (source, (text, strings)) in sources.iter().zip(&read) {
         let vocabulary = vocabularies.of(source.file.as_deref());
-        let findings = diagnose(&text, &vocabulary, styles.as_ref(), source.reading);
-        let lines = Lines::new(&text);
+        let check = |text: &[u16], reading| diagnose(text, &vocabulary, styles.as_ref(), reading);
+        let findings = match strings {
+            // A string is a template also with `--rendered`: what it points
+            // at can be in the one it is put into.
+            Some(strings) => diagnose_strings(strings, |html| check(html, Reading::Template)),
+            None => check(text, source.reading),
+        };
+        let lines = Lines::new(text);
         for finding in findings {
             found += 1;
             let (line, column) = lines.line_and_column(finding.start);
@@ -484,13 +533,13 @@ pub fn run(arguments: &[String]) {
             "\n{} in {files}.",
             count(found, "finding", "findings")
         ));
-    } else if !nothing {
+    } else if !nothing && !no_strings {
         log(&format!("The markup matches LO-TEK in {files}."));
     }
     for reason in &unread {
         error(reason);
     }
-    if found > 0 || nothing || !unread.is_empty() {
+    if found > 0 || nothing || no_strings || !unread.is_empty() {
         std::process::exit(1);
     }
 }

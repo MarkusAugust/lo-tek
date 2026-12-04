@@ -25,6 +25,10 @@
 //! counts in. The documents are sent whole on every change: the core spends a
 //! couple of milliseconds on a page, and that keeps the server simple.
 //!
+//! In a TypeScript or JavaScript document it reads the HTML in the strings, as
+//! `lotek check` does in such a file, and nothing else. See
+//! `lotek_core::strings` for what counts as HTML. JSX is left to the types.
+//!
 //! `initializationOptions` can have `manifest`, a path to a manifest that
 //! comes before the others, `rendered`, which checks the documents as whole
 //! pages, and `htmlService`, the languages the editor completes the
@@ -35,6 +39,9 @@ use std::rc::Rc;
 use std::time::SystemTime;
 
 use lotek_core::json::{parse, Json};
+use lotek_core::strings::{
+    complete_in_strings, diagnose_strings, hover_in_strings, strings_with_html,
+};
 use lotek_core::text::utf16;
 use lotek_core::types::{Finding, Reading, Severity, SuggestionKind, Vocabulary};
 use lotek_core::{diagnose, manifest, Lines};
@@ -68,6 +75,13 @@ struct Document {
     language: String,
     text: Vec<u16>,
     findings: Vec<Finding>,
+}
+
+impl Document {
+    /// Whether the markup is in the strings, and the rest is code.
+    fn is_script(&self) -> bool {
+        matches!(self.language.as_str(), "typescript" | "javascript")
+    }
 }
 
 /// The manifest that applies, and where it came from.
@@ -394,6 +408,11 @@ impl Server {
         let document = &mut self.documents[index];
         document.findings = match vocabulary {
             None => Vec::new(),
+            // A string is a template also with `rendered`, as on the command line.
+            Some(v) if document.is_script() => {
+                let (strings, _) = strings_with_html(&document.text);
+                diagnose_strings(&strings, |html| diagnose(html, &v, None, Reading::Template))
+            }
             Some(v) => {
                 let reading = if self.rendered {
                     Reading::Page
@@ -599,7 +618,14 @@ impl Server {
         // Where the editor has a service of its own for the elements in the
         // language, they are left to it, or each would be suggested twice.
         let html = self.html_service.contains(&document.language);
-        let items = lotek_core::complete::complete(&document.text, offset, html, &vocabulary)
+        let complete =
+            |text: &[u16], offset| lotek_core::complete::complete(text, offset, html, &vocabulary);
+        let suggestions = if document.is_script() {
+            complete_in_strings(&document.text, offset, complete)
+        } else {
+            complete(&document.text, offset)
+        };
+        let items = suggestions
             .iter()
             .map(|s| {
                 let mut entries = vec![
@@ -641,7 +667,14 @@ impl Server {
         };
         let document = &self.documents[index];
         let html = self.html_service.contains(&document.language);
-        match lotek_core::complete::hover(&document.text, offset, html, &vocabulary) {
+        let hover =
+            |text: &[u16], offset| lotek_core::complete::hover(text, offset, html, &vocabulary);
+        let found = if document.is_script() {
+            hover_in_strings(&document.text, offset, hover)
+        } else {
+            hover(&document.text, offset)
+        };
+        match found {
             Some(found) => object(vec![
                 ("contents", markdown(&found.text)),
                 (
@@ -1445,6 +1478,70 @@ mod tests {
         server.html_service = vec!["html".into()];
         assert_eq!(says(&mut server, "html", "<lt-pop|over>"), None);
         assert!(says(&mut server, "html", "<b class=\"lt-bu|tton\">").is_some());
+    }
+
+    #[test]
+    fn reads_the_strings_of_a_script_and_not_the_code() {
+        let mut server = started();
+        let content = r#"const a: Map<string, Array<lt-buton>> = x\n// <b class=\"lt-buton\">\nconst b = html`<p>${n > 1 ? \"a\" : \"b\"}</p>\n<b class=\"lt-buton\">x</b>`"#;
+        for language in ["typescript", "javascript"] {
+            server.handle(&request(
+                1,
+                "textDocument/didOpen",
+                &format!(
+                    r#"{{"textDocument":{{"uri":"file:///a.{language}","languageId":"{language}","version":1,"text":"{content}"}}}}"#
+                ),
+            ));
+            let sent = server.take();
+            let published = sent
+                .iter()
+                .find(|m| {
+                    m.get("method").and_then(Json::as_str)
+                        == Some("textDocument/publishDiagnostics")
+                })
+                .unwrap();
+            let diagnostics = published
+                .get("params")
+                .and_then(|p| p.get("diagnostics"))
+                .and_then(Json::as_array)
+                .unwrap();
+            assert_eq!(diagnostics.len(), 1, "{language}: {diagnostics:?}");
+            assert_eq!(
+                diagnostics[0].get("range").unwrap().to_compact(),
+                r#"{"start":{"line":3,"character":10},"end":{"line":3,"character":18}}"#
+            );
+        }
+        let completed = asked(
+            &mut server,
+            "textDocument/completion",
+            "typescript",
+            "const b = html`<b class=\"lt-bu|\">`",
+        );
+        assert!(labels(&completed).contains(&"lt-button"));
+        let elements = asked(
+            &mut server,
+            "textDocument/completion",
+            "typescript",
+            "const b = `<lt-|`",
+        );
+        assert!(labels(&elements).contains(&"lt-popover"));
+        let code = asked(
+            &mut server,
+            "textDocument/completion",
+            "typescript",
+            "const b = a <lt-|",
+        );
+        assert!(labels(&code).is_empty());
+        let hover = asked(
+            &mut server,
+            "textDocument/hover",
+            "typescript",
+            "const b = html`<b class=\"lt-bu|tton\">`",
+        );
+        assert_eq!(
+            hover.get("range").unwrap().to_compact(),
+            r#"{"start":{"line":0,"character":25},"end":{"line":0,"character":34}}"#
+        );
     }
 
     #[test]

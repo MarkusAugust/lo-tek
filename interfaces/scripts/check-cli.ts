@@ -1990,6 +1990,49 @@ block(async () => {
   )
   expect(!found.out.includes("right.html:"), "the right file got a finding")
 
+  // In a script the HTML in the strings is checked, with the position in the
+  // file, and the code around it is not.
+  const script = join(folder, "page.ts")
+  await writeFile(
+    script,
+    [
+      "type Row = Array<lt-nothing>",
+      "// <lt-nothing>",
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: the holes are part of the file.
+      'export const row = (r) => html`<li class="${r > 1 ? "lt-odd" : ""}">${r}</li>',
+      '  <b class="lt-buton">Save</b>`',
+      "export const open = '<lt-nothing>' + name",
+      "",
+    ].join("\n"),
+  )
+  const strings = await run(["check", script])
+  expect(
+    strings.code === 1 &&
+      strings.out.includes(`${script}:4:13: `) &&
+      strings.out.includes(`${script}:5:23: `) &&
+      strings.err.includes("2 findings in 1 file."),
+    `the strings in a script are not checked as they stand: ${strings.out}${strings.err}`,
+  )
+  // A glob over code without markup has checked nothing, and says so.
+  const code = join(folder, "code.ts")
+  await writeFile(code, "export const one: Array<lt-nothing> = 1\n")
+  const nothing = await run(["check", code])
+  expect(
+    nothing.code === 1 && nothing.err.includes("No markup to check"),
+    `a script without HTML in it passed: ${nothing.out}${nothing.err}`,
+  )
+  expect(
+    (await run(["check", code, right])).code === 0,
+    "a script without HTML beside a page is not an error",
+  )
+  // JSX is markup outside the strings, and is read as it stands.
+  const jsx = join(folder, "app.js")
+  await writeFile(jsx, "export const a = <p><lt-nothing></lt-nothing></p>\n")
+  expect(
+    (await run(["check", jsx])).out.includes(`${jsx}:1:22: `),
+    "the JSX in a .js file is not read",
+  )
+
   // From standard input, the way a test in an app sends the HTML the server makes
   const child = Bun.spawn([...COMMAND, "check"], {
     env: ENVIRONMENT,

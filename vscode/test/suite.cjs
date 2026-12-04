@@ -47,6 +47,9 @@ const PROMISED_LANGUAGES = [
   "edge",
 ]
 
+/** The languages where the markup is in the strings. They have no snippets. */
+const PROMISED_SCRIPTS = ["typescript", "javascript"]
+
 /** Waits until the document's findings are what the test wants, or gives up. */
 async function diagnosticsFor(uri, wanted) {
   for (let attempt = 0; attempt < 120; attempt++) {
@@ -214,8 +217,7 @@ async function suite() {
   }
 
   // Every snippet applies in exactly the promised languages, and the default
-  // of `lotek.languages` is the same list, so the checks, the classes and
-  // the snippets cover the same files.
+  // of `lotek.languages` is the same list with the scripts.
   const snippets = JSON.parse(
     fs.readFileSync(
       path.join(extension.extensionPath, "dist/lotek.code-snippets"),
@@ -231,7 +233,7 @@ async function suite() {
         "lotek.languages"
       ].default,
     ].sort(),
-    promised,
+    [...promised, ...PROMISED_SCRIPTS].sort(),
     "the default of lotek.languages is not the promised languages",
   )
   for (const name of names) {
@@ -336,6 +338,54 @@ async function suite() {
       offered.length,
       1,
       `<lt-dialog> was suggested ${offered.length} times in ${language}`,
+    )
+  }
+
+  // In TypeScript and JavaScript the HTML in the strings is checked and
+  // completed, and the code around it is not.
+  for (const language of PROMISED_SCRIPTS) {
+    const code = [
+      "const rows = new Map(), n = 2",
+      'const note = "<b> lt-buton"',
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: the hole is part of the file.
+      'const row = html`<p class="${n > 1 ? "a" : "b"}">${n}</p>',
+      '<button class="lt-buton">Send</button>`',
+      "const list = `<lt-po`",
+    ].join("\n")
+    const script = await vscode.workspace.openTextDocument({
+      language,
+      content: code,
+    })
+    await vscode.window.showTextDocument(script)
+    const ours = (d) => d.filter((one) => one.source === "LO-TEK")
+    const [finding, ...more] = ours(
+      await diagnosticsFor(script.uri, (d) => ours(d).length > 0),
+    )
+    assert.deepStrictEqual(more, [], `one finding in ${language}`)
+    assert.strictEqual(finding.range.start.line, 3)
+    assert.strictEqual(script.getText(finding.range), "lt-buton")
+    const at = (text) => script.positionAt(code.indexOf(text) + text.length)
+    const labels = async (position) =>
+      (
+        await vscode.commands.executeCommand(
+          "vscode.executeCompletionItemProvider",
+          script.uri,
+          position,
+        )
+      ).items
+        .filter((item) => item.kind !== snippetKind)
+        .map((item) => item.label.label ?? item.label)
+    assert.ok(
+      (await labels(at('<button class="lt-bu'))).includes("lt-button"),
+      `lt-button is not suggested in a string in ${language}`,
+    )
+    assert.ok(
+      (await labels(at("`<lt-po"))).includes("lt-popover"),
+      `<lt-popover> is not suggested in a string in ${language}`,
+    )
+    assert.ok(
+      !(await labels(at("const rows"))).includes("lt-popover"),
+      `<lt-popover> is suggested in the code in ${language}`,
     )
   }
 

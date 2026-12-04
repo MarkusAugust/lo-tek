@@ -113,6 +113,8 @@ It reads three kinds of input:
   gives an error code instead of being checked. The other addresses and files
   are still checked, and what could not be read is said last.
 
+In a `.ts` or `.js` file it reads [the HTML in the strings](#html-in-strings).
+
 Each finding is written the way a compiler writes it, with file, line and column:
 
 ```text
@@ -201,6 +203,35 @@ http://localhost:8080/form:12:30: error: for="fixer" points at the id "fixer", w
 This is the check that works the same in every language. The HTML the server sends
 looks the same whether it comes from Kotlin, Go, PHP or Node, and that is what
 is checked, not the code that makes it.
+
+### HTML in strings
+
+A server written in TypeScript or JavaScript often has its templates in strings. In a
+file ending in `.ts`, `.mts`, `.cts`, `.js`, `.mjs` or `.cjs`, `check` reads the HTML in
+the strings and nothing else, and each string is a template of its own:
+
+```ts
+const row = (job: Job) => html`
+  <li><a class="lt-link" href="/jobs/${job.id}">${job.name}</a></li>
+`
+stream.patchElements(`<p class="lt-error-text" id="rate-error">${message}</p>`)
+```
+
+```bash
+npx @lo-tek/interfaces check src/templates/*.ts
+```
+
+These strings are HTML:
+
+- a template literal tagged `html`;
+- a string with `/* HTML */` or `// language=HTML` before it;
+- any other string that begins with a tag and has an `<lt-…>` element or an `lt-` class
+  in it, but not a template literal with another tag, such as `css`.
+
+What is in `${…}` is not known, so it gives no finding, and a string inside it is read
+for itself. `--rendered` changes nothing here: what a string points at can be in the
+one it is put into, so check the page the server sends as well. A `.js` file with JSX
+in it is read as it stands, like `.jsx` and `.tsx`.
 
 ### With the stylesheets
 
