@@ -12,8 +12,10 @@ JavaScript framework.
 In Kotlin or Java code that writes the HTML, the builder functions are
 `Lt.field()`, `Lt.button()` and the others, with enums for the values, and
 `Lt.field()` makes `<lt-field>` unnecessary. The rulebook for a JVM server is
-https://lo-tek.sobernetics.no/agent/kotlin.md. The rest of this file is for
-templates that cannot call them.
+https://lo-tek.sobernetics.no/agent/kotlin.md. In TypeScript or JavaScript
+that builds HTML as strings they are `lt.field()` and `lt.button()`, and
+`lt.toHtml()` writes them into the tag. The rest of this file is for templates
+that cannot call them.
 
 It is also the environment with the smallest safety net. No compiler looks at
 the attributes in a template that cannot call a builder function, and no type
@@ -80,42 +82,42 @@ The default variant has no attribute.
 
 | Class | On | Stylesheet | Attributes |
 | --- | --- | --- | --- |
-| `lt-accordion`<br>`lt-accordion__content` | `<details>`<br>`<div>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/accordion/accordion.css` | `data-variant`: plain, ghost |
-| `lt-alert`<br>`lt-alert__title` | `<div>`<br>`<p>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/alert/alert.css` | `data-color`: info, success, warning, danger |
-| `lt-avatar`<br>`lt-avatar-stack` | `<span>`, `<button>`<br>`<ul>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/avatar/avatar.css` | `data-variant`: square<br>`data-size`: small, large |
-| `lt-badge` | `<span>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/badge/badge.css` | `data-color`: success, warning, danger, neutral |
-| `lt-breadcrumbs` | `<ol>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/breadcrumbs/breadcrumbs.css` | none |
-| `lt-button` | `<button>`, `<a href>`, `<a role="link" tabindex="0" aria-disabled="true">`, `<input type="submit">` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/button/button.css` | `data-variant`: secondary, ghost, danger |
-| `lt-card`<br>`lt-card__title` | `<div>`, `<article>`, `<section>`, `<a href>`, `<button>`<br>`<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/card/card.css` | `data-variant`: filled<br>`data-interactive` (flag) |
-| `lt-checkbox`<br>`lt-checkbox-row` | `<input type="checkbox">`<br>`<div>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/checkbox/checkbox.css` | `data-state`: invalid, success |
-| `lt-divider` | `<hr>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/divider/divider.css` | `data-variant`: subtle, strong |
-| `lt-error-text` | `<p>`, `<span>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/error-text/error-text.css` | `data-variant`: warning |
+| `lt-accordion`<br>`lt-accordion__content` | `<details>`<br>`<div>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/accordion/accordion.css` | `data-variant`: plain, ghost |
+| `lt-alert`<br>`lt-alert__title` | `<div>` or another that fits<br>`<p>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/alert/alert.css` | `data-color`: info, success, warning, danger |
+| `lt-avatar`<br>`lt-avatar-stack` | `<span>`, `<button>` or another that fits<br>`<ul>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/avatar/avatar.css` | `data-variant`: square<br>`data-size`: small, large |
+| `lt-badge` | `<span>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/badge/badge.css` | `data-color`: success, warning, danger, neutral |
+| `lt-breadcrumbs` | `<ol>`, `<ul>`, `<menu>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/breadcrumbs/breadcrumbs.css` | none |
+| `lt-button` | `<button>`, `<a href>`, `<a role="link" tabindex="0" aria-disabled="true">`, `<summary>`, `<input type="submit">` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/button/button.css` | `data-variant`: secondary, ghost, danger |
+| `lt-card`<br>`lt-card__title` | `<div>`, `<article>`, `<section>`, `<a href>`, `<button>` or another that fits<br>`<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/card/card.css` | `data-variant`: filled<br>`data-interactive` (flag) |
+| `lt-checkbox`<br>`lt-checkbox-row` | `<input type="checkbox">`<br>`<div>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/checkbox/checkbox.css` | `data-state`: invalid, success |
+| `lt-divider` | `<hr>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/divider/divider.css` | `data-variant`: subtle, strong |
+| `lt-error-text` | `<p>`, `<span>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/error-text/error-text.css` | `data-variant`: warning |
 | `lt-fieldset`<br>`lt-legend` | `<fieldset>`<br>`<legend>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/fieldset/fieldset.css` | `data-state`: invalid, success<br>`data-required`: symbol, text<br>`data-optional` (flag) |
-| `lt-file-upload`<br>`lt-file-upload-list` | `<input type="file">`<br>`<ul>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/file-upload/file-upload.css` | `data-state`: invalid, success |
-| `lt-heading` | `<h1>`, `<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/heading/heading.css` | `data-size`: xs, s, m, xl, mega |
-| `lt-help-text` | `<p>`, `<span>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/help-text/help-text.css` | `data-variant`: strong, success, warning |
-| `lt-icon` | `<svg>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/icon/icon.css` | none |
+| `lt-file-upload`<br>`lt-file-upload-list` | `<input type="file">`<br>`<ul>`, `<ol>`, `<menu>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/file-upload/file-upload.css` | `data-state`: invalid, success |
+| `lt-heading` | `<h1>`, `<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/heading/heading.css` | `data-size`: xs, s, m, xl, mega |
+| `lt-help-text` | `<p>`, `<span>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/help-text/help-text.css` | `data-variant`: strong, success, warning |
+| `lt-icon` | `<svg>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/icon/icon.css` | none |
 | `lt-input` | `<input>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/input/input.css` | `data-state`: invalid, success |
 | `lt-label` | `<label>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/label/label.css` | `data-required`: symbol, text<br>`data-optional` (flag) |
 | `lt-link` | `<a href>`, `<a role="link" tabindex="0" aria-disabled="true">` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/link/link.css` | none |
-| `lt-list` | `<ul>`, `<ol>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/list/list.css` | `data-variant`: plain, divided |
-| `lt-pagination`<br>`lt-pagination__gap` | `<ul>`<br>`<span>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/pagination/pagination.css` | none |
-| `lt-paragraph` | `<p>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/paragraph/paragraph.css` | `data-variant`: lead<br>`data-size`: small, large |
+| `lt-list` | `<ul>`, `<ol>`, `<menu>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/list/list.css` | `data-variant`: plain, divided |
+| `lt-pagination`<br>`lt-pagination__gap` | `<ul>`, `<ol>`, `<menu>`<br>`<span>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/pagination/pagination.css` | none |
+| `lt-paragraph` | `<p>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/paragraph/paragraph.css` | `data-variant`: lead<br>`data-size`: small, large |
 | `lt-progress` | `<progress>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/progress/progress.css` | `data-color`: success, warning, danger |
-| `lt-radio`<br>`lt-radio-row` | `<input type="radio">`<br>`<div>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/radio/radio.css` | `data-state`: invalid, success |
-| `lt-search`<br>`lt-search-row` | `<input type="search">`<br>`<form>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/search/search.css` | `data-state`: invalid, success |
+| `lt-radio`<br>`lt-radio-row` | `<input type="radio">`<br>`<div>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/radio/radio.css` | `data-state`: invalid, success |
+| `lt-search`<br>`lt-search-row` | `<input type="search">`<br>`<form>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/search/search.css` | `data-state`: invalid, success |
 | `lt-select` | `<select>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/select/select.css` | `data-state`: invalid, success<br>`data-picker`: styled |
-| `lt-skeleton` | `<div>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/skeleton/skeleton.css` | `data-variant`: text, circle |
+| `lt-skeleton` | `<div>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/skeleton/skeleton.css` | `data-variant`: text, circle |
 | `lt-skip-link` | `<a href>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/skip-link/skip-link.css` | none |
-| `lt-spinner` | `<span>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/spinner/spinner.css` | `data-size`: small, large |
+| `lt-spinner` | `<span>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/spinner/spinner.css` | `data-size`: small, large |
 | `lt-sr-only` | any tag | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/sr-only/sr-only.css` | none |
-| `lt-steps` | `<ol>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/steps/steps.css` | none |
-| `lt-switch`<br>`lt-switch-row` | `<input type="checkbox">`<br>`<div>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/switch/switch.css` | none |
-| `lt-table`<br>`lt-table__content`<br>`lt-table__opener`<br>`lt-table-scroll`<br>`lt-table__select`<br>`lt-table__sort` | `<table>`<br>`<div>`<br>`<details>`<br>`<div>`<br>`<label>`, `<span>`<br>`<button>`, `<a href>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/table/table.css` | `data-variant`: striped<br>`data-density`: compact<br>`data-hoverable` (flag)<br>`data-sticky` (flag)<br>`data-axis`: both |
-| `lt-tag` | `<span>`, `<button>`, `<li>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/tag/tag.css` | `data-variant`: filled<br>`data-selectable` (flag) |
+| `lt-steps` | `<ol>`, `<ul>`, `<menu>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/steps/steps.css` | none |
+| `lt-switch`<br>`lt-switch-row` | `<input type="checkbox">`<br>`<div>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/switch/switch.css` | none |
+| `lt-table`<br>`lt-table__content`<br>`lt-table__opener`<br>`lt-table-scroll`<br>`lt-table__select`<br>`lt-table__sort` | `<table>`<br>`<div>` or another that fits<br>`<details>`<br>`<div>` or another that fits<br>`<label>`, `<span>` or another that fits<br>`<button>`, `<a href>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/table/table.css` | `data-variant`: striped<br>`data-density`: compact<br>`data-hoverable` (flag)<br>`data-sticky` (flag)<br>`data-axis`: both |
+| `lt-tag` | `<span>`, `<button>`, `<li>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/tag/tag.css` | `data-variant`: filled<br>`data-selectable` (flag) |
 | `lt-textarea` | `<textarea>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/textarea/textarea.css` | `data-state`: invalid, success |
 | `lt-toggle-group`<br>`lt-toggle-group__option` | `<fieldset>`<br>`<label>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/toggle-group/toggle-group.css` | none |
-| `lt-tooltip`<br>`lt-tooltip__bubble` | `<span>`<br>`<span>` | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/tooltip/tooltip.css` | none |
+| `lt-tooltip`<br>`lt-tooltip__bubble` | `<span>` or another that fits<br>`<span>` or another that fits | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/css/tooltip/tooltip.css` | none |
 
 There is also `lt-theme-control`, a class on a radio button that lets the user
 choose a theme. It is in `tokens.css`, and is described under Tokens.
@@ -292,15 +294,15 @@ Three rules apply to all of them:
 | Element | Category | Stylesheet | Registration | Attributes | Events | Classes inside |
 | --- | --- | --- | --- | --- | --- | --- |
 | `<lt-field>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/frame/field/field.css` | `defineLtField()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/components/frame/field/lt-field.js` | `disabled` (flag)<br>`optional` (flag)<br>`described-by` (text) | none | none |
-| `<lt-tabs>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/frame/tabs/tabs.css` | `defineLtTabs()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/components/frame/tabs/lt-tabs.js` | `server-controlled` (flag)<br>`activation`: manual, automatic | `tab-select` (index) | `lt-tabs__list` on `<ul>`<br>`lt-tabs__panel` on `<section>`, `<div>` |
-| `<lt-error-summary>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/frame/error-summary/error-summary.css` | `defineLtErrorSummary()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/components/frame/error-summary/lt-error-summary.js` | `data-autofocus`: false, true<br>`hidden` (flag) | none | `lt-error-summary` on `<lt-error-summary>`<br>`lt-error-summary__title` on `<h1>`, `<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>` |
-| `<lt-popover>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/frame/popover/popover.css` | `defineLtPopover()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/components/frame/popover/lt-popover.js` | `open` (flag)<br>`placement`: bottom-start, bottom-end, top-start, top-end<br>`server-controlled` (flag) | `popover-toggle` (open) | `lt-popover` on `<ul>`, `<div>` |
+| `<lt-tabs>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/frame/tabs/tabs.css` | `defineLtTabs()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/components/frame/tabs/lt-tabs.js` | `server-controlled` (flag)<br>`activation`: manual, automatic | `tab-select` (index) | `lt-tabs__list` on `<ul>`, `<ol>`, `<menu>`<br>`lt-tabs__panel` on `<section>`, `<div>` or another that fits |
+| `<lt-error-summary>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/frame/error-summary/error-summary.css` | `defineLtErrorSummary()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/components/frame/error-summary/lt-error-summary.js` | `data-autofocus`: false, true<br>`hidden` (flag) | none | `lt-error-summary` on `<lt-error-summary>`<br>`lt-error-summary__title` on `<h1>`, `<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>` or another that fits |
+| `<lt-popover>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/frame/popover/popover.css` | `defineLtPopover()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/components/frame/popover/lt-popover.js` | `open` (flag)<br>`placement`: bottom-start, bottom-end, top-start, top-end<br>`server-controlled` (flag) | `popover-toggle` (open) | `lt-popover` on `<ul>`, `<div>` or another that fits |
 | `<lt-rows>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/frame/rows/rows.css` | `defineLtRows()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/components/frame/rows/lt-rows.js` | `server-controlled` (flag) | none | none |
 | `<lt-term>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/frame/term/term.css` | `defineLtTerm()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/components/frame/term/lt-term.js` | none | none | `lt-term` on `<a href>`<br>`lt-term__entry` on `<div>` |
-| `<lt-suggestion>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/frame/suggestion/suggestion.css` | `defineLtSuggestion()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/components/frame/suggestion/lt-suggestion.js` | `prefiltered` (flag)<br>`count-none` (text)<br>`count-zero` (text)<br>`count-one` (text)<br>`count-two` (text)<br>`count-few` (text)<br>`count-many` (text)<br>`count-other` (text)<br>`server-controlled` (flag) | `suggestion-select` (value, label) | `lt-suggestion__list` on `<ul>`<br>`lt-suggestion__empty` on `<p>`<br>`lt-suggestion__option` on `<li>`<br>`lt-suggestion__value` on `<input type="hidden">` |
-| `<lt-dialog>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/frame/dialog/dialog.css` | `defineLtDialog()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/components/frame/dialog/lt-dialog.js` | `open` (flag)<br>`server-controlled` (flag) | `dialog-toggle` (open, returnValue) | `lt-dialog` on `<dialog>` (`data-color`: brand, info, success, warning, danger)<br>`lt-dialog__body` on `<div>`<br>`lt-dialog__title` on `<h1>`, `<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>`<br>`lt-dialog__footer` on `<form>`, `<div>`<br>`lt-dialog__header` on `<div>`<br>`lt-dialog__subtitle` on `<p>` |
+| `<lt-suggestion>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/frame/suggestion/suggestion.css` | `defineLtSuggestion()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/components/frame/suggestion/lt-suggestion.js` | `prefiltered` (flag)<br>`count-none` (text)<br>`count-zero` (text)<br>`count-one` (text)<br>`count-two` (text)<br>`count-few` (text)<br>`count-many` (text)<br>`count-other` (text)<br>`server-controlled` (flag) | `suggestion-select` (value, label) | `lt-suggestion__list` on `<ul>`, `<ol>`, `<menu>`<br>`lt-suggestion__empty` on `<p>` or another that fits<br>`lt-suggestion__option` on `<li>`<br>`lt-suggestion__value` on `<input type="hidden">` |
+| `<lt-dialog>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/frame/dialog/dialog.css` | `defineLtDialog()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/components/frame/dialog/lt-dialog.js` | `open` (flag)<br>`server-controlled` (flag) | `dialog-toggle` (open, returnValue) | `lt-dialog` on `<dialog>` (`data-color`: brand, info, success, warning, danger)<br>`lt-dialog__body` on `<div>` or another that fits<br>`lt-dialog__title` on `<h1>`, `<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>` or another that fits<br>`lt-dialog__footer` on `<form>`, `<div>` or another that fits<br>`lt-dialog__header` on `<div>` or another that fits<br>`lt-dialog__subtitle` on `<p>` or another that fits |
 | `<lt-toast>` | standalone | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/standalone/toast/toast.css` | `defineLtToast()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/components/standalone/toast/lt-toast.js` | `duration` (number)<br>`close-label` (text) | `toast-dismiss` | `lt-toast` on `<lt-toast>`<br>`lt-toast__message` on `<div>`<br>`lt-toast__close` on `<button>` |
-| `<lt-session-timeout>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/frame/session-timeout/session-timeout.css` | `defineLtSessionTimeout()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/components/frame/session-timeout/lt-session-timeout.js` | `warn-at` (number)<br>`expires-at` (number)<br>`activity-interval` (number) | `session-warn`<br>`session-extend`<br>`session-logout`<br>`session-expired`<br>`session-activity` | `lt-session-timeout` on `<lt-session-timeout>`<br>`lt-session-timeout__dialog` on `<dialog>`<br>`lt-session-timeout__title` on `<h1>`, `<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>`<br>`lt-session-timeout__text` on `<p>`<br>`lt-session-timeout__count` on `<span>`<br>`lt-session-timeout__actions` on `<form>` |
+| `<lt-session-timeout>` | frame | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/frame/session-timeout/session-timeout.css` | `defineLtSessionTimeout()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/components/frame/session-timeout/lt-session-timeout.js` | `warn-at` (number)<br>`expires-at` (number)<br>`activity-interval` (number) | `session-warn`<br>`session-extend`<br>`session-logout`<br>`session-expired`<br>`session-activity` | `lt-session-timeout` on `<lt-session-timeout>`<br>`lt-session-timeout__dialog` on `<dialog>`<br>`lt-session-timeout__title` on `<h1>`, `<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>` or another that fits<br>`lt-session-timeout__text` on `<p>` or another that fits<br>`lt-session-timeout__count` on `<span>` or another that fits<br>`lt-session-timeout__actions` on `<form>` |
 | `<lt-connection-status>` | standalone | `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/src/components/standalone/connection-status/connection-status.css` | `defineLtConnectionStatus()` from `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/components/standalone/connection-status/lt-connection-status.js` | `offline-text` (text)<br>`online-text` (text) | `connection-lost`<br>`connection-restored` | `lt-connection-status` on `<lt-connection-status>`<br>`lt-connection-status__bar` on `<div>` |
 
 None of them uses shadow DOM. The content is in plain DOM, so `querySelector`,
@@ -410,6 +412,11 @@ One finding gives an error code, so it belongs in CI next to the tests. It
 catches `lt-buton`, `data-variant="secundary"`, `<lt-modal>` and `<lt-field>`
 without a control or a label.
 
+In a `.ts` or `.js` file it reads the HTML in the strings and nothing else: a
+template literal tagged `html`, a string with `/* HTML */` before it, and any
+other that begins with a tag and has an `<lt-…>` element or an `lt-` class in
+it.
+
 It is made for templates. Comments, `<script>` and `<style>` are skipped, and
 `<?…?>` and `<%…%>` inside a tag do not end it early. These are tested and
 give no false findings:
@@ -443,11 +450,11 @@ const findings = diagnosePage(html)
 
 The check is also in the editor as you type. The VS Code extension "LO-TEK for
 VS Code" gives completion, explanations, error messages and quick fixes in
-sixteen template languages. WebStorm and IntelliJ IDEA Ultimate read
-`web-types.json` from the package without any extension, and the plugin
-"LO-TEK Interfaces" from JetBrains Marketplace adds the error messages and
-completion in HTML in a string marked with `@Language("HTML")` or
-`// language=HTML`.
+sixteen template languages, and in the HTML in TypeScript and JavaScript
+strings. WebStorm and IntelliJ IDEA Ultimate read `web-types.json` from the
+package without any extension, and the plugin "LO-TEK Interfaces" from
+JetBrains Marketplace adds the error messages and completion in HTML in a
+string marked with `@Language("HTML")` or `// language=HTML`.
 
 On the JVM without Node, JTE and Thymeleaf templates included, the check is
 `assertLotek(html)` in a test, the Gradle plugin and

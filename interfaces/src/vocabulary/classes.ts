@@ -45,6 +45,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -66,6 +69,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -89,6 +95,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "p"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -113,6 +122,9 @@ export const classes: Classes = {
       },
       {
         "tag": "button"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -154,6 +166,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "ul"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -167,6 +182,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "span"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -204,6 +222,12 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "ol"
+      },
+      {
+        "tag": "ul"
+      },
+      {
+        "tag": "menu"
       }
     ],
     "attributes": {}
@@ -237,6 +261,9 @@ export const classes: Classes = {
             "true"
           ]
         }
+      },
+      {
+        "tag": "summary"
       },
       {
         "tag": "input",
@@ -292,6 +319,9 @@ export const classes: Classes = {
       },
       {
         "tag": "button"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -329,6 +359,9 @@ export const classes: Classes = {
       },
       {
         "tag": "h6"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -381,6 +414,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -394,6 +430,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "hr"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -418,6 +457,9 @@ export const classes: Classes = {
       },
       {
         "tag": "span"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -562,6 +604,12 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "ul"
+      },
+      {
+        "tag": "ol"
+      },
+      {
+        "tag": "menu"
       }
     ],
     "attributes": {}
@@ -590,6 +638,9 @@ export const classes: Classes = {
       },
       {
         "tag": "h6"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -617,6 +668,9 @@ export const classes: Classes = {
       },
       {
         "tag": "span"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -639,6 +693,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "svg"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -662,6 +719,9 @@ export const classes: Classes = {
         ],
         "default": "default"
       }
+    },
+    "removed": {
+      "data-variant": "A date or time field gets its icon from `type`. Take `data-variant` away."
     }
   },
   "lt-label": {
@@ -754,6 +814,9 @@ export const classes: Classes = {
       },
       {
         "tag": "ol"
+      },
+      {
+        "tag": "menu"
       }
     ],
     "attributes": {
@@ -796,6 +859,12 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "ul"
+      },
+      {
+        "tag": "ol"
+      },
+      {
+        "tag": "menu"
       }
     ],
     "attributes": {}
@@ -810,6 +879,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "span"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -823,6 +895,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "p"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -910,6 +985,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -968,6 +1046,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "form"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1008,6 +1089,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -1045,6 +1129,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "span"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -1096,6 +1183,12 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "ol"
+      },
+      {
+        "tag": "ul"
+      },
+      {
+        "tag": "menu"
       }
     ],
     "attributes": {}
@@ -1140,6 +1233,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1176,6 +1272,21 @@ export const classes: Classes = {
         "content": "free",
         "unique": true,
         "optional": true
+      },
+      "cell": {
+        "selector": "th, td",
+        "description": "A cell. In a column of numbers, write `data-align` on each of them, the heading too.",
+        "content": "free",
+        "multiple": true,
+        "attributes": {
+          "data-align": {
+            "values": [
+              "end"
+            ],
+            "default": "start",
+            "description": "Where the text in the cell begins. `end` is for numbers and dates."
+          }
+        }
       },
       "select": {
         "selector": ".lt-table__select",
@@ -1244,6 +1355,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1278,6 +1392,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -1302,6 +1419,9 @@ export const classes: Classes = {
       },
       {
         "tag": "span"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1341,6 +1461,9 @@ export const classes: Classes = {
       },
       {
         "tag": "li"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -1446,6 +1569,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "span"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1460,6 +1586,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "span"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1530,6 +1659,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1559,6 +1691,9 @@ export const classes: Classes = {
       },
       {
         "tag": "h6"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1576,6 +1711,9 @@ export const classes: Classes = {
       },
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1603,6 +1741,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1617,6 +1758,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "p"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1677,6 +1821,9 @@ export const classes: Classes = {
       },
       {
         "tag": "h6"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1693,6 +1840,9 @@ export const classes: Classes = {
       },
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1816,6 +1966,9 @@ export const classes: Classes = {
       },
       {
         "tag": "h6"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1830,6 +1983,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "p"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1844,6 +2000,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "span"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1888,6 +2047,12 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "ul"
+      },
+      {
+        "tag": "ol"
+      },
+      {
+        "tag": "menu"
       }
     ],
     "attributes": {}
@@ -1901,6 +2066,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "p"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1954,6 +2122,12 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "ul"
+      },
+      {
+        "tag": "ol"
+      },
+      {
+        "tag": "menu"
       }
     ],
     "attributes": {}
@@ -1970,6 +2144,9 @@ export const classes: Classes = {
       },
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
