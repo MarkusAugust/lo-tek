@@ -40,10 +40,11 @@ it.
 4. **Web components are registered once with `defineLt*()`** in the page
    template, and a boolean attribute is true as long as it is there. In a
    template that means a condition around the whole attribute,
-   `{{if .Locked}}disabled{{end}}`, not `disabled="{{.Locked}}"`. Razor leaves
-   out an attribute that is false or null, but never one that begins with
-   `data-`: there it is
-   `@(Model.Required ? Html.Raw("data-required=\"symbol\"") : null)`.
+   `{{if .Locked}}disabled{{end}}`, not `disabled="{{.Locked}}"`. A Razor view
+   leaves out an attribute that is false or null, but never one that begins
+   with `data-`: there it is
+   `@(Model.Required ? Html.Raw("data-required=\"symbol\"") : null)`, or an
+   `@if` around the element when it has `asp-for`.
 5. **Run the check on what you have written:**
    `npx @lo-tek/interfaces check templates/*.html`. It knows every class,
    every element, every attribute and every allowed value, prints
@@ -435,9 +436,9 @@ on the field in `<lt-suggestion>`.
 npx @lo-tek/interfaces check templates/*.html
 ```
 
-One finding gives an error code, so it belongs in CI next to the tests. It
-catches `lt-buton`, `data-variant="secundary"`, `<lt-modal>` and `<lt-field>`
-without a control or a label.
+An error or a warning gives an error code, so it belongs in CI next to the
+tests. It catches `lt-buton`, `data-variant="secundary"`, `<lt-modal>` and
+`<lt-field>` without a control or a label.
 
 In a `.ts` or `.js` file it reads the HTML in the strings and nothing else: a
 template literal tagged `html`, a string with `/* HTML */` before it, and any

@@ -417,6 +417,9 @@ impl Server {
             Some(v) => {
                 let reading = if self.rendered {
                     Reading::Page
+                } else if uri.ends_with(".cshtml") {
+                    // The editors have one language for this and `.razor`.
+                    Reading::of("cshtml")
                 } else {
                     Reading::of(&document.language)
                 };

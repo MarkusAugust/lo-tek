@@ -95,7 +95,7 @@ The server gives findings, fixes, completion and hover help. Inside `class="…"
 
 ## The command line and the tests
 
-The same check exists without an editor. `lotek check` reads files, standard input or an address, and writes each finding as `file:line:column: error: message`, or `warning:` where it is a warning. One finding gives an error code, so it can run in CI:
+The same check exists without an editor. `lotek check` reads files, standard input or an address, and writes each finding as `file:line:column: error: message`, with `warning:` or `info:` where it is one of those. An error or a warning gives an error code, so it can run in CI:
 
 ```bash
 npx @lo-tek/interfaces check templates/*.html

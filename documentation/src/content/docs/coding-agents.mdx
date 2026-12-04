@@ -154,7 +154,7 @@ the rulebook ends with the check, and why the line above asks for it to be run:
 npx @lo-tek/interfaces check templates/*.html
 ```
 
-One finding gives an error code, so it belongs in CI. It is made for templates and leaves
+An error or a warning gives an error code, so it belongs in CI. It is made for templates and leaves
 template syntax alone: `{{ }}`, `{% %}`, `<?= ?>`, `@variable` and `<%= %>` give
 no false findings.
 

@@ -1533,6 +1533,14 @@ mod tests {
             r#"<p class="lt-error-text" id="e" data-show="$wrong">Enter an address.</p>"#,
             r#"<p class="lt-error-text" id="e" :hidden="!wrong">Enter an address.</p>"#,
             r#"<div style="display: none"><p class="lt-error-text" id="e">Enter an address.</p></div>"#,
+            r#"<p class="lt-error-text" id="e" style="visibility:hidden">Enter an address.</p>"#,
+            r#"<p class="lt-error-text hidden" id="e">Enter an address.</p>"#,
+            r#"<div class="d-none"><p class="lt-error-text" id="e">Enter an address.</p></div>"#,
+            r#"<p class="lt-error-text" id="e" :class="{hidden: !wrong}">Enter an address.</p>"#,
+            r#"<p class="lt-error-text" id="e" data-style:display="$wrong ? 'block' : 'none'">Enter an address.</p>"#,
+            r#"<p class="lt-error-text" id="e" x-cloak>Enter an address.</p>"#,
+            r#"<p class="lt-error-text" id="e" v-else-if="wrong">Enter an address.</p>"#,
+            r#"<noscript><p class="lt-error-text" id="e">Enter an address.</p></noscript>"#,
             r#"<p class="lt-help-text" id="e">An address with an @.</p>"#,
         ] {
             assert!(with(quiet).is_empty(), "{quiet}: {:?}", with(quiet));
@@ -1601,6 +1609,11 @@ mod tests {
         let around = r#"<label class="lt-label" data-required="symbol">A <select class="lt-select"><option>B</option></select></label>"#;
         assert_eq!(page(around).len(), 1);
         assert_eq!(page(&format!("<lt-field>{around}</lt-field>")).len(), 1);
+        // A field in a disabled group cannot be filled in.
+        assert!(page(&format!(
+            "<fieldset disabled><legend>B</legend>{around}</fieldset>"
+        ))
+        .is_empty());
         // required on one radio button is required on the group.
         assert!(page(
             r#"<label class="lt-label" for="a" data-required="symbol">A</label><input type="radio" id="a" name="n"><input type="radio" name="n" aria-label="B" required>"#
@@ -1623,39 +1636,28 @@ mod tests {
     }
 
     #[test]
-    fn razor_writes_a_data_attribute_whatever_its_value_is() {
-        let markup = |html: &str| diagnose_markup(&utf16(html), &manifest::for_tests());
-        for value in ["@optional", "@Model.Optional", "@(Model.Optional)"] {
-            let found = markup(&format!(
-                r#"<label class="lt-label" data-optional="{value}">A</label>"#
-            ));
-            assert_eq!(found.len(), 1, "{value}: {found:?}");
-            assert_eq!(found[0].rule, "boolean-with-value");
-            assert!(found[0].message.contains("@("), "{found:?}");
-            // An attribute that is not data-* is left out when it is false.
-            let open = format!(r#"<lt-popover open="{value}"></lt-popover>"#);
-            assert!(markup(&open).is_empty(), "{:?}", markup(&open));
-        }
-    }
-
-    #[test]
     fn an_expression_in_a_tag_is_one_attribute() {
         for tag in [
             r#"<label class="lt-label" @Html.Raw("data-required=\"symbol\"") for="a">A</label>"#,
             r#"<label class="lt-label" @(Model.Required ? Html.Raw("data-required=\"symbol\"") : null) for="a">A</label>"#,
             r#"<input class="lt-input" @Html.Raw(Model.Invalid ? "data-state=\"invalid\"" : "")>"#,
-            // Blade, with a blank in the parentheses.
+            // Blade, with a blank in the parentheses, and before them.
             r#"<button class="lt-button" type="button" @disabled($order->total > 10)>Order</button>"#,
+            r#"<button class="lt-button" type="button" @disabled ($order->total > 10)>Order</button>"#,
         ] {
             let found = diagnose_markup(&utf16(tag), &manifest::for_tests());
             assert!(found.is_empty(), "{tag}: {found:?}");
         }
-        // One that does not close swallows nothing after it.
-        let open = r#"<label class="lt-label" @Html.Raw( data-required="stjerne">A</label>"#;
-        assert_eq!(
-            diagnose_markup(&utf16(open), &manifest::for_tests()).len(),
-            1
-        );
+        // One that does not close swallows nothing after it, also when there is
+        // a parenthesis further down.
+        for open in [
+            r#"<label class="lt-label" @Html.Raw( data-required="stjerne">A</label>"#,
+            r#"<label class="lt-label" @Html.Raw( data-required="stjerne">A</label><p>later ) text</p>"#,
+        ] {
+            let found = diagnose_markup(&utf16(open), &manifest::for_tests());
+            assert_eq!(found.len(), 1, "{open}: {found:?}");
+            assert_eq!(found[0].rule, "invalid-class-value");
+        }
     }
 
     #[test]
@@ -2724,9 +2726,16 @@ mod tests {
 
     #[test]
     fn a_template_that_drops_a_false_flag_is_left_alone() {
-        // Astro, Svelte, JSX and JTE remove the attribute themselves.
+        // Astro, Svelte, JSX, Razor and JTE remove the attribute themselves.
         let markup = |html: &str| diagnose_markup(&utf16(html), &manifest::for_tests());
-        for value in ["{optional}", "${optional}"] {
+        // Razor does too in a .razor file, and what the core is given here has no
+        // name. In a .cshtml file it does not: see `tests/reading.rs`.
+        for value in [
+            "{optional}",
+            "@optional",
+            "${optional}",
+            "@(Model.Optional)",
+        ] {
             let html = format!(
                 r#"<label class="lt-label" data-optional="{value}">Navn</label><lt-popover open="{value}"></lt-popover>"#
             );

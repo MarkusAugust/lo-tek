@@ -292,9 +292,9 @@ Three rules apply to all of them:
    upgraded when it runs; only a method call such as `show()` has to wait for
    it. One `defineLt()` from
    `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/lotek.js`
-   registers them all from one file, and is the smaller download with two or
-   more. The import has no side effect on its own; it is the `define` call
-   that registers the element.
+   registers them all from one file, and is the smaller download with several.
+   The import has no side effect on its own; it is the `define` call that
+   registers the element.
 2. **Boolean attributes are true as long as they are present.**
    `hidden="false"`, `disabled="false"` and `open="false"` turn it *on*. To
    turn any of them off, remove the attribute entirely.
@@ -370,10 +370,10 @@ npx @lo-tek/interfaces check page.html
 
 Several files are given as several arguments, or as a pattern such as
 `pages/*.html` without quotes: the shell expands it, and the command expands
-nothing itself. One finding gives an error code, so it can run in CI. It
-catches an element that does not exist, an attribute the element does not
-have, a value outside the list, `lt-buton`, `data-variant="secundary"`, and
-`<lt-field>` without a control or a label.
+nothing itself. An error or a warning gives an error code, so it can run in
+CI. It catches an element that does not exist, an attribute the element does
+not have, a value outside the list, `lt-buton`, `data-variant="secundary"`,
+and `<lt-field>` without a control or a label.
 
 When the code produces the HTML as strings, there is no file to check. Then
 check the page as the server sends it, as a whole page, with the wiring

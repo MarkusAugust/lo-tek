@@ -14,6 +14,10 @@ pub enum Reading {
     /// A piece of HTML, with or without a template language in it. What the
     /// template writes, the browser reads.
     Template,
+    /// A Razor view, `.cshtml`: a template where an attribute that begins with
+    /// `data-` is always written. Not a Blazor component, `.razor`, which
+    /// leaves out any attribute that is `false` or `null`.
+    Razor,
     /// Astro: `/>` closes every element, a name with a capital is a
     /// component, and a spread is written beside the attributes.
     Astro,
@@ -31,6 +35,7 @@ impl Reading {
     /// language, if any, also `.js` and `.ts`, where markup is in strings.
     pub fn of(name: &str) -> Reading {
         match name.rsplit('.').next().unwrap_or(name) {
+            "cshtml" => Reading::Razor,
             "astro" => Reading::Astro,
             "svelte" => Reading::Svelte,
             "vue" => Reading::Vue,

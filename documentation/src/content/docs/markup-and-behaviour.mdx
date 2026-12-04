@@ -358,14 +358,14 @@ and a record in a table needs one to be found again. There the server writes the
 
 | Component | Write an id on |
 | --- | --- |
-| `<lt-tabs>` | each panel, the id the link points to. The tabs themselves have no id, and the component never writes one |
+| `<lt-tabs>` | each panel, the id the link points to, and each link when a tab can come before it |
 | `<lt-field>` | the control, with `for` on the label (or the label around the field) |
 | `<lt-suggestion>` | the field, with `for` on the label (or the label around the field) |
 | `<lt-popover>` | the panel |
 | `<lt-rows>` | the `<tbody>` of each record |
 
 The builder functions already do this, except for the `<tbody>`, which is yours: `lt.tabs({ id: "file", keys: ["claim", "attachments"], label })`
-writes `file-attachments` on the panel and `file-attachments-heading` on the heading, and
+writes `file-attachments` on the panel, `file-attachments-tab` on the link and `file-attachments-heading` on the heading, and
 the Kotlin binding does the same. If you write the template by hand,
 you write the ids yourself, and they must be the same on every render.
 

@@ -287,9 +287,10 @@ them under "Brytende".
 
 - **`lotek check`: `for=""` and `id=""` gave a field a name.** An empty id is no
   id, and the field is now reported without one.
-- **`lotek check` in Razor: a flag such as `data-optional="@Model.Optional"` is
-  always on,** since Razor writes an attribute that begins with `data-` also
-  when it is `false` or `null`. The check said that Razor left it out.
+- **`lotek check` in a `.cshtml` file: a flag such as
+  `data-optional="@Model.Optional"` is always on,** since a Razor view writes an
+  attribute that begins with `data-` also when it is `false` or `null`. Nothing
+  said so. A `.razor` component leaves it out, and is not reported.
 - **`lotek check`: an expression in a tag is one attribute,** such as
   `@Html.Raw("data-required=\"symbol\"")` in Razor, which was a value that does
   not exist. In Blade, the `>` in `@if($errors->has('a'))` ended the tag, and

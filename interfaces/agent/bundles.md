@@ -431,11 +431,11 @@ npx @lo-tek/interfaces check src/components/*.vue
 ```
 
 The check reads files as text, so it works on `.vue`, `.svelte`, `.html` and
-whatever your templates happen to live in. One finding gives an error code, so
-it belongs in CI. It catches `lt-buton`, `data-variant="secundary"`,
-`<lt-modal>` and `<lt-field>` without a control or a label, that is,
-everything the types do not see, because your markup is a string to the
-compiler.
+whatever your templates happen to live in. An error or a warning gives an
+error code, so it belongs in CI. It catches `lt-buton`,
+`data-variant="secundary"`, `<lt-modal>` and `<lt-field>` without a control or
+a label, that is, everything the types do not see, because your markup is a
+string to the compiler.
 
 When the code produces the HTML as strings, there is no file to check. Then
 check the page as the server sends it, as a whole page, with the wiring

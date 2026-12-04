@@ -598,7 +598,7 @@ file in this folder applies.`,
    elements can come before it in the markup and are upgraded when it runs;
    only a method call such as \`show()\` has to wait for it.
    One \`defineLt()\` from \`${COMPONENTS_FILE}\`
-   registers them all from one file, and is the smaller download with two or more.`,
+   registers them all from one file, and is the smaller download with several.`,
     address: URL_FOR,
     check: "npx @lo-tek/interfaces check page.html",
     stylesheet: `## 1. The stylesheet
@@ -670,7 +670,7 @@ npx @lo-tek/interfaces check page.html
 
 Several files are given as several arguments, or as a pattern such as
 \`pages/*.html\` without quotes: the shell expands it, and the command expands
-nothing itself. One finding gives an error code, so it can run in CI. It catches an element that does not exist,
+nothing itself. An error or a warning gives an error code, so it can run in CI. It catches an element that does not exist,
 an attribute the element does not have, a value outside the list,
 \`lt-buton\`, \`data-variant="secundary"\`, and \`<lt-field>\` without a
 control or a label.
@@ -716,10 +716,11 @@ the only thing that reads your markup.`,
     pointFour: `**Web components are registered once with \`defineLt*()\`** in
    the page template, and a boolean attribute is true as long as it is there.
    In a template that means a condition around the whole attribute,
-   \`{{if .Locked}}disabled{{end}}\`, not \`disabled="{{.Locked}}"\`. Razor
-   leaves out an attribute that is false or null, but never one that begins with
-   \`data-\`: there it is
-   \`@(Model.Required ? Html.Raw("data-required=\\"symbol\\"") : null)\`.`,
+   \`{{if .Locked}}disabled{{end}}\`, not \`disabled="{{.Locked}}"\`. A
+   Razor view leaves out an attribute that is false or null, but never one that
+   begins with \`data-\`: there it is
+   \`@(Model.Required ? Html.Raw("data-required=\\"symbol\\"") : null)\`,
+   or an \`@if\` around the element when it has \`asp-for\`.`,
     registrationRule: `**\`defineLt*()\` runs once** in the page template, not
    once per component.`,
     address: URL_FOR,
@@ -839,7 +840,7 @@ ${SERVER_CONTROLLED} Note that the state is always in the markup the server sent
 npx @lo-tek/interfaces check templates/*.html
 \`\`\`
 
-One finding gives an error code, so it belongs in CI next to the tests. It
+An error or a warning gives an error code, so it belongs in CI next to the tests. It
 catches \`lt-buton\`, \`data-variant="secundary"\`, \`<lt-modal>\` and
 \`<lt-field>\` without a control or a label.
 
@@ -1005,7 +1006,7 @@ npx @lo-tek/interfaces check src/components/*.vue
 \`\`\`
 
 The check reads files as text, so it works on \`.vue\`, \`.svelte\`, \`.html\`
-and whatever your templates happen to live in. One finding gives an error
+and whatever your templates happen to live in. An error or a warning gives an error
 code, so it belongs in CI. It catches \`lt-buton\`,
 \`data-variant="secundary"\`, \`<lt-modal>\` and \`<lt-field>\` without a
 control or a label, that is, everything the types do not see, because your
@@ -1374,7 +1375,7 @@ expect.`,
     registrationRule: `**\`defineLt*()\` runs once** in a
    \`<script type="module">\` in the page template.
    One \`defineLt()\` from \`${COMPONENTS_FILE}\`
-   registers them all from one file, and is the smaller download with two or more.`,
+   registers them all from one file, and is the smaller download with several.`,
     address: URL_FOR,
     check: "npx @lo-tek/interfaces check page.html",
     stylesheet: `## 1. The stylesheet and Datastar
@@ -1478,9 +1479,10 @@ with \`aria-selected="true"\`, otherwise the one the URL points to, otherwise
 the one whose panel the server left without \`hidden\`, otherwise the first.
 And a morph keeps an element only when the ids match: an element with an id
 the server did not send is replaced. The components therefore never write an id on what the user
-touches. The tabs are links without an id, and the panels have the id the
-link points to, the same on every render, as \`lt.tabs()\` writes it. The
-panel in \`<lt-popover>\` needs an id in the same way; the component creates
+touches. The links in a tab list need an id when a tab can come before them, or
+focus moves to the wrong one, and the panels have the id the link points to.
+Both are made from a key in the data, the same on every render, as \`lt.tabs()\`
+writes them. The panel in \`<lt-popover>\` needs an id in the same way; the component creates
 none. The control in \`<lt-field>\` and the field in \`<lt-suggestion>\` never
 get an id from the component: the template writes \`for\` and \`id\`, which
 HTML requires for the field to have a name without JavaScript, or the label

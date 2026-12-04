@@ -10,7 +10,8 @@ use std::collections::{HashMap, HashSet};
 
 use crate::accessibility::is_known_role;
 use crate::diagnose::{
-    attribute, followed_by_end, read_attributes, spread, tag_end, ReadAttribute,
+    attribute, class_from_elsewhere, followed_by_end, read_attributes, spread, tag_end,
+    ReadAttribute,
 };
 use crate::text::*;
 use crate::types::*;
@@ -606,36 +607,69 @@ fn may_be_invalid(node: &Node) -> bool {
         })
 }
 
-/// Whether a script or a style decides if the node shows, itself or through
-/// an ancestor: `data-show`, `x-show`, `v-show`, `v-if` and the like, a bound
-/// `hidden`, or `display: none` in `style`. What a script has hidden in the
-/// page it was read from has the style.
-fn shown_by_script(nodes: &[Node], node: usize) -> bool {
+/// Classes that hide an element in the frameworks most pages have them from.
+const HIDING: &[&str] = &["hidden", "invisible", "d-none", "is-hidden", "hide"];
+
+/// Whether something else than `hidden` may keep the node from showing,
+/// itself or through an ancestor: a script, as `data-show`, `x-show`, `v-if`
+/// or a bound `hidden`, `class` or `style`, a style written on it, a class
+/// that hides, or a `<noscript>`. What a script has hidden in the page it was
+/// read from has the style.
+fn may_be_hidden(nodes: &[Node], node: usize) -> bool {
+    const DECIDES: &[&str] = &[
+        "data-show",
+        "x-show",
+        "x-if",
+        "x-cloak",
+        "v-show",
+        "v-if",
+        "v-else-if",
+        "v-else",
+        "v-cloak",
+    ];
     ancestors(nodes, node).any(|i| {
-        let attributes = &nodes[i].attributes;
-        spread(attributes)
-            || ["data-show", "x-show", "v-show", "x-if", "v-if", "v-else"]
-                .iter()
-                .any(|name| attributes.iter().any(|a| equals(&a.name, name)))
-            || attribute(attributes, "hidden").is_some()
-            || value(&nodes[i], "style")
+        let n = &nodes[i];
+        n.name == "noscript"
+            || class_from_elsewhere(&n.attributes)
+            || attribute(&n.attributes, "hidden").is_some()
+            || n.attributes.iter().any(|a| {
+                let name = lossy(&lowercase(&a.name));
+                DECIDES.contains(&name.as_str())
+                    // `:style`, `data-style:display`, `[style.display]`.
+                    || (name != "style" && name.contains("style"))
+            })
+            || has_class(n, |c| HIDING.iter().any(|h| equals(c, h)))
+            || value(n, "style")
                 .and_then(|a| a.value.as_deref())
                 .is_some_and(|v| {
                     let compact: Utf16 =
                         lowercase(v).into_iter().filter(|&c| !is_space(c)).collect();
-                    contains_str(&compact, "display:none")
+                    ["display:none", "visibility:hidden"]
+                        .iter()
+                        .any(|h| contains_str(&compact, h))
                 })
     })
+}
+
+/// Whether the field says it is required, or cannot be filled in, or may:
+/// bound to a script, or from a spread.
+fn says_required(node: &Node) -> bool {
+    spread(&node.attributes)
+        || ["required", "aria-required", "disabled", "readonly"]
+            .iter()
+            .any(|name| attribute(&node.attributes, name).is_some())
 }
 
 /// `marker-without-required`: the label marks the field as required, and the
 /// field is not. The marker is a star or a word beside the name, and no more. A field that
 /// cannot be filled in cannot be required, and neither can a range or a
-/// colour, which always has a value.
+/// colour, which always has a value. `required` on one radio button is
+/// required on all with its name, which are in `radios`.
 fn marker_without_required(
     nodes: &[Node],
     n: usize,
     ids: &HashMap<Utf16, usize>,
+    radios: &HashSet<Utf16>,
 ) -> Option<Finding> {
     let label = &nodes[n];
     // <lt-field> gives its label the class.
@@ -665,22 +699,13 @@ fn marker_without_required(
         .contains(&kind.as_str()),
         _ => false,
     };
-    let says = |node: &Node| {
-        spread(&node.attributes)
-            || ["required", "aria-required", "disabled", "readonly"]
-                .iter()
-                .any(|name| attribute(&node.attributes, name).is_some())
+    let disabled = || {
+        ancestors(nodes, target).any(|i| {
+            nodes[i].name == "fieldset" && attribute(&nodes[i].attributes, "disabled").is_some()
+        })
     };
-    // `required` on one radio button is required on all with its name.
-    let in_group = || {
-        kind == "radio"
-            && non_empty(field, "name").is_some_and(|name| {
-                nodes
-                    .iter()
-                    .any(|m| m.name == "input" && non_empty(m, "name") == Some(name) && says(m))
-            })
-    };
-    if !fillable || says(field) || in_group() {
+    let in_group = kind == "radio" && non_empty(field, "name").is_some_and(|n| radios.contains(n));
+    if !fillable || says_required(field) || in_group || disabled() {
         return None;
     }
     let empty = if marker.non_empty_value().is_none() {
@@ -714,6 +739,12 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
     let mut described_by: HashSet<Utf16> = HashSet::new();
     // The fields that can be invalid, by each id in their aria-describedby.
     let mut invalid_by: HashMap<Utf16, Vec<usize>> = HashMap::new();
+    // The names of the radio buttons where one is required.
+    let radios: HashSet<Utf16> = nodes
+        .iter()
+        .filter(|n| n.name == "input" && says_required(n))
+        .filter_map(|n| non_empty(n, "name").cloned())
+        .collect();
     // What on the page points at each id, in the order of POINTERS.
     let mut pointed: HashMap<Utf16, [bool; 5]> = HashMap::new();
     // The ids that stand on more than one element: where the value starts,
@@ -910,7 +941,7 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
             }
         }
 
-        out.extend(marker_without_required(&nodes, n, &ids));
+        out.extend(marker_without_required(&nodes, n, &ids, &radios));
 
         if within(&nodes, n, |m| m.name == "lt-field") {
             continue;
@@ -965,7 +996,7 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
             && !equals(variant, "warning")
             && !silent
             && !is_hidden(&nodes, n)
-            && !shown_by_script(&nodes, n)
+            && !may_be_hidden(&nodes, n)
         {
             let fields: Vec<&Node> = non_empty(node, "id")
                 .and_then(|id| invalid_by.get(&decode(id)))

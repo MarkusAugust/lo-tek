@@ -99,18 +99,20 @@ pub fn is_templated(t: &[u16]) -> bool {
 ///
 /// Not `{…}` and `${…}`: Astro, Svelte, JSX and JTE remove a boolean
 /// attribute with a false value themselves. Razor does too, but not one that
-/// begins with `data-`: see [`is_razor`].
+/// begins with `data-`: see [`always_written`].
 pub fn is_text_template(t: &[u16]) -> bool {
     ["{{", "{%", "<?", "<%"].iter().any(|m| contains_str(t, m))
 }
 
-/// A value that is a Razor expression, as `@Model.Wide` and `@(…)`. Razor
-/// leaves out an attribute whose value is `null` or `false`, but always
-/// writes one that begins with `data-`: `data-optional="@false"` comes out as
+/// Whether a Razor view writes the attribute whatever its value is. It leaves
+/// out an attribute whose value is `null` or `false`, but not one that begins
+/// with `data-`: `data-optional="@false"` comes out as
 /// `data-optional="False"`, and `null` as `data-optional=""` (tried in .NET
 /// 9.0, 2026-12-04).
-fn is_razor(value: &[u16]) -> bool {
-    value.iter().find(|&&c| !is_space(c)) == Some(&(b'@' as u16))
+fn always_written(reading: Reading, a: &ReadAttribute, value: &[u16]) -> bool {
+    reading == Reading::Razor
+        && starts_at(&a.name, 0, "data-")
+        && value.iter().find(|&&c| !is_space(c)) == Some(&(b'@' as u16))
 }
 
 /// Whether the tag has a condition in the template language outside the
@@ -649,14 +651,35 @@ pub fn read_attributes(body: &[u16], offset: usize) -> Vec<ReadAttribute> {
     out
 }
 
+/// The directives Blade takes with a blank before the parenthesis, as Laravel's
+/// own code writes `@if ($wide)`. Only these: in Angular, what stands after
+/// `@slide (click)="…"` is an attribute of its own.
+const BLADE: &[&str] = &[
+    "@if",
+    "@elseif",
+    "@unless",
+    "@isset",
+    "@empty",
+    "@can",
+    "@cannot",
+    "@class",
+    "@style",
+    "@checked",
+    "@selected",
+    "@disabled",
+    "@readonly",
+    "@required",
+    "@error",
+];
+
 /// Just after the parenthesis that closes an expression in Razor or Blade
 /// where an attribute would be: `@Html.Raw("…")`, `@(wide ? … : null)`,
 /// `@disabled($total > 10)`. `None` for anything else at `from`, as Vue's
-/// `@click`, and for a parenthesis that does not close, as while it is being
-/// typed. The search ends after [`EXPRESSION`] units, so a page full of
-/// those is read in time.
+/// `@click`, and for a parenthesis that does not close in the tag, as while
+/// it is being typed: one that meets another tag, or is longer than any
+/// expression that belongs there.
 fn expression_end(t: &[u16], from: usize) -> Option<usize> {
-    const EXPRESSION: usize = 4096;
+    const LONGEST: usize = 1024;
     if t.get(from) != Some(&(b'@' as u16)) {
         return None;
     }
@@ -669,14 +692,19 @@ fn expression_end(t: &[u16], from: usize) -> Option<usize> {
                 || c == b'_' as u16
         })
         .count();
-    let open = from + 1 + name;
+    let mut open = from + 1 + name;
+    if BLADE.iter().any(|d| equals(&t[from..open], d)) {
+        while t.get(open).is_some_and(|&c| is_space(c)) {
+            open += 1;
+        }
+    }
     if t.get(open) != Some(&(b'(' as u16)) {
         return None;
     }
     let mut depth = 0i32;
     let mut quote: Option<u16> = None;
     let mut escaped = false;
-    for (i, &c) in t.iter().enumerate().skip(open).take(EXPRESSION) {
+    for (i, &c) in t.iter().enumerate().skip(open).take(LONGEST) {
         if let Some(q) = quote {
             if escaped {
                 escaped = false;
@@ -694,6 +722,11 @@ fn expression_end(t: &[u16], from: usize) -> Option<usize> {
             if depth == 0 {
                 return Some(i + 1);
             }
+        } else if c == LT
+            && t.get(i + 1)
+                .is_some_and(|&n| is_ascii_letter(n) || n == SLASH)
+        {
+            return None;
         }
     }
     None
@@ -1112,6 +1145,7 @@ fn check_classes(
     tag: &[u16],
     attributes: &[ReadAttribute],
     conditional: bool,
+    reading: Reading,
     cache: &mut Cache,
 ) -> Vec<Finding> {
     let mut findings = Vec::new();
@@ -1188,7 +1222,7 @@ fn check_classes(
             continue;
         };
         if is_templated_value(value) {
-            let razor = is_razor(value) && starts_at(&a.name, 0, "data-");
+            let razor = always_written(reading, a, value);
             if (is_text_template(value) || razor) && !conditional {
                 let flag = present.iter().find(|info| {
                     info.attributes
@@ -1206,7 +1240,14 @@ fn check_classes(
                             lossy(&a.name),
                             lossy(&lowercase(&utf16(&info.title))),
                             if razor {
-                                format!("Razor always writes an attribute that begins with data-: false and null turn it on too. Write the whole attribute in the expression, @(condition ? Html.Raw(\"{}\") : null).", lossy(&a.name))
+                                format!(
+                                    "Razor always writes an attribute that begins with data- in a .cshtml file: false and null turn it on too. {}",
+                                    if attributes.iter().any(|a| starts_at(&a.name, 0, "asp-")) {
+                                        "Write the element in an @if, once with the attribute and once without: a tag helper takes no expression between its attributes.".to_string()
+                                    } else {
+                                        format!("Write the whole attribute in an expression, @(condition ? Html.Raw(\"{}\") : null).", lossy(&a.name))
+                                    }
+                                )
                             } else {
                                 "the template writes the value as text: \"false\" and an empty value turn it on too. Write the whole attribute inside a condition in the template.".to_string()
                             }
@@ -1759,6 +1800,7 @@ pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, reading: Reading
             tag,
             &attributes,
             has_condition(b, name_end, &attributes),
+            reading,
             &mut cache,
         ));
     }
