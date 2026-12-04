@@ -31,6 +31,7 @@ import { button } from "./metadata/button.js"
 import { card } from "./metadata/card.js"
 import { checkbox } from "./metadata/checkbox.js"
 import { connectionStatus } from "./metadata/connection-status.js"
+import { descriptionList } from "./metadata/description-list.js"
 import { dialog } from "./metadata/dialog.js"
 import { divider } from "./metadata/divider.js"
 import { errorSummary } from "./metadata/error-summary.js"
@@ -94,6 +95,7 @@ export const COMPONENTS: Record<string, ComponentDoc> = {
   card,
   checkbox,
   divider,
+  "description-list": descriptionList,
   "error-text": errorText,
   fieldset,
   "file-upload": fileUpload,

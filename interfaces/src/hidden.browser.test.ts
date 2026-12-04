@@ -44,6 +44,8 @@ const TAGS = [
 const CHILDREN_WITH_DISPLAY = [
   ".lt-accordion > summary",
   ".lt-breadcrumbs li",
+  ".lt-description-list > div",
+  ".lt-description-list > div:has(> dd + dd)",
   ".lt-file-upload-list li",
   ".lt-pagination a",
   ".lt-pagination button",
@@ -146,6 +148,7 @@ describe("hidden", () => {
       </nav>
       <nav class="lt-breadcrumbs"><ol><li id="crumb" hidden>Between</li></ol></nav>
       <ul class="lt-file-upload-list"><li id="file" hidden>attachment.pdf</li></ul>
+      <dl class="lt-description-list"><div id="pair" hidden><dt>Delivery</dt><dd>Dock 4</dd><dd>Dock 5</dd></div></dl>
       <details class="lt-accordion"><summary id="summary" hidden>Question</summary></details>
       <ul class="lt-tabs__list"><li><a id="tab" href="#attachments" hidden>Attachments</a></li></ul>
       <lt-field><label id="label" for="codename" hidden>Codename</label><input id="codename" /></lt-field>`
@@ -159,6 +162,7 @@ describe("hidden", () => {
       "page",
       "crumb",
       "file",
+      "pair",
       "summary",
       "tab",
       "label",

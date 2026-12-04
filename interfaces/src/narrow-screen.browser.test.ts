@@ -114,6 +114,15 @@ const COMPONENTS: Record<string, Case[]> = {
       markup: `<label><input class="lt-checkbox" type="checkbox" /> I accept that floors below 12 are seasonal, and that the rent goes up with the tide</label>`,
     },
   ],
+  "description-list": [
+    {
+      markup: `<dl class="lt-description-list" data-variant="divided">
+        <div><dt>Objective</dt><dd>${LONG}</dd></div>
+        <div><dt>${LONG}</dt><dd>${LONG.replaceAll(" ", "-")}</dd></div>
+        <div><dt>${LONG}</dt><dd data-align="end">EB 5,000,000</dd></div>
+      </dl>`,
+    },
+  ],
   divider: [{ markup: `<hr class="lt-divider" />` }],
   "error-text": [
     {

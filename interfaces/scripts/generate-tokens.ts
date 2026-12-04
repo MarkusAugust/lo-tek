@@ -32,6 +32,7 @@ for await (const file of new Bun.Glob("src/components/**/*.css").scan({
 const CHILDREN = [
   ".lt-accordion > summary",
   ".lt-breadcrumbs li",
+  ".lt-description-list > div",
   ".lt-file-upload-list li",
   ".lt-pagination *",
   ".lt-select option",

@@ -6,6 +6,7 @@ import { breadcrumbs } from "./components/css/breadcrumbs/breadcrumbs.js"
 import { button } from "./components/css/button/button.js"
 import { card } from "./components/css/card/card.js"
 import { checkbox } from "./components/css/checkbox/checkbox.js"
+import { descriptionList } from "./components/css/description-list/description-list.js"
 import { divider } from "./components/css/divider/divider.js"
 import { errorText } from "./components/css/error-text/error-text.js"
 import { fieldset, legend } from "./components/css/fieldset/fieldset.js"
@@ -90,6 +91,7 @@ export const lt = {
    */
   connectionStatus,
   dialog,
+  descriptionList,
   divider,
   errorText,
   /**

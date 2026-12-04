@@ -241,6 +241,16 @@
       "types": "./dist/components/css/table/table.d.ts",
       "import": "./dist/components/css/table/table.js"
     },
+    "./menu.css": "./src/components/css/menu/menu.css",
+    "./menu": {
+      "types": "./dist/components/css/menu/menu.d.ts",
+      "import": "./dist/components/css/menu/menu.js"
+    },
+    "./description-list.css": "./src/components/css/description-list/description-list.css",
+    "./description-list": {
+      "types": "./dist/components/css/description-list/description-list.d.ts",
+      "import": "./dist/components/css/description-list/description-list.js"
+    },
     "./list.css": "./src/components/css/list/list.css",
     "./list": {
       "types": "./dist/components/css/list/list.d.ts",

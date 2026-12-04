@@ -57,6 +57,10 @@ export const ATSPI_ROLES = {
   list: ["list"],
   // ROLE_LIST_ITEM
   listitem: ["list item"],
+  // ROLE_DESCRIPTION_TERM and ROLE_DESCRIPTION_VALUE. HTML-AAM maps <dt> to
+  // term and <dd> to definition (read 2026-12-04).
+  term: ["description term"],
+  definition: ["description value"],
   // ROLE_PROGRESS_BAR
   progressbar: ["progress bar"],
   // ROLE_SEPARATOR. HTML-AAM maps <hr> to separator.
@@ -218,6 +222,8 @@ export const AX_ROLES: Record<Role, readonly string[]> = {
   heading: ["AXHeading"],
   list: ["AXList/AXContentList"],
   listitem: ["AXGroup"],
+  term: ["AXGroup/AXTerm"],
+  definition: ["AXGroup/AXDefinition"],
   progressbar: ["AXProgressIndicator"],
   // The subrole is WebKit's own (undocumented, seen on <hr> in Safari 27.2,
   // 2026-12-03).

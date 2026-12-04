@@ -52,6 +52,13 @@ export type {
 } from "./components/css/checkbox/checkbox.js"
 export { checkbox } from "./components/css/checkbox/checkbox.js"
 export type {
+  DescriptionListAttributes,
+  DescriptionListOptions,
+  DescriptionListVariant,
+  NonDefaultDescriptionListVariant,
+} from "./components/css/description-list/description-list.js"
+export { descriptionList } from "./components/css/description-list/description-list.js"
+export type {
   DividerAttributes,
   DividerOptions,
   DividerVariant,

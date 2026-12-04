@@ -180,6 +180,10 @@ export default defineConfig({
                 { label: "Button", slug: "components/button" },
                 { label: "Card", slug: "components/card" },
                 { label: "Checkbox", slug: "components/checkbox" },
+                {
+                  label: "Description List",
+                  slug: "components/description-list",
+                },
                 { label: "Divider", slug: "components/divider" },
                 { label: "Error Text", slug: "components/error-text" },
                 { label: "Fieldset", slug: "components/fieldset" },

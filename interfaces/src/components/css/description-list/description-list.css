@@ -1,0 +1,112 @@
+/*
+ * The rules go by child combinators, so a `<dl>` in a value, such as a
+ * glossary, is never reached.
+ */
+@layer lotek {
+  .lt-description-list {
+    /*
+     * Beside each other where the list has room for it, and under each other
+     * where it has not. The list is measured and not the window, and without
+     * being a container, since one of those takes no width from its content.
+     *
+     * The first is the narrowest list with the values beside the labels: the
+     * label, the room after it and 10rem for the value. The two others make
+     * the difference from that so large that only its sign counts. The label
+     * is either its own width or the whole line, and then the value goes to
+     * the next, and the values start either after the label or at 0. A
+     * percentage is of the pair that reads it.
+     */
+    --lt-description-list-beside: calc(
+      var(--lt-description-list-label-width, 10rem) +
+      var(--lt-spacing-4) +
+      10rem
+    );
+    --lt-description-list-label: min(
+      100%,
+      var(--lt-description-list-label-width, 10rem) +
+      max(0px, (var(--lt-description-list-beside) - 100%) * 9999)
+    );
+    --lt-description-list-start: clamp(
+      0px,
+      (100% - var(--lt-description-list-beside)) *
+      9999,
+      var(--lt-description-list-label-width, 10rem) +
+      var(--lt-spacing-4)
+    );
+    margin: 0;
+    font-family: inherit;
+    font-size: var(--lt-font-size-m);
+    line-height: var(--lt-line-height-default);
+    color: var(--lt-color-neutral-text-strong);
+  }
+
+  .lt-description-list > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--lt-spacing-4);
+  }
+
+  .lt-description-list > div + div {
+    margin-block-start: var(--lt-description-list-gap, var(--lt-spacing-2));
+  }
+
+  .lt-description-list > div > dt {
+    box-sizing: border-box;
+    inline-size: var(--lt-description-list-label);
+    color: var(--lt-color-neutral-text-subtle);
+    /* Not `anywhere`, as for the value: beside something wide the list would
+       then give way until the labels stood letter by letter. */
+    overflow-wrap: break-word;
+  }
+
+  .lt-description-list > div > dd {
+    box-sizing: border-box;
+    /* A pixel less than there is, which it then grows into. Rounded, the two
+       could otherwise be too wide for the line they are to share. */
+    flex: 1 1 calc(100% - var(--lt-description-list-start) - 1px);
+    min-inline-size: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Several values for one label. On a line of their own each, they would
+     leave a gap after the first when the label takes two lines, so here the
+     label floats and the values run beside it. */
+  .lt-description-list > div:has(> dd + dd) {
+    display: flow-root;
+  }
+
+  .lt-description-list > div:has(> dd + dd) > dt {
+    float: inline-start;
+  }
+
+  .lt-description-list > div:has(> dd + dd) > dd {
+    margin-inline-start: var(--lt-description-list-start);
+  }
+
+  /* An amount stands at the end of the line, so the amounts of a sum are over
+     each other by their last digit. It is short, so it stays beside its label
+     in a narrow place too, and the label has the rest of the line. */
+  .lt-description-list > div > dt:has(+ [data-align="end"]) {
+    flex: 1 1 6rem;
+    inline-size: auto;
+    min-inline-size: 0;
+  }
+
+  .lt-description-list > div > dd[data-align="end"] {
+    flex: 0 1 auto;
+    margin-inline-start: auto;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lt-description-list[data-variant="divided"] > div {
+    padding-block: var(--lt-description-list-gap, var(--lt-spacing-2));
+  }
+
+  .lt-description-list[data-variant="divided"] > div + div {
+    margin-block-start: 0;
+    border-block-start: 1px solid var(--lt-color-neutral-border-subtle);
+  }
+}

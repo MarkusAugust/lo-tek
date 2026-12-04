@@ -1814,6 +1814,39 @@ const dividerDecoration: Contract = {
 /** The error text is the field's description, and the field is invalid. */
 const errorText: Contract = {
   component: "error-text",
+/*
+ * The label is a term and the value a definition (HTML-AAM: <dt> and <dd>),
+ * so a screen reader can say which is which. The <div> around the pair
+ * changes nothing.
+ */
+const descriptionList: Contract = {
+  component: "description-list",
+  example: 0,
+  steps: [
+    {
+      name: "read-a-pair",
+      do: [],
+      nodes: [
+        {
+          element: "div:nth-of-type(2) > dt",
+          is: { role: "term", name: "", text: "Budget" },
+        },
+        {
+          element: "div:nth-of-type(2) > dd",
+          is: { role: "definition", name: "", text: "EB 5,000,000" },
+        },
+      ],
+    },
+  ],
+  mutations: [
+    {
+      name: "the label made of a span",
+      replace: ["<dt>Budget</dt>", "<span>Budget</span>"],
+      failsAt: "read-a-pair",
+    },
+  ],
+}
+
   example: 0,
   steps: [
     {
@@ -2863,3 +2896,4 @@ export const CONTRACTS: Contract[] = [
   tooltip,
 ]
   buttonPressed,
+  descriptionList,
