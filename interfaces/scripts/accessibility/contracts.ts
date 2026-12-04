@@ -190,7 +190,7 @@ const tabs: Contract = {
     },
     {
       name: "the component not registered",
-      replace: ["defineLtTabs()\n", "\n"],
+      replace: ["defineLt()\n", "\n"],
       failsAt: "focus-first-tab",
     },
   ],
