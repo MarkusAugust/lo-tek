@@ -551,24 +551,48 @@ export class LtPopover extends HostElement {
   }
 
   /**
+   * Whether `node` is a popover opened from this panel, or from one that was.
+   * The browser keeps only one chain of `auto` popovers open, each opened from
+   * the one before it, so one that is open at the same time as this panel, and
+   * that the panel is not in, came after it. However it was opened, and
+   * wherever on the page it stands.
+   */
+  private isOpenedFromPanel(node: unknown): boolean {
+    return (
+      node instanceof HTMLElement &&
+      node !== this.panel &&
+      node.popover === "auto" &&
+      node.matches(":popover-open") &&
+      !node.contains(this) &&
+      this.panel?.popover === "auto" &&
+      this.panel.matches(":popover-open")
+    )
+  }
+
+  /**
    * The focus has gone on to something else, and the open panel would cover
    * it. Focus that goes nowhere, such as to another window or with an item an
    * update took away, does not come here, and neither the dialog or the
    * `<main tabindex="-1">` the popover is in is something else: it gets the
    * focus when the reader presses text in the panel.
+   *
+   * Nor does focus that goes into a frame: Firefox tells the page nothing then.
    */
   private handleFocusIn = (event: Event): void => {
     const path = event.composedPath()
-    if (path.includes(this)) {
-      this.entered = true
-      return
-    }
-    if ((path[0] as Node).contains(this)) return
     // A modal dialog on top is something the reader comes back from, so the
     // panel stays. But the browser closes an `auto` panel under it, and WebKit
-    // does so without a `toggle` event.
+    // does so without a `toggle` event. The dialog can stand in the host too,
+    // beside the panel.
     const under = path.some((node) => isModalOver(node, this))
-    if (under ? !this.panel?.matches(":popover-open") : this.entered)
+    if (under && !this.panel?.matches(":popover-open")) this.hide()
+    else if (path.includes(this)) this.entered = true
+    else if (
+      this.entered &&
+      !under &&
+      !(path[0] as Node).contains(this) &&
+      !path.some((node) => this.isOpenedFromPanel(node))
+    )
       this.hide()
   }
 
@@ -576,8 +600,11 @@ export class LtPopover extends HostElement {
     // `composedPath()` and not `target`: when the component is in a shadow
     // root, `target` is retargeted to the shadow host, and a click in the panel
     // itself looked like a click outside.
-    const target = event.composedPath()[0] as Node
+    const path = event.composedPath()
+    const target = path[0] as Node
     if (this.contains(target) || this.panel?.contains(target)) return
+    // The browser would close it with the panel, before the press was used.
+    if (path.some((node) => this.isOpenedFromPanel(node))) return
     this.hide()
   }
 
@@ -590,6 +617,19 @@ export class LtPopover extends HostElement {
     // `composedPath()` and not `contains`: a field in a shadow root in the
     // panel is not in the tree `contains` sees, and a press there closed nothing.
     const path = event.composedPath()
+    // A popover opened from the panel is closer, wherever the focus is. The
+    // browser closes it, and this one closes on the next press. Not in a modal
+    // dialog: WebKit closes the dialog on the same press, so there this one
+    // takes the press, and what was opened from it closes with it.
+    const inOpened = path.some((node) => this.isOpenedFromPanel(node))
+    const root = this.getRootNode() as Document | ShadowRoot
+    const open = [...root.querySelectorAll(":popover-open")]
+    if (
+      (inOpened || open.some((node) => this.isOpenedFromPanel(node))) &&
+      !this.closest("dialog:modal")
+    )
+      return
+
     for (const node of path) {
       if (node === this) break
       // An open popover inside this one is closer. It takes the press, and this
@@ -609,7 +649,9 @@ export class LtPopover extends HostElement {
      */
     const target = path[0]
     const fromWindow =
-      path.includes(this) || (target instanceof Node && target.contains(this))
+      inOpened ||
+      path.includes(this) ||
+      (target instanceof Node && target.contains(this))
 
     // Used here. Without this it also closed a modal dialog the popover was
     // in: one press took both, and the user lost the dialog.

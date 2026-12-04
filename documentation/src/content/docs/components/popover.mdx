@@ -281,9 +281,11 @@ The panel closes when the reader
 - presses something outside it,
 - moves the focus on to something outside the panel and its button, as with Tab past the last action. The focus stays where the reader went.
 
-Each of them sends `popover-toggle`. It does not close when the focus goes nowhere, such as when the reader switches to another window, or when an update from the server replaces the action that had the focus.
+Each of them sends `popover-toggle`. It does not close when the focus goes nowhere, such as when the reader switches to another window, or when an update from the server replaces the action that had the focus. Nor does it close when Tab goes straight into an `<iframe>`, since the browsers do not all tell the page.
 
-A popover inside the panel keeps it open. Another popover on the page closes it when it opens, and so does a modal dialog. When that dialog closes, the focus goes back to the button.
+A popover inside the panel keeps it open, and so does one opened from a button in it, wherever on the page it stands. Any other popover closes the panel when it opens, and so does a modal dialog. When that dialog closes, the focus goes back to the button.
+
+Put a modal dialog outside the panel, not in it. In WebKit, Escape in a dialog inside the panel closes both, and the focus is lost to the page.
 
 Write both `popovertarget` and `popover`, or neither. With neither, the component sets `popover="manual"` on the panel: it opens only once the component is there, and stays open behind a modal dialog. With `popover` alone the browser does not know that the button belongs to the panel, and takes a press on it for one outside.
 
