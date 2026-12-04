@@ -60,8 +60,8 @@ class AnatomyCasesTest {
     }
 
     @Test
-    fun `the example on the Kotlin page works`() {
-        // The same lines as under "In a design tool" in kotlin.mdx.
+    fun `the example in the documentation of Anatomies works`() {
+        // The same lines as in the KDoc of Anatomies.
         val anatomy = Lotek.manifest.builders.first { it.name == "tabs" }.anatomy!!
         var tabs = Anatomies.created(anatomy, "c1")
         tabs = Anatomies.withItem(anatomy, tabs, "tab", "claim")

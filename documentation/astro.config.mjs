@@ -253,8 +253,8 @@ export default defineConfig({
         {
           label: "Your stack",
           items: [
-            { label: "Frameworks", slug: "frameworks" },
-            { label: "Type-safe use", slug: "type-safe-use" },
+            { label: "Framework notes", slug: "frameworks" },
+            { label: "TypeScript", slug: "type-safe-use" },
             { label: "Kotlin and Java", slug: "kotlin" },
             {
               label: "When the server updates the page",

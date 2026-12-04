@@ -63,15 +63,9 @@ const OVER: Record<string, string> = {
   accessibility:
     "what the developer has to do comes first, and most of it is not code",
   "brand-surfaces": LATER,
-  "coding-agents": LATER,
-  "command-line": LATER,
   customising: LATER,
   "design-tokens": LATER,
-  frameworks: LATER,
-  kotlin: LATER,
   tailwind: LATER,
-  "the-editor": LATER,
-  "type-safe-use": LATER,
   "your-own-theme": LATER,
 }
 

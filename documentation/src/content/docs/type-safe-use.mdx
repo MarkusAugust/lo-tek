@@ -1,19 +1,23 @@
 ---
-title: Type-safe use
-description: One namespace, one shape. Autocompletion for the whole system, without tying you to a framework.
+title: TypeScript
+description: Write the attributes of the components with functions that TypeScript checks, get types for the web components, and see what you can import.
 ---
 
-Classes and data attributes make the components framework-independent, but everything is strings:
+The components in LO-TEK are classes and attributes in HTML, and to TypeScript those are only text. Nothing tells you that a variant is misspelt:
 
 ```html
 <button class="lt-button" data-variant="secundary">Save draft</button>
 ```
 
-The button gets the primary style. No error message, just a variant that silently never took effect. That is why `lt` exists. In Kotlin and Java, `Lt` gives the same check with enums, see [Kotlin and Java](../kotlin/). If the markup is written where no builder function can be called, the [editor](../the-editor/) catches the same mistake.
+This button looks like the primary one, since no variant has that name. The package therefore has a function for each component, which writes the class and the attributes for you. TypeScript then stops at `secundary`, and the editor shows you what there is to choose from.
 
-## The `lt` namespace
+This page is about those functions, about types for the web components, and about [what you can import](#entry-points). Kotlin and Java have [the same functions](../kotlin/). Where the markup is written without them, [the editor](../the-editor/) finds the mistake.
 
-```ts
+## Write the attributes with `lt`
+
+All the functions are in `lt`. Each of them takes an object with options, and returns the attributes as a plain object that you spread on the element:
+
+```tsx
 import { lt } from "@lo-tek/interfaces"
 
 <button {...lt.button({ variant: "secondary" })}>Save draft</button>
@@ -22,41 +26,60 @@ import { lt } from "@lo-tek/interfaces"
 <a {...lt.link()} href="/jobs/222-0481">View the job</a>
 ```
 
-Type `lt.` in the editor, and you see the whole system. Each component is a function that takes an object of options and returns the attributes you spread into the element. The shape is the same for all of them.
+In React you import `lt` from `@lo-tek/interfaces/react` instead. It is used in the same way, and returns `className` and `htmlFor`, so React does not warn about `class` and `for`.
 
-The return values are plain objects. That is why the same API works in React, Astro, Datastar and plain HTML. Without JSX, `lt.setAttributes` puts them on [an element](#in-plain-dom), and `lt.toHtml` writes them into [HTML the server builds as text](#on-a-server-that-writes-html-as-text).
+You can always write the variant you want, also when it is the default. The function leaves out an attribute the element does not need:
 
-:::note[Using React?]
-Import from `@lo-tek/interfaces/react` instead. The call sites are identical, but the return value uses `className` and `htmlFor`.
+```ts
+lt.button({ variant: "danger" })  // { class: "lt-button", "data-variant": "danger" }
+lt.button({ variant: "primary" }) // { class: "lt-button" }
+```
 
-`lt` returns `class` and `for`, as the attributes are actually called in HTML. React accepts them, and they end up correctly in the DOM, but the development build writes "Invalid DOM property `class`. Did you mean `className`?" to the console, once for `class` and once for `for`. It is noise in every app that uses the components.
+The options have the same names everywhere:
 
-Plain HTML, Astro and Datastar take `class` and `for` as they are, and use the main entry point.
-:::
+| Option | What it means | Where |
+| --- | --- | --- |
+| `variant` | Visual weight or meaning | `button`, `card`, `tag`, `helpText`, `errorText` and more |
+| `color` | What a status means | `badge`, `alert`, `dialog`, `progress` |
+| `state` | Whether the field is invalid or approved: `invalid` or `success` | `input`, `textarea`, `select`, `search`, `checkbox`, `radio`, `fileUpload`, `fieldset` |
+| `type` | The HTML type of the field | `input` |
 
-## In plain DOM
+## Use a value from outside
 
-In JSX you spread the object straight into the element. Without JSX, `lt.setAttributes` does the job:
+A value from an API or an address is a `string`, and TypeScript cannot know whether it is a variant. Each function has a guard that finds out, and a list of the values:
+
+```ts
+const answer = await fetchButtonSettings()
+const variant = lt.button.isVariant(answer.variant) ? answer.variant : "primary"
+
+lt.button({ variant })
+lt.button.variants // readonly ["primary", "secondary", "ghost", "danger"]
+```
+
+The names follow the options, as in `lt.badge.isColor` and `lt.input.types`. The state of a field is the same type in all the fields, so it has one guard, `lt.isState`.
+
+## Change an element in the browser
+
+In a script without JSX, `lt.setAttributes` puts the attributes on an element. Call it again when something changes:
 
 ```ts
 const field = document.querySelector<HTMLInputElement>("#fixer")
 
 lt.setAttributes(field, lt.input({ type: "email", state: "invalid" }))
+lt.setAttributes(field, lt.input({ type: "email" })) // no longer invalid
 ```
 
-Call it again to change state. What the builder function manages and is not in the new set is removed. Otherwise the field would stay red after the error was fixed.
-
-A builder function manages the attributes it has an option for, and only those:
+The second call also removes what the first one wrote. It removes the attributes the function has an option for, when you leave the option out, and nothing else. This is what happens to attributes that were on the element already:
 
 | Call | On the element already | Afterwards |
 | --- | --- | --- |
-| `lt.button({ variant })` | `disabled`, `type="submit"` | Both stay. The button function has no option for them |
-| `lt.switchControl()` | `disabled` | Removed. The switch has the option `disabled`, and you did not pass it |
-| `lt.spinner()` | `role`, `aria-label` | Removed, and `aria-hidden="true"` set instead. The spinner has the option `label`, and you did not pass it |
+| `lt.button({ variant })` | `disabled`, `type="submit"` | Both stay, since `lt.button` has no option for them |
+| `lt.switchControl()` | `disabled` | It is removed, since the switch has the option `disabled` and you did not use it |
+| `lt.spinner()` | `role`, `aria-label` | They are removed, and `aria-hidden="true"` is written, since the spinner has the option `label` and you did not use it |
 
-So the rule is: if the builder function has an option for the attribute, you set it through the option, every time. If you write `aria-label` by hand on a spinner and call `lt.spinner({ size: "large" })`, the function removes it, and hides the ring with `aria-hidden="true"`. `id` and `for` are never removed, and `data-testid`, `name` and your own classes are not touched.
+If the function has an option for an attribute, you should therefore use the option every time. `id`, `for`, `name`, `data-testid` and your own classes are never removed.
 
-If two sets go on the same element, such as the field's appearance and the wiring from `lt.field()`, you pass them separately:
+If an element needs two sets, such as its look and the connections from `lt.field()`, give them as two arguments:
 
 ```ts
 const wiring = lt.field({ id: "fixer", error: true, invalid: true })
@@ -64,11 +87,11 @@ const wiring = lt.field({ id: "fixer", error: true, invalid: true })
 lt.setAttributes(field, lt.input({ type: "email" }), wiring.control)
 ```
 
-Do not spread them together into one object. `{ ...lt.input(), ...wiring.control }` is a new object, and then the function does not know which builder functions it came from. The attributes are set, but only `data-*` is cleaned up on the next call. The function warns in the console the first time it gets such a set with an `lt-` class in it.
+If you spread them into one object, `lt.setAttributes` does not know which functions they came from. It then only removes `data-*` attributes the next time, and warns about it in the console.
 
 ## On a server that writes HTML as text
 
-A server in Node, Bun or Deno that answers Datastar or htmx often builds the markup as strings. `lt.toHtml` writes the attributes into the tag:
+A server in Node, Bun or Deno often builds its HTML as strings, for example to answer Datastar or htmx. `lt.toHtml` writes the attributes as text for a tag:
 
 ```ts
 const field = lt.field({ id: "fixer", required: "text", error: true, invalid: form.error })
@@ -80,7 +103,7 @@ const html = `
 `
 ```
 
-Your own attributes go last, as a set of their own. A later set wins, except that the classes are joined, so a class of your own stands beside the component's:
+Put your own attributes last, in an object of their own. If two sets have the same attribute, the last one wins, but classes are joined:
 
 ```ts
 lt.toHtml(lt.button({ variant: "ghost" }), { class: "toolbar-button", name: "close", disabled: false })
@@ -94,93 +117,38 @@ lt.toHtml(lt.button({ variant: "ghost" }), { class: "toolbar-button", name: "clo
 | `false` | Nothing, and it takes the attribute from an earlier set away |
 | `null` or `undefined` | Nothing, and an earlier set keeps its value |
 | `true` or `false` for `aria-*`, `contenteditable`, `draggable`, `spellcheck` and `writingsuggestions` | The word, as in `aria-expanded="false"` |
+| A function or an object, such as an event handler or a `style` object | It throws an error. So do names that only React has, such as `className`, and names that cannot be an attribute |
 
-No text gets out of its attribute, also not one from a user. What the attribute does with the text is still yours to judge: check an address from a user before it goes in `href`, and put no text from a user in an attribute that is code, such as `onclick` or `data-on:click`. The names have to be your own, never from a request.
+The values are escaped, so text from a user cannot get out of its attribute. Some attributes are still not safe for such text:
 
-`lt.toHtml` throws on what cannot be an attribute: a name with a space, a quote, `=`, `/`, `<` or `>` in it, and a function or an object as the value, such as an event handler or a `style` object. It also throws on `className`, `htmlFor`, `defaultValue` and `defaultChecked`, which only React has.
+- Check an address from a user before you put it in `href`.
+- Never put text from a user in an attribute that is code, such as `onclick` or `data-on:click`.
+- Never take the name of an attribute from a request.
 
-What it returns is already escaped. A template that escapes what you put in it needs to be told that this is HTML.
-
-## Default values
-
-```ts
-lt.button()
-// { class: "lt-button" }
-
-lt.button({ variant: "primary" })
-// { class: "lt-button" }, primary is the default in the CSS
-
-lt.button({ variant: "danger" })
-// { class: "lt-button", "data-variant": "danger" }
-```
-
-You always say which variant you want; the function knows when the attribute can be left out.
-
-## Allowed values and guards
-
-```ts
-lt.button.variants
-// readonly ["primary", "secondary", "ghost", "danger"]
-
-lt.button.isVariant("ghost")  // true
-lt.button.isVariant("gost")   // false
-```
-
-The same pattern everywhere: `lt.badge.colors` and `lt.badge.isColor`, `lt.input.types` and `lt.input.isType`.
-
-If the value comes from an API, a URL or `localStorage`, it is a `string` TypeScript cannot promise anything about. The guard gives a valid value or a safe fallback:
-
-```ts
-const response = await fetchButtonSettings()
-const variant = lt.button.isVariant(response.variant) ? response.variant : "primary"
-
-lt.button({ variant })
-```
-
-After the guard, TypeScript knows the value is a `ButtonVariant`.
-
-## One term, one meaning
-
-| Option | What it means | Where |
-| --- | --- | --- |
-| `variant` | Visual weight or meaning | `button`, `card`, `tag`, `helpText`, `errorText` and more |
-| `color` | What a status means | `badge`, `alert`, `dialog`, `progress` |
-| `state` | Validation state | `input`, `textarea`, `select`, `search`, `checkbox`, `radio`, `fileUpload`, `fieldset` |
-| `type` | The HTML type of the field | `input` |
-
-`state` is one type across the field components, so a value can be passed between them without conversion:
-
-```ts
-const state = lt.isState(fromServer) ? fromServer : "default"
-
-lt.input({ state })
-lt.textarea({ state })
-lt.select({ state })
-```
+If your template escapes what you put in it, tell it that the answer from `lt.toHtml` is HTML already.
 
 ## The web components
 
-TypeScript does not know `<lt-field>`, `<lt-session-timeout>` and `<lt-connection-status>` out of the box. Import the types once in a `.d.ts` file:
+TypeScript does not know elements such as `<lt-tabs>` in JSX. Import their types once, in a `.d.ts` file:
 
 ```ts
 // src/lotek.d.ts
 import "@lo-tek/interfaces/react-jsx"
 ```
 
-Then the attributes get autocompletion and checking:
+The editor then completes the attributes, and TypeScript checks them:
 
 ```tsx
-<lt-field described-by="terms" />      // ok
-<lt-field describedBy="terms" />       // error: the attribute is called described-by
-<lt-toast closeLabel="Close" />         // error: the attribute is called close-label
+<lt-field described-by="terms" />       // ok
+<lt-field describedBy="terms" />        // error: the attribute is called described-by
 <lt-connection-status offline="Down" /> // error: unknown attribute
 ```
 
-Plain HTML, Astro and Datastar do not need this. There, `<lt-field>` is just an HTML tag.
+If the elements are still unknown, see [Framework notes](../frameworks/#when-typescript-still-does-not-know-the-elements). Outside JSX, as in Astro and plain HTML, you do not need this.
 
 ### The events
 
-The events the web components send, such as `dialog-toggle` and `tab-select`, have a typed `detail` in `addEventListener`. The types come with every entry point to the web components, including `@lo-tek/interfaces/register`, `/react` and `/react-jsx`, so what you already import is enough. The same goes for the tag names: `document.querySelector("lt-dialog")` gives `LtDialog | null`, not `Element | null`. The event types and the tag map extend the DOM types `HTMLElementEventMap`, `DocumentEventMap` and `HTMLElementTagNameMap`, and have nothing to do with React: the same applies in a TypeScript script in Astro or in a Datastar app, and in React through a `ref`. Since the events bubble, a listener on `document` is typed too.
+The elements and their events have types in ordinary scripts too, and you do not have to import anything more than you already do. `querySelector` knows the element, and `addEventListener` knows what is in `detail`:
 
 ```ts
 import { defineLtDialog } from "@lo-tek/interfaces/dialog"
@@ -193,9 +161,11 @@ document.querySelector("lt-dialog")?.addEventListener("dialog-toggle", (event) =
 })
 ```
 
-Every event and the fields in `detail` are also available as `LtEventMap` in the main entry point. A prop such as `onDialogToggle` or `ondialog-toggle` gets no type. React 18 wires neither of them, and React 19 only the latter, so in React 18 the listener would never have been called, without anything saying so.
+The events bubble, so you can also listen on `document`. `LtEventMap` in `@lo-tek/interfaces` has all of them. In React you [listen with a `ref`](../frameworks/#listen-to-an-event).
 
 ## Entry points
+
+These are the files you can import from the package.
 
 | Stylesheet | Contents |
 | --- | --- |
@@ -203,12 +173,13 @@ Every event and the fields in `detail` are also available as `LtEventMap` in the
 | `@lo-tek/interfaces/tokens.css` | The CSS variables. The other stylesheets need it |
 | `@lo-tek/interfaces/<component>.css` | One component, with the name of its page. `field.css`, `error-summary.css`, `fieldset.css`, `search.css`, `session-timeout.css` and `suggestion.css` bring the ones they need |
 | `@lo-tek/interfaces/sr-only.css` | `.lt-sr-only`, text only screen readers get |
+| `@lo-tek/interfaces/boundary.css` | The boundary that keeps [the styles of a page around LO-TEK](../customising/) out. It is in `lotek.css` already |
 | `@lo-tek/interfaces/tailwind.css` | LO-TEK's values as a [Tailwind](../tailwind/) theme |
 
 | JavaScript | Contents |
 | --- | --- |
 | `@lo-tek/interfaces` | `lt` with all the components, the types, and every `defineLt…` function |
-| `@lo-tek/interfaces/react` | The same `lt`, with `className` and `htmlFor` |
+| `@lo-tek/interfaces/react` | The same `lt`, with `className` and `htmlFor`. The files for one component, such as `/button`, have no React version |
 | `@lo-tek/interfaces/react-jsx` | Types for the web components in JSX |
 | `@lo-tek/interfaces/register` | `defineLt`, which registers all the web components, and the functions you call on them: `showToast`, `reportFailure`, `reportSuccess`, `extendSession` and `resetSession` |
 | `@lo-tek/interfaces/lotek.js` | The same in one minified file, for a page without a build step |
@@ -219,31 +190,15 @@ Every event and the fields in `detail` are also available as `LtEventMap` in the
 | `@lo-tek/interfaces/button`, `/badge`, `/link` and so on | One builder function for a CSS component, with the name of the component. In `/switch` it is `switchControl` |
 | `@lo-tek/interfaces/dom` | `setAttributes` |
 | `@lo-tek/interfaces/field-core` | `computeFieldAttributes`, which `lt.field` and `<lt-field>` share |
-| `@lo-tek/interfaces/diagnostics` | `diagnoseMarkup`, the check [the editor](../the-editor/) runs |
+| `@lo-tek/interfaces/diagnostics` | `diagnoseMarkup`, `diagnosePage` and `diagnoseRendered`, [the check as functions for your tests](../command-line/#in-tests-and-in-ci) |
 | `@lo-tek/interfaces/tokens` | The tokens as constants and types. See [Design tokens](../design-tokens/) |
+| `@lo-tek/interfaces/theme` and `/theme-check` | The functions that make a theme and check one. See [The theme in code](../the-theme-in-code/) |
+| `@lo-tek/interfaces/anatomy` | `renderAnatomy`, which writes the whole markup of a component from the manifest, for a design tool |
 
 `defineLt` and the others can be called more than once, and do nothing on a server, so the file they are in can run in both places. A property set before the registration, such as `dialog.open = true`, takes effect when it comes.
 
 ## What the types do not catch
 
-**The attributes can be spread on the wrong element.** `<div {...lt.button({ variant: "danger" })} />` compiles, because the return value is just an object of HTML attributes.
-
-**The return type of `type` is wider than the value you passed in.** `lt.input({ type: "date" }).type` is the whole union, not `"date"`.
-
-## Without TypeScript
-
-`lt` is optional. Without TypeScript or a build step, this is just as valid:
-
-```html
-<button class="lt-button" data-variant="secondary">Save draft</button>
-```
-
-The result is identical. The difference is how early you find out that you wrote `secundary`.
-
-If you only want one component:
-
-```ts
-import { button } from "@lo-tek/interfaces/button"
-```
-
-The subpaths return `class` and `for`, like the main entry point. The React variant exists only as the combined `lt`.
+- TypeScript does not know which element you spread the attributes on, so `<div {...lt.button()} />` compiles. [`lotek check`](../command-line/) finds it on the page.
+- The type of what you get back is wider than what you sent in. `lt.input({ type: "date" }).type` can be any of the types, and not only `"date"`.
+- A class or a `data-variant` you write by hand is still only text.
