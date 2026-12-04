@@ -195,12 +195,9 @@ describe("saveRoute in the connection status recipe", () => {
   })
 
   it("returns the answer before the component is registered", async () => {
-    // The recipe without the script that registers the component.
+    // The recipe without the call that registers the component.
     const withoutRegistration = page.blocks.map((b) =>
-      b.replace(
-        /<script\b[^>]*>(?:(?!<\/script>)[\s\S])*defineLt\(\)[\s\S]*?<\/script>/,
-        "",
-      ),
+      b.replace(/^\s*defineLt\(\)\s*$/m, ""),
     )
     expect(withoutRegistration.join("")).not.toContain("defineLt()")
     const frame = await mount(withoutRegistration)
