@@ -622,6 +622,9 @@ mod tests {
             // The template decides the markup in the host.
             r#"<lt-dialog><dialog class="lt-dialog">{% include 'title.html' %}<p>x</p></dialog></lt-dialog>"#,
             r#"<lt-dialog><dialog class="lt-dialog">${title("Delete?")}<p>x</p></dialog></lt-dialog>"#,
+            // Also when the template writes all of it.
+            r#"<lt-error-summary>${summary}</lt-error-summary>"#,
+            r#"<lt-error-summary>{{ template "summary" . }}</lt-error-summary>"#,
             // Template text where the caption would be.
             r#"<table class="lt-table">${caption}<tr><td>x</td></tr></table>"#,
             r#"<table class="lt-table">{{ template "caption" . }}<tr><td>x</td></tr></table>"#,

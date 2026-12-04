@@ -390,7 +390,8 @@ fn first_sentence(description: &str) -> String {
 /// to the inner field, like `part.closest(host.localName) === host` in the
 /// components. The content runs from the end of the opening tag to the
 /// closing tag, not the host's own attributes and not the text after it.
-/// `None` when the host is empty.
+/// `None` when the host is empty: when there is nothing in it but text, and
+/// no template to write the rest.
 pub(crate) fn host_content(
     source: &[u16],
     nodes: &[Node],
@@ -417,9 +418,6 @@ pub(crate) fn host_content(
             own.push(n);
         }
     }
-    if own.is_empty() {
-        return None;
-    }
     let from = tag_end(source, nodes[h].name_end).map_or(nodes[h].name_end, |e| e + 1);
     let next = nodes
         .get(last + 1)
@@ -429,6 +427,9 @@ pub(crate) fn host_content(
         .rev()
         .find(|&i| starts_at_ci(source, i, &close))
         .unwrap_or(next.max(from));
+    if own.is_empty() && !decides_markup(&source[from..to]) {
+        return None;
+    }
     Some((own, (from, to)))
 }
 

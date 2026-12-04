@@ -1238,6 +1238,10 @@ mod tests {
         for html in [
             r#"<a class="lt-button" th:attr="href=@{/jobs}">Jobs</a>"#,
             r#"<a class="lt-button" data-attr="{href: $url}">Jobs</a>"#,
+            r#"<a class="lt-link" ${attributes}>Jobs</a>"#,
+            r#"<a class="lt-link" {{ .Attributes }}>Jobs</a>"#,
+            r#"<a class="lt-link" {% if url %}href="{{ url }}"{% endif %}>Jobs</a>"#,
+            r#"<input class="lt-checkbox" ${attributes} aria-label="Select the job">"#,
         ] {
             let found = markup(html);
             assert!(found.is_empty(), "{html}: {found:?}");

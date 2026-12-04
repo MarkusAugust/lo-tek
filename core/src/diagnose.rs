@@ -1363,14 +1363,16 @@ pub(crate) fn flag_as_written(name: &[u16], value: &[u16]) -> bool {
 
 /// Whether the attribute is a spread, which can give any attribute:
 /// `{...props}` in JSX and Svelte, `v-bind` in Vue, `x-bind` in Alpine,
-/// `@attributes` in Razor, `th:attr` in Thymeleaf, and `data-attr` with an
-/// object in Datastar. Not `{value}`, Svelte's shorthand for one attribute,
+/// `@attributes` in Razor, `th:attr` in Thymeleaf, `data-attr` with an
+/// object in Datastar, and template syntax where an attribute would be, as
+/// `${attributes}` and `{{ .Attributes }}`. Not `{value}`, Svelte's shorthand for one attribute,
 /// nor a JSX comment.
 pub(crate) fn is_spread(a: &ReadAttribute) -> bool {
     braced(&a.name).is_some_and(|inner| inner.starts_with("..."))
         || ["v-bind", "x-bind", "@attributes", "th:attr", "data-attr"]
             .iter()
             .any(|n| equals(&a.name, n))
+        || is_templated(&a.name)
 }
 
 /// What an attribute in braces holds, without the braces and the blanks:
