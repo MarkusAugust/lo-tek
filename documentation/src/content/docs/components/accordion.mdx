@@ -90,7 +90,7 @@ fun FlowContent.questions() {
 | Attribute | Effect |
 | --- | --- |
 | `open` | The panel is open when the page loads |
-| `data-variant="plain"` | Without its own border, for panels stacked directly under each other |
+| `data-variant="plain"` | Only a line under the panel, for panels stacked directly under each other |
 | `data-variant="ghost"` | Without border or surface and with less room at the sides, for one panel inside something else, such as a card or a form |
 | The same `name` on several panels | Only one of them is open at a time. Opening one closes the others |
 
@@ -162,8 +162,8 @@ See [Customising](../../customising/).
 
 ## Accessibility
 
-- Do not put anything the user has to fill in or read in a closed panel.
-- If a field in the panel has an error, open the panel, so the user finds it.
+- Do not put a required field, or anything else the user needs, in a closed panel.
+- If an optional field in the panel has an error, open the panel, so the user finds it.
 - Let the `<summary>` say what the panel is about, not "Read more".
 - The `<summary>` is a button already. Do not put another one in it.
 

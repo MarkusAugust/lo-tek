@@ -12,23 +12,29 @@ A list where the user chooses one value. It is the browser's own `<select>`, so 
 
 <Example recipe
   styles={["select", "label"]} layout="stack" maxWidth="26rem" code={`
-<label class="lt-label" for="building">Building</label>
-<select class="lt-select" id="building" name="building">
-  <option value="">Choose a building</option>
-  <option>Breakwater House</option>
-  <option selected>Saltline Tower</option>
-  <option>The Lantern Block</option>
-</select>
+<div>
+  <label class="lt-label" for="building">Building</label>
+  <select class="lt-select" id="building" name="building">
+    <option value="">Choose a building</option>
+    <option>Breakwater House</option>
+    <option selected>Saltline Tower</option>
+    <option>The Lantern Block</option>
+  </select>
+</div>
 
-<label class="lt-label" for="floor">Floor</label>
-<select class="lt-select" id="floor" data-state="invalid" aria-invalid="true">
-  <option value="" selected>Choose a floor</option>
-</select>
+<div>
+  <label class="lt-label" for="floor">Floor</label>
+  <select class="lt-select" id="floor" data-state="invalid" aria-invalid="true">
+    <option value="" selected>Choose a floor</option>
+  </select>
+</div>
 
-<label class="lt-label" for="landlord">Landlord</label>
-<select class="lt-select" id="landlord" disabled>
-  <option selected>Tidewall Holdings</option>
-</select>
+<div>
+  <label class="lt-label" for="landlord">Landlord</label>
+  <select class="lt-select" id="landlord" disabled>
+    <option selected>Tidewall Holdings</option>
+  </select>
+</div>
 `}>
 <Fragment slot="ts">
 
@@ -68,28 +74,34 @@ import no.lotek.*
 import no.lotek.html.lt
 
 fun FlowContent.building() {
-    label { lt(Lt.label()); htmlFor = "building"; +"Building" }
-    select {
-        lt(Lt.select())
-        id = "building"
-        name = "building"
-        option { value = ""; +"Choose a building" }
-        option { +"Breakwater House" }
-        option { selected = true; +"Saltline Tower" }
-        option { +"The Lantern Block" }
+    div {
+        label { lt(Lt.label()); htmlFor = "building"; +"Building" }
+        select {
+            lt(Lt.select())
+            id = "building"
+            name = "building"
+            option { value = ""; +"Choose a building" }
+            option { +"Breakwater House" }
+            option { selected = true; +"Saltline Tower" }
+            option { +"The Lantern Block" }
+        }
     }
-    label { lt(Lt.label()); htmlFor = "floor"; +"Floor" }
-    select {
-        lt(Lt.select(state = FieldState.INVALID))
-        id = "floor"
-        option { value = ""; selected = true; +"Choose a floor" }
+    div {
+        label { lt(Lt.label()); htmlFor = "floor"; +"Floor" }
+        select {
+            lt(Lt.select(state = FieldState.INVALID))
+            id = "floor"
+            option { value = ""; selected = true; +"Choose a floor" }
+        }
     }
-    label { lt(Lt.label()); htmlFor = "landlord"; +"Landlord" }
-    select {
-        lt(Lt.select())
-        id = "landlord"
-        disabled = true
-        option { selected = true; +"Tidewall Holdings" }
+    div {
+        label { lt(Lt.label()); htmlFor = "landlord"; +"Landlord" }
+        select {
+            lt(Lt.select())
+            id = "landlord"
+            disabled = true
+            option { selected = true; +"Tidewall Holdings" }
+        }
     }
 }
 ```
@@ -110,7 +122,7 @@ fun FlowContent.building() {
 
 The list normally comes from the operating system, and CSS cannot change it. With `data-picker="styled"`, the browser draws it in the page instead, with the colours and the spacing of the theme:
 
-<Example styles={["select", "label"]} layout="stack" maxWidth="26rem" code={`
+<Example styles={["select", "label"]} layout="flow" maxWidth="26rem" code={`
 <label class="lt-label" for="floor-type">Floor type</label>
 <select class="lt-select" data-picker="styled" id="floor-type" name="floor-type">
   <option value="">Choose a floor type</option>

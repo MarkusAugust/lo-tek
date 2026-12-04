@@ -725,7 +725,7 @@
         {
           "section": "How to use it",
           "recipe": true,
-          "code": "\n<div class=\"lt-alert\">\n<p class=\"lt-alert__title\">Incident LAT-0412 has been logged</p>\n<p>The duty crew reports back within the hour.</p>\n</div>\n\n<div class=\"lt-alert\" data-color=\"info\">\n<p>The console has been updated. You need to sign in again.</p>\n</div>\n\n<div class=\"lt-alert\" data-color=\"success\">\n<p>Relay 14 is back. Traffic for sector 9 runs through it again.</p>\n</div>\n\n<div class=\"lt-alert\" data-color=\"warning\">\n<p>Someone is on the wire in sector 3.</p>\n</div>\n\n<div class=\"lt-alert\" data-color=\"danger\">\n<p class=\"lt-alert__title\">Sector 9 is dark</p>\n<p>Crews are on the way.</p>\n</div>\n",
+          "code": "\n<div class=\"lt-alert\">\n<p class=\"lt-alert__title\">Incident LAT-0412 has been logged</p>\n<p>The duty crew reports back within the hour.</p>\n</div>\n\n<div class=\"lt-alert\" data-color=\"info\">\n<p>The console is updated tonight at 02:00. It takes a few minutes.</p>\n</div>\n\n<div class=\"lt-alert\" data-color=\"success\">\n<p>Relay 14 is back. Traffic for sector 9 runs through it again.</p>\n</div>\n\n<div class=\"lt-alert\" data-color=\"warning\">\n<p>Someone is on the wire in sector 3.</p>\n</div>\n\n<div class=\"lt-alert\" data-color=\"danger\">\n<p class=\"lt-alert__title\">Sector 9 is dark</p>\n<p>Crews are on the way.</p>\n</div>\n",
           "styles": [
             "alert"
           ],
@@ -740,14 +740,14 @@
             {
               "lang": "ts",
               "meta": null,
-              "code": "// Without JSX, on a box that is already on the page\nimport { lt, type AlertColor } from \"@lo-tek/interfaces\"\n\nconst box = document.querySelector<HTMLElement>(\"#status\")\nif (!box) throw new Error(\"element not found\")\n\n// If the colour comes from outside, lt.alert.isColor(x) says whether it is one of\n// these.\n//\n// Arrow function, not `function`: a hoisted function declaration does not\n// inherit the narrowing of `box` above, and then it is `null` again inside the body.\nconst show = (color: AlertColor, text: string) => {\n  lt.setAttributes(box, lt.alert({ color }))\n  box.textContent = text\n}"
+              "code": "// Without JSX, on a box that is already on the page with a message in it\nimport { lt, type AlertColor } from \"@lo-tek/interfaces\"\n\nconst box = document.querySelector<HTMLElement>(\"#status\")\nif (!box) throw new Error(\"element not found\")\n\n// If the colour comes from outside, lt.alert.isColor(x) says whether it is one of\n// these.\n//\n// Arrow function, not `function`: a hoisted function declaration does not\n// inherit the narrowing of `box` above, and then it is `null` again inside the body.\nconst show = (color: AlertColor, text: string) => {\n  lt.setAttributes(box, lt.alert({ color }))\n  box.textContent = text\n}"
             }
           ],
           "kotlin": [
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.alerts() {\n    div {\n        lt(Lt.alert())\n        p { lt(Lt.alert.title); +\"Incident LAT-0412 has been logged\" }\n        p { +\"The duty crew reports back within the hour.\" }\n    }\n    div { lt(Lt.alert(color = AlertColor.INFO)); p { +\"The console has been updated. You need to sign in again.\" } }\n    div { lt(Lt.alert(color = AlertColor.SUCCESS)); p { +\"Relay 14 is back. Traffic for sector 9 runs through it again.\" } }\n    div { lt(Lt.alert(color = AlertColor.WARNING)); p { +\"Someone is on the wire in sector 3.\" } }\n    div {\n        lt(Lt.alert(color = AlertColor.DANGER))\n        p { lt(Lt.alert.title); +\"Sector 9 is dark\" }\n        p { +\"Crews are on the way.\" }\n    }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.alerts() {\n    div {\n        lt(Lt.alert())\n        p { lt(Lt.alert.title); +\"Incident LAT-0412 has been logged\" }\n        p { +\"The duty crew reports back within the hour.\" }\n    }\n    div { lt(Lt.alert(color = AlertColor.INFO)); p { +\"The console is updated tonight at 02:00. It takes a few minutes.\" } }\n    div { lt(Lt.alert(color = AlertColor.SUCCESS)); p { +\"Relay 14 is back. Traffic for sector 9 runs through it again.\" } }\n    div { lt(Lt.alert(color = AlertColor.WARNING)); p { +\"Someone is on the wire in sector 3.\" } }\n    div {\n        lt(Lt.alert(color = AlertColor.DANGER))\n        p { lt(Lt.alert.title); +\"Sector 9 is dark\" }\n        p { +\"Crews are on the way.\" }\n    }\n}"
             }
           ],
           "setup": {
@@ -764,7 +764,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<div class=\"lt-alert\" data-color=\"danger\" role=\"alert\">\n  <p class=\"lt-alert__title\">Your routes were not saved</p>\n  <p>The wire did not respond. Try again in a moment.</p>\n</div>",
+          "code": "<!-- On the page from the start. It takes no room while it is empty. -->\n<div role=\"alert\" id=\"routes\"></div>\n\n<script type=\"module\">\n  // Call it when the routes could not be saved.\n  function showNotSaved() {\n    document.getElementById(\"routes\").innerHTML = `\n      <div class=\"lt-alert\" data-color=\"danger\">\n        <p class=\"lt-alert__title\">Your routes were not saved</p>\n        <p>The wire did not respond. Try again in a moment.</p>\n      </div>`\n  }\n</script>",
           "section": "A message that appears later"
         }
       ],
@@ -852,7 +852,7 @@
         {
           "section": "Several overlapping pictures",
           "recipe": false,
-          "code": "\n<ul class=\"lt-avatar-stack\" role=\"list\">\n<li><span class=\"lt-avatar\" data-size=\"small\" aria-hidden=\"true\">DP</span></li>\n<li><span class=\"lt-avatar\" data-size=\"small\" aria-hidden=\"true\">NV</span></li>\n<li><span class=\"lt-avatar\" data-size=\"small\" aria-hidden=\"true\">CK</span></li>\n</ul>\n<p>Dead Pixel, Nine Volt and Cold Kettle have decks in the queue</p>\n",
+          "code": "\n<ul class=\"lt-avatar-stack\" role=\"list\">\n<li><span class=\"lt-avatar\" aria-hidden=\"true\">DP</span></li>\n<li><span class=\"lt-avatar\" aria-hidden=\"true\">NV</span></li>\n<li><span class=\"lt-avatar\" aria-hidden=\"true\">CK</span></li>\n</ul>\n<p>Dead Pixel, Nine Volt and Cold Kettle have decks in the queue</p>\n",
           "styles": [
             "avatar"
           ],
@@ -920,7 +920,7 @@
             {
               "lang": "ts",
               "meta": null,
-              "code": "// Without JSX, here with a colour from an API\nimport { lt, type BadgeColor } from \"@lo-tek/interfaces\"\n\nconst badge = document.createElement(\"span\")\nbadge.textContent = \"Paid\"\n\nconst color: BadgeColor = lt.badge.isColor(response.status) ? response.status : \"info\"\nlt.setAttributes(badge, lt.badge({ color }))"
+              "code": "// Without JSX, here with a colour from an API\nimport { lt, type BadgeColor } from \"@lo-tek/interfaces\"\n\nconst badge = document.createElement(\"span\")\nbadge.textContent = \"Paid\"\n\nconst color: BadgeColor = lt.badge.isColor(invoice.color) ? invoice.color : \"info\"\nlt.setAttributes(badge, lt.badge({ color }))"
             }
           ],
           "kotlin": [
@@ -1171,7 +1171,14 @@
           }
         }
       ],
-      "rest": [],
+      "rest": [
+        {
+          "lang": "html",
+          "meta": null,
+          "code": "<script type=\"module\">\n  for (const button of document.querySelectorAll(\".lt-button[aria-pressed]\")) {\n    button.addEventListener(\"click\", () => {\n      const pressed = button.getAttribute(\"aria-pressed\") === \"true\"\n      button.setAttribute(\"aria-pressed\", String(!pressed))\n    })\n  }\n</script>",
+          "section": "Pressed"
+        }
+      ],
       "inline": [
         "data-variant",
         "data-variant=\"secondary\"",
@@ -1186,6 +1193,7 @@
         "secondary",
         "ghost",
         "disabled",
+        "<button>",
         "href",
         "<a>",
         ".lt-button",
@@ -1875,6 +1883,7 @@
         "dialog.returnValue",
         "formmethod=\"post\"",
         "preventDefault()",
+        "keydown",
         "cancel",
         "<dialog open>",
         "showModal()",
@@ -1967,6 +1976,10 @@
         "lt.dialog({ titleId, open: true })",
         "display",
         "display",
+        "data-color",
+        "<div class=\"lt-dialog__header\">",
+        "box.header",
+        "lt.dialog()",
         ".lt-dialog__body",
         ".lt-dialog",
         "transform",
@@ -2183,6 +2196,12 @@
           "meta": null,
           "code": "<lt-error-summary class=\"lt-error-summary\" role=\"alert\" tabindex=\"-1\" id=\"errors\" aria-labelledby=\"errors-title\">\n  <h2 class=\"lt-error-summary__title\" id=\"errors-title\">The form has two errors</h2>\n  <ul class=\"lt-list\">\n    <li><a href=\"#fixer\">Enter the fixer's address with an @</a></li>\n    <li><a href=\"#deliver-by\">Enter the date as day, month and year</a></li>\n  </ul>\n</lt-error-summary>",
           "section": "What the server sends"
+        },
+        {
+          "lang": "tsx",
+          "meta": null,
+          "code": "function onSubmit(event: FormEvent) {\n  event.preventDefault()\n  setErrors(validate()) // your own function\n  document.getElementById(\"errors\")?.focus()\n}",
+          "section": "When the form fails again"
         }
       ],
       "inline": [
@@ -2196,6 +2215,7 @@
         "hidden",
         "focus()",
         "hidden",
+        "focus()",
         "<lt-error-summary>",
         "hidden",
         "data-autofocus=\"false\"",
@@ -2230,7 +2250,7 @@
             "label",
             "input"
           ],
-          "layout": "stack",
+          "layout": "flow",
           "maxWidth": "30rem",
           "ts": [
             {
@@ -2352,7 +2372,7 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "// OrderForm.tsx\nimport { lt } from \"@lo-tek/interfaces/react\"\nimport { useId, useState } from \"react\"\n\nexport function OrderForm() {\n  const [codename, setCodename] = useState(\"\")\n  const [touched, setTouched] = useState(false)\n\n  const invalid = touched && codename.trim() === \"\"\n  const field = lt.field({\n    // The same id on the server and in the browser. Any other one makes\n    // React report a hydration mismatch.\n    id: useId(),\n    required: \"symbol\",\n    error: true,\n    invalid,\n  })\n\n  return (\n    <form\n      noValidate\n      onSubmit={(e) => {\n        e.preventDefault()\n        setTouched(true)\n      }}\n    >\n      <label {...field.label}>Codename</label>\n      <input\n        {...lt.input({ type: \"text\" })}\n        {...field.control}\n        name=\"codename\"\n        required\n        value={codename}\n        onChange={(e) => setCodename(e.target.value)}\n        onBlur={() => setTouched(true)}\n      />\n      <p {...lt.errorText()} {...field.error}>Enter a codename.</p>\n\n      <button {...lt.button()} type=\"submit\">Order the job</button>\n    </form>\n  )\n}"
+              "code": "// OrderForm.tsx\nimport { lt } from \"@lo-tek/interfaces/react\"\nimport { useId, useState } from \"react\"\n\nexport function OrderForm() {\n  const [codename, setCodename] = useState(\"\")\n  const [touched, setTouched] = useState(false)\n\n  const invalid = touched && codename.trim() === \"\"\n  const field = lt.field({\n    // The same id on the server and in the browser. Any other one makes\n    // React report a hydration mismatch.\n    id: useId(),\n    required: \"symbol\",\n    error: true,\n    invalid,\n  })\n\n  return (\n    <form\n      action=\"/jobs\"\n      method=\"post\"\n      noValidate\n      onSubmit={(e) => {\n        // Stops the submission only when the codename is empty.\n        if (codename.trim() === \"\") e.preventDefault()\n        setTouched(true)\n      }}\n    >\n      <label {...field.label}>Codename</label>\n      <input\n        {...lt.input({ type: \"text\" })}\n        {...field.control}\n        name=\"codename\"\n        required\n        value={codename}\n        onChange={(e) => setCodename(e.target.value)}\n        onBlur={() => setTouched(true)}\n      />\n      <p {...lt.errorText()} {...field.error}>Enter a codename.</p>\n\n      <button {...lt.button()} type=\"submit\">Order the job</button>\n    </form>\n  )\n}"
             }
           ],
           "setup": {
@@ -2567,7 +2587,7 @@
         {
           "section": "How to use it",
           "recipe": true,
-          "code": "\n<fieldset class=\"lt-fieldset\">\n<legend class=\"lt-legend\" data-required=\"symbol\">Who takes the job?</legend>\n\n<div class=\"lt-radio-row\">\n  <input class=\"lt-radio\" type=\"radio\" id=\"any-crew\" name=\"crew\" value=\"any\" checked />\n  <label class=\"lt-label\" for=\"any-crew\">Any crew</label>\n</div>\n\n<div class=\"lt-radio-row\">\n  <input class=\"lt-radio\" type=\"radio\" id=\"named-crew\" name=\"crew\" value=\"named\" />\n  <label class=\"lt-label\" for=\"named-crew\">A crew the fixer names</label>\n</div>\n</fieldset>\n",
+          "code": "\n<fieldset class=\"lt-fieldset\">\n<legend class=\"lt-legend\" data-required=\"symbol\">Who takes the job?</legend>\n\n<div class=\"lt-radio-row\">\n  <input class=\"lt-radio\" type=\"radio\" id=\"any-crew\" name=\"crew\" value=\"any\" required checked />\n  <label class=\"lt-label\" for=\"any-crew\">Any crew</label>\n</div>\n\n<div class=\"lt-radio-row\">\n  <input class=\"lt-radio\" type=\"radio\" id=\"named-crew\" name=\"crew\" value=\"named\" required />\n  <label class=\"lt-label\" for=\"named-crew\">A crew the fixer names</label>\n</div>\n</fieldset>\n",
           "styles": [
             "fieldset",
             "radio",
@@ -2591,7 +2611,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.crew() {\n    fieldSet {\n        lt(Lt.fieldset())\n        legend { lt(Lt.legend(required = RequiredMarker.SYMBOL)); +\"Who takes the job?\" }\n        div {\n            lt(Lt.radio.row)\n            input { lt(Lt.radio()); id = \"any-crew\"; name = \"crew\"; value = \"any\"; checked = true }\n            label { lt(Lt.label()); htmlFor = \"any-crew\"; +\"Any crew\" }\n        }\n        div {\n            lt(Lt.radio.row)\n            input { lt(Lt.radio()); id = \"named-crew\"; name = \"crew\"; value = \"named\" }\n            label { lt(Lt.label()); htmlFor = \"named-crew\"; +\"A crew the fixer names\" }\n        }\n    }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.crew() {\n    fieldSet {\n        lt(Lt.fieldset())\n        legend { lt(Lt.legend(required = RequiredMarker.SYMBOL)); +\"Who takes the job?\" }\n        div {\n            lt(Lt.radio.row)\n            input { lt(Lt.radio()); id = \"any-crew\"; name = \"crew\"; value = \"any\"; required = true; checked = true }\n            label { lt(Lt.label()); htmlFor = \"any-crew\"; +\"Any crew\" }\n        }\n        div {\n            lt(Lt.radio.row)\n            input { lt(Lt.radio()); id = \"named-crew\"; name = \"crew\"; value = \"named\"; required = true }\n            label { lt(Lt.label()); htmlFor = \"named-crew\"; +\"A crew the fixer names\" }\n        }\n    }\n}"
             }
           ],
           "setup": {
@@ -2607,7 +2627,7 @@
         {
           "section": "Help text and error text",
           "recipe": false,
-          "code": "\n<fieldset class=\"lt-fieldset\" data-state=\"invalid\" aria-describedby=\"delivery-help delivery-error\">\n<legend class=\"lt-legend\" data-required=\"symbol\">Delivery method</legend>\n<p class=\"lt-help-text\" id=\"delivery-help\">The board does not meet crews.</p>\n\n<div class=\"lt-radio-row\">\n  <input class=\"lt-radio\" type=\"radio\" id=\"delivery-drop\" name=\"delivery\" value=\"drop\" data-state=\"invalid\" aria-invalid=\"true\" />\n  <label class=\"lt-label\" for=\"delivery-drop\">Dead drop</label>\n</div>\n\n<div class=\"lt-radio-row\">\n  <input class=\"lt-radio\" type=\"radio\" id=\"delivery-fixer\" name=\"delivery\" value=\"fixer\" data-state=\"invalid\" aria-invalid=\"true\" />\n  <label class=\"lt-label\" for=\"delivery-fixer\">Through the fixer</label>\n</div>\n\n<p class=\"lt-error-text\" id=\"delivery-error\">Choose how the delivery reaches floor 222.</p>\n</fieldset>\n",
+          "code": "\n<fieldset class=\"lt-fieldset\" data-state=\"invalid\" aria-describedby=\"delivery-help delivery-error\">\n<legend class=\"lt-legend\" data-required=\"symbol\">Delivery method</legend>\n<p class=\"lt-help-text\" id=\"delivery-help\">The board does not meet crews.</p>\n\n<div class=\"lt-radio-row\">\n  <input class=\"lt-radio\" type=\"radio\" id=\"delivery-drop\" name=\"delivery\" value=\"drop\" required data-state=\"invalid\" aria-invalid=\"true\" />\n  <label class=\"lt-label\" for=\"delivery-drop\">Dead drop</label>\n</div>\n\n<div class=\"lt-radio-row\">\n  <input class=\"lt-radio\" type=\"radio\" id=\"delivery-fixer\" name=\"delivery\" value=\"fixer\" required data-state=\"invalid\" aria-invalid=\"true\" />\n  <label class=\"lt-label\" for=\"delivery-fixer\">Through the fixer</label>\n</div>\n\n<p class=\"lt-error-text\" id=\"delivery-error\">Choose how the delivery reaches floor 222.</p>\n</fieldset>\n",
           "styles": [
             "fieldset",
             "radio",
@@ -2679,7 +2699,9 @@
         "\" (optional)\"",
         "data-optional",
         "<legend>",
-        "<fieldset>"
+        "<fieldset>",
+        "data-required",
+        "required"
       ]
     },
     {
@@ -2695,7 +2717,7 @@
             "label",
             "help-text"
           ],
-          "layout": "stack",
+          "layout": "flow",
           "maxWidth": "32rem",
           "ts": [
             {
@@ -2736,7 +2758,7 @@
             "button",
             "label"
           ],
-          "layout": "stack",
+          "layout": "flow",
           "maxWidth": "32rem",
           "ts": [],
           "kotlin": [],
@@ -2882,7 +2904,7 @@
             "label",
             "input"
           ],
-          "layout": "stack",
+          "layout": "flow",
           "maxWidth": "30rem",
           "ts": [
             {
@@ -3045,7 +3067,7 @@
         {
           "section": "How to use it",
           "recipe": true,
-          "code": "\n<label class=\"lt-label\" for=\"fixer\">Fixer's address</label>\n<input class=\"lt-input\" id=\"fixer\" type=\"email\" name=\"fixer\" placeholder=\"fixer&#64;relay.example\" />\n\n<label class=\"lt-label\" for=\"confirm\">Confirm the fixer's address</label>\n<input class=\"lt-input\" id=\"confirm\" type=\"email\" data-state=\"success\" value=\"fixer&#64;relay.example\" />\n\n<label class=\"lt-label\" for=\"backup\">Backup fixer</label>\n<input class=\"lt-input\" id=\"backup\" type=\"email\" data-state=\"invalid\" aria-invalid=\"true\" value=\"fixer&#64;\" />\n\n<label class=\"lt-label\" for=\"registered\">Fixer on file</label>\n<input class=\"lt-input\" id=\"registered\" type=\"email\" value=\"fixer&#64;relay.example\" disabled />\n",
+          "code": "\n<div>\n<label class=\"lt-label\" for=\"fixer\">Fixer's address</label>\n<input class=\"lt-input\" id=\"fixer\" type=\"email\" name=\"fixer\" placeholder=\"fixer&#64;relay.example\" />\n</div>\n\n<div>\n<label class=\"lt-label\" for=\"confirm\">Confirm the fixer's address</label>\n<input class=\"lt-input\" id=\"confirm\" type=\"email\" data-state=\"success\" value=\"fixer&#64;relay.example\" />\n</div>\n\n<div>\n<label class=\"lt-label\" for=\"backup\">Backup fixer</label>\n<input class=\"lt-input\" id=\"backup\" type=\"email\" data-state=\"invalid\" aria-invalid=\"true\" value=\"fixer&#64;\" />\n</div>\n\n<div>\n<label class=\"lt-label\" for=\"registered\">Fixer on file</label>\n<input class=\"lt-input\" id=\"registered\" type=\"email\" value=\"fixer&#64;relay.example\" disabled />\n</div>\n",
           "styles": [
             "input",
             "label"
@@ -3068,7 +3090,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.InputType\nimport no.lotek.html.lt\n\nfun FlowContent.fixer() {\n    label { lt(Lt.label()); htmlFor = \"fixer\"; +\"Fixer's address\" }\n    input { lt(Lt.input(type = InputType.EMAIL)); id = \"fixer\"; name = \"fixer\"; placeholder = \"fixer@relay.example\" }\n    label { lt(Lt.label()); htmlFor = \"confirm\"; +\"Confirm the fixer's address\" }\n    input { lt(Lt.input(type = InputType.EMAIL, state = FieldState.SUCCESS)); id = \"confirm\"; value = \"fixer@relay.example\" }\n    label { lt(Lt.label()); htmlFor = \"backup\"; +\"Backup fixer\" }\n    input { lt(Lt.input(type = InputType.EMAIL, state = FieldState.INVALID)); id = \"backup\"; value = \"fixer@\" }\n    label { lt(Lt.label()); htmlFor = \"registered\"; +\"Fixer on file\" }\n    input { lt(Lt.input(type = InputType.EMAIL)); id = \"registered\"; value = \"fixer@relay.example\"; disabled = true }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.InputType\nimport no.lotek.html.lt\n\nfun FlowContent.fixer() {\n    div {\n        label { lt(Lt.label()); htmlFor = \"fixer\"; +\"Fixer's address\" }\n        input { lt(Lt.input(type = InputType.EMAIL)); id = \"fixer\"; name = \"fixer\"; placeholder = \"fixer@relay.example\" }\n    }\n    div {\n        label { lt(Lt.label()); htmlFor = \"confirm\"; +\"Confirm the fixer's address\" }\n        input { lt(Lt.input(type = InputType.EMAIL, state = FieldState.SUCCESS)); id = \"confirm\"; value = \"fixer@relay.example\" }\n    }\n    div {\n        label { lt(Lt.label()); htmlFor = \"backup\"; +\"Backup fixer\" }\n        input { lt(Lt.input(type = InputType.EMAIL, state = FieldState.INVALID)); id = \"backup\"; value = \"fixer@\" }\n    }\n    div {\n        label { lt(Lt.label()); htmlFor = \"registered\"; +\"Fixer on file\" }\n        input { lt(Lt.input(type = InputType.EMAIL)); id = \"registered\"; value = \"fixer@relay.example\"; disabled = true }\n    }\n}"
             }
           ],
           "setup": {
@@ -3084,7 +3106,7 @@
         {
           "section": "Date and time",
           "recipe": false,
-          "code": "\n<label class=\"lt-label\" for=\"date\">Deliver by</label>\n<input class=\"lt-input\" id=\"date\" type=\"date\" value=\"2079-05-31\" />\n\n<label class=\"lt-label\" for=\"time\">Hour of delivery</label>\n<input class=\"lt-input\" id=\"time\" type=\"time\" value=\"03:00\" />\n",
+          "code": "\n<div>\n<label class=\"lt-label\" for=\"date\">Deliver by</label>\n<input class=\"lt-input\" id=\"date\" type=\"date\" value=\"2079-05-31\" />\n</div>\n\n<div>\n<label class=\"lt-label\" for=\"time\">Hour of delivery</label>\n<input class=\"lt-input\" id=\"time\" type=\"time\" value=\"03:00\" />\n</div>\n",
           "styles": [
             "input",
             "label"
@@ -3106,7 +3128,7 @@
         {
           "section": "Classes you can style",
           "recipe": false,
-          "code": "\n<label class=\"lt-label\" for=\"default\">Fixer number</label>\n<input class=\"lt-input\" id=\"default\" type=\"text\" />\n\n<div class=\"roomy-form\">\n<label class=\"lt-label\" for=\"roomy\">Fixer number</label>\n<input class=\"lt-input\" id=\"roomy\" type=\"text\" />\n</div>\n",
+          "code": "\n<div>\n<label class=\"lt-label\" for=\"default\">Fixer number</label>\n<input class=\"lt-input\" id=\"default\" type=\"text\" />\n</div>\n\n<div class=\"roomy-form\">\n<label class=\"lt-label\" for=\"roomy\">Fixer number</label>\n<input class=\"lt-input\" id=\"roomy\" type=\"text\" />\n</div>\n",
           "styles": [
             "input",
             "label"
@@ -3164,7 +3186,7 @@
         {
           "section": "How to use it",
           "recipe": true,
-          "code": "\n<label class=\"lt-label\" for=\"codename\">Codename</label>\n<input class=\"lt-input\" id=\"codename\" type=\"text\" />\n\n<label class=\"lt-label\" data-required=\"symbol\" for=\"fixer\">Fixer's address</label>\n<input class=\"lt-input\" id=\"fixer\" type=\"email\" required />\n\n<label class=\"lt-label\" data-required=\"text\" for=\"budget\">Budget</label>\n<input class=\"lt-input\" id=\"budget\" type=\"text\" inputmode=\"numeric\" required />\n\n<label class=\"lt-label\" data-optional=\"\" for=\"entry\">Entry point</label>\n<input class=\"lt-input\" id=\"entry\" type=\"text\" />\n\n<label class=\"lt-label\" aria-disabled=\"true\" for=\"reference\">Reference</label>\n<input class=\"lt-input\" id=\"reference\" type=\"text\" disabled />\n",
+          "code": "\n<div>\n<label class=\"lt-label\" for=\"codename\">Codename</label>\n<input class=\"lt-input\" id=\"codename\" type=\"text\" />\n</div>\n\n<div>\n<label class=\"lt-label\" data-required=\"symbol\" for=\"fixer\">Fixer's address</label>\n<input class=\"lt-input\" id=\"fixer\" type=\"email\" required />\n</div>\n\n<div>\n<label class=\"lt-label\" data-required=\"text\" for=\"budget\">Budget</label>\n<input class=\"lt-input\" id=\"budget\" type=\"text\" inputmode=\"numeric\" required />\n</div>\n\n<div>\n<label class=\"lt-label\" data-optional=\"\" for=\"entry\">Entry point</label>\n<input class=\"lt-input\" id=\"entry\" type=\"text\" />\n</div>\n\n<div>\n<label class=\"lt-label\" aria-disabled=\"true\" for=\"reference\">Reference</label>\n<input class=\"lt-input\" id=\"reference\" type=\"text\" disabled />\n</div>\n",
           "styles": [
             "label",
             "input"
@@ -3192,7 +3214,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.InputType\nimport no.lotek.html.lt\n\nfun FlowContent.order() {\n    label { lt(Lt.label()); htmlFor = \"codename\"; +\"Codename\" }\n    input { lt(Lt.input(type = InputType.TEXT)); id = \"codename\" }\n    label { lt(Lt.label(required = RequiredMarker.SYMBOL)); htmlFor = \"fixer\"; +\"Fixer's address\" }\n    input { lt(Lt.input(type = InputType.EMAIL)); id = \"fixer\"; required = true }\n    label { lt(Lt.label(required = RequiredMarker.TEXT)); htmlFor = \"budget\"; +\"Budget\" }\n    input { lt(Lt.input(type = InputType.TEXT)); id = \"budget\"; attributes[\"inputmode\"] = \"numeric\"; required = true }\n    label { lt(Lt.label(optional = true)); htmlFor = \"entry\"; +\"Entry point\" }\n    input { lt(Lt.input(type = InputType.TEXT)); id = \"entry\" }\n    label { lt(Lt.label(disabled = true)); htmlFor = \"reference\"; +\"Reference\" }\n    input { lt(Lt.input(type = InputType.TEXT)); id = \"reference\"; disabled = true }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.InputType\nimport no.lotek.html.lt\n\nfun FlowContent.order() {\n    div {\n        label { lt(Lt.label()); htmlFor = \"codename\"; +\"Codename\" }\n        input { lt(Lt.input(type = InputType.TEXT)); id = \"codename\" }\n    }\n    div {\n        label { lt(Lt.label(required = RequiredMarker.SYMBOL)); htmlFor = \"fixer\"; +\"Fixer's address\" }\n        input { lt(Lt.input(type = InputType.EMAIL)); id = \"fixer\"; required = true }\n    }\n    div {\n        label { lt(Lt.label(required = RequiredMarker.TEXT)); htmlFor = \"budget\"; +\"Budget\" }\n        input { lt(Lt.input(type = InputType.TEXT)); id = \"budget\"; attributes[\"inputmode\"] = \"numeric\"; required = true }\n    }\n    div {\n        label { lt(Lt.label(optional = true)); htmlFor = \"entry\"; +\"Entry point\" }\n        input { lt(Lt.input(type = InputType.TEXT)); id = \"entry\" }\n    }\n    div {\n        label { lt(Lt.label(disabled = true)); htmlFor = \"reference\"; +\"Reference\" }\n        input { lt(Lt.input(type = InputType.TEXT)); id = \"reference\"; disabled = true }\n    }\n}"
             }
           ],
           "setup": {
@@ -3644,6 +3666,7 @@
       ],
       "rest": [],
       "inline": [
+        "lt-menu",
         "lt-popover",
         "lt-menu",
         "<li>",
@@ -4068,7 +4091,7 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { useRef } from \"react\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\nexport function ActionsMenu({ onReturned }: { onReturned: () => void }) {\n  const menu = useRef<HTMLElement & { hide(): void }>(null)\n  const box = lt.popover({ id: \"actions\", placement: \"bottom-end\", menu: true })\n\n  // The web component opens and closes the panel, so there is no state\n  // for it here. After an action you close it yourself.\n  const choose = (action: () => void) => () => {\n    action()\n    menu.current?.hide()\n  }\n\n  return (\n    <lt-popover ref={menu} {...box.host}>\n      <button {...box.trigger} {...lt.button({ variant: \"secondary\" })}>\n        Actions\n      </button>\n\n      <ul {...box.panel}>\n        <li>\n          <button {...lt.button({ variant: \"ghost\" })} onClick={choose(onReturned)}>\n            Mark LDG-117 returned\n          </button>\n        </li>\n      </ul>\n    </lt-popover>\n  )\n}"
+              "code": "import { useRef } from \"react\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\nexport function ActionsMenu({ onReturned }: { onReturned: () => void }) {\n  const menu = useRef<HTMLElement & { hide(): void }>(null)\n  const box = lt.popover({ id: \"actions\", placement: \"bottom-end\", menu: true })\n\n  // The web component opens and closes the panel, so there is no state\n  // for it here. After an action you close it yourself.\n  const choose = (action: () => void) => () => {\n    action()\n    menu.current?.hide()\n  }\n\n  return (\n    <lt-popover ref={menu} {...box.host}>\n      <button {...box.trigger} {...lt.button({ variant: \"secondary\" })}>\n        Actions\n      </button>\n\n      <ul {...box.panel}>\n        <li>\n          <button {...lt.button({ variant: \"ghost\" })} type=\"button\" onClick={choose(onReturned)}>\n            Mark LDG-117 returned\n          </button>\n        </li>\n      </ul>\n    </lt-popover>\n  )\n}"
             }
           ],
           "setup": {
@@ -4352,7 +4375,7 @@
         {
           "section": "How to use it",
           "recipe": true,
-          "code": "\n<fieldset class=\"lt-fieldset\">\n<legend class=\"lt-legend\" data-required=\"symbol\">Lease length</legend>\n\n<div class=\"lt-radio-row\">\n  <input class=\"lt-radio\" type=\"radio\" id=\"lease-1\" name=\"lease\" value=\"1\" checked />\n  <label class=\"lt-label\" for=\"lease-1\">One month</label>\n</div>\n\n<div class=\"lt-radio-row\">\n  <input class=\"lt-radio\" type=\"radio\" id=\"lease-6\" name=\"lease\" value=\"6\" />\n  <label class=\"lt-label\" for=\"lease-6\">Six months</label>\n</div>\n\n<div class=\"lt-radio-row\">\n  <input class=\"lt-radio\" type=\"radio\" id=\"lease-12\" name=\"lease\" value=\"12\" disabled />\n  <label class=\"lt-label\" for=\"lease-12\">Twelve months</label>\n</div>\n</fieldset>\n",
+          "code": "\n<fieldset class=\"lt-fieldset\">\n<legend class=\"lt-legend\" data-required=\"symbol\">Lease length</legend>\n\n<div class=\"lt-radio-row\">\n  <input class=\"lt-radio\" type=\"radio\" id=\"lease-1\" name=\"lease\" value=\"1\" required checked />\n  <label class=\"lt-label\" for=\"lease-1\">One month</label>\n</div>\n\n<div class=\"lt-radio-row\">\n  <input class=\"lt-radio\" type=\"radio\" id=\"lease-6\" name=\"lease\" value=\"6\" required />\n  <label class=\"lt-label\" for=\"lease-6\">Six months</label>\n</div>\n\n<div class=\"lt-radio-row\">\n  <input class=\"lt-radio\" type=\"radio\" id=\"lease-12\" name=\"lease\" value=\"12\" required disabled />\n  <label class=\"lt-label\" for=\"lease-12\">Twelve months</label>\n</div>\n</fieldset>\n",
           "styles": [
             "radio",
             "label",
@@ -4376,7 +4399,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.lease() {\n    fieldSet {\n        lt(Lt.fieldset())\n        legend { lt(Lt.legend(required = RequiredMarker.SYMBOL)); +\"Lease length\" }\n        div {\n            lt(Lt.radio.row)\n            input { lt(Lt.radio()); id = \"lease-1\"; name = \"lease\"; value = \"1\"; checked = true }\n            label { lt(Lt.label()); htmlFor = \"lease-1\"; +\"One month\" }\n        }\n        div {\n            lt(Lt.radio.row)\n            input { lt(Lt.radio()); id = \"lease-6\"; name = \"lease\"; value = \"6\" }\n            label { lt(Lt.label()); htmlFor = \"lease-6\"; +\"Six months\" }\n        }\n        div {\n            lt(Lt.radio.row)\n            input { lt(Lt.radio()); id = \"lease-12\"; name = \"lease\"; value = \"12\"; disabled = true }\n            label { lt(Lt.label()); htmlFor = \"lease-12\"; +\"Twelve months\" }\n        }\n    }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.lease() {\n    fieldSet {\n        lt(Lt.fieldset())\n        legend { lt(Lt.legend(required = RequiredMarker.SYMBOL)); +\"Lease length\" }\n        div {\n            lt(Lt.radio.row)\n            input { lt(Lt.radio()); id = \"lease-1\"; name = \"lease\"; value = \"1\"; required = true; checked = true }\n            label { lt(Lt.label()); htmlFor = \"lease-1\"; +\"One month\" }\n        }\n        div {\n            lt(Lt.radio.row)\n            input { lt(Lt.radio()); id = \"lease-6\"; name = \"lease\"; value = \"6\"; required = true }\n            label { lt(Lt.label()); htmlFor = \"lease-6\"; +\"Six months\" }\n        }\n        div {\n            lt(Lt.radio.row)\n            input { lt(Lt.radio()); id = \"lease-12\"; name = \"lease\"; value = \"12\"; required = true; disabled = true }\n            label { lt(Lt.label()); htmlFor = \"lease-12\"; +\"Twelve months\" }\n        }\n    }\n}"
             }
           ],
           "setup": {
@@ -4392,10 +4415,12 @@
         {
           "section": "States",
           "recipe": false,
-          "code": "\n<div class=\"lt-radio-row\">\n<input class=\"lt-radio\" type=\"radio\" id=\"invalid-choice\" name=\"example\" data-state=\"invalid\" aria-invalid=\"true\" />\n<label class=\"lt-label\" for=\"invalid-choice\">Choose a lease length</label>\n</div>\n",
+          "code": "\n<fieldset class=\"lt-fieldset\" data-state=\"invalid\" aria-describedby=\"rent-error\">\n<legend class=\"lt-legend\">Lease length</legend>\n\n<div class=\"lt-radio-row\">\n  <input class=\"lt-radio\" type=\"radio\" id=\"rent-1\" name=\"rent\" value=\"1\" required data-state=\"invalid\" aria-invalid=\"true\" />\n  <label class=\"lt-label\" for=\"rent-1\">One month</label>\n</div>\n\n<div class=\"lt-radio-row\">\n  <input class=\"lt-radio\" type=\"radio\" id=\"rent-6\" name=\"rent\" value=\"6\" required data-state=\"invalid\" aria-invalid=\"true\" />\n  <label class=\"lt-label\" for=\"rent-6\">Six months</label>\n</div>\n\n<p class=\"lt-error-text\" id=\"rent-error\">Choose how long you want to rent.</p>\n</fieldset>\n",
           "styles": [
             "radio",
-            "label"
+            "label",
+            "fieldset",
+            "error-text"
           ],
           "layout": "stack",
           "maxWidth": "28rem",
@@ -4404,8 +4429,9 @@
           "setup": {
             "stylesheets": [
               "tokens.css",
+              "fieldset.css",
               "radio.css",
-              "label.css"
+              "error-text.css"
             ],
             "register": [],
             "datastar": false
@@ -4662,7 +4688,7 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\",\n// and write `class` and `for` where this has `className` and `htmlFor`\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<form className={lt.search.row} role=\"search\">\n  <label {...lt.label()} htmlFor=\"search\">Search breakers</label>\n  {/* Writes both classes, and type=\"search\" */}\n  <input {...lt.search()} id=\"search\" />\n</form>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\",\n// and write `class` and `for` where this has `className` and `htmlFor`\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<form className={lt.search.row} role=\"search\">\n  <label {...lt.label()} htmlFor=\"search\">Search breakers</label>\n  {/* Writes both classes, and type=\"search\" */}\n  <input {...lt.search()} id=\"search\" name=\"q\" />\n</form>"
             },
             {
               "lang": "ts",
@@ -4694,7 +4720,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<label class=\"lt-label lt-sr-only\" for=\"search\">Search the catalogue</label>\n<input class=\"lt-input lt-search\" type=\"search\" id=\"search\" name=\"q\" />\n<p class=\"lt-sr-only\" role=\"status\" id=\"matches\"></p>\n\n<script type=\"module\">\n  const field = document.getElementById(\"search\")\n  const status = document.getElementById(\"matches\")\n  let timeout\n\n  field.addEventListener(\"input\", () => {\n    // The search waits until the user has stopped typing. Otherwise the number of\n    // matches is read out on every keystroke.\n    clearTimeout(timeout)\n    timeout = setTimeout(async () => {\n      const response = await fetch(`/api/breakers?q=${encodeURIComponent(field.value)}`)\n      const breakers = await response.json()\n\n      renderResults(breakers) // your own function, which shows the list\n      status.textContent = `${breakers.length} matches`\n    }, 300)\n  })\n</script>",
+          "code": "<label class=\"lt-label lt-sr-only\" for=\"search\">Search the catalogue</label>\n<input class=\"lt-input lt-search\" type=\"search\" id=\"search\" name=\"q\" />\n<p class=\"lt-sr-only\" role=\"status\" id=\"matches\"></p>\n\n<script type=\"module\">\n  const field = document.getElementById(\"search\")\n  const status = document.getElementById(\"matches\")\n  let timeout\n\n  field.addEventListener(\"input\", () => {\n    // The search waits until the user has stopped typing. Otherwise the number of\n    // matches is read out on every keystroke.\n    clearTimeout(timeout)\n    timeout = setTimeout(async () => {\n      const query = field.value\n      const response = await fetch(`/api/breakers?q=${encodeURIComponent(query)}`)\n      const breakers = await response.json()\n\n      // The answer to an earlier search can arrive last.\n      if (query !== field.value) return\n\n      renderResults(breakers) // your own function, which shows the list\n      status.textContent = `${breakers.length} matches`\n    }, 300)\n  })\n</script>",
           "section": "Searching as the user types"
         }
       ],
@@ -4722,7 +4748,7 @@
         {
           "section": "How to use it",
           "recipe": true,
-          "code": "\n<label class=\"lt-label\" for=\"building\">Building</label>\n<select class=\"lt-select\" id=\"building\" name=\"building\">\n<option value=\"\">Choose a building</option>\n<option>Breakwater House</option>\n<option selected>Saltline Tower</option>\n<option>The Lantern Block</option>\n</select>\n\n<label class=\"lt-label\" for=\"floor\">Floor</label>\n<select class=\"lt-select\" id=\"floor\" data-state=\"invalid\" aria-invalid=\"true\">\n<option value=\"\" selected>Choose a floor</option>\n</select>\n\n<label class=\"lt-label\" for=\"landlord\">Landlord</label>\n<select class=\"lt-select\" id=\"landlord\" disabled>\n<option selected>Tidewall Holdings</option>\n</select>\n",
+          "code": "\n<div>\n<label class=\"lt-label\" for=\"building\">Building</label>\n<select class=\"lt-select\" id=\"building\" name=\"building\">\n  <option value=\"\">Choose a building</option>\n  <option>Breakwater House</option>\n  <option selected>Saltline Tower</option>\n  <option>The Lantern Block</option>\n</select>\n</div>\n\n<div>\n<label class=\"lt-label\" for=\"floor\">Floor</label>\n<select class=\"lt-select\" id=\"floor\" data-state=\"invalid\" aria-invalid=\"true\">\n  <option value=\"\" selected>Choose a floor</option>\n</select>\n</div>\n\n<div>\n<label class=\"lt-label\" for=\"landlord\">Landlord</label>\n<select class=\"lt-select\" id=\"landlord\" disabled>\n  <option selected>Tidewall Holdings</option>\n</select>\n</div>\n",
           "styles": [
             "select",
             "label"
@@ -4745,7 +4771,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.building() {\n    label { lt(Lt.label()); htmlFor = \"building\"; +\"Building\" }\n    select {\n        lt(Lt.select())\n        id = \"building\"\n        name = \"building\"\n        option { value = \"\"; +\"Choose a building\" }\n        option { +\"Breakwater House\" }\n        option { selected = true; +\"Saltline Tower\" }\n        option { +\"The Lantern Block\" }\n    }\n    label { lt(Lt.label()); htmlFor = \"floor\"; +\"Floor\" }\n    select {\n        lt(Lt.select(state = FieldState.INVALID))\n        id = \"floor\"\n        option { value = \"\"; selected = true; +\"Choose a floor\" }\n    }\n    label { lt(Lt.label()); htmlFor = \"landlord\"; +\"Landlord\" }\n    select {\n        lt(Lt.select())\n        id = \"landlord\"\n        disabled = true\n        option { selected = true; +\"Tidewall Holdings\" }\n    }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.building() {\n    div {\n        label { lt(Lt.label()); htmlFor = \"building\"; +\"Building\" }\n        select {\n            lt(Lt.select())\n            id = \"building\"\n            name = \"building\"\n            option { value = \"\"; +\"Choose a building\" }\n            option { +\"Breakwater House\" }\n            option { selected = true; +\"Saltline Tower\" }\n            option { +\"The Lantern Block\" }\n        }\n    }\n    div {\n        label { lt(Lt.label()); htmlFor = \"floor\"; +\"Floor\" }\n        select {\n            lt(Lt.select(state = FieldState.INVALID))\n            id = \"floor\"\n            option { value = \"\"; selected = true; +\"Choose a floor\" }\n        }\n    }\n    div {\n        label { lt(Lt.label()); htmlFor = \"landlord\"; +\"Landlord\" }\n        select {\n            lt(Lt.select())\n            id = \"landlord\"\n            disabled = true\n            option { selected = true; +\"Tidewall Holdings\" }\n        }\n    }\n}"
             }
           ],
           "setup": {
@@ -4766,7 +4792,7 @@
             "select",
             "label"
           ],
-          "layout": "stack",
+          "layout": "flow",
           "maxWidth": "26rem",
           "ts": [],
           "kotlin": [],
@@ -4851,7 +4877,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- Warns after 25 minutes without activity, and the session is over after\n     30. The web component fills in the two elements that are empty.\n     \"Log out\" posts to the server, which ends the session. -->\n<lt-session-timeout class=\"lt-session-timeout\" warn-at=\"1500\" expires-at=\"1800\"\n                    data-ignore-morph>\n  <dialog class=\"lt-session-timeout__dialog\" role=\"alertdialog\" aria-labelledby=\"session-title\">\n    <h2 class=\"lt-session-timeout__title\" id=\"session-title\">Your session is ending</h2>\n    <p class=\"lt-session-timeout__text\">\n      Your session on the Lattice ends in <span class=\"lt-session-timeout__count\" aria-hidden=\"true\"></span>.\n      Unsaved routes will be lost.\n    </p>\n    <span class=\"lt-sr-only\" role=\"status\"></span>\n    <form method=\"dialog\" class=\"lt-session-timeout__actions\">\n      <button class=\"lt-button\" value=\"extend\">Stay connected</button>\n      <button class=\"lt-button\" data-variant=\"secondary\" value=\"logout\" formmethod=\"post\" formaction=\"/log-out\">Log out</button>\n    </form>\n  </dialog>\n</lt-session-timeout>\n\n<!-- Once, in the page template. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>\n\n<script type=\"module\">\n  const session = document.querySelector(\"lt-session-timeout\")\n\n  session.addEventListener(\"session-extend\", async () => {\n    // No answer leaves the user here with what is not saved: the\n    // session may well still be there.\n    const answer = await fetch(\"/api/extend-session\", { method: \"POST\" })\n      .catch(() => null)\n    // A session the server says is gone, or a redirect to its log-in.\n    if (answer && (answer.redirected || [401, 403].includes(answer.status)))\n      location.href = \"/log-in?reason=expired\"\n  })\n\n  session.addEventListener(\"session-expired\", () => {\n    location.href = \"/log-in?reason=expired\"\n  })\n</script>"
+              "code": "<!-- Warns after 25 minutes without activity, and the session is over after\n     30. The web component fills in the two elements that are empty.\n     \"Log out\" posts to the server, which ends the session. -->\n<lt-session-timeout class=\"lt-session-timeout\" warn-at=\"1500\" expires-at=\"1800\"\n                    data-ignore-morph>\n  <dialog class=\"lt-session-timeout__dialog\" role=\"alertdialog\" aria-labelledby=\"session-title\">\n    <h2 class=\"lt-session-timeout__title\" id=\"session-title\">Your session is ending</h2>\n    <p class=\"lt-session-timeout__text\">\n      Your session on the Lattice ends in <span class=\"lt-session-timeout__count\" aria-hidden=\"true\"></span>.\n      Unsaved routes will be lost.\n    </p>\n    <span class=\"lt-sr-only\" role=\"status\"></span>\n    <form method=\"dialog\" class=\"lt-session-timeout__actions\">\n      <button class=\"lt-button\" value=\"extend\">Stay connected</button>\n      <button class=\"lt-button\" data-variant=\"secondary\" value=\"logout\" formmethod=\"post\" formaction=\"/log-out\">Log out</button>\n    </form>\n  </dialog>\n</lt-session-timeout>\n\n<!-- Once, in the page template. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>\n\n<script type=\"module\">\n  const session = document.querySelector(\"lt-session-timeout\")\n\n  session.addEventListener(\"session-extend\", async () => {\n    // If there is no answer, the user stays here with what they have not saved: the\n    // session may well still be there.\n    const answer = await fetch(\"/api/extend-session\", { method: \"POST\" })\n      .catch(() => null)\n    // A session the server says is gone, or a redirect to its log-in.\n    if (answer && (answer.redirected || [401, 403].includes(answer.status)))\n      location.href = \"/log-in?reason=expired\"\n  })\n\n  session.addEventListener(\"session-expired\", () => {\n    location.href = \"/log-in?reason=expired\"\n  })\n</script>"
             }
           ],
           "setup": {
@@ -4878,7 +4904,7 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { useEffect, useId, useRef } from \"react\"\nimport { lt } from \"@lo-tek/interfaces/react\"\nimport { defineLtSessionTimeout } from \"@lo-tek/interfaces/session-timeout\"\n\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/session-timeout.css\"\n\ndefineLtSessionTimeout()\n\nexport function SessionWarning() {\n  const ref = useRef<HTMLElement>(null)\n  const session = lt.sessionTimeout({ titleId: useId(), warnAt: 1500, expiresAt: 1800 })\n\n  useEffect(() => {\n    const element = ref.current\n    if (!element) return\n\n    const expired = () => { location.href = \"/log-in?reason=expired\" }\n    const extend = async () => {\n      // No answer leaves the user here with what is not saved.\n      const answer = await fetch(\"/api/extend-session\", { method: \"POST\" })\n        .catch(() => null)\n      // A session the server says is gone, or a redirect to its log-in.\n      if (answer && (answer.redirected || [401, 403].includes(answer.status)))\n        expired()\n    }\n\n    element.addEventListener(\"session-extend\", extend)\n    element.addEventListener(\"session-expired\", expired)\n    return () => {\n      element.removeEventListener(\"session-extend\", extend)\n      element.removeEventListener(\"session-expired\", expired)\n    }\n  }, [])\n\n  return (\n    <lt-session-timeout ref={ref} {...session.host}>\n      <dialog {...session.dialog}>\n        <h2 {...session.title}>Your session is ending</h2>\n        <p {...session.text}>\n          Your session on the Lattice ends in <span {...session.count} />. Unsaved routes will be lost.\n        </p>\n        <span {...session.live} />\n        <form {...session.actions}>\n          <button {...session.extend}>Stay connected</button>\n          {/* Posts to the logout on the server, which ends the session there. */}\n          <button {...session.logout} formMethod=\"post\" formAction=\"/log-out\">Log out</button>\n        </form>\n      </dialog>\n    </lt-session-timeout>\n  )\n}"
+              "code": "import { useEffect, useId, useRef } from \"react\"\nimport { lt } from \"@lo-tek/interfaces/react\"\nimport { defineLtSessionTimeout } from \"@lo-tek/interfaces/session-timeout\"\n\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/session-timeout.css\"\n\ndefineLtSessionTimeout()\n\nexport function SessionWarning() {\n  const ref = useRef<HTMLElement>(null)\n  const session = lt.sessionTimeout({ titleId: useId(), warnAt: 1500, expiresAt: 1800 })\n\n  useEffect(() => {\n    const element = ref.current\n    if (!element) return\n\n    const expired = () => { location.href = \"/log-in?reason=expired\" }\n    const extend = async () => {\n      // If there is no answer, the user stays here with what they have not saved.\n      const answer = await fetch(\"/api/extend-session\", { method: \"POST\" })\n        .catch(() => null)\n      // A session the server says is gone, or a redirect to its log-in.\n      if (answer && (answer.redirected || [401, 403].includes(answer.status)))\n        expired()\n    }\n\n    element.addEventListener(\"session-extend\", extend)\n    element.addEventListener(\"session-expired\", expired)\n    return () => {\n      element.removeEventListener(\"session-extend\", extend)\n      element.removeEventListener(\"session-expired\", expired)\n    }\n  }, [])\n\n  return (\n    <lt-session-timeout ref={ref} {...session.host}>\n      <dialog {...session.dialog}>\n        <h2 {...session.title}>Your session is ending</h2>\n        <p {...session.text}>\n          Your session on the Lattice ends in <span {...session.count} />. Unsaved routes will be lost.\n        </p>\n        <span {...session.live} />\n        <form {...session.actions}>\n          <button {...session.extend}>Stay connected</button>\n          {/* Posts to the logout on the server, which ends the session there. */}\n          <button {...session.logout} formMethod=\"post\" formAction=\"/log-out\">Log out</button>\n        </form>\n      </dialog>\n    </lt-session-timeout>\n  )\n}"
             }
           ],
           "setup": {
@@ -5500,7 +5526,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n\n<!-- Once, in the page template, outside what the server sends again.\n     Datastar last, so the web component is there at the first request. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n\n<!-- The server answers with <ul class=\"lt-suggestion__list\" id=\"breakers\">\n     and an <li> for each match. `prefiltered` shows them as they are. -->\n<lt-suggestion prefiltered\n               data-on:input__debounce.300ms=\"@get('/breakers?q=' + evt.target.value)\"\n               data-on:suggestion-select=\"$breaker = evt.detail.value\">\n  <label class=\"lt-label\" for=\"breaker\">Breaker</label>\n  <input class=\"lt-input\" id=\"breaker\" name=\"breaker\" type=\"text\">\n  <ul class=\"lt-suggestion__list\" id=\"breakers\"></ul>\n  <span class=\"lt-sr-only\" role=\"status\"></span>\n</lt-suggestion>"
+              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n\n<!-- Once, in the page template, outside what the server sends again.\n     Datastar last, so the web component is there at the first request. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n\n<!-- The server answers with <ul class=\"lt-suggestion__list\" id=\"breakers\">\n     and an <li> for each match. `prefiltered` shows them as they are. -->\n<lt-suggestion prefiltered\n               data-on:input__debounce.300ms=\"@get('/breakers?q=' + encodeURIComponent(evt.target.value))\"\n               data-on:suggestion-select=\"$breaker = evt.detail.value\">\n  <label class=\"lt-label\" for=\"breaker\">Breaker</label>\n  <input class=\"lt-input\" id=\"breaker\" name=\"breaker\" type=\"text\">\n  <ul class=\"lt-suggestion__list\" id=\"breakers\"></ul>\n  <span class=\"lt-sr-only\" role=\"status\"></span>\n</lt-suggestion>"
             }
           ],
           "setup": {
@@ -5781,7 +5807,13 @@
               "code": "// Without JSX, on a checkbox that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst toggle = document.querySelector<HTMLInputElement>(\"#auto-renew\")\n\nlt.setAttributes(toggle, lt.switchControl())\n\n// A setting the user is not allowed to change\nlt.setAttributes(toggle, lt.switchControl({ disabled: true }))"
             }
           ],
-          "kotlin": [],
+          "kotlin": [
+            {
+              "lang": "kotlin",
+              "meta": null,
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.settings() {\n    div {\n        lt(Lt.switchControl.row)\n        input { lt(Lt.switchControl()); id = \"auto-renew\"; checked = true }\n        label { lt(Lt.label()); htmlFor = \"auto-renew\"; +\"Auto-renew\" }\n    }\n    div {\n        lt(Lt.switchControl.row)\n        input { lt(Lt.switchControl()); id = \"lethal\"; attributes[\"aria-describedby\"] = \"lethal-help\" }\n        label { lt(Lt.label()); htmlFor = \"lethal\"; +\"Lethal response\" }\n    }\n    p { lt(Lt.helpText()); id = \"lethal-help\"; +\"Black ICE. Check local law.\" }\n    div {\n        lt(Lt.switchControl.row)\n        input { lt(Lt.switchControl(disabled = true)); id = \"intrusions\" }\n        label { lt(Lt.label()); htmlFor = \"intrusions\"; +\"Report every intrusion attempt\" }\n    }\n}"
+            }
+          ],
           "setup": {
             "stylesheets": [
               "tokens.css",
@@ -6546,7 +6578,7 @@
         {
           "section": "How to use it",
           "recipe": true,
-          "code": "\n<label class=\"lt-label\" for=\"objective\">Objective</label>\n<textarea class=\"lt-textarea\" id=\"objective\" rows=\"3\"\nplaceholder=\"State the objective\"></textarea>\n\n<label class=\"lt-label\" for=\"fixer-note\">Note for the fixer</label>\n<textarea class=\"lt-textarea\" id=\"fixer-note\"\ndata-state=\"success\">The floor plans follow by the usual drop.</textarea>\n\n<label class=\"lt-label\" for=\"terms\">Terms</label>\n<textarea class=\"lt-textarea\" id=\"terms\"\ndata-state=\"invalid\" aria-invalid=\"true\">Too short</textarea>\n\n<label class=\"lt-label\" for=\"order-log\">Order log</label>\n<textarea class=\"lt-textarea\" id=\"order-log\"\ndisabled>A crew has taken job 222-0483. The order is locked.</textarea>\n",
+          "code": "\n<div>\n<label class=\"lt-label\" for=\"objective\">Objective</label>\n<textarea class=\"lt-textarea\" id=\"objective\" rows=\"3\"\n  placeholder=\"State the objective\"></textarea>\n</div>\n\n<div>\n<label class=\"lt-label\" for=\"fixer-note\">Note for the fixer</label>\n<textarea class=\"lt-textarea\" id=\"fixer-note\"\n  data-state=\"success\">The floor plans follow by the usual drop.</textarea>\n</div>\n\n<div>\n<label class=\"lt-label\" for=\"terms\">Terms</label>\n<textarea class=\"lt-textarea\" id=\"terms\"\n  data-state=\"invalid\" aria-invalid=\"true\">Too short</textarea>\n</div>\n\n<div>\n<label class=\"lt-label\" for=\"order-log\">Order log</label>\n<textarea class=\"lt-textarea\" id=\"order-log\"\n  disabled>A crew has taken job 222-0483. The order is locked.</textarea>\n</div>\n",
           "styles": [
             "textarea",
             "label"
@@ -6569,7 +6601,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.order() {\n    label { lt(Lt.label()); htmlFor = \"objective\"; +\"Objective\" }\n    textArea(rows = \"3\") { lt(Lt.textarea()); id = \"objective\"; placeholder = \"State the objective\" }\n    label { lt(Lt.label()); htmlFor = \"fixer-note\"; +\"Note for the fixer\" }\n    textArea { lt(Lt.textarea(state = FieldState.SUCCESS)); id = \"fixer-note\"; +\"The floor plans follow by the usual drop.\" }\n    label { lt(Lt.label()); htmlFor = \"terms\"; +\"Terms\" }\n    textArea { lt(Lt.textarea(state = FieldState.INVALID)); id = \"terms\"; +\"Too short\" }\n    label { lt(Lt.label()); htmlFor = \"order-log\"; +\"Order log\" }\n    textArea { lt(Lt.textarea()); id = \"order-log\"; disabled = true; +\"A crew has taken job 222-0483. The order is locked.\" }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.order() {\n    div {\n        label { lt(Lt.label()); htmlFor = \"objective\"; +\"Objective\" }\n        textArea(rows = \"3\") { lt(Lt.textarea()); id = \"objective\"; placeholder = \"State the objective\" }\n    }\n    div {\n        label { lt(Lt.label()); htmlFor = \"fixer-note\"; +\"Note for the fixer\" }\n        textArea { lt(Lt.textarea(state = FieldState.SUCCESS)); id = \"fixer-note\"; +\"The floor plans follow by the usual drop.\" }\n    }\n    div {\n        label { lt(Lt.label()); htmlFor = \"terms\"; +\"Terms\" }\n        textArea { lt(Lt.textarea(state = FieldState.INVALID)); id = \"terms\"; +\"Too short\" }\n    }\n    div {\n        label { lt(Lt.label()); htmlFor = \"order-log\"; +\"Order log\" }\n        textArea { lt(Lt.textarea()); id = \"order-log\"; disabled = true; +\"A crew has taken job 222-0483. The order is locked.\" }\n    }\n}"
             }
           ],
           "setup": {
@@ -6977,7 +7009,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<span class=\"lt-tooltip\">\n  <button class=\"lt-button\" data-variant=\"ghost\" type=\"button\"\n    aria-label=\"Close the recovery order\" aria-describedby=\"close-hint\">\n    <svg aria-hidden=\"true\" width=\"20\" height=\"20\">…</svg>\n  </button>\n  <span class=\"lt-tooltip__bubble\" role=\"tooltip\" id=\"close-hint\">\n    A closed order can be reopened within 30 days\n  </span>\n</span>",
+          "code": "<span class=\"lt-tooltip\">\n  <button class=\"lt-button\" data-variant=\"ghost\" data-icon-only type=\"button\"\n    aria-label=\"Close the recovery order\" aria-describedby=\"close-hint\">\n    <svg class=\"lt-icon\" aria-hidden=\"true\" viewBox=\"0 0 24 24\">…</svg>\n  </button>\n  <span class=\"lt-tooltip__bubble\" role=\"tooltip\" id=\"close-hint\">\n    A closed order can be reopened within 30 days\n  </span>\n</span>",
           "section": "Icon button with a name"
         }
       ],

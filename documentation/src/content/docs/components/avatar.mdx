@@ -90,9 +90,9 @@ When the picture stands alone, its `alt` has to say who it is:
 
 <Example styles={["avatar"]} layout="stack" maxWidth="30rem" code={`
 <ul class="lt-avatar-stack" role="list">
-  <li><span class="lt-avatar" data-size="small" aria-hidden="true">DP</span></li>
-  <li><span class="lt-avatar" data-size="small" aria-hidden="true">NV</span></li>
-  <li><span class="lt-avatar" data-size="small" aria-hidden="true">CK</span></li>
+  <li><span class="lt-avatar" aria-hidden="true">DP</span></li>
+  <li><span class="lt-avatar" aria-hidden="true">NV</span></li>
+  <li><span class="lt-avatar" aria-hidden="true">CK</span></li>
 </ul>
 <p>Dead Pixel, Nine Volt and Cold Kettle have decks in the queue</p>
 `} />
@@ -116,7 +116,7 @@ See [Customising](../../customising/).
 
 ## Accessibility
 
-- Write the name somewhere, also for several pictures. Two people can have the same initials.
+- Write the names in text as well, as under the pictures above. Two people can have the same initials.
 - Write `alt=""` on an `<img>` that is decoration. Without `alt` a screen reader reads the file name.
 - Do not let the colour of the surface mean anything. Not everyone sees it.
 

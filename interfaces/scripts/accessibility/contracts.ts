@@ -1428,15 +1428,15 @@ const accordion: Contract = {
 
 /*
  * A box in the markup when the page loads has no role. One that appears
- * later is a live region, empty in the page beforehand and filled when the
- * message comes, as the page says: role="alert" when the user must stop,
- * role="status" otherwise. The variants make the last box of the example
- * that region, with the message from the page's own code block.
+ * later is put in a live region, which is empty on the page beforehand, as the
+ * page says: role="alert" when the user must stop, role="status" otherwise.
+ * The variants put that region in place of the last box of the example, and
+ * the box is the one from the page's own code block.
  */
 const ALERT_BOX =
   '<div class="lt-alert" data-color="danger">\n<p class="lt-alert__title">Sector 9 is dark</p>\n<p>Crews are on the way.</p>\n</div>'
 const ALERT_FILL =
-  'document.getElementById("routes").innerHTML = \'<p class="lt-alert__title">Your routes were not saved</p><p>The wire did not respond. Try again in a moment.</p>\''
+  'document.getElementById("routes").innerHTML = \'<div class="lt-alert" data-color="danger"><p class="lt-alert__title">Your routes were not saved</p><p>The wire did not respond. Try again in a moment.</p></div>\''
 
 const alertLater = (role: "alert" | "status"): Contract => ({
   component: "alert",
@@ -1455,12 +1455,7 @@ const alertLater = (role: "alert" | "status"): Contract => ({
     : {}),
   variant: {
     name: `a message that appears later, role=${role}`,
-    replace: [
-      [
-        ALERT_BOX,
-        `<div class="lt-alert" data-color="danger" role="${role}" id="routes"></div>`,
-      ],
-    ],
+    replace: [[ALERT_BOX, `<div role="${role}" id="routes"></div>`]],
   },
   steps: [
     {

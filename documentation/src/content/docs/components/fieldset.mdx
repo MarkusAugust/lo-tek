@@ -16,12 +16,12 @@ A group of controls that answer the same question, such as radio buttons. The sc
   <legend class="lt-legend" data-required="symbol">Who takes the job?</legend>
 
   <div class="lt-radio-row">
-    <input class="lt-radio" type="radio" id="any-crew" name="crew" value="any" checked />
+    <input class="lt-radio" type="radio" id="any-crew" name="crew" value="any" required checked />
     <label class="lt-label" for="any-crew">Any crew</label>
   </div>
 
   <div class="lt-radio-row">
-    <input class="lt-radio" type="radio" id="named-crew" name="crew" value="named" />
+    <input class="lt-radio" type="radio" id="named-crew" name="crew" value="named" required />
     <label class="lt-label" for="named-crew">A crew the fixer names</label>
   </div>
 </fieldset>
@@ -62,12 +62,12 @@ fun FlowContent.crew() {
         legend { lt(Lt.legend(required = RequiredMarker.SYMBOL)); +"Who takes the job?" }
         div {
             lt(Lt.radio.row)
-            input { lt(Lt.radio()); id = "any-crew"; name = "crew"; value = "any"; checked = true }
+            input { lt(Lt.radio()); id = "any-crew"; name = "crew"; value = "any"; required = true; checked = true }
             label { lt(Lt.label()); htmlFor = "any-crew"; +"Any crew" }
         }
         div {
             lt(Lt.radio.row)
-            input { lt(Lt.radio()); id = "named-crew"; name = "crew"; value = "named" }
+            input { lt(Lt.radio()); id = "named-crew"; name = "crew"; value = "named"; required = true }
             label { lt(Lt.label()); htmlFor = "named-crew"; +"A crew the fixer names" }
         }
     }
@@ -97,12 +97,12 @@ Point to the texts with `aria-describedby` on the `<fieldset>`, not on each butt
   <p class="lt-help-text" id="delivery-help">The board does not meet crews.</p>
 
   <div class="lt-radio-row">
-    <input class="lt-radio" type="radio" id="delivery-drop" name="delivery" value="drop" data-state="invalid" aria-invalid="true" />
+    <input class="lt-radio" type="radio" id="delivery-drop" name="delivery" value="drop" required data-state="invalid" aria-invalid="true" />
     <label class="lt-label" for="delivery-drop">Dead drop</label>
   </div>
 
   <div class="lt-radio-row">
-    <input class="lt-radio" type="radio" id="delivery-fixer" name="delivery" value="fixer" data-state="invalid" aria-invalid="true" />
+    <input class="lt-radio" type="radio" id="delivery-fixer" name="delivery" value="fixer" required data-state="invalid" aria-invalid="true" />
     <label class="lt-label" for="delivery-fixer">Through the fixer</label>
   </div>
 
@@ -153,3 +153,9 @@ The last three are shared with [Label](../label/). See [Translation](../../trans
 - Let the error text say what to do: "Choose how the delivery reaches floor 222", not "This field is required".
 
 <ScreenReaderContract component="fieldset" />
+
+## If something is wrong
+
+| What you see | Why, and what to do |
+| --- | --- |
+| The form is sent without a choice, although the group is marked as required | `data-required` is only a marker for the eye. Write `required` on the radio buttons too. Checkboxes have no such attribute for a group, so check that yourself |

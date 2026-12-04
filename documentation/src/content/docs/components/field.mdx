@@ -91,9 +91,12 @@ A form field where the label, the help text and the error text are connected to 
 
       return (
         <form
+          action="/jobs"
+          method="post"
           noValidate
           onSubmit={(e) => {
-            e.preventDefault()
+            // Stops the submission only when the codename is empty.
+            if (codename.trim() === "") e.preventDefault()
             setTouched(true)
           }}
         >

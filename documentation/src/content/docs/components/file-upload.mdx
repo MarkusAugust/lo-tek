@@ -16,7 +16,7 @@ A field for uploading files. The browser writes the text on its button, and you 
 ## How to use it
 
 <Example recipe
-  styles={["file-upload", "label", "help-text"]} layout="stack" maxWidth="32rem" code={`
+  styles={["file-upload", "label", "help-text"]} layout="flow" maxWidth="32rem" code={`
 <label class="lt-label" for="firmware">Upload firmware</label>
 <input class="lt-file-upload" type="file" id="firmware" multiple accept=".bin" aria-describedby="firmware-help" />
 <p class="lt-help-text" id="firmware-help">Deck firmware (.bin, up to 64 MB). Dump it before I open anything.</p>
@@ -68,7 +68,7 @@ fun FlowContent.firmware() {
 
 You write the list and what its buttons do. `role="list"` is there because Safari does not count a list without bullets as a list.
 
-<Example styles={["file-upload", "button", "label"]} layout="stack" maxWidth="32rem" code={`
+<Example styles={["file-upload", "button", "label"]} layout="flow" maxWidth="32rem" code={`
 <label class="lt-label" for="firmware-2">Upload firmware</label>
 <input class="lt-file-upload" type="file" id="firmware-2" multiple />
 

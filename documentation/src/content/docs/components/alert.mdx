@@ -18,7 +18,7 @@ A message about the whole page or the whole form, for example that a route was s
 </div>
 
 <div class="lt-alert" data-color="info">
-  <p>The console has been updated. You need to sign in again.</p>
+  <p>The console is updated tonight at 02:00. It takes a few minutes.</p>
 </div>
 
 <div class="lt-alert" data-color="success">
@@ -48,7 +48,7 @@ import { lt } from "@lo-tek/interfaces/react"
 ```
 
 ```ts
-// Without JSX, on a box that is already on the page
+// Without JSX, on a box that is already on the page with a message in it
 import { lt, type AlertColor } from "@lo-tek/interfaces"
 
 const box = document.querySelector<HTMLElement>("#status")
@@ -79,7 +79,7 @@ fun FlowContent.alerts() {
         p { lt(Lt.alert.title); +"Incident LAT-0412 has been logged" }
         p { +"The duty crew reports back within the hour." }
     }
-    div { lt(Lt.alert(color = AlertColor.INFO)); p { +"The console has been updated. You need to sign in again." } }
+    div { lt(Lt.alert(color = AlertColor.INFO)); p { +"The console is updated tonight at 02:00. It takes a few minutes." } }
     div { lt(Lt.alert(color = AlertColor.SUCCESS)); p { +"Relay 14 is back. Traffic for sector 9 runs through it again." } }
     div { lt(Lt.alert(color = AlertColor.WARNING)); p { +"Someone is on the wire in sector 3." } }
     div {
@@ -111,14 +111,23 @@ Which role the message needs depends on when it appears.
 | It appears while the user is working | `role="status"`. The screen reader finishes what it is saying first |
 | It appears, and the user has to stop and do something | `role="alert"`. It interrupts the screen reader |
 
-```html
-<div class="lt-alert" data-color="danger" role="alert">
-  <p class="lt-alert__title">Your routes were not saved</p>
-  <p>The wire did not respond. Try again in a moment.</p>
-</div>
-```
+The element with the role has to be on the page from the start, and empty. Put the box in it when there is a message. If the role comes together with the text, some screen readers say nothing.
 
-Have the element with the role on the page from the start, and write the message into it when it comes. A box inserted with its text already in it is not read out.
+```html
+<!-- On the page from the start. It takes no room while it is empty. -->
+<div role="alert" id="routes"></div>
+
+<script type="module">
+  // Call it when the routes could not be saved.
+  function showNotSaved() {
+    document.getElementById("routes").innerHTML = `
+      <div class="lt-alert" data-color="danger">
+        <p class="lt-alert__title">Your routes were not saved</p>
+        <p>The wire did not respond. Try again in a moment.</p>
+      </div>`
+  }
+</script>
+```
 
 ## Classes you can style
 

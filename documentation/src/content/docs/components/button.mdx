@@ -6,7 +6,7 @@ description: A button for actions. CSS component with one class and no JavaScrip
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-For something the user does on the page, such as saving or sending. If it takes the user to another page, write [a link that looks like a button](#a-link-that-looks-like-a-button).
+A button for something the user does on the page, such as saving or sending. If it takes the user to another page, write [a link that looks like a button](#a-link-that-looks-like-a-button).
 
 ## How to use it
 
@@ -124,13 +124,35 @@ A button can be on or off. Write that in `aria-pressed`, and change it when the 
 <button class="lt-button" data-variant="secondary" aria-pressed="false" type="button">Show the tides</button>
 `} />
 
+{/* The script below, on the buttons in the example above. */}
+<script type="module">{`
+for (const { shadowRoot } of document.querySelectorAll(".lt-preview")) {
+  for (const button of shadowRoot?.querySelectorAll(".lt-button[aria-pressed]") ?? []) {
+    button.addEventListener("click", () => {
+      button.setAttribute("aria-pressed", String(button.getAttribute("aria-pressed") !== "true"))
+    })
+  }
+}
+`}</script>
+
+```html
+<script type="module">
+  for (const button of document.querySelectorAll(".lt-button[aria-pressed]")) {
+    button.addEventListener("click", () => {
+      const pressed = button.getAttribute("aria-pressed") === "true"
+      button.setAttribute("aria-pressed", String(!pressed))
+    })
+  }
+</script>
+```
+
 Keep the text the same in both states. A screen reader says "Watch this floor, pressed", and "Stop watching, pressed" would say the opposite.
 
 If several of them are beside each other, use `secondary` or `ghost`, where the difference is easiest to see. For filters, use [Tag](../tag/), and for one choice among several, [Toggle Group](../toggle-group/).
 
 ## Disabled
 
-A link cannot have `disabled`. Take away its `href`, or Enter still follows it, and write the three attributes below. See [Link](../link/#disabled-link).
+Write `disabled` on a `<button>`. A link cannot have it. Take away its `href`, or Enter still follows it, and write the three attributes the last one has here. See [Link](../link/#disabled-link).
 
 <Example styles={["button"]} code={`
 <button class="lt-button" disabled>Order the job</button>
@@ -176,7 +198,7 @@ See [Customising](../../customising/).
 
 | What you see | Why, and what to do |
 | --- | --- |
-| The page is sent when the button is pressed | It is in a `<form>`. Write `type="button"` |
+| The form is sent when the button is pressed | It is in a `<form>`. Write `type="button"` |
 | The text is on two lines in a narrow window | A button is never wider than the room it has, or the whole page would scroll sideways. Write a shorter text |
 | The button is not as wide as the fields in the form | The width is yours to set, with `inline-size: 100%` in your own CSS |
 | The button has lost its look in React | Your `className` replaced the one from `lt.button()`. Write both, as in the component above |

@@ -34,7 +34,7 @@ import { lt, type BadgeColor } from "@lo-tek/interfaces"
 const badge = document.createElement("span")
 badge.textContent = "Paid"
 
-const color: BadgeColor = lt.badge.isColor(response.status) ? response.status : "info"
+const color: BadgeColor = lt.badge.isColor(invoice.color) ? invoice.color : "info"
 lt.setAttributes(badge, lt.badge({ color }))
 ```
 

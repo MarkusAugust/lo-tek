@@ -138,7 +138,7 @@ A text field with suggestions that narrow as the user types. If the user has to 
     <!-- The server answers with <ul class="lt-suggestion__list" id="breakers">
          and an <li> for each match. `prefiltered` shows them as they are. -->
     <lt-suggestion prefiltered
-                   data-on:input__debounce.300ms="@get('/breakers?q=' + evt.target.value)"
+                   data-on:input__debounce.300ms="@get('/breakers?q=' + encodeURIComponent(evt.target.value))"
                    data-on:suggestion-select="$breaker = evt.detail.value">
       <label class="lt-label" for="breaker">Breaker</label>
       <input class="lt-input" id="breaker" name="breaker" type="text">

@@ -11,7 +11,7 @@ import ScreenReaderContract from "../../../components/ScreenReaderContract.astro
   “Recovery reference LR-2079-0112. Next of kin: not found.”
 </Epigraph>
 
-For data in rows and columns. Write a real `<table>` with headings in `<th>`, and a screen reader says "Offer, EB 1,800" when the user is in a cell.
+A table shows data in rows and columns. Write a real `<table>` with headings in `<th>`, and a screen reader says "Offer, EB 1,800" when the user is in a cell.
 
 ## How to use it
 
@@ -177,6 +177,25 @@ const recovered = lt.tableSort({ direction: "descending" })
 
 </Fragment>
 </Example>
+
+{/* Sorts the example above. The two rows are in opposite order in both columns. */}
+<script type="module">{`
+for (const { shadowRoot } of document.querySelectorAll(".lt-preview")) {
+  const buttons = shadowRoot?.querySelectorAll("button.lt-table__sort") ?? []
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      const header = button.closest("th")
+      const table = header.closest("table")
+      const direction = header.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending"
+      for (const other of table.querySelectorAll("[aria-sort]")) other.removeAttribute("aria-sort")
+      header.setAttribute("aria-sort", direction)
+      const rows = [...table.tBodies[0].rows].sort((a, b) =>
+        a.cells[0].textContent.localeCompare(b.cells[0].textContent))
+      table.tBodies[0].append(...(direction === "ascending" ? rows : rows.reverse()))
+    })
+  }
+}
+`}</script>
 
 If the server sorts, the button can be a link, with the attributes from `lt.tableSort({ link: true }).button`:
 

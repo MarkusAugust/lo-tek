@@ -256,6 +256,16 @@ The focus moves to the box when `hidden` is taken away. If the box is already vi
 
 You therefore have to hide the box and show it again, as the script in Plain HTML does, or call `focus()` on it. With Datastar, the server sends two patches in the same answer: first the box with `hidden`, and then the box without it.
 
+In React, call `focus()` when the form is submitted. The first time, the box is still hidden and the call does nothing, but then the web component moves the focus as it is shown.
+
+```tsx
+function onSubmit(event: FormEvent) {
+  event.preventDefault()
+  setErrors(validate()) // your own function
+  document.getElementById("errors")?.focus()
+}
+```
+
 ## Attributes and events
 
 | On `<lt-error-summary>` | Effect |

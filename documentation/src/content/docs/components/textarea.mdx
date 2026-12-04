@@ -12,21 +12,29 @@ A text field for answers that are longer than one line, with the same look and s
 
 <Example recipe
   styles={["textarea", "label"]} layout="stack" maxWidth="26rem" code={`
-<label class="lt-label" for="objective">Objective</label>
-<textarea class="lt-textarea" id="objective" rows="3"
-  placeholder="State the objective"></textarea>
+<div>
+  <label class="lt-label" for="objective">Objective</label>
+  <textarea class="lt-textarea" id="objective" rows="3"
+    placeholder="State the objective"></textarea>
+</div>
 
-<label class="lt-label" for="fixer-note">Note for the fixer</label>
-<textarea class="lt-textarea" id="fixer-note"
-  data-state="success">The floor plans follow by the usual drop.</textarea>
+<div>
+  <label class="lt-label" for="fixer-note">Note for the fixer</label>
+  <textarea class="lt-textarea" id="fixer-note"
+    data-state="success">The floor plans follow by the usual drop.</textarea>
+</div>
 
-<label class="lt-label" for="terms">Terms</label>
-<textarea class="lt-textarea" id="terms"
-  data-state="invalid" aria-invalid="true">Too short</textarea>
+<div>
+  <label class="lt-label" for="terms">Terms</label>
+  <textarea class="lt-textarea" id="terms"
+    data-state="invalid" aria-invalid="true">Too short</textarea>
+</div>
 
-<label class="lt-label" for="order-log">Order log</label>
-<textarea class="lt-textarea" id="order-log"
-  disabled>A crew has taken job 222-0483. The order is locked.</textarea>
+<div>
+  <label class="lt-label" for="order-log">Order log</label>
+  <textarea class="lt-textarea" id="order-log"
+    disabled>A crew has taken job 222-0483. The order is locked.</textarea>
+</div>
 `}>
 <Fragment slot="ts">
 
@@ -61,14 +69,22 @@ import no.lotek.*
 import no.lotek.html.lt
 
 fun FlowContent.order() {
-    label { lt(Lt.label()); htmlFor = "objective"; +"Objective" }
-    textArea(rows = "3") { lt(Lt.textarea()); id = "objective"; placeholder = "State the objective" }
-    label { lt(Lt.label()); htmlFor = "fixer-note"; +"Note for the fixer" }
-    textArea { lt(Lt.textarea(state = FieldState.SUCCESS)); id = "fixer-note"; +"The floor plans follow by the usual drop." }
-    label { lt(Lt.label()); htmlFor = "terms"; +"Terms" }
-    textArea { lt(Lt.textarea(state = FieldState.INVALID)); id = "terms"; +"Too short" }
-    label { lt(Lt.label()); htmlFor = "order-log"; +"Order log" }
-    textArea { lt(Lt.textarea()); id = "order-log"; disabled = true; +"A crew has taken job 222-0483. The order is locked." }
+    div {
+        label { lt(Lt.label()); htmlFor = "objective"; +"Objective" }
+        textArea(rows = "3") { lt(Lt.textarea()); id = "objective"; placeholder = "State the objective" }
+    }
+    div {
+        label { lt(Lt.label()); htmlFor = "fixer-note"; +"Note for the fixer" }
+        textArea { lt(Lt.textarea(state = FieldState.SUCCESS)); id = "fixer-note"; +"The floor plans follow by the usual drop." }
+    }
+    div {
+        label { lt(Lt.label()); htmlFor = "terms"; +"Terms" }
+        textArea { lt(Lt.textarea(state = FieldState.INVALID)); id = "terms"; +"Too short" }
+    }
+    div {
+        label { lt(Lt.label()); htmlFor = "order-log"; +"Order log" }
+        textArea { lt(Lt.textarea()); id = "order-log"; disabled = true; +"A crew has taken job 222-0483. The order is locked." }
+    }
 }
 ```
 

@@ -11,7 +11,7 @@ The message under a field that cannot be sent as it is. To say in advance what t
 ## How to use it
 
 <Example recipe
-  styles={["error-text", "label", "input"]} layout="stack" maxWidth="30rem" code={`
+  styles={["error-text", "label", "input"]} layout="flow" maxWidth="30rem" code={`
 <label class="lt-label" for="fixer">Fixer's address</label>
 <input
   class="lt-input"
@@ -113,8 +113,8 @@ See [Customising](../../customising/).
 ## Accessibility
 
 - Show the error when the user leaves the field, not while they are typing.
-- If the message appears while the page is otherwise still, put `role="alert"` on it.
-- If several fields have errors when the form is sent, move the focus to the first of them.
+- If the message appears while the user is somewhere else on the page, write `role="alert"` on it.
+- If several fields have errors when the form is sent, show an [Error Summary](../error-summary/). It takes the focus.
 
 <ScreenReaderContract component="error-text" />
 

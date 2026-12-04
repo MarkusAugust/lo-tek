@@ -28,7 +28,7 @@ import { lt } from "@lo-tek/interfaces/react"
 <form className={lt.search.row} role="search">
   <label {...lt.label()} htmlFor="search">Search breakers</label>
   {/* Writes both classes, and type="search" */}
-  <input {...lt.search()} id="search" />
+  <input {...lt.search()} id="search" name="q" />
 </form>
 ```
 
@@ -88,8 +88,12 @@ The number of matches goes in an element with `role="status"`, so that someone w
     // matches is read out on every keystroke.
     clearTimeout(timeout)
     timeout = setTimeout(async () => {
-      const response = await fetch(`/api/breakers?q=${encodeURIComponent(field.value)}`)
+      const query = field.value
+      const response = await fetch(`/api/breakers?q=${encodeURIComponent(query)}`)
       const breakers = await response.json()
+
+      // The answer to an earlier search can arrive last.
+      if (query !== field.value) return
 
       renderResults(breakers) // your own function, which shows the list
       status.textContent = `${breakers.length} matches`

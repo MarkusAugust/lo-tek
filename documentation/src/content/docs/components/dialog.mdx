@@ -8,7 +8,7 @@ import DialogDemo from "../../../components/DialogDemo.astro"
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-A modal dialog on the browser's own `<dialog>`. Open it with `showModal()` and close it with `close()`. If the server opens it, or sends its region again, [you need `<lt-dialog>` too](#when-you-need-the-web-component).
+A modal dialog on the browser's own `<dialog>`. Open it with `showModal()` and close it with `close()`. If the server opens it, or sends new HTML for the part of the page it is in, [you need `<lt-dialog>` too](#when-you-need-the-web-component).
 
 ## How to use it
 
@@ -233,7 +233,7 @@ A modal dialog on the browser's own `<dialog>`. Open it with `showModal()` and c
 </Tabs>
 
 - `<form method="dialog">` closes the dialog on any button in it, and puts the button's `value` in `dialog.returnValue`. `formmethod="post"` on a button sends the form to the server instead.
-- Escape closes the dialog, and a click outside does not. To stop Escape, during a save for example, call `preventDefault()` on the `cancel` event.
+- Escape closes the dialog, and a click outside does not. To stop Escape, during a save for example, call `preventDefault()` on `keydown` for the Escape key. Doing it on the `cancel` event is not enough, since Chromium closes the dialog when the user presses again.
 - Make the heading's id from a key in the data, so it is [the same on every render](../../when-the-server-updates-the-page/#an-id-in-a-loop).
 - `<dialog open>` in your markup is not a modal, only a box on the page. `showModal()` is what moves the focus in, keeps it there and makes the rest of the page inert.
 
@@ -367,7 +367,7 @@ With Datastar you can write `data-preserve-attr="open"` on the `<dialog>` instea
 </dialog>
 `} />
 
-Without `data-color`, `neutral` in the builder function, the header has no colour and no padding below.
+Without `data-color`, the header has no colour, and the text comes closer to the heading. In the builder function that is `neutral`, the default.
 
 ## Attributes and events
 
@@ -420,6 +420,7 @@ See [Customising](../../customising/).
 | `showModal()` throws `InvalidStateError` | The `<dialog>` has `open` already. Leave `open` out of `lt.dialog()` when you open it yourself |
 | React reports a mismatch on `open` | The server's HTML lacks it on the `<dialog>`. Write it with `lt.dialog({ titleId, open: true })` |
 | A closed dialog stays on the page | Your CSS sets `display` on it. See [`display` on the dialog](../../customising/#display-on-the-dialog) |
+| `data-color` does nothing | The colour is on the header. Put the heading in a `<div class="lt-dialog__header">`, which is `box.header` from `lt.dialog()` |
 | The heading and the buttons scroll with the text | `.lt-dialog__body` is not a direct child of `.lt-dialog` |
 | The dialog jumps as the page loads | It is inside an element with `transform`, `filter` or `contain: layout`. Move it out |
 | The focus is at the top of the page after closing | The focus goes back to the button that opened the dialog, unless your page moved `<lt-dialog>` while it was open. Then give it back yourself |
