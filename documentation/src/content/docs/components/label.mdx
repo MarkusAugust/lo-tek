@@ -149,6 +149,7 @@ See [Customising](../../customising/) for how the layer works.
 
 <ScreenReaderContract component="label" />
 
-- `data-required` is only visual. Set `required` on the field itself, or the screen reader will not know it has to be filled in.
+- `data-required` is only visual. Set `required` on the field itself, or the screen reader will not know it has to be filled in. On a whole page, `lotek check` says when a field marked required is not.
+- In a Razor view, `.cshtml`, write the whole attribute in the expression, `@(Model.Required ? Html.Raw("data-required=\"symbol\"") : null)`, or put an `@if` around the label when it has `asp-for`. A view leaves out an attribute that is `null`, but always writes one that begins with `data-`, and an empty `data-required` still marks the field. A component, `.razor`, leaves it out.
 - The asterisk and "(required)" are added with `::after`. Content in `::after` counts towards the field's name, so a screen reader may read it after the label. It is `required` on the field that says it has to be filled in.
 - Never hide the label completely. If you need it gone visually, use `.lt-sr-only` from `sr-only.css` rather than `placeholder`, which disappears as soon as the user types.

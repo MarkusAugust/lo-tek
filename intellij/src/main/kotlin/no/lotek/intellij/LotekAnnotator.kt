@@ -87,7 +87,12 @@ class LotekAnnotator : Annotator {
     }
 
     private fun severity(finding: Finding): HighlightSeverity =
-        if (finding.severity == "error") HighlightSeverity.ERROR else HighlightSeverity.WARNING
+        when (finding.severity) {
+            "error" -> HighlightSeverity.ERROR
+            // INFORMATION is not drawn in the editor.
+            "info" -> HighlightSeverity.WEAK_WARNING
+            else -> HighlightSeverity.WARNING
+        }
 
     private fun tooltip(finding: Finding): String =
         "<html>${StringUtil.escapeXmlEntities(finding.message)}<br>" +

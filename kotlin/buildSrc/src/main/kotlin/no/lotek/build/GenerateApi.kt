@@ -162,8 +162,8 @@ class Generator(manifest: Map<String, Any?>) {
             |    /** All the stylesheets in one file. */
             |    const val CSS = "${'$'}ROOT/dist/lotek.css"
             |
-            |    /** The module that registers all the web components with `defineLt()`. */
-            |    const val REGISTER = "${'$'}ROOT/dist/register.js"
+            |    /** All the web components in one module, which registers them with `defineLt()`. */
+            |    const val REGISTER = "${'$'}ROOT/dist/lotek.js"
             |}
             |""".trimMargin()
 

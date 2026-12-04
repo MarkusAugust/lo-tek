@@ -100,7 +100,7 @@ import recipes from "../generated/recipes.json"
 type Finding = {
   line: number
   message: string
-  severity: "error" | "warning"
+  severity: "error" | "warning" | "info"
   rule: string
 }
 

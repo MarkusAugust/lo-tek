@@ -25,7 +25,11 @@
  * module passed here.
  */
 
-export type Severity = "error" | "warning"
+/**
+ * How sure the check is that something is wrong. `info` is valid markup that
+ * is probably not what was meant, and `lotek check` does not fail on it.
+ */
+export type Severity = "error" | "warning" | "info"
 
 /** One edit in a fix: replace the text from `start` to `end` with `text`. */
 export type Edit = {

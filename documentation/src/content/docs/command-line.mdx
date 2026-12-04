@@ -133,7 +133,9 @@ form.html:5:13: warning: The class "lt-modal" does not exist in LO-TEK.
 Each file is checked against the manifest the project has for it, found the way [the editor](../the-editor/) finds it: from the file's folder upwards to the folder you run the command in, `build/lotek/manifest.json` first and then the installed package in `node_modules`. When there is neither, it is the manifest of the package the command reads everything else from. A fragment given with `--manifest` is added to whichever one was found. When that is another manifest than the package's own, the command says so on standard error, `Checked against build/lotek/manifest.json.`, so a manifest left by an earlier build can be seen.
 
 The exit code is 0 when there are no findings, and 1 otherwise, also when all the findings are
-warnings. A warning in a template is an error no compiler sees. Empty standard
+warnings. A warning in a template is an error no compiler sees. A finding marked `info` is valid
+markup that is probably not what was meant, such as an error text that shows on a field without
+`aria-invalid`. It is written, and does not change the exit code. Empty standard
 input, files that are all empty, a file that does not exist, and an address that does not
 answer or answers with an empty page also give 1. One empty file among several, such as an
 empty partial in a glob, is not an error.
@@ -304,7 +306,8 @@ expect(diagnosePage(html)).toEqual([]) // a whole page, with the wiring
 ```
 
 Each finding has `start`, `end`, `line`, `column`, `severity`, `rule` and
-`message`, and some have a `fix` the editor can offer. The check is the same
+`message`, and some have a `fix` the editor can offer. `severity` is `error`, `warning` or `info`.
+Filter on it to let the test pass with an `info`. The check is the same
 Rust core the editors use, built to WebAssembly and included in the package.
 
 If the app is written in another language, the test runs the command over the HTML it

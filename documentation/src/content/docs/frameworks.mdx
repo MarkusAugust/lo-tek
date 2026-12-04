@@ -293,6 +293,7 @@ The stylesheets are linked, since a browser does not resolve a package name:
 
 ```html
 <form
+  novalidate
   data-signals="{codename: '', touched: false}"
   data-computed:invalid="$touched && $codename.trim() === ''"
 >
@@ -303,6 +304,7 @@ The stylesheets are linked, since a browser does not resolve a package name:
       id="codename"
       type="text"
       name="codename"
+      required
       data-bind:codename
       data-on:blur="$touched = true"
     />
@@ -339,7 +341,7 @@ A web component upgrades itself when it is inserted into the document, as long a
 ```html
 <lt-field>
   <label class="lt-label" for="fixer" data-required="text">Fixer's address</label>
-  <input class="lt-input" id="fixer" type="email" name="fixer" value="fixer@" />
+  <input class="lt-input" id="fixer" type="email" name="fixer" value="fixer@" required />
   <p class="lt-help-text">The board writes to the fixer, never to the crew.</p>
   <p class="lt-error-text">Enter the fixer's address, for example fixer@relay.example.</p>
 </lt-field>

@@ -55,7 +55,7 @@ type Case = {
   html: string
   count: number
   mentions?: string[]
-  severity?: "error" | "warning"
+  severity?: "error" | "warning" | "info"
   /** The text the finding must cover, when the position is the point. */
   covers?: string
   /**

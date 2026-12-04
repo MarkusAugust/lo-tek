@@ -278,6 +278,7 @@ fn diagnostic(lines: &Lines, finding: &Finding) -> Json {
             number(match finding.severity {
                 Severity::Error => 1,
                 Severity::Warning => 2,
+                Severity::Info => 3,
             }),
         ),
         // The rule name is what `<!-- lotek-ignore-next … -->` takes.
@@ -416,6 +417,9 @@ impl Server {
             Some(v) => {
                 let reading = if self.rendered {
                     Reading::Page
+                } else if uri.ends_with(".cshtml") {
+                    // The editors have one language for this and `.razor`.
+                    Reading::of("cshtml")
                 } else {
                     Reading::of(&document.language)
                 };

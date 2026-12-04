@@ -27,11 +27,13 @@ it.
    `npx @lo-tek/interfaces check page.html`. It knows every class, every
    element, every attribute and every allowed value, prints
    `file:line:column: error: message`, or `warning:`, and exits with an error
-   code if it finds anything. With the app running, also check every page you
-   have changed: `npx @lo-tek/interfaces check http://localhost:8080/page`.
-   That also requires every `for` and `aria-describedby` to point to an id
-   that exists, and every field to have a label. You are done when both answer
-   "The markup matches LO-TEK".
+   code if it finds anything. A line with `info:` does not give an error code:
+   it is valid markup that is probably not what was meant, so read it. With
+   the app running, also check every page you have changed:
+   `npx @lo-tek/interfaces check http://localhost:8080/page`. That also
+   requires every `for` and `aria-describedby` to point to an id that exists,
+   and every field to have a label. You are done when both answer "The markup
+   matches LO-TEK".
 
 ## 1. The stylesheet
 
@@ -288,7 +290,10 @@ Three rules apply to all of them:
 1. **`defineLt*()` runs once** in a `<script type="module">` on the page, not
    once per component. The elements can come before it in the markup and are
    upgraded when it runs; only a method call such as `show()` has to wait for
-   it. The import has no side effect on its own; it is the `define` call that
+   it. One `defineLt()` from
+   `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/lotek.js`
+   registers them all from one file, and is the smaller download with several.
+   The import has no side effect on its own; it is the `define` call that
    registers the element.
 2. **Boolean attributes are true as long as they are present.**
    `hidden="false"`, `disabled="false"` and `open="false"` turn it *on*. To
@@ -365,10 +370,10 @@ npx @lo-tek/interfaces check page.html
 
 Several files are given as several arguments, or as a pattern such as
 `pages/*.html` without quotes: the shell expands it, and the command expands
-nothing itself. One finding gives an error code, so it can run in CI. It
-catches an element that does not exist, an attribute the element does not
-have, a value outside the list, `lt-buton`, `data-variant="secundary"`, and
-`<lt-field>` without a control or a label.
+nothing itself. An error or a warning gives an error code, so it can run in
+CI. It catches an element that does not exist, an attribute the element does
+not have, a value outside the list, `lt-buton`, `data-variant="secundary"`,
+and `<lt-field>` without a control or a label.
 
 When the code produces the HTML as strings, there is no file to check. Then
 check the page as the server sends it, as a whole page, with the wiring

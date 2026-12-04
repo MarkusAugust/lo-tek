@@ -84,7 +84,7 @@ No registration, no start-up code. The CSS components are just classes.
 
 ## Register the web components
 
-Frame and standalone components are web components, and must be registered once when the app starts. `defineLt()` registers all ten:
+Frame and standalone components are web components, and must be registered once when the app starts. `defineLt()` registers all of them:
 
 ```ts
 // main.ts, runs once, on import and not in an effect
@@ -95,16 +95,16 @@ import { defineLt } from "@lo-tek/interfaces/register"
 defineLt()
 ```
 
-Without build tools, point at the built file:
+Without build tools, `lotek.js` has them all in one file, as `lotek.css` has the stylesheets:
 
 ```html
 <script type="module">
-  import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/register.js"
+  import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
   defineLt()
 </script>
 ```
 
-The call should happen as early as possible, before anything renders and never in a `useEffect`. An element that is in the page before registration is a plain `HTMLElement` with no behaviour, and a method call on it in that gap fails. The helpers `showToast`, `reportFailure`, `reportSuccess`, `extendSession` and `resetSession` instead wait for the registration and make the call when it arrives. A property set in that gap, such as `dialog.open = true`, is written through the setter once the element is upgraded. The registration pulls in the code for all nine. If you use one of them, call its own function instead, like `defineLtField()` from `@lo-tek/interfaces/field`.
+The call should happen as early as possible, before anything renders and never in a `useEffect`. An element that is in the page before registration is a plain `HTMLElement` with no behaviour, and a method call on it in that gap fails. The helpers `showToast`, `reportFailure`, `reportSuccess`, `extendSession` and `resetSession` instead wait for the registration and make the call when it arrives. A property set in that gap, such as `dialog.open = true`, is written through the setter once the element is upgraded. The registration pulls in the code for all of them. If you use one, call its own function instead, like `defineLtField()` from `@lo-tek/interfaces/field`, or from `dist/components/frame/field/lt-field.js` without build tools. From there the browser fetches the component and what it shares with the others as separate files, so with several components `lotek.js` is the smaller download.
 
 Calling them more than once is harmless, because the functions check themselves whether the element is registered. They also do nothing on a server, where there is no `customElements` to register in, so they can sit in a file that runs in both places.
 
@@ -157,6 +157,7 @@ Type `lt.` in the editor to see what there is. If you use React, import from `@l
 | `@lo-tek/interfaces/react-jsx` | Types for web components in JSX |
 | `@lo-tek/interfaces/dom` | `setAttributes`: applies an attribute set to an element without JSX |
 | `@lo-tek/interfaces/register` | `defineLt`: registers all the web components in one call |
+| `@lo-tek/interfaces/lotek.js` | The same in one minified file, for a page without a build step |
 | `@lo-tek/interfaces/diagnostics` | `diagnoseMarkup`: checks HTML against the elements and classes, as the editor does. See [The editor](../the-editor/) |
 | `@lo-tek/interfaces/field` | `defineLtField`, the class `LtField` |
 | `@lo-tek/interfaces/session-timeout` | `defineLtSessionTimeout`, the class `LtSessionTimeout`, `extendSession` and `resetSession` |

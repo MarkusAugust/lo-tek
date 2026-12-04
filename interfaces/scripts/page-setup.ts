@@ -650,7 +650,7 @@ export function selfTest(): string[] {
     "one defineLt() stands for every registration",
     checkSetup(
       "html",
-      dialog(`import { defineLt } from "${CDN}/dist/register.js"\ndefineLt()`),
+      dialog(`import { defineLt } from "${CDN}/dist/lotek.js"\ndefineLt()`),
     ),
     [],
   )
@@ -665,7 +665,7 @@ export function selfTest(): string[] {
     ["calls defineLtToast(), which the markup does not need"],
   )
   const DATASTAR = `<script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>`
-  const registration = `<script type="module">\nimport { defineLt } from "${CDN}/dist/register.js"\ndefineLt()\n</script>`
+  const registration = `<script type="module">\nimport { defineLt } from "${CDN}/dist/lotek.js"\ndefineLt()\n</script>`
   const host = `<lt-dialog><dialog class="lt-dialog"><h2>Cancel?</h2></dialog></lt-dialog>`
   const css = `<link rel="stylesheet" href="${CDN}/dist/lotek.css">`
   findings(
@@ -717,7 +717,7 @@ export function selfTest(): string[] {
     registration,
     // Only the comment tells it from a registration, so nothing else can
     // make the rule turn it down.
-    "commented-registration": `<script type="module">\nimport { defineLt } from "${CDN}/dist/register.js" // defineLt()\n</script>`,
+    "commented-registration": `<script type="module">\nimport { defineLt } from "${CDN}/dist/lotek.js" // defineLt()\n</script>`,
     datastar: DATASTAR,
   }
   for (const { name, blocks, before } of ORDER_CASES)

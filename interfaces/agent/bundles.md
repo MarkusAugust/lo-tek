@@ -33,11 +33,13 @@ it.
    `npx @lo-tek/interfaces check src/components/*.vue`. It knows every class,
    every element, every attribute and every allowed value, prints
    `file:line:column: error: message`, or `warning:`, and exits with an error
-   code if it finds anything. With the app running, also check every page you
-   have changed: `npx @lo-tek/interfaces check http://localhost:8080/page`.
-   That also requires every `for` and `aria-describedby` to point to an id
-   that exists, and every field to have a label. You are done when both answer
-   "The markup matches LO-TEK".
+   code if it finds anything. A line with `info:` does not give an error code:
+   it is valid markup that is probably not what was meant, so read it. With
+   the app running, also check every page you have changed:
+   `npx @lo-tek/interfaces check http://localhost:8080/page`. That also
+   requires every `for` and `aria-describedby` to point to an id that exists,
+   and every field to have a label. You are done when both answer "The markup
+   matches LO-TEK".
 
 ## 1. The stylesheets
 
@@ -429,11 +431,11 @@ npx @lo-tek/interfaces check src/components/*.vue
 ```
 
 The check reads files as text, so it works on `.vue`, `.svelte`, `.html` and
-whatever your templates happen to live in. One finding gives an error code, so
-it belongs in CI. It catches `lt-buton`, `data-variant="secundary"`,
-`<lt-modal>` and `<lt-field>` without a control or a label, that is,
-everything the types do not see, because your markup is a string to the
-compiler.
+whatever your templates happen to live in. An error or a warning gives an
+error code, so it belongs in CI. It catches `lt-buton`,
+`data-variant="secundary"`, `<lt-modal>` and `<lt-field>` without a control or
+a label, that is, everything the types do not see, because your markup is a
+string to the compiler.
 
 When the code produces the HTML as strings, there is no file to check. Then
 check the page as the server sends it, as a whole page, with the wiring

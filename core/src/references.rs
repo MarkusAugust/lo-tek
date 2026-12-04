@@ -9,11 +9,15 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::accessibility::is_known_role;
-use crate::diagnose::{followed_by_end, read_attributes, tag_end, ReadAttribute};
+use crate::diagnose::{
+    attribute, class_from_elsewhere, followed_by_end, read_attributes, spread, tag_end,
+    ReadAttribute,
+};
 use crate::text::*;
 use crate::types::*;
 
 const LINK: &str = "https://lo-tek.sobernetics.no/components/field/";
+const LABEL_LINK: &str = "https://lo-tek.sobernetics.no/components/label/";
 const SUMMARY_LINK: &str = "https://lo-tek.sobernetics.no/components/error-summary/";
 const IDS_LINK: &str = "https://lo-tek.sobernetics.no/markup-and-behaviour/";
 
@@ -560,6 +564,168 @@ fn findings(
     }
 }
 
+/// The roles that can be invalid, by `aria-invalid` in WAI-ARIA 1.2. Not
+/// `radio`, `group` or `button`.
+const INVALID_ROLES: &[&str] = &[
+    "checkbox",
+    "combobox",
+    "listbox",
+    "radiogroup",
+    "searchbox",
+    "slider",
+    "spinbutton",
+    "switch",
+    "textbox",
+];
+
+/// Whether the field is one `aria-invalid` is for: what an error text beside
+/// it says is wrong, the field itself can say too.
+fn can_be_invalid(node: &Node) -> bool {
+    match node.name.as_str() {
+        "input" => {
+            let kind = value(node, "type")
+                .and_then(|a| a.value.as_deref())
+                .map(|t| lossy(&lowercase(t)))
+                .unwrap_or_default();
+            !["radio", "hidden", "submit", "button", "reset", "image"].contains(&kind.as_str())
+        }
+        "select" | "textarea" => true,
+        _ => role_of(node).is_some_and(|r| INVALID_ROLES.contains(&r.as_str())),
+    }
+}
+
+/// Whether the field says it is invalid, or may: bound to a script, or from a
+/// spread.
+fn may_be_invalid(node: &Node) -> bool {
+    spread(&node.attributes)
+        || attribute(&node.attributes, "aria-invalid").is_some_and(|a| {
+            !equals(&a.name, "aria-invalid")
+                || a.value.as_deref().is_some_and(|v| {
+                    let v = lowercase(trimmed(v));
+                    !v.is_empty() && !equals(&v, "false")
+                })
+        })
+}
+
+/// Classes that hide an element in the frameworks most pages have them from.
+const HIDING: &[&str] = &["hidden", "invisible", "d-none", "is-hidden", "hide"];
+
+/// Whether something else than `hidden` may keep the node from showing,
+/// itself or through an ancestor: a script, as `data-show`, `x-show`, `v-if`
+/// or a bound `hidden`, `class` or `style`, a style written on it, a class
+/// that hides, or a `<noscript>`. What a script has hidden in the page it was
+/// read from has the style.
+fn may_be_hidden(nodes: &[Node], node: usize) -> bool {
+    const DECIDES: &[&str] = &[
+        "data-show",
+        "x-show",
+        "x-if",
+        "x-cloak",
+        "v-show",
+        "v-if",
+        "v-else-if",
+        "v-else",
+        "v-cloak",
+    ];
+    ancestors(nodes, node).any(|i| {
+        let n = &nodes[i];
+        n.name == "noscript"
+            || class_from_elsewhere(&n.attributes)
+            || attribute(&n.attributes, "hidden").is_some()
+            || n.attributes.iter().any(|a| {
+                let name = lossy(&lowercase(&a.name));
+                DECIDES.contains(&name.as_str())
+                    // `:style`, `data-style:display`, `[style.display]`.
+                    || (name != "style" && name.contains("style"))
+            })
+            || has_class(n, |c| HIDING.iter().any(|h| equals(c, h)))
+            || value(n, "style")
+                .and_then(|a| a.value.as_deref())
+                .is_some_and(|v| {
+                    let compact: Utf16 =
+                        lowercase(v).into_iter().filter(|&c| !is_space(c)).collect();
+                    ["display:none", "visibility:hidden"]
+                        .iter()
+                        .any(|h| contains_str(&compact, h))
+                })
+    })
+}
+
+/// Whether the field says it is required, or cannot be filled in, or may:
+/// bound to a script, or from a spread.
+fn says_required(node: &Node) -> bool {
+    spread(&node.attributes)
+        || ["required", "aria-required", "disabled", "readonly"]
+            .iter()
+            .any(|name| attribute(&node.attributes, name).is_some())
+}
+
+/// `marker-without-required`: the label marks the field as required, and the
+/// field is not. The marker is a star or a word beside the name, and no more. A field that
+/// cannot be filled in cannot be required, and neither can a range or a
+/// colour, which always has a value. `required` on one radio button is
+/// required on all with its name, which are in `radios`.
+fn marker_without_required(
+    nodes: &[Node],
+    n: usize,
+    ids: &HashMap<Utf16, usize>,
+    radios: &HashSet<Utf16>,
+) -> Option<Finding> {
+    let label = &nodes[n];
+    // <lt-field> gives its label the class.
+    let ours = label.name == "label"
+        && (has_class(label, |c| equals(c, "lt-label"))
+            || within(nodes, n, |m| m.name == "lt-field"));
+    if !ours {
+        return None;
+    }
+    let marker = value(label, "data-required")?;
+    let target = match value(label, "for") {
+        Some(a) => *ids.get(&decode(a.value.as_deref()?))?,
+        None => (n + 1..nodes.len())
+            .take_while(|&m| ancestors(nodes, m).any(|a| a == n))
+            .find(|&m| LABELABLE.contains(&nodes[m].name.as_str()))?,
+    };
+    let field = &nodes[target];
+    let kind = value(field, "type")
+        .and_then(|a| a.value.as_deref())
+        .map(|t| lossy(&lowercase(t)))
+        .unwrap_or_default();
+    let fillable = match field.name.as_str() {
+        "select" | "textarea" => true,
+        "input" => ![
+            "hidden", "range", "color", "submit", "button", "reset", "image",
+        ]
+        .contains(&kind.as_str()),
+        _ => false,
+    };
+    let disabled = || {
+        ancestors(nodes, target).any(|i| {
+            nodes[i].name == "fieldset" && attribute(&nodes[i].attributes, "disabled").is_some()
+        })
+    };
+    let in_group = kind == "radio" && non_empty(field, "name").is_some_and(|n| radios.contains(n));
+    if !fillable || says_required(field) || in_group || disabled() {
+        return None;
+    }
+    let empty = if marker.non_empty_value().is_none() {
+        " data-required marks it without a value too, as a template that writes data-required=\"\" for nothing does."
+    } else {
+        ""
+    };
+    Some(findings(
+        "marker-without-required",
+        marker.start,
+        marker.value_end,
+        Severity::Info,
+        LABEL_LINK,
+        format!(
+            "The label marks the field as required, and <{}> is not: the marker is text beside the name, and neither the browser nor a screen reader knows that the field must be filled in. Write required on the field, or aria-required=\"true\" when the browser is not to stop the form. If the field is optional, take data-required off the label.{empty}",
+            field.name
+        ),
+    ))
+}
+
 /// All findings about the wiring on the page, in the order they appear.
 ///
 /// `page` is the page as [`page_source`] reads it. `diagnose_page` already
@@ -571,6 +737,14 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
     // The ids a field names in aria-describedby. Only a field: a help text a
     // table points at is read with the table, not with any field.
     let mut described_by: HashSet<Utf16> = HashSet::new();
+    // The fields that can be invalid, by each id in their aria-describedby.
+    let mut invalid_by: HashMap<Utf16, Vec<usize>> = HashMap::new();
+    // The names of the radio buttons where one is required.
+    let radios: HashSet<Utf16> = nodes
+        .iter()
+        .filter(|n| n.name == "input" && says_required(n))
+        .filter_map(|n| non_empty(n, "name").cloned())
+        .collect();
     // What on the page points at each id, in the order of POINTERS.
     let mut pointed: HashMap<Utf16, [bool; 5]> = HashMap::new();
     // The ids that stand on more than one element: where the value starts,
@@ -614,6 +788,9 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                     pointed.entry(part.to_vec()).or_default()[kind] = true;
                     if *name == "aria-describedby" && is_field(node) {
                         described_by.insert(part.to_vec());
+                        if can_be_invalid(node) {
+                            invalid_by.entry(part.to_vec()).or_default().push(n);
+                        }
                     }
                 }
             }
@@ -764,6 +941,8 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
             }
         }
 
+        out.extend(marker_without_required(&nodes, n, &ids, &radios));
+
         if within(&nodes, n, |m| m.name == "lt-field") {
             continue;
         }
@@ -812,6 +991,34 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                         }))
             })
         };
+        // The error text shows, and no field it describes says it is wrong.
+        if has_class(node, |c| equals(c, "lt-error-text"))
+            && !equals(variant, "warning")
+            && !silent
+            && !is_hidden(&nodes, n)
+            && !may_be_hidden(&nodes, n)
+        {
+            let fields: Vec<&Node> = non_empty(node, "id")
+                .and_then(|id| invalid_by.get(&decode(id)))
+                .map(|fields| fields.iter().map(|&f| &nodes[f]).collect())
+                .unwrap_or_default();
+            if let Some(first) = fields
+                .first()
+                .filter(|_| !fields.iter().any(|f| may_be_invalid(f)))
+            {
+                out.push(findings(
+                    "error-without-invalid",
+                    node.name_start,
+                    node.name_end,
+                    Severity::Info,
+                    LINK,
+                    format!(
+                        "The error text shows, and <{}>, which it describes, does not have aria-invalid=\"true\". A screen reader reads the text with the field, and does not say that the field is wrong. Write aria-invalid=\"true\" on it while the text shows, and data-state=\"invalid\" for the look, or put the field and the text in <lt-field>, which writes both in the browser. lt.field({{ id, error: true, invalid: true }}) and Lt.field(id = ..., error = true, invalid = true) write them too.",
+                        first.name
+                    ),
+                ));
+            }
+        }
         if let Some((kind, typescript, kotlin)) = kind {
             if !live && !silent && !is_hidden(&nodes, n) && !in_name() {
                 let id = non_empty(node, "id");

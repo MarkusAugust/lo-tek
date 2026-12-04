@@ -143,8 +143,8 @@ Both use the same function underneath, so the contract cannot drift apart. The o
     An id that is generated on its own is not the same on the server and in the browser, and React then reports a hydration mismatch on the label, the field and the error text. The warning itself says the mismatch will not be patched up. `createFieldId()` will not do in a component body either: it gives a new id on every render.
     :::
 
-    :::caution[The web component gives hydration errors in React with server rendering]
-    The component writes `aria-describedby`, ids and the class on the elements when it is registered, before React hydrates. React then finds attributes it did not render, and the React 19 development build reports "A tree hydrated but some attributes of the server rendered HTML didn't match the client properties". The field works, but the error is in the console on every page with a field. Use `lt.field()`.
+    :::caution[Elements written by hand in `<lt-field>` give hydration errors in React with server rendering]
+    The component writes `aria-describedby`, ids and the class on the elements when it is registered, before React hydrates. React then finds attributes it did not render, and the React 19 development build reports "A tree hydrated but some attributes of the server rendered HTML didn't match the client properties". The field works, but the error is in the console on every page with a field. Use `lt.field()`: everything is then in the markup, and there is nothing for a component to write.
 
     If the app renders only in the browser, without a server, `<lt-field>` also works in React. Invalid is then controlled with `hidden={!invalid}` on the error text, a plain HTML attribute React writes the same way in all versions.
     :::
@@ -361,6 +361,8 @@ The component never writes an id on the field. Datastar and idiomorph recognise 
 
 If the server sends the same region again while the user is working, as in a Datastar app, the morph tears the wiring away: none of it was in the HTML the server sent. The component sees that and puts it back, so your template needs no `data-preserve-attr`. The reasoning is in [Markup and behaviour](/markup-and-behaviour/#when-the-markup-is-not-made-with-a-builder-function).
 
+Without an id on the field, with the label around it, the morph goes by the order. That holds as long as nothing can come before the field. When the server can put another field in front, write `id` on the field, or the user's focus and what they type end up in the new one.
+
 In a loop you make the id from a key in the data, like `note-{{.Code}}`, never from the index or a counter. An id that follows the position moves what the user typed to the wrong row when the server inserts a new one. If the template makes the id from something that changes between renders, the component warns in the console when an update replaced the field for that reason.
 
 Send the field and its error text in the same patch. If the server clears the error by sending only the `<input>`, the old error text stays visible, and the component reads that as invalid and writes `aria-invalid` back.
@@ -400,5 +402,5 @@ There is no `invalid` attribute. The field is invalid when the error text is vis
 - The component does the wiring, not the content. You still have to write the label and the error message well.
 - Write `for` on the label and `id` on the field, or put the label around the field. Without that the field has no name before the script has run. Without an id the field does not get focus back after an `innerHTML` update with htmx, which finds it again by id, and voice control on Windows has not been checked with the label around the field.
 - Set `required` on the `<input>` in addition to `data-required` on the label.
-- Show the error message when the user has left the field, not on every keystroke. The message is announced every time it appears.
+- Show the error message when the user has left the field, not on every keystroke. It is read with the field, when the field gets focus. One that appears while the user is in the field, or after they have left it, is not announced by itself. After a submission, [Error Summary](../error-summary/) takes the user to the fields that failed.
 - One control per `<lt-field>`. The component wires itself to the first one it finds. Groups belong in a `<fieldset>` with `<legend>`.

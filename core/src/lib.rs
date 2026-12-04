@@ -169,6 +169,7 @@ pub fn to_json(findings: &[Finding], text: &[u16]) -> String {
             json_string(match f.severity {
                 Severity::Error => "error",
                 Severity::Warning => "warning",
+                Severity::Info => "info",
             }),
             json_string(f.rule),
             json_string(&f.link),
@@ -1492,6 +1493,174 @@ mod tests {
     }
 
     #[test]
+    fn an_error_that_shows_is_on_a_field_that_is_invalid() {
+        let page = |html: &str| {
+            diagnose_page(&utf16(html), &manifest::for_tests())
+                .into_iter()
+                .filter(|f| f.rule == "error-without-invalid")
+                .collect::<Vec<_>>()
+        };
+        const TEXT: &str = r#"<p class="lt-error-text" id="e">Enter an address.</p>"#;
+        let field = |more: &str| {
+            format!(
+                r#"<label for="a">A</label><input class="lt-input" id="a" aria-describedby="h e" {more}>{TEXT}"#
+            )
+        };
+        for wrong in ["", r#"aria-invalid="false""#, r#"aria-invalid="""#] {
+            let found = page(&field(wrong));
+            assert_eq!(found.len(), 1, "{wrong}: {found:?}");
+            assert_eq!(found[0].severity, Severity::Info);
+            assert!(found[0].message.contains("<input>"), "{found:?}");
+        }
+        for right in [
+            r#"aria-invalid="true""#,
+            r#"aria-invalid="spelling""#,
+            // What a script decides, the source does not say.
+            r#"data-attr:aria-invalid="$wrong""#,
+            r#"data-attr="{'aria-invalid': $wrong}""#,
+        ] {
+            assert!(page(&field(right)).is_empty(), "{right}");
+        }
+        let with = |text: &str| {
+            page(&format!(
+                r#"<label for="a">A</label><input class="lt-input" id="a" aria-describedby="e">{text}"#
+            ))
+        };
+        for quiet in [
+            r#"<p class="lt-error-text" id="e" hidden>Enter an address.</p>"#,
+            r#"<p class="lt-error-text" id="e"></p>"#,
+            r#"<p class="lt-error-text" id="e" data-variant="warning">Over budget.</p>"#,
+            r#"<p class="lt-error-text" id="e" data-show="$wrong">Enter an address.</p>"#,
+            r#"<p class="lt-error-text" id="e" :hidden="!wrong">Enter an address.</p>"#,
+            r#"<div style="display: none"><p class="lt-error-text" id="e">Enter an address.</p></div>"#,
+            r#"<p class="lt-error-text" id="e" style="visibility:hidden">Enter an address.</p>"#,
+            r#"<p class="lt-error-text hidden" id="e">Enter an address.</p>"#,
+            r#"<div class="d-none"><p class="lt-error-text" id="e">Enter an address.</p></div>"#,
+            r#"<p class="lt-error-text" id="e" :class="{hidden: !wrong}">Enter an address.</p>"#,
+            r#"<p class="lt-error-text" id="e" data-style:display="$wrong ? 'block' : 'none'">Enter an address.</p>"#,
+            r#"<p class="lt-error-text" id="e" x-cloak>Enter an address.</p>"#,
+            r#"<p class="lt-error-text" id="e" v-else-if="wrong">Enter an address.</p>"#,
+            r#"<noscript><p class="lt-error-text" id="e">Enter an address.</p></noscript>"#,
+            r#"<p class="lt-help-text" id="e">An address with an @.</p>"#,
+        ] {
+            assert!(with(quiet).is_empty(), "{quiet}: {:?}", with(quiet));
+        }
+        // <lt-field> writes aria-invalid itself while the text shows.
+        assert!(page(&format!("<lt-field>{}</lt-field>", field(""))).is_empty());
+        // One text about several fields: one of them is the wrong one.
+        let two = |first: &str| {
+            page(&format!(
+                r#"<input aria-label="From" aria-describedby="e" {first}><input aria-label="To" aria-describedby="e">{TEXT}"#
+            ))
+        };
+        assert!(two(r#"aria-invalid="true""#).is_empty());
+        assert_eq!(two("").len(), 1);
+        // aria-invalid is not for a group, a radio button or a button.
+        for other in [
+            r#"<fieldset aria-describedby="e"><legend>A</legend></fieldset>"#,
+            r#"<input type="radio" aria-label="A" aria-describedby="e">"#,
+            r#"<button aria-describedby="e">Save</button>"#,
+        ] {
+            assert!(page(&format!("{other}{TEXT}")).is_empty(), "{other}");
+        }
+    }
+
+    #[test]
+    fn a_field_marked_required_is_required() {
+        let page = |html: &str| {
+            diagnose_page(&utf16(html), &manifest::for_tests())
+                .into_iter()
+                .filter(|f| f.rule == "marker-without-required")
+                .collect::<Vec<_>>()
+        };
+        let field = |marker: &str, more: &str| {
+            page(&format!(
+                r#"<label class="lt-label" for="a" {marker}>A</label><input class="lt-input" id="a" {more}>"#
+            ))
+        };
+        // Razor writes data-required="" for a null, and the star shows. On
+        // a page read from the browser, data-required alone is the same.
+        for marker in [
+            r#"data-required="symbol""#,
+            r#"data-required="text""#,
+            r#"data-required="""#,
+            "data-required",
+        ] {
+            let found = field(marker, "");
+            assert_eq!(found.len(), 1, "{marker}: {found:?}");
+            assert_eq!(found[0].severity, Severity::Info);
+            for required in [
+                "required",
+                r#"aria-required="true""#,
+                r#":required="needed""#,
+                "{...props}",
+                // Cannot be filled in, so it cannot be required either.
+                "disabled",
+                "readonly",
+                r#"type="range""#,
+                r#"type="hidden""#,
+            ] {
+                assert!(field(marker, required).is_empty(), "{marker} {required}");
+            }
+        }
+        assert!(field("", "").is_empty());
+        assert!(field("data-optional", "").is_empty());
+        // Around the field, and in <lt-field>, which does not write required.
+        let around = r#"<label class="lt-label" data-required="symbol">A <select class="lt-select"><option>B</option></select></label>"#;
+        assert_eq!(page(around).len(), 1);
+        assert_eq!(page(&format!("<lt-field>{around}</lt-field>")).len(), 1);
+        // A field in a disabled group cannot be filled in.
+        assert!(page(&format!(
+            "<fieldset disabled><legend>B</legend>{around}</fieldset>"
+        ))
+        .is_empty());
+        // required on one radio button is required on the group.
+        assert!(page(
+            r#"<label class="lt-label" for="a" data-required="symbol">A</label><input type="radio" id="a" name="n"><input type="radio" name="n" aria-label="B" required>"#
+        )
+        .is_empty());
+    }
+
+    #[test]
+    fn an_empty_for_and_an_empty_id_are_not_a_label() {
+        let rules = |html: &str| {
+            diagnose_page(&utf16(html), &manifest::for_tests())
+                .iter()
+                .map(|f| f.rule)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            rules(r#"<label class="lt-label" for="">A</label><input class="lt-input" id="">"#),
+            ["without-name"]
+        );
+    }
+
+    #[test]
+    fn an_expression_in_a_tag_is_one_attribute() {
+        for tag in [
+            r#"<label class="lt-label" @Html.Raw("data-required=\"symbol\"") for="a">A</label>"#,
+            r#"<label class="lt-label" @(Model.Required ? Html.Raw("data-required=\"symbol\"") : null) for="a">A</label>"#,
+            r#"<input class="lt-input" @Html.Raw(Model.Invalid ? "data-state=\"invalid\"" : "")>"#,
+            // Blade, with a blank in the parentheses, and before them.
+            r#"<button class="lt-button" type="button" @disabled($order->total > 10)>Order</button>"#,
+            r#"<button class="lt-button" type="button" @disabled ($order->total > 10)>Order</button>"#,
+        ] {
+            let found = diagnose_markup(&utf16(tag), &manifest::for_tests());
+            assert!(found.is_empty(), "{tag}: {found:?}");
+        }
+        // One that does not close swallows nothing after it, also when there is
+        // a parenthesis further down.
+        for open in [
+            r#"<label class="lt-label" @Html.Raw( data-required="stjerne">A</label>"#,
+            r#"<label class="lt-label" @Html.Raw( data-required="stjerne">A</label><p>later ) text</p>"#,
+        ] {
+            let found = diagnose_markup(&utf16(open), &manifest::for_tests());
+            assert_eq!(found.len(), 1, "{open}: {found:?}");
+            assert_eq!(found[0].rule, "invalid-class-value");
+        }
+    }
+
+    #[test]
     fn a_duplicate_id_says_what_points_at_it() {
         let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
         const FIELD: &str = "https://lo-tek.sobernetics.no/components/field/";
@@ -2559,6 +2728,8 @@ mod tests {
     fn a_template_that_drops_a_false_flag_is_left_alone() {
         // Astro, Svelte, JSX, Razor and JTE remove the attribute themselves.
         let markup = |html: &str| diagnose_markup(&utf16(html), &manifest::for_tests());
+        // Razor does too in a .razor file, and what the core is given here has no
+        // name. In a .cshtml file it does not: see `tests/reading.rs`.
         for value in [
             "{optional}",
             "@optional",

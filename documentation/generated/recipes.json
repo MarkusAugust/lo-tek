@@ -547,6 +547,8 @@
         "node_modules",
         "--manifest",
         "Checked against build/lotek/manifest.json.",
+        "info",
+        "aria-invalid",
         ".jsx",
         ".tsx",
         ".astro",
@@ -651,6 +653,11 @@
         "rule",
         "message",
         "fix",
+        "severity",
+        "error",
+        "warning",
+        "info",
+        "info",
         "npx @lo-tek/interfaces",
         "java -jar lotek.jar",
         "assertLotek(html)",
@@ -3008,6 +3015,7 @@
         "required",
         "useId()",
         "createFieldId()",
+        "<lt-field>",
         "aria-describedby",
         "lt.field()",
         "<lt-field>",
@@ -3074,6 +3082,7 @@
         "aria-describedby",
         "aria-invalid",
         "data-preserve-attr",
+        "id",
         "note-{{.Code}}",
         "<input>",
         "aria-invalid",
@@ -3942,6 +3951,15 @@
         ".lt-legend",
         "data-required",
         "required",
+        "lotek check",
+        ".cshtml",
+        "@(Model.Required ? Html.Raw(\"data-required=\\\"symbol\\\"\") : null)",
+        "@if",
+        "asp-for",
+        "null",
+        "data-",
+        "data-required",
+        ".razor",
         "::after",
         "::after",
         "required",
@@ -7404,6 +7422,7 @@
         "select()",
         "selected",
         "aria-selected",
+        "lt.tabs()",
         "href",
         "aria-controls",
         "<lt-tabs>",
@@ -9212,13 +9231,13 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<form\n  data-signals=\"{codename: '', touched: false}\"\n  data-computed:invalid=\"$touched && $codename.trim() === ''\"\n>\n  <lt-field>\n    <label class=\"lt-label\" for=\"codename\" data-required=\"symbol\">Codename</label>\n    <input\n      class=\"lt-input\"\n      id=\"codename\"\n      type=\"text\"\n      name=\"codename\"\n      data-bind:codename\n      data-on:blur=\"$touched = true\"\n    />\n    <p class=\"lt-error-text\" hidden data-attr:hidden=\"!$invalid\">Enter a codename.</p>\n  </lt-field>\n\n  <button class=\"lt-button\" type=\"submit\">Order the job</button>\n</form>\n\n<script type=\"module\">\n  import { defineLtField } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/field/lt-field.js\"\n\n  defineLtField()\n</script>",
+          "code": "<form\n  novalidate\n  data-signals=\"{codename: '', touched: false}\"\n  data-computed:invalid=\"$touched && $codename.trim() === ''\"\n>\n  <lt-field>\n    <label class=\"lt-label\" for=\"codename\" data-required=\"symbol\">Codename</label>\n    <input\n      class=\"lt-input\"\n      id=\"codename\"\n      type=\"text\"\n      name=\"codename\"\n      required\n      data-bind:codename\n      data-on:blur=\"$touched = true\"\n    />\n    <p class=\"lt-error-text\" hidden data-attr:hidden=\"!$invalid\">Enter a codename.</p>\n  </lt-field>\n\n  <button class=\"lt-button\" type=\"submit\">Order the job</button>\n</form>\n\n<script type=\"module\">\n  import { defineLtField } from\n    \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/field/lt-field.js\"\n\n  defineLtField()\n</script>",
           "section": "HTML with Datastar"
         },
         {
           "lang": "html",
           "meta": null,
-          "code": "<lt-field>\n  <label class=\"lt-label\" for=\"fixer\" data-required=\"text\">Fixer's address</label>\n  <input class=\"lt-input\" id=\"fixer\" type=\"email\" name=\"fixer\" value=\"fixer@\" />\n  <p class=\"lt-help-text\">The board writes to the fixer, never to the crew.</p>\n  <p class=\"lt-error-text\">Enter the fixer's address, for example fixer@relay.example.</p>\n</lt-field>",
+          "code": "<lt-field>\n  <label class=\"lt-label\" for=\"fixer\" data-required=\"text\">Fixer's address</label>\n  <input class=\"lt-input\" id=\"fixer\" type=\"email\" name=\"fixer\" value=\"fixer@\" required />\n  <p class=\"lt-help-text\">The board writes to the fixer, never to the crew.</p>\n  <p class=\"lt-error-text\">Enter the fixer's address, for example fixer@relay.example.</p>\n</lt-field>",
           "section": "HTML with Datastar"
         }
       ],
@@ -9399,7 +9418,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/register.js\"\n  defineLt()\n</script>",
+          "code": "<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>",
           "section": "Register the web components"
         },
         {
@@ -9436,6 +9455,8 @@
         "tokens.css",
         "button.css",
         "defineLt()",
+        "lotek.js",
+        "lotek.css",
         "useEffect",
         "HTMLElement",
         "showToast",
@@ -9446,6 +9467,8 @@
         "dialog.open = true",
         "defineLtField()",
         "@lo-tek/interfaces/field",
+        "dist/components/frame/field/lt-field.js",
+        "lotek.js",
         "customElements",
         "aria-describedby",
         "define",
@@ -9485,6 +9508,7 @@
         "setAttributes",
         "@lo-tek/interfaces/register",
         "defineLt",
+        "@lo-tek/interfaces/lotek.js",
         "@lo-tek/interfaces/diagnostics",
         "diagnoseMarkup",
         "@lo-tek/interfaces/field",
@@ -9569,7 +9593,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<lt-field>\n  <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">Fixer's address</label>\n  <input class=\"lt-input\" id=\"fixer\" type=\"email\" name=\"fixer\" value=\"fixer@\" />\n  <p class=\"lt-help-text\">The board writes to the fixer, never to the crew.</p>\n  <p class=\"lt-error-text\">Enter the fixer's address, for example fixer@relay.example.</p>\n</lt-field>",
+          "code": "<lt-field>\n  <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">Fixer's address</label>\n  <input class=\"lt-input\" id=\"fixer\" type=\"email\" name=\"fixer\" value=\"fixer@\" required />\n  <p class=\"lt-help-text\">The board writes to the fixer, never to the crew.</p>\n  <p class=\"lt-error-text\">Enter the fixer's address, for example fixer@relay.example.</p>\n</lt-field>",
           "section": "Three categories"
         },
         {
@@ -9709,6 +9733,12 @@
           "meta": null,
           "code": "import io.ktor.http.HttpStatusCode\nimport io.ktor.server.application.Application\nimport io.ktor.server.html.respondHtml\nimport io.ktor.server.http.content.staticResources\nimport io.ktor.server.request.receiveParameters\nimport io.ktor.server.response.respondRedirect\nimport io.ktor.server.routing.get\nimport io.ktor.server.routing.post\nimport io.ktor.server.routing.routing\nimport kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.InputType\nimport no.lotek.html.lt\nimport no.lotek.html.ltErrorSummary\n\ndata class Fault(val field: String, val message: String)\n\n// The faults for what was submitted. Empty when the job can be ordered.\nfun faultsIn(fixer: String): List<Fault> =\n    if (fixer.contains(\"@\")) emptyList()\n    else listOf(Fault(\"fixer\", \"Enter the fixer's address with an @\"))\n\nfun FlowContent.orderForm(fixer: String = \"\", faults: List<Fault> = emptyList()) {\n    val summary = Lt.errorSummary(count = faults.size, id = \"errors\")\n    val field = Lt.field(id = \"fixer\", invalid = faults.any { it.field == \"fixer\" })\n    form(action = \"/jobs\", method = FormMethod.post) {\n        // The server checks the address. The browser's own check of\n        // type=\"email\" would stop the submission before it got there.\n        attributes[\"novalidate\"] = \"\"\n        ltErrorSummary {\n            lt(summary.host)\n            h2 {\n                lt(summary.title)\n                if (faults.isNotEmpty()) +(if (faults.size == 1) \"The form has one error\" else \"The form has ${faults.size} errors\")\n            }\n            ul {\n                lt(Lt.list())\n                for (fault in faults) li { a(href = \"#${fault.field}\") { +fault.message } }\n            }\n        }\n        label { lt(field.label); +\"Fixer's address\" }\n        input {\n            lt(Lt.input(type = InputType.EMAIL), field.control)\n            name = \"fixer\"\n            if (fixer.isNotEmpty()) value = fixer\n        }\n        button { lt(Lt.button()); +\"Order the job\" }\n    }\n}\n\nfun HTML.jobsPage(ordered: Boolean = false, content: FlowContent.() -> Unit) {\n    attributes[\"lang\"] = \"en\"\n    head {\n        title(\"Order a job\")\n        link(rel = \"stylesheet\", href = LotekWebJar.CSS)\n    }\n    body {\n        if (ordered) div { lt(Lt.alert(color = AlertColor.SUCCESS)); p { +\"The job has been ordered.\" } }\n        content()\n        script(type = \"module\") { unsafe { +\"import { defineLt } from \\\"${LotekWebJar.REGISTER}\\\"; defineLt()\" } }\n    }\n}\n\nfun Application.jobs() {\n    routing {\n        staticResources(\"/webjars\", \"META-INF/resources/webjars\")\n        get(\"/jobs\") {\n            val ordered = call.request.queryParameters.contains(\"ordered\")\n            call.respondHtml { jobsPage(ordered) { orderForm() } }\n        }\n        post(\"/jobs\") {\n            val fixer = call.receiveParameters()[\"fixer\"].orEmpty().trim()\n            val faults = faultsIn(fixer)\n            if (faults.isEmpty()) {\n                // Save the job here.\n                call.respondRedirect(\"/jobs?ordered\")\n            } else {\n                call.respondHtml(HttpStatusCode.UnprocessableEntity) { jobsPage { orderForm(fixer, faults) } }\n            }\n        }\n    }\n}",
           "section": "kotlinx.html"
+        },
+        {
+          "lang": "text",
+          "meta": null,
+          "code": "@import no.lotek.Lt\n@import no.lotek.RequiredMarker\n@param id: String\n@param label: String\n@param value: String = \"\"\n@param error: String? = null\n!{val field = Lt.field(id = id, required = RequiredMarker.SYMBOL, error = error != null, invalid = error != null)}\n\n<label class=\"lt-label\" for=\"${id}\" data-required=\"${field.label[\"data-required\"]}\">${label}</label>\n<input class=\"lt-input\" id=\"${id}\" name=\"${id}\" value=\"${value}\" required data-state=\"${field.control[\"data-state\"]}\" aria-invalid=\"${field.control[\"aria-invalid\"]}\" aria-describedby=\"${field.control[\"aria-describedby\"]}\">\n@if(error != null)\n    <p class=\"lt-error-text\" id=\"${field.error[\"id\"]}\">${error}</p>\n@endif",
+          "section": "Templates: JTE, Thymeleaf and the others"
         },
         {
           "lang": "kotlin",
@@ -9852,12 +9882,17 @@
         "allowOrigin(\"https://…\")",
         "checkHeader",
         "Lt",
+        "null",
+        "tag/field.kte",
+        "@template.tag.field(id = \"budget\", label = \"Budget\")",
+        "org.jetbrains.kotlin:kotlin-compiler-embeddable",
         "assertLotek",
         "${…}",
         "th:…",
         "@if",
         "assertLotek",
         "AssertionError",
+        "info",
         "assertLotek(html, fragment = true)",
         "Lotek.diagnosePage(html)",
         "Lotek.diagnoseMarkup(html)",
@@ -10044,7 +10079,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<lt-field>\n  <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">Fixer's address</label>\n  <input class=\"lt-input\" id=\"fixer\" type=\"email\" name=\"fixer\">\n  <p class=\"lt-help-text\">The board writes to the fixer, never to the crew.</p>\n  <p class=\"lt-error-text\">Enter the fixer's address, for example fixer@relay.example.</p>\n</lt-field>",
+          "code": "<lt-field>\n  <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">Fixer's address</label>\n  <input class=\"lt-input\" id=\"fixer\" type=\"email\" name=\"fixer\" required>\n  <p class=\"lt-help-text\">The board writes to the fixer, never to the crew.</p>\n  <p class=\"lt-error-text\">Enter the fixer's address, for example fixer@relay.example.</p>\n</lt-field>",
           "section": "When the markup is not made with a builder function"
         },
         {
@@ -10212,6 +10247,7 @@
         "<tbody>",
         "lt.tabs({ id: \"file\", keys: [\"claim\", \"attachments\"], label })",
         "file-attachments",
+        "file-attachments-tab",
         "file-attachments-heading",
         "note-{{.Code}}",
         "key",
@@ -10224,6 +10260,12 @@
         "server-controlled",
         "$tab",
         "server-controlled",
+        "value",
+        "value",
+        "data-preserve-attr=\"value\"",
+        "ignoreActiveValue",
+        "replace",
+        "outerHTML",
         "for",
         "id",
         "aria-describedby",
@@ -10995,6 +11037,7 @@
         "lotek check",
         "file:line:column: error: message",
         "warning:",
+        "info:",
         "--rendered",
         "check"
       ]

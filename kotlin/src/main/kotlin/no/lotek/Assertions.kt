@@ -28,6 +28,10 @@ package no.lotek
  *
  * The message has one line per finding, like `12:30: error: message [rule]`,
  * and that is what a coding agent reads and fixes from.
+ *
+ * A finding with the severity `info` is valid markup that is probably not
+ * what was meant. It does not make the test fail, and is not in the message:
+ * [Lotek.diagnosePage] gives it.
  */
 fun assertLotek(html: String, fragment: Boolean = false, css: List<String>? = null, manifest: String? = null) {
     report(if (fragment) Lotek.diagnoseMarkup(html, css, manifest) else Lotek.diagnosePage(html, css, manifest))
@@ -66,7 +70,8 @@ private fun assertRendered(manifest: String?, evaluate: (String) -> Any?) {
     report(Lotek.diagnoseRendered(rendered, manifest))
 }
 
-private fun report(findings: List<Finding>) {
+private fun report(all: List<Finding>) {
+    val findings = all.filter { it.severity != "info" }
     if (findings.isEmpty()) return
     val lines = findings.joinToString("\n") { "${it.line}:${it.column}: ${severityWord(it)}: ${it.message} [${it.rule}]" }
     val count = if (findings.size == 1) "one finding" else "${findings.size} findings"

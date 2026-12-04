@@ -258,7 +258,27 @@ The forms on the component pages post, so a real app needs the protection agains
 
 ## Templates: JTE, Thymeleaf and the others
 
-A template cannot call `Lt` for every value, and then the check is what keeps watch. Write the markup as on the component pages, and check what the template gives in a test. With [JTE](https://jte.gg):
+[JTE](https://jte.gg) can call `Lt`. It does not take a whole set of attributes in a tag, so write each one, and JTE leaves out those that are `null`. Put it in a template of its own, and every field in the app is wired:
+
+```text
+@import no.lotek.Lt
+@import no.lotek.RequiredMarker
+@param id: String
+@param label: String
+@param value: String = ""
+@param error: String? = null
+!{val field = Lt.field(id = id, required = RequiredMarker.SYMBOL, error = error != null, invalid = error != null)}
+
+<label class="lt-label" for="${id}" data-required="${field.label["data-required"]}">${label}</label>
+<input class="lt-input" id="${id}" name="${id}" value="${value}" required data-state="${field.control["data-state"]}" aria-invalid="${field.control["aria-invalid"]}" aria-describedby="${field.control["aria-describedby"]}">
+@if(error != null)
+    <p class="lt-error-text" id="${field.error["id"]}">${error}</p>
+@endif
+```
+
+In `tag/field.kte` it is `@template.tag.field(id = "budget", label = "Budget")`. If JTE says that a module was compiled with an incompatible version of Kotlin, add `org.jetbrains.kotlin:kotlin-compiler-embeddable` in the version the app has.
+
+In the other template languages, write the markup as on the component pages. Either way, the check keeps watch over what the template gives, in a test:
 
 ```kotlin
 @Test
@@ -288,7 +308,7 @@ LO-TEK found 2 findings:
 18:9: warning: The class "lt-buton" does not exist in LO-TEK. Did you mean lt-button? [unknown-class]
 ```
 
-It throws an `AssertionError`, which JUnit, Kotest and TestNG all understand. By default a whole page is checked: that every id that is pointed to exists, and that every field is wired. If the HTML is a piece of a page, such as a component, `assertLotek(html, fragment = true)` checks only the vocabulary.
+It throws an `AssertionError`, which JUnit, Kotest and TestNG all understand. A finding with the severity `info` is valid markup that is probably not what was meant, and does not make it fail. By default a whole page is checked: that every id that is pointed to exists, and that every field is wired. If the HTML is a piece of a page, such as a component, `assertLotek(html, fragment = true)` checks only the vocabulary.
 
 It works the same for everything that makes HTML on the JVM: strings, kotlinx.html, Thymeleaf, JTE, Ktor and Spring. The check reads the HTML that comes out, not the code that makes it.
 

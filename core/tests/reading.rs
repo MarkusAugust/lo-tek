@@ -147,11 +147,41 @@ fn a_tag_ends_after_the_expressions_in_it() {
         ),
         ("unknown-attribute".into(), "closeLabel".into())
     );
+    // The `>` in Blade's `->` is not the end of it either.
+    for field in [
+        "<lt-field @if($errors->has('a')) invalid @endif></lt-field>",
+        "<lt-field @if ($errors->has('a')) invalid @endif></lt-field>",
+    ] {
+        assert_eq!(one("a.blade.php", field).0, "removed-attribute");
+    }
     // A brace that does not close hides nothing.
     assert_eq!(
         one("a.html", "<div title={ ><b class=\"lt-buton\"></b>").1,
         "lt-buton"
     );
+}
+
+#[test]
+fn a_razor_view_always_writes_a_data_attribute() {
+    let label =
+        |value: &str| format!("<label class=\"lt-label\" data-optional=\"{value}\">A</label>");
+    for value in ["@optional", "@Model.Optional", "@(Model.Optional)"] {
+        let found = found("Views/_Field.cshtml", &label(value));
+        assert_eq!(found.len(), 1, "{value}: {found:?}");
+        assert_eq!(found[0].rule, "boolean-with-value");
+        assert!(found[0].message.contains("Html.Raw"), "{found:?}");
+        // A component leaves it out, and so does a view for another attribute.
+        clean("Field.razor", &label(value));
+        clean(
+            "Views/_Menu.cshtml",
+            &format!("<lt-popover open=\"{value}\"></lt-popover>"),
+        );
+    }
+    // Razor refuses an expression between the attributes of a tag helper.
+    let helper =
+        "<label class=\"lt-label\" asp-for=\"A\" data-optional=\"@Model.Optional\">A</label>";
+    let found = found("Views/_Field.cshtml", helper);
+    assert!(!found[0].message.contains("Html.Raw"), "{found:?}");
 }
 
 #[test]

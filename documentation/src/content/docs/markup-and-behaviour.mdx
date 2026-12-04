@@ -269,7 +269,7 @@ The component writes the rest. This is everything the server sends:
 ```html
 <lt-field>
   <label class="lt-label" for="fixer" data-required="symbol">Fixer's address</label>
-  <input class="lt-input" id="fixer" type="email" name="fixer">
+  <input class="lt-input" id="fixer" type="email" name="fixer" required>
   <p class="lt-help-text">The board writes to the fixer, never to the crew.</p>
   <p class="lt-error-text">Enter the fixer's address, for example fixer@relay.example.</p>
 </lt-field>
@@ -358,14 +358,14 @@ and a record in a table needs one to be found again. There the server writes the
 
 | Component | Write an id on |
 | --- | --- |
-| `<lt-tabs>` | each panel, the id the link points to. The tabs themselves have no id, and the component never writes one |
+| `<lt-tabs>` | each panel, the id the link points to, and each link when a tab can come before it |
 | `<lt-field>` | the control, with `for` on the label (or the label around the field) |
 | `<lt-suggestion>` | the field, with `for` on the label (or the label around the field) |
 | `<lt-popover>` | the panel |
 | `<lt-rows>` | the `<tbody>` of each record |
 
 The builder functions already do this, except for the `<tbody>`, which is yours: `lt.tabs({ id: "file", keys: ["claim", "attachments"], label })`
-writes `file-attachments` on the panel and `file-attachments-heading` on the heading, and
+writes `file-attachments` on the panel, `file-attachments-tab` on the link and `file-attachments-heading` on the heading, and
 the Kotlin binding does the same. If you write the template by hand,
 you write the ids yourself, and they must be the same on every render.
 
@@ -435,6 +435,27 @@ If you do not bind a signal, the component is the one that knows, and then it sh
 repair. That is the default, and it is also the right choice when **the server**
 pushes an update on its own because another user did something.
 
+#### What the morph does by itself
+
+Three things are decided before any component hears about the update, so no
+component can put them right:
+
+- **Give an id to everything the user can be in, when something can be added
+  before it:** the field, the tab's link, the popover, the word in the text, the
+  record in a table and the link in an error summary. Make it from a key in the
+  data. Without ids the morph goes by the order, so the element the user was in
+  becomes the new one, and takes focus and text with it.
+- **Do not send back what the user just typed.** Datastar writes `value` to the
+  field when the attribute in the answer is another than the one in the page, so
+  an answer to "ann" takes the last letter from someone who has written "anna".
+  Leave `value` out, or send the same start value every time, or write
+  `data-preserve-attr="value"` on the field. With idiomorph it is
+  `ignoreActiveValue`. The first three also keep a correction from the server
+  out of the field.
+- **Do not replace a region the user is working in.** Datastar's `replace` and
+  a plain `outerHTML` put in new elements, and focus goes to the top of the
+  page. htmx gives it back to the element with the same id.
+
 #### In short
 
 1. **Send only what changed.** Then the problem does not arise.
@@ -444,7 +465,7 @@ pushes an update on its own because another user did something.
    language.
 3. **The component restores what the user did,** as long as the patch
    keeps the elements. If you send the whole region again, the server must write ids
-   on the panels in the tab list, the panel in the popover and the records in a table, or they are replaced, and
+   on the links and the panels in the tab list, the panel in the popover and the records in a table, and
    the ids in a loop come from a key in the data. The list and the options in
    the suggestion field can be replaced; the component wires them again. If the server alone should decide the state, say so
    with `server-controlled`.

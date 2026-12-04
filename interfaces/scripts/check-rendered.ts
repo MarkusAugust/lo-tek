@@ -10,6 +10,9 @@
  * since that package does not depend on Playwright. It runs here too, and has
  * to give the same answer.
  *
+ * The same browser registers every web component from `dist/lotek.js`, the
+ * file a page without a build step loads.
+ *
  * Finally every built page of the documentation goes through `diagnosePage`,
  * and every preview on it through `diagnoseMarkup`, and all of it has to give
  * zero findings. That is the guard against false findings: a rule that fires
@@ -34,6 +37,7 @@ import {
   diagnoseRendered,
   READ_RENDERED_PAGE,
 } from "../src/diagnostics/index.js"
+import { elements } from "../src/vocabulary/elements.js"
 
 const pkg = fileURLToPath(new URL("..", import.meta.url))
 const lotekCss = readFileSync(join(pkg, "dist/lotek.css"), "utf8")
@@ -70,6 +74,11 @@ const pages: Record<string, string> = {
     `<link rel="stylesheet" href="${cdn.url}lotek.css">`,
     buttons,
   ),
+  // The web components from the one file, on a page without a build step.
+  "/components": page(
+    '<link rel="stylesheet" href="/lotek.css"><script type="module">import { defineLt } from "/lotek.js"; window.before = !customElements.get("lt-field"); defineLt()</script>',
+    '<lt-field><label class="lt-label" for="a">Codename</label><input class="lt-input" id="a"><p class="lt-help-text">Never the real one.</p></lt-field>',
+  ),
   // A class set by a script, after the server sent the page.
   "/script": page(
     '<link rel="stylesheet" href="/lotek.css">',
@@ -85,6 +94,10 @@ const server = Bun.serve({
     if (path === "/lotek.css")
       return new Response(lotekCss, {
         headers: { "content-type": "text/css" },
+      })
+    if (path === "/lotek.js")
+      return new Response(readFileSync(join(pkg, "dist/lotek.js")), {
+        headers: { "content-type": "text/javascript" },
       })
     const html = pages[path]
     return html
@@ -132,6 +145,27 @@ try {
       (f) => f.rule === "unknown-class" && f.message.includes("lt-not-a-class"),
     ),
     `the class the script set was not checked: ${JSON.stringify(script.map((f) => f.message))}`,
+  )
+
+  const components = await findings("/components")
+  expect(
+    components.length === 0,
+    `the field wired by lotek.js gave findings: ${JSON.stringify(components.map((f) => f.message))}`,
+  )
+  const registered = await tab.evaluate(
+    (tags) => ({
+      before: (window as unknown as { before: boolean }).before,
+      missing: tags.filter((tag) => !customElements.get(tag)),
+    }),
+    Object.keys(elements),
+  )
+  expect(
+    registered.before,
+    "lotek.js registers the components on import, before defineLt()",
+  )
+  expect(
+    registered.missing.length === 0,
+    `defineLt() from lotek.js does not register ${registered.missing.join(", ")}`,
   )
 
   // The Kotlin version of the script gives the same as the TypeScript one.

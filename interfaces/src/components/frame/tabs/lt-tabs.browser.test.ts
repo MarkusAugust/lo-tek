@@ -104,10 +104,10 @@ describe("lt-tabs", () => {
     expect(panel.getAttribute("aria-labelledby")).toBe("file-claim-heading")
   })
 
-  it("writes no id on the tabs", () => {
+  it("leaves the ids the server wrote on the tabs", () => {
     // Datastar and idiomorph recognise an element by its id. An id the server
     // did not send makes the element get replaced at the next update.
-    expect(allTabs().map((f) => f.id)).toEqual(["", "", ""])
+    expect(allTabs().map((f) => f.id)).toEqual(TABS.tabs.map((t) => t.id))
   })
 
   it("hides the panels that are not selected with until-found", () => {

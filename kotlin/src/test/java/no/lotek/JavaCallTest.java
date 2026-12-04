@@ -55,7 +55,7 @@ class JavaCallTest {
     @Test
     void theRequiredOptionsOfTabs() {
         TabsParts tabs = Lt.tabs("claim", List.of("summary", "files"), "Parts of the claim");
-        assertEquals("href=\"#claim-files\"", tabs.getTabs().get(1).toHtml());
+        assertEquals("id=\"claim-files-tab\" href=\"#claim-files\"", tabs.getTabs().get(1).toHtml());
     }
 
     @Test

@@ -30,11 +30,13 @@ it.
    `npx @lo-tek/interfaces check page.html`. It knows every class, every
    element, every attribute and every allowed value, prints
    `file:line:column: error: message`, or `warning:`, and exits with an error
-   code if it finds anything. With the app running, also check every page you
-   have changed: `npx @lo-tek/interfaces check http://localhost:8080/page`.
-   That also requires every `for` and `aria-describedby` to point to an id
-   that exists, and every field to have a label. You are done when both answer
-   "The markup matches LO-TEK".
+   code if it finds anything. A line with `info:` does not give an error code:
+   it is valid markup that is probably not what was meant, so read it. With
+   the app running, also check every page you have changed:
+   `npx @lo-tek/interfaces check http://localhost:8080/page`. That also
+   requires every `for` and `aria-describedby` to point to an id that exists,
+   and every field to have a label. You are done when both answer "The markup
+   matches LO-TEK".
 
 ## 1. The stylesheet and Datastar
 
@@ -280,8 +282,11 @@ so is what is in it.
 Three rules apply to all of them:
 
 1. **`defineLt*()` runs once** in a `<script type="module">` in the page
-   template. The import has no side effect on its own; it is the `define` call
-   that registers the element.
+   template. One `defineLt()` from
+   `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/lotek.js`
+   registers them all from one file, and is the smaller download with several.
+   The import has no side effect on its own; it is the `define` call that
+   registers the element.
 2. **Boolean attributes are true as long as they are present.**
    `hidden="false"`, `disabled="false"` and `open="false"` turn it *on*. To
    turn any of them off, remove the attribute entirely.
@@ -317,6 +322,7 @@ None of them uses shadow DOM. The content is in plain DOM, so `querySelector`,
 
 ```html
 <form
+  novalidate
   data-signals="{codename: '', touched: false}"
   data-computed:invalid="$touched && $codename.trim() === ''"
 >
@@ -327,6 +333,7 @@ None of them uses shadow DOM. The content is in plain DOM, so `querySelector`,
       id="codename"
       type="text"
       name="codename"
+      required
       data-bind:codename
       data-on:blur="$touched = true"
     />
@@ -376,7 +383,7 @@ as plain HTML:
 ```html
 <lt-field>
   <label class="lt-label" for="fixer" data-required="text">Fixer's address</label>
-  <input class="lt-input" id="fixer" type="email" value="fixer@" />
+  <input class="lt-input" id="fixer" type="email" name="fixer" value="fixer@" required />
   <p class="lt-help-text">The board writes to the fixer, never to the crew.</p>
   <p class="lt-error-text">Enter the fixer's address, for example fixer@relay.example.</p>
 </lt-field>
@@ -397,18 +404,19 @@ nodes, and then the component selects the tab the server marked with
 whose panel the server left without `hidden`, otherwise the first. And a morph
 keeps an element only when the ids match: an element with an id the server did
 not send is replaced. The components therefore never write an id on what the
-user touches. The tabs are links without an id, and the panels have the id the
-link points to, the same on every render, as `lt.tabs()` writes it. The panel
-in `<lt-popover>` needs an id in the same way; the component creates none. The
-control in `<lt-field>` and the field in `<lt-suggestion>` never get an id
-from the component: the template writes `for` and `id`, which HTML requires
-for the field to have a name without JavaScript, or the label wraps the field
-and no id is needed. `<lt-field>` and `<lt-suggestion>` warn in the console
-when a patch replaces the field with one that has another id, the same `name`
-and another value, and `<lt-popover>` when a patch replaces the open panel
-with one that has another id. `<lt-tabs>` repairs the selection without a
-word. If the server should be able to move the tab, say so with
-`server-controlled`:
+user touches. The links in a tab list need an id when a tab can come before
+them, or focus moves to the wrong one, and the panels have the id the link
+points to. Both are made from a key in the data, the same on every render, as
+`lt.tabs()` writes them. The panel in `<lt-popover>` needs an id in the same
+way; the component creates none. The control in `<lt-field>` and the field in
+`<lt-suggestion>` never get an id from the component: the template writes
+`for` and `id`, which HTML requires for the field to have a name without
+JavaScript, or the label wraps the field and no id is needed. `<lt-field>` and
+`<lt-suggestion>` warn in the console when a patch replaces the field with one
+that has another id, the same `name` and another value, and `<lt-popover>`
+when a patch replaces the open panel with one that has another id. `<lt-tabs>`
+repairs the selection without a word. If the server should be able to move the
+tab, say so with `server-controlled`:
 
 ```html
 <lt-tabs server-controlled data-on:tab-select="$tab = evt.detail.index">

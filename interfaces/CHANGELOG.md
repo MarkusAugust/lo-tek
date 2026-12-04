@@ -112,8 +112,33 @@ them under "Brytende".
   outside the panel: in WebKit, Escape in a dialog inside it closes both.
   Before, the panel stayed open behind the dialog, and markup with neither
   attribute still does that.
+- **`lt.tabs()` and `Lt.tabs()` write an id on each link,** `file-claim-tab`,
+  as `lt.tabs()` from `/react` already did. When the server put a tab before
+  the one the user was on, in a page that was open, the selection stayed and
+  the focus moved to the wrong tab. Update snapshots. In markup written by
+  hand, give the links an id when tabs can come and go.
+- **`LotekWebJar.REGISTER` in Kotlin is `dist/lotek.js`,** one file with every
+  web component, and no longer `dist/register.js`, which is still in the
+  WebJar. Only a test or a rule for the cache with the address in it is
+  affected.
 
 ### Added
+
+- **`dist/lotek.js`, every web component in one minified file,** as
+  `dist/lotek.css` is for the stylesheets, and `@lo-tek/interfaces/lotek.js`.
+  It exports `defineLt()`. A page without a build step fetched 28 files and 126
+  kB compressed from `dist/register.js`, and this is one file and 28 kB. With
+  one component alone, its own module is about as large.
+- **`lotek check` has notes: the severity `info`,** for valid markup that is
+  probably not what was meant. A note is written and does not change the exit
+  code, `assertLotek` does not fail on it, and the editors show it more
+  quietly. In TypeScript the type `Severity` has a third value, and a test with
+  `expect(diagnosePage(html)).toEqual([])` fails on one: filter on `severity`
+  to let it pass.
+- **Two notes on a whole page:** an error text that shows on a field without
+  `aria-invalid` (`error-without-invalid`), where a screen reader reads the
+  text and does not say that the field is wrong, and a label marked required on
+  a field that is not (`marker-without-required`).
 
 - **`lt.toHtml()` writes the attributes as text**, for a server in Node, Bun
   or Deno that builds its HTML as strings: `<button ${lt.toHtml(lt.button({
@@ -155,10 +180,10 @@ them under "Brytende".
   `Lotek` and the language server outside HTML and Handlebars. It takes
   `html`, as `complete` does, for an editor that says it itself. The
   suggestions of elements and attributes have the description too.
-- **The theme builder shows a theme with reduced colour vision.** "Preview as"
-  over the preview draws both frames as they look without the cones for red,
-  green or blue, or with no colour at all. It is a simulation, and it changes
-  neither the theme nor the recipe.
+- **The theme builder shows a theme with reduced colour vision.** A list over
+  the preview draws both frames as they look without the cones for red, green
+  or blue, or with no colour at all. It is a simulation, and it changes neither
+  the theme nor the recipe.
 - **A toggle group with a heading that shows.** Write an `lt-fieldset` with
   its `lt-legend`, and put `lt-toggle-group` on a `<div>` around the options.
   The frame is around the options and not the heading, and help text and error
@@ -260,6 +285,16 @@ them under "Brytende".
 
 ### Fixed
 
+- **`lotek check`: `for=""` and `id=""` gave a field a name.** An empty id is no
+  id, and the field is now reported without one.
+- **`lotek check` in a `.cshtml` file: a flag such as
+  `data-optional="@Model.Optional"` is always on,** since a Razor view writes an
+  attribute that begins with `data-` also when it is `false` or `null`. Nothing
+  said so. A `.razor` component leaves it out, and is not reported.
+- **`lotek check`: an expression in a tag is one attribute,** such as
+  `@Html.Raw("data-required=\"symbol\"")` in Razor, which was a value that does
+  not exist. In Blade, the `>` in `@if($errors->has('a'))` ended the tag, and
+  what came after it in the tag was not checked.
 - **`lotek check` and the language server read `.jsx`, `.tsx`, `.astro`,
   `.vue` and `.svelte` in their own language.** `useState<Form>()` or a
   component `<Form>` beside a `<form>` was "a form inside another form",

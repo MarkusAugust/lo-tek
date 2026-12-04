@@ -7,7 +7,7 @@ import { TabItem, Tabs } from "@astrojs/starlight/components"
 import ErrorSummaryDemo from "../../../components/ErrorSummaryDemo.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-When a submission stops, the user should learn why, and reach the field in one click. The server writes the heading and the list. The component does the two things the browser does not do by itself: it moves focus here when the box becomes visible, and it gives focus to the control itself when a link is followed.
+When a submission stops, the user should learn why, and reach the field in one click. The server writes the heading and the list. The component moves focus here when the box becomes visible, and to the control when a link points at its label or at a group. A link straight to a control gets there without it, in all browsers.
 
 :::note[Two routes to the same markup]
 When the code that renders the markup can call a builder function, in TypeScript, Kotlin or Java, `lt.errorSummary({ id })` gives the box the class, `role="alert"`, `tabindex="-1"`, and its name from the heading, whose id it makes from the box's (`errors-title`), already in the HTML. When it cannot, in a Go template, PHP or plain HTML, the template writes the heading's `id` and the box's `aria-labelledby`, as it writes `for` and `id` on a field, and the component sets the class, the role and `tabindex`. The component never writes an id: a morph replaces an element whose id the server did not send. Focus moving here, and on to the field, comes from the component in both cases. See [Markup and behaviour](/markup-and-behaviour/#builder-function-or-web-component).

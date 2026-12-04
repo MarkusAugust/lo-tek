@@ -770,6 +770,7 @@ const dot = (color: string) =>
 
 				<div class="builder__side">
 				<section class="builder__preview" aria-labelledby="preview-title">
+					<div class="builder__preview-top">
 					<div class="builder__preview-head">
 						<h2 class="profile-label" id="preview-title">Preview</h2>
 						<!-- "Start again" empties everything, and is then the way
@@ -818,19 +819,19 @@ const dot = (color: string) =>
 							</label>
 						</fieldset>
 						</div>
-					</div>
-					<div class="builder__preview-line">
-					<p class="builder__note" data-text="$shown === '' ? 'Nothing is set yet, so this is LO-TEK with the colours it comes with.' : $built.ok ? 'LO-TEK with the theme your recipe gives.' : 'The last theme that was built. The recipe as it stands is refused.'">
-						Nothing is set yet, so this is LO-TEK with the colours it comes with.
-					</p>
-					<!-- About the visitor and not the recipe, as the choice of
-					     appearances is. -->
-					<div hidden data-effect="($ready || $failed) && @rememberView('vision', $vision)"></div>
-					<div class="builder__vision">
-						<label class="lt-label" for="vision">Preview as</label>
-						<select class="lt-select" id="vision" data-bind="vision">
-							{VISIONS.map(({ name, label }) => <option value={name}>{label}</option>)}
-						</select>
+						<!-- About the visitor and not the recipe, as the choice of
+						     appearances is. -->
+						<div hidden data-effect="($ready || $failed) && @rememberView('vision', $vision)"></div>
+						<div class="builder__vision">
+							<!-- What is chosen says what the list is about. -->
+							<label class="lt-sr-only" for="vision">Preview as</label>
+							<select class="lt-select" id="vision" data-bind="vision">
+								{VISIONS.map(({ name, label }) => <option value={name}>{label}</option>)}
+							</select>
+						</div>
+						<p class="builder__note" data-text="$shown === '' ? 'Nothing is set yet, so this is LO-TEK with the colours it comes with.' : $built.ok ? 'LO-TEK with the theme your recipe gives.' : 'The last theme that was built. The recipe as it stands is refused.'">
+							Nothing is set yet, so this is LO-TEK with the colours it comes with.
+						</p>
 					</div>
 					</div>
 					<!-- Each frame holds a whole page, and every control in it is a
@@ -1347,37 +1348,41 @@ const dot = (color: string) =>
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--lt-spacing-3);
+		margin-inline-start: auto;
 	}
 
+	.builder__preview-top {
+		container-type: inline-size;
+	}
+
+	/* The heading and the choices on one line, and what is shown under them. */
 	.builder__preview-head {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		justify-content: space-between;
-		gap: var(--lt-spacing-4);
+		gap: var(--lt-spacing-3);
 	}
 
-	/* What is shown, and beside it as which colour vision. Where the two do
-	   not fit on one line, the text takes two, which are no higher than the
-	   choice. */
-	.builder__preview-line {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--lt-spacing-2) var(--lt-spacing-4);
+	.builder__preview-head > .builder__note {
+		flex: 1 1 100%;
 	}
 
-	.builder__preview-line > .builder__note {
-		flex: 1 1 18rem;
+	/* Where the colour vision has no room there, it is beside the text, which
+	   takes two lines if it must and is then no higher than the choice. */
+	@container (inline-size < 60rem) {
+		.builder__preview-head > .builder__note {
+			/* Too wide for the heading's line, also where that has room left. */
+			flex: 1 1 24rem;
+			order: 1;
+		}
+
+		.builder__vision {
+			order: 2;
+		}
 	}
 
 	.builder__vision {
 		--lt-select-width: auto;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--lt-spacing-1) var(--lt-spacing-2);
 		/* With larger text the longest choice is wider than the column, and
 		   the select is then as wide as that and no wider. */
 		min-inline-size: 0;

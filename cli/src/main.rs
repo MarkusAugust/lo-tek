@@ -27,10 +27,11 @@ use output::{fail, log};
 pub const HELP: &str = r#"lotek <command>
 
   check <file|address…> Checks the markup against LO-TEK, as the editor does.
-                       Without files, standard input is read. One finding
-                       gives an error code. An address is fetched and
-                       checked as a whole page: every id referred to must
-                       exist, and every field must be wired. Each file is
+                       Without files, standard input is read. One error
+                       or warning gives an error code, and an info does not.
+                       An address is fetched and checked as a whole page:
+                       every id referred to must exist, and every field must
+                       be wired. Each file is
                        checked against the manifest nearest to it, in
                        build/lotek/ or in node_modules, as lsp finds it,
                        with the package's own as a fallback. In a .ts or .js

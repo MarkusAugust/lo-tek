@@ -315,7 +315,11 @@ impl Dom {
         let mut ids = std::collections::HashMap::new();
         for (n, node) in nodes.iter().enumerate() {
             if let Kind::Element { attributes, .. } = &node.kind {
-                if let Some((_, id)) = attributes.iter().find(|(k, _)| k == "id") {
+                // An empty id is no id, so `for=""` finds no field.
+                if let Some((_, id)) = attributes
+                    .iter()
+                    .find(|(k, id)| k == "id" && !id.is_empty())
+                {
                     ids.entry(id.clone()).or_insert(n);
                 }
             }

@@ -1990,6 +1990,27 @@ block(async () => {
   )
   expect(!found.out.includes("right.html:"), "the right file got a finding")
 
+  // A note is written, and does not make the run fail. Beside a finding it is
+  // counted for itself.
+  const noted = join(folder, "noted.html")
+  await writeFile(
+    noted,
+    `<label class="lt-label" data-required="symbol" for="a">Codename</label>\n<input class="lt-input" id="a">\n`,
+  )
+  const note = await run(["check", "--rendered", noted])
+  expect(note.code === 0, `check with only a note exited with ${note.code}`)
+  expect(
+    note.out.includes(`${noted}:1:`) &&
+      note.out.includes(": info: ") &&
+      note.out.includes("The markup matches LO-TEK in 1 file, with 1 note."),
+    `the note and the summary are not written: ${note.out}`,
+  )
+  const both = await run(["check", "--rendered", noted, wrong])
+  expect(
+    both.code === 1 && both.err.includes("2 findings and 1 note in 2 files."),
+    `the note is not counted for itself: ${both.code}, ${both.err}`,
+  )
+
   // In a script the HTML in the strings is checked, with the position in the
   // file, and the code around it is not.
   const script = join(folder, "page.ts")
