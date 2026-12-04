@@ -228,10 +228,17 @@ async function axe(engine: string, page: Page, source: string) {
     failures.push(`${engine}, ${source}: A3 axe: ${v}`)
 }
 
-for (const [engine, type] of Object.entries({ chromium, firefox, webkit })) {
-  let browser: Browser | undefined
-  try {
-    browser = await type.launch(type === firefox ? firefoxLaunch() : {})
+/*
+ * Closed when all three are done. With one closed before the next was started,
+ * the next quit by itself with exit status 0 now and then, on Linux, and the
+ * check waited for it for ever: as if a pipe of the first was closed after its
+ * file descriptor had gone to the second.
+ */
+const browsers: Browser[] = []
+try {
+  for (const [engine, type] of Object.entries({ chromium, firefox, webkit })) {
+    const browser = await type.launch(type === firefox ? firefoxLaunch() : {})
+    browsers.push(browser)
     for (const [source, markup] of Object.entries(SOURCES)) {
       const context = await browser.newContext({ javaScriptEnabled: false })
       const page = await context.newPage()
@@ -243,9 +250,9 @@ for (const [engine, type] of Object.entries({ chromium, firefox, webkit })) {
       await axe(engine, await withScripts.newPage(), source)
       await withScripts.close()
     }
-  } finally {
-    await browser?.close()
   }
+} finally {
+  for (const browser of browsers) await browser.close()
 }
 
 if (failures.length > 0) {

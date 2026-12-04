@@ -19,6 +19,7 @@ jobs:
   authors:
     name: Authors
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v7
@@ -66,6 +67,7 @@ jobs:
   changes:
     name: What changed
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     outputs:
       only-presentation: ${{ steps.files.outputs.only-presentation }}
       frame: ${{ steps.files.outputs.frame }}
@@ -118,6 +120,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.only-presentation == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v7
@@ -145,6 +148,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v7
@@ -179,6 +183,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # Playwright's own image, with the browsers and every library they need
     # already in it. `playwright install --with-deps` fetched those libraries
     # with apt on every run, and the runner's package mirror sometimes took
@@ -246,6 +251,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # The same image as `browsers`.
     container:
       image: mcr.microsoft.com/playwright:v1.60.0-noble
@@ -346,6 +352,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # The same image as `browsers`.
     container:
       image: mcr.microsoft.com/playwright:v1.60.0-noble
@@ -400,6 +407,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # The same image as `browsers`.
     container:
       image: mcr.microsoft.com/playwright:v1.60.0-noble
@@ -532,6 +540,7 @@ jobs:
     needs: [changes, lint, browsers, hosts, accessibility, docs, model]
     if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Every part passed
@@ -555,6 +564,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
     runs-on: windows-latest
+    timeout-minutes: 30
     defaults:
       run:
         shell: bash
@@ -610,6 +620,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v7

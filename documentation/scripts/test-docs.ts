@@ -73,6 +73,9 @@ if (missing.length > 0) {
 // A check is a browser and a script that waits for it: a core and a half.
 const ROOM = Math.max(1, Math.floor(availableParallelism() / 1.5))
 
+/** Longer than any of them takes, also where each takes twice as long as here. */
+const DEADLINE = 10 * 60_000
+
 const failed: string[] = []
 const started = performance.now()
 
@@ -82,11 +85,17 @@ const check = async (name: string) => {
     stdout: "pipe",
     stderr: "pipe",
   })
+  // A browser that quits by itself leaves the check waiting for it.
+  const deadline = setTimeout(() => {
+    console.error(`✗ ${name} was stopped after ${DEADLINE / 60_000} minutes.`)
+    child.kill("SIGKILL")
+  }, DEADLINE)
   const [out, err, exitCode] = await Promise.all([
     new Response(child.stdout).text(),
     new Response(child.stderr).text(),
     child.exited,
   ])
+  clearTimeout(deadline)
   const seconds = ((performance.now() - at) / 1000).toFixed(1)
   if (exitCode !== 0) failed.push(name)
   console.log(

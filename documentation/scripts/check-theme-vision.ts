@@ -304,25 +304,43 @@ if (broken.length > 0) {
   process.exit(1)
 }
 
-const codes = [await look(chromium), await look(webkit)]
-if (codes.some((code) => code !== 0)) {
-  console.error(
-    "✗ The theme builder does not show the theme as another colour vision sees it, or the check did not get to look.",
-  )
-  process.exit(Math.max(...codes))
-}
-
-// The guard comes last: every colour, in every place, in two frames, for
-// every choice and back to the first, in two browsers.
-const all =
-  COLOURS.length * PLACES.length * 2 * (Object.keys(CHOICES).length + 1) * 2
-if (compared !== all) {
-  console.error(
-    `✗ The check compared ${compared} colours where it has ${all}. It has not looked at everything.`,
-  )
-  process.exit(1)
+/*
+ * Each browser in a process of its own. With WebKit started after Chromium had
+ * been closed in the same one, it quit by itself with exit status 0 on Linux,
+ * and the check waited for it for ever.
+ */
+const BROWSERS = { chromium, webkit }
+const [, , only] = process.argv
+if (only === undefined) {
+  for (const name of Object.keys(BROWSERS)) {
+    const child = Bun.spawnSync(["bun", import.meta.path, name], {
+      stdout: "inherit",
+      stderr: "inherit",
+    })
+    if (child.exitCode !== 0) {
+      console.error(
+        "✗ The theme builder does not show the theme as another colour vision sees it, or the check did not get to look.",
+      )
+      process.exit(child.exitCode || 1)
+    }
+  }
+} else {
+  const browser = BROWSERS[only as keyof typeof BROWSERS]
+  if (!browser) throw new Error(`"${only}" is not a browser of this check`)
+  const code = await look(browser)
+  // The guard comes last: every colour, in every place, in two frames, for
+  // every choice and back to the first.
+  const all =
+    COLOURS.length * PLACES.length * 2 * (Object.keys(CHOICES).length + 1)
+  if (code === 0 && compared !== all) {
+    console.error(
+      `✗ The check compared ${compared} colours in ${only} where it has ${all}. It has not looked at everything.`,
+    )
+    process.exit(1)
+  }
+  process.exit(code)
 }
 
 console.log(
-  `✓ "Preview as" draws both frames of the theme builder as each colour vision sees them, with what is fixed, in a popover and in a dialog, in Chromium and in WebKit (${compared} colours), and the browser remembers the choice.`,
+  `✓ "Preview as" draws both frames of the theme builder as each colour vision sees them, with what is fixed, in a popover and in a dialog, in Chromium and in WebKit (${COLOURS.length} colours in each place), and the browser remembers the choice.`,
 )
