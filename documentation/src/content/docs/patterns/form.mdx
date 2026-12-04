@@ -4,7 +4,7 @@ description: From field to error message to summary, with focus where the user n
 ---
 
 import Epigraph from "../../../components/Epigraph.astro"
-import FormDemo from "../../../components/FormDemo.astro"
+import Pattern from "../../../components/Pattern.astro"
 
 <Epigraph source="The job console, floor 222">
   “State the objective. State the budget. Do not state the method.”
@@ -12,9 +12,11 @@ import FormDemo from "../../../components/FormDemo.astro"
 
 The components exist separately. What decides whether a form is usable is the decisions around them: when you validate, where focus goes, and what the error message says.
 
-Try submitting the form empty, and then with an incomplete address for the fixer:
+Try submitting the form empty, and then with an incomplete address for the fixer. `nobody@relay.example` is an address only the server refuses:
 
-<FormDemo />
+<Pattern name="form" kotlin="Form.kt" title="The job order" height="38rem" />
+
+Under "HTML" the browser does the checking, and one function stands in for the server. Under "Kotlin" the server does it, and [Datastar](https://data-star.dev) puts its answers in the page. To the user they are the same form.
 
 ## When to validate
 
@@ -24,7 +26,7 @@ Try submitting the form empty, and then with an incomplete address for the fixer
 | When the field is left | Validate the field, if the user has typed in it. They are done with it then, and the message interrupts nobody. |
 | When the form is submitted | Validate everything. This is where all the errors exist at once. |
 
-A press on the submit button also leaves the field. If a message comes then, it moves the button down between the press and the release, the browser sees no click, and the form is not sent. So a press on a button in the form does not take focus from the field. The click comes as before, and the submission validates every field:
+A press on the submit button also leaves the field. If a message comes then, it moves the button down between the press and the release, the browser sees no click, and the form is not sent. So a press on a button in the form does not take focus from the field:
 
 ```js
 form.addEventListener("mousedown", (event) => {
@@ -42,128 +44,77 @@ Along the way you write it only when its content changes, and you do not show it
 
 ## The three things that must match per field
 
-```html
-<label class="lt-label" data-required="symbol" for="fixer">Fixer's address</label>
-<input
-  class="lt-input"
-  id="fixer"
-  type="email"
-  required
-  data-state="invalid"
-  aria-invalid="true"
-  aria-describedby="fixer-help fixer-error"
-/>
-<p class="lt-help-text" id="fixer-help">The board writes to the fixer, never to the crew.</p>
-<p class="lt-error-text" id="fixer-error">Enter the full address, for example fixer@relay.example.</p>
+An invalid field has `data-state="invalid"`, which gives the colour, `aria-invalid`, which tells a screen reader that it is wrong, and the id of the error text in `aria-describedby`, which gives it the text. Without the last one, the message exists only for those who can see it. And all three must go again when the field is right.
+
+You do not write them. In HTML, [`<lt-field>`](../../components/field/) reads whether the error text shows, so a fault is one text and one attribute:
+
+```js
+function show(field, fault) {
+  errorText(field).textContent = fault
+  errorText(field).hidden = fault === ""
+}
 ```
 
-`data-state` gives the colour, `aria-invalid` tells the screen reader, and `aria-describedby` points to the text. Without the last one, the error message exists only for those who can see it.
-
-The error text has to come out of `aria-describedby` again when the field becomes valid. Otherwise the field points to hidden text, and screen readers announce either nothing or something that is not on the screen.
-
-To avoid keeping track of this yourself, use [Field](../../components/field/), either as `<lt-field>` or as `lt.field()`. Both compute all three from one state.
+On a server in Kotlin, `Lt.field()` writes them into the markup, so they are right before any script has run.
 
 ## The summary
 
-[Error Summary](../../components/error-summary/) sits at the top of the form and collects the errors. You write the box, the heading and the list with `lt.errorSummary()`. The web component does the two things you would otherwise have to remember: it moves focus to itself when it appears, and sends focus to the right field when a link is followed. Moving focus can be turned off with `data-autofocus="false"`, and in this pattern it has to be: the summary is also built when a field is left, and then the box would take focus from the field the user just tabbed to. The demo above turns it off, and moves focus to the box itself when submission fails.
-
-```html
-<lt-error-summary class="lt-error-summary" role="alert" tabindex="-1" data-autofocus="false" id="form-errors" aria-labelledby="form-errors-title">
-  <h2 class="lt-error-summary__title" id="form-errors-title">The form has two errors</h2>
-  <ul class="lt-list">
-    <li><a href="#fixer">Enter the full address, for example fixer@relay.example</a></li>
-    <li><a href="#deliver-by">Enter a date that exists</a></li>
-  </ul>
-</lt-error-summary>
-```
-
-The heading and `hidden` are written by whoever renders the form, not by the web component. If the list is empty, `lt.errorSummary({ count: 0 })` sets `hidden` on the box, and the heading is left untouched: "The form has 0 errors" is the last thing the user should hear.
+[Error Summary](../../components/error-summary/) sits at the top of the form and collects the errors. The component moves focus to the box when it becomes visible. The heading and the list are written by whoever checks the form.
 
 The link text is the error message, not the name of the field. Someone hearing the list should understand what is wrong without jumping to the field first.
 
-On submission you rebuild the list, even when the same errors remain. Then it is announced again, and the user knows the attempt was rejected.
+Only a submission shows the box. If the same errors remain, the box is hidden and shown again, so it is announced and takes focus the second time too, and the user knows the attempt was rejected:
+
+```js
+const right = faulty.length === 0
+if (submitted) summary.hidden = true
+if (submitted || right) summary.hidden = right
+```
+
+The message is put in with `textContent` and never with `innerHTML`, since it can contain what the user typed or what a server sent.
 
 ## What the browser misses
 
-`type="email"` accepts `fixer@relay`, without a dot and top-level domain. That is a valid address on an internal network, and so correct of the browser, but in a form that writes to the fixer by email it is almost always a typo. The demo therefore adds one more rule:
+`type="email"` accepts `fixer@relay`, without a dot and top-level domain. That is a valid address on an internal network, and so correct of the browser, but in a form that writes to the fixer by email it is almost always a typo. So the form adds one more check:
 
 ```js
 const ADDRESS = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/
-
-const valid = field.checkValidity() && ADDRESS.test(field.value)
 ```
 
 Anything stricter is not worth it. An address is only confirmed once someone has clicked the link in the email you sent.
 
 ## Errors from the server
 
-The browser's validation catches format. The server catches everything else: that no fixer on file has the address, that the deadline has passed, that a crew has already taken the job. The two have to end up in the same place.
+Checking in the browser catches format. The server catches everything else: that no fixer on file has the address, that the deadline has passed, that a crew has already taken the job. The two end up in the same place, with the same function:
 
 ```js
-const form = document.getElementById("order")
-
-form.addEventListener("submit", async (event) => {
-  event.preventDefault()
-
-  const response = await fetch("/api/jobs", {
-    method: "POST",
-    body: new FormData(form),
-  })
-
-  if (response.ok) return
-
-  const { errors } = await response.json() // [{ field: "fixer", message: "…" }]
-
-  for (const { field: name, message } of errors) {
-    const field = form.elements[name]
-    const errorText = document.getElementById(`${field.id}-error`)
-
-    errorText.textContent = message
-    errorText.hidden = false
-
-    field.setAttribute("aria-invalid", "true")
-    field.dataset.state = "invalid"
-
-    // The three things from the section above: without the id here, the
-    // message exists only for those who can see it.
-    const describedBy = new Set(
-      (field.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean),
-    )
-    describedBy.add(errorText.id)
-    field.setAttribute("aria-describedby", [...describedBy].join(" "))
-  }
-
-  // The same summary as above, built from the errors the server sent.
-  // `textContent` and not `innerHTML`: the message comes from outside.
-  const box = document.getElementById("form-errors")
-
-  box.querySelector("ul").replaceChildren(
-    ...errors.map(({ field: name, message }) => {
-      const item = document.createElement("li")
-      const link = document.createElement("a")
-      link.href = `#${form.elements[name].id}`
-      link.textContent = message
-      item.append(link)
-      return item
-    }),
-  )
-
-  // The heading is written here, as the server would otherwise do.
-  box.querySelector("h2").textContent =
-    errors.length === 1 ? "The form has one error" : `The form has ${errors.length} errors`
-
-  box.hidden = false
-  box.focus()
-})
+const { reference, errors } = await orderJob(new FormData(form))
+for (const { field, message } of errors) {
+  show(form.elements[field], message)
+}
+if (!summarise(true)) return
 ```
 
+The server must check everything the browser checked, since anyone can send it a request. That is why the Kotlin version has the rules in one place, and asks the server also about the field the user just left.
+
 If the error has no field, such as "the service is down", it belongs in an [Alert](../../components/alert/) above the form, not in the summary. The summary is a list of things the user can fix.
+
+## When the server does the checking
+
+Four things in the Kotlin version are easy to miss:
+
+- **The answer has status 200, also when something is wrong.** Datastar puts the elements of a `text/html` answer in the page by their ids, and leaves an answer with another status alone. A browser without the script gets the whole page and 422.
+- **The answer does not write over the user.** The field is sent again with what it had when the question was asked, and the user may have gone back to it since. `data-preserve-attr="value"` keeps what is there now.
+- **One function writes a field,** on the page and in the answer to the check of it, so the two cannot differ.
+- **The summary is sent along only while it shows.** It has a hidden field in it when it has errors, and the check of one field answers with the box when that came along. Otherwise a correction would bring the box back, and it would take focus from the next field.
+
+The form has `action` and `method`, so it is sent also when the script never came.
 
 ## Wording
 
 - Say what the user should do: "Enter a date that exists", not "Invalid value".
 - Include an example when the format is unusual: "for example fixer@relay.example".
-- Write in the page's language. The browser's own messages follow the browser language, not the page's, so `validationMessage` can turn up in another language in the middle of an English form. The demo above therefore uses its own texts.
+- Write in the page's language. The browser's own messages follow the browser language, not the page's, so `validationMessage` can turn up in another language in the middle of an English form. The form above therefore uses its own texts.
 - Drop the exclamation mark, and do not blame the user.
 
 ## What the system does not do

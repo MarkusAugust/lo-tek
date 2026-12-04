@@ -25,9 +25,17 @@ interface Props {
    * itself, such as the theme picker.
    */
   followTheme?: boolean
+  /** What the page does better on its own, for a page with a skip link. */
+  skipLink?: boolean
 }
 
-const { src, title, height = "34rem", followTheme = true } = Astro.props
+const {
+  src,
+  title,
+  height = "34rem",
+  followTheme = true,
+  skipLink = true,
+} = Astro.props
 ---
 
 <figure class="framed-page not-content">
@@ -43,7 +51,7 @@ const { src, title, height = "34rem", followTheme = true } = Astro.props
 		<a href={src} target="_blank" rel="noreferrer">
 			Open {title.toLowerCase()} in a new tab
 		</a>
-		<span> (there, Tab and the skip link work as on a real page)</span>
+		{skipLink && <span> (there, Tab and the skip link work as on a real page)</span>}
 	</figcaption>
 </figure>
 
