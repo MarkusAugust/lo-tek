@@ -86,7 +86,8 @@ them under "Brytende".
   on `.lt-input` from before 0.50.0, one only another class takes, such as
   `data-size="small"` on `lt-badge` (`unread-attribute`), and a value
   `data-align` does not have on a cell. Not on an element with a class of your
-  own, which can be what reads it.
+  own, which can be what reads it, also one from `:class`, `class:list`,
+  `data-class` or a spread.
 - **`lotek check` finds an attribute written twice with different values**
   (`duplicate-attribute`), since the browser drops the second. In an `.astro`
   file also a class beside `{...lt.list()}`, which Astro writes as two `class`
@@ -136,9 +137,10 @@ them under "Brytende".
   `.vue` and `.svelte` in their own language.** `useState<Form>()` or a
   component `<Form>` beside a `<form>` was "a form inside another form",
   `<button />` held what came after it, `ref` and `key` were unknown
-  attributes, `htmlFor` was not seen, and a component in `<lt-field>` could
-  not be its control. A correct React app never got exit code 0. Astro's
-  frontmatter and the comments in a script are not markup.
+  attributes, `htmlFor` was not seen, and a component, `{children}` or a
+  `<slot>` in `<lt-field>` could not be its control. A correct React app never
+  got exit code 0. Astro's frontmatter is not markup, and neither is a comment
+  in a script that starts its line or stands after code.
 - **`lotek check`: a text named in `described-by` on `<lt-field>` is wired**,
   and was reported as not.
 - **`lotek check`: options with `data-value` need no hidden field when the
