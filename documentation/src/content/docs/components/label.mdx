@@ -114,7 +114,7 @@ Choose one of `data-required` and `data-optional` and stick to it throughout the
 
 Under the label there are 4 pixels to the control, as there are over the help text below it. With a `.lt-help-text` or an `.lt-error-text` between the label and the control there are 4 pixels on both sides of the text. The room is the label's own margin, so do not add to it with a `gap` in a wrapper around the field. Beside a checkbox, a radio button or a switch the label has none.
 
-<Example styles={["label", "input", "help-text"]} layout="stack" maxWidth="26rem" code={`
+<Example styles={["label", "input", "help-text"]} layout="flow" maxWidth="26rem" code={`
 <label class="lt-label" data-required="symbol" for="fixer">Fixer's address</label>
 <input class="lt-input" id="fixer" type="email" required aria-describedby="fixer-help" />
 <p class="lt-help-text" id="fixer-help">The board writes to the fixer, never to the crew.</p>
