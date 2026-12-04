@@ -101,6 +101,9 @@ async function withStylesheet(
   const frame = document.createElement("iframe")
   frame.style.width = "400px"
   frame.style.height = "200px"
+  // The mouse can be where the button is, left there by another test, and the
+  // button then has the colour for that.
+  frame.style.pointerEvents = "none"
   document.body.append(frame)
 
   const doc = frame.contentDocument as Document
