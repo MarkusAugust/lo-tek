@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+  <!-- fold: the page, its stylesheet and the layout -->
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Recoveries</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
+    <script type="module">
+      import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
+      defineLt()
+    </script>
+    <style>
+      body {
+        margin: 0;
+        background: var(--lt-color-neutral-canvas);
+        color: var(--lt-color-neutral-text);
+        font-family: system-ui, sans-serif;
+      }
+
+      main {
+        display: flex;
+        flex-direction: column;
+        gap: var(--lt-spacing-4);
+        padding: var(--lt-spacing-5);
+      }
+
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--lt-spacing-2) var(--lt-spacing-4);
+      }
+
+      .lt-table-scroll {
+        --lt-table-scroll-height: 24rem;
+      }
+
+      /* The width the columns need. The container scrolls on a narrow screen. */
+      #recoveries {
+        min-inline-size: 42rem;
+      }
+
+      #recoveries > thead th:first-of-type {
+        inline-size: 10rem;
+      }
+
+      /* A reference is one word, and breaks at its hyphens otherwise. */
+      #recoveries summary {
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <!-- /fold -->
+  <body>
+    <main>
+      <h1 class="lt-heading">Recoveries</h1>
+
+      <form class="lt-search-row" id="search" role="search">
+        <label class="lt-label lt-sr-only" for="q">Search the recoveries</label>
+        <input class="lt-input lt-search" id="q" name="q" type="search" placeholder="Reference or handler">
+        <button class="lt-button" type="submit">Search</button>
+      </form>
+
+      <!-- Always here. A bar that came when a row was chosen would push the table
+           down, under the pointer of someone about to choose the next. -->
+      <div class="bar">
+        <p class="lt-paragraph" role="status" id="status"></p>
+        <button class="lt-button" data-variant="secondary" type="button" id="release" disabled>
+          Release the chosen
+        </button>
+        <p class="lt-paragraph" role="status" id="chosen"></p>
+        <button class="lt-button" data-variant="ghost" type="button" id="again">Fetch again</button>
+      </div>
+
+      <lt-rows>
+        <div class="lt-table-scroll" data-axis="both" tabindex="0" role="region" aria-label="Recoveries">
+          <table class="lt-table" data-sticky data-density="compact" id="recoveries">
+            <caption class="lt-sr-only">
+              Recoveries. Columns with a button can be sorted, and a reference opens its record.
+            </caption>
+            <thead>
+              <tr>
+                <td>
+                  <label class="lt-table__select">
+                    <input class="lt-checkbox" type="checkbox">
+                    <span class="lt-sr-only">Choose all the recoveries</span>
+                  </label>
+                </td>
+                <th scope="col" aria-sort="descending">
+                  <button class="lt-table__sort" type="button" value="reference">Reference</button>
+                </th>
+                <th scope="col">Condition</th>
+                <th scope="col">Handler</th>
+                <th scope="col" data-align="end">
+                  <button class="lt-table__sort" type="button" value="offer">Offer</button>
+                </th>
+              </tr>
+            </thead>
+          </table>
+        </div>
+      </lt-rows>
+
+      <!-- Under the table and not in a cell across it: as wide as the page, and not
+           counted as a row. -->
+      <div id="no-match" hidden>
+        <p class="lt-paragraph"></p>
+        <button class="lt-button" data-variant="secondary" type="reset" form="search">
+          Clear the search
+        </button>
+      </div>
+      <p class="lt-paragraph" id="none" hidden>
+        Every recovery has been released. New ones stand here when they are filed.
+      </p>
+      <div class="lt-alert" data-color="danger" role="alert" id="failed" hidden>
+        <p class="lt-alert__title">Could not fetch the recoveries</p>
+        <p>The rows above are from the last time it worked. Try again.</p>
+      </div>
+    </main>
+
+    <!-- One <tbody> per record, with an id made from the data. The first row is
+         always shown, and the second one opens. -->
+    <template id="record">
+      <tbody>
+        <tr>
+          <td>
+            <label class="lt-table__select">
+              <input class="lt-checkbox" type="checkbox">
+              <span class="lt-sr-only"></span>
+            </label>
+          </td>
+          <th scope="rowgroup"><details class="lt-table__opener"><summary></summary></details></th>
+          <td></td>
+          <td></td>
+          <td data-align="end"></td>
+        </tr>
+        <tr>
+          <td colspan="5"><div class="lt-table__content"><p class="lt-paragraph"></p></div></td>
+        </tr>
+      </tbody>
+    </template>
+
+    <script type="module">
+      // fold: stands in for your server
+      const CONDITIONS = ["Removed intact", "Dented", "Still running"]
+      const HANDLERS = ["Vesper", "Okoro", "Lindqvist"]
+      let recoveries = Array.from({ length: 24 }, (_, i) => ({
+        reference: `LR-2079-0${100 + i}`,
+        condition: CONDITIONS[i % 3],
+        handler: HANDLERS[(i * 2) % 3],
+        offer: i % 7 === 3 ? null : 650 + ((i * 1730) % 6900),
+        note:
+          i % 7 === 3
+            ? "The recovery agent has not filed the list of items."
+            : "Next of kin: not found. The offer stands for three days.",
+      }))
+      let fetches = 0
+
+      /**
+       * Stands in for your server, as the function below does: replace them
+       * with fetch(). "Fetch again" is slow, and fails every third time.
+       */
+      async function fetchRecoveries({ q, sort, direction, again }) {
+        await new Promise((done) => setTimeout(done, again ? 700 : 100))
+        if (again && ++fetches % 3 === 0) throw new Error("No answer")
+        const sign = direction === "ascending" ? 1 : -1
+        return recoveries
+          .filter(({ reference, condition, handler }) =>
+            `${reference} ${condition} ${handler}`.toLowerCase().includes(q.toLowerCase()),
+          )
+          .sort(
+            (a, b) =>
+              sign *
+              (sort === "offer"
+                ? (a.offer ?? -1) - (b.offer ?? -1)
+                : a.reference.localeCompare(b.reference)),
+          )
+      }
+
+      async function releaseRecoveries(references) {
+        recoveries = recoveries.filter((r) => !references.includes(r.reference))
+      }
+      // /fold
+
+      // fold: choosing rows: all of them, and a range with Shift
+      /**
+       * The boxes are the state. Nothing is written on the rows, so a form posts
+       * the choice, and the rows can be sent or drawn again: call `update()`
+       * after that. `tBodies` and `rows` hold this table's own rows, so a box in
+       * a table in a record is never counted and never changed.
+       */
+      function chooseRows(table, changed) {
+        const BOX = ":scope > * > .lt-table__select > input"
+        const all = table.tHead.querySelector(".lt-table__select > input")
+        const boxes = () =>
+          [...table.tBodies]
+            .flatMap((body) => [...body.rows])
+            .map((row) => row.querySelector(BOX))
+            .filter((box) => box && !box.disabled)
+        let from
+
+        function update() {
+          const every = boxes()
+          const chosen = every.filter((box) => box.checked)
+          all.checked = every.length > 0 && chosen.length === every.length
+          all.indeterminate = chosen.length > 0 && chosen.length < every.length
+          changed(chosen)
+        }
+
+        // Shift and Space on a box give a click with `shiftKey` too, so the range
+        // works from the keyboard without a line of its own.
+        table.addEventListener("click", (event) => {
+          // Firefox does nothing with a press on a label while Shift is held. So
+          // the label passes the press on to its box, in every browser.
+          const label = event.target.closest(".lt-table__select")
+          if (event.shiftKey && label?.control && event.target !== label.control) {
+            event.preventDefault()
+            label.control.dispatchEvent(
+              new MouseEvent("click", { bubbles: true, shiftKey: true }),
+            )
+            return
+          }
+          const every = boxes()
+          const to = every.indexOf(event.target)
+          if (to < 0) return
+          const start = every.indexOf(from)
+          if (event.shiftKey && start >= 0) {
+            const range = every.slice(Math.min(start, to), Math.max(start, to) + 1)
+            for (const box of range) box.checked = event.target.checked
+          }
+          from = event.target
+        })
+
+        table.addEventListener("change", (event) => {
+          if (event.target === all) {
+            for (const box of boxes()) box.checked = all.checked
+          } else if (!boxes().includes(event.target)) return
+          update()
+        })
+
+        update()
+        return { all, update }
+      }
+      // /fold
+
+      const search = document.getElementById("search")
+      const table = document.getElementById("recoveries")
+      const status = document.getElementById("status")
+      const release = document.getElementById("release")
+      let chosen = []
+
+      /** The same text written in again is announced again. */
+      function say(text) {
+        if (status.textContent !== text) status.textContent = text
+      }
+
+      const choosing = chooseRows(table, (boxes) => {
+        chosen = boxes.map((box) => box.value)
+        document.getElementById("chosen").textContent =
+          chosen.length > 0 ? `${chosen.length} chosen` : ""
+        release.disabled = chosen.length === 0
+      })
+
+      function drawRecord({ reference, condition, handler, offer, note }) {
+        const body = document.getElementById("record").content.cloneNode(true).firstElementChild
+        const [row] = body.rows
+        body.id = reference
+        row.querySelector("input").value = reference
+        row.querySelector("input").checked = chosen.includes(reference)
+        row.querySelector("span").textContent = `Choose ${reference}`
+        row.querySelector("summary").textContent = reference
+        row.cells[2].textContent = condition
+        row.cells[3].textContent = handler
+        // A word that says why. A screen reader reads neither a dash nor nothing.
+        row.cells[4].textContent =
+          offer === null ? "Not appraised" : `EB ${offer.toLocaleString("en")}`
+        body.querySelector("p").textContent = note
+        return body
+      }
+
+      let latest = 0
+
+      async function load({ again = false } = {}) {
+        const mine = ++latest
+        const q = search.elements.q.value.trim()
+        const sorted = table.querySelector("[aria-sort]")
+
+        // The old rows stay, and can still be read.
+        table.ariaBusy = "true"
+        const slow = setTimeout(() => say("Fetching the recoveries"), 300)
+        const show = (id, shown) => {
+          document.getElementById(id).hidden = !shown
+        }
+        try {
+          const found = await fetchRecoveries({
+            q,
+            sort: sorted.querySelector("button").value,
+            direction: sorted.ariaSort,
+            again,
+          })
+          // The user has asked for something else since.
+          if (mine !== latest) return
+          // <lt-rows> opens again what was open, by the ids.
+          for (const body of [...table.tBodies]) body.remove()
+          table.append(...found.map(drawRecord))
+          choosing.update()
+          say(found.length === 1 ? "1 recovery" : `${found.length} recoveries`)
+          document.querySelector("#no-match > p").textContent = `No recoveries match “${q}”.`
+          show("no-match", found.length === 0 && q !== "")
+          show("none", found.length === 0 && q === "")
+          show("failed", false)
+        } catch {
+          if (mine !== latest) return
+          say("")
+          show("failed", true)
+        } finally {
+          clearTimeout(slow)
+          if (mine === latest) table.ariaBusy = null
+        }
+      }
+
+      let typing
+      search.addEventListener("input", () => {
+        clearTimeout(typing)
+        typing = setTimeout(load, 300)
+      })
+      search.addEventListener("submit", (event) => {
+        event.preventDefault()
+        load()
+      })
+      search.addEventListener("reset", () => {
+        // The button that was pressed goes away.
+        search.elements.q.focus()
+        // The field is emptied after this event.
+        setTimeout(load)
+      })
+
+      // The headings are not drawn again, so the button keeps the focus.
+      table.tHead.addEventListener("click", (event) => {
+        const header = event.target.closest(".lt-table__sort")?.closest("th")
+        if (!header) return
+        const direction = header.ariaSort === "ascending" ? "descending" : "ascending"
+        table.querySelector("[aria-sort]").removeAttribute("aria-sort")
+        header.ariaSort = direction
+        load()
+      })
+
+      release.addEventListener("click", async () => {
+        const references = chosen
+        await releaseRecoveries(references)
+        await load()
+        say(`Released ${references.length === 1 ? "1 recovery" : `${references.length} recoveries`}`)
+        // The button is disabled now, and the focus would be lost with it.
+        const onward = table.tBodies.length > 0 ? choosing.all : search.elements.q
+        onward.focus()
+      })
+
+      document.getElementById("again").addEventListener("click", () => load({ again: true }))
+
+      load()
+    </script>
+  </body>
+</html>

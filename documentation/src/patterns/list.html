@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+  <!-- fold: the page, its stylesheet and the layout -->
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Free floors</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
+    <style>
+      body {
+        margin: 0;
+        background: var(--lt-color-neutral-canvas);
+        color: var(--lt-color-neutral-text);
+        font-family: system-ui, sans-serif;
+      }
+
+      main {
+        display: flex;
+        flex-direction: column;
+        gap: var(--lt-spacing-5);
+        max-inline-size: 40rem;
+        padding: var(--lt-spacing-5);
+      }
+
+      .filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--lt-spacing-2);
+      }
+
+      .filters > h2 {
+        flex-basis: 100%;
+      }
+
+      main > button {
+        align-self: start;
+      }
+    </style>
+  </head>
+  <!-- /fold -->
+  <body>
+    <main>
+      <h1 class="lt-heading">Free floors</h1>
+
+      <form class="lt-search-row" id="search" role="search">
+        <label class="lt-label lt-sr-only" for="q">Search floors</label>
+        <input class="lt-input lt-search" id="q" name="q" type="search" placeholder="Search floors">
+        <button class="lt-button" type="submit">Search</button>
+      </form>
+
+      <div class="filters" role="group" aria-labelledby="filters">
+        <h2 class="lt-heading" data-size="xs" id="filters">Status</h2>
+        <button class="lt-tag" data-selectable aria-pressed="false" type="button">Dry</button>
+        <button class="lt-tag" data-selectable aria-pressed="false" type="button">Damp</button>
+        <button class="lt-tag" data-selectable aria-pressed="false" type="button">Seasonal</button>
+      </div>
+
+      <!-- Says the number of matches to those who do not see the list change. -->
+      <p class="lt-sr-only" role="status" id="matches"></p>
+
+      <!-- The four states. The script shows one of them at a time. -->
+      <div data-state="loading" aria-hidden="true">
+        <div class="lt-skeleton" data-variant="text"></div>
+        <div class="lt-skeleton" data-variant="text"></div>
+        <div class="lt-skeleton" data-variant="text"></div>
+      </div>
+
+      <div data-state="found" hidden>
+        <div class="lt-table-scroll" tabindex="0" role="region" aria-label="Free floors">
+          <table class="lt-table" data-variant="striped">
+            <caption class="lt-sr-only">
+              Free floors that match the search. Columns with a button can be sorted.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">
+                  <button class="lt-table__sort" type="button" value="floor">Floor</button>
+                </th>
+                <th scope="col" aria-sort="descending">
+                  <button class="lt-table__sort" type="button" value="height">Above the water</button>
+                </th>
+                <th scope="col" data-align="end">Rent</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div data-state="empty" hidden>
+        <p class="lt-paragraph" id="nothing"></p>
+        <p class="lt-paragraph" data-size="small">Try another word, or remove the filters.</p>
+        <button class="lt-button" data-variant="secondary" type="reset" form="search">
+          Clear the search
+        </button>
+      </div>
+
+      <div class="lt-alert" data-color="danger" role="alert" data-state="failed" hidden>
+        <p class="lt-alert__title">Could not fetch the floors</p>
+        <p>The network did not respond. Try again.</p>
+      </div>
+
+      <button class="lt-button" data-variant="secondary" type="button" id="reload">
+        Reload the list
+      </button>
+    </main>
+
+    <template id="row">
+      <tr>
+        <th scope="row"></th>
+        <td></td>
+        <td data-align="end"></td>
+        <td></td>
+      </tr>
+    </template>
+
+    <script type="module">
+      // fold: stands in for your server
+      const FLOORS = [
+        { floor: 14, height: 18, rent: "EB 4,200", status: "Dry" },
+        { floor: 22, height: 42, rent: "EB 9,800", status: "Dry" },
+        { floor: 12, height: 12, rent: "EB 2,600", status: "Damp" },
+        { floor: 9, height: 3, rent: "EB 1,100", status: "Seasonal" },
+      ]
+      let reloads = 0
+
+      /**
+       * Stands in for your server: replace it with fetch(). A reload is slow,
+       * to show the placeholders, and every third one fails.
+       */
+      async function fetchFloors({ q, statuses, reload }) {
+        await new Promise((done) => setTimeout(done, reload ? 900 : 100))
+        if (reload && ++reloads % 3 === 0) throw new Error("No answer")
+        return FLOORS.filter(
+          ({ floor, status }) =>
+            `floor ${floor} ${status}`.toLowerCase().includes(q.toLowerCase()) &&
+            (statuses.length === 0 || statuses.includes(status)),
+        )
+      }
+      // /fold
+
+      const search = document.getElementById("search")
+      const matches = document.getElementById("matches")
+      const table = document.querySelector("table")
+      const filters = [...document.querySelectorAll(".lt-tag")]
+      let floors = []
+
+      /** The same text written in again is announced again. */
+      function say(text) {
+        if (matches.textContent !== text) matches.textContent = text
+      }
+
+      function show(state) {
+        for (const part of document.querySelectorAll("[data-state]")) {
+          part.hidden = part.dataset.state !== state
+        }
+      }
+
+      function drawRows() {
+        const sorted = table.querySelector("[aria-sort]")
+        const column = sorted.querySelector("button").value
+        const sign = sorted.ariaSort === "ascending" ? 1 : -1
+        const row = document.getElementById("row").content
+        table.tBodies[0].replaceChildren(
+          ...floors
+            .toSorted((a, b) => sign * (a[column] - b[column]))
+            .map(({ floor, height, rent, status }) => {
+              const copy = row.cloneNode(true)
+              const texts = [`Floor ${floor}`, `${height} m`, rent, status]
+              texts.forEach((text, i) => {
+                copy.firstElementChild.cells[i].textContent = text
+              })
+              return copy
+            }),
+        )
+      }
+
+      let latest = 0
+
+      async function load({ reload = false } = {}) {
+        const mine = ++latest
+        const q = search.elements.q.value.trim()
+        const statuses = filters
+          .filter((filter) => filter.ariaPressed === "true")
+          .map((filter) => filter.textContent)
+
+        // Placeholders for a moment are only a flash of grey.
+        const slow = setTimeout(() => {
+          show("loading")
+          say("Loading floors")
+        }, 300)
+
+        try {
+          const found = await fetchFloors({ q, statuses, reload })
+          // The user has asked for something else since.
+          if (mine !== latest) return
+          floors = found
+          drawRows()
+          show(floors.length > 0 ? "found" : "empty")
+          document.getElementById("nothing").textContent =
+            q ? `No floors match “${q}”.` : "No floors have that status."
+          say({ 0: "No matches", 1: "1 floor" }[floors.length] ?? `${floors.length} floors`)
+        } catch {
+          if (mine !== latest) return
+          // The alert is announced by itself.
+          show("failed")
+          say("")
+        } finally {
+          clearTimeout(slow)
+        }
+      }
+
+      // Not on every keystroke: the number of matches would be announced each time.
+      let typing
+      search.addEventListener("input", () => {
+        clearTimeout(typing)
+        typing = setTimeout(load, 300)
+      })
+      search.addEventListener("submit", (event) => {
+        event.preventDefault()
+        load()
+      })
+      search.addEventListener("reset", () => {
+        for (const filter of filters) filter.ariaPressed = "false"
+        // The button that was pressed goes away with the empty state.
+        search.elements.q.focus()
+        // The field is emptied after this event.
+        setTimeout(load)
+      })
+
+      for (const filter of filters) {
+        filter.addEventListener("click", () => {
+          filter.ariaPressed = filter.ariaPressed === "true" ? "false" : "true"
+          load()
+        })
+      }
+
+      table.tHead.addEventListener("click", (event) => {
+        const header = event.target.closest(".lt-table__sort")?.closest("th")
+        if (!header) return
+        const direction = header.ariaSort === "ascending" ? "descending" : "ascending"
+        table.querySelector("[aria-sort]").removeAttribute("aria-sort")
+        header.ariaSort = direction
+        drawRows()
+      })
+
+      document.getElementById("reload").addEventListener("click", () => load({ reload: true }))
+
+      load()
+    </script>
+  </body>
+</html>
