@@ -2007,8 +2007,7 @@ block(async () => {
   )
   const both = await run(["check", "--rendered", noted, wrong])
   expect(
-    both.code === 1 &&
-      both.err.includes("2 findings and 1 note in 2 files."),
+    both.code === 1 && both.err.includes("2 findings and 1 note in 2 files."),
     `the note is not counted for itself: ${both.code}, ${both.err}`,
   )
 

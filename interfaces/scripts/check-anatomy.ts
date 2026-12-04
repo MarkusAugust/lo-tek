@@ -158,7 +158,7 @@ const cases: Case[] = [
         },
       },
     },
-    expected: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts of the claim"><li><a href="#claim-tabs-claim">Claim</a></li><li><a href="#claim-tabs-attachments">Attachments</a></li></ul><section id="claim-tabs-claim" class="lt-tabs__panel"><h2 id="claim-tabs-claim-heading">Claim</h2><p>Claim AV-2079-0481 was filed on 4 March 2079.</p></section><section id="claim-tabs-attachments" class="lt-tabs__panel"><h2 id="claim-tabs-attachments-heading">Attachments</h2><p>Three attachments have been received.</p></section></lt-tabs>`,
+    expected: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts of the claim"><li><a id="claim-tabs-claim-tab" href="#claim-tabs-claim">Claim</a></li><li><a id="claim-tabs-attachments-tab" href="#claim-tabs-attachments">Attachments</a></li></ul><section id="claim-tabs-claim" class="lt-tabs__panel"><h2 id="claim-tabs-claim-heading">Claim</h2><p>Claim AV-2079-0481 was filed on 4 March 2079.</p></section><section id="claim-tabs-attachments" class="lt-tabs__panel"><h2 id="claim-tabs-attachments-heading">Attachments</h2><p>Three attachments have been received.</p></section></lt-tabs>`,
   },
   // The sortable table on the page, without data-align. Each column heading
   // chooses for itself: sorted by a button, or plain.
@@ -674,7 +674,7 @@ const errors: string[] = []
       "tab",
       "new",
     )
-    const expected = `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#t-tabs-new">Shared</a></li><li><a href="#t-tabs-a">Shared</a></li><li><a href="#t-tabs-b">Shared</a></li></ul><section id="t-tabs-new" class="lt-tabs__panel"><h2 id="t-tabs-new-heading">Shared</h2><p>x</p></section><section id="t-tabs-a" class="lt-tabs__panel"><h2 id="t-tabs-a-heading">Shared</h2><p>x</p></section><section id="t-tabs-b" class="lt-tabs__panel"><h2 id="t-tabs-b-heading">Shared</h2><p>x</p></section></lt-tabs>`
+    const expected = `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a id="t-tabs-new-tab" href="#t-tabs-new">Shared</a></li><li><a id="t-tabs-a-tab" href="#t-tabs-a">Shared</a></li><li><a id="t-tabs-b-tab" href="#t-tabs-b">Shared</a></li></ul><section id="t-tabs-new" class="lt-tabs__panel"><h2 id="t-tabs-new-heading">Shared</h2><p>x</p></section><section id="t-tabs-a" class="lt-tabs__panel"><h2 id="t-tabs-a-heading">Shared</h2><p>x</p></section><section id="t-tabs-b" class="lt-tabs__panel"><h2 id="t-tabs-b-heading">Shared</h2><p>x</p></section></lt-tabs>`
     const written = renderAnatomy(manifest, "tabs", shared)
     if (written !== expected)
       errors.push(`withItem with a shared value gives\n    ${written}`)

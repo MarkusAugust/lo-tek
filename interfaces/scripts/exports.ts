@@ -18,12 +18,21 @@ export function javascriptExports(): Array<[name: string, file: string]> {
     .filter((pair): pair is [string, string] => typeof pair[1] === "string")
 }
 
+/** What is put in one file by `build-js.ts`, and the source it starts from. */
+export const BUNDLES: Record<string, string> = {
+  "./dist/lotek.js": "src/register.ts",
+}
+
 /** The source in `src` of every JavaScript entry point built into `dist`. */
 export function exportedSources(): Set<string> {
   return new Set(
     javascriptExports()
       .map(([, file]) => file)
       .filter((file) => file.startsWith("./dist/") && file.endsWith(".js"))
-      .map((file) => `src/${file.slice("./dist/".length, -".js".length)}.ts`),
+      .map(
+        (file) =>
+          BUNDLES[file] ??
+          `src/${file.slice("./dist/".length, -".js".length)}.ts`,
+      ),
   )
 }

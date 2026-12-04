@@ -68,8 +68,15 @@ const fail = (capability: string, message: string) =>
 const page = (body: string) =>
   `<!doctype html><html lang="en"><head><title>Tool</title></head><body><main><h1>Tool</h1>${body}</main></body></html>`
 
+/*
+ * A note is not a fault, here as in `lotek check`. There is one on a field
+ * marked as required: the anatomy cannot put `required` on the control yet.
+ */
 const findings = (html: string) =>
-  core.diagnosePage(page(html)).map((f) => `${f.rule}: ${f.message}`)
+  core
+    .diagnosePage(page(html))
+    .filter((f) => f.severity !== "info")
+    .map((f) => `${f.rule}: ${f.message}`)
 
 /** A new component, as the tool creates it: with the package's own function. */
 const created = (anatomy: Loose, id: string): Loose =>

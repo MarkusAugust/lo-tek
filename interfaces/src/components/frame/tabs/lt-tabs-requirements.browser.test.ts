@@ -1835,7 +1835,10 @@ describe("I. The builder function", () => {
       tabs({ id: "file", keys: ["a", "b"], label: "Parts of the claim" }),
     ).toEqual({
       list: { class: "lt-tabs__list", "aria-label": "Parts of the claim" },
-      tabs: [{ href: "#file-a" }, { href: "#file-b" }],
+      tabs: [
+        { id: "file-a-tab", href: "#file-a" },
+        { id: "file-b-tab", href: "#file-b" },
+      ],
       panels: [
         { id: "file-a", class: "lt-tabs__panel" },
         { id: "file-b", class: "lt-tabs__panel" },

@@ -40,16 +40,21 @@ it.
 4. **Web components are registered once with `defineLt*()`** in the page
    template, and a boolean attribute is true as long as it is there. In a
    template that means a condition around the whole attribute,
-   `{{if .Locked}}disabled{{end}}`, not `disabled="{{.Locked}}"`.
+   `{{if .Locked}}disabled{{end}}`, not `disabled="{{.Locked}}"`. Razor leaves
+   out an attribute that is false or null, but never one that begins with
+   `data-`: there it is
+   `@(Model.Required ? Html.Raw("data-required=\"symbol\"") : null)`.
 5. **Run the check on what you have written:**
    `npx @lo-tek/interfaces check templates/*.html`. It knows every class,
    every element, every attribute and every allowed value, prints
    `file:line:column: error: message`, or `warning:`, and exits with an error
-   code if it finds anything. With the app running, also check every page you
-   have changed: `npx @lo-tek/interfaces check http://localhost:8080/page`.
-   That also requires every `for` and `aria-describedby` to point to an id
-   that exists, and every field to have a label. You are done when both answer
-   "The markup matches LO-TEK".
+   code if it finds anything. A line with `info:` does not give an error code:
+   it is valid markup that is probably not what was meant, so read it. With
+   the app running, also check every page you have changed:
+   `npx @lo-tek/interfaces check http://localhost:8080/page`. That also
+   requires every `for` and `aria-describedby` to point to an id that exists,
+   and every field to have a label. You are done when both answer "The markup
+   matches LO-TEK".
 
 ## 1. The stylesheet
 
@@ -354,14 +359,14 @@ counter:
 {{end}}
 ```
 
-The registration, once in the page template:
+The registration, once in the page template, of all the web components in one
+file:
 
 ```html
 <script type="module">
-  import { defineLtField } from
-    "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/components/frame/field/lt-field.js"
+  import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/lotek.js"
 
-  defineLtField()
+  defineLt()
 </script>
 ```
 
@@ -388,12 +393,15 @@ A morph keeps an element only when the id matches: Datastar and idiomorph do
 not morph an element with an id into one without, they replace it. The
 components therefore never write an id on what the user touches: the field in
 `<lt-field>` and `<lt-suggestion>`, and the tabs in `<lt-tabs>`. Write `for`
-on the label and `id` on the field, or wrap the field in the label. The tabs
-are links without an id, and the panels have the id the link points to, the
-same on every render. The panel in `<lt-popover>` needs an id in the same way,
-for `popovertarget` and `aria-controls` on the button; the component creates
-none. The list and the options in `<lt-suggestion>` can be replaced; the
-component wires them again and finds the highlighted option again by its text.
+on the label and `id` on the field, or wrap the field in the label when
+nothing can come before it. Give everything the user can be in an id from a
+key in the data when something can be added before it, or focus and text end
+up in the new element: the fields, the links in a tab list, the popovers and
+the records in a table. The panels have the id the link points to, the same on
+every render. The panel in `<lt-popover>` needs an id in the same way, for
+`popovertarget` and `aria-controls` on the button; the component creates none.
+The list and the options in `<lt-suggestion>` can be replaced; the component
+wires them again and finds the highlighted option again by its text.
 `<lt-field>` and `<lt-suggestion>` warn in the console when a patch replaces
 the field with one that has another id, the same `name` and another value, and
 `<lt-popover>` when a patch replaces the open panel with one that has another

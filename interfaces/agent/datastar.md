@@ -30,11 +30,13 @@ it.
    `npx @lo-tek/interfaces check page.html`. It knows every class, every
    element, every attribute and every allowed value, prints
    `file:line:column: error: message`, or `warning:`, and exits with an error
-   code if it finds anything. With the app running, also check every page you
-   have changed: `npx @lo-tek/interfaces check http://localhost:8080/page`.
-   That also requires every `for` and `aria-describedby` to point to an id
-   that exists, and every field to have a label. You are done when both answer
-   "The markup matches LO-TEK".
+   code if it finds anything. A line with `info:` does not give an error code:
+   it is valid markup that is probably not what was meant, so read it. With
+   the app running, also check every page you have changed:
+   `npx @lo-tek/interfaces check http://localhost:8080/page`. That also
+   requires every `for` and `aria-describedby` to point to an id that exists,
+   and every field to have a label. You are done when both answer "The markup
+   matches LO-TEK".
 
 ## 1. The stylesheet and Datastar
 
@@ -280,7 +282,10 @@ so is what is in it.
 Three rules apply to all of them:
 
 1. **`defineLt*()` runs once** in a `<script type="module">` in the page
-   template. The import has no side effect on its own; it is the `define` call
+   template. One `defineLt()` from
+   `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@0.50.0/dist/lotek.js`
+   registers them all from one file, and is the smaller download with two or
+   more. The import has no side effect on its own; it is the `define` call
    that registers the element.
 2. **Boolean attributes are true as long as they are present.**
    `hidden="false"`, `disabled="false"` and `open="false"` turn it *on*. To

@@ -276,6 +276,8 @@ tabs.selected = 2 // the same as select(2)
 
 The component has no `selected` attribute. The answer is in the markup, as `aria-selected` on the tab, and is read from there. Two places to keep in sync is one too many.
 
+`lt.tabs()` gives each link an id. If you write the tabs by hand, and the server can add or remove a tab in a page that is open, give the links an id too, made from a key in the data. A morph knows a link by its id. Without one the selection stays right, but focus ends up on the tab that took the place in the row.
+
 The panel is found by the id in `href`, and `aria-controls` is written from it. The panels can therefore be in a different order than the tabs, and outside `<lt-tabs>`. A panel outside is still not in what the component observes, so if an update tears `hidden` off it, it does not come back by itself. If a link points to an id that does not exist, the tab can be selected without anything being shown, and the component warns in the console.
 
 `tab-select` is sent when the user or the component changes the selection: click, arrow keys, `select()`, the address and find in page. It is not sent when the server moves the selection in an update, so the app does not react to its own echo, and not when the tab being selected is already selected.
