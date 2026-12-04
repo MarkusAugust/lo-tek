@@ -335,6 +335,17 @@ describe("a toggle group with a heading that shows", () => {
     })
   }
 
+  // A group with its own hidden legend, in a fieldset with other fields.
+  it("leaves a toggle group on a <fieldset> inside as wide as the fieldset", () => {
+    mount(`<div style="inline-size: 500px"><fieldset class="lt-fieldset">
+      <legend class="lt-legend">The lease</legend>
+      <fieldset class="lt-toggle-group" id="inner"><legend class="lt-sr-only">Length</legend>${options}</fieldset>
+    </fieldset></div>`)
+    expect((document.getElementById("inner") as HTMLElement).offsetWidth).toBe(
+      500,
+    )
+  })
+
   it("has no accessibility violations", async () => {
     shown(600)
     await waitForPaint()
