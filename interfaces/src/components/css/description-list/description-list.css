@@ -70,18 +70,20 @@
     overflow-wrap: anywhere;
   }
 
-  /* Several values for one label. On a line of their own each, they would
-     leave a gap after the first when the label takes two lines, so here the
-     label floats and the values run beside it. */
-  .lt-description-list > div:has(> dd + dd) {
+  /* Several values for one label, or several labels for one value. On a line
+     of their own each, the values would leave a gap after the first when the
+     label takes two lines, so here the labels float, one under the other, and
+     the values run beside them. */
+  .lt-description-list > div:has(> dd + dd, > dt + dt) {
     display: flow-root;
   }
 
-  .lt-description-list > div:has(> dd + dd) > dt {
+  .lt-description-list > div:has(> dd + dd, > dt + dt) > dt {
     float: inline-start;
+    clear: inline-start;
   }
 
-  .lt-description-list > div:has(> dd + dd) > dd {
+  .lt-description-list > div:has(> dd + dd, > dt + dt) > dd {
     margin-inline-start: var(--lt-description-list-start);
   }
 

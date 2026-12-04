@@ -45,7 +45,7 @@ const CHILDREN_WITH_DISPLAY = [
   ".lt-accordion > summary",
   ".lt-breadcrumbs li",
   ".lt-description-list > div",
-  ".lt-description-list > div:has(> dd + dd)",
+  ".lt-description-list > div:has(> dd + dd, > dt + dt)",
   ".lt-file-upload-list li",
   ".lt-navigation > [popovertarget]",
   ".lt-navigation:has(> .lt-navigation__list:popover-open) > [popovertarget]",

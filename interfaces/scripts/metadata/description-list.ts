@@ -9,13 +9,13 @@ export const descriptionList: ComponentDoc = {
         pair: {
           selector: "> div",
           description:
-            "The `<div>` around one label and its values. The layout is the pair's, so it is needed.",
+            "The `<div>` around a label and its value. The layout is the pair's, so it is needed.",
           content: "parts",
           multiple: true,
         },
         label: {
           selector: "> div > dt",
-          description: "The label.",
+          description: "The label, one or more for each value.",
           content: "text",
           multiple: true,
         },

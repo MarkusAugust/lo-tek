@@ -83,6 +83,26 @@ describe("lt-description-list", () => {
     )
   })
 
+  it("has two labels for one value under each other, with the value beside the first", () => {
+    const two = (inlineSize: string) =>
+      mount(`<div style="inline-size: ${inlineSize}"><dl class="lt-description-list">
+        <div><dt id="one">Crew</dt><dt id="two">Contact</dt><dd id="value">Dead Pixel</dd></div>
+        <div id="next"><dt>Budget</dt><dd>EB 5,000,000</dd></div>
+      </dl></div>`)
+
+    two("40rem")
+    expect(box("#two").left).toBeCloseTo(box("#one").left, 0)
+    expect(box("#two").top).toBeCloseTo(box("#one").bottom, 0)
+    expect(text("#value").top).toBeCloseTo(text("#one").top, 0)
+    expect(text("#value").left).toBeCloseTo(text("#next dd").left, 0)
+    expect(box("#next").top).toBeGreaterThanOrEqual(box("#two").bottom)
+
+    two("18rem")
+    expect(text("#two").top).toBeGreaterThanOrEqual(text("#one").bottom - 1)
+    expect(text("#value").top).toBeGreaterThanOrEqual(text("#two").bottom - 1)
+    expect(text("#value").left).toBeCloseTo(text("#one").left, 0)
+  })
+
   it("has the label on the line of the value, also when the value is taller than text", () => {
     mount(order("40rem"))
 
