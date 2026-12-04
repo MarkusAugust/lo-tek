@@ -1,11 +1,22 @@
 ---
 title: Accessibility
-description: What LO-TEK handles centrally, what is checked by tests, and what you have to do yourself.
+description: What you have to do yourself, what LO-TEK does for you, and how it is checked.
 ---
 
-LO-TEK promises that accessibility is solved in one place, so each app does not have to solve it again. This page says what the promise covers, and where it ends.
+LO-TEK takes care of the part of accessibility that is the same in every application. The components work with a keyboard, tell a screen reader what they are, and have enough contrast. What depends on your content, and on how your page is put together, only you can do. This page starts with that.
 
-## What is checked
+## What you have to do yourself
+
+- **Write the elements in the order they are to be read.** The keyboard and the screen reader follow the HTML. If you move something with CSS, it is still read where it was.
+- **Choose the heading level from the structure of the page.** `lt.heading({ size })` only changes the size, so a small heading can still be an `<h2>`.
+- **Write texts that help.** An error text should say what to do, such as "Enter the date as 31/05/2079", and not only that something is wrong.
+- **Move the focus when the page changes.** If an error, a panel or a new page appears, the user has to be taken there. [Error Summary](../components/error-summary/) does this for forms, and the [page skeleton](../patterns/page-skeleton/#when-the-page-changes-content) shows it for a page.
+- **Describe images and icons.** Give them a text, or hide them from the screen reader with `aria-hidden="true"` if they are only decoration.
+- **Try the page with a keyboard and a screen reader.** Automatic checks find missing labels and low contrast, but not whether the order and the texts make sense.
+
+If a component from LO-TEK does not work with a keyboard or a screen reader, it is an error in LO-TEK. Please [report it](https://github.com/MarkusAugust/lo-tek/issues), so you do not have to work around it.
+
+## What is checked in LO-TEK
 
 | What | How |
 | --- | --- |
@@ -15,8 +26,6 @@ LO-TEK promises that accessibility is solved in one place, so each app does not 
 | The wiring in form fields | One implementation, shared by `lt.field()` and `<lt-field>` |
 | What a screen reader is given | [Step by step](#what-a-screen-reader-is-given), on every component page |
 | Target size | The site navigation keeps 24 pixels, and that is tested. The other components have no such test yet |
-
-The tests run in three browsers because the components build on the browser's own APIs, and those are exactly what behaves differently.
 
 ## What a screen reader is given
 
@@ -31,7 +40,7 @@ The checks read what the browser gives to a screen reader, and not what a screen
 
 ## High contrast mode
 
-Windows high contrast replaces the colours on the page with the user's own set. We have tested what happens in the mode:
+Windows has a high contrast mode, where the user's own few colours replace the ones on the page. Something that is only shown with a colour can then disappear. This is what survives, and what does not:
 
 | Survives | Disappears |
 | --- | --- |
@@ -39,9 +48,9 @@ Windows high contrast replaces the colours on the page with the user's own set. 
 | Borders, and their width | Gradients |
 | Masks and data URL images | `box-shadow` |
 
-That affects the controls that show their state with colour or a gradient. Without countermeasures, a checked box looks empty, and a switch looks the same in both positions.
+The components that show their state with a colour therefore have rules of their own for the mode:
 
-| Component | What the system does |
+| Component | What LO-TEK does |
 | --- | --- |
 | [Checkbox](../components/checkbox/), [Radio](../components/radio/), [Switch](../components/switch/), [Select](../components/select/) | Falls back to the browser's own rendering, which is correct in every theme the user can pick |
 | [Toggle Group](../components/toggle-group/), [Tag](../components/tag/), [Pagination](../components/pagination/), [Suggestion](../components/suggestion/) | Shows the selection with `Highlight` and `HighlightText` |
@@ -55,7 +64,7 @@ That affects the controls that show their state with colour or a gradient. Witho
 
 The switch loses its shape in the mode and becomes a plain checkbox. `role="switch"` is still there, so it is announced as on and off.
 
-**If you write your own CSS**, the same applies there: colours you set are overridden. If you need to show that something is selected, use the system colours, which get through:
+The same happens to the colours in your own CSS. If you show that something is selected with a colour, use the system colours in this mode:
 
 ```css
 @media (forced-colors: active) {
@@ -66,11 +75,11 @@ The switch loses its shape in the mode and becomes a plain checkbox. `role="swit
 }
 ```
 
-`forced-color-adjust: none` exists, but takes away the theme the user has chosen. Use it only when nothing else carries the meaning.
+You can keep your own colours with `forced-color-adjust: none`, but you then take away the ones the user has chosen. Use it only where the colour itself is the information.
 
 ## Reduced motion
 
-If the user asks for reduced motion in their system settings, the system tones itself down:
+Some people get dizzy or unwell from movement on the screen, and can ask for less of it in the settings of their device. The components follow that setting:
 
 | Component | What happens |
 | --- | --- |
@@ -82,11 +91,11 @@ If the user asks for reduced motion in their system settings, the system tones i
 | [Progress](../components/progress/) | The fill does not slide forward, and the indeterminate stripe moves more slowly, for the same reason as the spinner |
 | [Select](../components/select/) with `data-picker="styled"` | The list opens and the arrow turns, without a transition |
 
-[Error Summary](../components/error-summary/) has no rule of its own. When the user follows a link in the box, Error Summary scrolls to the field without setting the speed itself, so the page's `scroll-behavior` decides. If the page has `scroll-behavior: smooth`, you should turn it off under `prefers-reduced-motion: reduce`.
+If your page has `scroll-behavior: smooth`, turn it off under `prefers-reduced-motion: reduce`. It decides how [Error Summary](../components/error-summary/) scrolls to a field.
 
 ## Narrow screens
 
-A component should never become wider than the space it gets. If it does, the whole page can be dragged sideways, and content ends up beyond the edge.
+On a phone, or when the text is made larger, a component has to fit in less space. None of them becomes wider than the space it gets, so the page does not scroll sideways:
 
 | Component | What happens on a narrow screen |
 | --- | --- |
@@ -95,30 +104,12 @@ A component should never become wider than the space it gets. If it does, the wh
 | [Table](../components/table/) | Scrolls sideways in `.lt-table-scroll`, which you put around it |
 | [Dialog](../components/dialog/), [Popover](../components/popover/), [Toast](../components/toast/), [Session Timeout](../components/session-timeout/) | The width is limited by the screen, not just by a fixed value |
 
-Two tests keep this in place. `narrow-screen.browser.test.ts` puts each component in a 320 pixel box and requires that nothing sticks out. `check-mobile.ts` opens every page of the documentation at 375 pixels and requires that the page cannot be dragged sideways.
-
 ## Right to left
 
-The components use logical properties, such as `padding-inline-start` and `inset-inline-end`, and flip by themselves when the document runs from right to left:
+The components turn around by themselves when the text runs from right to left, as in Arabic and Hebrew. Write the direction on the page:
 
 ```html
 <html lang="ar" dir="rtl">
 ```
 
-`background-position` has no logical variant. The four places that draw something in the background, namely the date field, the search field, the select's arrow and the knob in the switch, are therefore flipped by hand with `:dir(rtl)`. It is tested in all three browsers that the switch knob changes side and so means the same in both directions.
-
-The text content is yours. The system flips the layout, not the language.
-
-## What you have to do yourself
-
-The system cannot solve everything centrally. This is up to you:
-
-- **The order of the markup.** The keyboard follows the document. If you move something visually with CSS, you do not move focus.
-- **Heading levels.** `lt.heading({ size })` only sets the size. The level has to follow the structure of the page.
-- **The text.** An error message that says "Invalid value" is technically correct and practically useless.
-- **Focus after something happens.** If an error, a new panel or a new page appears, focus has to go there. [Error Summary](../components/error-summary/) does it for forms.
-- **Images and icons you add yourself.** They need text, or `aria-hidden="true"` if they are decoration.
-
-## When you find something
-
-axe catches contrast, missing labels and wrong use of `aria-*`. It does not catch focus handling, order or whether the text makes sense. If you find something that does not work with a keyboard or a screen reader, it is a bug in the system, not something you should work around.
+In your own CSS, use properties such as `padding-inline-start` instead of `padding-left`, and your layout turns around too.

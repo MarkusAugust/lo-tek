@@ -84,6 +84,9 @@
         }
       ],
       "inline": [
+        "lt.heading({ size })",
+        "<h2>",
+        "aria-hidden=\"true\"",
         "lt.field()",
         "<lt-field>",
         "Highlight",
@@ -102,19 +105,11 @@
         "role=\"switch\"",
         "forced-color-adjust: none",
         "data-picker=\"styled\"",
-        "scroll-behavior",
         "scroll-behavior: smooth",
         "prefers-reduced-motion: reduce",
         ".lt-table-scroll",
-        "narrow-screen.browser.test.ts",
-        "check-mobile.ts",
         "padding-inline-start",
-        "inset-inline-end",
-        "background-position",
-        ":dir(rtl)",
-        "lt.heading({ size })",
-        "aria-hidden=\"true\"",
-        "aria-*"
+        "padding-left"
       ]
     },
     {
@@ -8641,7 +8636,7 @@
       "examples": [],
       "rest": [],
       "inline": [
-        "node_modules"
+        "lotek takeover"
       ]
     },
     {
@@ -8903,23 +8898,9 @@
       "examples": [],
       "rest": [],
       "inline": [
-        "cargo install",
-        "lotek.jar",
-        "lotek.wasm",
-        "cargo install --git",
-        "manifest.json",
-        "enum",
-        "assertLotek(html)",
         "lotek check",
-        "@lo-tek/interfaces/diagnostics",
-        "npx",
-        "java -jar lotek.jar",
-        "cargo install",
-        "lotek takeover",
         "lotek lsp",
-        "--css",
-        "diagnoseRendered(page)",
-        "assertLotekRendered"
+        "cargo install --git"
       ]
     },
     {
@@ -9219,12 +9200,11 @@
         }
       ],
       "inline": [
-        "ResourceBundle",
-        "Intl",
-        "lang",
-        "Intl.PluralRules",
+        "T",
         "lang",
         "<html>",
+        "Intl.PluralRules",
+        "lang",
         "lang",
         "close-label",
         "<lt-toast>",
@@ -9248,10 +9228,9 @@
         "--lt-term-label-text",
         "--lt-steps-done-text",
         "lotek check",
-        "lang",
         "untranslated-text",
+        "lang",
         "lotek check",
-        "<lt-term>",
         "{n}",
         "count-none",
         "count-one",
@@ -9617,6 +9596,16 @@
         "open",
         "data-attr:open",
         "server-controlled"
+      ]
+    },
+    {
+      "path": "why-it-is-built-this-way.mdx",
+      "tabs": [],
+      "examples": [],
+      "rest": [],
+      "inline": [
+        "lotek theme",
+        "!important"
       ]
     },
     {

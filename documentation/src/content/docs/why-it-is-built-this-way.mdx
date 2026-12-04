@@ -1,0 +1,40 @@
+---
+title: Why it is built this way
+description: The choices behind LO-TEK that people ask about, from CSS classes and plain DOM to how the colours are made.
+---
+
+You do not need this page to use LO-TEK. It is for those who are considering it for a team, or who wonder why something is not done in a more usual way.
+
+## Why not a library for React?
+
+An organisation often has more than one framework, and changes them more often than it changes its look. A design system written for one of them has to be written again for the next. CSS classes and web components are part of the browser, so they work in all of them, also in pages that a server in Go or Kotlin writes.
+
+That is also why the package has no dependencies, and why it has no integration with a translation library or a form library. Each of them would tie it to one environment.
+
+## Why are the components divided in three?
+
+Because they have different problems. A button only needs a look, and then a class is enough, without any JavaScript. A form field needs its parts to point to each other, and it has to be in the HTML the server sends, so the user can fill it in before any script has run. A message that the connection is gone can never come from the server, so there the component has to write the content itself.
+
+One question decides where a component belongs. If it carries a value that is sent with a form, or has content that comes from the server, it does not create its own elements.
+
+## Why do the web components not write their own HTML?
+
+In React, and with Datastar and htmx, something else decides which elements are on the page, and it removes what it does not know. We tried it with an earlier version of the form field. When the server sent the field again, the connections the component had written disappeared, and a hidden error text was suddenly shown on a field that was filled in correctly.
+
+So you write the elements, or your template does, and the component only adds to them. If an update takes away what it added, it adds it again.
+
+## Why no shadow DOM?
+
+Shadow DOM keeps the inside of a component apart from the page. That protects the styling, but it also makes ordinary things harder. A label outside the component cannot point to an input inside it, forms do not find the fields by themselves, and your CSS does not reach in. In LO-TEK everything is ordinary elements, so forms, tests and style sheets work as they always have.
+
+It also means that web components do not have to be rendered on the server. The HTML comes from your server already, whatever language it is written in.
+
+## Why are the colours calculated?
+
+You choose a brand colour, and LO-TEK makes the rest of the colours from it. If people pick them by hand, sooner or later a text is too pale on its background. LO-TEK gives every role, such as text or border, a fixed lightness, and takes the hue from your colour. The contrast between them can then be calculated, and the [theme builder](/theme-builder/) and `lotek theme` say so if a pair does not meet the requirement.
+
+The calculation uses OKLCH, a way of describing colours where the same lightness looks equally light in blue and in yellow. In HSL it does not.
+
+## Why is your CSS stronger than ours?
+
+All the styling is in a cascade layer. An ordinary rule in your own CSS wins over it, however simple it is, so you never need `!important`. We want it to be easy to change something, since the alternative is that people copy the component.

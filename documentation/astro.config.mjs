@@ -275,6 +275,10 @@ export default defineConfig({
         {
           label: "About",
           items: [
+            {
+              label: "Why it is built this way",
+              slug: "why-it-is-built-this-way",
+            },
             { label: "Licence and price", slug: "licence" },
             { label: "Roadmap", slug: "roadmap" },
             { label: "Changelog", link: "/changelog/" },

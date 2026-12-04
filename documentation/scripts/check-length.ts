@@ -60,7 +60,8 @@ const LATER = "not shortened yet"
 
 /** The pages over a limit, and why. */
 const OVER: Record<string, string> = {
-  accessibility: LATER,
+  accessibility:
+    "what the developer has to do comes first, and most of it is not code",
   "brand-surfaces": LATER,
   "coding-agents": LATER,
   "command-line": LATER,
