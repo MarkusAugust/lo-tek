@@ -13,4 +13,11 @@
     white-space: nowrap;
     border-width: 0;
   }
+
+  /* A field in its label has room over it, under the label's text. Text that
+     cannot be seen needs none: the field would stand 4 pixels lower than the
+     button beside it. */
+  label > .lt-sr-only:first-child + :is(input, select, textarea) {
+    margin-block-start: 0;
+  }
 }

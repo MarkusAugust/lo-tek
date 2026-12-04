@@ -212,6 +212,20 @@ describe("the room between the label and what it names", () => {
     })
   }
 
+  for (const [name, control] of Object.entries({
+    "an input": `<input class="lt-input" id="control" />`,
+    "a select": `<select class="lt-select" id="control"><option>10</option></select>`,
+    "a textarea": `<textarea class="lt-textarea" id="control"></textarea>`,
+    "a file upload": `<input class="lt-file-upload" id="control" type="file" />`,
+  })) {
+    it(`is nothing over ${name} when the label's text is hidden`, () => {
+      mount(`<div id="row" style="display: flex">
+        <label class="lt-label"><span class="lt-sr-only">Search</span>${control}</label><button>Search</button></div>`)
+      expect(box("control").top).toBeCloseTo(box("row").top, 1)
+      expect(box("row").height).toBeCloseTo(box("control").height, 1)
+    })
+  }
+
   it("adds nothing under a help text below the control", () => {
     mount(`<div id="field">${label}${input}${help}</div>`)
     expect(box("field").bottom).toBeCloseTo(box("help").bottom, 1)
@@ -272,6 +286,26 @@ describe("a label beside a checkbox, a radio button or a switch", () => {
       )
       expect(box("help").top - box("beside").bottom).toBeCloseTo(4, 1)
       expect(box("texts").bottom).toBeCloseTo(box("help").bottom, 1)
+    })
+  }
+
+  // Server frameworks write a hidden field beside the box, for the value
+  // the form sends when it is not checked.
+  for (const [name, html] of Object.entries({
+    "after the box": `<input class="lt-checkbox" id="control" type="checkbox" /><input type="hidden" name="a" value="0" />${label}`,
+    "after the box, and the label with its help text": `<input class="lt-checkbox" id="control" type="checkbox" /><input type="hidden" name="a" value="0" /><div id="texts">${label}${help}</div>`,
+    "before the box": `${label}<input type="hidden" name="a" value="0" /><input class="lt-checkbox" id="control" type="checkbox" />`,
+  })) {
+    it(`has no room under it with a hidden field ${name}`, () => {
+      mount(`<div class="lt-checkbox-row" id="row">${html}</div>`)
+      expect(box("row").height).toBeCloseTo(
+        Math.max(
+          box(document.getElementById("texts") ? "help" : "beside").bottom -
+            box("beside").top,
+          box("control").height,
+        ),
+        1,
+      )
     })
   }
 
