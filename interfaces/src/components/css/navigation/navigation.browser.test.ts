@@ -117,6 +117,27 @@ describe("lt-navigation", () => {
     })
   })
 
+  it.each([
+    ["the row", "", 40],
+    ["the column", ' data-orientation="vertical"', 40],
+    ["the open menu", "", 44],
+  ])("a place with an icon alone is as high as the others in %s, with the icon in the middle", async (where, attributes, height) => {
+    if (where === "the open menu") await windowWidth(320, 568)
+    mount(MENU(attributes))
+    get("overview").innerHTML =
+      `<svg class="lt-icon" id="icon" viewBox="0 0 24 24"><path d="M4 4h16" /></svg><span class="lt-sr-only">Overview</span>`
+    if (where === "the open menu") await userEvent.click(get("button"))
+    await waitForPaint()
+
+    const place = box("overview")
+    const icon = document.getElementById("icon")?.getBoundingClientRect()
+    expect(place.height).toBe(height)
+    expect(icon && icon.top - place.top).toBeCloseTo(
+      icon ? place.bottom - icon.bottom : 0,
+      0,
+    )
+  })
+
   describe("a name that is too long for its place", () => {
     const LONG_WORD = "Overinsuranceundertakingsadministration"
     const ICON = `<svg class="lt-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16" /></svg>`

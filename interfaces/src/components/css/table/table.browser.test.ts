@@ -16,6 +16,7 @@ import "./table.css"
 import "../checkbox/checkbox.css"
 import "../sr-only/sr-only.css"
 import "../tooltip/tooltip.css"
+import "../../frame/dialog/dialog.css"
 import "../../frame/popover/popover.css"
 
 describe("lt-table", () => {
@@ -658,6 +659,10 @@ describe.skipIf(server.browser !== "chromium")("a table on paper", () => {
 describe("what opens from an amount", () => {
   it.each([
     [
+      "a dialog",
+      `<dialog class="lt-dialog" id="opened"><div class="lt-dialog__body">TEXT</div></dialog>`,
+    ],
+    [
       "a popover",
       `<div class="lt-popover" popover="manual" id="opened">TEXT</div>`,
     ],
@@ -675,8 +680,10 @@ describe("what opens from an amount", () => {
     `)
     const opened = document.getElementById("opened") as HTMLElement
     if (opened.popover) opened.showPopover()
+    if (opened instanceof HTMLDialogElement) opened.showModal()
 
-    expect(opened.scrollWidth).toBeLessThanOrEqual(opened.clientWidth)
+    for (const box of [opened, ...opened.children])
+      expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth)
     expect(getComputedStyle(opened).textAlign).toBe("start")
   })
 })

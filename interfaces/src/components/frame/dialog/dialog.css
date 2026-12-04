@@ -22,6 +22,9 @@
     font-family: inherit;
     font-size: var(--lt-font-size-m);
     line-height: var(--lt-line-height-default);
+    /* Both are inherited, and an amount's cell in a table has its own. */
+    white-space: normal;
+    text-align: start;
     color: var(--lt-color-neutral-text-strong);
     background: var(--lt-color-neutral-canvas);
     border: 1px solid var(--lt-color-neutral-border-subtle);

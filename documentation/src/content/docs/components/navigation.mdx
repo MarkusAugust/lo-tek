@@ -164,7 +164,7 @@ The place is marked with a line as well as with colour, and the line is there in
 `} />
 
 - **A group** is an item with a list of its own. A heading before the list names it, and the list points at the heading with `aria-labelledby`. Without a heading there is a line before the group, and the list gets its name from `aria-label`.
-- **An icon** is an `lt-icon` before the text, with `aria-hidden="true"`.
+- **An icon** is an `lt-icon` before the text, with `aria-hidden="true"`. If it comes after the text, as an arrow does, put the text in a `<span>`: the stylesheet cannot see a text without an element, and takes the icon for the first thing in the link. A place with an icon alone needs a name, in `aria-label` or an `lt-sr-only`.
 - **A number** is an `lt-badge` after the text. Say what it counts in an `lt-sr-only`.
 
 In a row the groups stand after each other, with the heading in front of its places. Two or three groups are too much for most headers, so use them in the column.

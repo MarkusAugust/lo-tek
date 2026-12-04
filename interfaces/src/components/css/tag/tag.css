@@ -55,8 +55,11 @@
       forced-color-adjust: none;
       background-color: Highlight;
       border-color: Highlight;
-      outline-color: CanvasText;
       color: HighlightText;
+    }
+
+    .lt-tag[aria-pressed="true"][data-selectable]:focus-visible {
+      outline-color: CanvasText;
     }
   }
 }

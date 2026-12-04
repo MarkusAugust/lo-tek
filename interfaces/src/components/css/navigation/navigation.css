@@ -80,8 +80,10 @@
     box-sizing: border-box;
     position: relative;
     display: block;
-    /* The padding fills up to the height of a target, so the text is in the
-       middle also when it is one line. */
+    /* For a place with an icon alone, which has no line of text. The padding
+       fills up to the same height, so a text is in the middle also when it is
+       one line. */
+    min-block-size: var(--lt-spacing-10);
     padding-block: max(
       var(--lt-navigation-padding-block, var(--lt-spacing-2)),
       (var(--lt-spacing-10) - 1lh) /
@@ -278,6 +280,7 @@
 
   /* 44 pixels, for a finger. */
   .lt-navigation__list:popover-open a:where(:not([class~="lt-button"])) {
+    min-block-size: calc(var(--lt-spacing-10) + var(--lt-spacing-1));
     padding-block: max(
       var(--lt-navigation-padding-block, var(--lt-spacing-2)),
       (var(--lt-spacing-10) + var(--lt-spacing-1) - 1lh) /

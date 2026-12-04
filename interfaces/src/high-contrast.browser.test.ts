@@ -216,6 +216,22 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
     }
   })
 
+  it("draws the focus ring on what is chosen in a system colour", async () => {
+    mount(`
+      <button class="lt-button" aria-pressed="true" id="button">Bold</button>
+      <button class="lt-tag" data-selectable aria-pressed="true" id="tag">Cutter</button>
+      <ul class="lt-pagination"><li><a href="#" aria-current="page" id="page">2</a></li></ul>
+    `)
+    await setHighContrast(true)
+    const system = getComputedStyle(document.body).color
+
+    for (const id of ["button", "tag", "page"]) {
+      await userEvent.tab()
+      expect(document.activeElement?.id).toBe(id)
+      expect(style(id).outlineColor, id).toBe(system)
+    }
+  })
+
   it("tells the done, the current and the coming steps apart", async () => {
     // The mode forces our colours, so every marker had the same border and
     // background, and only the check was left to say which steps were done.

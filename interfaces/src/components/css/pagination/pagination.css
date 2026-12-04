@@ -91,8 +91,11 @@
     .lt-pagination [aria-current="page"]:hover {
       forced-color-adjust: none;
       background-color: Highlight;
-      outline-color: CanvasText;
       color: HighlightText;
+    }
+
+    .lt-pagination [aria-current="page"]:focus-visible {
+      outline-color: CanvasText;
     }
   }
 }
