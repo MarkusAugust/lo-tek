@@ -471,7 +471,7 @@ const popover: Contract = {
       // opens is what fails.
       name: "the panel not recognised",
       replace: [
-        '<ul class="lt-popover" id="actions" popover="auto">',
+        '<ul class="lt-popover lt-menu" id="actions" popover="auto">',
         '<ul id="actions">',
       ],
       failsAt: "focus-trigger",
@@ -482,6 +482,54 @@ const popover: Contract = {
       replace: [">Actions</button>", "></button>"],
       failsAt: "focus-trigger",
       lotekCheck: { not: "an empty button can get its text from a script" },
+    },
+  ],
+}
+
+/*
+ * Buttons and links, and not role="menu": the focus goes into the panel with
+ * Tab, and from one to the next. The list around them is left out of the
+ * contract: Safari takes a list without bullets for no list, as the page on
+ * lists says, and the contract for lists has that.
+ */
+const menu: Contract = {
+  component: "menu",
+  steps: [
+    {
+      name: "open",
+      do: [{ focus: "#job-menu > button" }, { press: "Enter" }],
+      focus: { role: "button", name: "Job 222-0481", states: ["expanded"] },
+    },
+    {
+      name: "into-the-menu",
+      do: [{ press: "Tab" }],
+      focus: { role: "button", name: "Extend the deadline" },
+    },
+    {
+      name: "next-item",
+      do: [{ press: "Tab" }],
+      focus: { role: "button", name: "Put it on hold" },
+    },
+    {
+      // Past the line between the groups, which takes no focus.
+      name: "next-group",
+      do: [{ press: "Tab" }],
+      focus: { role: "button", name: "Cancel the job" },
+    },
+  ],
+  mutations: [
+    {
+      name: "an item made of a div",
+      replace: [
+        '<button class="lt-button" data-variant="ghost">Put it on hold</button>',
+        '<div class="lt-button" data-variant="ghost">Put it on hold</div>',
+      ],
+      failsAt: "next-item",
+    },
+    {
+      name: "the component not registered",
+      replace: ["defineLtPopover()\n", "\n"],
+      failsAt: "open",
     },
   ],
 }
@@ -1609,9 +1657,34 @@ const button: Contract = {
  * tabindex="0", so screen readers still find it and say that it is
  * unavailable, as the page says.
  */
+/** Pressed is the state a screen reader says, and what the look comes from. */
+const buttonPressed: Contract = {
+  component: "button",
+  example: 2,
+  steps: [
+    {
+      name: "focus-pressed-button",
+      do: [{ focus: "button:nth-of-type(1)" }],
+      focus: { role: "button", name: "Watch this floor", states: ["pressed"] },
+    },
+    {
+      name: "focus-button-that-is-not",
+      do: [{ focus: "button:nth-of-type(2)" }],
+      focus: { role: "button", name: "Show the tides", notStates: ["pressed"] },
+    },
+  ],
+  mutations: [
+    {
+      name: "the state left out",
+      replace: [' aria-pressed="true"', ""],
+      failsAt: "focus-pressed-button",
+    },
+  ],
+}
+
 const buttonDisabled: Contract = {
   component: "button",
-  example: 1,
+  example: 3,
   steps: [
     {
       name: "read-disabled-button",
@@ -1667,31 +1740,6 @@ const card: Contract = {
   example: 0,
   steps: [
     {
-/** Pressed is the state a screen reader says, and what the look comes from. */
-const buttonPressed: Contract = {
-  component: "button",
-  example: 2,
-  steps: [
-    {
-      name: "focus-pressed-button",
-      do: [{ focus: "button:nth-of-type(1)" }],
-      focus: { role: "button", name: "Watch this floor", states: ["pressed"] },
-    },
-    {
-      name: "focus-button-that-is-not",
-      do: [{ focus: "button:nth-of-type(2)" }],
-      focus: { role: "button", name: "Show the tides", notStates: ["pressed"] },
-    },
-  ],
-  mutations: [
-    {
-      name: "the state left out",
-      replace: [' aria-pressed="true"', ""],
-      failsAt: "focus-pressed-button",
-    },
-  ],
-}
-
       name: "read-the-card",
       do: [],
       nodes: [
@@ -1733,7 +1781,7 @@ const buttonPressed: Contract = {
  */
 const cardInteractive: Contract = {
   component: "card",
-  example: 3,
+  example: 1,
   steps: [
     {
       name: "focus-card",
@@ -1752,6 +1800,39 @@ const cardInteractive: Contract = {
         '<div class="lt-card" data-interactive>',
       ],
       failsAt: "focus-card",
+    },
+  ],
+}
+
+/*
+ * The label is a term and the value a definition (HTML-AAM: <dt> and <dd>),
+ * so a screen reader can say which is which. The <div> around the pair
+ * changes nothing.
+ */
+const descriptionList: Contract = {
+  component: "description-list",
+  example: 0,
+  steps: [
+    {
+      name: "read-a-pair",
+      do: [],
+      nodes: [
+        {
+          element: "div:nth-of-type(2) > dt",
+          is: { role: "term", name: "", text: "Budget" },
+        },
+        {
+          element: "div:nth-of-type(2) > dd",
+          is: { role: "definition", name: "", text: "EB 5,000,000" },
+        },
+      ],
+    },
+  ],
+  mutations: [
+    {
+      name: "the label made of a span",
+      replace: ["<dt>Budget</dt>", "<span>Budget</span>"],
+      failsAt: "read-a-pair",
     },
   ],
 }
@@ -1814,39 +1895,6 @@ const dividerDecoration: Contract = {
 /** The error text is the field's description, and the field is invalid. */
 const errorText: Contract = {
   component: "error-text",
-/*
- * The label is a term and the value a definition (HTML-AAM: <dt> and <dd>),
- * so a screen reader can say which is which. The <div> around the pair
- * changes nothing.
- */
-const descriptionList: Contract = {
-  component: "description-list",
-  example: 0,
-  steps: [
-    {
-      name: "read-a-pair",
-      do: [],
-      nodes: [
-        {
-          element: "div:nth-of-type(2) > dt",
-          is: { role: "term", name: "", text: "Budget" },
-        },
-        {
-          element: "div:nth-of-type(2) > dd",
-          is: { role: "definition", name: "", text: "EB 5,000,000" },
-        },
-      ],
-    },
-  ],
-  mutations: [
-    {
-      name: "the label made of a span",
-      replace: ["<dt>Budget</dt>", "<span>Budget</span>"],
-      failsAt: "read-a-pair",
-    },
-  ],
-}
-
   example: 0,
   steps: [
     {
@@ -2837,6 +2885,7 @@ export const CONTRACTS: Contract[] = [
   errorSummary,
   errorSummaryWithoutFocus,
   popover,
+  menu,
   rows,
   term,
   toast,
@@ -2866,9 +2915,11 @@ export const CONTRACTS: Contract[] = [
   badge,
   breadcrumbs,
   button,
+  buttonPressed,
   buttonDisabled,
   card,
   cardInteractive,
+  descriptionList,
   divider,
   dividerDecoration,
   errorText,
@@ -2895,5 +2946,3 @@ export const CONTRACTS: Contract[] = [
   tag,
   tooltip,
 ]
-  buttonPressed,
-  descriptionList,

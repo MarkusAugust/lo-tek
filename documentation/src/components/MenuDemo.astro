@@ -1,0 +1,27 @@
+---
+import { lt } from "@lo-tek/interfaces"
+import Preview from "./Preview.astro"
+
+// The server writes the panel's wiring, and the class of the menu with it.
+const box = lt.popover({ id: "demo-menu-panel", menu: true })
+---
+
+<Preview id="demo-menu" styles={["popover", "menu"]} maxWidth="30rem">
+	<lt-popover {...box.host}>
+		<button {...box.trigger} {...lt.button({ variant: "secondary" })}>Job 222-0481</button>
+
+		<ul {...box.panel}>
+			<li><button {...lt.button({ variant: "ghost" })} type="button">Extend the deadline</button></li>
+			<li><button {...lt.button({ variant: "ghost" })} type="button">Put it on hold</button></li>
+			<li class={lt.menu.group}>
+				<button {...lt.button({ variant: "danger" })} type="button">Cancel the job</button>
+			</li>
+		</ul>
+	</lt-popover>
+</Preview>
+
+<script>
+	import { defineLtPopover } from "@lo-tek/interfaces/popover"
+
+	defineLtPopover()
+</script>

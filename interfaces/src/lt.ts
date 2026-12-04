@@ -18,6 +18,7 @@ import { input } from "./components/css/input/input.js"
 import { label } from "./components/css/label/label.js"
 import { link } from "./components/css/link/link.js"
 import { list } from "./components/css/list/list.js"
+import { menu } from "./components/css/menu/menu.js"
 import { pagination } from "./components/css/pagination/pagination.js"
 import { paragraph } from "./components/css/paragraph/paragraph.js"
 import { progress } from "./components/css/progress/progress.js"
@@ -90,8 +91,8 @@ export const lt = {
    * content.
    */
   connectionStatus,
-  dialog,
   descriptionList,
+  dialog,
   divider,
   errorText,
   /**
@@ -126,6 +127,7 @@ export const lt = {
   legend,
   link,
   list,
+  menu,
   pagination,
   paragraph,
   /**

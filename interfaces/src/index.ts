@@ -123,6 +123,8 @@ export type {
   NonDefaultListVariant,
 } from "./components/css/list/list.js"
 export { list } from "./components/css/list/list.js"
+export type { MenuAttributes } from "./components/css/menu/menu.js"
+export { menu } from "./components/css/menu/menu.js"
 export type { PaginationAttributes } from "./components/css/pagination/pagination.js"
 export { pagination } from "./components/css/pagination/pagination.js"
 export type {

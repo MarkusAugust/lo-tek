@@ -55,6 +55,7 @@ import { popover } from "./popover"
 import "../../../tokens/tokens.css"
 import "./popover.css"
 import "../../css/button/button.css"
+import "../../css/menu/menu.css"
 
 /**
  * The popover in the "Plain HTML" recipe, without its scripts and without the
@@ -96,7 +97,7 @@ function swap(text: string, from: string | RegExp, to: string): string {
 /** The recipe's button, its panel and their texts, read from it. */
 const TRIGGER_TAG = HOST.match(/<button[^>]*>/)?.[0] ?? ""
 const TRIGGER_TEXT = HOST.match(/<button[^>]*>([^<]+)<\/button>/)?.[1] ?? ""
-const PANEL_TAG = HOST.match(/<ul class="lt-popover"[^>]*>/)?.[0] ?? ""
+const PANEL_TAG = HOST.match(/<ul class="lt-popover[^>]*>/)?.[0] ?? ""
 const PANEL_ID = PANEL_TAG.match(/\sid="([^"]+)"/)?.[1]
 const ITEMS = [
   ...(HOST.match(/<ul[\s\S]*<\/ul>/)?.[0] ?? "").matchAll(
@@ -128,6 +129,7 @@ const builder = (open: boolean) => {
     id: PANEL_ID,
     open,
     placement: PLACEMENT as "bottom-end",
+    menu: true,
   })
   // The builder's host and panel can be the recipe's exactly, so they are not
   // `swap`ed.

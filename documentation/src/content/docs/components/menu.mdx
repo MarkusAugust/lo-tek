@@ -1,0 +1,319 @@
+---
+title: Menu
+description: The list of actions in a popover, where each action fills its row. A CSS component with two classes and no JavaScript of its own.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components"
+import Example from "../../../components/Example.astro"
+import MenuDemo from "../../../components/MenuDemo.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
+
+The class goes on the `<ul>` that is the panel of a [Popover](../popover/), so the list has both classes. Each `<li>` holds one action: a ghost button, a link that looks like one, or a form with a button in it. The action fills the width of the panel with its text at the start, so the whole row lights up and can be hit.
+
+The opening, the position, Escape and the click outside are the popover's.
+
+## How to use it
+
+<Tabs>
+  <TabItem label="Try it">
+    <MenuDemo />
+  </TabItem>
+  <TabItem label="Plain HTML">
+    ```html
+    <!-- The stylesheets the page needs. Without a build step it is `<link>`,
+         not `import`: a browser does not resolve a package name. -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/popover/popover.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/menu/menu.css">
+    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+    ```
+
+    ```html
+    <lt-popover id="job-menu">
+      <button class="lt-button" data-variant="secondary" type="button">Job 222-0481</button>
+
+      <!-- Each action posts to the server, so the menu closes when the next
+           page arrives, and no script has to close it. -->
+      <ul class="lt-popover lt-menu" id="job-actions">
+        <li>
+          <form action="/jobs/222-0481/extend" method="post">
+            <button class="lt-button" data-variant="ghost">Extend the deadline</button>
+          </form>
+        </li>
+        <li>
+          <form action="/jobs/222-0481/hold" method="post">
+            <button class="lt-button" data-variant="ghost">Put it on hold</button>
+          </form>
+        </li>
+        <li class="lt-menu__group">
+          <form action="/jobs/222-0481/cancel" method="post">
+            <button class="lt-button" data-variant="danger">Cancel the job</button>
+          </form>
+        </li>
+      </ul>
+    </lt-popover>
+
+    <!-- Once for the whole app, in the page template. Not once per component. -->
+    <script type="module">
+      import { defineLtPopover } from
+        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/popover/lt-popover.js"
+
+      defineLtPopover()
+    </script>
+    ```
+  </TabItem>
+  <TabItem label="React">
+    ```ts
+    // src/lotek.d.ts, gives <lt-popover> types in JSX
+    import "@lo-tek/interfaces/react-jsx"
+    ```
+
+    ```tsx
+    // main.tsx, runs once when the app starts
+    import { defineLtPopover } from "@lo-tek/interfaces/popover"
+    import "@lo-tek/interfaces/tokens.css"
+    import "@lo-tek/interfaces/popover.css"
+    import "@lo-tek/interfaces/menu.css"
+
+    defineLtPopover()
+    ```
+
+    ```tsx
+    import { useRef } from "react"
+    import { lt } from "@lo-tek/interfaces/react"
+
+    type Props = { job: string; onExtend: () => void; onCancel: () => void }
+
+    export function JobMenu({ job, onExtend, onCancel }: Props) {
+      const menu = useRef<HTMLElement & { hide(): void }>(null)
+      const box = lt.popover({ id: `actions-${job}`, menu: true })
+
+      const choose = (action: () => void) => () => {
+        action()
+        menu.current?.hide()
+      }
+
+      return (
+        <lt-popover ref={menu} {...box.host}>
+          <button {...box.trigger} {...lt.button({ variant: "secondary" })}>
+            Job {job}
+          </button>
+
+          <ul {...box.panel}>
+            <li>
+              <button {...lt.button({ variant: "ghost" })} type="button" onClick={choose(onExtend)}>
+                Extend the deadline
+              </button>
+            </li>
+            <li className={lt.menu.group}>
+              <button {...lt.button({ variant: "danger" })} type="button" onClick={choose(onCancel)}>
+                Cancel the job
+              </button>
+            </li>
+          </ul>
+        </lt-popover>
+      )
+    }
+    ```
+
+    `menu: true` gives the panel both classes. The panel stays open after a choice until you call `hide()`.
+  </TabItem>
+  <TabItem label="Astro">
+    ```astro
+    ---
+    import { lt } from "@lo-tek/interfaces"
+    import "@lo-tek/interfaces/tokens.css"
+    import "@lo-tek/interfaces/popover.css"
+    import "@lo-tek/interfaces/menu.css"
+
+    const { job } = Astro.props
+    const box = lt.popover({ id: `actions-${job}`, menu: true })
+    ---
+
+    <lt-popover {...box.host}>
+      <button {...box.trigger} {...lt.button({ variant: "secondary" })}>Job {job}</button>
+
+      <ul {...box.panel}>
+        <li>
+          <a {...lt.button({ variant: "ghost" })} href={`/jobs/${job}/history`}>See the history</a>
+        </li>
+        <li class={lt.menu.group}>
+          <form action={`/jobs/${job}/cancel`} method="post">
+            <button {...lt.button({ variant: "danger" })}>Cancel the job</button>
+          </form>
+        </li>
+      </ul>
+    </lt-popover>
+
+    <script>
+      import { defineLtPopover } from "@lo-tek/interfaces/popover"
+      defineLtPopover()
+    </script>
+    ```
+
+    `menu: true` gives the panel both classes.
+  </TabItem>
+  <TabItem label="Datastar">
+    ```html
+    <!-- The stylesheets the page needs. Without a build step it is `<link>`,
+         not `import`: a browser does not resolve a package name. -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/popover/popover.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/menu/menu.css">
+    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+
+    <div data-signals="{jobMenuOpen: false}">
+      <lt-popover
+        server-controlled
+        data-attr:open="$jobMenuOpen"
+        data-on:popover-toggle="$jobMenuOpen = evt.detail.open"
+      >
+        <button class="lt-button" data-variant="secondary" type="button">Job 222-0481</button>
+
+        <ul class="lt-popover lt-menu" id="job-actions">
+          <li>
+            <button class="lt-button" data-variant="ghost" type="button"
+                    data-on:click="$jobMenuOpen = false; @post('/jobs/222-0481/extend')">
+              Extend the deadline
+            </button>
+          </li>
+          <li class="lt-menu__group">
+            <button class="lt-button" data-variant="danger" type="button"
+                    data-on:click="$jobMenuOpen = false; @post('/jobs/222-0481/cancel')">
+              Cancel the job
+            </button>
+          </li>
+        </ul>
+      </lt-popover>
+    </div>
+
+    <!-- Once for the whole app, in the page template. Not once per component. -->
+    <script type="module">
+      import { defineLtPopover } from
+        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/popover/lt-popover.js"
+
+      defineLtPopover()
+    </script>
+
+    <!-- Datastar itself, after the registration: module scripts run in the
+         order they stand, so no request goes out before the web components
+         exist. Without it the `data-` attributes below do nothing. -->
+    <script type="module"
+            src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
+    ```
+
+    `server-controlled` belongs with it when the signal controls `open`. See [Popover](../popover/).
+  </TabItem>
+  <TabItem label="kotlinx.html">
+    On a Kotlin server you call `Lt.popover()`, here with kotlinx.html and `lo-tek-kotlinx-html`. `menu = true` gives the panel both classes.
+
+    ```kotlin
+    import kotlinx.html.*
+    import no.lotek.*
+    import no.lotek.html.lt
+    import no.lotek.html.ltPopover
+
+    fun FlowContent.jobMenu() {
+        val menu = Lt.popover(id = "job-actions", menu = true)
+        ltPopover {
+            id = "job-menu"
+            lt(menu.host)
+            button { lt(Lt.button(variant = ButtonVariant.SECONDARY), menu.trigger); type = ButtonType.button; +"Job 222-0481" }
+            ul {
+                lt(menu.panel)
+                li {
+                    form(action = "/jobs/222-0481/extend", method = FormMethod.post) {
+                        button { lt(Lt.button(variant = ButtonVariant.GHOST)); +"Extend the deadline" }
+                    }
+                }
+                li {
+                    form(action = "/jobs/222-0481/hold", method = FormMethod.post) {
+                        button { lt(Lt.button(variant = ButtonVariant.GHOST)); +"Put it on hold" }
+                    }
+                }
+                li {
+                    lt(Lt.menu.group)
+                    form(action = "/jobs/222-0481/cancel", method = FormMethod.post) {
+                        button { lt(Lt.button(variant = ButtonVariant.DANGER)); +"Cancel the job" }
+                    }
+                }
+            }
+        }
+    }
+    ```
+
+    ```kotlin
+    // Once for the whole app, in the page template. Not once per component.
+    head { link(rel = "stylesheet", href = LotekWebJar.CSS) }
+    body {
+        jobMenu()
+        script(type = "module") { unsafe { +"import { defineLt } from \"${LotekWebJar.REGISTER}\"; defineLt()" } }
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+If the list is already on the page, set the two on it together. `lt.menu()` gives the menu's class alone:
+
+```ts
+import { lt } from "@lo-tek/interfaces"
+
+const box = lt.popover({ id: "job-actions" })
+
+lt.setAttributes(document.querySelector("#job-actions"), box.panel, lt.menu())
+```
+
+## The items
+
+| Markup | Used for |
+| --- | --- |
+| `<button class="lt-button" data-variant="ghost">` | An action |
+| `<a class="lt-button" data-variant="ghost" href="…">` | A way to another page |
+| `<button class="lt-button" data-variant="danger">` | An action that cannot be undone. Only the text is in the colour, until the mouse is over it |
+| `<li class="lt-menu__group">` | The first item in a new group, with a line above it |
+| `aria-current="page"` on a link | The page the reader is on |
+| `aria-pressed="true"` on a button | A setting that is on |
+
+An icon goes before the text. Here the panel is held open, to show the items:
+
+<Example styles={["popover", "menu", "icon"]} layout="stack" maxWidth="22rem" previewCss={`
+.lt-popover.lt-menu { display: block; position: static; }
+`} code={`
+<ul class="lt-popover lt-menu" id="sector-9">
+  <li><a class="lt-button" data-variant="ghost" href="#" aria-current="page">Overview</a></li>
+  <li><a class="lt-button" data-variant="ghost" href="#">Incidents</a></li>
+  <li class="lt-menu__group">
+    <button class="lt-button" data-variant="ghost" type="button">
+      <svg class="lt-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+      Add a relay
+    </button>
+  </li>
+</ul>
+`} />
+
+The items have their own room, `--lt-menu-item-padding`. A menu in a table where `--lt-button-padding` is set to keep the rows low is as large as any other.
+
+## Classes you can style
+
+| Class | What it is |
+| --- | --- |
+| `.lt-menu` | The list, on the same `<ul>` as `.lt-popover` |
+| `.lt-menu__group` | The `<li>` that starts a new group |
+
+| Variable | Default |
+| --- | --- |
+| `--lt-menu-item-padding` | `var(--lt-spacing-2) var(--lt-spacing-3)` |
+| `--lt-popover-padding` | `var(--lt-spacing-1)` in a menu, the space around the items |
+
+The width and the corners are the popover's. See [Popover](../popover/#classes-you-can-style) and [Customising](../../customising/).
+
+## Accessibility
+
+<ScreenReaderContract component="menu" />
+
+- It is a list of buttons and links, and Tab goes from one to the next. Do not write `role="menu"`: a screen reader then promises arrow keys and no Tab, as in a program on the computer, and the list does not have them.
+- The line between two groups is for the eye. A screen reader reads one list, with the number of items in it. Safari does not take a `<ul>` without bullets for a list: write `role="list"` on it if the number matters. See [List](../list/).
+- The order is the one in the markup. Put an action that cannot be undone last, in a group of its own.

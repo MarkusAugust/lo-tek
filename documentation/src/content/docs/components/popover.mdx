@@ -37,7 +37,7 @@ defineLtPopover()
          not `import`: a browser does not resolve a package name. -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/popover/popover.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/button/button.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/menu/menu.css">
     <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
     ```
 
@@ -50,7 +50,7 @@ defineLtPopover()
 
       <!-- Each action posts to the server, so the menu closes when the next
            page arrives, and no script has to close it. -->
-      <ul class="lt-popover" id="actions" popover="auto">
+      <ul class="lt-popover lt-menu" id="actions" popover="auto">
         <li>
           <form action="/loans/LDG-117/return" method="post">
             <button class="lt-button" data-variant="ghost">Mark LDG-117 returned</button>
@@ -87,7 +87,7 @@ defineLtPopover()
     // main.tsx, runs once when the app starts
     import { defineLtPopover } from "@lo-tek/interfaces/popover"
     import "@lo-tek/interfaces/popover.css"
-    import "@lo-tek/interfaces/button.css"
+    import "@lo-tek/interfaces/menu.css"
 
     defineLtPopover()
     ```
@@ -99,7 +99,7 @@ defineLtPopover()
 
     export function ActionsMenu({ onReturned }: { onReturned: () => void }) {
       const menu = useRef<HTMLElement & { hide(): void }>(null)
-      const box = lt.popover({ id: "actions", placement: "bottom-end" })
+      const box = lt.popover({ id: "actions", placement: "bottom-end", menu: true })
 
       const choose = (action: () => void) => () => {
         action()
@@ -130,21 +130,20 @@ defineLtPopover()
     ```astro
     ---
     import { lt } from "@lo-tek/interfaces"
-    import "@lo-tek/interfaces/button.css"
-    import "@lo-tek/interfaces/link.css"
     import "@lo-tek/interfaces/tokens.css"
     import "@lo-tek/interfaces/popover.css"
+    import "@lo-tek/interfaces/menu.css"
 
-    const box = lt.popover({ id: "actions", placement: "bottom-end" })
-
+    const box = lt.popover({ id: "actions", placement: "bottom-end", menu: true })
+    const item = lt.button({ variant: "ghost" })
     ---
 
     <lt-popover {...box.host}>
       <button {...box.trigger} {...lt.button({ variant: "secondary" })}>Actions</button>
 
       <ul {...box.panel}>
-        <li><a {...lt.link()} href="/breakers/LDG-117/history">Rental history</a></li>
-        <li><a {...lt.link()} href="/breakers/LDG-117/terms">Rental terms</a></li>
+        <li><a {...item} href="/breakers/LDG-117/history">Rental history</a></li>
+        <li><a {...item} href="/breakers/LDG-117/terms">Rental terms</a></li>
       </ul>
     </lt-popover>
 
@@ -162,7 +161,7 @@ defineLtPopover()
          not `import`: a browser does not resolve a package name. -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/popover/popover.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/button/button.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/menu/menu.css">
     <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
 
     <div data-signals="{menuOpen: false}">
@@ -174,7 +173,7 @@ defineLtPopover()
       >
         <button class="lt-button" data-variant="secondary" type="button">Actions</button>
 
-        <ul class="lt-popover" id="actions">
+        <ul class="lt-popover lt-menu" id="actions">
           <li>
             <button class="lt-button" data-variant="ghost" type="button" data-on:click="$menuOpen = false">
               Mark LDG-117 returned
@@ -213,7 +212,7 @@ defineLtPopover()
     import no.lotek.html.ltPopover
 
     fun FlowContent.actionsMenu() {
-        val menu = Lt.popover(id = "actions", placement = PopoverPlacement.BOTTOM_END)
+        val menu = Lt.popover(id = "actions", placement = PopoverPlacement.BOTTOM_END, menu = true)
         ltPopover {
             id = "menu"
             lt(menu.host)
@@ -246,10 +245,12 @@ defineLtPopover()
   </TabItem>
 </Tabs>
 
+The panel is a list of actions here, and `lt-menu` gives the list its look. `lt.popover()` writes it with `menu: true`. See [Menu](../menu/). Anything else can be in the panel, as a text or a field, and then it is a `<div class="lt-popover">`.
+
 The panel's id comes from the template, and the button points to it. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render: a morph recognises an element by its id. See [Ids that survive an update](/markup-and-behaviour/#ids-that-survive-an-update).
 
 ```ts
-const box = lt.popover({ id: "actions", placement: "bottom-end" })
+const box = lt.popover({ id: "actions", placement: "bottom-end", menu: true })
 ```
 
 ```html
@@ -257,7 +258,7 @@ const box = lt.popover({ id: "actions", placement: "bottom-end" })
   <button class="lt-button" data-variant="secondary" type="button"
           aria-expanded="false" aria-controls="actions" popovertarget="actions">Actions</button>
 
-  <ul class="lt-popover" id="actions" popover="auto">
+  <ul class="lt-popover lt-menu" id="actions" popover="auto">
     <li><button class="lt-button" data-variant="ghost" type="button">Mark LDG-117 returned</button></li>
     <li><button class="lt-button" data-variant="ghost" type="button">Charge the late fee</button></li>
   </ul>

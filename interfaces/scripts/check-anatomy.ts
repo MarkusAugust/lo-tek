@@ -63,7 +63,6 @@ const cases: Case[] = [
     },
     expected: `<dl class="lt-description-list" data-variant="divided"><div><dt>Budget</dt><dd>EB 5,000,000</dd></div><div><dt>Deadline</dt><dd>31 May 2079</dd></div></dl>`,
   },
-  // The menu gives the panel's class too, and it is written once.
   {
     builder: "popover",
     instance: {

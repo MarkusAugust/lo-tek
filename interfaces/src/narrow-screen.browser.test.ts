@@ -185,6 +185,18 @@ const COMPONENTS: Record<string, Case[]> = {
       </ul>`,
     },
   ],
+  menu: [
+    {
+      markup: `<lt-popover open>
+        <button class="lt-button" type="button">Actions</button>
+        <ul class="lt-popover lt-menu" id="menu-actions">
+          <li><button class="lt-button" data-variant="ghost" type="button">${LONG}</button></li>
+          <li class="lt-menu__group"><button class="lt-button" data-variant="danger" type="button">Cancel it</button></li>
+        </ul>
+      </lt-popover>`,
+      opened: ".lt-menu:popover-open",
+    },
+  ],
   pagination: [
     {
       markup: `<ul class="lt-pagination">

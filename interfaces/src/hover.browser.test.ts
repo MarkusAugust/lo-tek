@@ -25,6 +25,7 @@ import "./components/css/button/button.css"
 import "./components/css/checkbox/checkbox.css"
 import "./components/css/radio/radio.css"
 import "./components/css/switch/switch.css"
+import "./components/css/menu/menu.css"
 import "./components/css/pagination/pagination.css"
 import "./components/css/table/table.css"
 import "./components/frame/tabs/tabs.css"
@@ -65,6 +66,11 @@ const CASES: Case[] = [
   {
     rule: '.lt-button[data-variant="danger"]:where(:hover, [aria-pressed="true"]):where( :not(:disabled, [aria-disabled="true"]) )',
     markup: `<button class="lt-button" data-variant="danger">Delete</button>`,
+    selector: ".lt-button",
+  },
+  {
+    rule: ':is(.lt-menu > li, .lt-menu > li > form) > .lt-button[data-variant="danger"]:not( :hover, :disabled, [aria-disabled="true"], [aria-pressed="true"] )',
+    markup: `<ul class="lt-menu"><li><button class="lt-button" data-variant="danger" type="button">Write it off</button></li></ul>`,
     selector: ".lt-button",
   },
   {
@@ -340,13 +346,13 @@ describe("hover does not beat the state", () => {
         <button class="lt-button" data-variant="secondary" id="secondary-off" disabled>Off</button>
         <button class="lt-button" data-variant="ghost" id="ghost-off" disabled>Off</button>
         <button class="lt-button" data-variant="danger" id="danger-off" disabled>Off</button>
+        <button class="lt-button" aria-pressed="true" id="pressed-off" disabled>Off</button>
         <input type="checkbox" class="lt-checkbox" id="box-plain" />
         <input type="checkbox" class="lt-checkbox" id="box-invalid" data-state="invalid" />
         <input type="checkbox" class="lt-checkbox" id="box-checked" checked />
         <input type="checkbox" class="lt-checkbox" id="box-off" disabled />
         <input type="radio" class="lt-radio" id="radio-invalid" data-state="invalid" />
         <input type="radio" class="lt-radio" id="radio-checked" checked />
-        <button class="lt-button" aria-pressed="true" id="pressed-off" disabled>Off</button>
         <input type="checkbox" role="switch" class="lt-switch" id="switch-checked" checked />
       </div>`
     // To a separate, empty element. `unhover(body)` moves the mouse to the

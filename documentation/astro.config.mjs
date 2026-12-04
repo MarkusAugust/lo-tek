@@ -195,6 +195,7 @@ export default defineConfig({
                 { label: "Label", slug: "components/label" },
                 { label: "Link", slug: "components/link" },
                 { label: "List", slug: "components/list" },
+                { label: "Menu", slug: "components/menu" },
                 { label: "Pagination", slug: "components/pagination" },
                 { label: "Paragraph", slug: "components/paragraph" },
                 { label: "Progress", slug: "components/progress" },
