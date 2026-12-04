@@ -21,11 +21,16 @@ package no.lotek
  * With [css], the text of the stylesheets the page loads, it also reports a
  * class none of them styles, and a value without a rule.
  *
+ * With [manifest], the text of a `manifest.json`, it checks against that one
+ * instead of the manifest in the package, as [Lotek.diagnoseMarkup] does:
+ * the one `lotekManifest` writes, with the components the project has taken
+ * over.
+ *
  * The message has one line per finding, like `12:30: error: message [rule]`,
  * and that is what a coding agent reads and fixes from.
  */
-fun assertLotek(html: String, fragment: Boolean = false, css: List<String>? = null) {
-    report(if (fragment) Lotek.diagnoseMarkup(html, css) else Lotek.diagnosePage(html, css))
+fun assertLotek(html: String, fragment: Boolean = false, css: List<String>? = null, manifest: String? = null) {
+    report(if (fragment) Lotek.diagnoseMarkup(html, css, manifest) else Lotek.diagnosePage(html, css, manifest))
 }
 
 /**
@@ -42,10 +47,23 @@ fun assertLotek(html: String, fragment: Boolean = false, css: List<String>? = nu
  * assertLotekRendered { script -> page.evaluate(script) }
  * ```
  */
-fun assertLotekRendered(evaluate: (String) -> Any?) {
+fun assertLotekRendered(evaluate: (String) -> Any?) = assertRendered(null, evaluate)
+
+/**
+ * The same, against [manifest], the text of a `manifest.json`, instead of
+ * the manifest in the package: the one `lotekManifest` writes, with the
+ * components the project has taken over.
+ *
+ * ```kotlin
+ * assertLotekRendered(manifest) { script -> page.evaluate(script) }
+ * ```
+ */
+fun assertLotekRendered(manifest: String, evaluate: (String) -> Any?) = assertRendered(manifest, evaluate)
+
+private fun assertRendered(manifest: String?, evaluate: (String) -> Any?) {
     val rendered = evaluate(Lotek.READ_RENDERED_PAGE) as? Map<*, *>
         ?: throw IllegalStateException("The script that reads the page did not return an object with html and css.")
-    report(Lotek.diagnoseRendered(rendered))
+    report(Lotek.diagnoseRendered(rendered, manifest))
 }
 
 private fun report(findings: List<Finding>) {

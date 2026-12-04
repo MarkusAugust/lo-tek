@@ -326,15 +326,18 @@ stylesheet styles and a value without a rule. If you have the stylesheets as tex
 it: the `classes`, the `attributes` with the value a selector requires, and the
 `imports`.
 
-If the project has taken over components, `diagnoseMarkup` and `diagnosePage` take
-the manifest as text in `manifest`, and then check against the same as
-the Gradle plugin and the editor. Without the option, the manifest in the package applies.
-`assertLotek` and `assertLotekRendered` do not take it yet.
+If the project has taken over components, give the check the project's own manifest
+as text, and it checks against the same as the Gradle plugin and the editor. Without it,
+the manifest in the package applies.
 
 ```kotlin
 val manifest = File("build/lotek/manifest.json").readText()
-assertEquals(emptyList(), Lotek.diagnosePage(html, manifest = manifest))
+assertLotek(html, manifest = manifest)
+assertLotekRendered(manifest) { script -> page.evaluate(script) }
 ```
+
+`Lotek.diagnoseMarkup`, `Lotek.diagnosePage` and `Lotek.diagnoseRendered` take it in
+`manifest` too.
 
 The file is written by `lotekManifest`, which is run by `assemble` and not by `test`.
 If the tests are to read it, they must wait for the task:

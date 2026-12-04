@@ -85,13 +85,15 @@ object Lotek {
 
     /**
      * Checks the result of [READ_RENDERED_PAGE]: the page as the browser
-     * rendered it, with the stylesheets it loaded.
+     * rendered it, with the stylesheets it loaded. [manifest] as for
+     * [diagnoseMarkup].
      */
-    fun diagnoseRendered(rendered: Map<*, *>): List<Finding> =
+    fun diagnoseRendered(rendered: Map<*, *>, manifest: String? = null): List<Finding> =
         diagnoseStyled(
             rendered["html"] as String,
             (rendered["css"] as List<*>).map { it as String },
             page = true,
+            manifest,
         )
 
     /**
