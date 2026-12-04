@@ -809,6 +809,11 @@ One finding gives an error code, so it belongs in CI next to the tests. It
 catches \`lt-buton\`, \`data-variant="secundary"\`, \`<lt-modal>\` and
 \`<lt-field>\` without a control or a label.
 
+In a \`.ts\` or \`.js\` file it reads the HTML in the strings and nothing
+else: a template literal tagged \`html\`, a string with \`/* HTML */\` before
+it, and any other that begins with a tag and has an \`<lt-…>\` element or an
+\`lt-\` class in it.
+
 It is made for templates. Comments, \`<script>\` and \`<style>\` are skipped,
 and \`<?…?>\` and \`<%…%>\` inside a tag do not end it early. These are
 tested and give no false findings:
@@ -826,8 +831,8 @@ ${CHECK_IN_TESTS}
 
 The check is also in the editor as you type. The VS Code extension
 "LO-TEK for VS Code" gives completion, explanations, error messages and quick fixes in sixteen
-template languages. WebStorm and IntelliJ IDEA Ultimate read
-\`web-types.json\` from the package without any extension, and the plugin
+template languages, and in the HTML in TypeScript and JavaScript strings. WebStorm and
+IntelliJ IDEA Ultimate read \`web-types.json\` from the package without any extension, and the plugin
 "LO-TEK Interfaces" from JetBrains Marketplace adds the error messages and completion in
 HTML in a string marked with \`@Language("HTML")\` or \`// language=HTML\`.
 
