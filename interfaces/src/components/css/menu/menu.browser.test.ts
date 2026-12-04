@@ -118,9 +118,11 @@ describe("lt-menu", () => {
   })
 
   it("marks the current one, and not by colour alone", async () => {
+    // The mouse can be where the second is, left there by another test, and it
+    // then has the colour the first has.
     await open(`
       <li><a class="lt-button" data-variant="ghost" href="#" aria-current="page" id="here">Open jobs</a></li>
-      <li><a class="lt-button" data-variant="ghost" href="#" aria-current="false" id="there">Crews</a></li>`)
+      <li><a class="lt-button" data-variant="ghost" href="#" aria-current="false" id="there" style="pointer-events: none">Crews</a></li>`)
 
     const here = getComputedStyle(element("here"))
     const there = getComputedStyle(element("there"))
