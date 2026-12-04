@@ -180,10 +180,10 @@ them under "Brytende".
   `Lotek` and the language server outside HTML and Handlebars. It takes
   `html`, as `complete` does, for an editor that says it itself. The
   suggestions of elements and attributes have the description too.
-- **The theme builder shows a theme with reduced colour vision.** "Preview as"
-  over the preview draws both frames as they look without the cones for red,
-  green or blue, or with no colour at all. It is a simulation, and it changes
-  neither the theme nor the recipe.
+- **The theme builder shows a theme with reduced colour vision.** A list over
+  the preview draws both frames as they look without the cones for red, green
+  or blue, or with no colour at all. It is a simulation, and it changes neither
+  the theme nor the recipe.
 - **A toggle group with a heading that shows.** Write an `lt-fieldset` with
   its `lt-legend`, and put `lt-toggle-group` on a `<div>` around the options.
   The frame is around the options and not the heading, and help text and error
