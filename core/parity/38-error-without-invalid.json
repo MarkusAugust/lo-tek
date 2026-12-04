@@ -1,0 +1,12 @@
+{
+  "markup": [],
+  "page": [
+    {
+      "start": 149,
+      "end": 150,
+      "severity": "info",
+      "link": "https://lo-tek.sobernetics.no/components/field/",
+      "message": "The error text shows, and <input>, which it describes, does not have aria-invalid=\"true\". A screen reader reads the text with the field, and does not say that the field is wrong. Write aria-invalid=\"true\" on it while the text shows, and data-state=\"invalid\" for the look, or put the field and the text in <lt-field>, which writes both in the browser. lt.field({ id, error: true, invalid: true }) and Lt.field(id = ..., error = true, invalid = true) write them too."
+    }
+  ]
+}

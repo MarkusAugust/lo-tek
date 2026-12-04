@@ -508,7 +508,9 @@ pub fn run(arguments: &[String]) {
         });
     }
 
+    // A note is something to look at, not a fault: it does not make the run fail.
     let mut found = 0;
+    let mut notes = 0;
     for (source, (text, strings)) in sources.iter().zip(&read) {
         let vocabulary = vocabularies.of(source.file.as_deref());
         let check = |text: &[u16], reading| diagnose(text, &vocabulary, styles.as_ref(), reading);
@@ -520,11 +522,15 @@ pub fn run(arguments: &[String]) {
         };
         let lines = Lines::new(text);
         for finding in findings {
-            found += 1;
+            match finding.severity {
+                Severity::Info => notes += 1,
+                Severity::Error | Severity::Warning => found += 1,
+            }
             let (line, column) = lines.line_and_column(finding.start);
             let kind = match finding.severity {
                 Severity::Error => "error",
                 Severity::Warning => "warning",
+                Severity::Info => "info",
             };
             log(&format!(
                 "{}:{line}:{column}: {kind}: {}",
@@ -535,10 +541,16 @@ pub fn run(arguments: &[String]) {
     }
 
     let files = count(sources.len(), "file", "files");
+    let noted = count(notes, "note", "notes");
     if found > 0 {
-        error(&format!(
-            "\n{} in {files}.",
-            count(found, "finding", "findings")
+        let findings = count(found, "finding", "findings");
+        error(&match notes {
+            0 => format!("\n{findings} in {files}."),
+            _ => format!("\n{findings} and {noted} in {files}."),
+        });
+    } else if notes > 0 {
+        log(&format!(
+            "\nThe markup matches LO-TEK in {files}, with {noted}."
         ));
     } else if !nothing {
         log(&format!("The markup matches LO-TEK in {files}."));

@@ -1,7 +1,7 @@
 {{-- Blade. Skrivefeilen med vilje er <lt-feild>. --}}
 <form action="{{ route('soknad.send') }}" method="post" novalidate>
   @csrf
-  <lt-field @if($errors->has('epost')) invalid @endif>
+  <lt-field @if($soknad->frivillig()) optional @endif>
     <label class="lt-label" data-required="text">E-postadresse</label>
     <input class="lt-input" type="email" name="epost" value="{{ old('epost') }}" @class(['feil' => $errors->has('epost')])>
     @error('epost')

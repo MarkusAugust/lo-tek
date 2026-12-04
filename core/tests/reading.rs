@@ -147,6 +147,15 @@ fn a_tag_ends_after_the_expressions_in_it() {
         ),
         ("unknown-attribute".into(), "closeLabel".into())
     );
+    // The `>` in Blade's `->` is not the end of it either.
+    assert_eq!(
+        one(
+            "a.blade.php",
+            "<lt-field @if($errors->has('a')) invalid @endif></lt-field>"
+        )
+        .0,
+        "removed-attribute"
+    );
     // A brace that does not close hides nothing.
     assert_eq!(
         one("a.html", "<div title={ ><b class=\"lt-buton\"></b>").1,

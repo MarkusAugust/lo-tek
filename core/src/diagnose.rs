@@ -97,10 +97,20 @@ pub fn is_templated(t: &[u16]) -> bool {
 /// ERB/ASP. There a boolean attribute stays even when the template writes
 /// "false" or nothing.
 ///
-/// Not `{…}`, `@(…)` and `${…}`: Astro, Svelte, JSX, Razor and JTE remove a
-/// boolean attribute with a false value themselves.
+/// Not `{…}` and `${…}`: Astro, Svelte, JSX and JTE remove a boolean
+/// attribute with a false value themselves. Razor does too, but not one that
+/// begins with `data-`: see [`is_razor`].
 pub fn is_text_template(t: &[u16]) -> bool {
     ["{{", "{%", "<?", "<%"].iter().any(|m| contains_str(t, m))
+}
+
+/// A value that is a Razor expression, as `@Model.Wide` and `@(…)`. Razor
+/// leaves out an attribute whose value is `null` or `false`, but always
+/// writes one that begins with `data-`: `data-optional="@false"` comes out as
+/// `data-optional="False"`, and `null` as `data-optional=""` (tried in .NET
+/// 9.0, 2026-12-04).
+fn is_razor(value: &[u16]) -> bool {
+    value.iter().find(|&&c| !is_space(c)) == Some(&(b'@' as u16))
 }
 
 /// Whether the tag has a condition in the template language outside the
@@ -517,6 +527,11 @@ pub fn tag_end(t: &[u16], from: usize) -> Option<usize> {
                 i = end;
                 continue;
             }
+        } else if c == b'@' as u16 && is_space(t[i - 1]) {
+            if let Some(end) = expression_end(t, i) {
+                i = end;
+                continue;
+            }
         } else if c == GT {
             return Some(i);
         }
@@ -567,6 +582,10 @@ pub fn read_attributes(body: &[u16], offset: usize) -> Vec<ReadAttribute> {
             if let Some(end) = braces_close(body, i) {
                 i = end;
             }
+        }
+        // `@Html.Raw("…")`, `@(…)` and Blade's `@disabled(…)` the same way.
+        if let Some(end) = expression_end(body, i) {
+            i = end;
         }
         while i < body.len()
             && !is_space(body[i])
@@ -628,6 +647,56 @@ pub fn read_attributes(body: &[u16], offset: usize) -> Vec<ReadAttribute> {
         });
     }
     out
+}
+
+/// Just after the parenthesis that closes an expression in Razor or Blade
+/// where an attribute would be: `@Html.Raw("…")`, `@(wide ? … : null)`,
+/// `@disabled($total > 10)`. `None` for anything else at `from`, as Vue's
+/// `@click`, and for a parenthesis that does not close, as while it is being
+/// typed. The search ends after [`EXPRESSION`] units, so a page full of
+/// those is read in time.
+fn expression_end(t: &[u16], from: usize) -> Option<usize> {
+    const EXPRESSION: usize = 4096;
+    if t.get(from) != Some(&(b'@' as u16)) {
+        return None;
+    }
+    let name = t[from + 1..]
+        .iter()
+        .take_while(|&&c| {
+            is_ascii_letter(c)
+                || (c < 0x80 && (c as u8).is_ascii_digit())
+                || c == b'.' as u16
+                || c == b'_' as u16
+        })
+        .count();
+    let open = from + 1 + name;
+    if t.get(open) != Some(&(b'(' as u16)) {
+        return None;
+    }
+    let mut depth = 0i32;
+    let mut quote: Option<u16> = None;
+    let mut escaped = false;
+    for (i, &c) in t.iter().enumerate().skip(open).take(EXPRESSION) {
+        if let Some(q) = quote {
+            if escaped {
+                escaped = false;
+            } else if c == b'\\' as u16 {
+                escaped = true;
+            } else if c == q {
+                quote = None;
+            }
+        } else if c == DOUBLE_QUOTE || c == SINGLE_QUOTE {
+            quote = Some(c);
+        } else if c == b'(' as u16 {
+            depth += 1;
+        } else if c == b')' as u16 {
+            depth -= 1;
+            if depth == 0 {
+                return Some(i + 1);
+            }
+        }
+    }
+    None
 }
 
 fn braces_end(t: &[u16], from: usize) -> usize {
@@ -1119,7 +1188,8 @@ fn check_classes(
             continue;
         };
         if is_templated_value(value) {
-            if is_text_template(value) && !conditional {
+            let razor = is_razor(value) && starts_at(&a.name, 0, "data-");
+            if (is_text_template(value) || razor) && !conditional {
                 let flag = present.iter().find(|info| {
                     info.attributes
                         .iter()
@@ -1132,9 +1202,14 @@ fn check_classes(
                         severity: Severity::Warning,
                         link: info.link.clone(),
                         message: format!(
-                            "{} is a flag on {}, and the template writes the value as text: \"false\" and an empty value turn it on too. Write the whole attribute inside a condition in the template.",
+                            "{} is a flag on {}, and {}",
                             lossy(&a.name),
-                            lossy(&lowercase(&utf16(&info.title)))
+                            lossy(&lowercase(&utf16(&info.title))),
+                            if razor {
+                                format!("Razor always writes an attribute that begins with data-: false and null turn it on too. Write the whole attribute in the expression, @(condition ? Html.Raw(\"{}\") : null).", lossy(&a.name))
+                            } else {
+                                "the template writes the value as text: \"false\" and an empty value turn it on too. Write the whole attribute inside a condition in the template.".to_string()
+                            }
                         ),
                         fix: None,
                         rule: "boolean-with-value",
@@ -1554,7 +1629,7 @@ pub(crate) fn flag_as_written(name: &[u16], value: &[u16]) -> bool {
 /// `{...props}` in JSX and Svelte, `v-bind` in Vue, `x-bind` in Alpine,
 /// `@attributes` in Razor, `th:attr` in Thymeleaf, `data-attr` with an
 /// object in Datastar, and template syntax where an attribute would be, as
-/// `${attributes}` and `{{ .Attributes }}`. Not `{value}`, Svelte's shorthand for one attribute,
+/// `${attributes}`, `{{ .Attributes }}` and `@Html.Raw(…)`. Not `{value}`, Svelte's shorthand for one attribute,
 /// nor a JSX comment.
 pub(crate) fn is_spread(a: &ReadAttribute) -> bool {
     braced(&a.name).is_some_and(|inner| inner.starts_with("..."))
@@ -1562,6 +1637,7 @@ pub(crate) fn is_spread(a: &ReadAttribute) -> bool {
             .iter()
             .any(|n| equals(&a.name, n))
         || is_templated(&a.name)
+        || starts_at(&a.name, 0, "@html.")
 }
 
 /// What an attribute in braces holds, without the braces and the blanks:

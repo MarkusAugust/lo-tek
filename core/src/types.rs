@@ -215,6 +215,9 @@ pub struct Vocabulary {
 pub enum Severity {
     Error,
     Warning,
+    /// Valid markup that is probably not what was meant. `lotek check` writes
+    /// it, and does not fail on it.
+    Info,
 }
 
 /// One edit in a fix: replace the text from `start` to `end` with `text`.
@@ -284,6 +287,8 @@ pub const RULES: &[&str] = &[
     "for-points-nowhere",
     "summary-points-nowhere",
     "text-not-wired",
+    "error-without-invalid",
+    "marker-without-required",
     "unstyled-class",
     "unstyled-value",
     "control-without-wiring",

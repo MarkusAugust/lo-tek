@@ -278,6 +278,7 @@ fn diagnostic(lines: &Lines, finding: &Finding) -> Json {
             number(match finding.severity {
                 Severity::Error => 1,
                 Severity::Warning => 2,
+                Severity::Info => 3,
             }),
         ),
         // The rule name is what `<!-- lotek-ignore-next … -->` takes.
