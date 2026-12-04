@@ -52,7 +52,7 @@ const CHILDREN_WITH_DISPLAY = [
   '.lt-navigation[data-fold="lg"] > [popovertarget]',
   ".lt-navigation__list > li > ul",
   ".lt-navigation__list > li:has(> ul)",
-  ".lt-navigation__list a",
+  '.lt-navigation__list a:where(:not([class~="lt-button"]))',
   ".lt-pagination a",
   ".lt-pagination button",
   '.lt-pagination span[aria-disabled="true"]',

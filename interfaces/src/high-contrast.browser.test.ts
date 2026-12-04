@@ -274,6 +274,18 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
         "::before",
       ).content,
     ).toBe("none")
+
+    // And in the column and the open menu, where the line is at the side.
+    const nav = document.querySelector(".lt-navigation") as HTMLElement
+    const list = nav.querySelector("ul") as HTMLElement
+    nav.dataset.orientation = "vertical"
+    expect(line.borderLeftWidth).toBe("3px")
+    expect(line.borderLeftColor).toBe(style("highlight").color)
+    delete nav.dataset.orientation
+    list.popover = "auto"
+    list.showPopover()
+    expect(line.borderLeftWidth).toBe("3px")
+    expect(line.borderLeftColor).toBe(style("highlight").color)
   })
 
   it("keeps the current page readable under the mouse", async () => {

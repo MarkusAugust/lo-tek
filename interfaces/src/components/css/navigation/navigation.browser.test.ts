@@ -13,6 +13,7 @@ import { navigation } from "./navigation"
 import "../../../tokens/tokens.css"
 import "../badge/badge.css"
 import "../button/button.css"
+import "../icon/icon.css"
 import "./navigation.css"
 
 const MENU = (nav = "", list = "popover") => `
@@ -41,6 +42,12 @@ const get = (id: string) => {
 const box = (id: string) => get(id).getBoundingClientRect()
 const visible = (id: string) => get(id).checkVisibility()
 const isOpen = () => get("menu").matches(":popover-open")
+/** Where the text in the element stands, without its box. */
+const textBox = (id: string) => {
+  const range = document.createRange()
+  range.selectNodeContents(get(id))
+  return range.getBoundingClientRect()
+}
 const line = (id: string) => getComputedStyle(get(id), "::before")
 
 /** Tab, as a keyboard user presses it; WebKit on macOS moves to links with Alt+Tab. */
@@ -108,6 +115,139 @@ describe("lt-navigation", () => {
       for (const id of ["overview", "incidents", "relays"])
         expect(box(id).height, id).toBeGreaterThanOrEqual(24)
     })
+  })
+
+  describe("a name that is too long for its place", () => {
+    const LONG_WORD = "Overinsuranceundertakingsadministration"
+    const ICON = `<svg class="lt-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16" /></svg>`
+
+    it("beside a page with much text the column keeps its words whole", () => {
+      for (const icon of ["", ICON]) {
+        mount(`<div style="display: flex">
+          <div>${MENU(' data-orientation="vertical"').replaceAll('">Overview', `">${icon} Overview`).replaceAll('">Relays', `">${icon} Relays`)}</div>
+          <main><p>${"The duty crew is on the wire around the clock. ".repeat(40)}</p></main>
+        </div>`)
+
+        // On one line, so a word is never broken to make room for the page.
+        expect(textBox("overview").height).toBeLessThan(40)
+        expect(textBox("relays").height).toBeLessThan(40)
+        expect(get("overview").scrollWidth).toBeLessThanOrEqual(
+          get("overview").clientWidth,
+        )
+      }
+    })
+
+    for (const content of [LONG_WORD, `${ICON} ${LONG_WORD}`])
+      for (const state of ["row", "column", "open"])
+        it(`breaks in the ${state} at 320 pixels and 200 % text, ${content === LONG_WORD ? "alone" : "with an icon"}`, async () => {
+          await windowWidth(320, 700)
+          document.documentElement.style.fontSize = "200%"
+          const nav = state === "column" ? ' data-orientation="vertical"' : ""
+          const markup =
+            state === "open"
+              ? MENU()
+              : MENU(nav, "").replace(/<button.*<\/button>/, "")
+          mount(markup)
+          get("overview").innerHTML = content
+          if (state === "open") await userEvent.click(get("button"))
+          await waitForPaint()
+
+          expect(textBox("overview").right).toBeLessThanOrEqual(
+            box("overview").right,
+          )
+          expect(box("overview").right).toBeLessThanOrEqual(320)
+          expect(document.documentElement.scrollWidth).toBe(320)
+        })
+
+    it("hangs the second line under the text, and not under the icon", () => {
+      mount(
+        `<div style="inline-size: 10rem">${MENU(' data-orientation="vertical"')}</div>`,
+      )
+      get("overview").innerHTML =
+        `${ICON} <span id="text">Everything the crews have done</span>`
+
+      const lines = [...get("text").getClientRects()]
+      expect(lines.length).toBeGreaterThan(1)
+      expect(lines[1].left).toBeCloseTo(lines[0].left, 0)
+      const icon = get("overview").querySelector("svg") as SVGElement
+      expect(icon.getBoundingClientRect().right).toBeLessThan(lines[0].left)
+      // On the first line, and in the middle of it.
+      const middle = (r: DOMRect) => r.top + r.height / 2
+      expect(
+        Math.abs(middle(icon.getBoundingClientRect()) - middle(lines[0])),
+      ).toBeLessThan(2)
+    })
+  })
+
+  describe("a place that is a button", () => {
+    const WITH_BUTTON = (nav = "") =>
+      MENU(nav).replace(
+        "</ul>",
+        '<li><a class="lt-button" href="#order" id="order">Order</a></li></ul>',
+      )
+    const look = (element: Element) => {
+      const s = getComputedStyle(element)
+      return [
+        s.color,
+        s.backgroundColor,
+        s.borderTopColor,
+        s.fontWeight,
+        s.position,
+      ]
+    }
+    /** The same button outside the navigation. */
+    const outside = () => {
+      get("lt-test-surface").insertAdjacentHTML(
+        "beforeend",
+        '<a class="lt-button" href="#order" id="outside">Order</a>',
+      )
+      return get("outside")
+    }
+
+    it("keeps its own look in the row, in line with the places", () => {
+      mount(WITH_BUTTON())
+
+      expect(look(get("order"))).toEqual(look(outside()))
+      expect(textBox("order").top).toBeCloseTo(textBox("relays").top, 0)
+      expect(box("order").width).toBe(box("outside").width)
+    })
+
+    it("keeps it in the column and in the open menu, across them", async () => {
+      mount(
+        `<div style="inline-size: 13rem">${WITH_BUTTON(' data-orientation="vertical"')}</div>`,
+      )
+      expect(look(get("order"))).toEqual(look(outside()))
+      expect(box("order").width).toBe(208)
+
+      await windowWidth(375)
+      mount(WITH_BUTTON())
+      await userEvent.click(get("button"))
+      await waitForPaint()
+      expect(look(get("order"))).toEqual(look(outside()))
+      expect(box("order").width).toBe(box("relays").width)
+      expect(box("order").height).toBeGreaterThanOrEqual(44)
+      // The text is in the middle of the button.
+      const left = textBox("order").left - box("order").left
+      const right = box("order").right - textBox("order").right
+      expect(Math.abs(left - right)).toBeLessThan(2)
+    })
+  })
+
+  it("opens upwards from a bar at the bottom of the window", async () => {
+    await windowWidth(375, 667)
+    mount(
+      `<div id="bar" style="position: fixed; inset: auto 0 0">${MENU()}</div>`,
+    )
+    await userEvent.click(get("button"))
+    await waitForPaint()
+
+    expect(box("menu").bottom).toBeLessThanOrEqual(box("button").top)
+    expect(box("menu").bottom).toBeGreaterThan(box("button").top - 16)
+    expect(box("menu").top).toBeGreaterThanOrEqual(0)
+    for (const id of ["overview", "incidents", "relays"]) {
+      expect(box(id).top, id).toBeGreaterThanOrEqual(box("menu").top)
+      expect(box(id).bottom, id).toBeLessThanOrEqual(box("menu").bottom)
+    }
   })
 
   describe("on a narrow window", () => {
@@ -224,7 +364,11 @@ describe("lt-navigation", () => {
 
       await userEvent.click(get("button-2"))
       await waitForPaint()
-      expect(box("menu-2").top).toBeGreaterThanOrEqual(box("button-2").bottom)
+      // Over its button or under it, where there is the most room.
+      const over = box("button-2").top - box("menu-2").bottom
+      const under = box("menu-2").top - box("button-2").bottom
+      expect(Math.max(over, under)).toBeGreaterThanOrEqual(0)
+      expect(Math.max(over, under)).toBeLessThan(16)
       expect(isOpen()).toBe(false)
     })
   })

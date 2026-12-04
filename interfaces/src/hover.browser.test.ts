@@ -76,7 +76,7 @@ const CASES: Case[] = [
     selector: ".lt-button",
   },
   {
-    rule: ".lt-navigation__list a:hover",
+    rule: '.lt-navigation__list a:where(:not([class~="lt-button"])):hover',
     markup: `<nav class="lt-navigation"><ul class="lt-navigation__list"><li><a href="#">Incidents</a></li></ul></nav>`,
     selector: ".lt-navigation__list a",
   },

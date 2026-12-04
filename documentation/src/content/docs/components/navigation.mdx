@@ -108,6 +108,8 @@ fun FlowContent.mainMenu() {
 
 The button is an ordinary [Button](../button/), so the theme's buttons are its buttons. It is only there when the places are behind it.
 
+A place that should stand out, such as "Log in" or "Order" last in the list, is a link with `lt-button`: `<li><a class="lt-button" href="/order">Order</a></li>`. It keeps the look of the button, and is as wide as the places in the column and in the menu.
+
 If all the places fit on a phone, leave out the button and `popover`. Then they are in view at every width.
 
 ## Where the user is
@@ -181,7 +183,7 @@ The frame below is narrower than `48rem`. Open it in a new tab to see the row:
 
 <FramedPage src="/demo/page-skeleton/" title="The folded navigation" height="26rem" />
 
-The menu opens under the button, across the window, and scrolls in itself when it is longer than the window. If the window becomes wider while the menu is open, the menu and the button stay until the menu is closed. A link in it that has the focus keeps it.
+The menu opens across the window, under the button, or over it when there is more room there. So the navigation can also stand in a bar at the bottom of a phone. A menu longer than the room scrolls in itself. If the window becomes wider while the menu is open, the menu and the button stay until the menu is closed. A link in it that has the focus keeps it.
 
 A browser without anchor positioning cannot place the menu by the button. There it stands `4.5rem` from the top of the window, under a header of one line.
 
@@ -287,13 +289,14 @@ A few lines of script close it in all three. They do nothing while the places ar
 | Class | What it is |
 | --- | --- |
 | `.lt-navigation` | The `<nav>` |
-| `.lt-navigation__list` | The list of places: the row, the column, and the menu under the button |
+| `.lt-navigation__list` | The list of places: the row, the column, and the menu the button opens |
 | `.lt-navigation__heading` | The heading over a group |
 
 | Variable | Default |
 | --- | --- |
 | `--lt-navigation-gap` | `var(--lt-spacing-1)`, between the places |
-| `--lt-navigation-padding` | `var(--lt-spacing-2) var(--lt-spacing-3)`, in each place |
+| `--lt-navigation-padding-block` | `var(--lt-spacing-2)`, over and under the text of a place. A place is at least 40 pixels high, and 44 in the menu |
+| `--lt-navigation-padding-inline` | `var(--lt-spacing-3)`, at the sides of a place. The headings and the line under the current place follow it |
 | `--lt-navigation-radius` | `var(--lt-spacing-1)`, on each place |
 | `--lt-navigation-menu-radius` | `var(--lt-spacing-1)`, on the open menu |
 
