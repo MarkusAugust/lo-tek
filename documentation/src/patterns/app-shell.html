@@ -111,8 +111,8 @@
 
     <div class="shell">
       <header class="top">
-        <a class="name" href="#">Meridian Lattice</a>
-        <button class="lt-button" data-variant="ghost" type="button">Vera Lindqvist</button>
+        <a class="name" href="#overview">Meridian Lattice</a>
+        <span>Vera Lindqvist</span>
       </header>
 
       <div class="side">
@@ -131,7 +131,7 @@
                     <span class="lt-badge" data-color="danger">3 <span class="lt-sr-only">critical</span></span>
                   </a>
                 </li>
-                <li><a href="#" aria-current="page">Relays</a></li>
+                <li><a href="#relays" aria-current="page">Relays</a></li>
                 <li><a href="#crews">Crews</a></li>
               </ul>
             </li>
@@ -146,5 +146,46 @@
         </p>
       </main>
     </div>
+
+    <script>
+      /** Stands in for your server: replace it with fetch(). */
+      const PLACES = {
+        "#overview": ["Overview", "One sector is dark. The crews are on the way."],
+        "#incidents": ["Incidents", "Three of them are critical."],
+        "#relays": [
+          "Relays",
+          "All 64 relays answer. Relay 36 has had its door open since 21:43, and says it is fine.",
+        ],
+        "#crews": ["Crews", "Eleven crews are out. One has not called in."],
+      }
+
+      const menu = document.getElementById("main-menu")
+      const main = document.getElementById("main-content")
+
+      /** The place is in the address, so Back and a link to it work. */
+      function show() {
+        const address = location.hash || "#relays"
+        // The skip link leads to the content, and not to another place.
+        if (!PLACES[address]) return
+        const [heading, text] = PLACES[address]
+        main.querySelector("h1").textContent = heading
+        main.querySelector("p").textContent = text
+        document.title = `${heading} | Meridian Lattice`
+        menu.querySelector("[aria-current]").removeAttribute("aria-current")
+        menu.querySelector(`[href="${address}"]`).ariaCurrent = "page"
+      }
+
+      addEventListener("hashchange", () => {
+        show()
+        main.focus()
+      })
+
+      // On a narrow window the menu is open over the page.
+      menu.addEventListener("click", (event) => {
+        if (event.target.closest("a")) menu.hidePopover()
+      })
+
+      show()
+    </script>
   </body>
 </html>

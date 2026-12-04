@@ -52,6 +52,51 @@ async function clean(page: Page, expect: Expect, when: string) {
   )
 }
 
+/**
+ * Presses every link and button that is in view on arrival, each on a page of
+ * its own, and expects something to happen. The steps say what should; this
+ * is for the control no step thought of, such as a menu with nowhere to go.
+ */
+export async function alive(page: Page, open: Open, expect: Expect) {
+  const controls = page.locator("a[href]:visible, button:visible")
+  await open()
+  const count = await controls.count()
+  for (let i = 0; i < count; i++) {
+    // Away first, or an address with only another # does not load the page.
+    await page.goto("about:blank")
+    await open()
+    const control = controls.nth(i)
+    const name = (await control.innerText()).replace(/\s+/g, " ").trim()
+    // The skip link moves the focus, which its own step looks at.
+    if (
+      (await control.isDisabled()) ||
+      (await control.getAttribute("aria-current")) ||
+      name.startsWith("Skip to")
+    )
+      continue
+    await page.evaluate(() => {
+      const root = document.documentElement
+      const happened = () => root.setAttribute("data-happened", "")
+      new MutationObserver((changes) => {
+        if (changes.some((c) => c.attributeName !== "data-happened")) happened()
+      }).observe(root, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        characterData: true,
+      })
+      document.addEventListener("toggle", happened, true)
+    })
+    await control.click()
+    await becomes(
+      expect,
+      `"${name}" is pressed, and something happens`,
+      async () => (await page.locator("html[data-happened]").count()) > 0,
+      true,
+    )
+  }
+}
+
 /** Expects `seen` to become `wanted`. */
 async function becomes<T>(
   expect: Expect,
@@ -699,6 +744,68 @@ async function skips(page: Page, expect: Expect) {
   )
 }
 
+/**
+ * The places in the menu lead somewhere: the heading, the title and the mark
+ * in the menu follow, Back goes back, and the menu on a phone does not stay
+ * open over the page.
+ */
+async function leads(
+  page: Page,
+  expect: Expect,
+  from: string,
+  places: string[],
+) {
+  const menu = page.locator("#main-menu")
+  const state = async () => ({
+    heading: await page.getByRole("heading", { level: 1 }).innerText(),
+    title: await page.title(),
+    marked: await menu
+      .locator("[aria-current='page']")
+      .evaluateAll((all) =>
+        all.map((e) => e.textContent?.trim().split(/\s/)[0]),
+      ),
+  })
+  const is = (when: string, place: string) =>
+    becomes(expect, when, state, {
+      heading: place,
+      title: `${place} | Meridian Lattice`,
+      marked: [place],
+    })
+  const choose = (place: string) =>
+    menu.getByRole("link", { name: place }).click()
+
+  const wide = page.viewportSize()
+  await page.setViewportSize({ width: 1200, height: 800 })
+  for (const place of places) {
+    await choose(place)
+    await is(`${place} chosen`, place)
+    await clean(page, expect, `${place} chosen`)
+    // A page that is loaded starts at the top. One that changes by itself
+    // has to take the focus along.
+    const { hash } = new URL(page.url())
+    await becomes(
+      expect,
+      `${place} chosen, the focus`,
+      () => focused(page),
+      hash ? "main-content" : "",
+    )
+  }
+  await page.goBack()
+  await is("Back", places[places.length - 2] ?? from)
+
+  await page.setViewportSize({ width: 375, height: 700 })
+  await page.getByRole("button", { name: "Menu", exact: true }).click()
+  await choose(from)
+  await is("chosen on a phone", from)
+  await becomes(
+    expect,
+    "chosen on a phone, the menu is in view",
+    () => menu.isVisible(),
+    false,
+  )
+  if (wide) await page.setViewportSize(wide)
+}
+
 /** Page skeleton. */
 export async function pageSkeleton(page: Page, open: Open, expect: Expect) {
   await open()
@@ -729,6 +836,17 @@ export async function pageSkeleton(page: Page, open: Open, expect: Expect) {
   await clean(page, expect, "on arrival")
   await skips(page, expect)
   await folds(page, expect)
+  await leads(page, expect, "Incidents", ["Sectors", "Relays"])
+
+  // The front page is above the others, and has no path to itself.
+  await page.getByRole("link", { name: "Meridian Lattice" }).click()
+  const heading = page.getByRole("heading", { level: 1 })
+  await becomes(expect, "the name", () => heading.innerText(), "Console")
+  const path = page.getByRole("navigation", { name: "You are here" })
+  expect(!(await path.isVisible()), "the front page has a path to itself")
+  await page.goBack()
+  await path.getByRole("link", { name: "Console" }).click()
+  await becomes(expect, "the path", () => heading.innerText(), "Console")
 }
 
 /** The navigation at the side. */
@@ -737,6 +855,8 @@ export async function appShell(page: Page, open: Open, expect: Expect) {
   await clean(page, expect, "on arrival")
   await skips(page, expect)
   await folds(page, expect)
+  await leads(page, expect, "Relays", ["Overview", "Incidents", "Crews"])
+  await open()
 
   const wide = page.viewportSize()
   const box = async (selector: string) => {

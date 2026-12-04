@@ -229,6 +229,14 @@ async function check(
   const open = async () => {
     await page.goto(origin + at, { waitUntil: "networkidle" })
   }
+  await open()
+  const links = await page
+    .locator("a[href]")
+    .evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href))
+  for (const link of new Set(links)) {
+    const { status } = await fetch(link)
+    expect(status < 400, `the link to ${link} answers ${status}`)
+  }
   await steps(page, open, expect).catch((error) =>
     say(`the steps stopped: ${error}`),
   )

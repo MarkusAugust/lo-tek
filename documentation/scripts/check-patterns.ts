@@ -87,16 +87,15 @@ const code = await s.run(async () => {
   for (const finding of findings) s.fail(finding)
   for (const name of demos) {
     let claims = 0
-    await stepsOf(name)?.(
-      s.page,
-      async () => {
-        await s.open(`/demo/${name}/`)
-      },
-      (claim, description) => {
-        claims += 1
-        if (!claim) s.fail(`${name}: ${description}`)
-      },
-    )
+    const open = async () => {
+      await s.open(`/demo/${name}/`)
+    }
+    const expect: steps.Expect = (claim, description) => {
+      claims += 1
+      if (!claim) s.fail(`${name}: ${description}`)
+    }
+    await steps.alive(s.page, open, expect)
+    await stepsOf(name)?.(s.page, open, expect)
     if (claims === 0) s.fail(`${name}: the steps claimed nothing`)
   }
 })

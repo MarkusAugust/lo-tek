@@ -27,7 +27,7 @@ The layout is yours: the width, the space between the parts, and the colour of t
 
 ## The navigation at the side
 
-An app with many places has them in a column. `data-orientation="vertical"` makes the [Navigation](../../components/navigation/) that column on a wide window, and on a narrow one it is behind the button. The frame is narrow, so open it in a new tab to see the column:
+An app with many places has them in a column. `data-orientation="vertical"` makes the [Navigation](../../components/navigation/) that column on a wide window, and on a narrow one it is behind the button. If the frame here is too narrow for the column, open it in a new tab:
 
 <Pattern name="app-shell" kotlin="AppShell.kt" title="The app shell" height="24rem" fit={false} />
 
@@ -35,7 +35,7 @@ The limit in your media query must be the one the navigation folds at, `48rem`, 
 
 ## When the page changes content
 
-An app that swaps the content itself has to do what the browser does on a new page:
+An app that swaps the content itself has to do what the browser does on a new page. The script in the app shell does all three:
 
 1. Move the focus to `<main>`, or to the new `<h1>`.
 2. Write the new `<title>`.

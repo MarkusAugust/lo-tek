@@ -27,10 +27,7 @@ fun HTML.page(at: String, heading: String, content: FlowContent.() -> Unit) {
         div(classes = "shell") {
             header(classes = "top") {
                 a(href = "/overview", classes = "name") { +"Meridian Lattice" }
-                button(type = ButtonType.button) {
-                    lt(Lt.button(variant = ButtonVariant.GHOST))
-                    +"Vera Lindqvist"
-                }
+                span { +"Vera Lindqvist" }
             }
             div(classes = "side") { mainMenu(at) }
             main {
@@ -151,7 +148,10 @@ fun main() {
             val pages = mapOf(
                 "/overview" to ("Overview" to "One sector is dark. The crews are on the way."),
                 "/incidents" to ("Incidents" to "Three of them are critical."),
-                "/relays" to ("Relays" to "All 64 relays answer."),
+                "/relays" to (
+                    "Relays" to
+                        "All 64 relays answer. Relay 36 has had its door open since 21:43, and says it is fine."
+                    ),
                 "/crews" to ("Crews" to "Eleven crews are out. One has not called in."),
             )
             for ((address, page) in pages) {

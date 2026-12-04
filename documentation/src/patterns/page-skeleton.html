@@ -64,6 +64,10 @@
         gap: var(--lt-spacing-4);
       }
 
+      [hidden] {
+        display: none;
+      }
+
       main {
         padding-block: var(--lt-spacing-5) var(--lt-spacing-7);
       }
@@ -87,14 +91,14 @@
 
     <header>
       <div class="width top">
-        <a class="name" href="#" aria-label="Meridian Lattice, console home">Meridian Lattice</a>
+        <a class="name" href="#console" aria-label="Meridian Lattice, console home">Meridian Lattice</a>
 
         <nav class="lt-navigation" aria-label="Main menu">
           <button class="lt-button" data-variant="secondary" type="button" popovertarget="main-menu">
             Menu
           </button>
           <ul class="lt-navigation__list" id="main-menu" popover="auto">
-            <li><a href="#" aria-current="page">Incidents</a></li>
+            <li><a href="#incidents" aria-current="page">Incidents</a></li>
             <li><a href="#sectors">Sectors</a></li>
             <li><a href="#relays">Relays</a></li>
           </ul>
@@ -105,8 +109,7 @@
     <nav class="width path" aria-label="You are here">
       <ol class="lt-breadcrumbs">
         <li><a class="lt-link" href="#console">Console</a></li>
-        <li><a class="lt-link" href="#operations">Operations</a></li>
-        <li><a class="lt-link" href="#" aria-current="page">Incidents</a></li>
+        <li><a class="lt-link" href="#incidents" aria-current="page">Incidents</a></li>
       </ol>
     </nav>
 
@@ -144,5 +147,49 @@
         Meridian Lattice, operations. The duty crew is on the wire around the clock.
       </p>
     </footer>
+
+    <!-- fold: the other pages of the example, which your server has -->
+    <script>
+      const PAGES = {
+        "#console": ["Console", "The Lattice is up, but for one sector."],
+        "#incidents": [
+          "Incidents",
+          "Every incident on the Lattice, and what the crews are doing about it.",
+        ],
+        "#sectors": ["Sectors", "Nine sectors. One is dark."],
+        "#relays": ["Relays", "All 64 relays answer."],
+      }
+
+      const menu = document.getElementById("main-menu")
+      const main = document.getElementById("main-content")
+      const path = document.querySelector(".path")
+
+      function show() {
+        const address = location.hash || "#incidents"
+        // The skip link leads to the content, and not to another page.
+        if (!PAGES[address]) return
+        const [heading, lead] = PAGES[address]
+        main.querySelector("h1").textContent = heading
+        main.querySelector("p").textContent = lead
+        main.querySelector("section").hidden = address !== "#incidents"
+        document.title = `${heading} | Meridian Lattice`
+        menu.querySelector("[aria-current]")?.removeAttribute("aria-current")
+        menu.querySelector(`[href="${address}"]`)?.setAttribute("aria-current", "page")
+        path.hidden = address === "#console"
+        const here = path.querySelector("[aria-current]")
+        here.textContent = heading
+        here.href = address
+      }
+
+      addEventListener("hashchange", () => {
+        show()
+        main.focus()
+      })
+      menu.addEventListener("click", (event) => {
+        if (event.target.closest("a")) menu.hidePopover()
+      })
+      show()
+    </script>
+    <!-- /fold -->
   </body>
 </html>

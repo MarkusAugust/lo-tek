@@ -15,16 +15,8 @@ import no.lotek.html.lt
 /** The places in the main menu, written once. */
 private val PLACES = listOf("/incidents" to "Incidents", "/sectors" to "Sectors", "/relays" to "Relays")
 
-/**
- * Every page of the app. [at] is the address of the page, and [path] the pages
- * above it.
- */
-fun HTML.page(
-    at: String,
-    heading: String,
-    path: List<Pair<String, String>>,
-    content: FlowContent.() -> Unit,
-) {
+/** Every page of the app. [at] is the address of the page. */
+fun HTML.page(at: String, heading: String, content: FlowContent.() -> Unit) {
     lang = "en"
     head {
         meta(charset = "utf-8")
@@ -39,7 +31,7 @@ fun HTML.page(
 
         header {
             div(classes = "width top") {
-                a(href = "/incidents", classes = "name") {
+                a(href = "/", classes = "name") {
                     attributes["aria-label"] = "Meridian Lattice, console home"
                     +"Meridian Lattice"
                 }
@@ -47,18 +39,13 @@ fun HTML.page(
             }
         }
 
-        nav(classes = "width path") {
-            attributes["aria-label"] = "You are here"
-            ol {
-                lt(Lt.breadcrumbs())
-                for ((address, name) in path + (at to heading)) {
-                    li {
-                        a(href = address) {
-                            lt(Lt.link())
-                            if (address == at) attributes["aria-current"] = "page"
-                            +name
-                        }
-                    }
+        if (at != "/") {
+            nav(classes = "width path") {
+                attributes["aria-label"] = "You are here"
+                ol {
+                    lt(Lt.breadcrumbs())
+                    li { a(href = "/") { lt(Lt.link()); +"Console" } }
+                    li { a(href = at) { lt(Lt.link()); attributes["aria-current"] = "page"; +heading } }
                 }
             }
         }
@@ -93,6 +80,8 @@ private fun FlowContent.mainMenu(at: String) {
         }
     }
 }
+
+private fun FlowContent.lead(text: String) = p { lt(Lt.paragraph(variant = ParagraphVariant.LEAD)); +text }
 
 /** The name makes the section a landmark. */
 private fun FlowContent.incidents() = section {
@@ -176,31 +165,22 @@ fun main() {
         routing {
             staticResources("/webjars", "META-INF/resources/webjars")
 
-            val console = listOf("/" to "Console", "/operations" to "Operations")
+            get("/") {
+                call.respondHtml { page("/", "Console") { lead("The Lattice is up, but for one sector.") } }
+            }
             get("/incidents") {
                 call.respondHtml {
-                    page("/incidents", "Incidents", console) {
-                        p {
-                            lt(Lt.paragraph(variant = ParagraphVariant.LEAD))
-                            +"Every incident on the Lattice, and what the crews are doing about it."
-                        }
+                    page("/incidents", "Incidents") {
+                        lead("Every incident on the Lattice, and what the crews are doing about it.")
                         incidents()
                     }
                 }
             }
             get("/sectors") {
-                call.respondHtml {
-                    page("/sectors", "Sectors", console) {
-                        p { lt(Lt.paragraph()); +"Nine sectors. One is dark." }
-                    }
-                }
+                call.respondHtml { page("/sectors", "Sectors") { lead("Nine sectors. One is dark.") } }
             }
             get("/relays") {
-                call.respondHtml {
-                    page("/relays", "Relays", console) {
-                        p { lt(Lt.paragraph()); +"All 64 relays answer." }
-                    }
-                }
+                call.respondHtml { page("/relays", "Relays") { lead("All 64 relays answer.") } }
             }
         }
     }.start(wait = true)
