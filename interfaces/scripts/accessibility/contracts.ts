@@ -462,21 +462,26 @@ const popover: Contract = {
       focus: { role: "button", name: "Actions", notStates: ["expanded"] },
     },
   ],
-  // In Safari these fail a step later: AX cannot show expandable
-  // (AX_UNCOMPARED), so focus-trigger passes, and the menu that never opens
-  // is what fails.
+  // The component not registered is no mutation here: the browser keeps the
+  // whole contract with `popovertarget` and `popover` alone.
   mutations: [
     {
+      // In Safari this fails a step later: AX cannot show expandable
+      // (AX_UNCOMPARED), so focus-trigger passes, and the menu that never
+      // opens is what fails.
       name: "the panel not recognised",
-      replace: ['<ul class="lt-popover" id="actions">', '<ul id="actions">'],
+      replace: [
+        '<ul class="lt-popover" id="actions" popover="auto">',
+        '<ul id="actions">',
+      ],
       failsAt: "focus-trigger",
       failsAtIn: { safari: "open" },
     },
     {
-      name: "the component not registered",
-      replace: ["defineLtPopover()\n", "\n"],
+      name: "the button without its text",
+      replace: [">Actions</button>", "></button>"],
       failsAt: "focus-trigger",
-      failsAtIn: { safari: "open" },
+      lotekCheck: "without-name",
     },
   ],
 }

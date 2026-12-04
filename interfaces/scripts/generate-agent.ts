@@ -779,7 +779,7 @@ components therefore never write an id on what the user touches: the field in
 \`for\` on the label and \`id\` on the field, or wrap the field in the label.
 The tabs are links without an id, and the panels have the id the link points
 to, the same on every render. The panel in \`<lt-popover>\` needs an id in the
-same way, for \`aria-controls\` on the button; the component creates none. The
+same way, for \`popovertarget\` and \`aria-controls\` on the button; the component creates none. The
 list and the options in \`<lt-suggestion>\` can be replaced; the component
 wires them again and finds the highlighted option again by its text.
 ${PATCH_WARNINGS}

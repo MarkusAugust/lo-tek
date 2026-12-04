@@ -2,9 +2,9 @@
 import { lt } from "@lo-tek/interfaces"
 import Preview from "./Preview.astro"
 
-// The server writes the wiring: aria-controls on the button, the class and
-// popover on the panel. The component computes the position and closes on a
-// click outside.
+// The server writes the wiring: aria-controls and popovertarget on the button,
+// the class and popover on the panel. The component computes the position and
+// closes the panel when the focus leaves it.
 const box = lt.popover({ id: "demo-popover-panel" })
 const actions = [
   "Mark LDG-117 returned",

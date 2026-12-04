@@ -440,7 +440,7 @@ describe("the recipes without JavaScript", () => {
  * `innerHTML` replaces everything, the host included.
  */
 const POPOVER = recipe("popover", "lt-popover")
-const POPOVER_BARE = POPOVER.replace(' id="actions"', "")
+const POPOVER_BARE = POPOVER.replace(' id="actions" popover="auto"', "")
 
 describe("the popover through a server update", () => {
   beforeAll(() => {
@@ -453,8 +453,8 @@ describe("the popover through a server update", () => {
   })
 
   it("reads the recipe from the component page, with an id on the panel", () => {
-    expect(POPOVER).toContain('class="lt-popover" id="actions"')
-    expect(POPOVER_BARE).not.toContain('id="actions"')
+    expect(POPOVER).toContain('class="lt-popover" id="actions" popover="auto"')
+    expect(POPOVER_BARE).not.toMatch(/id="actions"| popover=/)
   })
 
   for (const [name, markup] of [

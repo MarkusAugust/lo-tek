@@ -242,9 +242,9 @@ function idsIn(body: string): string[] {
 }
 
 /**
- * The pointers to an id: `for`, `aria-labelledby`, `aria-controls` and
- * `href="#…"`. `write(name, value)` rewrites the attribute where the value is
- * the id.
+ * The pointers to an id: `for`, `aria-labelledby`, `aria-controls`,
+ * `popovertarget` and `href="#…"`. `write(name, value)` rewrites the attribute
+ * where the value is the id.
  */
 function mirror(
   body: string,
@@ -254,7 +254,10 @@ function mirror(
   const esc = escapeRegex(id)
   return body
     .replace(
-      new RegExp(`\\b(for|aria-labelledby|aria-controls)="${esc}"`, "g"),
+      new RegExp(
+        `\\b(for|aria-labelledby|aria-controls|popovertarget)="${esc}"`,
+        "g",
+      ),
       (_, attribute: string) => write(attribute, ""),
     )
     .replace(new RegExp(`\\bhref="#${esc}"`, "g"), () => write("href", "#"))
