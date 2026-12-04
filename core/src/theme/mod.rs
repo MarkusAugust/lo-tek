@@ -102,9 +102,9 @@ pub(crate) fn to_fixed2(n: f64) -> String {
 }
 
 /// The buttons, fields and surfaces that share a corner radius in the theme.
-const BUTTONS: [&str; 3] = ["button", "pagination", "skip-link"];
+const BUTTONS: [&str; 4] = ["button", "pagination", "skip-link", "navigation"];
 const FIELDS: [&str; 3] = ["input", "select", "textarea"];
-const SURFACES: [&str; 12] = [
+const SURFACES: [&str; 13] = [
     "card",
     "dialog",
     "popover",
@@ -117,6 +117,7 @@ const SURFACES: [&str; 12] = [
     "toast",
     "tooltip",
     "term",
+    "navigation-menu",
 ];
 
 /// The name the user wrote, for the error message.
@@ -1281,7 +1282,7 @@ mod recipe_tests {
             css.contains("    --lt-tooltip-radius: 4px;\n    --lt-term-radius: 4px;\n"),
             "{css}"
         );
-        assert_eq!(css.matches("-radius: 4px;").count(), 12, "{css}");
+        assert_eq!(css.matches("-radius: 4px;").count(), 13, "{css}");
         // And only that key: the button and the field have their own.
         let css = theme(r#"{"shape": {"buttonRadius": "1rem", "fieldRadius": "2px"}}"#)
             .unwrap()

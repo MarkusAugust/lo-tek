@@ -73,14 +73,17 @@ export type ThemeTypography = {
  * button, and a badge that turns square looks like a button.
  */
 export type ThemeShape = {
-  /** Corners on the button, the pagination and the skip link. */
+  /**
+   * Corners on the button, the pagination, the skip link and the places in
+   * the navigation.
+   */
   buttonRadius?: string | 0
   /** Corners on the field, the text area and the select. */
   fieldRadius?: string | 0
   /**
    * Corners on the card, dialog, popover, alert, accordion, error summary,
-   * file upload, session timeout, suggestion list, toast, tooltip and the
-   * panel of a term.
+   * file upload, session timeout, suggestion list, toast, tooltip, the
+   * panel of a term and the open menu of the navigation.
    */
   surfaceRadius?: string | 0
   /** The border width of the button. */
