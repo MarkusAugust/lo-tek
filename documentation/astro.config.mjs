@@ -135,6 +135,7 @@ export default defineConfig({
             { label: "Markup and behaviour", slug: "markup-and-behaviour" },
             { label: "Design tokens", slug: "design-tokens" },
             { label: "Customising", slug: "customising" },
+            { label: "Brand surfaces", slug: "brand-surfaces" },
             { label: "Tailwind", slug: "tailwind" },
             { label: "Accessibility", slug: "accessibility" },
             { label: "Translation", slug: "translation" },

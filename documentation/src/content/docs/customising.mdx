@@ -79,6 +79,8 @@ The element with `data-theme="light"` or `data-theme="dark"` also gets the theme
 
 The focus ring and the colours for the disabled state also follow the boundary, because they are declared again in each theme block. If you override `--lt-focus-ring`, `--lt-color-disabled-surface` or `--lt-color-disabled-text`, write the override on `[data-theme="light"]` and `[data-theme="dark"]` too, or it only applies outside the theme boundaries.
 
+A header or a band in a brand colour is not a theme of its own. `data-surface` fills it and gives what is in it colours that hold there, see [Brand surfaces](../brand-surfaces/).
+
 ### An embedded component locks its own theme
 
 If you put LO-TEK into someone else's page, this is how to do it. Set the attribute on the component's own root element, and it is light whatever the system is set to, and the host is not touched:

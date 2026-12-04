@@ -19,6 +19,7 @@
 
 import { writeFileSync } from "node:fs"
 import { join } from "node:path"
+import { SURFACES } from "../src/tokens/surfaces.js"
 import {
   BUNDLED_SIZE,
   builderFunctions,
@@ -293,6 +294,22 @@ as a string.`
       : ""
   }`
 }
+
+const SURFACE = `### A surface in a brand colour
+
+\`data-surface\` fills an element, such as a header or a band, with a brand
+colour, and gives everything in it colours that hold there. The values are
+${SURFACES.map((name) => `\`${name}\``).join(", ")}. Write the components as usual inside,
+also in React and kotlinx.html: the attribute has no builder function.
+
+Never paint with \`--lt-color-<family>-fill\` yourself and put components on
+it. The links, the buttons and the focus ring are made for the page, and
+cannot be read there.
+
+Inside, every colour role keeps its job: \`--lt-color-neutral-canvas\` is the
+fill, and the text roles are the text to read on it. A component that paints a
+surface of its own, such as a card, a dialog or a text field, is as usual,
+and so is what is in it.`
 
 const THEME = (recipe: Recipe) => `### Light and dark
 
@@ -1841,6 +1858,7 @@ function assemble(recipe: Recipe): string {
       whatExists(recipe),
       TOKENS,
       THEME(recipe),
+      SURFACE,
       webComponents(recipe),
       recipe.markup,
       ...(recipe.extra ? [recipe.extra] : []),
