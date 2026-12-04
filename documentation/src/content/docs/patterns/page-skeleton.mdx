@@ -133,22 +133,30 @@ The frame is narrower than the window the column needs, so the places are behind
 
 ```css
 .shell {
-	display: grid;
-	grid-template: auto 1fr / minmax(0, 1fr) auto;
+	display: flex;
+	flex-wrap: wrap;
+	align-content: flex-start;
 	min-block-size: 100dvh;
 }
 
 .shell-top,
 .shell-side {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--lt-spacing-2);
 	padding: var(--lt-spacing-2) var(--lt-spacing-4);
 	background: var(--lt-color-neutral-surface);
-	border-block-end: 1px solid var(--lt-color-neutral-border-subtle);
+}
+
+/* The two are one bar. With larger text the menu goes on to a line of its own. */
+.shell-top {
+	flex: 999 1 12rem;
 }
 
 .shell-side {
+	flex: 1 0 auto;
+	justify-content: flex-end;
 	padding-inline-start: 0;
 }
 
@@ -157,35 +165,40 @@ The frame is narrower than the window the column needs, so the places are behind
 }
 
 .shell-main {
-	grid-column: 1 / -1;
+	box-sizing: border-box;
+	flex: 1 0 100%;
+	min-inline-size: 0;
 	padding: var(--lt-spacing-6) var(--lt-spacing-4);
+	border-block-start: 1px solid var(--lt-color-neutral-border-subtle);
 }
 
 /* The navigation unfolds at the same width. */
 @media (width >= 48rem) {
 	.shell {
-		grid-template-columns: 14rem minmax(0, 1fr);
+		display: grid;
+		grid-template: auto 1fr / 14rem minmax(0, 1fr);
+		align-content: normal;
 	}
 
 	.shell-top {
 		grid-column: 1 / -1;
+		border-block-end: 1px solid var(--lt-color-neutral-border-subtle);
 	}
 
 	.shell-side {
 		display: block;
 		padding: var(--lt-spacing-4) var(--lt-spacing-2);
-		border-block-end: 0;
 		border-inline-end: 1px solid var(--lt-color-neutral-border-subtle);
 	}
 
 	.shell-main {
-		grid-column: auto;
 		padding-inline: var(--lt-spacing-8);
+		border-block-start: 0;
 	}
 }
 ```
 
-On a narrow window the grid has two columns, so the button stands at the end of the bar the header is in. On a wide one the header is across the top, and the navigation has a column of its own under it.
+On a narrow window the header and the navigation are one bar, with the button at the end. When the text is too large for both, the button goes on to a line of its own. On a wide window the header is across the top, and the navigation has a column of its own under it.
 
 The limit in your media query is the one the navigation folds at: `48rem`, or `64rem` when it has `data-fold="lg"`. With two different limits, there would be widths where the column is there and the places are not.
 
