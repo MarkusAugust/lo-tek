@@ -171,7 +171,7 @@ The arrow is two gradients in the background, drawn in `--lt-color-neutral-text-
 
 In the default appearance the space for the arrow at the end of the field is fixed, since the arrow is drawn a fixed distance from the edge, and `--lt-select-padding` applies to the other three sides. With `data-picker="styled"` the arrow takes its own space, and the variable applies to all four.
 
-A compact field, such as "Items per page", becomes as wide as its content with `--lt-select-width: auto`. If the label should sit beside the field, the layout around them decides that, not LO-TEK. `.lt-label` is a block, and a row with `display: flex` around the two puts them on one line.
+A compact field, such as "Items per page", becomes as wide as its content with `--lt-select-width: auto`. If the label should sit beside the field, the layout around them decides that, not LO-TEK. `.lt-label` is a block, and a row with `display: flex` and `align-items: baseline` around the two puts them on one line.
 
 See [Customising](../../customising/) for how the variables and the layer work.
 

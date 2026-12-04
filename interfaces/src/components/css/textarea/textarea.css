@@ -22,6 +22,11 @@
     resize: vertical;
   }
 
+  /* In the label, under its text, as in input.css. */
+  :where(label) .lt-textarea {
+    margin-block-start: var(--lt-spacing-1);
+  }
+
   .lt-textarea::placeholder {
     color: var(--lt-color-neutral-text-subtle);
   }

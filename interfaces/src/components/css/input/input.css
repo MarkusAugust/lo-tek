@@ -17,6 +17,12 @@
     border-radius: var(--lt-input-radius, var(--lt-spacing-1));
   }
 
+  /* In the label, under its text: the room `label.css` gives a label over
+     its control, which a label around the control has here instead. */
+  :where(label) .lt-input {
+    margin-block-start: var(--lt-spacing-1);
+  }
+
   .lt-input::placeholder {
     color: var(--lt-color-neutral-text-subtle);
   }

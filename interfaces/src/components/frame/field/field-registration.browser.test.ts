@@ -56,6 +56,18 @@ const CASES = {
       <textarea class="lt-textarea" id="two-note" rows="3"></textarea>
       <input type="checkbox" id="two-box" /> <label for="two-box">Send a copy</label>
     </lt-field>`,
+  // Two texts between the label and the control.
+  between: `<lt-field optional>
+      <label for="between-note">Note for the fixer</label>
+      <p class="lt-help-text">The fixer reads it first.</p>
+      <p class="lt-error-text">Write a note.</p>
+      <textarea class="lt-textarea" id="between-note" rows="3"></textarea>
+    </lt-field>`,
+  // The label around the control.
+  around: `<lt-field>
+      <label>Note for the fixer
+        <textarea class="lt-textarea" rows="3"></textarea></label>
+    </lt-field>`,
   // Not a field the component wires: nothing in it is a control.
   uncontrolled: `<lt-field>
       <label>Codename</label>
@@ -350,6 +362,8 @@ describe("the transition from field.css to the component, measured", () => {
     ["wrapped", "a label in the field that is not its child"],
     ["second", "a second label in the field, for a checkbox in the help text"],
     ["two", "two labels that are the field's children"],
+    ["between", "two texts between the label and the control"],
+    ["around", "a label around the control"],
   ] as const)
     (LIMITS.includes(name) ? it.fails : it)(
       `moves nothing and changes the size of nothing at registration, with ${title}`,
@@ -363,6 +377,14 @@ describe("the transition from field.css to the component, measured", () => {
         expect(moved(before[name], after[name])).toEqual([])
       },
     )
+
+  // The same room as under a label with lt-label, which label.css tests.
+  it("has the room under the label before registration too", () => {
+    for (const name of ["bare", "classed", "own"] as const) {
+      const { "the label": label, "the control": control } = before[name]
+      expect(control.y - (label.y + label.height), name).toBeCloseTo(4, 1)
+    }
+  })
 
   it("leaves the second of two labels as the browser draws it, before and after", () => {
     const second = document.querySelectorAll("#case-two label")[1]

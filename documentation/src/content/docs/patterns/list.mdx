@@ -97,11 +97,12 @@ The number of matches, how many are shown per page and the pages often sit in on
 
 .table-footer__count {
   --lt-select-width: auto;
+  align-items: baseline;
   gap: var(--lt-spacing-2);
 }
 ```
 
-`--lt-select-width: auto` makes the select as wide as its content. `.lt-label` is a block, and the row around it puts it next to the field.
+`--lt-select-width: auto` makes the select as wide as its content. `.lt-label` is a block, and the row around it puts it next to the field. The two are aligned by their text and not by their middle, since the label has room under it for a field below.
 
 If the content per row is more than a few fields, [cards](../../components/card/) in a [list](../../components/list/) are often better than a table on a small screen.
 
