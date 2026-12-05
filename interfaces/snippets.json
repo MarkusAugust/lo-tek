@@ -19,8 +19,8 @@
   "lt-tabs": {
     "prefix": "lt-tabs",
     "body": [
-      "<!-- The links point to the panels. The component writes the roles, the",
-      "     selection and `hidden`. Without JavaScript this is a table of contents. -->",
+      "<!-- Each link leads to the id of its panel. The web component makes the",
+      "     links into tabs, and hides the panels that are not selected. -->",
       "<lt-tabs>",
       "  <ul class=\"lt-tabs__list\" aria-label=\"Parts of the claim\">",
       "    <li><a href=\"#$1\">Claim</a></li>",
@@ -42,7 +42,8 @@
     "prefix": "lt-error-summary",
     "body": [
       "<form action=\"/jobs\" method=\"post\" novalidate>",
-      "  <!-- The component sets the class, role=\"alert\" and tabindex=\"-1\"; the id and aria-labelledby that name the box are the template's. -->",
+      "  <!-- Hidden until the form fails. The heading is the box's name, so the",
+      "       box points at the heading's id. -->",
       "  <lt-error-summary id=\"$1\" aria-labelledby=\"$2\" hidden>",
       "    <h2 id=\"$2\"></h2>",
       "    <ul class=\"lt-list\"></ul>",
@@ -58,14 +59,14 @@
   "lt-popover": {
     "prefix": "lt-popover",
     "body": [
-      "<!-- `popovertarget` is the id of the panel. The browser opens it with that",
-      "     and `popover`, also before the script has loaded. -->",
+      "<!-- `popovertarget` is the id of the panel. The browser itself opens and",
+      "     closes the panel with it, also before the script has run. -->",
       "<lt-popover id=\"$1\" placement=\"bottom-end\">",
       "  <button class=\"lt-button\" data-variant=\"secondary\" type=\"button\"",
       "          popovertarget=\"$2\">Actions</button>",
       "",
-      "  <!-- Each action posts to the server, so the menu closes when the next",
-      "       page arrives, and no script has to close it. -->",
+      "  <!-- Each action leads to a new page. If yours stays on this one, close",
+      "       the menu with hide() on <lt-popover> when it is done. -->",
       "  <ul class=\"lt-popover lt-menu\" id=\"$2\" role=\"list\" popover=\"auto\">",
       "    <li>",
       "      <form action=\"/loans/LDG-117/return\" method=\"post\">",
@@ -96,7 +97,8 @@
       "      </tr>",
       "    </thead>",
       "    <!-- One <tbody> per record, with an id made from the data. The first row",
-      "         is always shown, and the opener is in one of its cells. -->",
+      "         is always shown. scope=\"rowgroup\" makes the cell the heading of the",
+      "         whole record. -->",
       "    <tbody id=\"$1\">",
       "      <tr>",
       "        <th scope=\"rowgroup\">",
@@ -105,7 +107,7 @@
       "        <td>4 March 2079</td>",
       "        <td data-align=\"end\">EB 7,150</td>",
       "      </tr>",
-      "      <!-- What opens: one cell across the columns, with anything in it. -->",
+      "      <!-- What opens. colspan is the number of columns in the table. -->",
       "      <tr>",
       "        <td colspan=\"3\">",
       "          <div class=\"lt-table__content\">",
@@ -138,13 +140,13 @@
   "lt-term": {
     "prefix": "lt-term",
     "body": [
-      "<!-- The word links to the entry. The web component sets the class,",
-      "     aria-details and aria-expanded on the link. -->",
+      "<!-- The word links to its entry in the glossary. The web component writes",
+      "     the rest on the link. -->",
       "<p>",
       "  A claim is paid out unless the death was an <lt-term><a href=\"#$1\">act of God</a></lt-term>.",
       "</p>",
       "",
-      "<!-- The entry is a <div> in a <dl>, with the id the link points to. -->",
+      "<!-- The entry is a <div> around a <dt> and a <dd>. The link has its id. -->",
       "<h2>Glossary</h2>",
       "<dl>",
       "  <div id=\"$1\">",
@@ -158,9 +160,8 @@
   "lt-suggestion": {
     "prefix": "lt-suggestion",
     "body": [
-      "<!-- You write for and id, so the field has a name without JavaScript. The",
-      "     component sets the roles and the wiring to the list. You write the",
-      "     status element: that is where the number of matches is announced. -->",
+      "<!-- The web component writes the number of matches in the empty element at",
+      "     the end, and a screen reader announces it. -->",
       "<lt-suggestion id=\"$1\">",
       "  <label class=\"lt-label\" for=\"$2\">Breaker</label>",
       "  <input class=\"lt-input\" id=\"$2\" name=\"breaker\" type=\"text\">",
@@ -177,23 +178,29 @@
   "lt-dialog": {
     "prefix": "lt-dialog",
     "body": [
-      "<lt-dialog open>",
-      "  <dialog class=\"lt-dialog\" open>",
-      "    <h2>The order is placed</h2>",
-      "    <div class=\"lt-dialog__body\">",
-      "      <p>Job 222-0481 is open to crews.</p>",
-      "    </div>",
-      "    <form method=\"dialog\" class=\"lt-dialog__footer\">",
-      "      <button class=\"lt-button\" value=\"close\">Close</button>",
-      "    </form>",
-      "  </dialog>",
-      "</lt-dialog>"
+      "<div id=\"$1\">",
+      "  <button class=\"lt-button\" type=\"button\" id=\"$2\">Cancel the job</button>",
+      "",
+      "  <lt-dialog>",
+      "    <dialog class=\"lt-dialog\" id=\"$3\">",
+      "      <h2>Cancel job 222-0481?</h2>",
+      "      <div class=\"lt-dialog__body\">",
+      "        <p>The crew is told at once.</p>",
+      "      </div>",
+      "      <form method=\"dialog\" class=\"lt-dialog__footer\">",
+      "        <button class=\"lt-button\" data-variant=\"secondary\" value=\"keep\">Keep the job</button>",
+      "        <button class=\"lt-button\" data-variant=\"danger\" value=\"cancel\">Cancel the job</button>",
+      "      </form>",
+      "    </dialog>",
+      "  </lt-dialog>",
+      "</div>"
     ],
     "description": "Makes a `<dialog class=\"lt-dialog\">` the server sends open a real modal, with `showModal()`. The host around the dialog. Gives the dialog its name from the first heading outside `lt-dialog__body` when neither `aria-labelledby` nor `aria-label` is there."
   },
   "lt-toast": {
     "prefix": "lt-toast",
     "body": [
+      "<!-- Once, in the page template. The messages go in here. -->",
       "<lt-toast id=\"$1\" class=\"lt-toast\" role=\"status\" aria-live=\"polite\"",
       "          aria-atomic=\"false\" data-ignore-morph></lt-toast>",
       "",
@@ -204,6 +211,9 @@
   "lt-session-timeout": {
     "prefix": "lt-session-timeout",
     "body": [
+      "<!-- Warns after 25 minutes without activity, and the session is over after",
+      "     30. The web component fills in the two elements that are empty.",
+      "     \"Log out\" posts to the server, which ends the session. -->",
       "<lt-session-timeout class=\"lt-session-timeout\" warn-at=\"1500\" expires-at=\"1800\"",
       "                    data-ignore-morph>",
       "  <dialog class=\"lt-session-timeout__dialog\" role=\"alertdialog\" aria-labelledby=\"$1\">",
@@ -225,6 +235,7 @@
   "lt-connection-status": {
     "prefix": "lt-connection-status",
     "body": [
+      "<!-- Once, in the page template. It is empty until it is needed. -->",
       "<lt-connection-status class=\"lt-connection-status\" role=\"status\" aria-live=\"polite\" data-ignore-morph></lt-connection-status>"
     ],
     "description": "Tells the user when the connection to the server is lost. The app reports with `reportFailure()` and `reportSuccess()`."

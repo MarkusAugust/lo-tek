@@ -206,12 +206,12 @@ with the ID `no.lotek`. Three things are worth knowing:
 - **The plugin is not signed with its own certificate.** That is optional, Gradle
   skips `signPlugin` without a certificate, and Marketplace signs it itself.
 
-## Why it is not in `bun run check`
+## Why it has a workflow of its own
 
-The main sequence runs before every push, and already takes a few minutes, see
-`CONTRIBUTING.md`. A Gradle build that downloads an IDE does not belong
-there. `.github/workflows/ci-intellij.yml` therefore runs on its own, and only when
+A Gradle build that downloads an IDE does not belong in the sequence that runs for every
+change. `.github/workflows/ci-intellij.yml` therefore runs on its own, and only when
 something the plugin is built from has changed: the plugin itself, the Kotlin package, the core,
 the manifest, the package's source code, the rulebooks, the scripts that write them or
 `interfaces/package.json`. The paths are in `paths` at the top of the workflow,
-with the reason, and it can also be started by hand.
+with the reason, and it can also be started by hand. `bun run check` runs it too, when the
+branch touches one of the paths.

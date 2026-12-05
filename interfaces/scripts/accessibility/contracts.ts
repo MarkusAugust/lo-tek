@@ -190,7 +190,7 @@ const tabs: Contract = {
     },
     {
       name: "the component not registered",
-      replace: ["defineLtTabs()\n", "\n"],
+      replace: ["defineLt()\n", "\n"],
       failsAt: "focus-first-tab",
     },
   ],
@@ -376,7 +376,7 @@ const errorSummary: Contract = {
     },
     {
       name: "the component not registered",
-      replace: ["defineLtErrorSummary()\n", "\n"],
+      replace: ["defineLt()\n", "\n"],
       failsAt: "submit-with-an-error",
     },
   ],
@@ -583,7 +583,7 @@ const term: Contract = {
     },
     {
       name: "the component not registered",
-      replace: ["defineLtTerm()\n", "\n"],
+      replace: ["defineLt()\n", "\n"],
       failsAt: "focus-word",
       failsAtIn: { safari: "open" },
     },
@@ -703,7 +703,7 @@ const toast: Contract = {
  * The region from the web component alone, as on a page that writes
  * `<lt-toast>` without `lt.toast()` and loads the package late.
  */
-const toastLate = definedLate("defineLtToast", toast.steps)
+const toastLate = definedLate("defineLt", toast.steps)
 const toastWithoutRegion: Contract = {
   ...toast,
   variant: {
@@ -721,8 +721,8 @@ const toastWithoutRegion: Contract = {
       // Firefox take that in, so only Safari runs it.
       name: "the region not put back",
       replace: [
-        "window.lotekDefine = defineLtToast",
-        'window.lotekDefine = () => { const insert = Node.prototype.insertBefore; Node.prototype.insertBefore = function (node, before) { return node.localName === "lt-toast" ? node : insert.call(this, node, before) }; defineLtToast() }',
+        "window.lotekDefine = defineLt",
+        'window.lotekDefine = () => { const insert = Node.prototype.insertBefore; Node.prototype.insertBefore = function (node, before) { return node.localName === "lt-toast" ? node : insert.call(this, node, before) }; defineLt() }',
       ],
       failsAt: "restart-fails",
       engines: ["safari"],
@@ -859,10 +859,7 @@ const connectionStatus: Contract = {
  * variant takes it out, so the region comes only from the web component, the
  * way a template that leaves it out or a morph that tears it off gets it.
  */
-const connectionStatusLate = definedLate(
-  "defineLtConnectionStatus",
-  connectionStatus.steps,
-)
+const connectionStatusLate = definedLate("defineLt", connectionStatus.steps)
 const connectionStatusWithoutRegion: Contract = {
   ...connectionStatus,
   variant: {
@@ -884,8 +881,8 @@ const connectionStatusWithoutRegion: Contract = {
       // Safari runs it.
       name: "the role set on the host afterwards, none on the bar, and the text a frame after it",
       replace: [
-        "window.lotekDefine = defineLtConnectionStatus",
-        `window.lotekDefine = () => { ${ONE_FRAME}; ${BAR_NEVER_THE_REGION}; defineLtConnectionStatus(); const c = document.querySelector("lt-connection-status"); c.setAttribute("role", "status"); c.setAttribute("aria-live", "polite") }`,
+        "window.lotekDefine = defineLt",
+        `window.lotekDefine = () => { ${ONE_FRAME}; ${BAR_NEVER_THE_REGION}; defineLt(); const c = document.querySelector("lt-connection-status"); c.setAttribute("role", "status"); c.setAttribute("aria-live", "polite") }`,
       ],
       failsAt: "offline",
       engines: ["safari"],
@@ -951,10 +948,7 @@ const connectionStatusMorphed: Contract = {
       // Without the fix the bar is no region once the morph has taken the
       // host's away, and then nothing is, in any engine.
       name: "the bar not made the region",
-      replace: [
-        "defineLtConnectionStatus()\n",
-        `${BAR_NEVER_THE_REGION}; defineLtConnectionStatus()\n`,
-      ],
+      replace: ["defineLt()\n", `${BAR_NEVER_THE_REGION}; defineLt()\n`],
       failsAt: "offline",
     },
   ],
@@ -1434,15 +1428,15 @@ const accordion: Contract = {
 
 /*
  * A box in the markup when the page loads has no role. One that appears
- * later is a live region, empty in the page beforehand and filled when the
- * message comes, as the page says: role="alert" when the user must stop,
- * role="status" otherwise. The variants make the last box of the example
- * that region, with the message from the page's own code block.
+ * later is put in a live region, which is empty on the page beforehand, as the
+ * page says: role="alert" when the user must stop, role="status" otherwise.
+ * The variants put that region in place of the last box of the example, and
+ * the box is the one from the page's own code block.
  */
 const ALERT_BOX =
   '<div class="lt-alert" data-color="danger">\n<p class="lt-alert__title">Sector 9 is dark</p>\n<p>Crews are on the way.</p>\n</div>'
 const ALERT_FILL =
-  'document.getElementById("routes").innerHTML = \'<p class="lt-alert__title">Your routes were not saved</p><p>The wire did not respond. Try again in a moment.</p>\''
+  'document.getElementById("routes").innerHTML = \'<div class="lt-alert" data-color="danger"><p class="lt-alert__title">Your routes were not saved</p><p>The wire did not respond. Try again in a moment.</p></div>\''
 
 const alertLater = (role: "alert" | "status"): Contract => ({
   component: "alert",
@@ -1461,12 +1455,7 @@ const alertLater = (role: "alert" | "status"): Contract => ({
     : {}),
   variant: {
     name: `a message that appears later, role=${role}`,
-    replace: [
-      [
-        ALERT_BOX,
-        `<div class="lt-alert" data-color="danger" role="${role}" id="routes"></div>`,
-      ],
-    ],
+    replace: [[ALERT_BOX, `<div role="${role}" id="routes"></div>`]],
   },
   steps: [
     {

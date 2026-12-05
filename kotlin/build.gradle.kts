@@ -209,7 +209,10 @@ tasks.test {
  */
 // A missing secret comes from GitHub as an empty string, not as nothing.
 val signeringsnokkel = providers.gradleProperty("signingInMemoryKey").orNull?.isNotBlank() == true
-allprojects {
+// Named one by one. `patterns` is the apps in the documentation, and what has been
+// released to Central can never be taken back.
+val published = listOf(rootProject, project(":kotlinx-html"), project(":cli"), project(":gradle-plugin"))
+configure(published) {
     pluginManager.apply("com.vanniktech.maven.publish")
     extensions.configure<MavenPublishBaseExtension> {
         publishToMavenCentral()

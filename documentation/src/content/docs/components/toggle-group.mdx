@@ -6,7 +6,7 @@ description: A group where one option is selected at a time. A CSS component wit
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-The group is radio buttons in disguise. Each option is a `<label>` with an `<input type="radio">` inside, shrunk away visually. You keep the arrow keys, `FormData` and the screen reader saying "2 of 3", without having to rewrite any of it.
+A row of three to five short options, where one is selected at a time. The options are the browser's own radio buttons, so the arrow keys and `FormData` work as usual.
 
 ## How to use it
 
@@ -28,11 +28,9 @@ The group is radio buttons in disguise. Each option is a `<label>` with an `<inp
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** spread the attributes in. That is the way in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces",
+// and write `class` and `checked` where this has `className` and `defaultChecked`
 import { lt } from "@lo-tek/interfaces/react"
 
 <fieldset {...lt.toggleGroup()}>
@@ -44,22 +42,16 @@ import { lt } from "@lo-tek/interfaces/react"
 </fieldset>
 ```
 
-The import is from `/react` here, since the block is JSX. From there the keys are `className` and `htmlFor`. In Astro and anything else without React, import `@lo-tek/interfaces` and you get `class` and `for`.
-
-**If the element is already there,** set them on it. That is the way when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on a group that is already on the page
 import { lt } from "@lo-tek/interfaces"
 
 const group = document.querySelector<HTMLFieldSetElement>("#view")
 if (!group) throw new Error("element not found")
 
 lt.setAttributes(group, lt.toggleGroup())
-```
 
-`lt.toggleGroup.option` gives the class for each option. You read the choice itself as usual:
-
-```ts
+// The choice is read as from any radio button.
 group.addEventListener("change", (event) => {
   const selected = (event.target as HTMLInputElement).value
 })
@@ -67,8 +59,6 @@ group.addEventListener("change", (event) => {
 
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -89,11 +79,11 @@ fun FlowContent.view() {
 </Fragment>
 </Example>
 
-`<legend>` is required even when it is hidden. Without it, someone listening to the page does not know what the three options choose between.
+Write the `<legend>` even when it does not show. Without it, someone who listens to the page does not know what the options are about.
 
 ## With a heading that shows
 
-Use a [Fieldset](../fieldset/) with its `lt-legend`, and put `lt-toggle-group` on a `<div>` around the options. The frame is then around the options and not the heading. Help text and error text go in the fieldset, as they do there.
+Use a [Fieldset](../fieldset/) with `lt-legend`, and put `lt-toggle-group` on a `<div>` around the options. On the `<fieldset>` itself, the frame would go through the heading.
 
 <Example
   styles={["toggle-group", "fieldset", "help-text"]} layout="stack" maxWidth="32rem" code={`
@@ -117,13 +107,12 @@ Use a [Fieldset](../fieldset/) with its `lt-legend`, and put `lt-toggle-group` o
 `}>
 <Fragment slot="ts">
 
-`lt.toggleGroup()` gives the same on the `<div>` as on the `<fieldset>`:
-
 ```tsx
 import { lt } from "@lo-tek/interfaces/react"
 
 <fieldset {...lt.fieldset()} aria-describedby="lease-help">
   <legend {...lt.legend()}>Lease length</legend>
+  {/* The same on a <div> as on a <fieldset> */}
   <div {...lt.toggleGroup()}>
     <label className={lt.toggleGroup.option}>
       <input type="radio" name="lease" value="1" defaultChecked />
@@ -145,10 +134,6 @@ import { lt } from "@lo-tek/interfaces/react"
 </Fragment>
 </Example>
 
-In Kotlin it is `Lt.fieldset()`, `Lt.legend()` and `Lt.toggleGroup()` on the same three elements.
-
-`lt-legend` directly in a `<fieldset class="lt-toggle-group">` lies across the frame. There the legend has to be hidden.
-
 ## When this is not the one you want
 
 | Situation | Component |
@@ -164,7 +149,7 @@ In Kotlin it is `Lt.fieldset()`, `Lt.legend()` and `Lt.toggleGroup()` on the sam
 | Class | What it is |
 | --- | --- |
 | `.lt-toggle-group` | The frame around the options, on the `<fieldset>` or on a `<div>` in it |
-| `.lt-toggle-group__option` | The label around each option |
+| `.lt-toggle-group__option` | The label around each option. The selected one is `.lt-toggle-group__option:has(input:checked)` |
 
 | Variable | Default |
 | --- | --- |
@@ -172,15 +157,11 @@ In Kotlin it is `Lt.fieldset()`, `Lt.legend()` and `Lt.toggleGroup()` on the sam
 | `--lt-toggle-group-height` | `var(--lt-spacing-10)` |
 | `--lt-toggle-group-padding` | `0 var(--lt-spacing-4)` |
 
-The selected surface is set with `:has(input:checked)`, that is from the state of the real radio button. There is no separate class to keep in sync.
-
-See [Customising](../../customising/) for how the variables and the layer work.
+See [Customising](../../customising/).
 
 ## Accessibility
 
-<ScreenReaderContract component="toggle-group" />
+- Do not let a choice start something that cannot be undone. The arrow keys select every option on the way.
+- Keep the options short. Longer ones belong in a list of [radio buttons](../radio/).
 
-- The radio button is shrunk away, not removed. `display: none` would take it out of the keyboard order, and the arrow keys would then stop working.
-- The arrow keys move between the options and select at the same time. Tab leaves the whole group. That is how radio buttons work, and it should not be overridden.
-- The options have to be short. If the text gets long, it is really a list of radio buttons.
-- Do not let a choice trigger something that cannot be undone. The user lands on every option on the way when moving with the arrow keys.
+<ScreenReaderContract component="toggle-group" />

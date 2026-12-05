@@ -8,6 +8,8 @@
     /* The width in `--lt-tooltip-width` is the whole bubble, also on a page
        without a CSS reset that sets border-box. */
     box-sizing: border-box;
+    /* The bubble is not in the top layer, so where the trigger is in a
+       stacking context, what stands outside that can still cover it. */
     z-index: 40;
     inline-size: max-content;
     max-inline-size: var(--lt-tooltip-width, 16rem);

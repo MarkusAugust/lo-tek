@@ -532,10 +532,12 @@ pub fn run(arguments: &[String]) {
                 Severity::Warning => "warning",
                 Severity::Info => "info",
             };
+            // The rule is what `lotek-ignore-next` takes.
             log(&format!(
-                "{}:{line}:{column}: {kind}: {}",
+                "{}:{line}:{column}: {kind}: {} [{}]",
                 shown(&source.name),
-                finding.message
+                finding.message,
+                finding.rule
             ));
         }
     }

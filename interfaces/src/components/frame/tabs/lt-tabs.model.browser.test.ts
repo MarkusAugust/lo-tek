@@ -47,7 +47,7 @@ import {
   unchecked,
 } from "../../../testing/model"
 import { recipePage } from "../../../testing/recipe-pages"
-import { blocks } from "../../../testing/recipes"
+import { markupBlocks } from "../../../testing/recipes"
 import { renderedMarkup } from "../../../testing/rendered"
 import { type Replacement, replace } from "../../../testing/update"
 import { defineLtTabs } from "./lt-tabs"
@@ -64,7 +64,7 @@ const HOST_ID = "claim-tabs"
 
 /** The tab list in the "Plain HTML" recipe, without its scripts, with that id. */
 const RECIPE = (() => {
-  const block = blocks(recipePage("tabs"), {
+  const block = markupBlocks(recipePage("tabs"), {
     tab: "Plain HTML",
     lang: "html",
   }).find((b) => b.includes("<lt-tabs"))

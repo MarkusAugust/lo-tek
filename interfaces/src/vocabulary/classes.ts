@@ -2456,7 +2456,7 @@ export const classes: Classes = {
   "lt-theme-control": {
     "component": "customising",
     "title": "Customising",
-    "description": "Change colours, shape and size in LO-TEK without losing the changes on the next upgrade.",
+    "description": "Change the colours, the shape and the size of LO-TEK's components from your own CSS.",
     "link": "https://lo-tek.sobernetics.no/customising/",
     "content": "none",
     "tags": [

@@ -33,8 +33,8 @@ here; the set in the answer is the way.
 Most are generated from the manifest (`manifest/manifest.json` in the npm package)
 when the package is built. The manifest describes each builder function as a table of
 what each option adds, and `generate-manifest.ts` tests the table against
-TypeScript for every combination of options before it is written. The six where the options
-interact (`field`, `label`, `legend`, `suggestion`, `tabs` and
+TypeScript for every combination of options before it is written. The seven where the options
+interact (`field`, `label`, `legend`, `suggestion`, `tabs`, `term` and
 `errorSummary`) are written by hand in `Handwritten.kt`.
 
 `ContractTest` runs all of them against every build case in
@@ -116,7 +116,7 @@ java -jar cli/build/libs/lotek.jar --help
 ## The Gradle plugin
 
 `gradle-plugin/` is the plugin `io.github.markusaugust.lo-tek`, with
-`lotekSjekk`, `lotekTema` and `lotekManifest`. It runs the CLI
+`lotekCheck`, `lotekTheme` and `lotekManifest`. It runs the CLI
 from `cli/` in the Gradle process. `LotekPluginTest` runs it in a
 small project with Gradle TestKit, also with the configuration cache.
 

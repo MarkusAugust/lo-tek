@@ -54,6 +54,13 @@ data class AnatomyInstance(
  * Kotlin writes the same markup as one in TypeScript. The attributes come
  * from calling the builder functions in [Lt], so the markup is the same as
  * a template that calls them.
+ *
+ * ```kotlin
+ * val anatomy = Lotek.manifest.builders.first { it.name == "tabs" }.anatomy!!
+ * var tabs = Anatomies.created(anatomy, "c1")
+ * tabs = Anatomies.withItem(anatomy, tabs, "tab", "claim")
+ * val html = Anatomies.render(Lotek.manifest, "tabs", tabs)
+ * ```
  */
 object Anatomies {
     /** The elements HTML writes without an end tag. */

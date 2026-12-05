@@ -1,0 +1,53 @@
+---
+/**
+ * A pattern at the head of its page: to try, and as whole code to copy.
+ *
+ * The demo is the file under "HTML", in a frame (`src/patterns/pattern.ts`).
+ * The app under "Kotlin" does the same with the work on the server. It cannot
+ * run on a site of files, so `check-pattern-apps.ts` starts it and takes it
+ * through the steps `check-patterns.ts` takes the demo through.
+ */
+import { Code, TabItem, Tabs } from "@astrojs/starlight/components"
+import { dependenciesOf, htmlOf, kotlinOf } from "../patterns/pattern"
+import FramedPage from "./FramedPage.astro"
+
+interface Props {
+  /** The name of the HTML file, and of the demo's address. */
+  name: string
+  /** What the demo is. Becomes the frame's `title`, which screen readers announce. */
+  title: string
+  /** The app's file in `kotlin/patterns`, when it has one. */
+  kotlin?: string
+  /** The least height of the frame. About what the demo has, or the text below moves when it loads. */
+  height?: string
+  /** Off for a page that is about the whole window, which then scrolls in its frame. */
+  fit?: boolean
+  /** Off for a demo whose point is to follow the system by itself. */
+  followTheme?: boolean
+}
+
+const { name, title, kotlin, height, fit = true, followTheme } = Astro.props
+const page = htmlOf(name)
+const app = kotlin ? kotlinOf(kotlin) : undefined
+const fold = (folds: { from: number; to: number; what: string }[]) =>
+  folds.length > 0
+    ? `fold="${folds.map((f) => `${f.from}-${f.to}: ${f.what}`).join("|")}"`
+    : undefined
+---
+
+<Tabs>
+	<TabItem label="Try it">
+		<FramedPage src={`/demo/${name}/`} title={title} height={height} fit={fit} followTheme={followTheme} skipLink={!fit} />
+	</TabItem>
+	<TabItem label="HTML">
+		<Code code={page.code} lang="html" title={`${name}.html`} meta={fold(page.folds)} />
+	</TabItem>
+	{
+		app && (
+			<TabItem label="Kotlin">
+				<Code code={dependenciesOf(app.code, kotlin as string)} lang="kotlin" title="build.gradle.kts" />
+				<Code code={app.code} lang="kotlin" title={kotlin?.split("/").pop()} meta={fold(app.folds)} />
+			</TabItem>
+		)
+	}
+</Tabs>

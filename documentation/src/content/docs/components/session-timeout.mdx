@@ -7,34 +7,23 @@ import { TabItem, Tabs } from "@astrojs/starlight/components"
 import SessionTimeoutDemo from "../../../components/SessionTimeoutDemo.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-This is the thing every large organisation builds itself, and gets wrong. Either no warning comes, and the user loses a half-completed form. Or the dialog steals focus in the middle of a sentence. Or the screen reader reads the countdown every single second.
-
-You write the dialog and the text yourself, in the language the app uses. The component tracks activity, opens the dialog, fills in the number and announces the countdown.
-
-```ts
-// main.ts, runs once when the app starts
-import { defineLtSessionTimeout } from "@lo-tek/interfaces/session-timeout"
-import "@lo-tek/interfaces/tokens.css"
-import "@lo-tek/interfaces/session-timeout.css"
-
-defineLtSessionTimeout()
-```
+Warns the user before they are logged out, and counts down the time that is left. You write the dialog and its text, and the web component keeps track of the time.
 
 ## How to use it
+
 <Tabs>
   <TabItem label="Try it">
     <SessionTimeoutDemo />
   </TabItem>
   <TabItem label="Plain HTML">
     ```html
-    <!-- The stylesheets the page needs. Without a build step it is `<link>`,
-         not `import`: a browser does not resolve a package name. -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/session-timeout/session-timeout.css">
-    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
     ```
 
     ```html
+    <!-- Warns after 25 minutes without activity, and the session is over after
+         30. The web component fills in the two elements that are empty.
+         "Log out" posts to the server, which ends the session. -->
     <lt-session-timeout class="lt-session-timeout" warn-at="1500" expires-at="1800"
                         data-ignore-morph>
       <dialog class="lt-session-timeout__dialog" role="alertdialog" aria-labelledby="session-title">
@@ -51,19 +40,17 @@ defineLtSessionTimeout()
       </dialog>
     </lt-session-timeout>
 
-    <!-- Once for the whole app, in the page template. Not once per component. -->
+    <!-- Once, in the page template. -->
     <script type="module">
-      import { defineLtSessionTimeout } from
-        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/session-timeout/lt-session-timeout.js"
-
-      defineLtSessionTimeout()
+      import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
+      defineLt()
     </script>
 
     <script type="module">
       const session = document.querySelector("lt-session-timeout")
 
       session.addEventListener("session-extend", async () => {
-        // No answer leaves the user here with what is not saved: the
+        // If there is no answer, the user stays here with what they have not saved: the
         // session may well still be there.
         const answer = await fetch("/api/extend-session", { method: "POST" })
           .catch(() => null)
@@ -85,11 +72,12 @@ defineLtSessionTimeout()
     ```
 
     ```tsx
-    import "@lo-tek/interfaces/session-timeout.css"
     import { useEffect, useId, useRef } from "react"
     import { lt } from "@lo-tek/interfaces/react"
     import { defineLtSessionTimeout } from "@lo-tek/interfaces/session-timeout"
+
     import "@lo-tek/interfaces/tokens.css"
+    import "@lo-tek/interfaces/session-timeout.css"
 
     defineLtSessionTimeout()
 
@@ -103,7 +91,7 @@ defineLtSessionTimeout()
 
         const expired = () => { location.href = "/log-in?reason=expired" }
         const extend = async () => {
-          // No answer leaves the user here with what is not saved.
+          // If there is no answer, the user stays here with what they have not saved.
           const answer = await fetch("/api/extend-session", { method: "POST" })
             .catch(() => null)
           // A session the server says is gone, or a redirect to its log-in.
@@ -138,30 +126,21 @@ defineLtSessionTimeout()
     }
     ```
 
-    The text is ordinary JSX, so it can come from `t()` in i18next or from any other setup. See [Translation](/translation/).
   </TabItem>
   <TabItem label="Datastar">
     ```html
-    <!-- The stylesheets the page needs. Without a build step it is `<link>`,
-         not `import`: a browser does not resolve a package name. -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/session-timeout/session-timeout.css">
-    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
 
-    <!-- Once for the whole app, in the page template. Not once per component. -->
+    <!-- Once, in the page template, outside what the server sends again.
+         Datastar last, so the web component is there at the first request. -->
     <script type="module">
-      import { defineLtSessionTimeout } from
-        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/session-timeout/lt-session-timeout.js"
-
-      defineLtSessionTimeout()
+      import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
+      defineLt()
     </script>
-
-    <!-- Datastar itself, after the registration: module scripts run in the
-         order they stand, so no request goes out before the web components
-         exist. Without it the `data-` attributes below do nothing. -->
     <script type="module"
             src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
 
+    <!-- data-ignore-morph: an update from the server leaves the warning alone. -->
     <lt-session-timeout class="lt-session-timeout" warn-at="1500" expires-at="1800"
                         data-ignore-morph
                         data-on:session-extend="@post('/api/extend-session')"
@@ -181,19 +160,15 @@ defineLtSessionTimeout()
     </lt-session-timeout>
     ```
 
-    The server answers `@post` with a 200. When the session is already gone, the answer takes the user to log in, as `content-type: text/javascript`, which Datastar runs:
-
     ```js
+    // What the server answers when the session is already gone, with status 200
+    // and content-type: text/javascript, so that Datastar runs it. It does not
+    // run an error, and it would put a page you redirect to into this one.
     window.location = "/log-in?reason=expired"
     ```
 
-    Datastar runs nothing from an error status, and follows a redirect and morphs the log-in page into this one, so a request with the `Datastar-Request` header is answered with the way to the log-in page, not refused or redirected. A server that does not answer leaves the user on the page with what is not saved, since the session may well still be there.
-
-    `data-ignore-morph` tells the morph to leave the warning alone. Without it the morph removes `open` and the number while the dialog is in the top layer. The component puts `open` back, and the number returns on the next tick, but with the attribute the number is there all the time.
   </TabItem>
   <TabItem label="kotlinx.html">
-    On a Kotlin server you call `Lt.sessionTimeout()`, here with kotlinx.html and `lo-tek-kotlinx-html`, and render the Datastar recipe. The server writes the dialog and every text in it, in its own language, and Datastar sends the two events from the web component on: "Stay connected" to the server with `@post`, and an expired session to the log-in page. The page has no script of its own. The extension is answered as in the Datastar tab: a session that is already gone gets a 200 with the way to the log-in page.
-
     ```kotlin
     import kotlinx.html.*
     import no.lotek.*
@@ -204,6 +179,8 @@ defineLtSessionTimeout()
         val session = Lt.sessionTimeout(titleId = "session-title", warnAt = 1500, expiresAt = 1800)
         ltSessionTimeout {
             lt(session.host)
+            // If the session is already gone, answer with 200 and a script that
+            // leads to the log-in page, as in the Datastar recipe.
             attributes["data-on:session-extend"] = "@post('/api/extend-session')"
             attributes["data-on:session-expired"] = "window.location = '/log-in?reason=expired'"
             dialog {
@@ -234,128 +211,134 @@ defineLtSessionTimeout()
     ```
 
     ```kotlin
-    // Once for the whole app, in the page template. Not once per component.
+    // Once, in the page template.
     head { link(rel = "stylesheet", href = LotekWebJar.CSS) }
     body {
         sessionWarning()
         script(type = "module") { unsafe { +"import { defineLt } from \"${LotekWebJar.REGISTER}\"; defineLt()" } }
-        // Datastar itself, once for the whole app, after the registration:
-        // module scripts run in the order they stand, so no request goes out
-        // before the web components exist.
+        // Datastar last, so the web component is there at the first request.
         script(type = "module", src = "https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js") {}
     }
     ```
   </TabItem>
 </Tabs>
 
-The heading's id comes from the template, and the dialog takes its name from it. Make it from a fixed value, never from a counter, so it is the same on every render: a morph recognises an element by its id. See [Ids that survive an update](/markup-and-behaviour/#ids-that-survive-an-update).
+- The warning is in the language you write it in, and the text can come from the translations your app already has. See [Translation](../../translation/).
+- "Stay connected" and Escape both extend the session. Only a button with `value="logout"` logs the user out.
+- The web component does not know how your server extends a session. It sends `session-extend`, and you ask the server, as in the recipes.
+- When the time is up, or the user has logged out, the web component stops. If the user logs in again on the same page, call `reset()` to start it.
 
-## Why you write the dialog yourself
+## The parts
 
-The text in the warning belongs to the app. It should be in the language the app uses, with the words the app uses about logging in, and come from the translation setup the app already has. If the text were in the component, it could not be translated at all. See [Translation](/translation/).
+The web component finds the parts you write by what they are:
 
-The component finds the parts by what has to be there anyway:
-
-| Part | Recognised by |
+| Part | How it is found |
 | --- | --- |
-| The dialog | The first `<dialog>` inside the element |
-| The number | `.lt-session-timeout__count`. Is empty, and the component fills it in |
-| The announcement | `[role=status]`. Is empty, and the component fills it in |
+| The dialog | The first `<dialog>`. Gets its class, `role="alertdialog"` and the name from its heading when you have not written them |
+| The text | `lt-session-timeout__text`. A screen reader announces it, with the time in words |
+| The number | `lt-session-timeout__count`, empty, inside the text |
+| The announcement | An empty element with `role="status"` |
 | The buttons | Buttons in a `<form method="dialog">` |
 
-The buttons are ordinary buttons. The browser closes the dialog and sets `returnValue` to the button's `value`, without script. `value="logout"` logs out. Everything else, Escape and the button with `value="extend"` included, means the user wants to continue. In the recipes the logout button also has `formmethod="post"` and `formaction`: it submits the form to the logout on the server, which ends the session there, and the page leaves before the dialog closes. Until the server answers, the countdown runs on: if the time runs out first, `session-expired` takes the user to the log-in page instead.
+## Keep the session on the server alive
 
-If the class `lt-session-timeout__dialog`, `role="alertdialog"` or a name on the dialog is missing, the component fills them in. The name comes from the first heading, which gets an id if it has none. What the renderer wrote stays.
-
-The countdown is the client's clock, and changes depending on when the user last touched the keyboard. That is why the builder function sets `data-ignore-morph`, so a patch from the server leaves the warning alone. If a patch still removes `open` from a dialog that is in the top layer, the component puts it back. See [Markup and behaviour](/markup-and-behaviour/).
-
-## Attributes
-
-| Attribute | Meaning | Default |
-| --- | --- | --- |
-| `warn-at` | Seconds without activity before the warning appears | 1500 (25 minutes) |
-| `expires-at` | Seconds without activity before the session is over | 1800 (30 minutes) |
-| `activity-interval` | Seconds between each `session-activity` while the user is active. At least 1 | 60 |
-
-Activity is keystrokes, clicks and scrolling, also scrolling in a table or a panel. Scrolling also counts when a screen reader in browse mode scrolls the page, since it does not send keystrokes to the page. This means that scrolling done by code, like a log that follows along, also keeps the clock going. While the dialog is open, activity does not count, otherwise a random mouse click would extend the session without the user meaning to.
-
-If `warn-at` or `expires-at` is not a number greater than or equal to zero, the default is used, and if `warn-at` is not less than `expires-at`, the warning never appears. The component warns about both in the console.
-
-After `session-expired` and `session-logout` the component stands still until `extend()` or `reset()` is called. Without that, an app that did not navigate away got a new dialog and a new `session-expired` every `expires-at` seconds, for a session that was already gone.
-
-## Events
-
-| Event | When | What you do |
-| --- | --- | --- |
-| `session-warn` | The dialog opens | Usually nothing |
-| `session-extend` | The user chooses to continue, with the button or Escape | Ask the server to extend the session |
-| `session-logout` | The user chooses to log out with a button that closes the dialog. A button with `formmethod="post"`, as in the recipes, logs out by submitting, and the event does not come | Send the user to the logout |
-| `session-expired` | The time is up | Send the user to the login |
-| `session-activity` | The user is active, at most once per `activity-interval` | Ask the server to keep the session alive |
-
-The component does not know how your session is extended. It tells you, you make the call.
-
-**Listen for `session-activity` if the server session is only extended by calls to the server.** The clock here is reset by activity in the browser. A user typing in a long form without a single call therefore never gets the warning, while the server session expires, and the submission fails. The event comes at the start of an interval and at the end if the user has done something since, so the server is never more than one interval behind.
-
-**Several tabs do not share a clock.** Each tab counts its own activity, so a tab the user is not using shows the warning and sends `session-expired` while the user is working in another. If the tabs should follow each other, let them tell each other and call `reset()`, both when the user is active and when the user chooses to continue in the warning. A tab that is already logged out should not be started again:
+The web component counts from the last time the user pressed a key, clicked or scrolled. The server only knows about requests. A user who spends half an hour on a long form gets no warning, but the session on the server runs out, and the form cannot be sent. If your server extends the session on requests only, send it one while the user is active:
 
 ```js
-const channel = new BroadcastChannel("session")
-let loggedOut = false
-for (const name of ["session-activity", "session-extend"]) {
-	session.addEventListener(name, () => channel.postMessage("active"))
-}
-for (const name of ["session-expired", "session-logout"]) {
-	session.addEventListener(name, () => (loggedOut = true))
-}
-channel.addEventListener("message", () => {
-	if (!loggedOut) session.reset()
+const session = document.querySelector("lt-session-timeout")
+
+// At most once a minute. `activity-interval` sets how often.
+session.addEventListener("session-activity", () => {
+  fetch("/api/extend-session", { method: "POST" }).catch(() => {})
 })
 ```
 
-## Methods
+## Several tabs in the browser
+
+Each tab has a clock of its own. A tab the user has left warns and logs them out while they work in another one, unless the tabs tell each other that the user is there:
+
+```js
+const session = document.querySelector("lt-session-timeout")
+const channel = new BroadcastChannel("session")
+
+for (const name of ["session-activity", "session-extend"]) {
+  session.addEventListener(name, () => channel.postMessage("active"))
+}
+
+// A tab that has logged out is not started again.
+let loggedOut = false
+for (const name of ["session-expired", "session-logout"]) {
+  session.addEventListener(name, () => (loggedOut = true))
+}
+channel.addEventListener("message", () => {
+  if (!loggedOut) session.reset()
+})
+```
+
+## Attributes and events
+
+| On `<lt-session-timeout>` | Effect |
+| --- | --- |
+| `warn-at` | Seconds without activity before the warning. Without it, 1500, which is 25 minutes |
+| `expires-at` | Seconds without activity before the session is over. Without it, 1800, which is 30 minutes |
+| `activity-interval` | Seconds between each `session-activity`. Without it, 60, and at least 1 |
+| `data-ignore-morph` | An update from the server leaves the warning alone. `lt.sessionTimeout()` writes it |
+
+In `lt.sessionTimeout()` the first three are `warnAt`, `expiresAt` and `activityInterval`. It also needs `titleId`, the id of the heading, which has to be the same every time the page is rendered.
+
+| Event | When | What you do |
+| --- | --- | --- |
+| `session-warn` | The warning is shown | Usually nothing |
+| `session-extend` | The user chose to continue | Ask the server to extend the session |
+| `session-logout` | The user pressed a button with `value="logout"`. Not sent when the button has `formmethod="post"`, as in the recipes, since the form then goes to the server | Log the user out |
+| `session-expired` | The time is up | Send the user to the log-in page |
+| `session-activity` | The user is active. Not sent while the warning is shown | [Keep the session on the server alive](#keep-the-session-on-the-server-alive) |
 
 | Method | What it does |
 | --- | --- |
-| `extend()` | Resets the clock, closes the warning and sends `session-extend` |
-| `reset()` | Resets the clock and closes the warning without sending anything. For an app that has already extended the session itself, as when an autosave went through |
+| `reset()` | Starts the clock again and closes the warning. Use it when you have already extended the session, for example by saving |
+| `extend()` | The same, and sends `session-extend` |
 
-`extendSession(element)` and `resetSession(element)` from `@lo-tek/interfaces/session-timeout` do the same, but first wait for the element to be registered.
+If the web component may not be registered yet, use `resetSession(element)` and `extendSession(element)` from `@lo-tek/interfaces/session-timeout`, which wait for it.
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-session-timeout` | The host element. Is `display: contents` and takes no space |
-| `.lt-session-timeout__dialog` | The dialog itself |
+| `.lt-session-timeout` | The web component. It has `display: contents`, and takes no space |
+| `.lt-session-timeout__dialog` | The dialog |
 | `.lt-session-timeout__title` | The heading |
-| `.lt-session-timeout__text` | The paragraph with the countdown in it |
+| `.lt-session-timeout__text` | The text with the number in it |
 | `.lt-session-timeout__count` | The number that counts down |
 | `.lt-session-timeout__actions` | The form with the buttons |
 
-Shape and size are read from component variables, with the system's value as the fallback:
-
-| Variable | Fallback |
+| Variable | Default |
 | --- | --- |
 | `--lt-session-timeout-width` | `26rem` |
 | `--lt-session-timeout-padding` | `var(--lt-spacing-5)` |
 | `--lt-session-timeout-radius` | `var(--lt-spacing-1)` |
 
-```css
-.lt-session-timeout__dialog {
-  --lt-session-timeout-width: 32rem;
-}
-```
+See [Customising](../../customising/).
+
 ## Accessibility
+
+- Put the button that extends the session first. It is the one most people want.
+- Write a whole sentence around the number. It is announced when the warning is shown, and again when there are 2 minutes, 1 minute, 30 seconds and 10 seconds left.
+- Write `lang` on the page. The time in the announcement, such as "1 minute and 30 seconds", is in that language.
+- When the warning closes, the focus goes back to where the user was.
 
 <ScreenReaderContract component="session-timeout" />
 
-The dialog is a real `<dialog>` opened with `showModal()`, so the focus trap, Escape and the top layer come from the browser. It has `role="alertdialog"`, because it interrupts something the user did not ask to be interrupted in.
+## If something is wrong
 
-Three things are done on purpose, and all three are reasons this is hard to get right yourself:
-
-- **Focus returns to where the user was.** Without that, the next keystroke starts at the top of the page, in the middle of a form.
-- **The countdown is not announced every second.** The number on the screen has `aria-hidden`, and the announcement speaks at two minutes, one minute, 30 seconds and 10 seconds. An announcement every second makes the dialog unusable.
-- **The announcement is in the page's language.** It is your paragraph, with the number replaced by a spoken duration. The duration is written with the browser's `Intl` from the `lang` of the page, so it says "1 minute and 30 seconds" on an English page and "1 minutt og 30 sekunder" on a Norwegian one.
-
-Put the button that extends first. It is the one most people want, and it should be the first thing the keyboard reaches.
+| What you see | Why, and what to do |
+| --- | --- |
+| The form cannot be sent, and no warning came | The session ran out on the server only. [Keep it alive](#keep-the-session-on-the-server-alive) while the user is active |
+| The user is logged out in the middle of their work | Another tab did it. [Let the tabs tell each other](#several-tabs-in-the-browser) |
+| The warning never comes | Something on the page scrolls by itself, such as a log that follows along. Scrolling counts as activity, since it is the only sign of a user who reads with a screen reader |
+| The server is asked to extend the session again and again | Your code calls `extend()` when the server has answered, and that sends `session-extend`. Call `reset()` |
+| The number disappears for a moment after an update | Write `data-ignore-morph` on `<lt-session-timeout>` |
+| The console says "has a warn-at that is not less than expires-at" | The warning never comes. Make `warn-at` the smaller number |
+| The console says "has a warn-at or expires-at that is not a number" | The default is used. Write a number of seconds, without a unit |
+| The console says "found no `<dialog>`" | Without the dialog, the session ends without a warning. Write it inside `<lt-session-timeout>` |
+| The console says "found no `.lt-session-timeout__count`", "found no `[role=status]`" or "found no button" | [The part](#the-parts) is missing in the dialog |

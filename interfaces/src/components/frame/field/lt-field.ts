@@ -35,6 +35,19 @@ export const LT_FIELD_PARTS = {
 
 const CONTROL_SELECTOR = LT_FIELD_PARTS.control
 
+/**
+ * The controls that turn red with `data-state="invalid"`. The switch has no
+ * such look, and an input without a class of ours is the page's own.
+ * `lt-radio` has one too, and is only marked when it is alone in the field.
+ */
+const STATE_CLASSES = [
+  "lt-input",
+  "lt-textarea",
+  "lt-select",
+  "lt-checkbox",
+  "lt-file-upload",
+]
+
 type Marker = "none" | "symbol" | "text"
 
 function readMarker(value: string | null | undefined): Marker | undefined {
@@ -688,9 +701,11 @@ export class LtField extends HostElement {
     // the mark. A `data-state` a template wrote by hand stays as the
     // template wrote it.
     const isSystemField =
-      control.classList.contains("lt-input") ||
-      control.classList.contains("lt-textarea") ||
-      control.classList.contains("lt-select")
+      STATE_CLASSES.some((name) => control.classList.contains(name)) ||
+      // Alone. Of several radio buttons only the first is the control, and
+      // one red button among grey ones says that the first answer is wrong.
+      (control.classList.contains("lt-radio") &&
+        ownParts(this, CONTROL_SELECTOR).length === 1)
 
     const state = computed.control["data-state"]
     if (state && isSystemField && !control.hasAttribute("data-state")) {

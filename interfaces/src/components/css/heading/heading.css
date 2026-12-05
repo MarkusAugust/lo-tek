@@ -5,6 +5,7 @@
     font-weight: var(--lt-heading-font-weight, var(--lt-font-weight-bold));
     line-height: var(--lt-heading-line-height, var(--lt-line-height-heading));
     color: var(--lt-color-neutral-text-strong);
+    /* So a heading over two lines does not end with a single word. */
     text-wrap: balance;
     font-size: var(--lt-font-size-xl);
   }

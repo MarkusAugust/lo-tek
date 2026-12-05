@@ -6,54 +6,52 @@ description: A text field for forms, with states for valid and invalid. CSS comp
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-Plain CSS on an ordinary `<input>`, so the browser's own validation, autofill and keyboard handling work as before.
+A text field on the browser's own `<input>`, with a look for valid and for invalid. To get the label, the help text and the error text wired to it, use [Field](../field/).
 
 ## How to use it
 
 <Example recipe
   styles={["input", "label"]} layout="stack" maxWidth="26rem" code={`
-<label class="lt-label" for="fixer">Fixer's address</label>
-<input class="lt-input" id="fixer" type="email" name="fixer" placeholder="fixer&#64;relay.example" />
+<div>
+  <label class="lt-label" for="fixer">Fixer's address</label>
+  <input class="lt-input" id="fixer" type="email" name="fixer" placeholder="fixer&#64;relay.example" />
+</div>
 
-<label class="lt-label" for="confirm">Confirm the fixer's address</label>
-<input class="lt-input" id="confirm" type="email" data-state="success" value="fixer&#64;relay.example" />
+<div>
+  <label class="lt-label" for="confirm">Confirm the fixer's address</label>
+  <input class="lt-input" id="confirm" type="email" data-state="success" value="fixer&#64;relay.example" />
+</div>
 
-<label class="lt-label" for="backup">Backup fixer</label>
-<input class="lt-input" id="backup" type="email" data-state="invalid" aria-invalid="true" value="fixer&#64;" />
+<div>
+  <label class="lt-label" for="backup">Backup fixer</label>
+  <input class="lt-input" id="backup" type="email" data-state="invalid" aria-invalid="true" value="fixer&#64;" />
+</div>
 
-<label class="lt-label" for="registered">Fixer on file</label>
-<input class="lt-input" id="registered" type="email" value="fixer&#64;relay.example" disabled />
+<div>
+  <label class="lt-label" for="registered">Fixer on file</label>
+  <input class="lt-input" id="registered" type="email" value="fixer&#64;relay.example" disabled />
+</div>
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** you spread the attributes in. That is the route in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
 <input {...lt.input({ type: "email", state: "invalid" })} id="fixer" />
 ```
 
-The import goes to `/react` here, since the block is JSX. From there the keys are called `className` and `htmlFor`. In Astro and anything else without React you import `@lo-tek/interfaces` and get `class` and `for`.
-
-**If the element is already there,** you set them on it. That is the route when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on a field that is already on the page
 import { lt, type FieldState } from "@lo-tek/interfaces"
 
 const field = document.querySelector<HTMLInputElement>("#fixer")
 if (!field) throw new Error("field not found")
 
 lt.setAttributes(field, lt.input({ type: "email" }))
-```
 
-`type` sets both the HTML type and the icon variant, so they cannot get out of step. With `lt.input()` that trap cannot be walked into: a value that does not exist is a type error.
-
-On validation you call it again with the new state:
-
-```ts
+// "invalid" writes both data-state and aria-invalid, and "default" removes them.
+// For values from outside there are lt.input.isType(x) and lt.input.isState(x).
 field.addEventListener("blur", () => {
   const state: FieldState = field.validity.valid ? "default" : "invalid"
 
@@ -61,14 +59,8 @@ field.addEventListener("blur", () => {
 })
 ```
 
-`state: "invalid"` sets both `data-state` for the colour and `aria-invalid` for the screen reader. When the field goes back to `"default"`, `lt.setAttributes` removes both. Without that, the field would stay red after the error was corrected.
-
-Values from outside: `lt.input.isType(x)` and `lt.input.isState(x)`. See [Type-safe use](../../type-safe-use/).
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -77,54 +69,55 @@ import no.lotek.InputType
 import no.lotek.html.lt
 
 fun FlowContent.fixer() {
-    label { lt(Lt.label()); htmlFor = "fixer"; +"Fixer's address" }
-    input { lt(Lt.input(type = InputType.EMAIL)); id = "fixer"; name = "fixer"; placeholder = "fixer@relay.example" }
-    label { lt(Lt.label()); htmlFor = "confirm"; +"Confirm the fixer's address" }
-    input { lt(Lt.input(type = InputType.EMAIL, state = FieldState.SUCCESS)); id = "confirm"; value = "fixer@relay.example" }
-    label { lt(Lt.label()); htmlFor = "backup"; +"Backup fixer" }
-    input { lt(Lt.input(type = InputType.EMAIL, state = FieldState.INVALID)); id = "backup"; value = "fixer@" }
-    label { lt(Lt.label()); htmlFor = "registered"; +"Fixer on file" }
-    input { lt(Lt.input(type = InputType.EMAIL)); id = "registered"; value = "fixer@relay.example"; disabled = true }
+    div {
+        label { lt(Lt.label()); htmlFor = "fixer"; +"Fixer's address" }
+        input { lt(Lt.input(type = InputType.EMAIL)); id = "fixer"; name = "fixer"; placeholder = "fixer@relay.example" }
+    }
+    div {
+        label { lt(Lt.label()); htmlFor = "confirm"; +"Confirm the fixer's address" }
+        input { lt(Lt.input(type = InputType.EMAIL, state = FieldState.SUCCESS)); id = "confirm"; value = "fixer@relay.example" }
+    }
+    div {
+        label { lt(Lt.label()); htmlFor = "backup"; +"Backup fixer" }
+        input { lt(Lt.input(type = InputType.EMAIL, state = FieldState.INVALID)); id = "backup"; value = "fixer@" }
+    }
+    div {
+        label { lt(Lt.label()); htmlFor = "registered"; +"Fixer on file" }
+        input { lt(Lt.input(type = InputType.EMAIL)); id = "registered"; value = "fixer@relay.example"; disabled = true }
+    }
 }
 ```
 
 </Fragment>
 </Example>
 
-| `data-state` | Used for |
-| --- | --- |
-| *(omitted)* | Normal state |
-| `invalid` | Validation has failed |
-| `success` | The value is confirmed valid |
-
-`data-state` is colour. Screen readers also need `aria-invalid="true"`, or [Field](../field/), which sets both.
+| `data-state` | `state` | Used for |
+| --- | --- | --- |
+| *(omitted)* | `default` | The normal state |
+| `invalid` | `invalid` | Validation has failed. The screen reader needs `aria-invalid="true"` too, which `lt.input()` and [Field](../field/) write |
+| `success` | `success` | The value is confirmed valid |
 
 ## Date and time
 
 <Example styles={["input", "label"]} layout="stack" maxWidth="26rem" code={`
-<label class="lt-label" for="date">Deliver by</label>
-<input class="lt-input" id="date" type="date" value="2079-05-31" />
+<div>
+  <label class="lt-label" for="date">Deliver by</label>
+  <input class="lt-input" id="date" type="date" value="2079-05-31" />
+</div>
 
-<label class="lt-label" for="time">Hour of delivery</label>
-<input class="lt-input" id="time" type="time" value="03:00" />
+<div>
+  <label class="lt-label" for="time">Hour of delivery</label>
+  <input class="lt-input" id="time" type="time" value="03:00" />
+</div>
 `} />
 
-The icon comes from `type`, the same attribute that gives the field the browser's picker, so a field that looks like a date field always opens one.
-
-Only `date`, `time` and `datetime-local` affect the appearance. The other types exist so that the TypeScript helper can set `type` for you.
-
-## Which date component?
-
-| Situation | Component |
-| --- | --- |
-| The browser's own date picker is enough | **Input** with `type="date"` |
-| You need to ask for a date | [Dates in a form](../../patterns/date/) |
+The fields of type `date`, `time` and `datetime-local` have an icon, and open the browser's own picker. [Dates in a form](../../patterns/date/) says how to ask for a date.
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-input` | The field. The state comes from `data-state`, the icon from `type`. |
+| `.lt-input` | The field |
 
 | Variable | Default |
 | --- | --- |
@@ -132,7 +125,7 @@ Only `date`, `time` and `datetime-local` affect the appearance. The other types 
 | `--lt-input-padding` | `var(--lt-spacing-2) var(--lt-spacing-3)` |
 | `--lt-input-radius` | `var(--lt-spacing-1)` |
 
-An example. A form to be filled in on a phone can take larger touch targets, and your organisation may want square corners:
+Set a variable on the form, and it applies to every field in it:
 
 <Example styles={["input", "label"]} layout="stack" maxWidth="26rem" customCss={`
 .roomy-form {
@@ -140,8 +133,10 @@ An example. A form to be filled in on a phone can take larger touch targets, and
 	--lt-input-radius: 0;
 }
 `} code={`
-<label class="lt-label" for="default">Fixer number</label>
-<input class="lt-input" id="default" type="text" />
+<div>
+  <label class="lt-label" for="default">Fixer number</label>
+  <input class="lt-input" id="default" type="text" />
+</div>
 
 <div class="roomy-form">
   <label class="lt-label" for="roomy">Fixer number</label>
@@ -149,14 +144,12 @@ An example. A form to be filled in on a phone can take larger touch targets, and
 </div>
 `} />
 
-The variable is on the container, not on the field, so it applies to every field in the form without you touching any of them.
-
-See [Customising](../../customising/) for how the variables and the layer work.
+See [Customising](../../customising/).
 
 ## Accessibility
 
-<ScreenReaderContract component="input" />
+- Give every field a `<label>` that shows, with `for`. A `placeholder` disappears when the user types.
+- Choose the right `type`. It decides which keyboard a phone shows, and what the browser offers to fill in.
+- Write `autocomplete` on fields about the user, for example `autocomplete="email"`.
 
-- Every field needs a visible `<label>` with `for`. `placeholder` is no replacement, since it disappears as soon as the user types.
-- Use the right `type`. It decides the phone keyboard and what autofill the browser offers.
-- Set `autocomplete` on fields that ask for personal details, for example `autocomplete="email"`.
+<ScreenReaderContract component="input" />

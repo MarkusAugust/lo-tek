@@ -8,6 +8,9 @@ import { Containers, colorTokens } from "../src/tokens/tokens"
  * `--lt-<kind>-<name>`, the translation is mechanical: Tailwind's namespaces
  * are `--color-*`, `--text-*` and `--container-*`, and the kind is already in
  * our name.
+ *
+ * The breakpoints are left out on purpose. `Breakpoints` has the values
+ * Tailwind has itself, so `md:` works as before.
  */
 
 const lines: string[] = [

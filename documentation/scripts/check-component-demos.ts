@@ -337,6 +337,12 @@ const code = await s.run(async () => {
 
     expect(result.modal, "a click does not open the dialog as a modal")
     expect(result.focusInside, "focus does not end up inside the dialog")
+
+    // A preview stops a form from sending the reader away, and once stopped
+    // `method="dialog"` too, so no button closed the dialog.
+    const dialog = page.locator(`#${id} dialog`)
+    await dialog.getByRole("button").first().click()
+    expect(!(await dialog.isVisible()), "its button does not close the dialog")
   })
 
   await on("field", "demo-field", "lt-field", async (page, id) => {
@@ -471,6 +477,11 @@ const code = await s.run(async () => {
       expect(
         result.buttons === 2,
         `the dialog has ${result.buttons} buttons, expected 2`,
+      )
+      await page.getByRole("button", { name: "Stay connected" }).click()
+      expect(
+        !(await page.locator(`#${id} dialog`).isVisible()),
+        '"Stay connected" does not close the dialog',
       )
     },
   )

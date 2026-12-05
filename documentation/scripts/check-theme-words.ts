@@ -97,6 +97,9 @@ const hrefs = (within: Tree | Element, from: string) =>
     return url.origin === SITE ? [`${url.pathname}${url.hash}`] : []
   })
 
+/** The page about building a theme from code, which the ways to make one lead to. */
+const IN_CODE = "/the-theme-in-code/"
+
 /*
  * The builder: its introduction leads to the section, and what stands by
  * the recipe leads to the page about customising.
@@ -366,21 +369,15 @@ const headingCalled = (title: string) =>
   const first = creating.findIndex((block) => select("pre", within([block])))
   const ways = within(creating.slice(0, first < 0 ? undefined : first))
   const links = hrefs(ways, "/your-own-theme/")
-  const programmatic = selectAll("h2, h3, h4", page).find((h) =>
-    /programmatic/i.test(toText(h)),
-  )?.properties.id
   for (const [way, leads] of [
     [
       "the theme builder",
       (href: string) => href.split("#")[0] === "/theme-builder/",
     ],
+    ["the page about the theme in code", (href: string) => href === IN_CODE],
     [
-      "the heading about programmatic use",
-      (href: string) => href === `/your-own-theme/#${programmatic}`,
-    ],
-    [
-      "the page about Kotlin",
-      (href: string) => href.split("#")[0] === "/kotlin/",
+      "the section about Gradle on it",
+      (href: string) => href.startsWith(`${IN_CODE}#`) && /gradle/.test(href),
     ],
   ] as const) {
     const found = links.filter(leads)
@@ -395,6 +392,19 @@ const headingCalled = (title: string) =>
     problems.push(
       '"Creating the theme" does not name the command line before its first block of code',
     )
+
+  // The page it leads to builds a theme in both languages.
+  const inCode = built(IN_CODE)
+  const calls = inCode ? code(inCode) : []
+  for (const [language, call] of [
+    ["TypeScript", /(?<!\.)\bbuildTheme\(/],
+    ["Kotlin", /\bLotek\.buildTheme\(/],
+    ["Gradle", /\bthemeRecipe = /],
+  ] as const)
+    if (!calls.some((block) => call.test(block)))
+      problems.push(
+        `${IN_CODE} does not show how to build a theme in ${language}`,
+      )
 
   // Using it: the loading, for a bundler, plain HTML and Tailwind.
   const using = within(sectionOf("Using it"))

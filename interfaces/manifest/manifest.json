@@ -3097,7 +3097,7 @@
     "lt-theme-control": {
       "component": "customising",
       "title": "Customising",
-      "description": "Change colours, shape and size in LO-TEK without losing the changes on the next upgrade.",
+      "description": "Change the colours, the shape and the size of LO-TEK's components from your own CSS.",
       "link": "https://lo-tek.sobernetics.no/customising/",
       "content": "none",
       "tags": [
@@ -10379,7 +10379,7 @@
         "--lt-paragraph-gap": "var(--lt-spacing-3)"
       },
       "popover": {
-        "--lt-popover-padding": "var(--lt-spacing-1)",
+        "--lt-popover-padding": "var(--lt-spacing-3)",
         "--lt-popover-width": "min(20rem, calc(100vw - var(--lt-spacing-8)))",
         "--lt-popover-radius": "var(--lt-spacing-1)"
       },

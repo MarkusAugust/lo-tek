@@ -8,9 +8,7 @@ import Example from "../../../components/Example.astro"
 import MenuDemo from "../../../components/MenuDemo.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-The class goes on the `<ul>` that is the panel of a [Popover](../popover/), so the list has both classes. Each `<li>` holds one action: a ghost button, a link that looks like one, or a form with a button in it. The action fills the width of the panel with its text at the start, so the whole row lights up and can be hit.
-
-The opening, the position, Escape and the click outside are the popover's.
+A list of actions that a button opens. The class `lt-menu` gives the list its look, and a [Popover](../popover/) around it opens and closes it.
 
 ## How to use it
 
@@ -20,12 +18,7 @@ The opening, the position, Escape and the click outside are the popover's.
   </TabItem>
   <TabItem label="Plain HTML">
     ```html
-    <!-- The stylesheets the page needs. Without a build step it is `<link>`,
-         not `import`: a browser does not resolve a package name. -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/popover/popover.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/menu/menu.css">
-    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
     ```
 
     ```html
@@ -33,8 +26,8 @@ The opening, the position, Escape and the click outside are the popover's.
       <button class="lt-button" data-variant="secondary" type="button"
               popovertarget="job-actions">Job 222-0481</button>
 
-      <!-- Each action posts to the server, so the menu closes when the next
-           page arrives, and no script has to close it. -->
+      <!-- Each action posts to the server, and the menu is closed when the
+           next page arrives. -->
       <ul class="lt-popover lt-menu" id="job-actions" role="list" popover="auto">
         <li>
           <form action="/jobs/222-0481/extend" method="post">
@@ -54,14 +47,13 @@ The opening, the position, Escape and the click outside are the popover's.
       </ul>
     </lt-popover>
 
-    <!-- Once for the whole app, in the page template. Not once per component. -->
     <script type="module">
-      import { defineLtPopover } from
-        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/popover/lt-popover.js"
+      import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
 
-      defineLtPopover()
+      defineLt()
     </script>
     ```
+
   </TabItem>
   <TabItem label="React">
     ```ts
@@ -87,8 +79,10 @@ The opening, the position, Escape and the click outside are the popover's.
 
     export function JobMenu({ job, onExtend, onCancel }: Props) {
       const menu = useRef<HTMLElement & { hide(): void }>(null)
+      // menu: true writes both classes on the list.
       const box = lt.popover({ id: `actions-${job}`, menu: true })
 
+      // The menu stays open after a choice until you close it.
       const choose = (action: () => void) => () => {
         action()
         menu.current?.hide()
@@ -117,7 +111,6 @@ The opening, the position, Escape and the click outside are the popover's.
     }
     ```
 
-    `menu: true` gives the panel both classes. The panel stays open after a choice until you call `hide()`.
   </TabItem>
   <TabItem label="Astro">
     ```astro
@@ -128,6 +121,7 @@ The opening, the position, Escape and the click outside are the popover's.
     import "@lo-tek/interfaces/menu.css"
 
     const { job } = Astro.props
+    // menu: true writes both classes on the list.
     const box = lt.popover({ id: `actions-${job}`, menu: true })
     ---
 
@@ -152,17 +146,13 @@ The opening, the position, Escape and the click outside are the popover's.
     </script>
     ```
 
-    `menu: true` gives the panel both classes.
   </TabItem>
   <TabItem label="Datastar">
     ```html
-    <!-- The stylesheets the page needs. Without a build step it is `<link>`,
-         not `import`: a browser does not resolve a package name. -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/popover/popover.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/menu/menu.css">
-    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
 
+    <!-- `server-controlled` has to be there when a signal decides whether the
+         menu is open. -->
     <div data-signals="{jobMenuOpen: false}">
       <lt-popover
         server-controlled
@@ -188,26 +178,18 @@ The opening, the position, Escape and the click outside are the popover's.
       </lt-popover>
     </div>
 
-    <!-- Once for the whole app, in the page template. Not once per component. -->
+    <!-- Datastar last, so the web component is there at the first request. -->
     <script type="module">
-      import { defineLtPopover } from
-        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/popover/lt-popover.js"
+      import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
 
-      defineLtPopover()
+      defineLt()
     </script>
-
-    <!-- Datastar itself, after the registration: module scripts run in the
-         order they stand, so no request goes out before the web components
-         exist. Without it the `data-` attributes below do nothing. -->
     <script type="module"
             src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
     ```
 
-    `server-controlled` belongs with it when the signal controls `open`. See [Popover](../popover/).
   </TabItem>
   <TabItem label="kotlinx.html">
-    On a Kotlin server you call `Lt.popover()`, here with kotlinx.html and `lo-tek-kotlinx-html`. `menu = true` gives the panel both classes.
-
     ```kotlin
     import kotlinx.html.*
     import no.lotek.*
@@ -215,6 +197,7 @@ The opening, the position, Escape and the click outside are the popover's.
     import no.lotek.html.ltPopover
 
     fun FlowContent.jobMenu() {
+        // menu = true writes both classes on the list.
         val menu = Lt.popover(id = "job-actions", menu = true)
         ltPopover {
             id = "job-menu"
@@ -244,7 +227,7 @@ The opening, the position, Escape and the click outside are the popover's.
     ```
 
     ```kotlin
-    // Once for the whole app, in the page template. Not once per component.
+    // Once, in the page template.
     head { link(rel = "stylesheet", href = LotekWebJar.CSS) }
     body {
         jobMenu()
@@ -254,15 +237,8 @@ The opening, the position, Escape and the click outside are the popover's.
   </TabItem>
 </Tabs>
 
-If the list is already on the page, set the two on it together. `lt.menu()` gives the menu's class alone:
-
-```ts
-import { lt } from "@lo-tek/interfaces"
-
-const box = lt.popover({ id: "job-actions" })
-
-lt.setAttributes(document.querySelector("#job-actions"), box.panel, lt.menu())
-```
+- The list has both `lt-popover` and `lt-menu`, and each `<li>` has one action. The action fills the whole row, so it is easy to hit.
+- [Popover](../popover/) describes how the menu is opened, placed and closed.
 
 ## The items
 
@@ -275,7 +251,7 @@ lt.setAttributes(document.querySelector("#job-actions"), box.panel, lt.menu())
 | `aria-current="page"` on a link | The page the reader is on |
 | `aria-pressed="true"` on a button | A setting that is on |
 
-An icon goes before the text. Here the panel is held open, to show the items:
+Put an icon before the text. The menu below is held open, to show the items:
 
 <Example styles={["popover", "menu", "icon"]} layout="stack" maxWidth="22rem" previewCss={`
 .lt-popover.lt-menu { display: block; position: static; }
@@ -295,8 +271,6 @@ An icon goes before the text. Here the panel is held open, to show the items:
 </ul>
 `} />
 
-The items have their own room, `--lt-menu-item-padding`. A menu in a table where `--lt-button-padding` is set to keep the rows low is as large as any other.
-
 ## Classes you can style
 
 | Class | What it is |
@@ -306,15 +280,15 @@ The items have their own room, `--lt-menu-item-padding`. A menu in a table where
 
 | Variable | Default |
 | --- | --- |
-| `--lt-menu-item-padding` | `var(--lt-spacing-2) var(--lt-spacing-3)` |
+| `--lt-menu-item-padding` | `var(--lt-spacing-2) var(--lt-spacing-3)`, in each item. `--lt-button-padding` does not change them |
 | `--lt-popover-padding` | `var(--lt-spacing-1)` in a menu, the space around the items |
 
-The width and the corners are the popover's. See [Popover](../popover/#classes-you-can-style) and [Customising](../../customising/).
+The width and the corners are set on the [Popover](../popover/#classes-you-can-style). See [Customising](../../customising/).
 
 ## Accessibility
 
-<ScreenReaderContract component="menu" />
+- Do not write `role="menu"`. A screen reader then says that the arrow keys go from item to item, as in a program on the computer, and here it is Tab that does.
+- Write `role="list"` on the list, as the recipes and the builder functions do. Safari does not otherwise say how many items there are.
+- Put an action that cannot be undone last, in a group of its own. A screen reader does not read the line between two groups, so the text has to be clear without it.
 
-- It is a list of buttons and links, and Tab goes from one to the next. Do not write `role="menu"`: a screen reader then promises arrow keys and no Tab, as in a program on the computer, and the list does not have them.
-- The line between two groups is for the eye. A screen reader reads one list, with the number of items in it. Safari does not take a `<ul>` without bullets for a list: write `role="list"` on it if the number matters. See [List](../list/).
-- The order is the one in the markup. Put an action that cannot be undone last, in a group of its own.
+<ScreenReaderContract component="menu" />

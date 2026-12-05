@@ -892,7 +892,7 @@
         },
         {
           "name": "lt-theme-control",
-          "description": "**Customising**\n\nChange colours, shape and size in LO-TEK without losing the changes on the next upgrade.",
+          "description": "**Customising**\n\nChange the colours, the shape and the size of LO-TEK's components from your own CSS.",
           "doc-url": "https://lo-tek.sobernetics.no/customising/"
         }
       ]

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <!-- fold: the page, its stylesheet and the layout -->
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Order a job</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
+    <script type="module">
+      import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
+
+      defineLt()
+    </script>
+    <style>
+      body {
+        margin: 0;
+        background: var(--lt-color-neutral-canvas);
+        color: var(--lt-color-neutral-text);
+        font-family: system-ui, sans-serif;
+      }
+
+      main {
+        max-inline-size: 34rem;
+        padding: var(--lt-spacing-5);
+      }
+
+      /* The space between the fields is the form's, not LO-TEK's. */
+      form,
+      main {
+        display: flex;
+        flex-direction: column;
+        gap: var(--lt-spacing-5);
+      }
+
+      form > button {
+        align-self: start;
+      }
+    </style>
+  </head>
+  <!-- /fold -->
+  <body>
+    <main>
+      <h1 class="lt-heading">Order a job</h1>
+
+      <form id="order" novalidate>
+        <lt-error-summary id="order-errors" aria-labelledby="order-errors-title" hidden>
+          <h2 id="order-errors-title"></h2>
+          <ul class="lt-list"></ul>
+        </lt-error-summary>
+
+        <lt-field>
+          <label class="lt-label" for="fixer" data-required="symbol">Fixer's address</label>
+          <input class="lt-input" id="fixer" name="fixer" type="email" required>
+          <p class="lt-help-text">The board writes to the fixer, never to the crew.</p>
+          <p class="lt-error-text" hidden></p>
+        </lt-field>
+
+        <lt-field>
+          <label class="lt-label" for="deliver-by" data-required="symbol">Deliver by</label>
+          <input
+            class="lt-input" id="deliver-by" name="deliver-by" required
+            type="date" min="2079-01-01" max="2079-12-31"
+          >
+          <p class="lt-error-text" hidden></p>
+        </lt-field>
+
+        <button class="lt-button" type="submit">Order the job</button>
+      </form>
+
+      <!-- In the page from the start, or the message is not announced. -->
+      <div role="status">
+        <div class="lt-alert" data-color="success" id="receipt" hidden><p></p></div>
+      </div>
+    </main>
+
+    <script type="module">
+      // fold: stands in for your server
+      /** Stands in for your server: replace it with fetch(). */
+      async function orderJob(data) {
+        if (data.get("fixer") === "nobody@relay.example") {
+          const message = "No fixer on file has that address"
+          return { errors: [{ field: "fixer", message }] }
+        }
+        return { reference: "222-0481", errors: [] }
+      }
+      // /fold
+
+      const form = document.getElementById("order")
+      const summary = document.getElementById("order-errors")
+      const receipt = document.getElementById("receipt")
+      const fields = [...form.querySelectorAll("input")]
+
+      // The browser takes fixer@relay, which is right on an internal network
+      // and a typo here.
+      const ADDRESS = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/
+
+      /** What the user should do about the field, or nothing. */
+      function faultIn({ name, value, validity }) {
+        if (name === "fixer") {
+          if (value === "") return "Enter the fixer's address"
+          return validity.typeMismatch || !ADDRESS.test(value)
+            ? "Enter the full address, for example fixer@relay.example"
+            : ""
+        }
+        // A date the browser cannot read, such as 31/02, has an empty value.
+        if (validity.badInput) return "Type the date as 31/05/2079"
+        if (value === "") return "Enter the delivery date"
+        // The date picker on an iPhone offers dates outside min and max.
+        return validity.rangeUnderflow || validity.rangeOverflow
+          ? "The board only takes jobs for 2079"
+          : ""
+      }
+
+      const errorText = (field) =>
+        field.closest("lt-field").querySelector(".lt-error-text")
+
+      /** Shows the fault or takes it away. <lt-field> does the rest. */
+      function show(field, fault) {
+        errorText(field).textContent = fault
+        errorText(field).hidden = fault === ""
+      }
+
+      /**
+       * The summary is read from the fields, so it cannot say something else.
+       * It is an alert, and every change in it is announced: it is only
+       * written when it says something new, and only a submission shows it.
+       */
+      function summarise(submitted = false) {
+        const faulty = fields.filter((field) => !errorText(field).hidden)
+        const list = summary.querySelector("ul")
+        const says = (texts) => texts.map((t) => t.textContent).join("\n")
+        const news = says([...list.children]) !== says(faulty.map(errorText))
+
+        if (submitted || news) {
+          list.replaceChildren(
+            ...faulty.map((field) => {
+              const link = document.createElement("a")
+              link.href = `#${field.id}`
+              link.textContent = errorText(field).textContent
+              const item = document.createElement("li")
+              item.append(link)
+              return item
+            }),
+          )
+          if (faulty.length > 0) {
+            summary.querySelector("h2").textContent =
+              faulty.length === 1
+                ? "The form has one error"
+                : `The form has ${faulty.length} errors`
+          }
+        }
+
+        // Hidden and shown again, the box takes focus, also the second time.
+        const right = faulty.length === 0
+        if (submitted) summary.hidden = true
+        if (submitted || right) summary.hidden = right
+        return right
+      }
+
+      const typedIn = new Set()
+
+      for (const field of fields) {
+        // While the user types, a fault can go away, and no new one comes.
+        field.addEventListener("input", () => {
+          typedIn.add(field)
+          if (errorText(field).hidden || faultIn(field)) return
+          show(field, "")
+          summarise()
+        })
+
+        // They are done with it, and the message interrupts nobody.
+        field.addEventListener("blur", () => {
+          if (!typedIn.has(field)) return
+          show(field, faultIn(field))
+          summarise()
+        })
+      }
+
+      // A press on the button leaves the field. A message that came then moved
+      // the button away under the press, and the form was not sent.
+      form.addEventListener("mousedown", (event) => {
+        if (event.target.closest("button")) event.preventDefault()
+      })
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault()
+        receipt.hidden = true
+
+        for (const field of fields) show(field, faultIn(field))
+        if (!summarise(true)) return
+
+        // The server has the last word, and its faults go to the same place.
+        const { reference, errors } = await orderJob(new FormData(form))
+        for (const { field, message } of errors) {
+          show(form.elements[field], message)
+        }
+        if (!summarise(true)) return
+
+        receipt.querySelector("p").textContent =
+          `Job ${reference} has been ordered.`
+        receipt.hidden = false
+      })
+    </script>
+  </body>
+</html>

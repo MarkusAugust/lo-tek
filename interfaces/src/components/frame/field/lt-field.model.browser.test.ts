@@ -35,7 +35,7 @@ import {
   unchecked,
 } from "../../../testing/model"
 import { recipePage } from "../../../testing/recipe-pages"
-import { blocks } from "../../../testing/recipes"
+import { markupBlocks } from "../../../testing/recipes"
 import { renderedMarkup } from "../../../testing/rendered"
 import {
   REPLACEMENTS,
@@ -51,7 +51,7 @@ import "./field.css"
 
 /** The form in the "Plain HTML" recipe, without its scripts. */
 const RECIPE = (() => {
-  const block = blocks(recipePage("field"), {
+  const block = markupBlocks(recipePage("field"), {
     tab: "Plain HTML",
     lang: "html",
   }).find((b) => b.includes("<lt-field"))

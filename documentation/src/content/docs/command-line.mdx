@@ -1,102 +1,31 @@
 ---
 title: Command line
-description: The commands in @lo-tek/interfaces, with flags, output and exit codes. Check markup and whole pages, get the rulebook for coding agents, take over a component and make a theme.
+description: The commands in @lo-tek/interfaces, with their flags, output and exit codes, and how to run them without Node.
 ---
 
-The package has a command line with seven commands. It has no dependencies, and
-you do not need to install anything extra:
+The package has a command line that checks your markup, makes a theme, copies a component into your project and writes the rules for coding agents. You run it with `npx`, and there is nothing more to install:
 
 ```bash
-npx @lo-tek/interfaces <command>
+npx @lo-tek/interfaces check templates/*.html
 ```
 
-When the package is in `package.json`, the command is called `lotek`, so `npx lotek check`
-and a script with `lotek check` do the same thing. `npx @lo-tek/interfaces`
-without a command, or with `--help`, shows the full overview.
+If the package is in your `package.json`, the command is called `lotek`, and you can write `npx lotek check`. `--help` shows all the commands and their flags. A flag that takes a value is written with an equals sign, as in `--out=theme.css`.
 
-| Command | Does |
+| Command | What it does |
 | --- | --- |
-| `check` | checks markup against LO-TEK, in files, from standard input or from an address |
-| `agent` | writes the rulebook for coding agents for your environment |
-| `takeover` | copies the source code of one component into the project |
-| `theme` | makes a colour theme from your brand colours |
-| `check-theme` | checks that a theme meets the contrast requirements |
-| `manifest` | writes the manifest the check uses, with the fragments from `takeover` |
-| `lsp` | the language server for editors, see [The editor](../the-editor/#the-language-server) |
+| [`check`](#check) | Checks markup in files, from standard input or at an address |
+| [`agent`](#agent) | Writes the rulebook for coding agents |
+| [`takeover`](#takeover) | Copies the source code of one component into the project |
+| [`manifest`](#manifest) | Writes the list of classes, elements and values that the check uses |
+| [`theme`](#theme) | Makes a theme from your own colours |
+| [`check-theme`](#check-theme) | Checks that a theme has enough contrast |
+| `lsp` | Starts the [language server](../the-editor/#the-language-server) for an editor |
 
-## Without Node
-
-The commands are written once, in Rust, and built as a WebAssembly module
-for WASI. `npx` runs it with Node, but the same module also runs without it,
-and gives the same answer, byte for byte. Pick what is already on the machine:
-
-| If you have | Run |
-| --- | --- |
-| Java 21 or newer | `java -jar lotek.jar check form.html` |
-| [wasmtime](https://wasmtime.dev) | `wasmtime run --dir=. --env LOTEK_PACKAGE=package lotek.wasm check form.html` |
-| Rust | `cargo install --git https://github.com/MarkusAugust/lo-tek lotek`, then `lotek check form.html` |
-
-`lotek.jar` and `lotek.wasm` are attached to every
-[release on GitHub](https://github.com/MarkusAugust/lo-tek/releases/latest),
-with the same version as the npm package. Neither is signed with a certificate.
-Instead, GitHub attests which commit and which workflow each file was
-built from, and you can check that yourself:
-
-```bash
-gh attestation verify lotek.jar --repo MarkusAugust/lo-tek
-```
-
-The jar contains everything and needs no dependencies. The executable and
-`lotek.wasm` carry no data: they read the manifest, the colour contract,
-the rulebooks and the components from `@lo-tek/interfaces` in `node_modules`,
-or from the folder `LOTEK_PACKAGE` points to. Without Node, you fetch the package from
-the npm registry and unpack it, and it ends up in `package/`:
-
-```bash
-curl -sL https://registry.npmjs.org/@lo-tek/interfaces/-/interfaces-VERSION.tgz | tar xz
-LOTEK_PACKAGE=package lotek check form.html
-```
-
-Replace the version with the one you want to check against. Without the package, the command stops
-and says what it is missing.
-
-An address is fetched by the host, since WASI has no network. `npx` and `java -jar`
-fetch both `http://` and `https://`. The executable from `cargo install`
-fetches `http://`, which is what a local server answers on. For `https://` with
-`cargo install`, you send the page in yourself:
-`curl -s https://… | lotek check --rendered`.
-
-### The drawbacks of wasmtime
-
-wasmtime is there for those who already have it, or who do not have Node, Java or
-Rust. It is the weakest of the hosts, and you should know why before you choose it:
-
-- **You have to trust a third party.** wasmtime is installed from
-  [wasmtime.dev](https://wasmtime.dev), outside npm, Maven and cargo, and is
-  made by the Bytecode Alliance, not by LO-TEK.
-- **No addresses.** wasmtime has no network, and no host fetches the page
-  for the module. `lotek check http://…` says it could not connect. Send
-  the page in yourself: `curl -s http://localhost:8080/form | wasmtime run
-  --dir=. --env LOTEK_PACKAGE=package lotek.wasm check --rendered`.
-- **Only the folders you open.** wasmtime sees only what you give it with `--dir`.
-  With `--dir=.`, paths under the working folder work, and a file outside gives "File
-  not found", even though it exists. The package must also be under a folder you
-  open, and `LOTEK_PACKAGE` is given with `--env`, since wasmtime does not pass
-  your environment to the module. The language server needs `--dir=/::/`, which gives it the whole
-  file system.
-- **No notice about standard input.** The other hosts say "Reading markup from
-  standard input" when you run `check` without files in a terminal. wasmtime cannot
-  tell, so the command waits silently until you end it with Ctrl-D.
-- **Windows is not tested.** The other hosts translate `C:\…` into what
-  the module understands. In wasmtime you have to open the drive yourself with `--dir`.
-- **Not tested in CI.** `npx`, `java -jar` and the executable are tested on
-  every change, with the same runs. wasmtime has been tested by hand.
+The commands also run [without Node](#without-node), with Java or as a program of their own.
 
 ## check
 
-`check` is the same check the [editor](../the-editor/) runs while you
-type. It knows every class, every element, every attribute and every
-allowed value in the package you have installed.
+`check` finds classes, elements, attributes and values that LO-TEK does not have, and markup that a component needs and does not find. You can give it files, an address, or a page on standard input:
 
 ```bash
 npx @lo-tek/interfaces check templates/*.html
@@ -104,115 +33,51 @@ npx @lo-tek/interfaces check http://localhost:8080/form
 curl -s http://localhost:8080/form | npx @lo-tek/interfaces check --rendered
 ```
 
-It reads three kinds of input:
-
-- **files**, given as arguments;
-- **standard input**, when no files are given;
-- **an address** starting with `http://` or `https://`. It is fetched by
-  the command line, see [Without Node](#without-node). A page that answers with anything other than 2xx, or with anything other than HTML,
-  gives an error code instead of being checked. The other addresses and files
-  are still checked, and what could not be read is said last.
-
-In a `.ts` or `.js` file it reads [the HTML in the strings](#html-in-strings).
-
-Each finding is written the way a compiler writes it, with file, line and column:
+Each finding has the file, the line and the column, and the name of the rule at the end:
 
 ```text
-form.html:4:27: warning: data-variant cannot be "outline" on button. Allowed values: secondary, ghost, danger, and primary without the attribute.
-form.html:5:13: warning: The class "lt-modal" does not exist in LO-TEK.
+form.html:4:29: warning: data-variant cannot be "outline" on button. Valid values: secondary, ghost, danger, and primary without the attribute. [invalid-class-value]
+form.html:5:13: warning: The class "lt-modal" does not exist in LO-TEK. [unknown-class]
 
 2 findings in 1 file.
 ```
 
-| Flag | Meaning |
+| Flag | What it does |
 | --- | --- |
-| `--rendered` | check files and standard input as whole pages, with the wiring |
-| `--css=<file>` | also check that the stylesheets style the markup. See [With the stylesheets](#with-the-stylesheets) |
-| `--manifest=<file>` | also check a component you have taken over. See [takeover](#takeover) |
+| `--rendered` | Checks files and standard input [as whole pages](#templates-and-whole-pages) |
+| `--css=<file>` | Also checks that [the stylesheets](#with-the-stylesheets) style the markup. Can be given several times |
+| `--manifest=<file>` | Also checks a component you have [taken over](#takeover). Can be given several times |
 
-Each file is checked against the manifest the project has for it, found the way [the editor](../the-editor/) finds it: from the file's folder upwards to the folder you run the command in, `build/lotek/manifest.json` first and then the installed package in `node_modules`. When there is neither, it is the manifest of the package the command reads everything else from. A fragment given with `--manifest` is added to whichever one was found. When that is another manifest than the package's own, the command says so on standard error, `Checked against build/lotek/manifest.json.`, so a manifest left by an earlier build can be seen.
+The exit code tells a script or CI how it went:
 
-The exit code is 0 when there are no findings, and 1 otherwise, also when all the findings are
-warnings. A warning in a template is an error no compiler sees. A finding marked `info` is valid
-markup that is probably not what was meant, such as an error text that shows on a field without
-`aria-invalid`. It is written, and does not change the exit code. Empty standard
-input, files that are all empty, a file that does not exist, and an address that does not
-answer or answers with an empty page also give 1. One empty file among several, such as an
-empty partial in a glob, is not an error.
-
-### JSX, Astro, Vue and Svelte
-
-The name of the file decides how it is read. In a `.jsx`, `.tsx`, `.astro`, `.vue` or
-`.svelte` file, `<button />` is closed, as the framework closes it, and a tag with a
-capital letter is a component: `<Form>` is not a `<form>`, and neither is the type in
-`useState<Form>()`. `ref` and `key` belong to React and Vue, and `htmlFor` is `for` in
-JSX. A comment in the script is left out when it begins its line, and one after code
-is read, so a tag in it can be taken for markup. In a `.vue` file the markup is what is in
-its `<template>`. In every other file the tags are read as the browser reads them, where
-`<button />` is an open button.
-
-In JSX the check reads the elements and the attributes, and not `className`. Use the
-[builder functions](../type-safe-use/), where TypeScript stops at a variant that does
-not exist.
+| Exit code | When |
+| --- | --- |
+| 0 | There are no findings, or only ones marked `info`. That is valid markup which is probably not what was meant, such as an error text that shows on a field without `aria-invalid` |
+| 1 | There is an error or a warning |
+| 1 | A file does not exist, or an address does not answer with a page of HTML. The others are still checked |
+| 1 | There was nothing to check, since standard input or all the files were empty |
 
 ### Templates and whole pages
 
-A template is often split into pieces. A label can be in one file and the field in
-another, and template syntax such as `{{ }}`, `{% %}`, `<?= ?>`, `@variable` and `<%= %>`
-stands where the value comes later. Without flags, `check` therefore checks only what
-can be decided in one file: elements, classes, attributes, values, that every
-`<lt-field>` has a label, and that a part that should appear once does not appear
-more than once. An `<lt-field>` with two controls wires only the first, and
-an `lt-table` with two `<caption>` elements gets its name from the first. Which
-parts this applies to is in the manifest as `unique`. Other parts can appear
-several times, such as the buttons in the panel of `<lt-popover>`. If there is
-template syntax in the component, including `v-if` or an expression in `{…}`, the
-rule says nothing, since a condition can give two parts in the template and one on the page.
+A file is checked as a template. A template is often only a part of a page, with the label in one file and the field in another, so the check only reports what it can see in one file. It does not read template syntax such as `{{ }}`, `{% %}`, `<?= ?>`, `@variable` and `<%= %>`.
 
-An attribute that is written twice on the same element, with different values, is
-reported too, since the browser drops the second. So is an attribute that only another class takes, such
-as `data-size="small"` on `lt-badge`, when the element has no class of your own that
-could be what reads it.
+An address is checked as a whole page, and so are files and standard input with `--rendered`. The check then also requires that the parts are connected:
 
-A page as the server sends it is whole. Then `check` can also require that
-the wiring is right:
-
-- every id in `for`, `aria-describedby`, `aria-labelledby`, `aria-controls` and
-  `popovertarget` exists on the page, and `for` points to a field or a button;
-- no id appears more than once;
-- every field with an `lt-` class has a label: a `<label for>`, a
-  `<label>` around it, `aria-label` or `aria-labelledby`;
-- every visible help text and error text is pointed to from `aria-describedby`.
-  A text is not visible when it or a parent has `hidden`, or
-  is in a closed `<dialog>` or `<details>`. A status element, with
-  `role="status"`, `role="alert"` or `aria-live`, is announced on its own and
-  needs no wiring;
-- every link in `<lt-error-summary>` goes to an id that exists.
-
-An address is always checked this way. Files and standard input are checked this way with
-`--rendered`. Bare markup inside `<lt-field>` gives no findings, since the web component
-sets the wiring in the browser. The same applies to a field inside
-`<lt-suggestion>`. An id that is written and points to the wrong place is reported wherever it
-appears.
-
-Two things are not read as part of the page. The content of a `<template>` is not in
-the document, and in a shadow root, `<template shadowrootmode>`, the ids have their
-own scope. Markup in an attribute value, such as a code example behind a
-copy button, or inside a `<textarea>`, is text. None of them are checked.
+- Every id in `for`, `aria-describedby`, `aria-labelledby`, `aria-controls` and `popovertarget` is on the page, and is there only once.
+- `for` points to a field or a button.
+- Every field has a label or an `aria-label`.
+- A field points to each help text and error text that shows. Texts with `role="status"`, `role="alert"` or `aria-live` do not need it.
+- Every link in `<lt-error-summary>` leads to something on the page.
 
 ```text
-http://localhost:8080/form:12:30: error: for="fixer" points at the id "fixer", which does not exist on the page. The screen reader loses the label. Write for on the label and id on the field in the template, or put the label around the field. If the code that renders the markup can call a builder function, lt.field({ id }) or Lt.field(id = ...) does it.
+http://localhost:8080/form:12:30: error: for="fixer" points at the id "fixer", which does not exist on the page. The screen reader loses the label. … [id-not-found]
 ```
 
-This is the check that works the same in every language. The HTML the server sends
-looks the same whether it comes from Kotlin, Go, PHP or Node, and that is what
-is checked, not the code that makes it.
+This works the same for every language on the server, since it is the HTML that is checked. Fields in `<lt-field>` and `<lt-suggestion>` can be without the connections, since the web component makes them in the browser. The content of `<template>` and `<textarea>` is not checked.
 
 ### HTML in strings
 
-A server written in TypeScript or JavaScript often has its templates in strings. In a
-file ending in `.ts`, `.mts`, `.cts`, `.js`, `.mjs` or `.cjs`, `check` reads the HTML in
-the strings and nothing else, and each string is a template of its own:
+In a file that ends in `.ts`, `.mts`, `.cts`, `.js`, `.mjs` or `.cjs`, the check reads the HTML in the strings and nothing else. Each string is a template of its own:
 
 ```ts
 const row = (job: Job) => html`
@@ -221,57 +86,74 @@ const row = (job: Job) => html`
 stream.patchElements(`<p class="lt-error-text" id="rate-error">${message}</p>`)
 ```
 
-```bash
-npx @lo-tek/interfaces check src/templates/*.ts
-```
+These strings are read as HTML:
 
-These strings are HTML:
+- A template literal tagged `html`.
+- A string with `/* HTML */` or `// language=HTML` before it.
+- Any other string that begins with a tag and has an `<lt-…>` element or an `lt-` class in it. A template literal with another tag, such as `css`, is not read.
 
-- a template literal tagged `html`;
-- a string with `/* HTML */` or `// language=HTML` before it;
-- any other string that begins with a tag and has an `<lt-…>` element or an `lt-` class
-  in it, but not a template literal with another tag, such as `css`.
+What is in `${…}` gives no finding. `--rendered` makes no difference here, so check the page the server sends as well.
 
-What is in `${…}` is not known, so it gives no finding, and a string inside it is read
-for itself. `--rendered` changes nothing here: what a string points at can be in the
-one it is put into, so check the page the server sends as well. A `.js` file with JSX
-in it is read as it stands, like `.jsx` and `.tsx`.
+### JSX, Astro, Vue and Svelte
+
+The check knows the syntax from the name of the file.
+
+| File | How it is read |
+| --- | --- |
+| `.jsx` and `.tsx`, and `.js` with JSX in it | `<button />` is closed, `<Form>` is a component and not a `<form>`, and `htmlFor` is `for`. `className` is not read, so use [the builder functions](../type-safe-use/) |
+| `.astro` and `.svelte` | `<button />` is closed, and `<Form>` is a component. In Astro, a `class` next to a spread such as `{...lt.list()}` is [reported](../frameworks/#a-class-of-your-own-in-astro) |
+| `.vue` | The same, and only the markup in `<template>` is read |
+| All others | As the browser reads them, where `<button />` is a button that is still open |
 
 ### With the stylesheets
 
-The markup can be right and still look wrong: the component's stylesheet is
-not loaded, or a variant has no rule. With `--css`, `check` reads the
-stylesheets the page loads, with what they import, and reports both:
+Markup can be right and still look wrong, because a stylesheet is not loaded or has no rule for a variant. With `--css` you give the check the stylesheets the page loads, and it reports what none of them style:
 
 ```bash
-npx @lo-tek/interfaces check --css=public/app.css --manifest=src/ui/button/lotek-manifest.json templates/*.html
+npx @lo-tek/interfaces check --css=public/app.css templates/*.html
 ```
 
 ```text
-templates/button.html:1:28: warning: data-variant="glass" on button has no rule in the stylesheets, so it does nothing visible. Style the value, or remove it.
-templates/card.html:1:13: warning: The class "lt-card" is in the markup, but none of the stylesheets style it. Is lotek.css, or the stylesheet for card, loaded?
-
-2 findings in 2 files.
+templates/button.html:1:28: warning: data-variant="glass" on button has no rule in the style sheets, so it does nothing visible. Style the value, or remove it. [unstyled-value]
+templates/card.html:1:13: warning: The class "lt-card" is in the markup, but none of the style sheets styles it. Is lotek.css, or the style sheet for card, loaded? [unstyled-class]
 ```
 
-The first message comes for a value the manifest knows, but which none of the
-stylesheets style. A value LO-TEK does not have, such as `data-variant="glass"` on
-`lt-button`, is rejected before the stylesheets are read, with a message listing the allowed
-values. The message is most useful for a component you have [taken over](#takeover):
-if you add a variant to the fragment, but not to the CSS, the markup is valid
-and looks like the default. The output above is from such a copy: `button.html` is
-`<button class="app-button" data-variant="glass">`, with `glass` added to
-the fragment. `@import` is followed to neighbouring files and to packages in
-`node_modules`, such as `@lo-tek/interfaces/lotek.css`. `--css` can be given several
-times. The stylesheets are read with a real CSS parser, so nesting, `:is()`,
-`:where()`, `@layer` and `@media` are understood the way the browser understands them.
+The first message comes for a component you have [taken over](#takeover), when you have added a variant to its fragment and not to the CSS. `@import` is followed, also to packages in `node_modules` such as `@lo-tek/interfaces/lotek.css`.
+
+### Keep a finding
+
+If you want to keep something the check reports, write a comment above the tag, with the name of the rule, which is in brackets at the end of the line. Without a name it applies to all the rules, and always only to the next tag.
+
+```html
+<!-- lotek-ignore-next unknown-class -->
+<div class="lt-experiment">…</div>
+```
+
+### Which version it checks against
+
+Each file is checked against the LO-TEK your project has. The check looks in the folder of the file, and then in each folder above it, up to the one you run the command in. In each of them it looks for two files, in this order:
+
+1. `build/lotek/manifest.json`, which the [Gradle plugin](../kotlin/#the-gradle-plugin) or [`lotek manifest`](#manifest) has written. The command then says `Checked against build/lotek/manifest.json.`, so you notice if the file is old.
+2. `node_modules/@lo-tek/interfaces`, the installed package.
+
+In a monorepo, a file in `apps/web` is therefore checked against the version `apps/web` has installed. If there is neither, the package that the command itself comes from is used. The editors search in the same way, up to the root of the workspace.
+
+### In tests and in CI
+
+In CI you can run the command against a server you have started, and it fails the job when it finds something. If your tests are in JavaScript or TypeScript, you can call the same check as functions:
+
+```ts
+import { diagnoseMarkup, diagnosePage } from "@lo-tek/interfaces/diagnostics"
+
+expect(diagnoseMarkup(template)).toEqual([]) // a template or a piece of a page
+expect(diagnosePage(html)).toEqual([]) // a whole page, with the connections
+```
+
+Each finding has `start`, `end`, `line`, `column`, `severity`, `rule` and `message`, and some have a `fix`. `severity` is `error`, `warning` or `info`, so you can leave out the last one. On the JVM you use [`assertLotek`](../kotlin/#check-the-html-in-your-tests). In other languages, let the test send the HTML to `lotek check --rendered` and look at the exit code.
 
 ### The rendered page
 
-What the server sends is not always what the user sees. The web components add
-markup, a script can set a class, and the stylesheets are the ones the browser
-actually loaded. `diagnoseRendered` checks the page as the browser has rendered
-it, with Playwright:
+The web components and your scripts change the page after it has arrived. `diagnoseRendered` checks it as it is in the browser, and against the stylesheets the browser has loaded. It takes a page from Playwright:
 
 ```ts
 import { diagnoseRendered } from "@lo-tek/interfaces/diagnostics"
@@ -282,159 +164,66 @@ test("the form is right as it is shown", async ({ page }) => {
 })
 ```
 
-It gives what `diagnosePage` gives, and what the stylesheets do not style. A stylesheet from
-a CDN is also read when it answers with `Access-Control-Allow-Origin`, as
-jsDelivr and unpkg do. With [LO-TEK for Kotlin](../kotlin/#the-rendered-page)
-it is called `assertLotekRendered`.
-
-### In tests and in CI
-
-With a running server, one line is enough:
-
-```bash
-npx @lo-tek/interfaces check http://localhost:8080/ http://localhost:8080/form
-```
-
-The same check exists as functions, for tests written in JavaScript or
-TypeScript:
-
-```ts
-import { diagnoseMarkup, diagnosePage } from "@lo-tek/interfaces/diagnostics"
-
-expect(diagnoseMarkup(template)).toEqual([]) // a template or a piece of a page
-expect(diagnosePage(html)).toEqual([]) // a whole page, with the wiring
-```
-
-Each finding has `start`, `end`, `line`, `column`, `severity`, `rule` and
-`message`, and some have a `fix` the editor can offer. `severity` is `error`, `warning` or `info`.
-Filter on it to let the test pass with an `info`. The check is the same
-Rust core the editors use, built to WebAssembly and included in the package.
-
-If the app is written in another language, the test runs the command over the HTML it
-renders. In Kotlin:
-
-```kotlin
-@Test
-fun `the form is wired correctly`() {
-    val html = app.render("/form")
-    val check = ProcessBuilder("npx", "@lo-tek/interfaces", "check", "--rendered")
-        .redirectErrorStream(true)
-        .start()
-    check.outputStream.use { it.write(html.toByteArray()) }
-    val output = check.inputStream.bufferedReader().readText()
-    assertEquals(0, check.waitFor(), output)
-}
-```
-
-The test fails with the findings as its message, and that is the message a coding agent reads
-and fixes from.
-
-Without Node in CI, you replace `npx @lo-tek/interfaces` with `java -jar lotek.jar`.
-With [LO-TEK for Kotlin](../kotlin/) it becomes `assertLotek(html)`, with the
-same check run in the JVM.
+A stylesheet from another address is only read when its server answers with `Access-Control-Allow-Origin`, as jsDelivr and unpkg do. In Kotlin the function is [`assertLotekRendered`](../kotlin/#the-rendered-page).
 
 ## agent
 
-Writes the rulebook for coding agents to standard output. No file is written anywhere.
+Writes the rulebook for coding agents to standard output. It finds out which framework you use from the files in the folder, and says what it chose on standard error. [Coding agents](../coding-agents/) lists the rulebooks and explains how to use them.
 
 ```bash
 npx @lo-tek/interfaces agent
 npx @lo-tek/interfaces agent --framework=datastar
 ```
 
-Without flags, the environment is read from the dependencies in `package.json`: Astro, React,
-Datastar, or a build step such as Vite. A Gradle or Maven build file gives the rulebook for
-Kotlin, unless `package.json` names a framework other than Vite. Without either, as in a Go
-app, it is the rulebook for templates. Which one it chose, and why, is written to standard error.
-
-| `--framework` | The rulebook for |
+| Flag | What it does |
 | --- | --- |
-| `html` | hand-written HTML without a build step, where the browser loads the files directly |
-| `templates` | server-written HTML: Go templates, Razor, PHP, Jinja, ERB and others, and HTML written in C# or Python |
-| `bundles` | a build step where the markup is plain HTML: Vue, Svelte, Solid, Lit and Vite |
-| `react` | React |
-| `astro` | Astro |
-| `datastar` | HTML with Datastar |
-| `kotlin` | a Kotlin or Java server, with `Lt`, kotlinx.html, the template engines on the JVM and `assertLotek` |
-
-How the agent finds the rulebook is described on [Coding agents](../coding-agents/).
+| `--framework=<name>` | Chooses the rulebook: `html`, `templates`, `bundles`, `react`, `astro`, `datastar` or `kotlin` |
 
 ## takeover
 
-Copies the source code of one component into the project: the TypeScript file and
-the stylesheet. The copy is yours from the moment it is written, and the command does
-four things so that it can be:
-
-- **The copy gets a new name.** `lt-button` becomes `app-button` in the classes,
-  the tags, `customElements.define` and the selectors. The copy can therefore stand
-  beside the original, and you change the name in the markup where the copy is to be used.
-  The variables from the theme, `--lt-*`, are the same, so the copy follows your theme
-  as before.
-- **The references out of the component are rewritten** to the package, so the rest of
-  the system still comes from `@lo-tek/interfaces` and can be upgraded.
-- **The copy gets its own support files**, what the components are built on, in the
-  folder in `--out`, and imports them from there: `lotek-shared.ts`, which the builder
-  functions share, and for a web component `lotek-host-element.ts`, and
-  `lotek-default-texts.ts` when it writes texts into the page. The prefix keeps them
-  apart from your own files in the folder. The copies in one folder share them. One
-  that is already there is left as it is, and one that differs, because you changed it
-  or it came with another version, is replaced only with `--overwrite`, which says so
-  and keeps the old one next to it, as `lotek-shared.ts.old`: every copy in the folder
-  is built on it.
-- **A fragment of the manifest is written next to it**, `lotek-manifest.json`,
-  with the classes, elements and values of the copy under the new name. With
-  it, `check` checks the markup for the copy too:
+Copies the source code of one component into your project, so you can change it. [Customising](../customising/#when-css-is-not-enough) explains when that is the right thing to do, and what to try first.
 
 ```bash
 npx @lo-tek/interfaces takeover button --out=src/ui
+```
+
+| Flag | What it does |
+| --- | --- |
+| `--out=<folder>` | Where the copy goes. The default is `src/lotek` |
+| `--overwrite` | Replaces a copy you already have. Changes you have made to it are lost |
+
+Without a name, the command lists the components. This is what it writes for `button`:
+
+| File | What it is |
+| --- | --- |
+| `src/ui/button/button.ts` and `button.css` | The component. `lt-button` has become `app-button` everywhere, so the copy can be used next to the original. The variables from the theme, `--lt-*`, have the same names |
+| `src/ui/button/lotek-manifest.json` | The fragment, which tells the check about the classes and values of the copy. If you add a variant, add it here too |
+| `src/ui/lotek-shared.ts` | What the copies in the folder are built on. A web component also gets `lotek-host-element.ts`, and `lotek-default-texts.ts` if it writes texts |
+
+Without the fragment, the check says nothing about names that do not begin with `lt-`. With it, the markup for the copy is checked too:
+
+```bash
 npx @lo-tek/interfaces check --manifest=src/ui/button/lotek-manifest.json templates/*.html
 ```
 
-Without `--manifest`, `check` leaves alone everything that does not start with `lt-`. With it,
-only the copy's own names are checked, `app-button` with its variants and elements, not
-the rest of the project's classes. If you change the copy, for example with a new
-variant, you write it into the fragment too. `--manifest` can be given several
-times, once for each copy.
-
-What the copy still takes from the package are entry points in `exports`, which
-LO-TEK keeps until the next major version, so an upgrade within it does not break
-the copy. A fix in a support file reaches the copy only when you take it over
-again. The copy and the package's components each remember in their own
-host element who wrote an attribute, so a node moved between a copy and a
-component from the package does not bring that memory along. What a set of
-attributes manages goes with the set, so `lt.setAttributes` and `/react` from the
-package clean up after the copy's sets too.
-
-| Flag | Meaning |
-| --- | --- |
-| `--out=<folder>` | where the copy goes. Default: `src/lotek` |
-| `--overwrite` | overwrite a copy that already exists, and a support file that differs, which is kept with `.old` after its name |
-
-Without a name, the command lists the components. When you should take over a component, and
-what you should try first, is described on [Customising](../customising/#when-css-is-not-enough).
+The copy is yours, so a new version of LO-TEK does not change it, and you only get a fix by taking the component over again. What the copy imports from the package stays until the next major version. If a shared file is already in the folder and differs, `--overwrite` replaces it, says so, and keeps the old one with `.old` after its name.
 
 ## manifest
 
-Writes the manifest `check` uses: LO-TEK's classes, elements and allowed
-values, with the fragments from `takeover` added. That is what an editor or another
-tool needs to know the vocabulary the project actually has.
+Writes the manifest, which is the list of classes, elements and allowed values that the check uses. With `--manifest` it includes the components you have taken over, and if you write it to `build/lotek/manifest.json`, the check and the editors find it by themselves.
 
 ```bash
 npx @lo-tek/interfaces manifest --manifest=src/ui/button/lotek-manifest.json --out=build/lotek/manifest.json
 ```
 
-| Flag | Meaning |
+| Flag | What it does |
 | --- | --- |
-| `--manifest=<file>` | a fragment from `takeover`. Can be given several times |
-| `--out=<file>` | write to a file instead of to standard output |
-
-The [Gradle plugin](../kotlin/#the-gradle-plugin) writes the same file to
-`build/lotek/manifest.json` when `manifests` has fragments.
+| `--manifest=<file>` | Adds a fragment from `takeover`. Can be given several times |
+| `--out=<file>` | Writes to a file instead of to standard output |
 
 ## theme
 
-Makes a colour theme from your brand colours, with a light and a dark appearance and
-the contrast requirements met. The theme is written to standard output, or to a file.
+Makes a light and a dark theme from your own colours, with enough contrast in both. The colours come from flags, or from a file with a recipe. [Your own theme](../your-own-theme/) explains what each colour is used for, and how to use the theme.
 
 ```bash
 npx @lo-tek/interfaces theme --accent=#7c3aed --danger=#b3261e \
@@ -442,34 +231,57 @@ npx @lo-tek/interfaces theme --accent=#7c3aed --danger=#b3261e \
 npx @lo-tek/interfaces theme lotek.theme.json --out=theme.css
 ```
 
-| Flag | Meaning |
+| Flag | What it is |
 | --- | --- |
-| `--accent`, `--danger`, `--success`, `--warning`, `--neutral`, `--visited` | the colours for the roles, in hexadecimal |
-| `--brand1`, `--brand2`, `--brand3` | brand colours for surfaces and categories |
-| `--font-family` | the font stack the theme uses |
-| `--button-radius`, `--field-radius`, `--surface-radius` | the corners of buttons, fields and surfaces |
-| `--button-border-width`, `--button-font-weight` | the border width and the weight of the button text |
-| `--out=<file>` | write to a file instead of to standard output |
+| `--accent`, `--danger`, `--success`, `--warning`, `--neutral`, `--visited` | The colours for the roles, in hexadecimal |
+| `--brand1`, `--brand2`, `--brand3` | Brand colours for surfaces and categories |
+| `--font-family` | The fonts the theme uses |
+| `--button-radius`, `--field-radius`, `--surface-radius` | The corners of buttons, fields and surfaces |
+| `--button-border-width`, `--button-font-weight` | The border of the button, and the weight of its text |
+| `--out=<file>` | Writes to a file instead of to standard output |
 
-For every colour you give, the command says on standard error which fill it
-became in each theme, and why the colour could not be the fill as it was. A
-light brand colour gives a much darker fill. See
-[What became of your colour](../your-own-theme/#what-became-of-your-colour).
-
-What each role controls, and how the theme is put to use, is described on
-[Your own theme](../your-own-theme/).
+The command also says what each colour became, on standard error. A light colour often becomes much darker, and [What became of your colour](../your-own-theme/#what-became-of-your-colour) explains why.
 
 ## check-theme
 
-Checks a theme you have written yourself. The command reads the
-`--lt-color-*` values in each block and says which cell fails, and why.
+Checks that a theme you have written yourself has enough contrast. It reads the `--lt-color-*` values in the files you give it, and says which of them fail. A theme made with `theme` has enough contrast already.
 
 ```bash
 npx @lo-tek/interfaces check-theme theme.css
 ```
 
-One violation gives an error code. A theme made with `theme` already meets the requirements.
+The exit code is 1 when something fails, and when a file has no values from LO-TEK at all. A theme with only fonts and corners has no contrast to check, so the command says so and the exit code is 0.
 
-A theme without colours, with only font and shape, has no contrast to
-check. The command says so and exits without an error code. A file without
-any `--lt-*` values gives an error code, because then the check has not looked at anything.
+## Without Node
+
+The commands give the same answers without Node. Choose what you already have:
+
+| If you have | Run |
+| --- | --- |
+| Java 21 or newer | `java -jar lotek.jar check form.html` |
+| Rust | `cargo install --git https://github.com/MarkusAugust/lo-tek lotek`, and then `lotek check form.html` |
+| [wasmtime](https://wasmtime.dev) | `wasmtime run --dir=. --env LOTEK_PACKAGE=package lotek.wasm check form.html` |
+
+You find `lotek.jar` and `lotek.wasm` at every [release on GitHub](https://github.com/MarkusAugust/lo-tek/releases/latest), with the same version as the npm package. GitHub has attested which commit they were built from, and you can check it:
+
+```bash
+gh attestation verify lotek.jar --repo MarkusAugust/lo-tek
+```
+
+The jar has everything in it. The other two read the components from the npm package, in `node_modules` or in the folder `LOTEK_PACKAGE` points to. You can fetch the package without npm:
+
+```bash
+curl -sL https://registry.npmjs.org/@lo-tek/interfaces/-/interfaces-VERSION.tgz | tar xz
+LOTEK_PACKAGE=package lotek check form.html
+```
+
+The program from `cargo install` can check an address with `http://`, but not with `https://`. Send the page in instead: `curl -s https://… | lotek check --rendered`.
+
+### The drawbacks of wasmtime
+
+Choose one of the others if you can. LO-TEK does not test wasmtime on every change, as it does with them, and it has never been tried on Windows. It also has these limits:
+
+- It cannot fetch an address, so you have to send the page in on standard input.
+- It only sees the folders you give it with `--dir`, and says "File not found" about all other files. The package has to be in one of them too.
+- It does not know your environment variables, so `LOTEK_PACKAGE` is given with `--env`.
+- If you run `check` without a file, it waits for standard input without saying so. Ctrl-D ends it.

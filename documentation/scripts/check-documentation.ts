@@ -28,7 +28,6 @@ import RECIPES from "../generated/recipes.json"
 const ROOT = fileURLToPath(new URL("../../", import.meta.url))
 const COMPONENTS = `${ROOT}interfaces/src/components/`
 const PAGES = `${ROOT}documentation/src/content/docs/components/`
-const CUSTOMISING = `${ROOT}documentation/src/content/docs/customising.mdx`
 const DOCUMENTATION = `${ROOT}documentation/src/`
 
 type Problem = { where: string; what: string }
@@ -263,8 +262,7 @@ if (compiler.build(["bg-lt-not-in-the-theme"]).length > beforeControl) {
   })
 }
 
-const customising = read(CUSTOMISING)
-const allVariables = new Set<string>()
+let checkedVariables = 0
 
 // The tokens must be on the tokens page. Otherwise they exist only in the
 // source code, and a consumer building their own theme does not know they are
@@ -481,49 +479,43 @@ for (const { name, path } of componentFolders()) {
     }
   }
 
-  for (const variable of variables) {
-    allVariables.add(variable)
-    if (!mentioned(text, variable)) {
+  /*
+   * Each variable has a row of its own, and the row begins with the default
+   * the manifest has. The overview on "All component variables" is made from
+   * the manifest, and the two would otherwise say different things.
+   */
+  for (const [variable, fallback] of Object.entries(
+    COMPONENT_VARIABLES[name] ?? {},
+  )) {
+    checkedVariables += 1
+    const row = text
+      .split("\n")
+      .find((line) => line.startsWith(`| \`${variable}\` |`))
+    // A default that reads another variable is written without that one's own.
+    const value = fallback.replace(
+      /var\((--lt-[\w-]+), (?:[^()]|\([^()]*\))*\)/g,
+      "var($1)",
+    )
+    if (!row) {
       problems.push({
         where,
-        what: `the variable \`${variable}\` is not documented`,
+        what: `the variable \`${variable}\` has no row in a table`,
+      })
+    } else if (!row.split("|")[2].trim().startsWith(`\`${value}\``)) {
+      problems.push({
+        where,
+        what: `the row for \`${variable}\` does not begin with its default, \`${value}\``,
       })
     }
   }
 }
 
-/*
- * Every variable in the manifest, including those of a component without a
- * page: the overview must have them all, and the count must be greater than
- * zero, otherwise the manifest has no component variables and the check above
- * said nothing.
- */
-for (const variables of Object.values(COMPONENT_VARIABLES))
-  for (const variable of Object.keys(variables)) allVariables.add(variable)
-if (allVariables.size === 0) {
+// Without any in the manifest, no row was checked above.
+if (checkedVariables === 0) {
   problems.push({
     where: "manifest.json",
     what: "has no component variables, so no variable was checked",
   })
-}
-/*
- * As the first cell in a table row, not just mentioned: `--lt-card-padding`
- * stands in the prose about scope further up, and the row could be taken out
- * of the overview without anything saying so.
- */
-const listedInCustomising = new Set(
-  customising
-    .split("\n")
-    .filter((line) => line.startsWith("| `--lt-"))
-    .map((line) => line.split("|")[1]?.trim().replace(/`/g, "") ?? ""),
-)
-for (const variable of [...allVariables].sort()) {
-  if (!listedInCustomising.has(variable)) {
-    problems.push({
-      where: "customising.mdx",
-      what: `the variable \`${variable}\` is missing from the overview`,
-    })
-  }
 }
 
 /*

@@ -6,11 +6,9 @@ description: Text only screen readers get. A CSS component with one class and no
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-Content that should be read out, but not shown. The class shrinks the element away visually and leaves it in the document, so screen readers still find it.
+Text that a screen reader reads, and that does not show on the page. To hide something from everyone, use `hidden`.
 
 ## How to use it
-
-A row of "Delete" buttons makes sense to someone looking at the table. Someone listening to it gets four identical buttons. The addition in `.lt-sr-only` says which row the button belongs to, without repeating it for the eye.
 
 <Example recipe
   styles={["button", "sr-only"]} layout="stack" maxWidth="26rem" code={`
@@ -20,26 +18,19 @@ A row of "Delete" buttons makes sense to someone looking at the table. Someone l
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** spread the attributes in. That is the way in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
 <button {...lt.button({ variant: "danger" })} type="button">
+  {/* Without {" "} the button is read as "Deletethe report from 4 March". */}
   Delete{" "}
   <span {...lt.srOnly()}>the report from 4 March</span>
 </button>
 ```
 
-`{" "}` is the space between the two words. JSX strips a line break between text and an element, and without it the button is read as "Deletethe report from 4 March".
-
-The import is from `/react` here, since the block is JSX. From there the keys are `className` and `htmlFor`. In Astro and anything else without React, import `@lo-tek/interfaces` and you get `class` and `for`.
-
-**If you have the element in a variable,** set them on it with `setAttributes`. That is the way without JSX, whether you just created the element or found it in a page the server sent:
-
 ```ts
+// Without JSX
 import { lt } from "@lo-tek/interfaces"
 
 const addition = document.createElement("span")
@@ -50,8 +41,6 @@ lt.setAttributes(addition, lt.srOnly())
 
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -70,31 +59,30 @@ fun FlowContent.delete() {
 </Fragment>
 </Example>
 
-The button is read out as "Delete the report from 4 March", while it shows "Delete" on screen.
+The button shows "Delete", and is read out as "Delete the report from 4 March". Among several such buttons, the user hears which is which.
 
 ## Hidden label
 
-If the label is obvious from the layout, it can be hidden visually. It should not be removed.
+If the field explains itself to those who see it, hide the label, but do not leave it out:
 
 <Example styles={["input", "label", "sr-only", "button"]} layout="stack" maxWidth="26rem" code={`
 <label class="lt-label lt-sr-only" for="search">Search the site</label>
 <input class="lt-input" id="search" type="search" placeholder="Search the site" />
 `} />
 
-`placeholder` is no replacement for a label: it disappears as soon as the user types, and several screen readers do not read it out at all.
+A `placeholder` is no replacement. It disappears when the user types, and several screen readers do not read it.
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-sr-only` | The element that should be heard, but not seen |
+| `.lt-sr-only` | The element that is read, and not seen. It has no variables |
 
-The class has no variables. It has one job, and the values in it are the ones that actually work across browsers.
+See [Customising](../../customising/).
 
 ## Accessibility
 
-<ScreenReaderContract component="sr-only" />
+- Write a text that makes sense alone. It may be read in a list of links, without what is around it.
+- Do not put the class on a link or a button. It can still get the focus, and the user does not see where they are. A link that shows when it gets the focus is a [Skip Link](../skip-link/).
 
-- Use it only on text that makes sense read on its own. An explanation that only fits with something you can see becomes confusing when it is read out in a list of links.
-- If the content should go for everyone, use `hidden`. `display: none` and `visibility: hidden` remove the element for screen readers too, and that is exactly what this class avoids.
-- An element with the class can still get focus. If you put a link there, focus jumps to something the user cannot see. If it should be shown when it gets focus, you have to restore the styles in `:focus`.
+<ScreenReaderContract component="sr-only" />

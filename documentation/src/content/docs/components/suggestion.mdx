@@ -12,41 +12,22 @@ import Epigraph from "../../../components/Epigraph.astro"
   “Everything comes back. Late, or in pieces, but it comes back.”
 </Epigraph>
 
-The server writes the field and the list. The component filters as the user types, handles the arrow keys, and announces the number of matches to screen readers.
-
-The browser's own `<datalist>` does some of the same, but cannot be styled, behaves differently in every browser, and says nothing about how many matches there were.
-
-:::note[Two paths to the same markup]
-When the code that renders the markup can call a builder function, in TypeScript, Kotlin or Java, `lt.suggestion()` gives the roles, the ids and the wiring between label, field and list, ready in the HTML. When it cannot, in a Go template, PHP or plain HTML, the template writes `for` on the label and `id` on the field, which HTML requires for the field to have a name before the script has run. Beyond that, it is enough to have a `.lt-suggestion__list` with `<li>` elements and a status element. The component sets the roles, gives the list and the options ids, wires the list to the field and keeps it closed until the user touches the field. The filtering, the arrow keys and the number of matches come from the component in both cases. See [Markup and behaviour](/markup-and-behaviour/#builder-function-or-web-component).
-:::
-
-```ts
-// main.ts, runs once when the app starts
-import { defineLtSuggestion } from "@lo-tek/interfaces/suggestion"
-import "@lo-tek/interfaces/tokens.css"
-import "@lo-tek/interfaces/suggestion.css"
-
-defineLtSuggestion()
-```
+A text field with suggestions that narrow as the user types. If the user has to choose from the list, use a [Select](../select/).
 
 ## How to use it
+
 <Tabs>
   <TabItem label="Try it">
     <SuggestionDemo />
   </TabItem>
   <TabItem label="Plain HTML">
     ```html
-    <!-- The stylesheets the page needs. Without a build step it is `<link>`,
-         not `import`: a browser does not resolve a package name. -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/suggestion/suggestion.css">
-    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
     ```
 
     ```html
-    <!-- You write for and id, so the field has a name without JavaScript. The
-         component sets the roles and the wiring to the list. You write the
-         status element: that is where the number of matches is announced. -->
+    <!-- The web component writes the number of matches in the empty element at
+         the end, and a screen reader announces it. -->
     <lt-suggestion id="breaker-search">
       <label class="lt-label" for="breaker">Breaker</label>
       <input class="lt-input" id="breaker" name="breaker" type="text">
@@ -58,12 +39,10 @@ defineLtSuggestion()
       <span class="lt-sr-only" role="status"></span>
     </lt-suggestion>
 
-    <!-- Once for the whole app, in the page template. Not once per component. -->
+    <!-- Once, in the page template. -->
     <script type="module">
-      import { defineLtSuggestion } from
-        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/suggestion/lt-suggestion.js"
-
-      defineLtSuggestion()
+      import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
+      defineLt()
     </script>
     ```
   </TabItem>
@@ -76,12 +55,13 @@ defineLtSuggestion()
     ```tsx
     import { lt } from "@lo-tek/interfaces/react"
     import { defineLtSuggestion } from "@lo-tek/interfaces/suggestion"
+
     import "@lo-tek/interfaces/tokens.css"
     import "@lo-tek/interfaces/suggestion.css"
 
     defineLtSuggestion()
 
-    // The key is the catalogue number: it gives the option a stable id.
+    // The code becomes part of the option's id, so the id is always the same.
     const BREAKERS = [
       { code: "LDG-117", name: "Crowbar" },
       { code: "LDG-042", name: "Needle" },
@@ -108,12 +88,12 @@ defineLtSuggestion()
     }
     ```
 
-    Here the whole list is rendered, and the component filters. If you filter in React instead, and your filter is something other than "the text contains the search term", set `prefiltered`. See [When someone else filters](#when-someone-else-filters).
   </TabItem>
   <TabItem label="Astro">
     ```astro
     ---
     import { lt } from "@lo-tek/interfaces"
+
     import "@lo-tek/interfaces/tokens.css"
     import "@lo-tek/interfaces/suggestion.css"
 
@@ -124,7 +104,6 @@ defineLtSuggestion()
       { code: "LDG-088", name: "Saltwater" },
     ]
     const suggestion = lt.suggestion({ id: "breaker", keys: breakers.map((b) => b.code) })
-
     ---
 
     <lt-suggestion>
@@ -145,28 +124,21 @@ defineLtSuggestion()
   </TabItem>
   <TabItem label="Datastar">
     ```html
-    <!-- The stylesheets the page needs. Without a build step it is `<link>`,
-         not `import`: a browser does not resolve a package name. -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/suggestion/suggestion.css">
-    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
 
-    <!-- Once for the whole app, in the page template. Not once per component. -->
+    <!-- Once, in the page template, outside what the server sends again.
+         Datastar last, so the web component is there at the first request. -->
     <script type="module">
-      import { defineLtSuggestion } from
-        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/suggestion/lt-suggestion.js"
-
-      defineLtSuggestion()
+      import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
+      defineLt()
     </script>
-
-    <!-- Datastar itself, after the registration: module scripts run in the
-         order they stand, so no request goes out before the web components
-         exist. Without it the `data-` attributes below do nothing. -->
     <script type="module"
             src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
 
+    <!-- The server answers with <ul class="lt-suggestion__list" id="breakers">
+         and an <li> for each match. `prefiltered` shows them as they are. -->
     <lt-suggestion prefiltered
-                   data-on:input__debounce.300ms="@get('/breakers?q=' + evt.target.value)"
+                   data-on:input__debounce.300ms="@get('/breakers?q=' + encodeURIComponent(evt.target.value))"
                    data-on:suggestion-select="$breaker = evt.detail.value">
       <label class="lt-label" for="breaker">Breaker</label>
       <input class="lt-input" id="breaker" name="breaker" type="text">
@@ -175,11 +147,8 @@ defineLtSuggestion()
     </lt-suggestion>
     ```
 
-    The server answers with the list, `<ul class="lt-suggestion__list" id="breakers">` with the new `<li>` elements, and Datastar morphs it by its id. The id comes from the server, and the component leaves it alone. Here the server decides which options are shown, hence `prefiltered`. The component wires itself to the options the server sends, so choosing with the mouse also works after an update.
   </TabItem>
   <TabItem label="kotlinx.html">
-    On a Kotlin server you call `Lt.suggestion()`, here with kotlinx.html and `lo-tek-kotlinx-html`. The keys come from the data, so the options keep their ids when the server sends the list again.
-
     ```kotlin
     import kotlinx.html.*
     import no.lotek.*
@@ -207,7 +176,7 @@ defineLtSuggestion()
     ```
 
     ```kotlin
-    // Once for the whole app, in the page template. Not once per component.
+    // Once, in the page template.
     head { link(rel = "stylesheet", href = LotekWebJar.CSS) }
     body {
         breakerSearch()
@@ -217,48 +186,20 @@ defineLtSuggestion()
   </TabItem>
 </Tabs>
 
-## The markup
+- The web component opens the list, filters it as the user types, and handles the keyboard. It creates no elements, so the field works and is sent with the form also without JavaScript.
+- `lt.suggestion()` makes the ids of the options from `keys`. Use a key from the data, [the same every time](../../when-the-server-updates-the-page/#an-id-in-a-loop). A key that is empty, has a space in it or appears twice throws an error.
+- Every `<li>` in the list is a suggestion the user can choose. Write `role="presentation"` on one that is only a heading.
 
-```ts
-const suggestion = lt.suggestion({ id: "breaker", keys: ["LDG-117", "LDG-042"], help: true })
-```
+## Text and code
 
-```html
-<lt-suggestion>
-  <label class="lt-label" for="breaker" id="breaker-label">Breaker</label>
-  <input class="lt-input" id="breaker" name="breaker" type="text" role="combobox"
-         autocomplete="off" aria-expanded="false" aria-controls="breaker-list"
-         aria-autocomplete="list" aria-describedby="breaker-help breaker-status">
-
-  <ul class="lt-suggestion__list" id="breaker-list" role="listbox" tabindex="-1"
-      aria-labelledby="breaker-label" popover="manual" hidden>
-    <li class="lt-suggestion__option" id="breaker-option-LDG-117" role="option"
-        aria-selected="false">Crowbar</li>
-    <li class="lt-suggestion__option" id="breaker-option-LDG-042" role="option"
-        aria-selected="false">Needle</li>
-  </ul>
-
-  <p class="lt-suggestion__empty" popover="manual" hidden>No matches</p>
-  <span class="lt-sr-only" id="breaker-status" role="status"></span>
-  <p class="lt-help-text" id="breaker-help">Type the name or the catalogue number.</p>
-  <p class="lt-error-text" id="breaker-error" hidden>Choose a breaker from the list.</p>
-</lt-suggestion>
-```
-
-The field is a real `<input>` with `name`, so it is included in the submission before the script has run. The component used to create the whole field itself, and then there was neither a label nor an input field for a user waiting for JavaScript. See [Markup and behaviour](/markup-and-behaviour/).
-
-When the markup comes from a template that cannot call a builder function, the template writes `for` on the label and `id` on the field, as the "Plain HTML" recipe shows, or puts the label around the field. The component sets the roles, gives the list and the options ids, writes `aria-controls` on the field, and keeps the list closed until the user touches the field. Every `<li>` in the list becomes an option; a heading in the list needs `role="presentation"` to be left alone. What the server wrote stays, and what the component filled in is put back if an update removes it. The status element must be in the markup: it is content the server sends, and without it the number of matches is not announced.
-
-The component never writes an id on the field. Datastar and idiomorph recognise an element by its id, and a field with an id the server did not send would be replaced on the next update, along with focus and what the user has typed. The component writes `for` on the label from the field's id when the label is not around the field, as `<lt-field>` does; write it in the template too, since that is what gives the field a name without JavaScript. The options get ids from the key in `keys`, like the catalogue number, so an update recognises them. A key that is empty, contains whitespace or appears twice throws, in TypeScript as in Kotlin. If the ids are missing, as in a template without a builder function, the component gives the list and the options ids. If the server sends the whole list again, they are replaced, and that costs nothing: the component wires them again and finds the highlighted option again by its text.
-
-### Text and code
-
-The field always shows the text of the option the user chose. If the form should submit a code, like the catalogue number, give the options `data-value` and write a hidden field for the code:
+The form sends the text in the field. If it has to send a code as well, such as a catalogue number, write the code in `data-value` and add a hidden field for it:
 
 ```html
 <lt-suggestion>
   <label class="lt-label" for="breaker">Breaker</label>
   <input class="lt-input" id="breaker" name="breaker-text" type="text">
+  <!-- Gets the code when the user chooses, and is
+       emptied when they change the text. -->
   <input class="lt-suggestion__value" type="hidden" name="breaker">
   <ul class="lt-suggestion__list">
     <li data-value="LDG-117">Crowbar</li>
@@ -268,34 +209,25 @@ The field always shows the text of the option the user chose. If the form should
 </lt-suggestion>
 ```
 
-The component writes the code in the hidden field when the user chooses, and clears it again when the user changes the text, so the form never submits the code for Crowbar with "Needle" in the field. When the form is reset, the text goes back to what the server sent, and the code follows the text: the code the server sent when the text is the server's, otherwise the chosen one, otherwise the option with that text, otherwise none. The field gets `input` and `change` when the code is written, so `data-bind` sees it; the events do not bubble, so a `data-on:input` on `<lt-suggestion>` that fetches suggestions is not triggered by them. An update from the server that clears the hidden field gets the code back as long as the text is the chosen one. `suggestion-select` has both: `evt.detail.label` is the text and `evt.detail.value` the code.
+The code is empty when the user has written something that is not in the list, or has turned JavaScript off. The server then has to look up the text. With `lt.suggestion()`, the hidden field is `suggestion.value`, and you write `name` on it yourself.
 
-Without JavaScript the text is submitted with an empty field for the code, and the server looks up the code itself. If the text is ambiguous, as it would be if the catalogue had two versions of Needle, the server answers with a page where the user chooses. The code is then in two places, in `data-value` and in the hidden field, and that is a deliberate choice: HTML has no element that shows one text and submits another value when the user can also type freely. `lt.suggestion()` gives the hidden field as `suggestion.value`; you write `name` yourself. If the app takes the choice from `suggestion-select` instead, as when several can be chosen, leave `name` off the field, so the form sends neither, and the options can have codes without a hidden field.
+If your script takes the choice from the event `suggestion-select` instead, for example because the user can choose several, leave out the hidden field and `name`.
 
-## When someone else filters
+## When you filter the list yourself
 
-The component hides an option when its text does not contain what is in the field. If you filter yourself, and your filter is a different one, the two disagree, and then yours should apply. You say so with `prefiltered`.
+The web component hides the suggestions that do not contain what the user has typed. If your server or your app does the search, and finds them in another way, the web component hides some of your matches. Write `prefiltered`, and it shows the list as you send it.
 
-```html
-<lt-suggestion prefiltered>…</lt-suggestion>
-```
-
-If you filter on exactly the same thing, that the text contains the search term, you need nothing: the two agree, and the component hides nothing you would show. The attribute is for the times you do not agree:
-
-| Your filter | What happens without `prefiltered` |
+| Your search | What happens without `prefiltered` |
 | --- | --- |
-| Search on an alias, `spike` finds `Needle` | The component hides Needle, and the list looks empty |
-| Search on a code that is not shown, `LDG-117` | The same |
-| Fuzzy search, `lokjaw` finds `Lockjaw` | The matches the component does not recognise disappear |
-| Asynchronous search | The list flickers while the answer is on its way |
-
-If you render only the matches, and your filter is narrower than the component's, like `startsWith`, it is safe on the other hand: everything you keep also contains the search term, so the component hides none of it. `prefiltered` is still right for the empty message, as explained below.
-
-This applies as much in React as in Datastar. In React it is easy to miss, because no server is involved:
+| Also finds a code or another name that is not shown, such as `LDG-117` | The match is hidden, and the list looks empty |
+| Allows spelling mistakes, so `lokjaw` finds `Lockjaw` | The match is hidden |
+| Takes time, as on a server | The list flickers until the answer arrives |
 
 ```tsx
-// Search on the code too, so LDG-117 finds Crowbar. The component's own filter would hide it again.
+// Finds Crowbar on its code too.
 const matches = breakers.filter((b) => [b.name, b.code].some((n) => n.toLowerCase().includes(query.toLowerCase())))
+// The keys of the matches, and not of the whole list.
+// "No matches" is hidden when there are any.
 const suggestion = lt.suggestion({ id: "breaker", keys: matches.map((b) => b.code) })
 
 <lt-suggestion prefiltered>
@@ -303,98 +235,116 @@ const suggestion = lt.suggestion({ id: "breaker", keys: matches.map((b) => b.cod
   <ul {...suggestion.list}>
     {matches.map((b, i) => <li {...suggestion.options[i]} key={b.code}>{b.name}</li>)}
   </ul>
+  <p {...suggestion.empty}>No matches</p>
+  …
 </lt-suggestion>
 ```
 
-Then build with the keys of the matches, not of the whole list. The number of keys decides whether "No matches" has `hidden`: it does as long as you have matches.
+With `prefiltered`, you also decide when "No matches" is shown, since only you know whether the answer has arrived. `lt.suggestion()` hides it while there are matches, and while you pass `pending: true`. In a template, write `hidden` on it yourself. You do not have to think about whether the list is open, since the message is only shown together with it.
 
-### Who shows "No matches"
+## A help text or an error text
 
-You do. The empty message is part of what the list shows, and with `prefiltered` you decide what it shows. `lt.suggestion({ id, keys, pending })` writes `hidden` on it as long as you have matches or are waiting for an answer, so if you render the field again for each search, it is done. You do not need to know that the list is closed: the component shows the empty message only while the list is open, and closes it with the list. Write it after the list, as a sibling. An empty list under an empty field does not open, so the message does not appear before the user has typed something. When you are waiting for an answer, pass `pending: true`, and the message stays hidden until the answer has arrived. In a template without a builder function you write `hidden` on it yourself. The component does not touch it, and that is deliberate: it cannot tell "the search found nothing" from "the answer has not arrived yet", and an asynchronous search therefore said "No matches" in every pause between the keystroke and the answer.
+`lt.suggestion()` connects the texts in the same way as [`lt.field()`](../field/), with `help`, `error`, `warning` and `invalid`. If you write the HTML by hand, you connect them yourself:
 
-**The number of matches is announced no matter who filtered.** It is not markup, but a message in `[role="status"]` for someone who cannot see the screen, and it comes only when the number differs from last time. With `prefiltered` it comes when you have rendered the list again, not on the keystroke, and the first number is not announced, since it is the starting point. Without `prefiltered` the component filters itself on every keystroke, when the field gets focus, and when an update changes an open list, and the number is announced then.
-
-The component still handles the arrow keys, the highlight and `aria-activedescendant`, which neither React nor the server does.
-
-`prefiltered` is about what is shown. If the server should also decide whether the list is expanded and which option is highlighted, set `server-controlled` next to it. You rarely need that in React: the component must be allowed to put `aria-selected` back, since a new render resets it.
+```html
+<lt-suggestion>
+  <label class="lt-label" for="breaker">Breaker</label>
+  <!-- Without the error: only aria-describedby="breaker-help". -->
+  <input class="lt-input" id="breaker" name="breaker" type="text"
+         aria-describedby="breaker-help breaker-error" aria-invalid="true" data-state="invalid">
+  <ul class="lt-suggestion__list">
+    <li class="lt-suggestion__option">Crowbar</li>
+    <li class="lt-suggestion__option">Needle</li>
+  </ul>
+  <p class="lt-suggestion__empty">No matches</p>
+  <span class="lt-sr-only" role="status"></span>
+  <p class="lt-help-text" id="breaker-help">Write a part of the name.</p>
+  <p class="lt-error-text" id="breaker-error">Choose a breaker from the list.</p>
+</lt-suggestion>
+```
 
 ## Number of matches in other languages
 
-The component announces "No matches", "One match" and `{n} matches` when nothing else is specified. The text is replaced with attributes on `<lt-suggestion>`, where `{n}` stands for the number:
+A screen reader announces "No matches", "One match" or `{n} matches`. Write the texts in the language of the page on `<lt-suggestion>`, where `{n}` is the number:
 
 ```html
 <lt-suggestion count-none="Aucun résultat" count-one="{n} résultat" count-other="{n} résultats">
 ```
 
-| Attribute | Applies to |
+| Attribute | When it is used |
 | --- | --- |
-| `count-none` | Zero matches. A separate sentence, not an inflection |
-| `count-one` | The `one` form. Write `{n}` in the text: in French the form also covers 0, and in Russian also 21 |
-| `count-other` | All other numbers, and the fallback when a form is missing. If you set any of the attributes, this one must be there, otherwise numbers whose form is missing are announced in English |
-| `count-zero`, `count-two`, `count-few`, `count-many` | The forms some languages have in addition, like Polish `few` and `many` |
+| `count-none` | There are no matches |
+| `count-one` | The singular of the language. Write `{n}` in it, since the French singular is also used for 0, and the Russian one for 21 |
+| `count-other` | Every other number, and a form you have left out. Write it when you write any of the others, or those numbers are announced in English |
+| `count-zero`, `count-two`, `count-few`, `count-many` | The other forms a language has, such as `few` and `many` in Polish |
 
-Which form a number takes is decided by `Intl.PluralRules` from the `lang` of the page. See [Translation](/translation/).
+The browser chooses the form from `lang` on the page. See [Translation](../../translation/).
 
-## Before the component is registered
+## The options of `lt.suggestion()`
 
-`lt.suggestion()` writes `hidden` on the list when it is closed, so the markup is right from the first paint. If the list is written bare, `lt-suggestion:not(:defined) .lt-suggestion__list` in `suggestion.css` keeps it hidden until `defineLtSuggestion()` has run.
+| Option | Effect |
+| --- | --- |
+| `id` | The id of the field, and required. The other ids are made from it |
+| `keys` | One key for each suggestion, in the same order |
+| `pending` | The answer to the search has not arrived. "No matches" is hidden, and the list says that it is busy |
+| `open`, `activeIndex` | The list is open, and the number of the highlighted suggestion, counted from 0. For a server that decides this itself, with `server-controlled` |
+| `help`, `error`, `warning`, `invalid`, `required`, `optional`, `disabled` and more | The same as in [`lt.field()`](../field/#the-options-of-ltfield) |
 
-See [Markup and behaviour](../../markup-and-behaviour/#before-the-component-is-registered).
+## Attributes and events
 
-## Attributes
+| On `<lt-suggestion>` | Effect |
+| --- | --- |
+| `prefiltered` | The list is shown as it is. See [When you filter the list yourself](#when-you-filter-the-list-yourself) |
+| `server-controlled` | The server decides whether the list is open and what is highlighted, and an update from it counts. Not for React, where each render would then remove the highlight |
+| `count-none`, `count-zero`, `count-one`, `count-two`, `count-few`, `count-many`, `count-other` | What is announced. See [Number of matches in other languages](#number-of-matches-in-other-languages) |
 
-| Attribute | Type | Effect |
-| --- | --- | --- |
-| `prefiltered` | boolean | The app has already filtered the list, and the component leaves it alone. See [When someone else filters](#when-someone-else-filters). |
-| `server-controlled` | boolean | The server decides whether the list is expanded and which option is highlighted. The component does not put them back after an update from the server, as it does without the attribute. |
-| `count-none`, `count-zero`, `count-one`, `count-two`, `count-few`, `count-many`, `count-other` | text | The announcement of the number of matches. See [Number of matches in other languages](#number-of-matches-in-other-languages). |
+| Event | When |
+| --- | --- |
+| `suggestion-select` | The user has chosen a suggestion. `detail.label` is its text, and `detail.value` the code in `data-value`, or the text when there is none |
+| `input` and `change`, on the field | The browser's own. They also come when the user chooses a suggestion |
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-suggestion__list` | The list itself. `hidden` when it is closed |
-| `.lt-suggestion__option` | One option. The highlighted one has `aria-selected="true"` |
-| `.lt-suggestion__empty` | The text shown when nothing matches. It has `popover="manual"` and sits in the top layer below the field, where the list would be, so nothing below the field moves when it comes and goes |
-| `.lt-suggestion__value` | The hidden field that gets the code of the option the user chose |
+| `.lt-suggestion__list` | The list. It lies on top of the page, below the field, or above it when there is no room below. It has `hidden` when it is closed |
+| `.lt-suggestion__option` | A suggestion. The highlighted one has `aria-selected="true"` |
+| `.lt-suggestion__empty` | The text when nothing matches, in the same place as the list. Write it after the list |
+| `.lt-suggestion__value` | The hidden field for the code |
 
-| Variable | Fallback |
+| Variable | Default |
 | --- | --- |
-| `--lt-suggestion-max-height` | `calc(var(--lt-spacing-10) * 4)`, which is 10rem |
+| `--lt-suggestion-max-height` | `calc(var(--lt-spacing-10) * 4 + 2px)`, which is four suggestions |
 | `--lt-suggestion-option-padding` | `var(--lt-spacing-2) var(--lt-spacing-3)` |
 | `--lt-suggestion-radius` | `var(--lt-spacing-1)` |
 
-The list is in the top layer when it is open, so it sits above everything else without `z-index`, and a parent with `overflow`, like the body of a dialog, does not clip it. The component places it right below the field, as wide as the field, and above the field when there is no room below.
+See [Customising](../../customising/).
 
-```css
-.lt-suggestion__list {
-  --lt-suggestion-max-height: 24rem;
-}
-```
 ## Accessibility
+
+- Write `for` on the label and `id` on the field, or put the label around the field. `lt.suggestion()` writes both. The list gets the same name as the field.
+- Keep the empty element with `role="status"`. Without it, a user who cannot see the screen is not told that the list has changed.
+- A suggestion with `aria-disabled="true"` is shown, but the arrow keys skip it and it cannot be chosen.
+
+| Key | What it does |
+| --- | --- |
+| Down and Up | Open the list, and go to the next or the previous suggestion. The focus stays in the field, so the user can go on typing |
+| Page Up and Page Down | Go to the first and the last suggestion |
+| Enter | Chooses the highlighted suggestion |
+| Escape | Closes the list, and keeps the text |
 
 <ScreenReaderContract component="suggestion" />
 
-The field is a `role="combobox"` with `aria-autocomplete="list"`, and the list a `role="listbox"` with `role="option"` inside. If the server writes them with `lt.suggestion()`, they are in the HTML before the script runs. If the markup comes without them, the component sets them when it is registered.
+## If something is wrong
 
-- **The list has a name**, the label. `lt.suggestion()` gives the label an id and the list `aria-labelledby` pointing at it. If the markup comes without them, the component does the same, but if the label is around the field, it gets no id, since an update would then replace the label and the field inside it. The list then gets the label's text as `aria-label`. A name the server wrote stays.
-- **Every option says whether it is selected**, with `aria-selected`, from the start.
-- **While the answer is on its way** the list says `aria-busy="true"`, which `lt.suggestion({ id, pending: true })` writes, and "No matches" stays hidden.
-- **Focus stays in the field.** The highlight moves with `aria-activedescendant`, not by moving focus, so the user can keep typing. The list has `tabindex="-1"`, so Tab goes from the field to what comes after it and never to the list: without it a list that scrolls is a tab stop of its own in Chromium.
-- **The number of matches is announced.** Without it, someone who cannot see the screen gets no message that the list narrowed. The component writes the text, and if an update from the server clears the element while the list is open, the component writes it again. Over a closed list it stays empty, or every update would announce the old count again.
-- **Escape closes the list** without clearing the field, and a click outside does the same.
-- **An option with `aria-disabled="true"`** is shown, but skipped by the arrow keys and cannot be chosen.
-- **A field with `readonly` or `disabled`** does not open the list.
-- **The choice happens on `click`**, which assistive technologies also send when they activate an element.
-- **During an IME composition** the keys belong to the composition, and Enter does not choose anything.
-
-| Key | Does |
+| What you see | Why, and what to do |
 | --- | --- |
-| Down arrow | Opens the list, or moves to the next option |
-| Up arrow | Opens the list on the last option, or moves to the previous one |
-| PgUp, PgDn | Moves to the first or last option |
-| Enter | Chooses the highlighted one |
-| Escape | Closes the list |
-
-Home and End move the cursor in the text, as in a plain field.
-
+| The server found something, but the list is empty | The suggestion does not contain what the user typed. Write `prefiltered` |
+| "No matches" is shown before the answer has arrived | Pass `pending: true` until then, or write `hidden` on the message |
+| The form sends the text and not the code | `data-value` needs [the hidden field](#text-and-code) |
+| The console says "found no `[role="status"]`" | Write `<span class="lt-sr-only" role="status"></span>` in `<lt-suggestion>` |
+| The console says "found no list" | The suggestions must be in an element with the class `lt-suggestion__list` |
+| The console says "found no field" | There is no `<input>` in `<lt-suggestion>` |
+| The console says "found no `<label>`", or "`<label>` is not connected to the field" | Write `for` on the label and the same `id` on the field |
+| The console says "for on the label pointed to a different id than the field's" | The web component corrected it, but the field has no name without JavaScript. Correct it in the template |
+| The console says "a server update replaced the field and lost what the user had typed" | The field had another id than last time. [Make the id from a key in the data](../../when-the-server-updates-the-page/#an-id-in-a-loop) |

@@ -14,58 +14,36 @@ import ScreenReaderContract from "../../../components/ScreenReaderContract.astro
   “Page four of your own manual,” Trace said.
 </Epigraph>
 
-A page that loses its connection looks completely normal, but is frozen. If the user fills in a form over a dead connection, everything is gone when she presses send.
-
-```ts
-// main.ts, runs once when the app starts
-import { defineLtConnectionStatus } from "@lo-tek/interfaces/connection-status"
-import "@lo-tek/interfaces/tokens.css"
-import "@lo-tek/interfaces/connection-status.css"
-
-defineLtConnectionStatus()
-```
+Tells the user when the page has lost the connection to the server, so they do not go on typing in a form that cannot be saved.
 
 ## How to use it
+
 <Tabs>
   <TabItem label="Try it">
     <ConnectionStatusDemo />
   </TabItem>
   <TabItem label="Plain HTML">
     ```html
-    <!-- The stylesheets the page needs. Without a build step it is `<link>`, not
-         `import`: a browser does not resolve a package name. -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/standalone/connection-status/connection-status.css">
-    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
     ```
 
     ```html
+    <!-- Once, in the page template. It is empty until it is needed. -->
     <lt-connection-status class="lt-connection-status" role="status" aria-live="polite" data-ignore-morph></lt-connection-status>
 
-    <!-- Once for the whole app, in the page template. Not once per component. -->
     <script type="module">
-      import { defineLtConnectionStatus } from
-        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/standalone/connection-status/lt-connection-status.js"
+      import { defineLt, reportFailure, reportSuccess } from
+        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
 
-      defineLtConnectionStatus()
-    </script>
-
-    <script type="module">
-      import { reportFailure, reportSuccess } from
-        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/standalone/connection-status/lt-connection-status.js"
+      defineLt()
 
       const connection = document.querySelector("lt-connection-status")
       if (!connection) throw new Error("element not found")
 
-      // The page's own saves go through this function, so every answer from the
-      // server, or the lack of one, is reported. A module keeps its names to
-      // itself, so it is put on window, where the page's other scripts call it
-      // with what they save.
-      // A request that got no answer is a lost connection, and so is an answer
-      // from a gateway whose server is gone (502, 503, 504). Any other answer, an
-      // error status included, means the server is there. reportSuccess and
-      // reportFailure wait for the component to be registered, and warn when it
-      // never is; the save does not wait for them.
+      // Your scripts save with this function, which tells the web
+      // component how each request went. 502, 503 and 504 come from a
+      // gateway whose server is gone. Any other answer, also an error,
+      // means that the server is there.
       window.saveRoute = async (body) => {
         let response
         try {
@@ -77,6 +55,7 @@ defineLtConnectionStatus()
       }
     </script>
     ```
+
   </TabItem>
   <TabItem label="React">
     ```ts
@@ -107,56 +86,42 @@ defineLtConnectionStatus()
       try {
         response = await fetch("/api/routes", { method: "POST", body })
       } catch {}
-      // No answer, or a gateway whose server is gone, is a lost connection.
-      // The save does not wait for the report.
+      // 502, 503 and 504 come from a gateway whose server is gone. Any other
+      // answer, also an error, means that the server is there.
       if (response && ![502, 503, 504].includes(response.status)) reportSuccess(connection)
       else reportFailure(connection)
       return response
     }
     ```
 
-    `reportFailure(element)` and `reportSuccess(element)` wait until registration has run before they call the method. A call that comes before `defineLtConnectionStatus()`, such as the first message from an event stream, is then carried out as soon as the element is ready, instead of failing.
   </TabItem>
   <TabItem label="Datastar">
     ```html
-    <!-- The stylesheets the page needs. Without a build step it is `<link>`, not
-         `import`: a browser does not resolve a package name. -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/standalone/connection-status/connection-status.css">
-    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
 
-    <!-- Once for the whole app, in the page template. Not once per component. -->
+    <!-- Datastar last, so the web component is there at the first request. -->
     <script type="module">
-      import { defineLtConnectionStatus } from
-        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/standalone/connection-status/lt-connection-status.js"
+      import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
 
-      defineLtConnectionStatus()
+      defineLt()
     </script>
-
-    <!-- Datastar itself, after the registration: module scripts run in the
-         order they stand, so no request goes out before the web component
-         exists. Without it the `data-` attributes below do nothing. -->
     <script type="module"
             src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
 
-    <!-- Datastar sends `datastar-fetch` on the document for every request.
-         `retrying`: the request got no answer, or the stream ended. `error`:
-         an answer of 400 or more, with its status; 502, 503 and 504 come from
-         a gateway whose server is gone, any other is a server that is there.
-         A stream that is refused sends `retrying` right after its `error`, and
-         `refused` keeps that one from counting as a lost line. A patch arrived,
-         so the stream is alive; `finished` is no good as a sign, since it also
-         comes after an error. An answer without content, like 204, or with
-         `text/javascript`, says neither, and the next patch clears the bar. -->
+    <!-- Once, in the page template. Datastar sends `datastar-fetch` on the
+         document for every request, and the expression reads how it went.
+         `retrying`: the request got no answer, or the stream ended.
+         `error`: an answer of 400 or more. 502, 503 and 504 come from a
+         gateway whose server is gone. Any other means that the server is
+         there, and `refused` keeps the `retrying` right after it from
+         counting.
+         `datastar-patch`: an update has arrived. The connection is back. -->
     <lt-connection-status class="lt-connection-status" role="status" aria-live="polite" data-ignore-morph
                           data-on:datastar-fetch__document="const gone = [502, 503, 504].includes(+evt.detail.argsRaw.status), refused = evt.detail.type === 'error' && !gone; refused && (el.refused = true, setTimeout(() => el.refused = false)); gone || (evt.detail.type === 'retrying' && !el.refused) ? el.reportFailure() : (refused || evt.detail.type.startsWith('datastar-patch')) && el.reportSuccess()"></lt-connection-status>
     ```
 
-    Datastar keeps a long-lived stream open to the server. If it drops, the page looks right but stops updating. The stream itself has to be opened so that it comes back, see [A Datastar stream that comes back](#a-datastar-stream-that-comes-back). The browser only reports when the machine loses the network, not when the server stops answering, so `data-on` tells the web component about every request that went wrong, through `reportFailure()` and `reportSuccess()`. The page has no script of its own, and the web component knows nothing about Datastar.
   </TabItem>
   <TabItem label="kotlinx.html">
-    On a Kotlin or Java server, with kotlinx.html and `lo-tek-kotlinx-html`, and the Datastar recipe. `Lt.connectionStatus()` gives the bar its role and `data-ignore-morph`, and the bar shows by itself when the browser loses the network. That the server stopped answering, only whoever sends the requests can tell, and here that is Datastar: `data-on` passes it on to the web component, as in the Datastar tab. The page has no script of its own. The stream is opened as described in [A Datastar stream that comes back](#a-datastar-stream-that-comes-back).
-
     ```kotlin
     import kotlinx.html.*
     import no.lotek.*
@@ -166,11 +131,7 @@ defineLtConnectionStatus()
     fun FlowContent.connection() {
         ltConnectionStatus {
             lt(Lt.connectionStatus())
-            // `retrying`: the request got no answer, or the stream ended.
-            // `error`: an answer of 400 or more; 502, 503 and 504 come from a
-            // gateway whose server is gone, any other is a server that is there,
-            // and the `retrying` right after it is no lost line. A patch: the
-            // stream is alive.
+            // How each request went. The Datastar tab explains it.
             attributes["data-on:datastar-fetch__document"] =
                 "const gone = [502, 503, 504].includes(+evt.detail.argsRaw.status), refused = evt.detail.type === 'error' && !gone; refused && (el.refused = true, setTimeout(() => el.refused = false)); gone || (evt.detail.type === 'retrying' && !el.refused) ? el.reportFailure() : (refused || evt.detail.type.startsWith('datastar-patch')) && el.reportSuccess()"
         }
@@ -178,99 +139,51 @@ defineLtConnectionStatus()
     ```
 
     ```kotlin
-    // Once for the whole app, in the page template. Not once per component.
+    // Once, in the page template.
     head { link(rel = "stylesheet", href = LotekWebJar.CSS) }
     body {
         connection()
         script(type = "module") { unsafe { +"import { defineLt } from \"${LotekWebJar.REGISTER}\"; defineLt()" } }
-        // Datastar itself, once for the whole app, after the registration:
-        // module scripts run in the order they stand, so no request goes out
-        // before the web components exist.
+        // Datastar last, so the web component is there at the first request.
         script(type = "module", src = "https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js") {}
     }
     ```
   </TabItem>
 </Tabs>
 
+- When the connection is gone, a bar appears at the top of the window. It stays until the connection is back, and then says so for four seconds.
+- The browser tells the web component when the machine has lost its network. It does not know whether your server answers, so [your app has to report that](#what-your-app-reports), as the code above does.
+- `data-ignore-morph` tells an update from the server to leave the bar alone. `lt.connectionStatus()` and `Lt.connectionStatus()` write it, and the web component cannot do it for you.
+
+## What your app reports
+
+| Method | When you call it |
+| --- | --- |
+| `reportFailure()` | A request got no answer, or a gateway answered 502, 503 or 504 because the server behind it is gone |
+| `reportSuccess()` | The server answered. An error such as 400 or 500 counts too, since it comes from a server that is there |
+
+The methods exist when the element has been registered. `reportFailure(element)` and `reportSuccess(element)` from `@lo-tek/interfaces/connection-status` do the same, but wait for the registration first. Use them when the first answer can come early, for example from an event stream.
+
 ## A Datastar stream that comes back
 
+Many pages with Datastar keep a stream open, and the server sends the updates on it. If the stream ends, the page looks fine but is no longer updated. Open the stream like this, so that Datastar opens it again:
+
 ```html
+<!-- Without retry: 'always', a stream that the server closed in order,
+     as when you deploy, is not opened again. retryMaxCount is 10 when you
+     leave it out, which is some minutes. -->
 <main data-init="@get('/relays', {retry: 'always', retryMaxCount: Infinity})">
   <p id="relays">12 relays are up.</p>
 </main>
 ```
 
-`retry: 'always'` opens the stream again however it ended. Without it, Datastar takes a stream the server closed in order, as on a deploy, as finished: no request is left to fail, so the page stops updating and the bar says nothing. `retryMaxCount` is 10 by default, some minutes of trying.
+Let the server begin every new stream by sending what the page shows. The user then gets what they missed, and the bar goes away, since an update has arrived.
 
-Let the server send what the page shows first on every new stream. It replaces what was missed while the line was down, and it is the patch that takes the bar away.
+If the server refuses the stream, for example with 401 because the session has ended, the server is there and the bar is not shown. Datastar tries again at most every 30 seconds. Tell the user in another way, for example by answering with an update that asks them to log in.
 
-A server that refuses the stream, as with a 401 when the session has ended, is there, so the bar stays away, and Datastar tries again at most every 30 seconds. Tell the user in another way, such as answering the stream with a patch that asks them to sign in.
+## Below a header that stays in view
 
-## Why it creates the content itself
-
-The server by definition cannot tell you that it is unavailable. If it is down, nothing comes from it to render. So the component creates the content itself, and the builder function sets `data-ignore-morph` so that a later patch does not tear the bar away the moment the connection is back. See [Markup and behaviour](/markup-and-behaviour/).
-
-A morph that does not know the attribute removes the bar anyway. The component puts it back for as long as the outage lasts, and does not send `connection-lost` again. Firefox then passes the bar to the screen reader once more, though Chromium does not, so write the attribute.
-
-## `navigator.onLine` is not enough
-
-The browser only knows whether the machine has a network, not whether the server answers. An office network with no route to the internet, a server that is down, or a stream that has dropped all count as "online".
-
-So the app reports it itself:
-
-```ts
-const connection = document.querySelector("lt-connection-status")
-if (!connection) throw new Error("element not found")
-
-let response
-try {
-  response = await fetch("/api/routes", { method: "POST", body })
-} catch {}
-if (response && ![502, 503, 504].includes(response.status)) connection.reportSuccess()
-else connection.reportFailure()
-```
-
-| Method | When you call it |
-| --- | --- |
-| `reportFailure()` | A request got no answer, or a gateway answered 502, 503 or 504 because the server behind it is gone |
-| `reportSuccess()` | The server answered, an error status included: a 400 or a 500 comes from a server that is there |
-
-`reportFailure(element)` and `reportSuccess(element)` from `@lo-tek/interfaces/connection-status` do the same, but first wait until the element is registered.
-
-The component also listens to the browser's `offline` and `online`, so a network that disappears is caught without you doing anything.
-
-## Attributes and events
-
-| Attribute | Default |
-| --- | --- |
-| `offline-text` | "No connection. What you type is not being saved." |
-| `online-text` | "Connection restored." |
-
-| Event | When |
-| --- | --- |
-| `connection-lost` | The bar appears. Once per outage, however many `offline` events the browser sends |
-| `connection-restored` | The connection is back |
-
-## Classes you can style
-
-| Class | What it is |
-| --- | --- |
-| `.lt-connection-status` | The host element. It is `display: contents` and takes up no space |
-| `.lt-connection-status__bar` | The bar itself. Has `data-state="offline"` or `data-state="online"` |
-
-| Variable | Fallback |
-| --- | --- |
-| `--lt-connection-status-top` | `0` |
-| `--lt-connection-status-layer` | `1000` |
-| `--lt-connection-status-padding` | `var(--lt-spacing-2) var(--lt-spacing-4)` |
-
-```css
-.lt-connection-status__bar {
-  --lt-connection-status-layer: 9999;
-}
-```
-
-The bar stands at the top of the window, over whatever is there. If the app has a header that stays in view, put the bar under it, so the header can still be used while the connection is down:
+The bar covers whatever is at the top of the window. If your app has a header that stays there, put the bar below it, so the header can still be used:
 
 ```css
 :root {
@@ -278,13 +191,46 @@ The bar stands at the top of the window, over whatever is there. If the app has 
 }
 ```
 
+## Attributes and events
+
+| On `<lt-connection-status>` | Default |
+| --- | --- |
+| `offline-text` | "No connection. What you type is not being saved." |
+| `online-text` | "Connection restored." |
+
+| Event | When |
+| --- | --- |
+| `connection-lost` | The bar appears. It is sent once for each time the connection is lost |
+| `connection-restored` | The connection is back |
+
+## Classes you can style
+
+| Class | What it is |
+| --- | --- |
+| `.lt-connection-status` | The element you write. It takes up no space |
+| `.lt-connection-status__bar` | The bar. It has `data-state="offline"` or `data-state="online"` |
+
+| Variable | Default |
+| --- | --- |
+| `--lt-connection-status-top` | `0` |
+| `--lt-connection-status-layer` | `1000` |
+| `--lt-connection-status-padding` | `var(--lt-spacing-2) var(--lt-spacing-4)` |
+
+See [Customising](../../customising/).
+
 ## Accessibility
+
+- Write `role="status"` and `aria-live="polite"` in your HTML, as in the recipes, or let the builder function do it. A screen reader then reads the message when it has finished what it is saying.
+- If you change the texts, say what it means for the user. "What you type is not being saved" tells them more than "Offline".
 
 <ScreenReaderContract component="connection-status" />
 
-The component itself is `role="status"` with `aria-live="polite"`, not `alert`, so the region exists before the bar and its text arrive; a role or politeness you write stays. Write the role in the markup, as the examples here do. If it is missing, the bar becomes the region instead, since Safari does not reliably pick up a role that a script adds to an element already on the page. The message is important, but should not interrupt in the middle of a word. It stays until the connection is back, so someone who reads slowly has time to read it.
+## If something is wrong
 
-While a modal dialog is open, the bar is inert and sits under the backdrop, like everything else outside the dialog. If the connection drops then, the user learns about it only when the dialog closes.
-
-Colour alone does not carry the message: the text says what is wrong. In Windows high contrast mode, custom colours and backgrounds are removed, so the bar gets a border in `CanvasText`; otherwise it would be invisible.
-
+| What you see | Why, and what to do |
+| --- | --- |
+| The page has stopped updating, and the bar is not shown | The server closed the Datastar stream, and nothing failed. Open the stream with `retry: 'always'`, as [above](#a-datastar-stream-that-comes-back) |
+| The bar stays although the server answers | Your code does not call `reportSuccess()`. With Datastar, an answer without content, such as 204, or with `text/javascript` does not count, and the bar goes away at the next update |
+| `reportFailure is not a function` | The call came before the element was registered. Use the function `reportFailure(element)`, which waits |
+| The user does not see the bar while a dialog is open | Everything outside a modal dialog is below its backdrop. The user sees the bar when the dialog is closed |
+| In Firefox, the message is read out again after an update | `data-ignore-morph` is missing. The bar was taken out and put back |

@@ -1,195 +1,317 @@
 ---
 title: Getting started
-description: Install LO-TEK, import what you need, and get the first component on screen.
+description: What LO-TEK is, how to add it to a page, and how to write the first form field, in the environment you work in.
 ---
 
 import { TabItem, Tabs } from "@astrojs/starlight/components"
 import CssSize from "../../components/CssSize.astro"
-import Preview from "../../components/Preview.astro"
 
-## Install
+LO-TEK is a design system for web applications. It has the parts most applications are made of, such as buttons, form fields, tables and dialogs, and they work with a keyboard and a screen reader.
 
-```bash
-npm install @lo-tek/interfaces
-```
+It is not tied to a framework. Most of the components are CSS classes that you put on ordinary HTML elements. The ones that need behaviour, such as tabs, are web components, which browsers understand without any library. LO-TEK therefore works in React and Astro, in HTML from a server, and in a file you write by hand.
 
-The package has no dependencies. The web components are ordinary `HTMLElement` classes, and nothing is registered by import alone, so a page that only uses the CSS components takes no JavaScript from the package. The Tailwind theme is plain CSS, so the package requires nothing from Tailwind.
+## Add LO-TEK and write a field
 
-## Import the stylesheets
+A page needs the stylesheet `lotek.css`, which has the look of every component. If it uses web components, it must also call `defineLt()` once, so the browser knows the elements.
 
-`tokens.css` defines all the CSS variables, and every other stylesheet builds on it. It must be loaded, and comes first in the examples out of habit: the order between it and the others does not matter.
+The examples below do this and write the same small form, so you only need the one for your environment.
 
 <Tabs>
-  <TabItem label="With build tools">
-    One stylesheet per component, with `tokens.css` first:
+  <TabItem label="Plain HTML">
+    This is a whole page. Save it as a file, open it in a browser, and you have a form to build on. `<lt-field>` connects the help text to the input, so a screen reader reads them together.
 
-    ```js
-    // main.js or main.ts, at the top
-    import "@lo-tek/interfaces/tokens.css"
-    import "@lo-tek/interfaces/button.css"
+    ```html
+    <!doctype html>
+    <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <title>Order a job</title>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
+        <script type="module">
+          import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
+          defineLt()
+        </script>
+        <!-- The page itself is yours: the background, the font and the layout. -->
+        <style>
+          html { color-scheme: light dark; }
+          body {
+            margin: 2rem;
+            background: var(--lt-color-neutral-canvas);
+            color: var(--lt-color-neutral-text);
+            font-family: system-ui, sans-serif;
+          }
+          form { display: grid; gap: 1rem; justify-items: start; }
+        </style>
+      </head>
+      <body>
+        <form>
+          <lt-field>
+            <label class="lt-label" for="fixer" data-required="symbol">
+              Fixer's address
+            </label>
+            <input class="lt-input" id="fixer" name="fixer" type="email" required>
+            <p class="lt-help-text">
+              The board writes to the fixer, never to the crew.
+            </p>
+          </lt-field>
+          <button class="lt-button">Order the job</button>
+        </form>
+      </body>
+    </html>
+    ```
+  </TabItem>
+  <TabItem label="React">
+    Install the package, and import the stylesheet once, where the app starts.
+
+    ```bash
+    npm install @lo-tek/interfaces
     ```
 
-    Or everything in one import, without choosing:
-
-    ```js
+    ```tsx
+    // main.tsx
     import "@lo-tek/interfaces/lotek.css"
     ```
 
-    `lotek.css` contains `tokens.css` and all the component stylesheets, so it replaces the whole list. The Tailwind theme is not included, and does not belong in a JavaScript import at all: `tailwind.css` is a `@theme` block Tailwind's own compiler must read, and is set up as an `@import` in your own CSS. See [Tailwind](../tailwind/).
-  </TabItem>
-  <TabItem label="Without build tools">
-    One file with everything, one round trip:
+    In React you write the attributes with `lt`, which gives you completion and type checking in the editor. `lt.field()` connects the label, the input and the help text, so this form needs no web component.
 
-    ```html
-    <head>
-      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css" />
-    </head>
+    ```tsx
+    // OrderForm.tsx
+    import { lt } from "@lo-tek/interfaces/react"
+    import { useId } from "react"
+
+    export function OrderForm() {
+      const fixer = lt.field({ id: useId(), required: "symbol", help: true })
+
+      return (
+        <form>
+          <label {...fixer.label}>Fixer's address</label>
+          <input
+            {...lt.input({ type: "email" })}
+            {...fixer.control}
+            name="fixer"
+            required
+          />
+          <p {...lt.helpText()} {...fixer.help}>
+            The board writes to the fixer, never to the crew.
+          </p>
+          <button {...lt.button()}>Order the job</button>
+        </form>
+      )
+    }
     ```
 
-    Or just what you use:
+    When you use a component with behaviour, such as tabs, you also register it. [Markup and behaviour](../markup-and-behaviour/) explains when that is.
+  </TabItem>
+  <TabItem label="Astro">
+    Install the package. The stylesheet is imported in the component, and Astro puts it on the page.
 
-    ```html
-    <head>
-      <link rel="stylesheet" href="/node_modules/@lo-tek/interfaces/src/tokens/tokens.css" />
-      <link rel="stylesheet" href="/node_modules/@lo-tek/interfaces/src/components/css/button/button.css" />
-    </head>
+    ```bash
+    npm install @lo-tek/interfaces
     ```
 
-    Without a build step, some of the stylesheets fetch their parts with `@import`, which the browser only sees once the file has loaded. `dist/lotek.css` has everything flattened, without `@import`, and is therefore the fastest choice when you link. From a CDN, write the real path in the package, that is `@lo-tek/interfaces@VERSION/src/tokens/tokens.css`. Short names like `@lo-tek/interfaces/tokens.css` are entries in `exports`, and only a build step reads those.
+    The attributes come from `lt`, which gives you completion and type checking in the editor. It runs when the page is built, so this form sends no JavaScript to the browser.
+
+    ```astro
+    ---
+    import { lt } from "@lo-tek/interfaces"
+    import "@lo-tek/interfaces/lotek.css"
+
+    const fixer = lt.field({ id: "fixer", required: "symbol", help: true })
+    ---
+
+    <form>
+      <label {...fixer.label}>Fixer's address</label>
+      <input {...lt.input({ type: "email" })} {...fixer.control} name="fixer" required />
+      <p {...lt.helpText()} {...fixer.help}>
+        The board writes to the fixer, never to the crew.
+      </p>
+      <button {...lt.button()}>Order the job</button>
+    </form>
+    ```
   </TabItem>
-</Tabs>
+  <TabItem label="Datastar">
+    This is a whole page with LO-TEK and Datastar. Datastar is loaded last, so the web components are ready when it starts. The form is sent to `/jobs`, where your server answers with the HTML that should change.
 
-**If you link without a build step, use `lotek.css`.** One round trip of <CssSize />, and no `@import` the browser has to load the file to discover. The list with one stylesheet per component is for those with a build step: there, a page with only buttons does not load CSS for a dialog. The "Plain HTML" tab on each component page lists the links to the individual stylesheets, since the list also says what the component requires, and `lotek.css` covers each of them.
+    ```html
+    <!doctype html>
+    <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <title>Order a job</title>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
+        <script type="module">
+          import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
+          defineLt()
+        </script>
+        <script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
+        <!-- The page itself is yours: the background, the font and the layout. -->
+        <style>
+          html { color-scheme: light dark; }
+          body {
+            margin: 2rem;
+            background: var(--lt-color-neutral-canvas);
+            color: var(--lt-color-neutral-text);
+            font-family: system-ui, sans-serif;
+          }
+          form { display: grid; gap: 1rem; justify-items: start; }
+        </style>
+      </head>
+      <body>
+        <form data-on:submit="@post('/jobs', {contentType: 'form'})">
+          <lt-field>
+            <label class="lt-label" for="fixer" data-required="symbol">
+              Fixer's address
+            </label>
+            <input class="lt-input" id="fixer" name="fixer" type="email" required>
+            <p class="lt-help-text">
+              The board writes to the fixer, never to the crew.
+            </p>
+          </lt-field>
+          <button class="lt-button">Order the job</button>
+        </form>
+      </body>
+    </html>
+    ```
 
-## Add the first component
+    [When the server updates the page](../when-the-server-updates-the-page/) explains how to keep what the user is doing when new HTML arrives.
+  </TabItem>
+  <TabItem label="Kotlin">
+    The package for kotlinx.html has the builder functions and the stylesheet.
 
-With `tokens.css` and `button.css` imported:
+    ```kotlin
+    // build.gradle.kts
+    dependencies {
+        implementation("io.github.markusaugust:lo-tek-kotlinx-html:VERSION")
+    }
+    ```
 
-<Tabs>
-  <TabItem label="Example">
-    <Preview styles={["button"]}>
+    The stylesheet is a WebJar. In Ktor you serve it with `staticResources("/webjars", "META-INF/resources/webjars")`, and link to it in the head of the page. `Lt.field()` connects the label, the input and the help text.
+
+    ```kotlin
+    import kotlinx.html.*
+    import no.lotek.*
+    import no.lotek.InputType
+    import no.lotek.html.lt
+
+    fun HTML.orderPage() {
+        head {
+            title("Order a job")
+            link(rel = "stylesheet", href = LotekWebJar.CSS)
+        }
+        body {
+            form {
+                val fixer = Lt.field(id = "fixer", required = RequiredMarker.SYMBOL, help = true)
+                label { lt(fixer.label); +"Fixer's address" }
+                input {
+                    lt(Lt.input(type = InputType.EMAIL), fixer.control)
+                    name = "fixer"
+                    required = true
+                }
+                p {
+                    lt(Lt.helpText(), fixer.help)
+                    +"The board writes to the fixer, never to the crew."
+                }
+                button { lt(Lt.button()); +"Order the job" }
+            }
+        }
+    }
+    ```
+
+    [Kotlin and Java](../kotlin/) shows how to use the same functions from Java, from JTE and in plain strings.
+  </TabItem>
+  <TabItem label="Go and PHP">
+    Templates in Go, PHP, Razor and similar languages write HTML directly. Put the stylesheet and the registration in the head of the template that all your pages share.
+
+    ```html
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
+    <script type="module">
+      import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
+      defineLt()
+    </script>
+    ```
+
+    Then write the form where you need it. `<lt-field>` connects the help text to the input, so the template does not have to. The value here is filled in by Go.
+
+    ```html
+    <form action="/jobs" method="post">
+      <lt-field>
+        <label class="lt-label" for="fixer" data-required="symbol">
+          Fixer's address
+        </label>
+        <input class="lt-input" id="fixer" name="fixer" type="email" value="{{.Fixer}}" required>
+        <p class="lt-help-text">
+          The board writes to the fixer, never to the crew.
+        </p>
+      </lt-field>
       <button class="lt-button">Order the job</button>
-      <button class="lt-button" data-variant="secondary">Save draft</button>
-    </Preview>
-  </TabItem>
-  <TabItem label="Code">
-    ```html
-    <button class="lt-button">Order the job</button>
-    <button class="lt-button" data-variant="secondary">Save draft</button>
+    </form>
+    ```
+
+    No compiler reads these templates, so a misspelt class goes unnoticed. LO-TEK has a [command](../command-line/) that finds it:
+
+    ```bash
+    npx @lo-tek/interfaces check templates/*.html
     ```
   </TabItem>
 </Tabs>
 
-No registration, no start-up code. The CSS components are just classes.
+The field has no error message yet. [Form with validation](../patterns/form/) continues from here, and shows a complete form with error messages, for both the browser and the server.
 
-## Register the web components
+## Give the page its background and font
 
-Frame and standalone components are web components, and must be registered once when the app starts. `defineLt()` registers all of them:
+LO-TEK gives the components their look, and leaves the page around them to you. Until you have done something with it, the form is in the browser's own font and as wide as the window. The components also follow the light or dark setting of the user's computer, so on a computer in dark mode the text is almost invisible on a page that is still white.
 
-```ts
-// main.ts, runs once, on import and not in an effect
+The plain HTML and Datastar examples have the few lines of CSS that are needed. In the others, put them in the CSS of your own:
+
+```css
+html {
+  color-scheme: light dark;
+}
+
+body {
+  background: var(--lt-color-neutral-canvas);
+  color: var(--lt-color-neutral-text);
+  font-family: system-ui, sans-serif;
+}
+```
+
+If you [let the user choose the theme](../patterns/theme/) later, take away the line with `color-scheme`, since LO-TEK sets it then. [Light and dark](../customising/#light-and-dark) explains more about the two themes.
+
+## How the components are divided
+
+There are three kinds of component, and the kind decides what you write and what the page has to load. The [list of components](../components/) is divided the same way.
+
+| Kind | What you write | What the page needs |
+| --- | --- | --- |
+| **CSS components**, such as button, input, card and table | A class on an ordinary element. Variants are attributes, such as `data-variant="secondary"` | The stylesheet |
+| **Frame components**, such as field, tabs and dialog | Your own HTML, with a web component around it that adds the behaviour | The stylesheet and `defineLt()` |
+| **Standalone components**, which are toast and connection status | An empty element. The component fills it when something happens | The stylesheet and `defineLt()` |
+
+None of them uses shadow DOM, so your own CSS works on all of them.
+
+## If something does not work
+
+These are the mistakes that are easiest to make the first time.
+
+| What you see | What to do |
+| --- | --- |
+| The elements have no styling | Check that the page loads `lotek.css` |
+| The text is almost invisible on a computer in dark mode | [Give `body` a background](#give-the-page-its-background-and-font) |
+| The arrow keys do nothing in the tabs, or a method "is not a function" | Call `defineLt()` once, at the top of the script that starts the app. In React, do not call it in a `useEffect`, since that is too late |
+| React warns about "Invalid DOM property `class`" | Import `lt` from `@lo-tek/interfaces/react`, which uses `className` |
+| TypeScript does not know `<lt-tabs>` | [Import the types](../type-safe-use/#the-web-components) for the web components |
+
+## Loading less
+
+`lotek.css` has all the components in one file, <CssSize />. That is the right choice for most applications. If you have a build step and use only a few components, you can import their stylesheets one by one instead. `tokens.css` has the colours and the sizes, and all the others need it.
+
+```js
 import "@lo-tek/interfaces/tokens.css"
-import "@lo-tek/interfaces/field.css"
-import { defineLt } from "@lo-tek/interfaces/register"
-
-defineLt()
+import "@lo-tek/interfaces/button.css"
 ```
 
-Without build tools, `lotek.js` has them all in one file, as `lotek.css` has the stylesheets:
+The web components can be registered one by one too, for example with `defineLtTabs()` from `@lo-tek/interfaces/tabs`. [Entry points](../type-safe-use/#entry-points) lists everything you can import.
 
-```html
-<script type="module">
-  import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
-  defineLt()
-</script>
-```
+## Versions
 
-The call should happen as early as possible, before anything renders and never in a `useEffect`. An element that is in the page before registration is a plain `HTMLElement` with no behaviour, and a method call on it in that gap fails. The helpers `showToast`, `reportFailure`, `reportSuccess`, `extendSession` and `resetSession` instead wait for the registration and make the call when it arrives. A property set in that gap, such as `dialog.open = true`, is written through the setter once the element is upgraded. The registration pulls in the code for all of them. If you use one, call its own function instead, like `defineLtField()` from `@lo-tek/interfaces/field`, or from `dist/components/frame/field/lt-field.js` without build tools. From there the browser fetches the component and what it shares with the others as separate files, so with several components `lotek.js` is the smaller download.
-
-Calling them more than once is harmless, because the functions check themselves whether the element is registered. They also do nothing on a server, where there is no `customElements` to register in, so they can sit in a file that runs in both places.
-
-```html
-<lt-field>
-  <label class="lt-label" for="codename" data-required="symbol">Codename</label>
-  <input class="lt-input" id="codename" type="text" name="codename" required />
-  <p class="lt-help-text">The name the crew answers to. Never the real one.</p>
-</lt-field>
-```
-
-If the label, the field and the help text are there, but the help text is not connected to the field with `aria-describedby`, the `define` function has not run. The markup in a `frame` component is yours and is shown regardless, with two exceptions: [Tabs](../components/tabs/) shows only the first panel, and [Suggestion](../components/suggestion/) hides the list, until they are registered, since they would otherwise jump when the script arrives. If the script fails, the user cannot reach the other tabs. Only the two standalone ones, `<lt-toast>` and `<lt-connection-status>`, are empty until they are registered. An `<lt-session-timeout>` shows nothing until the warning is due, and without registration it never comes.
-
-## Use the entry points
-
-**Stylesheets**
-
-Each component has its own stylesheet, named after its page: `@lo-tek/interfaces/button.css`, `/checkbox.css`, `/table.css` and so on. Import the ones you use.
-
-| Import | Contents |
-| --- | --- |
-| `@lo-tek/interfaces/lotek.css` | Everything in one file: tokens and every component, without `@import`. Not the Tailwind theme |
-| `@lo-tek/interfaces/tokens.css` | All CSS variables. Required by everything else. |
-| `@lo-tek/interfaces/<component>.css` | One component, with the same name as its page |
-| `@lo-tek/interfaces/sr-only.css` | `.lt-sr-only`, text only screen readers get |
-| `@lo-tek/interfaces/tailwind.css` | LO-TEK's values as a Tailwind theme. Optional, see [Tailwind](../tailwind/). |
-
-Some stylesheets bundle what they need, so you do not have to import the parts separately: `field.css`, `error-summary.css`, `fieldset.css`, `search.css`, `session-timeout.css` and `suggestion.css`.
-
-All the web components need a stylesheet. None of them uses shadow DOM, so the elements are ordinary elements with the system's classes, and the classes must be loaded on the page.
-
-**JavaScript and TypeScript**
-
-The whole component API is in one namespace:
-
-```ts
-import { lt } from "@lo-tek/interfaces"
-
-lt.button({ variant: "secondary" })
-lt.input({ type: "email", state: "invalid" })
-lt.badge({ color: "success" })
-```
-
-Type `lt.` in the editor to see what there is. If you use React, import from `@lo-tek/interfaces/react`. The calls are the same, but the return value uses `className` and `htmlFor`. See [Type-safe use](../type-safe-use/). On a Kotlin or Java server the same builder functions are `Lt`, see [Kotlin and Java](../kotlin/).
-
-| Import | Contents |
-| --- | --- |
-| `@lo-tek/interfaces` | `lt` with all the components, all the types, and the web component registrations |
-| `@lo-tek/interfaces/react` | The same `lt`, but with `className` and `htmlFor` |
-| `@lo-tek/interfaces/react-jsx` | Types for web components in JSX |
-| `@lo-tek/interfaces/dom` | `setAttributes`: applies an attribute set to an element without JSX |
-| `@lo-tek/interfaces/register` | `defineLt`: registers all the web components in one call |
-| `@lo-tek/interfaces/lotek.js` | The same in one minified file, for a page without a build step |
-| `@lo-tek/interfaces/diagnostics` | `diagnoseMarkup`: checks HTML against the elements and classes, as the editor does. See [The editor](../the-editor/) |
-| `@lo-tek/interfaces/field` | `defineLtField`, the class `LtField` |
-| `@lo-tek/interfaces/session-timeout` | `defineLtSessionTimeout`, the class `LtSessionTimeout`, `extendSession` and `resetSession` |
-| `@lo-tek/interfaces/connection-status` | `defineLtConnectionStatus`, the class `LtConnectionStatus`, `reportFailure` and `reportSuccess` |
-| `@lo-tek/interfaces/tabs` | `defineLtTabs`, the class `LtTabs` |
-| `@lo-tek/interfaces/error-summary` | `defineLtErrorSummary`, the class `LtErrorSummary` |
-| `@lo-tek/interfaces/popover` | `defineLtPopover`, the class `LtPopover` |
-| `@lo-tek/interfaces/toast` | `defineLtToast`, the class `LtToast`, `showToast` |
-| `@lo-tek/interfaces/suggestion` | `defineLtSuggestion`, the class `LtSuggestion` |
-| `@lo-tek/interfaces/dialog` | `defineLtDialog`, the class `LtDialog` |
-| `@lo-tek/interfaces/field-core` | `computeFieldAttributes`: what `lt.field` and `<lt-field>` share |
-| `@lo-tek/interfaces/tokens` | `cssTokens`, `colorTokens`, `darkColorTokens`, `darkTokens`, the types `CssToken`, `ColorToken`, `Breakpoint` and `Container`, `Breakpoints`, `Containers`, and what the colour families, roles and layers are for |
-
-Each CSS component also exists as its own entry point (`@lo-tek/interfaces/button`, `/badge`, `/link` and so on) with a function named the same as the component. The exception is `/switch`, where the function is called `switchControl`, since `switch` is a reserved word. The builder functions for the web components, like `lt.tabs()` and `lt.dialog()`, have no entry point of their own: they are in `lt` and in the main entry point. `/tabs`, `/dialog` and the others have the class and the `define` function.
-
-`lt` is optional. `class="lt-button" data-variant="secondary"` by hand gives the same result; the functions exist to catch typos.
-
-## Understand versioning
-
-The package follows [semantic versioning](https://semver.org/). The top of the [changelog](/changelog/) says what a version promises, what counts as a breaking change, and how breaking changes are listed before 1.0.
-
-`npm install` writes the version with `^` in front. Below 1.0, `^` only accepts new patches within the same minor version, so you get a new minor version only when you ask for it, by writing the new number in `package.json` or installing the package again.
-
-The package is pure ESM, with no CommonJS build. Use `import`.
-
-What has changed in each version is in [CHANGELOG.md](https://github.com/MarkusAugust/lo-tek/blob/master/interfaces/CHANGELOG.md), which also ships with the package.
-
-## Go further
-
-- [Frameworks](../frameworks/): concrete setup for plain HTML, React, Astro and Datastar
-- [The editor](../the-editor/): completion and error messages in VS Code and JetBrains, also where no builder function is called
-- [Design tokens](../design-tokens/): which variables exist, and what they are called
-- [Tailwind](../tailwind/): setup and LO-TEK's values as utility classes
-- [Button](../components/button/): the simplest component to start with
-- [Patterns](../patterns/form/): whole forms, lists and pages put together
+LO-TEK follows semantic versioning, and the top of the [changelog](/changelog/) says what counts as a breaking change. The package is made of ES modules only, and has no dependencies.

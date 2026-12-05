@@ -222,7 +222,7 @@ pub fn resolve_path(from_directory: &str, relative: &str) -> String {
     parts.join("/")
 }
 
-/// A reference in a file: `from "…"` or `@import "…"`.
+/// A reference in a file: `from "…"`, `import "…"` or `@import "…"`.
 struct Reference {
     /// From the start of `from` or `@import` up to and including the last quote.
     start: usize,
@@ -233,12 +233,16 @@ struct Reference {
     specifier: String,
 }
 
-/// `/(from\s+|@import\s+)(["'])([^"']+)\2/g`, without regular expressions.
+/// The paths a file imports, in order.
+///
+/// An import is a statement, at the start of a line. `from "` in a comment or
+/// in a text is neither, and the command named pieces of text as packages the
+/// copy needed.
 fn references(text: &str) -> Vec<Reference> {
     let mut found = Vec::new();
     let mut at = 0;
     while at < text.len() {
-        match reference_at(text, at) {
+        match reference_at(text, at).filter(|r| is_statement(text, r.start)) {
             Some(reference) => {
                 at = reference.end;
                 found.push(reference);
@@ -249,9 +253,42 @@ fn references(text: &str) -> Vec<Reference> {
     found
 }
 
+/// Whether the `from`, `@import` or `import` at `start` is one of a statement:
+/// not in a comment, and after nothing on its line but white space, or after
+/// the names of an `import` or an `export` that began a line.
+fn is_statement(text: &str, start: usize) -> bool {
+    let before = &text[..start];
+    let in_comment = match (before.rfind("/*"), before.rfind("*/")) {
+        (Some(opened), closed) => closed.is_none_or(|c| c < opened),
+        (None, _) => false,
+    };
+    if in_comment {
+        return false;
+    }
+    let line = &before[before.rfind('\n').map_or(0, |n| n + 1)..];
+    if !text[start..].starts_with("from") {
+        return line.trim().is_empty();
+    }
+    let keyword = ["import", "export"]
+        .into_iter()
+        .filter_map(|k| {
+            let at = before.rfind(k)?;
+            let first = before[..at].ends_with('\n') || at == 0;
+            first.then_some(at + k.len())
+        })
+        .max();
+    keyword.is_some_and(|end| {
+        before[end..].chars().all(|c| {
+            c.is_alphanumeric()
+                || c.is_whitespace()
+                || matches!(c, '{' | '}' | ',' | '*' | '_' | '$')
+        })
+    })
+}
+
 fn reference_at(text: &str, start: usize) -> Option<Reference> {
     let rest = &text[start..];
-    let keyword = ["from", "@import"]
+    let keyword = ["from", "@import", "import"]
         .into_iter()
         .find(|k| rest.starts_with(k))?;
     let after = &rest[keyword.len()..];
@@ -727,6 +764,39 @@ mod tests {
     }
 
     #[test]
+    fn an_import_is_a_statement_and_not_a_word_in_a_text() {
+        let found = |text: &str| {
+            references(text)
+                .into_iter()
+                .map(|r| r.specifier)
+                .collect::<Vec<_>>()
+        };
+        for text in [
+            "/** The focus comes from \"Cancel the job\". */\n",
+            "// moved from 'here'\n",
+            "warn(\"was different from \" +\n  id)\n",
+            "const help = `copy it\nfrom \"the page\"`\n",
+            "/*\n@import \"old.css\";\n*/\n",
+            "/*\nimport { a } from \"old\"\n*/\n",
+        ] {
+            assert!(found(text).is_empty(), "{text}: {:?}", found(text));
+        }
+        assert_eq!(found("import { a } from \"a\"\n"), ["a"]);
+        assert_eq!(found("import a, * as b from 'a'\n"), ["a"]);
+        assert_eq!(
+            found("import {\n  type A,\n  b as c,\n} from \"lit/x.js\"\n"),
+            ["lit/x.js"]
+        );
+        assert_eq!(found("const a = 1\nexport { a } from \"a\"\n"), ["a"]);
+        assert_eq!(found("export type { A } from \"a\"\n"), ["a"]);
+        assert_eq!(found("import \"a\"\nimport 'b'\n"), ["a", "b"]);
+        assert_eq!(
+            found("@import \"a.css\";\n  @import 'b.css';\n"),
+            ["a.css", "b.css"]
+        );
+    }
+
+    #[test]
     fn rewrites_references_out_of_the_folder() {
         let path = "src/components/css/search/search.ts";
         let planned = rewrite_references(
@@ -961,6 +1031,13 @@ mod tests {
                 })
                 .collect();
             let plan = plan_takeover(&files, &entries, &support);
+            // The package has no dependencies, so a copy needs none either.
+            assert!(
+                plan.dependencies.is_empty(),
+                "{} is said to need {:?}",
+                component.name,
+                plan.dependencies
+            );
             with_host += usize::from(
                 plan.support
                     .iter()

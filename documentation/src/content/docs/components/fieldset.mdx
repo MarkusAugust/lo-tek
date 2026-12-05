@@ -6,9 +6,7 @@ description: A group of controls with a shared label. CSS component with two cla
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-`<fieldset>` with `<legend>` is the one way to give a set of radio buttons or checkboxes a shared label that screen readers announce before each option. A heading above the group looks the same, but is not heard.
-
-In practice the component is two things: a reset of the browser's border from 1996, and the same required and optional markers as on an ordinary [Label](../label/).
+A group of controls that answer the same question, such as radio buttons. The screen reader reads the question before the options, which it does not do with a heading.
 
 ## How to use it
 
@@ -18,23 +16,20 @@ In practice the component is two things: a reset of the browser's border from 19
   <legend class="lt-legend" data-required="symbol">Who takes the job?</legend>
 
   <div class="lt-radio-row">
-    <input class="lt-radio" type="radio" id="any-crew" name="crew" value="any" checked />
+    <input class="lt-radio" type="radio" id="any-crew" name="crew" value="any" required checked />
     <label class="lt-label" for="any-crew">Any crew</label>
   </div>
 
   <div class="lt-radio-row">
-    <input class="lt-radio" type="radio" id="named-crew" name="crew" value="named" />
+    <input class="lt-radio" type="radio" id="named-crew" name="crew" value="named" required />
     <label class="lt-label" for="named-crew">A crew the fixer names</label>
   </div>
 </fieldset>
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** you spread the attributes in. That is the route in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
 <fieldset {...lt.fieldset({ state: "invalid" })}>
@@ -42,11 +37,8 @@ import { lt } from "@lo-tek/interfaces/react"
 </fieldset>
 ```
 
-The import goes to `/react` here, since the block is JSX. From there the keys are called `className` and `htmlFor`. In Astro and anything else without React you import `@lo-tek/interfaces` and get `class` and `for`.
-
-**If the element is already there,** you set them on it. That is the route when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on a group that is already on the page
 import { lt } from "@lo-tek/interfaces"
 
 const group = document.querySelector<HTMLFieldSetElement>("#delivery")
@@ -56,12 +48,8 @@ lt.setAttributes(group, lt.fieldset({ state: "invalid" }))
 lt.setAttributes(title, lt.legend({ required: "symbol" }))
 ```
 
-The group and the label are two functions, because they are set on two elements. See [Type-safe use](../../type-safe-use/).
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -74,12 +62,12 @@ fun FlowContent.crew() {
         legend { lt(Lt.legend(required = RequiredMarker.SYMBOL)); +"Who takes the job?" }
         div {
             lt(Lt.radio.row)
-            input { lt(Lt.radio()); id = "any-crew"; name = "crew"; value = "any"; checked = true }
+            input { lt(Lt.radio()); id = "any-crew"; name = "crew"; value = "any"; required = true; checked = true }
             label { lt(Lt.label()); htmlFor = "any-crew"; +"Any crew" }
         }
         div {
             lt(Lt.radio.row)
-            input { lt(Lt.radio()); id = "named-crew"; name = "crew"; value = "named" }
+            input { lt(Lt.radio()); id = "named-crew"; name = "crew"; value = "named"; required = true }
             label { lt(Lt.label()); htmlFor = "named-crew"; +"A crew the fixer names" }
         }
     }
@@ -95,12 +83,13 @@ fun FlowContent.crew() {
 | `data-required="symbol"` | ` *` in the danger colour |
 | `data-required="text"` | ` (required)` in the danger colour |
 | `data-optional=""` | ` (optional)` in a muted colour |
+| `aria-disabled="true"` | Muted text, for a group that is disabled |
 
-Choose one of `data-required` and `data-optional`, and stick to it throughout the form.
+Use either `data-required` or `data-optional` in the whole form.
 
 ## Help text and error text
 
-The group can have help text and an error text like the fields otherwise. The connection for screen readers goes through `aria-describedby` on the `<fieldset>`, not on each button.
+Point to the texts with `aria-describedby` on the `<fieldset>`, not on each button:
 
 <Example styles={["fieldset", "radio", "label", "help-text", "error-text"]} layout="stack" maxWidth="28rem" code={`
 <fieldset class="lt-fieldset" data-state="invalid" aria-describedby="delivery-help delivery-error">
@@ -108,12 +97,12 @@ The group can have help text and an error text like the fields otherwise. The co
   <p class="lt-help-text" id="delivery-help">The board does not meet crews.</p>
 
   <div class="lt-radio-row">
-    <input class="lt-radio" type="radio" id="delivery-drop" name="delivery" value="drop" data-state="invalid" aria-invalid="true" />
+    <input class="lt-radio" type="radio" id="delivery-drop" name="delivery" value="drop" required data-state="invalid" aria-invalid="true" />
     <label class="lt-label" for="delivery-drop">Dead drop</label>
   </div>
 
   <div class="lt-radio-row">
-    <input class="lt-radio" type="radio" id="delivery-fixer" name="delivery" value="fixer" data-state="invalid" aria-invalid="true" />
+    <input class="lt-radio" type="radio" id="delivery-fixer" name="delivery" value="fixer" required data-state="invalid" aria-invalid="true" />
     <label class="lt-label" for="delivery-fixer">Through the fixer</label>
   </div>
 
@@ -121,15 +110,16 @@ The group can have help text and an error text like the fields otherwise. The co
 </fieldset>
 `} />
 
-`data-state="invalid"` on the group colours the label. The buttons themselves must get the same state one by one, since they are the ones with the border the user sees. They also need `aria-invalid` for the screen reader, and `lt.radio({ state: "invalid" })` gives both.
-
-`data-state="success"` colours the label green in the same way, and is used when the group is filled in and accepted. The colour is the only difference between the two, so it cannot stand alone: say in the text what is wrong or what is in order.
+| `data-state` on the group | What it does |
+| --- | --- |
+| `invalid` | The legend is red. Write the state on every button too, with `aria-invalid="true"`, since they have the border the user sees. `lt.radio({ state: "invalid" })` gives both |
+| `success` | The legend is green, for a group that is filled in and accepted |
 
 For a few short options in one frame, see [Toggle Group](../toggle-group/#with-a-heading-that-shows).
 
 ## Disabling the whole group
 
-`disabled` on the `<fieldset>` disables everything inside, including fields added later:
+`disabled` on the `<fieldset>` disables everything in it, also fields that are added later:
 
 ```html
 <fieldset class="lt-fieldset" disabled>
@@ -137,31 +127,35 @@ For a few short options in one frame, see [Toggle Group](../toggle-group/#with-a
 </fieldset>
 ```
 
-Note that `disabled` on the group does not set `disabled` on each control. The property `button.disabled` is still `false`, while `button.matches(":disabled")` is true. If you check in JavaScript, use the latter.
+In a script, ask `button.matches(":disabled")`. `button.disabled` is still `false`.
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-fieldset` | The group. The state comes from `data-state`. |
-| `.lt-legend` | The label of the group |
+| `.lt-fieldset` | The group, on the `<fieldset>` |
+| `.lt-legend` | The label of the group, on the `<legend>` |
 
 | Variable | Default |
 | --- | --- |
 | `--lt-fieldset-gap` | `var(--lt-spacing-2)` |
-| `--lt-label-required-symbol` | `" *"` |
-| `--lt-label-required-text` | `" (required)"` |
-| `--lt-label-optional-text` | `" (optional)"` |
+| `--lt-label-required-symbol` | `" *"`, the text of `data-required="symbol"` |
+| `--lt-label-required-text` | `" (required)"`, the text of `data-required="text"` |
+| `--lt-label-optional-text` | `" (optional)"`, the text of `data-optional` |
 
-The last three are the text of the marker behind `data-required` and `data-optional` on `.lt-legend`. They are the same as on [Label](../label/), so one setting applies to both. See [Translation](../../translation/).
-
-See [Customising](../../customising/) for how the variables and the layer work.
+The last three are shared with [Label](../label/). See [Translation](../../translation/) and [Customising](../../customising/).
 
 ## Accessibility
 
+- Write the `<legend>` first in the `<fieldset>`, as HTML requires.
+- Do not put the whole form in one group. The legend is then read with every field.
+- A single checkbox needs no group.
+- Let the error text say what to do: "Choose how the delivery reaches floor 222", not "This field is required".
+
 <ScreenReaderContract component="fieldset" />
 
-- `<legend>` should be the first element inside the `<fieldset>`. HTML requires it, and the markup is otherwise invalid. Browsers usually connect the first `<legend>` to the group wherever it is, but that is nothing to rely on: outside the content model, browsers and assistive technology can behave differently.
-- Use the group where the options belong to the same question. A single checkbox for "Clean only" does not need it.
-- Do not put the whole form in one group. The label is then announced before every single field.
-- The group's error message should say what the user has to do: "Choose how the delivery reaches floor 222", not "This field is required".
+## If something is wrong
+
+| What you see | Why, and what to do |
+| --- | --- |
+| The form is sent without a choice, although the group is marked as required. `lotek check` reports `marker-without-required` | `data-required` is only a marker for the eye. Write `required` on the radio buttons too. Checkboxes have no such attribute for a group, so check that yourself |

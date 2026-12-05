@@ -7,41 +7,23 @@ import { TabItem, Tabs } from "@astrojs/starlight/components"
 import ErrorSummaryDemo from "../../../components/ErrorSummaryDemo.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-When a submission stops, the user should learn why, and reach the field in one click. The server writes the heading and the list. The component moves focus here when the box becomes visible, and to the control when a link points at its label or at a group. A link straight to a control gets there without it, in all browsers.
-
-:::note[Two routes to the same markup]
-When the code that renders the markup can call a builder function, in TypeScript, Kotlin or Java, `lt.errorSummary({ id })` gives the box the class, `role="alert"`, `tabindex="-1"`, and its name from the heading, whose id it makes from the box's (`errors-title`), already in the HTML. When it cannot, in a Go template, PHP or plain HTML, the template writes the heading's `id` and the box's `aria-labelledby`, as it writes `for` and `id` on a field, and the component sets the class, the role and `tabindex`. The component never writes an id: a morph replaces an element whose id the server did not send. Focus moving here, and on to the field, comes from the component in both cases. See [Markup and behaviour](/markup-and-behaviour/#builder-function-or-web-component).
-:::
-
-```ts
-// main.ts, runs once when the app starts
-import { defineLtErrorSummary } from "@lo-tek/interfaces/error-summary"
-import "@lo-tek/interfaces/tokens.css"
-import "@lo-tek/interfaces/error-summary.css"
-
-defineLtErrorSummary()
-```
+A list of what is wrong in a form, with a link to each field. The focus moves to it when it appears, so that also someone who cannot see it learns that the form was not sent.
 
 ## How to use it
+
 <Tabs>
   <TabItem label="Try it">
     <ErrorSummaryDemo />
   </TabItem>
   <TabItem label="Plain HTML">
     ```html
-    <!-- The stylesheets the page needs. Without a build step it is `<link>`, not
-         `import`: a browser does not resolve a package name. -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/error-summary/error-summary.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/label/label.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/input/input.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/button/button.css">
-    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
     ```
 
     ```html
     <form action="/jobs" method="post" novalidate>
-      <!-- The component sets the class, role="alert" and tabindex="-1"; the id and aria-labelledby that name the box are the template's. -->
+      <!-- Hidden until the form fails. The heading is the box's name, so the
+           box points at the heading's id. -->
       <lt-error-summary id="errors" aria-labelledby="errors-title" hidden>
         <h2 id="errors-title"></h2>
         <ul class="lt-list"></ul>
@@ -52,12 +34,10 @@ defineLtErrorSummary()
       <button class="lt-button">Order the job</button>
     </form>
 
-    <!-- Once for the whole app, in the page template. Not once per component. -->
     <script type="module">
-      import { defineLtErrorSummary } from
-        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/error-summary/lt-error-summary.js"
+      import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
 
-      defineLtErrorSummary()
+      defineLt()
     </script>
 
     <script type="module">
@@ -68,6 +48,7 @@ defineLtErrorSummary()
           ...errors.map((e) => {
             const link = document.createElement("a")
             link.href = `#${e.id}`
+            // As text and not as HTML: it can contain what the user typed.
             link.textContent = e.message
             const item = document.createElement("li")
             item.append(link)
@@ -88,9 +69,9 @@ defineLtErrorSummary()
 
       const fixer = document.getElementById("fixer")
 
-      // The script stands in for the server's answer: it stops a submission
-      // that fails, and writes what the server would send. One that passes
-      // goes to the server.
+      // The script does what a server would: it stops a form that has an
+      // error, and fills in the box. If your server does it, you only need
+      // the script that calls defineLt().
       document.querySelector("form").addEventListener("submit", (event) => {
         const errors = fixer.value.includes("@")
           ? []
@@ -102,7 +83,6 @@ defineLtErrorSummary()
     </script>
     ```
 
-    The component moves focus here as soon as `hidden` is removed. The script only stands in for a server: with one, the server renders the box filled in and without `hidden`, as in [The markup](#the-markup) and the kotlinx.html tab, and the page needs no script beyond the registration. The messages are set with `textContent`, never through `innerHTML`, since they can contain what the user typed.
   </TabItem>
   <TabItem label="React">
     ```ts
@@ -156,7 +136,9 @@ defineLtErrorSummary()
     ---
 
     <lt-error-summary {...box.host}>
-      <h2 {...box.title}>The form has {errors.length} errors</h2>
+      <h2 {...box.title}>
+        {errors.length === 1 ? "The form has one error" : `The form has ${errors.length} errors`}
+      </h2>
       <ul {...lt.list()}>
         {errors.map((e) => <li><a href={`#${e.id}`}>{e.message}</a></li>)}
       </ul>
@@ -170,39 +152,27 @@ defineLtErrorSummary()
   </TabItem>
   <TabItem label="Datastar">
     ```html
-    <!-- The stylesheets the page needs. Without a build step it is `<link>`, not
-         `import`: a browser does not resolve a package name. -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/tokens/tokens.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/frame/error-summary/error-summary.css">
-    <!-- Or everything in one file: https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
 
-    <!-- Once for the whole app, in the page template. Not once per component. -->
+    <!-- Datastar last, so the web component is there at the first request. -->
     <script type="module">
-      import { defineLtErrorSummary } from
-        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/components/frame/error-summary/lt-error-summary.js"
+      import { defineLt } from "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js"
 
-      defineLtErrorSummary()
+      defineLt()
     </script>
-
-    <!-- Datastar itself, after the registration: module scripts run in the
-         order they stand, so no request goes out before the web components
-         exist. Without it the box the server sends is never patched in. -->
     <script type="module"
             src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
 
+    <!-- Hidden until the form fails. Then the server sends the box again,
+         filled in and without `hidden`, and the focus moves to it. -->
     <lt-error-summary id="errors" aria-labelledby="errors-title" hidden>
       <h2 id="errors-title"></h2>
       <ul class="lt-list"></ul>
     </lt-error-summary>
     ```
 
-    The server sends the whole box again when the form is validated, with the heading and the list filled in, and without `hidden` when there are errors. The component notices that the box became visible and moves focus there.
-
-    If the form fails again while the box is already visible, focus does not move, because the signal is that `hidden` is removed. Send two patches in the same response then: first the box with `hidden`, then the box without. The component sees that it was hidden and shown again, and moves focus. See [The markup](#the-markup).
   </TabItem>
   <TabItem label="kotlinx.html">
-    On a Kotlin server you call `Lt.errorSummary()`, here with kotlinx.html and `lo-tek-kotlinx-html`. The server validates the submission and renders the form again with the faults: the heading and the links are filled in, and the box is hidden when there are none. There is no script beyond the registration. The component moves focus to the box when the page arrives with it visible.
-
     ```kotlin
     import kotlinx.html.*
     import no.lotek.*
@@ -212,6 +182,7 @@ defineLtErrorSummary()
 
     data class Fault(val field: String, val message: String)
 
+    // The server writes the same form again when something is wrong in it.
     fun FlowContent.orderForm(fixer: String = "", faults: List<Fault> = emptyList()) {
         val summary = Lt.errorSummary(count = faults.size, id = "errors")
         val field = Lt.field(id = "fixer", invalid = faults.any { it.field == "fixer" })
@@ -232,7 +203,7 @@ defineLtErrorSummary()
             input {
                 lt(Lt.input(type = InputType.EMAIL), field.control)
                 name = "fixer"
-                // What the user typed comes back, so a failed submission loses nothing.
+                // What the user typed comes back, so nothing is lost.
                 if (fixer.isNotEmpty()) value = fixer
             }
             button { lt(Lt.button()); +"Order the job" }
@@ -240,17 +211,16 @@ defineLtErrorSummary()
     }
     ```
 
-    The handler for `POST /jobs` validates and answers with the same function, with status 422 when something failed. With Ktor, see [With Ktor](/kotlin/#with-ktor):
-
     ```kotlin
-    // The faults for what was submitted. Empty when the job can be ordered.
+    // What is wrong in what was submitted. If the list is not empty,
+    // POST /jobs answers with orderForm(fixer, faults) and status 422.
     fun faultsIn(fixer: String): List<Fault> =
         if (fixer.contains("@")) emptyList()
         else listOf(Fault("fixer", "Enter the fixer's address with an @"))
     ```
 
     ```kotlin
-    // Once for the whole app, in the page template. Not once per component.
+    // Once, in the page template.
     head { link(rel = "stylesheet", href = LotekWebJar.CSS) }
     body {
         orderForm()
@@ -260,13 +230,15 @@ defineLtErrorSummary()
   </TabItem>
 </Tabs>
 
-The ids of the box and the heading come from the template. Make them from a key in the data, never from the loop index or a counter, so they are unique on the page and the same on every render: a morph recognises an element by its id. See [Ids that survive an update](/markup-and-behaviour/#ids-that-survive-an-update).
+- `lt.errorSummary({ count, id })` and `Lt.errorSummary()` write everything on the box, and hide it when `count` is 0. You write the heading and the list inside it.
+- In a template that cannot call them, write an id on the heading and `aria-labelledby` on the box, as in Plain HTML. The web component adds the class, `role="alert"` and `tabindex="-1"`.
+- Let each link point to the id of the field that is wrong. A link to the field's label also takes the user to the field, and a link to a group of fields takes them to the group.
+- Make the ids from something in the data, so they are [the same on every render](/when-the-server-updates-the-page/#an-id-in-a-loop).
+- On a Kotlin server, [With Ktor](/kotlin/#with-ktor) shows the route that answers a form with errors.
 
-## The markup
+## What the server sends
 
-```ts
-const box = lt.errorSummary({ count: errors.length, id: "errors" })
-```
+When the form fails, the server sends the box filled in and without `hidden`:
 
 ```html
 <lt-error-summary class="lt-error-summary" role="alert" tabindex="-1" id="errors" aria-labelledby="errors-title">
@@ -278,48 +250,62 @@ const box = lt.errorSummary({ count: errors.length, id: "errors" })
 </lt-error-summary>
 ```
 
-The server writes the heading and the list. The component used to create the heading itself, and then it disappeared at the first update from the server and never came back. When the code that renders the markup can call a builder function, `lt.errorSummary({ id })` or `Lt.errorSummary()` writes the class, `role="alert"`, `tabindex="-1"` and the name from the heading; otherwise the component sets the class, the role and `tabindex`, and puts them back if a patch removes them. If the server has written a different role, it stays. The name needs an id on the heading, which the template writes: when the heading has one and the box no name, the component points `aria-labelledby` at it, and follows a heading a patch has replaced; when the heading has none, it says so in the console. See [Markup and behaviour](/markup-and-behaviour/).
+## When the form fails again
 
-When there are no errors, the builder function sets `hidden` on the box. An empty summary with the heading "The form has 0 errors" is worse than none.
+The focus moves to the box when `hidden` is taken away. If the box is already visible when the form fails again, nothing is taken away, and the focus stays where it is. A change in the list does not move it either, since the user may be correcting a field at that moment.
 
-## Links point to the field's id
+You therefore have to hide the box and show it again, as the script in Plain HTML does, or call `focus()` on it. With Datastar, the server sends two patches in the same answer: first the box with `hidden`, and then the box without it.
 
-Each link in the list should point to the `id` of the control that failed. If it points to a `<label>`, the component follows the label on to the control, whether the label points with `for` or wraps the control.
+In React, call `focus()` yourself, and only when there are errors. Use `flushSync`, so the box has its new heading when the screen reader reads it:
 
-```html
-<li><a href="#deliver-by">Enter the date as day, month and year</a></li>
-...
-<label class="lt-label" for="deliver-by">Deliver by</label>
-<input class="lt-input" id="deliver-by" type="date">
+```tsx
+import { flushSync } from "react-dom"
+
+async function onSubmit(event: React.SyntheticEvent) {
+  event.preventDefault()
+  const found = await validate() // your own function
+  flushSync(() => setErrors(found))
+  if (found.length > 0) document.getElementById("errors")?.focus()
+}
 ```
+
+## Attributes and events
+
+| On `<lt-error-summary>` | Effect |
+| --- | --- |
+| `hidden` | The box is not shown. The focus moves to the box when the attribute is taken away, or when the page arrives without it |
+| `data-autofocus="false"` | The focus stays where it is when the box appears |
+
+The web component has no events of its own.
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-error-summary` | The box itself. Sits on `<lt-error-summary>` |
+| `.lt-error-summary` | The box, on `<lt-error-summary>` |
 | `.lt-error-summary__title` | The heading above the list |
 
-| Variable | Fallback |
+| Variable | Default |
 | --- | --- |
 | `--lt-error-summary-padding` | `var(--lt-spacing-4)` |
 | `--lt-error-summary-radius` | `var(--lt-spacing-1)` |
 
-```css
-.lt-error-summary {
-  --lt-error-summary-padding: var(--lt-spacing-6);
-}
-```
+See [Customising](../../customising/).
+
 ## Accessibility
+
+- Say in the heading how many errors there are. The heading is the name of the box, and is what a screen reader reads when the focus moves there.
+- Do not show the box when there are no errors. "The form has 0 errors" is worse than nothing.
+- When the user follows a link, the focus goes to the field itself, and not only the view. Without the web component, a link to a label or a heading scrolls the page, but a screen reader is not told where the user is.
 
 <ScreenReaderContract component="error-summary" />
 
-The box is `role="alert"`, so it is announced when it becomes visible. It has `tabindex="-1"` so it can receive focus without becoming a tab stop.
+## If something is wrong
 
-Two things are easy to forget, and both are the reason the component exists:
-
-- **Focus moves to the box** when it becomes visible. Without that, someone listening to the page does not know the submission stopped. Set `data-autofocus="false"` if you do not want it. The attribute is not called `autofocus`, because that is a boolean property on the element, and React 19 sets the property instead of the attribute. Opting out would then not work. The signal is that `hidden` is removed. If the box is already visible when the form fails again, the app has to toggle `hidden` on and off, or call `focus()` itself. The component does not move focus because the list changes, since a summary that shrinks while the user corrects would then pull focus out of the field. One exception: if focus did not land the first time, because the box was in a hidden panel, it tries again at the next change to the list, but only when nobody is in a field. If the box has no `tabindex`, the component sets it. When the box is hidden, it lets go of focus, also from a link inside it: Firefox and WebKit otherwise left focus on the hidden box, and idiomorph with `ignoreActiveValue` does not update the content of the element that has focus. For the same reason the box takes focus after an update has finished, not in the middle of it. A library that puts focus back where it was after an update does not take it from the box: React gives it back to the same element, and htmx, after a swap with `outerHTML` or `innerHTML`, to the new field with the same id, also when it swaps the field out of band before the box. In both cases the box takes focus again, once. A script of yours that moves focus anywhere else keeps it. A script, or `autoFocus` in React, that gives focus to the field that had it, or to a new one with its id, in the update that shows the box, looks the same to the box as React or htmx, and the box takes it: set `data-autofocus="false"` on the box then.
-- **Focus goes to the control itself** when a link is followed. A plain anchor link only gives focus to a target that can take it. If it points to a label or a heading, the browser scrolls the view, but `document.activeElement` becomes `<body>`, and the screen reader is not told where the user is. Tab continues from the target regardless; it is the focus and the announcement that are missing. The component follows a label to its control, and gives a target that cannot take focus `tabindex="-1"` for the jump.
-
-The component also attaches to links the server sends in later, so a summary that is updated while the user corrects keeps working.
-
+| What you see | Why, and what to do |
+| --- | --- |
+| The focus does not move to the box the second time the form fails | The box was visible already. [Hide it and show it again](#when-the-form-fails-again) |
+| The box takes the focus from a field that your script, or `autoFocus` in React, gave it to | React and htmx give the focus back to the same field after an update, and the box cannot tell the difference. Write `data-autofocus="false"` on the box |
+| The console says `has a heading without an id and no name` | Write an id on the heading and `aria-labelledby` on the box, or call `lt.errorSummary({ id })` |
+| The console says `the link points to #…, but no element has that id` | The link goes nowhere. Write the id of the field in `href` |
+| The console says `found no links to the fields` | Each error in the list has to be an `<a href="#…">` to its field |

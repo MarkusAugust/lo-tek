@@ -6,7 +6,7 @@ description: A tag for topics and filters. A CSS component with one class and no
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-A tag labels content: topics on an article, chosen filters above a list. If the tag says what state something is in, such as "Approved" or "Overdue", [Badge](../badge/) is the right choice instead.
+Says what something is about, such as a topic on an article or a filter above a list. For the state something is in, such as "Approved", use [Badge](../badge/).
 
 ## How to use it
 
@@ -18,21 +18,15 @@ A tag labels content: topics on an article, chosen filters above a list. If the 
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** spread the attributes in. That is the way in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
 <span {...lt.tag()}>cutter</span>
 ```
 
-The import is from `/react` here, since the block is JSX. From there the keys are `className` and `htmlFor`. In Astro and anything else without React, import `@lo-tek/interfaces` and you get `class` and `for`.
-
-**If you have the element in a variable,** set them on it with `setAttributes`. That is the way without JSX, whether you just created the element or found it in a page the server sent:
-
 ```ts
+// Without JSX, here a filter the user can press
 import { lt } from "@lo-tek/interfaces"
 
 const tag = document.createElement("button")
@@ -44,8 +38,6 @@ tag.setAttribute("aria-pressed", "false")
 
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -62,14 +54,16 @@ fun FlowContent.tags() {
 </Fragment>
 </Example>
 
-| `data-variant` | Used for |
+| Attribute | Used for |
 | --- | --- |
-| *(omitted)* | Outline. The default. |
-| `filled` | Muted surface, when the tags sit on a light surface |
+| *(omitted)* | An outline |
+| `data-variant="filled"` | A muted surface, when the tag stands on a light one |
+| `data-selectable` | A tag to press, on a `<button>`. It gives hover and a focus indicator |
+| `aria-disabled="true"` | A tag that is not in use, in muted colours |
 
 ## Filters that can be toggled
 
-Three filters above the catalogue. "Cutter" is selected, the other two are not, and `aria-pressed` says which is which:
+`aria-pressed` tells the screen reader whether a filter is on, and gives it its colour. You change it yourself, with the script below the example.
 
 <Example styles={["tag", "heading"]} layout="stack" maxWidth="30rem" code={`
 <h3 class="lt-heading" data-size="xs" id="filters">Show breakers of kind</h3>
@@ -81,9 +75,16 @@ Three filters above the catalogue. "Cutter" is selected, the other two are not, 
 </div>
 `} />
 
-`<div role="group">` with a label is what ties the three together. Without it they are three loose buttons, and someone listening to the page does not know they belong to the same question.
-
-`data-selectable` gives hover and a focus indicator. The element has to be a `<button>`, and you set `aria-pressed` yourself:
+{/* The script below, on the tags in the example above. */}
+<script type="module">{`
+for (const { shadowRoot } of document.querySelectorAll(".lt-preview")) {
+  for (const tag of shadowRoot?.querySelectorAll(".lt-tag[data-selectable]") ?? []) {
+    tag.addEventListener("click", () => {
+      tag.setAttribute("aria-pressed", String(tag.getAttribute("aria-pressed") !== "true"))
+    })
+  }
+}
+`}</script>
 
 ```html
 <script type="module">
@@ -96,25 +97,25 @@ Three filters above the catalogue. "Cutter" is selected, the other two are not, 
 </script>
 ```
 
-`aria-pressed` is what makes the screen reader say "pressed" or "not pressed". Colour alone says nothing.
+`role="group"` with the heading as its name tells the screen reader that the three belong together.
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-tag` | The tag. The variant comes from `data-variant`. |
+| `.lt-tag` | The tag |
 
 | Variable | Default |
 | --- | --- |
 | `--lt-tag-padding` | `var(--lt-spacing-0-5) var(--lt-spacing-2)` |
 | `--lt-tag-radius` | `var(--lt-spacing-1)` |
 
-See [Customising](../../customising/) for how the variables and the layer work.
+See [Customising](../../customising/).
 
 ## Accessibility
 
-<ScreenReaderContract component="tag" />
+- Use `data-selectable` only on a button. A tag that cannot be pressed should not look as if it can.
+- If there are many filters, put them in a list, with a heading that says what they filter.
+- If the user can remove the tag, put a button in it that says what it removes: "Remove the Cutter filter".
 
-- A tag that cannot be pressed should not look as if it can. Use `data-selectable` only on real buttons.
-- If you have many filters, put them in a list with a heading that says what they filter.
-- If the tag should be removable, make a separate button inside it with text that says what is removed: "Remove the Cutter filter", not just a cross.
+<ScreenReaderContract component="tag" />

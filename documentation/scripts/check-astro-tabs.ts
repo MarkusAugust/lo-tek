@@ -48,20 +48,7 @@ const PROJECT = join(HERE, "node_modules/.cache/check-astro-tabs")
  * The blocks that are not recipes, by their page and a line only they have.
  * Each is expected to fail the check, which is what makes it a fragment.
  */
-const FRAGMENTS: Array<{ page: string; has: string; reason: string }> = [
-  {
-    page: "components/dialog.mdx",
-    has: 'titleId: "delivered-title"',
-    reason:
-      "only what a colour changes in the recipe above it: the frontmatter has no import of `lt`, and the markup stops after the header",
-  },
-  {
-    page: "patterns/theme.mdx",
-    has: "<html ",
-    reason:
-      "the opening tag of `<html>` alone, to show the attributes on it; the element is never closed",
-  },
-]
+const FRAGMENTS: Array<{ page: string; has: string; reason: string }> = []
 
 type Block = {
   page: string

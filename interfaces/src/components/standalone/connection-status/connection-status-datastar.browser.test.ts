@@ -142,7 +142,7 @@ describe("the connection status in the Datastar recipe", () => {
     // answer to a request at load reached an element without its methods, in
     // all three engines, and the outage was never shown.
     const tab = datastarTab()
-    const registration = tab.indexOf("defineLtConnectionStatus()")
+    const registration = tab.indexOf("defineLt()")
     const datastar = tab.indexOf("datastar.js")
     expect(registration).toBeGreaterThan(0)
     expect(datastar).toBeGreaterThan(registration)

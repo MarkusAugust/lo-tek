@@ -37,11 +37,11 @@ it.
    removes the attribute, while `attributes["hidden"] = "false"` still hides
    the element.
 5. **Check the HTML the server sends, in a test:** `assertLotek(html)` fails
-   with every finding as `line:column: error: message`, or `warning:`. It
-   knows every class, every element, every attribute and every allowed value,
-   and on a whole page it also requires every `for` and `aria-describedby` to
-   point to an id that exists, and every field to have a label. With the app
-   running, also check every page you have changed:
+   with every finding as `line:column: error: message [rule]`, or `warning:`.
+   It knows every class, every element, every attribute and every allowed
+   value, and on a whole page it also requires every `for` and
+   `aria-describedby` to point to an id that exists, and every field to have a
+   label. With the app running, also check every page you have changed:
    `java -jar lotek.jar check http://localhost:8080/page`. You are done when
    the tests are green and the command answers "The markup matches LO-TEK".
 
@@ -483,6 +483,8 @@ import no.lotek.*
 import no.lotek.InputType
 import no.lotek.html.lt
 
+// When POST /jobs gets an empty codename, it renders the form again, with
+// what was typed and invalid = true.
 fun FlowContent.orderForm(codename: String = "", invalid: Boolean = false) {
     val field = Lt.field(id = "codename", required = RequiredMarker.SYMBOL, error = true, invalid = invalid)
     form(action = "/jobs", method = FormMethod.post) {
@@ -493,8 +495,9 @@ fun FlowContent.orderForm(codename: String = "", invalid: Boolean = false) {
             lt(Lt.input(type = InputType.TEXT), field.control)
             name = "codename"
             required = true
-            // What the user typed comes back, so a failed submission loses nothing.
             if (codename.isNotEmpty()) value = codename
+            // Only on the first invalid field in the form, and on none of
+            // them when the form has an error summary, which takes the focus.
             if (invalid) autoFocus = true
         }
         p { lt(Lt.errorText(), field.error); +"Enter a codename." }
@@ -506,7 +509,8 @@ fun FlowContent.orderForm(codename: String = "", invalid: Boolean = false) {
 The page template around it:
 
 ```kotlin
-// Once for the whole app, in the page template. Not once per component.
+// Once, in the page template. The script registers the web components.
+// This field works without it.
 head { link(rel = "stylesheet", href = LotekWebJar.CSS) }
 body {
     orderForm()

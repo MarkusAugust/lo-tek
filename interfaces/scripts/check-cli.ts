@@ -1778,10 +1778,32 @@ block(async () => {
   )
 })
 
-// Prints the help without arguments, and when someone asks for it
+// Prints the help without arguments, and when someone asks for it, also after a
+// command. `agent -h` wrote the rulebook, and `lsp --help` waited for an editor.
 block(async () => {
-  for (const args of [[], ["--help"], ["-h"], ["help"]]) {
-    const { code, out } = await run(args)
+  const commands = [
+    ["agent"],
+    ["check"],
+    ["check", "form.html"],
+    ["check-theme"],
+    ["lsp"],
+    ["manifest"],
+    ["takeover"],
+    ["takeover", "button"],
+    ["theme"],
+  ]
+  for (const args of [
+    [],
+    ["--help"],
+    ["-h"],
+    ["help"],
+    ...commands.flatMap((c) => [
+      [...c, "--help"],
+      [...c, "-h"],
+    ]),
+  ]) {
+    const { code, out, err } = await run(args)
+    expect(err === "", `"${args.join(" ")}" wrote an error: ${err}`)
 
     expect(
       code === 0,
@@ -1792,6 +1814,47 @@ block(async () => {
       `the help does not mention both commands: ${out.slice(0, 80)}`,
     )
   }
+})
+
+// The version is the one of the package, and not of the program.
+block(async () => {
+  const { version } = await Bun.file(join(packageDir, "package.json")).json()
+  for (const flag of ["--version", "-V"]) {
+    const { code, out } = await run([flag])
+    expect(
+      code === 0 && out.trim() === `lotek ${version}`,
+      `${flag} answers ${code} "${out.trim()}", not "lotek ${version}"`,
+    )
+  }
+})
+
+// A word after `agent` is not taken for nothing.
+block(async () => {
+  const { code, out, err } = await run(["agent", "react"])
+  expect(code === 1 && out === "", `"agent react" answers ${code} and text`)
+  expect(
+    err.includes("--framework=<name>"),
+    `"agent react" does not say how a rulebook is chosen: ${err}`,
+  )
+})
+
+// The name of the rule is last on the line, and is what keeps the finding.
+block(async () => {
+  const folder = await mkdtemp(join(tmpdir(), "lotek-rule-"))
+  const wrong = '<div class="lt-modal"></div>\n'
+  await writeFile(join(folder, "a.html"), wrong)
+  const { out } = await run(["check", "a.html"], folder)
+  const rule = /^a\.html:1:13: warning: .* \[([a-z-]+)\]$/m.exec(out)?.[1]
+  expect(rule === "unknown-class", `the finding does not name its rule: ${out}`)
+  await writeFile(
+    join(folder, "a.html"),
+    `<!-- lotek-ignore-next ${rule} -->\n${wrong}`,
+  )
+  const kept = await run(["check", "a.html"], folder)
+  expect(
+    kept.code === 0,
+    `the rule on the line does not keep the finding: ${kept.out}`,
+  )
 })
 
 /*

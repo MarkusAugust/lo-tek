@@ -1,4 +1,5 @@
 import { defineEcConfig } from "@astrojs/starlight/expressive-code"
+import { ecFold } from "./src/plugins/ec-fold.mjs"
 import { ecTabindex } from "./src/plugins/ec-tabindex.mjs"
 
 /*
@@ -18,6 +19,7 @@ export default defineEcConfig({
    * larger first response.
    */
   emitExternalStylesheet: false,
-  // Keyboard access to the code blocks in the HTML. See `ec-tabindex.mjs`.
-  plugins: [ecTabindex()],
+  // Keyboard access to the code blocks in the HTML, see `ec-tabindex.mjs`, and
+  // the parts of a pattern's code that are folded together, see `ec-fold.mjs`.
+  plugins: [ecTabindex(), ecFold()],
 })

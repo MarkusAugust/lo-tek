@@ -1,0 +1,22 @@
+---
+title: All component variables
+description: Every CSS variable that changes the shape, size or text of one component, with its default value.
+---
+
+import ComponentVariables from "../../components/ComponentVariables.astro"
+
+These are the CSS variables you can set to change one component. The name starts with `--lt-` and the component it belongs to, and is a link to the place on the component's page where it is explained.
+
+You set them in your own CSS, on `:root` or on a class of your own. This gives all the cards square corners:
+
+```css
+:root {
+	--lt-card-radius: 0;
+}
+```
+
+[Customising](../customising/) explains how far a value reaches. The colours and the sizes that are shared by all the components are on [Design tokens](../design-tokens/).
+
+Some variants have another default than the one here, such as a list with lines between the items. The page of the component says so.
+
+<ComponentVariables />

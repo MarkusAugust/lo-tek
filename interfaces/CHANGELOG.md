@@ -128,7 +128,9 @@ them under "Brytende".
   `dist/lotek.css` is for the stylesheets, and `@lo-tek/interfaces/lotek.js`.
   It exports `defineLt()`. A page without a build step fetched 28 files and 126
   kB compressed from `dist/register.js`, and this is one file and 28 kB. With
-  one component alone, its own module is about as large.
+  one component alone, its own module is about as large. It has the functions
+  you call on them too, and so has `/register`: `showToast`, `reportFailure`,
+  `reportSuccess`, `extendSession` and `resetSession`.
 - **`lotek check` has notes: the severity `info`,** for valid markup that is
   probably not what was meant. A note is written and does not change the exit
   code, `assertLotek` does not fail on it, and the editors show it more
@@ -138,7 +140,16 @@ them under "Brytende".
 - **Two notes on a whole page:** an error text that shows on a field without
   `aria-invalid` (`error-without-invalid`), where a screen reader reads the
   text and does not say that the field is wrong, and a label marked required on
-  a field that is not (`marker-without-required`).
+  a field that is not, or a legend over radio buttons that are not
+  (`marker-without-required`).
+- **`lotek check` writes the name of the rule at the end of each line,** as in
+  `[unknown-class]`. `lotek-ignore-next` takes it, and it was only in the editor
+  and in tests.
+- **`lotek --version`** writes the version of the package, and `--help` and `-h`
+  show the help after any command. `lotek check --help` looked for a file with
+  that name, `lotek agent -h` wrote the rulebook, and `lotek lsp --help` waited
+  for an editor. `lotek agent react` says that a rulebook is chosen with
+  `--framework=react`, and no longer ignores the word.
 
 - **`lt.toHtml()` writes the attributes as text**, for a server in Node, Bun
   or Deno that builds its HTML as strings: `<button ${lt.toHtml(lt.button({
@@ -285,6 +296,12 @@ them under "Brytende".
 
 ### Fixed
 
+- **`<lt-field>` makes a checkbox, a file upload and a radio button red** while
+  the error text shows, as `lt.field()` does. It wrote `aria-invalid` on them and
+  not `data-state="invalid"`. Of several radio buttons in one field none is
+  marked, since they belong in a fieldset.
+- **`lotek takeover field` and `lotek takeover dialog` said that the copy needs
+  a package** whose name was a piece of text from a comment.
 - **`lotek check`: `for=""` and `id=""` gave a field a name.** An empty id is no
   id, and the field is now reported without one.
 - **`lotek check` in a `.cshtml` file: a flag such as

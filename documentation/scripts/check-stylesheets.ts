@@ -10,8 +10,8 @@
  * markup straight into the body text, or in a component outside a preview,
  * it stands unstyled. And Vite stops writing a stylesheet at all once it
  * loses its importers: `button.css` vanished from the build when it was
- * taken out of `customCss`, and `src/pages/demo/page-skeleton.astro`, which
- * imports it itself, came out with unstyled buttons. Neither tells you. The
+ * taken out of `customCss`, and a page that imported it itself came out with
+ * unstyled buttons. Neither tells you. The
  * page just looks slightly wrong.
  *
  * This guard reads every built page, finds the `lt-` classes and `<lt-…>`

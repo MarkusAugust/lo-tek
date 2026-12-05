@@ -243,3 +243,26 @@ const css = [
 		</div>
 	</template>
 </div>
+
+<script>
+	/*
+	 * The addresses in an example are made up. Followed here, they took the
+	 * reader to the top of the page, or loaded it again. A demo with a script
+	 * of its own has seen the event before it comes out here.
+	 */
+	for (const preview of document.querySelectorAll(".lt-preview")) {
+		preview.shadowRoot?.addEventListener("click", (event) => {
+			const link = event.target instanceof Element && event.target.closest("a")
+			if (link && /^(#|\?.*)$/.test(link.getAttribute("href") ?? ""))
+				event.preventDefault()
+		})
+		preview.shadowRoot?.addEventListener("submit", (event) => {
+			const { submitter, target } = event as SubmitEvent
+			const method =
+				submitter?.getAttribute("formmethod") ??
+				(target as HTMLFormElement).getAttribute("method")
+			// `method="dialog"` closes its dialog, and goes nowhere.
+			if (method?.toLowerCase() !== "dialog") event.preventDefault()
+		})
+	}
+</script>
