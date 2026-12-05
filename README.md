@@ -27,7 +27,7 @@ A Bun monorepo with three workspaces, a Cargo workspace for the Rust code, and t
 | Folder | Package | Contents |
 | --- | --- | --- |
 | `interfaces/` | `@lo-tek/interfaces` | tokens, CSS components, web components, the theme generator |
-| `documentation/` | `@lo-tek/documentation` | Astro 6 + Starlight, the demos and the checks of them |
+| `documentation/` | `@lo-tek/documentation` | Astro 7 + Starlight, the demos and the checks of them |
 | `vscode/` | `interfaces` | the VS Code extension: completion, snippets and diagnostics |
 | `core/` | `lotek-core`, a Cargo crate | the check and the theme generator in Rust, compiled to WebAssembly |
 | `cli/` | `lotek`, a Cargo crate | the command line, `lotek` |

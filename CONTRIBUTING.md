@@ -11,9 +11,6 @@ git checkout -b what-you-are-working-on
 # work and commit, then run what CI runs before you send anything off
 git commit -am "Fix …"
 bun run check
-# and, when the change touches a frame component, host-element.ts or the
-# search in interfaces/src/testing/model.ts:
-bun run test:model
 
 git push -u origin what-you-are-working-on
 gh pr create --fill
@@ -31,12 +28,18 @@ from day one. The jobs run one after another:
 | Job | What it checks |
 | --- | --- |
 | `authors` | that no commit has an agent as author |
-| `check` | the Node and Bun versions against every package's engines, lint, type checking of the code and the tests, the browser tests in Chromium, Firefox and WebKit, the build, the CLI and the language server in every host, the rendered page, the VS Code extension, that nothing is left ungenerated, the site built with Netlify's command, and axe against it |
-| `core` | Rust formatting and clippy, the Rust tests, the WASI module, the core against the expected results, and the Kotlin tests |
+| `lint` | the Node and Bun versions against every package's engines, lint, and type checking of the code and the tests |
+| `browsers` | the browser tests in Chromium, Firefox and WebKit |
+| `hosts` | the build, the CLI and the language server in every host, the rendered page, the VS Code extension, and that nothing is left ungenerated |
+| `accessibility` | what a screen reader is given, through AT-SPI in Chromium and Firefox |
+| `docs` | the site built with Netlify's command, and the checks of it, axe included |
+| `model` | the model tests, see below |
+| `core` | Rust formatting and clippy, the Rust tests, the WASI module, the core against the expected results, the Kotlin tests, and the pattern apps used in a browser |
+| `check` | in CI only: that all of the above passed. It is the one `master` requires |
 | `changes` | in CI only: whether a pull request changes nothing but `presentation/` |
 | `presentation` | in CI only, and only then: the wording and the version mark, the two checks that read the presentation |
 
-In CI, a pull request that changes nothing but `presentation/` runs only the job `presentation`, and skips `check`, `windows` and `core`. Anything `changes` cannot compare counts as more than the presentation. A skipped job counts as passed for the required checks, so `presentation` has to be a required check as well, or a pull request that only changes the presentation could merge with it red. A push to master and a run started by hand always run everything. Locally, every job runs as before.
+In CI, a pull request that changes nothing but `presentation/` runs only the job `presentation`, and skips the others. Anything `changes` cannot compare counts as more than the presentation. A skipped job counts as passed for the required checks, so `presentation` has to be a required check as well, or a pull request that only changes the presentation could merge with it red. A push to master and a run started by hand always run everything. Locally, every job runs as before.
 
 These do not run locally, and are listed with the reason in `SKIPPED` in the script:
 the jobs `changes` and `presentation`, which only decide and run less in CI, the Windows job, the upgrade of the global npm, and the browser
@@ -65,9 +68,9 @@ same contracts in Safari are not in `check`: see `bun run check:safari`.
 Install [rustup](https://rustup.rs), and `rust-toolchain.toml` fetches
 the right version and the targets on the first call.
 
-The whole run takes about six minutes on a Mac with an M-series chip. Most of the time goes to
-the browser tests, axe against the documentation, the language server and the jar. While
-you work, `bun --filter @lo-tek/interfaces test:browser --project chromium`
+The whole run takes a good while, most of it in the browser tests, the model tests and
+the accessibility tree. Run it on a computer that is not busy: several tests have a time
+limit, and the browsers draw slowly beside a game. While you work, `bun --filter @lo-tek/interfaces test:browser --project chromium`
 is enough. `bun run test -- --project chromium` does not work: `bun run` appends
 the arguments to the end of the script text, and `test` is two commands in a
 row, so the flags end up on the last one.
@@ -77,15 +80,13 @@ row, so the flags end up on the last one.
 The model tests, one `*.model.browser.test.ts` per frame component, try
 every order of server updates and user actions to depth 3, in all three
 browsers, and check the accessibility tree and the component's promises
-after each step (`interfaces/src/testing/model.ts`). They are not in
-`bun run check`: they search for bugs nobody has thought of, rather than
-guard what is known, and took the check from nine minutes to sixteen. CI
-runs them in a job of their own, "Model tests", on a pull request that
-changes a frame component, `interfaces/src/components/host-element.ts`, the
-search and its helpers in `interfaces/src/testing/`, the configuration, or
-the recipes on a frame component's page, and always on `master`. Run them
-yourself before such a pull request; they took nine minutes on an M-series
-Mac that was busy with other work. A bug they find gets a scenario test of its own in the
+after each step (`interfaces/src/testing/model.ts`). They search for
+bugs nobody has thought of, rather than guard what is known. CI runs them in
+the job "Model tests", on a pull request that changes a frame component,
+`interfaces/src/components/host-element.ts`, the search and its helpers in
+`interfaces/src/testing/`, the configuration, or the recipes on a frame
+component's page, and always on `master`. `bun run check` runs them too, and
+the command above runs them alone. A bug they find gets a scenario test of its own in the
 component's ordinary test file, which CI keeps.
 
 The browsers are installed once:

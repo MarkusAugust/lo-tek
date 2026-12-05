@@ -119,11 +119,9 @@ export default defineConfig({
        * inherited through the shadow boundary, so it is what gives the previews
        * their colours and spacing.
        *
-       * `button.css` stays, and the reason is Vite rather than taste. Take it
-       * out of here, and Vite stops writing the stylesheet at all:
-       * `src/pages/demo/page-skeleton.astro` imports it itself, but with so few
-       * importers it ended up in no chunk, and the demo page came out with
-       * unstyled buttons. `scripts/check-stylesheets.ts` found it, and is the
+       * `button.css` stays, and the reason is Vite rather than taste. Taken out
+       * of here, it had so few importers that Vite wrote no stylesheet for it,
+       * and a page that imported it itself came out with unstyled buttons. `scripts/check-stylesheets.ts` found it, and is the
        * reason that check exists.
        */
       customCss: [
