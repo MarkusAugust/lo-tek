@@ -792,7 +792,7 @@ fn legend_without_required(nodes: &[Node], n: usize, radios: &HashSet<Utf16>) ->
         marker.value_end,
         Severity::Info,
         FIELDSET_LINK,
-        "The legend marks the group as required, and no radio button in it is: the marker is text beside the name, so the form is sent without a choice. Write required on the radio buttons, and the browser stops the form. If the choice is optional, take data-required off the legend.".to_string(),
+        "The legend marks the group as required, and no radio button in it is: the marker is text beside the name, so the form is sent without a choice. Write required on the radio buttons, and the browser stops a form without novalidate. If the choice is optional, take data-required off the legend.".to_string(),
     ))
 }
 
