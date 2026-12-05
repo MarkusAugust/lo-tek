@@ -37,7 +37,7 @@ import {
   unchecked,
 } from "../../../testing/model"
 import { recipePage } from "../../../testing/recipe-pages"
-import { blocks } from "../../../testing/recipes"
+import { markupBlocks } from "../../../testing/recipes"
 import { renderedMarkup } from "../../../testing/rendered"
 import {
   REPLACEMENTS,
@@ -52,7 +52,7 @@ import "./error-summary.css"
 
 /** The form in the "Plain HTML" recipe, without its scripts. */
 const RECIPE = (() => {
-  const block = blocks(recipePage("error-summary"), {
+  const block = markupBlocks(recipePage("error-summary"), {
     tab: "Plain HTML",
     lang: "html",
   }).find((b) => b.includes("<lt-error-summary"))

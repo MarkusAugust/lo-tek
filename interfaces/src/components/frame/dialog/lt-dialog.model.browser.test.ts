@@ -49,7 +49,7 @@ import {
   unchecked,
 } from "../../../testing/model"
 import { recipePage } from "../../../testing/recipe-pages"
-import { blocks as tabBlocks } from "../../../testing/recipes"
+import { markupBlocks } from "../../../testing/recipes"
 import { renderedMarkup } from "../../../testing/rendered"
 import {
   datastarPatch,
@@ -72,7 +72,7 @@ function swap(text: string, from: string | RegExp, to: string): string {
 }
 
 const blocks = (tab: string) =>
-  tabBlocks(recipePage("dialog"), { tab: tab, lang: "html" })
+  markupBlocks(recipePage("dialog"), { tab: tab, lang: "html" })
 
 /*
  * The region the Datastar recipe sends, without its requests: the server's

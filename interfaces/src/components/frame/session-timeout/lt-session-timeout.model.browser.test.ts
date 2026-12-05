@@ -48,7 +48,7 @@ import {
   unchecked,
 } from "../../../testing/model"
 import { recipePage } from "../../../testing/recipe-pages"
-import { blocks } from "../../../testing/recipes"
+import { markupBlocks } from "../../../testing/recipes"
 import { renderedMarkup } from "../../../testing/rendered"
 import {
   datastarPatch,
@@ -80,7 +80,10 @@ function swap(text: string, from: string | RegExp, to: string): string {
  */
 const HOST = swap(
   (
-    blocks(recipePage("session-timeout"), { tab: "Plain HTML", lang: "html" })
+    markupBlocks(recipePage("session-timeout"), {
+      tab: "Plain HTML",
+      lang: "html",
+    })
       .map((b) => b.match(/<lt-session-timeout[\s\S]*?<\/lt-session-timeout>/))
       .find((m) => m !== null)?.[0] ?? ""
   ).replace(/\n\s*/g, "\n"),

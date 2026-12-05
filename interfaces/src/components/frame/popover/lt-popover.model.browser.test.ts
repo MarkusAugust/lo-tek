@@ -46,7 +46,7 @@ import {
   unchecked,
 } from "../../../testing/model"
 import { recipePage } from "../../../testing/recipe-pages"
-import { blocks } from "../../../testing/recipes"
+import { markupBlocks } from "../../../testing/recipes"
 import { renderedMarkup } from "../../../testing/rendered"
 import { type Replacement, replace } from "../../../testing/update"
 import { defineLtPopover, type LtPopover } from "./lt-popover"
@@ -64,7 +64,7 @@ import "../../css/menu/menu.css"
  * below already do.
  */
 const RECIPE_BLOCK = (() => {
-  const block = blocks(recipePage("popover"), {
+  const block = markupBlocks(recipePage("popover"), {
     tab: "Plain HTML",
     lang: "html",
   }).find((b) => b.includes("<lt-popover"))

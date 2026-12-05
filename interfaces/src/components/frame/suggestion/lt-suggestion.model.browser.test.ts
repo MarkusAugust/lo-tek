@@ -44,7 +44,7 @@ import {
   unchecked,
 } from "../../../testing/model"
 import { recipePage } from "../../../testing/recipe-pages"
-import { blocks } from "../../../testing/recipes"
+import { markupBlocks } from "../../../testing/recipes"
 import { renderedMarkup } from "../../../testing/rendered"
 import { type Replacement, replace } from "../../../testing/update"
 import { DEFAULT_TEXTS } from "../../default-texts"
@@ -56,7 +56,7 @@ import "./suggestion.css"
 
 /** The suggestion field in the "Plain HTML" recipe, without its scripts. */
 const RECIPE = (() => {
-  const block = blocks(recipePage("suggestion"), {
+  const block = markupBlocks(recipePage("suggestion"), {
     tab: "Plain HTML",
     lang: "html",
   }).find((b) => b.includes("<lt-suggestion"))
