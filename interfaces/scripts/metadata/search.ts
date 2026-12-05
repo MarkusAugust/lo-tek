@@ -1,11 +1,11 @@
-import { type ComponentDoc, nameHole } from "./shared.js"
+import { ANY, type ComponentDoc, nameHole } from "./shared.js"
 
 export const search: ComponentDoc = {
   classes: {
     "lt-search": { content: "none", tags: [{ tag: "input" }] },
     "lt-search-row": {
       content: "parts",
-      tags: [{ tag: "form" }],
+      tags: [{ tag: "form" }, ANY],
       parts: {
         label: {
           selector: "label",

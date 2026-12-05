@@ -55,6 +55,24 @@ pub fn is_component_name(written: &[u16]) -> bool {
             .all(|c| upper(c) || !(b'a' as u16..=b'z' as u16).contains(c))
 }
 
+/// Whether a tag name from the tree is a component: [`crate::references::walk`]
+/// writes HTML's names in lower case, and leaves a component's as it is.
+pub fn is_component(name: &str) -> bool {
+    name.starts_with(|c: char| c.is_ascii_uppercase())
+}
+
+/// Whether what stands in the page for the element is not known from the
+/// source: a component, the `<slot>` or `<component :is>` that another file
+/// fills, the `<fragment>` a `<template v-if>` in Vue is read as, and a custom element that is not one of LO-TEK's, which in Vue is how
+/// a component can be written.
+pub fn is_filled_elsewhere(name: &str) -> bool {
+    is_component(name)
+        || name == "slot"
+        || name == "component"
+        || name == "fragment"
+        || (name.contains('-') && !name.starts_with("lt-"))
+}
+
 pub fn ascii_lower(c: u16) -> u16 {
     if (b'A' as u16..=b'Z' as u16).contains(&c) {
         c + 32

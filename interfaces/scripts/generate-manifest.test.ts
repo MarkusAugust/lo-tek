@@ -188,6 +188,32 @@ test("options that each add fixed attributes give a table another language can b
   })
 })
 
+test("two required texts are told apart in the table", () => {
+  const text = (name: string): Builder["options"][number] => ({
+    name,
+    required: true,
+    type: { kind: "text" },
+    description: "",
+  })
+  const [alpha] = manifestOf(
+    input({
+      builders: [builder("alpha", { options: [text("id"), text("label")] })],
+      lt: {
+        alpha: ({ id, label }: { id: string; label: string }) => ({
+          class: "lt-box",
+          id,
+          "aria-label": label,
+        }),
+      },
+    }),
+  ).builders
+  expect(alpha.table?.table.base).toEqual({
+    class: "lt-box",
+    id: "{id}",
+    "aria-label": "{label}",
+  })
+})
+
 test("a default that the comment on the option does not name stops the build", () => {
   const filledAnyway = () => ({ class: "lt-box", "data-variant": "filled" })
   expect(() =>
@@ -239,7 +265,7 @@ const folder = (name: string, css: string, source = "") => ({
   sources: { [`${name}.css`]: css, [`${name}.ts`]: source },
 })
 
-test("a component variable belongs to the component its name starts with, with the first fallback", () => {
+test("a component variable belongs to the component its name starts with, with the first fallback in its own stylesheet", () => {
   const { components } = manifestOf(
     input({
       components: [
@@ -247,13 +273,16 @@ test("a component variable belongs to the component its name starts with, with t
           "fieldset",
           ".a { gap: var(--lt-fieldset-gap, calc(1px + var(--x))); content: var(--lt-label-mark, '*'); }",
         ),
-        folder("label", ".b { content: var(--lt-label-mark, '+'); }"),
+        folder(
+          "label",
+          ".b { content: var(--lt-label-mark, '+'); } .c { content: var(--lt-label-mark, '-'); }",
+        ),
       ],
     }),
   ).tokens
   expect(components).toEqual({
     fieldset: { "--lt-fieldset-gap": "calc(1px + var(--x))" },
-    label: { "--lt-label-mark": "'*'" },
+    label: { "--lt-label-mark": "'+'" },
   })
 })
 
@@ -555,6 +584,7 @@ test("an option that is an id which must be the same on every render says so, an
       "field.helpId",
       "field.errorId",
       "field.warningId",
+      "navigation.id",
       "popover.id",
       "sessionTimeout.titleId",
       "suggestion.id",

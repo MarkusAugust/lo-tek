@@ -47,6 +47,17 @@ class ParityTest {
     }
 
     @org.junit.jupiter.api.Test
+    fun `assertLotek does not fail on a note`() {
+        val noted = """<label class="lt-label" data-required="symbol" for="a">Codename</label><input class="lt-input" id="a">"""
+        assertEquals("info", Lotek.diagnosePage(noted).single().severity)
+        assertLotek(noted)
+        val error = kotlin.test.assertFailsWith<AssertionError> {
+            assertLotek(noted + """<button class="lt-buton">Save</button>""")
+        }
+        assertTrue(error.message!!.startsWith("LO-TEK found one finding:\n"), error.message)
+    }
+
+    @org.junit.jupiter.api.Test
     fun `assertLotek fails with the findings as the message`() {
         assertLotek("""<button class="lt-button">Save</button>""")
         val error = kotlin.test.assertFailsWith<AssertionError> {

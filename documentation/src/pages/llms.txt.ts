@@ -80,7 +80,7 @@ On a JVM server without Node, \`assertLotek(html)\` from the Maven package
 app.
 
 It knows every class, every element, every attribute and every valid value,
-writes \`file:line:column: error: message\`, or \`warning:\`, and exits with an error code when it finds something.
+writes \`file:line:column: error: message [rule]\`, or \`warning:\`, and exits with an error code when it finds something.
 With an address it checks the page as the server sends it, and also requires
 that every \`for\` and \`aria-describedby\` points at an id that exists, and
 that every field has a label. You are done when both answer "The markup

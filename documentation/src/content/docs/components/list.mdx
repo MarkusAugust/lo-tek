@@ -6,7 +6,7 @@ description: Bulleted lists, numbered lists and lists without bullets. A CSS com
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-The class goes on `<ul>` or `<ol>` and gives the list the right spacing and indentation. The variants remove the bullets visually without removing the list itself. The exception is Safari, where VoiceOver may not read a `<ul>` without visible bullets as a list. An `<ol>` and a list inside `<nav>` keep it. If the count matters to someone listening to the page, set `role="list"` on the `<ul>`.
+Lists with bullets or numbers, and lists without them for rows and cards. The class goes on `<ul>` when the order does not matter, and on `<ol>` when it does.
 
 ## How to use it
 
@@ -24,18 +24,15 @@ The class goes on `<ul>` or `<ol>` and gives the list the right spacing and inde
   <li>Order the job</li>
 </ol>
 
-<ul class="lt-list" data-variant="divided">
+<ul class="lt-list" data-variant="divided" role="list">
   <li>Job 222-0481, deliver by 4 April</li>
   <li>Job 222-0482, deliver by 4 May</li>
 </ul>
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** spread the attributes in. That is the way in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
 <ul {...lt.list({ variant: "divided" })}>
@@ -44,11 +41,8 @@ import { lt } from "@lo-tek/interfaces/react"
 </ul>
 ```
 
-The import is from `/react` here, since the block is JSX. From there the keys are `className` and `htmlFor`. In Astro and anything else without React, import `@lo-tek/interfaces` and you get `class` and `for`.
-
-**If the element is already there,** set them on it. That is the way when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on a list that is already on the page
 import { lt } from "@lo-tek/interfaces"
 
 const list = document.querySelector<HTMLUListElement>("#attachments")
@@ -58,8 +52,6 @@ lt.setAttributes(list, lt.list({ variant: "divided" }))
 
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -90,18 +82,20 @@ fun FlowContent.lists() {
 </Fragment>
 </Example>
 
-| `data-variant` | Used for |
-| --- | --- |
-| *(omitted)* | Bullets or numbers, with indentation |
-| `plain` | No bullets, for lists that carry their own structure |
-| `divided` | No bullets, with a line between the rows |
+| `data-variant` | `variant` | Used for |
+| --- | --- | --- |
+| *(omitted)* | `default` | Bullets or numbers, with indentation |
+| `plain` | `plain` | No bullets, for cards and other items that have a look of their own |
+| `divided` | `divided` | No bullets, with a line between the rows |
 
-## Why the variant exists
+Write `role="list"` with `plain` and `divided`. Safari does not count a list without bullets or numbers as a list. `lt.list()` writes it for you.
 
-Without `plain`, people would write `<div>` to get rid of the bullets, and the information that this is a list of four items is lost. The variant removes the look, not the meaning, with the Safari exception above.
+## Cards in a list
+
+In a list, a screen reader says how many cards there are.
 
 <Example styles={["list", "card"]} layout="stack" maxWidth="32rem" code={`
-<ul class="lt-list" data-variant="plain">
+<ul class="lt-list" data-variant="plain" role="list">
   <li>
     <div class="lt-card">
       <h3 class="lt-card__title">Job 222-0481</h3>
@@ -117,22 +111,46 @@ Without `plain`, people would write `<div>` to get rid of the bullets, and the i
 </ul>
 `} />
 
+## Items beside each other
+
+Give a `plain` list a `display: grid` or a `display: flex` of your own, with the gap you need:
+
+```css
+.jobs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: var(--lt-spacing-4);
+}
+```
+
+## A list inside an item
+
+Give the inner list a `lt-list` of its own, with its own variant. Without the class it looks like the browser's own.
+
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-list` | The list. The variant comes from `data-variant`. |
+| `.lt-list` | The list, on the `<ul>` or `<ol>` |
 
 | Variable | Default |
 | --- | --- |
-| `--lt-list-gap` | `var(--lt-spacing-1)`, and `var(--lt-spacing-2)` in `divided` |
+| `--lt-list-gap` | `var(--lt-spacing-1)`, the space between the items. In `divided` it is `var(--lt-spacing-2)`, above and below each row |
 
-`--lt-list-gap` is the space between the items, and becomes the space above and below each row in `divided`. The two have different defaults, so if you set the variable, your value applies in both places. See [Customising](../../customising/).
+See [Customising](../../customising/).
 
 ## Accessibility
 
+- Put only `<li>` directly in the list. With a `<div>` between, the items no longer belong to the list.
+- Put several links in a list, also when they look like a menu. The screen reader then says how many there are.
+
 <ScreenReaderContract component="list" />
 
-- Use `<ol>` when the order matters, as in a recipe or a sequence of steps in a case. Use `<ul>` otherwise.
-- Put nothing but `<li>` directly inside the list. A `<div>` in between breaks the link between the list and its items.
-- Lists of links should be in a list even when they look like a menu. The screen reader then says how many choices there are.
+## If something is wrong
+
+| What you see | Why, and what to do |
+| --- | --- |
+| The items of a `plain` list stand under each other, although they have `display: inline-block` or `float` | The list is a grid. Write `display: flex` on it |
+| There is more space between the items of a `plain` list than the margin you gave them | The margin comes in addition to the space the list has. Set the space with `--lt-list-gap`, also when there should be none |
+| A `plain` list with a grid of your own and a height does not fill the height | The rows are as high as their content. Write `grid-auto-rows: auto` |
+| In a grid that flows in columns, the columns are narrower than their content | The columns may shrink. Write `grid-auto-columns: auto`, and each is as wide as its longest word |

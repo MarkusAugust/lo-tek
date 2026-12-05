@@ -104,6 +104,7 @@ import {
   BUILDER_PARTS,
   type BuilderPart,
   COMPONENTS,
+  GLOBAL_ATTRIBUTES,
 } from "./metadata.js"
 
 import { RULEBOOKS } from "./rulebook-choice.js"
@@ -498,9 +499,17 @@ function tableFor(
 function tables(b: BuilderFunction, cases: Case[]): ManifestTables | undefined {
   const own = cases.filter((t) => t.builder === b.name)
   if (own.length === 0 || own.some((t) => t.throws)) return undefined
-  // The base is the required options with their first trial value, and no others.
+  // The base is the required options, and no others. A value is told by what
+  // it is, so two required texts get a trial value each: with the same one,
+  // the label of `navigation` was read as its id, and it got no table.
+  let texts = 0
   const baseOptions = Object.fromEntries(
-    b.options.filter((v) => v.required).map((v) => [v.name, trialValues(v)[0]]),
+    b.options
+      .filter((v) => v.required)
+      .map((v) => [
+        v.name,
+        trialValues(v)[v.type.kind === "text" ? texts++ : 0],
+      ]),
   )
   if (b.returns.kind === "attributes") {
     const table = tableFor(
@@ -885,7 +894,9 @@ function classEntriesOf(
  * fallbacks, such as `--lt-list-gap` in a shared list, the first one in the
  * stylesheet applies. Each belongs to the component its name starts with,
  * not to the stylesheet it is read in: `fieldset.css` reads
- * `--lt-label-required-symbol`, and it belongs to the label.
+ * `--lt-label-required-symbol`, and it belongs to the label. Its own
+ * stylesheet also decides the default: `menu.css` reads `--lt-popover-padding`
+ * with the one of a menu, and comes before `popover.css`.
  */
 function tokensOf({ tokens, components }: Input) {
   const componentNames = components.map((d) => d.name)
@@ -894,11 +905,14 @@ function tokensOf({ tokens, components }: Input) {
     componentNames
       .filter((name) => variable.startsWith(`--lt-${name}-`))
       .sort((a, b) => b.length - a.length)[0] ?? fallback
-  const TOKEN_KINDS = new Set(
-    Object.keys({ ...tokens.css, ...tokens.colors }).map(
+  const TOKEN_KINDS = new Set([
+    ...Object.keys({ ...tokens.css, ...tokens.colors }).map(
       (name) => name.split("-")[3],
     ),
-  )
+    // Set by `data-surface`, and read by the fields that have a ring in a
+    // colour of their own.
+    "surface",
+  ])
   /*
    * The variables a web component writes itself, such as `--lt-popover-top`,
    * are not something the consumer overrides: the inline style beats a
@@ -914,6 +928,8 @@ function tokensOf({ tokens, components }: Input) {
         ))
           setByComponent.add(m[1])
   const componentVariables: Record<string, Record<string, string>> = {}
+  /** The variables whose default is from the stylesheet of their own component. */
+  const fromOwner = new Set<string>()
   for (const { name, sources } of components) {
     for (const [file, text] of Object.entries(sources)) {
       if (!file.endsWith(".css")) continue
@@ -950,6 +966,10 @@ function tokensOf({ tokens, components }: Input) {
           )
         const owner = ownerOf(variable, name)
         componentVariables[owner] ??= {}
+        if (owner === name && !fromOwner.has(variable)) {
+          fromOwner.add(variable)
+          componentVariables[owner][variable] = fallback
+        }
         componentVariables[owner][variable] ??= fallback
       }
     }
@@ -1282,6 +1302,14 @@ function generated(input: Input) {
     rulebooks: RULEBOOKS,
     elements: elementsOf(input),
     classes: classEntriesOf(builderFunctions, cases, input.classes),
+    attributes: Object.fromEntries(
+      Object.entries(GLOBAL_ATTRIBUTES).map(
+        ([name, { description, values, link }]) => [
+          name,
+          { description, values: values.map((value) => value.name), link },
+        ],
+      ),
+    ),
     builders: builderFunctions,
     tokens: tokensOf(input),
   }

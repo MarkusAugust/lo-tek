@@ -6,7 +6,7 @@
 //! exit codes are the same everywhere, and they were the same as in `cli.ts`
 //! when it was written in TypeScript.
 //!
-//! A finding is printed as `file:line:column: error: message`, like a
+//! A finding is printed as `file:line:column: error: message [rule]`, like a
 //! compiler, and one finding is enough to exit with an error.
 
 mod agent;
@@ -27,13 +27,15 @@ use output::{fail, log};
 pub const HELP: &str = r#"lotek <command>
 
   check <file|address…> Checks the markup against LO-TEK, as the editor does.
-                       Without files, standard input is read. One finding
-                       gives an error code. An address is fetched and
-                       checked as a whole page: every id referred to must
-                       exist, and every field must be wired. Each file is
+                       Without files, standard input is read. One error
+                       or warning gives an error code, and an info does not.
+                       An address is fetched and checked as a whole page:
+                       every id referred to must exist, and every field must
+                       be wired. Each file is
                        checked against the manifest nearest to it, in
                        build/lotek/ or in node_modules, as lsp finds it,
-                       with the package's own as a fallback
+                       with the package's own as a fallback. In a .ts or .js
+                       file the HTML in the strings is checked
     --rendered         Check files and standard input as whole pages too
     --manifest=<file>  Also check a taken-over component, with the fragment
                        lotek takeover wrote next to the copy
@@ -77,12 +79,13 @@ pub const HELP: &str = r#"lotek <command>
     --brand2=<colour>              Second brand colour
     --brand3=<colour>              Third brand colour
     --font-family=<stack>          The font stack the theme uses
-    --button-radius=<size>         Corners on button, pagination and skip link
+    --button-radius=<size>         Corners on button, pagination, skip link
+                                   and the places in the navigation
     --field-radius=<size>          Corners on input, text area and select
     --surface-radius=<size>        Corners on card, dialog, popover, alert,
                                    accordion, error summary, file upload,
                                    session timeout, suggestion list, toast,
-                                   tooltip and term
+                                   tooltip, term and navigation menu
     --button-border-width=<size>   Border width of the button
     --button-font-weight=<weight>  Font weight of the button text
     --out=<file>                   Write to a file instead of standard output
@@ -91,6 +94,8 @@ Colours are written in hexadecimal, for example #7c3aed. A flag is the key
 in the recipe, written with hyphens. The theme can also be read from a JSON
 file, which is the only place for the weights and the line heights:
 lotek theme lotek.theme.json
+
+--help after a command shows this text, and --version the version of LO-TEK.
 
 The manifest, the colour contract, the rulebooks and the components are read
 from @lo-tek/interfaces in node_modules, or from the folder LOTEK_PACKAGE
@@ -106,7 +111,10 @@ Examples:
     --success=#2b6940 --warning=#8a5a00 --out=theme.css
 "#;
 
-const HELP_FLAGS: [&str; 3] = ["--help", "-h", "help"];
+/// Asks for the help anywhere in the arguments. `help` is a word, and may be a
+/// file, so it only does as the first one.
+const HELP_FLAGS: [&str; 2] = ["--help", "-h"];
+const VERSION_FLAGS: [&str; 2] = ["--version", "-V"];
 const COMMANDS: [&str; 7] = [
     "agent",
     "check",
@@ -217,6 +225,28 @@ pub fn refuse_unknown_flags(arguments: &Arguments, known: &[&str]) {
     }
 }
 
+fn asks_for_help(arguments: &[String]) -> bool {
+    match arguments.first() {
+        None => true,
+        Some(first) => {
+            first == "help" || arguments.iter().any(|a| HELP_FLAGS.contains(&a.as_str()))
+        }
+    }
+}
+
+/// The version of the package the command reads, since the command itself has
+/// none: the same program is in every version of it.
+fn version() -> String {
+    let found = package::dir().and_then(|_| {
+        let manifest = lotek_core::json::parse(&package::manifest()).ok()?;
+        Some(manifest.get("version")?.as_str()?.to_string())
+    });
+    match found {
+        Some(version) => format!("lotek {version}"),
+        None => "lotek, without @lo-tek/interfaces, which has the version".to_string(),
+    }
+}
+
 fn main() {
     // A WASI module starts in the folder `/`, so a relative path like
     // `package.json` would have been read from the root. The host says where
@@ -234,12 +264,17 @@ fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
 
     // Without arguments, or when someone asks for help, the command says what
-    // it can do.
-    if arguments.is_empty() || HELP_FLAGS.contains(&arguments[0].as_str()) {
+    // it can do. Here and not in each command: `agent -h` wrote the rulebook,
+    // and `lsp --help` waited for an editor.
+    if asks_for_help(&arguments) {
         log(HELP);
         std::process::exit(0);
     }
     let first = arguments[0].as_str();
+    if VERSION_FLAGS.contains(&first) {
+        log(&version());
+        std::process::exit(0);
+    }
     if !COMMANDS.contains(&first) && !first.starts_with("--") {
         fail(&format!("Unknown command \"{first}\".\n\n{HELP}"));
     }
@@ -282,6 +317,19 @@ mod tests {
         assert_eq!(flag("--out="), None);
         assert_eq!(flag("--out"), None);
         assert_eq!(flag("theme.json"), None);
+    }
+
+    #[test]
+    fn help_is_asked_for_anywhere_but_the_word_only_first() {
+        let asks =
+            |list: &[&str]| asks_for_help(&list.iter().map(|w| w.to_string()).collect::<Vec<_>>());
+        assert!(asks(&[]));
+        assert!(asks(&["help"]));
+        assert!(asks(&["-h"]));
+        assert!(asks(&["check", "a.html", "--help"]));
+        assert!(asks(&["lsp", "-h"]));
+        assert!(!asks(&["check", "help"]));
+        assert!(!asks(&["lsp", "--stdio"]));
     }
 
     #[test]

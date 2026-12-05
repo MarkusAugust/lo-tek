@@ -29,6 +29,7 @@ use crate::diagnose::ReadAttribute;
 use crate::json_string;
 use crate::references::{decode, page_source, walk, Item};
 use crate::text::*;
+use crate::types::Reading;
 
 /// The facts the host writes on every element, from what the browser
 /// computed. The host reads this list from the core (`accessibility_facts_raw`).
@@ -53,6 +54,8 @@ pub const FACTS: &[&str] = &[
     // matches `:user-invalid`, and on a chosen `<option>`.
     "data-lt-ax-invalid",
     "data-lt-ax-selected",
+    // "1" on a popover that is open.
+    "data-lt-ax-popover-open",
 ];
 
 /// The states the core can give, by WAI-ARIA name. `platform.ts` maps each
@@ -240,9 +243,9 @@ impl Dom {
     /// text and template content are not part of it. Attribute values are
     /// read from the original text, which `page_source` blanks when they
     /// hold a `<`.
-    fn parse(source: &[u16], facts: Box<dyn Facts>) -> Dom {
+    fn parse(source: &[u16], facts: Box<dyn Facts>, reading: Reading) -> Dom {
         let page = page_source(source);
-        let (elements, items) = walk(&page);
+        let (elements, items) = walk(&page, reading);
         let value = |a: &ReadAttribute| {
             a.value.as_ref().map_or(String::new(), |v| {
                 lossy(&decode(&source[a.value_start..a.value_start + v.len()]))
@@ -312,7 +315,11 @@ impl Dom {
         let mut ids = std::collections::HashMap::new();
         for (n, node) in nodes.iter().enumerate() {
             if let Kind::Element { attributes, .. } = &node.kind {
-                if let Some((_, id)) = attributes.iter().find(|(k, _)| k == "id") {
+                // An empty id is no id, so `for=""` finds no field.
+                if let Some((_, id)) = attributes
+                    .iter()
+                    .find(|(k, id)| k == "id" && !id.is_empty())
+                {
                     ids.entry(id.clone()).or_insert(n);
                 }
             }
@@ -321,7 +328,7 @@ impl Dom {
         let cased = elements
             .iter()
             .enumerate()
-            .filter(|(_, e)| is_component_name(&source[e.name_start..e.name_end]))
+            .filter(|(_, e)| is_component(&e.name))
             .map(|(i, _)| i + 1)
             .collect();
         let mut dom = Dom {
@@ -477,8 +484,8 @@ impl Facts for Browser {
 /// a custom element that is not LO-TEK's; and on a reference that finds no
 /// element, which `id-not-found` reports.
 pub(crate) struct Markup {
-    /// The whole page. A piece of one can be labelled from another piece.
-    pub page: bool,
+    /// A piece of a page can be labelled from another piece.
+    pub reading: Reading,
     /// LO-TEK's elements and attributes, from the manifest.
     pub elements: Vec<String>,
     pub attributes: Vec<String>,
@@ -769,16 +776,23 @@ impl Facts for Markup {
         let named_by_child =
             matches!(tag.as_str(), "table" | "fieldset" | "figure") || in_svg(dom, n);
         if named_by_child {
-            let templated_text = dom.nodes[n]
-                .children
-                .iter()
-                .any(|&c| match &dom.nodes[c].kind {
+            // A caption comes before everything else in its table.
+            let can_name = |c: &&usize| {
+                tag != "table"
+                    || match &dom.nodes[**c].kind {
+                        Kind::Text(_) => true,
+                        Kind::Element { name, .. } => is_filled_elsewhere(name),
+                    }
+            };
+            let templated_text = dom.nodes[n].children.iter().take_while(can_name).any(|&c| {
+                match &dom.nodes[c].kind {
                     Kind::Text(t) => t.contains('{') || t.contains("<%") || templated(t),
-                    Kind::Element { .. } => false,
-                });
+                    Kind::Element { name, .. } => is_filled_elsewhere(name),
+                }
+            });
             if templated_text {
                 return Err(format!(
-                    "<{tag}> has text from the template, which can be what names it"
+                    "<{tag}> has content from the template, which can be what names it"
                 ));
             }
         }
@@ -874,7 +888,7 @@ impl Facts for Markup {
                 && dom
                     .attribute(n, "id")
                     .is_some_and(|id| !id.trim().is_empty()));
-        if !self.page && field {
+        if !self.reading.page() && field {
             return Err(format!(
                 "<{}> can have its label in another part of the page",
                 dom.name(n).unwrap_or("?")
@@ -1660,7 +1674,18 @@ fn states(dom: &Dom, n: usize, role: &str, focus: Option<usize>) -> Vec<&'static
         .attribute(n, "aria-expanded")
         .map(|v| v.trim().to_ascii_lowercase())
         .filter(|v| !v.is_empty() && v != "undefined");
-    if let Some(v) = expanded {
+    let popover = dom
+        .attribute(n, "popovertarget")
+        .and_then(|id| dom.by_id(id))
+        .filter(|&target| dom.has(target, "popover"));
+    if let Some(target) = popover {
+        // The browser gives the button the state of the popover it opens,
+        // also against an `aria-expanded` that says otherwise.
+        out.push("expandable");
+        if dom.fact(target, "data-lt-ax-popover-open") {
+            out.push("expanded");
+        }
+    } else if let Some(v) = expanded {
         out.push("expandable");
         if v == "true" {
             out.push("expanded");
@@ -1774,7 +1799,7 @@ fn states(dom: &Dom, n: usize, role: &str, focus: Option<usize>) -> Vec<&'static
 /// must give, or holds what the core does not compute: an answer computed
 /// from a guess would look like a real one.
 pub fn accessibility_tree(source: &[u16]) -> Result<Vec<AxNode>, String> {
-    let dom = Dom::parse(source, Box::new(Browser));
+    let dom = Dom::parse(source, Box::new(Browser), Reading::Page);
     let focus = focused_node(&dom)?;
     let mut out = Vec::new();
     for n in 1..dom.nodes.len() {
@@ -1820,8 +1845,9 @@ pub(crate) struct MarkupNames {
 
 impl MarkupNames {
     pub fn new(source: &[u16], markup: Markup) -> MarkupNames {
+        let reading = markup.reading;
         MarkupNames {
-            dom: Dom::parse(source, Box::new(markup)),
+            dom: Dom::parse(source, Box::new(markup), reading),
         }
     }
 
@@ -2312,6 +2338,27 @@ mod tests {
                 ("Closed", &vec!["expandable"]),
                 ("Open", &vec!["expandable", "expanded"]),
                 ("First", &vec!["expandable"]),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_button_has_the_state_of_the_popover_it_opens() {
+        let tree = tree(
+            r##"<button popovertarget="a">Closed</button><ul id="a" popover></ul><button popovertarget="b" aria-expanded="false">Open</button><ul id="b" popover="auto" data-lt-ax-popover-open="1"></ul><button popovertarget="c">Nothing</button><button popovertarget="d">No popover</button><ul id="d"></ul>"##,
+        );
+        let buttons: Vec<(&str, &Vec<&str>)> = tree
+            .iter()
+            .filter(|n| n.role == "button")
+            .map(|n| (n.name.as_str(), &n.states))
+            .collect();
+        assert_eq!(
+            buttons,
+            vec![
+                ("Closed", &vec!["expandable"]),
+                ("Open", &vec!["expandable", "expanded"]),
+                ("Nothing", &vec![]),
+                ("No popover", &vec![]),
             ]
         );
     }

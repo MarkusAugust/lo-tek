@@ -23,7 +23,7 @@
 //! comma. A selector it does not understand is skipped rather than giving a
 //! finding it cannot stand behind.
 
-use crate::diagnose::{is_templated_content, tag_end};
+use crate::diagnose::{has_own_class, is_templated_content, is_templated_value, tag_end};
 use crate::references::{value, Node};
 use crate::text::*;
 use crate::types::*;
@@ -390,7 +390,8 @@ fn first_sentence(description: &str) -> String {
 /// to the inner field, like `part.closest(host.localName) === host` in the
 /// components. The content runs from the end of the opening tag to the
 /// closing tag, not the host's own attributes and not the text after it.
-/// `None` when the host is empty.
+/// `None` when the host is empty: when there is nothing in it but text, and
+/// no template to write the rest.
 pub(crate) fn host_content(
     source: &[u16],
     nodes: &[Node],
@@ -417,9 +418,6 @@ pub(crate) fn host_content(
             own.push(n);
         }
     }
-    if own.is_empty() {
-        return None;
-    }
     let from = tag_end(source, nodes[h].name_end).map_or(nodes[h].name_end, |e| e + 1);
     let next = nodes
         .get(last + 1)
@@ -429,6 +427,9 @@ pub(crate) fn host_content(
         .rev()
         .find(|&i| starts_at_ci(source, i, &close))
         .unwrap_or(next.max(from));
+    if own.is_empty() && !decides_markup(&source[from..to]) {
+        return None;
+    }
     Some((own, (from, to)))
 }
 
@@ -543,6 +544,77 @@ pub(crate) fn check_parts(source: &[u16], vocabulary: &Vocabulary, nodes: &[Node
     out
 }
 
+/// `invalid-class-value` on a part: a value the stylesheet does not have, for
+/// an attribute it reads on the part itself, as `data-align="right"` on a
+/// cell in `lt-table`.
+pub(crate) fn check_part_values(
+    source: &[u16],
+    vocabulary: &Vocabulary,
+    nodes: &[Node],
+) -> Vec<Finding> {
+    let mut out = Vec::new();
+    for class in &vocabulary.classes {
+        if class.parts.iter().all(|p| p.attributes.is_empty()) || !contains_str(source, &class.name)
+        {
+            continue;
+        }
+        let is_host = |n: &Node| has_word(n, "class", &class.name);
+        for h in (0..nodes.len()).filter(|&h| is_host(&nodes[h])) {
+            let Some((own, _)) = host_content(source, nodes, h, &is_host) else {
+                continue;
+            };
+            for part in class.parts.iter().filter(|p| !p.attributes.is_empty()) {
+                let Some(list) = parse(&part.selector) else {
+                    continue;
+                };
+                for &n in own.iter().filter(|&&n| matches(nodes, n, h, &list)) {
+                    // A class of the app's own can be what reads the value.
+                    if has_own_class(&nodes[n].attributes) {
+                        continue;
+                    }
+                    for (name, takes) in &part.attributes {
+                        let Some(a) = value(&nodes[n], name) else {
+                            continue;
+                        };
+                        let Some(written) = a.non_empty_value() else {
+                            continue;
+                        };
+                        if is_templated_value(written)
+                            || takes
+                                .values
+                                .iter()
+                                .chain(&takes.default_value)
+                                .any(|v| equals(written, v))
+                        {
+                            continue;
+                        }
+                        let default = match &takes.default_value {
+                            Some(d) => format!(", and {d} without the attribute"),
+                            None => String::new(),
+                        };
+                        out.push(Finding {
+                            start: a.start,
+                            end: a.value_end,
+                            severity: Severity::Warning,
+                            link: class.link.clone(),
+                            message: format!(
+                                "{name} cannot be \"{}\" on <{}> in {}. Valid values: {}{default}.",
+                                lossy(written),
+                                nodes[n].name,
+                                class.name,
+                                takes.values.join(", ")
+                            ),
+                            fix: None,
+                            rule: "invalid-class-value",
+                        });
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -576,10 +648,14 @@ mod tests {
 
     fn rules(html: &str) -> Vec<String> {
         let v = crate::manifest::for_tests();
-        check_parts(&utf16(html), &v, &crate::references::tree(&utf16(html)))
-            .into_iter()
-            .map(|f| f.message)
-            .collect()
+        check_parts(
+            &utf16(html),
+            &v,
+            &crate::references::tree(&utf16(html), Reading::Template),
+        )
+        .into_iter()
+        .map(|f| f.message)
+        .collect()
     }
 
     #[test]
@@ -623,7 +699,11 @@ mod tests {
             }
         }
         let html = r#"<lt-session-timeout class="lt-session-timeout"><dialog class="lt-session-timeout__dialog"><p class="lt-session-timeout__text">A</p><p class="lt-session-timeout__text">B</p></dialog></lt-session-timeout>"#;
-        let found = check_parts(&utf16(html), &v, &crate::references::tree(&utf16(html)));
+        let found = check_parts(
+            &utf16(html),
+            &v,
+            &crate::references::tree(&utf16(html), Reading::Template),
+        );
         assert_eq!(found.len(), 1, "{found:?}");
     }
 

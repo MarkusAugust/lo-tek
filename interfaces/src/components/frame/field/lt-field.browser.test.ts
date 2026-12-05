@@ -1,6 +1,7 @@
 /// <reference path="../../../types/css.d.ts" />
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import manifest from "../../../../manifest/manifest.json"
 import {
   expectNoAccessibilityViolations,
   mount,
@@ -978,6 +979,88 @@ describe("lt-field does not read its own echo from the label", () => {
     await waitForPaint()
 
     expect(control.hasAttribute("data-state")).toBe(false)
+  })
+
+  /*
+   * Every control whose stylesheet has `data-state="invalid"`, from the
+   * manifest, so one that gets the state later is written here too. The
+   * checkbox and the file upload had it for months, and stayed grey.
+   */
+  const controls = Object.entries(manifest.classes).flatMap(([name, entry]) => {
+    const { tags = [], attributes = {} } = entry as {
+      tags?: { tag: string }[]
+      attributes?: Record<string, { values?: string[] }>
+    }
+    const tag = tags[0]?.tag
+    return attributes["data-state"]?.values?.includes("invalid") &&
+      tag !== undefined &&
+      ["input", "select", "textarea"].includes(tag)
+      ? [{ name, tag }]
+      : []
+  })
+  const TYPES: Record<string, string> = {
+    "lt-checkbox": "checkbox",
+    "lt-file-upload": "file",
+    "lt-radio": "radio",
+  }
+  const controlOf = ({ name, tag }: { name: string; tag: string }) => {
+    const classes = name === "lt-search" ? "lt-input lt-search" : name
+    const type = tag === "input" ? ` type="${TYPES[name] ?? "text"}"` : ""
+    return (more = "") =>
+      `<${tag} id="name" class="${classes}"${type}${more}>${tag === "input" ? "" : `</${tag}>`}`
+  }
+
+  it("finds the controls in the manifest", () => {
+    expect(controls.map((c) => c.name)).toContain("lt-checkbox")
+    expect(controls.length).toBeGreaterThan(5)
+  })
+
+  for (const found of controls)
+    for (const way of REPLACEMENTS)
+      it(`marks ${found.name} as invalid while the error text shows, by ${way}`, async () => {
+        const control = controlOf(found)
+        const field = (hidden: string, more = "") =>
+          `<lt-field id="claimant"><label for="name">Name</label>${control(more)}<p class="lt-error-text"${hidden}>Error</p></lt-field>`
+        const state = () =>
+          document.getElementById("name")?.getAttribute("data-state")
+        mount(field(" hidden"))
+        await customElements.whenDefined("lt-field")
+        await waitForPaint()
+        expect(state()).toBeNull()
+
+        replace(way, "claimant", field(""))
+        await waitForPaint()
+        expect(state()).toBe("invalid")
+        replace(way, "claimant", field(""))
+        await waitForPaint()
+        expect(state()).toBe("invalid")
+        replace(way, "claimant", field(" hidden"))
+        await waitForPaint()
+        expect(state()).toBeNull()
+
+        // What the template wrote itself stays.
+        replace(way, "claimant", field("", ' data-state="success"'))
+        await waitForPaint()
+        expect(state()).toBe("success")
+      })
+
+  it("does not mark one radio button of several, or a switch", async () => {
+    const radio = (id: string) =>
+      `<input type="radio" class="lt-radio" name="n" id="${id}"><label for="${id}">${id}</label>`
+    mount(
+      `<lt-field>${radio("a")}${radio("b")}<p class="lt-error-text">Error</p></lt-field>` +
+        '<lt-field><input type="checkbox" role="switch" class="lt-switch" id="c"><label for="c">C</label><p class="lt-error-text">Error</p></lt-field>',
+    )
+    await customElements.whenDefined("lt-field")
+    await waitForPaint()
+    for (const id of ["a", "b", "c"])
+      expect(
+        document.getElementById(id)?.hasAttribute("data-state"),
+        `data-state on ${id}`,
+      ).toBe(false)
+    expect(document.getElementById("c")?.getAttribute("aria-invalid")).toBe(
+      "true",
+    )
   })
 
   for (const way of REPLACEMENTS)

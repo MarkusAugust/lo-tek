@@ -1,0 +1,12 @@
+{
+  "markup": [],
+  "page": [
+    {
+      "start": 24,
+      "end": 40,
+      "severity": "info",
+      "link": "https://lo-tek.sobernetics.no/components/label/",
+      "message": "The label marks the field as required, and <input> is not: the marker is text beside the name, and neither the browser nor a screen reader knows that the field must be filled in. Write required on the field, or aria-required=\"true\" when the browser is not to stop the form. If the field is optional, take data-required off the label. data-required marks it without a value too, as a template that writes data-required=\"\" for nothing does."
+    }
+  ]
+}

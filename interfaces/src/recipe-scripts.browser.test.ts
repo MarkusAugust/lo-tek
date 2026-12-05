@@ -195,16 +195,11 @@ describe("saveRoute in the connection status recipe", () => {
   })
 
   it("returns the answer before the component is registered", async () => {
-    // The recipe without the script that registers the component.
+    // The recipe without the call that registers the component.
     const withoutRegistration = page.blocks.map((b) =>
-      b.replace(
-        /<script\b[^>]*>(?:(?!<\/script>)[\s\S])*defineLtConnectionStatus\(\)[\s\S]*?<\/script>/,
-        "",
-      ),
+      b.replace(/^\s*defineLt\(\)\s*$/m, ""),
     )
-    expect(withoutRegistration.join("")).not.toContain(
-      "defineLtConnectionStatus()",
-    )
+    expect(withoutRegistration.join("")).not.toContain("defineLt()")
     const frame = await mount(withoutRegistration)
     const view = frame.contentWindow as Saving
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -229,6 +224,53 @@ describe("saveRoute in the connection status recipe", () => {
       frame.remove()
     }
   })
+})
+
+/**
+ * The script that closes the menu of the navigation, where the browser does
+ * not: on a choice that stays on the page, and when the focus goes on past it.
+ * The same two in Datastar's attributes.
+ */
+describe("closing the navigation on a choice", () => {
+  for (const tab of ["Plain HTML", "Datastar"])
+    it(`${tab}: closes on a link and when the focus leaves, and not when it stays`, async () => {
+      const frame = await mount([
+        ...blocks(recipePage("navigation"), { tab, lang: "html" }),
+        '<button id="after">After</button>',
+      ])
+      const view = frame.contentWindow as Frame
+      const doc = frame.contentDocument as Document
+      try {
+        const list = doc.getElementById("main-menu") as HTMLElement
+        const link = list.querySelector("a") as HTMLAnchorElement
+        const button = doc.querySelector("[popovertarget]") as HTMLElement
+        const leave = (to: Element) =>
+          link.dispatchEvent(
+            new FocusEvent("focusout", { bubbles: true, relatedTarget: to }),
+          )
+        // Datastar applies its attributes after it has loaded.
+        await new Promise((resolve) => setTimeout(resolve, 300))
+        // The link would take the frame to another page.
+        link.href = "#here"
+
+        // In view, the script does nothing.
+        link.click()
+
+        button.click()
+        expect(list.matches(":popover-open"), "the button").toBe(true)
+        leave(button)
+        expect(list.matches(":popover-open"), "back to the button").toBe(true)
+        leave(doc.getElementById("after") as Element)
+        expect(list.matches(":popover-open"), "past the menu").toBe(false)
+
+        button.click()
+        link.click()
+        expect(list.matches(":popover-open"), "a choice").toBe(false)
+        expect(view.problems).toEqual([])
+      } finally {
+        frame.remove()
+      }
+    })
 })
 
 /**

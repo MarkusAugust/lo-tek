@@ -27,6 +27,17 @@ export type ToggleGroupAttributes = {
  *   </label>
  * </fieldset>
  * ```
+ *
+ * With a heading that shows, the group is an ordinary `lt-fieldset`, and the
+ * class goes on a `<div>` around the options, so the frame is not around the
+ * heading too.
+ *
+ * ```ts
+ * <fieldset {...fieldset()}>
+ *   <legend {...legend()}>Lease length</legend>
+ *   <div {...toggleGroup()}>…</div>
+ * </fieldset>
+ * ```
  */
 export const toggleGroup = Object.assign(
   (): ToggleGroupAttributes => attributes({ class: TOGGLE_GROUP_CLASS }),

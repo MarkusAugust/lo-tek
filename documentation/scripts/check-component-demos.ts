@@ -248,9 +248,16 @@ const code = await s.run(async () => {
         open: trigger?.getAttribute("aria-expanded") ?? "",
         visible: panel?.matches(":popover-open") ?? false,
         wired: Boolean(trigger?.getAttribute("aria-controls")),
+        // The list of actions is a menu: every item as wide as the widest.
+        widths: new Set(
+          [...(panel?.querySelectorAll("button") ?? [])].map((b) =>
+            Math.round(b.getBoundingClientRect().width),
+          ),
+        ).size,
       }
     }, id)
 
+    expect(result.widths === 1, "the actions do not fill their rows")
     expect(result.wired, "the button is not wired to the panel")
     expect(result.open === "true", "a click does not open the panel")
     expect(result.visible, "the panel does not end up in the top layer")
@@ -330,6 +337,12 @@ const code = await s.run(async () => {
 
     expect(result.modal, "a click does not open the dialog as a modal")
     expect(result.focusInside, "focus does not end up inside the dialog")
+
+    // A preview stops a form from sending the reader away, and once stopped
+    // `method="dialog"` too, so no button closed the dialog.
+    const dialog = page.locator(`#${id} dialog`)
+    await dialog.getByRole("button").first().click()
+    expect(!(await dialog.isVisible()), "its button does not close the dialog")
   })
 
   await on("field", "demo-field", "lt-field", async (page, id) => {
@@ -464,6 +477,11 @@ const code = await s.run(async () => {
       expect(
         result.buttons === 2,
         `the dialog has ${result.buttons} buttons, expected 2`,
+      )
+      await page.getByRole("button", { name: "Stay connected" }).click()
+      expect(
+        !(await page.locator(`#${id} dialog`).isVisible()),
+        '"Stay connected" does not close the dialog',
       )
     },
   )

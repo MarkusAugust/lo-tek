@@ -3,11 +3,11 @@ title: Translation
 description: LO-TEK has almost no text. You write it with the translation tool your app already uses, and the few texts the package has can be replaced.
 ---
 
-LO-TEK has almost no text. Whoever renders the markup writes the text in it, in their own language and with the translation tool the app already uses. The few texts built into the package are defaults, and each of them can be replaced. They are listed in the table at the bottom.
+Almost all the text on the page is yours. You write it in your own HTML, with the translation tool your application already uses, whether that is i18next in React or gettext on a server. LO-TEK only has a few texts of its own, such as "No matches" in a list of suggestions. They are in English, and this page shows how to replace them.
 
 ## The text is in your markup
 
-A button, a label and a dialog are markup you write yourself, and the text in them is yours. In React with i18next, the session timeout looks like this:
+A dialog is a good example, since it has several texts. You write its elements, so you also write what is in them. In React with i18next, a [Session Timeout](/components/session-timeout/) looks like this:
 
 ```tsx
 import { useId } from "react"
@@ -36,38 +36,21 @@ export function SessionWarning() {
 }
 ```
 
-On a server it is the same markup, with the text coming from the server's own setup. In a Go template it can be a function the app has registered itself:
+In a template on a server you write the same elements, and take the texts from the server's own translations. Here `T` is a function the application has registered for its Go templates:
 
 ```html
 <h2 class="lt-session-timeout__title" id="session-title">{{ T "session.title" }}</h2>
 ```
 
-## Tools
-
-LO-TEK does not care which tool you use, as long as it produces text. Some common choices:
-
-| Where the markup is made | Common tools |
-| --- | --- |
-| React | i18next with react-i18next, FormatJS (react-intl), Lingui |
-| Other JavaScript | i18next, Paraglide, FormatJS |
-| Server | gettext, go-i18n in Go, resource files in .NET, `ResourceBundle` in Kotlin and Java |
-
-## Why LO-TEK has no integration
-
-- **The package has no dependencies, and is not getting any.** An integration with i18next would make i18next part of every app that uses LO-TEK.
-- **Most of the tools have a separate package per framework,** such as react-i18next. An integration would tie LO-TEK to one framework again, which is what the whole system is built to avoid.
-- **A server in Go or Kotlin cannot use a JavaScript library.** Its text has to come from the server anyway.
-- **The text belongs to the markup, and the markup comes from whoever renders it.** See [Markup and behaviour](/markup-and-behaviour/).
-
 ## Numbers and durations
 
-The components format numbers and durations with the browser's own `Intl`, following `lang` on the page. The announcement in [Session Timeout](/components/session-timeout/) says "1 minute and 30 seconds" on an English page and "1 minutt og 30 sekunder" on a Norwegian one, without anyone having translated it. [Suggestion](/components/suggestion/) picks the plural form with `Intl.PluralRules`, so Polish gets all four of its forms.
+Some components write a number or a duration, and they follow the language of the page, which you set with `lang` on `<html>`. The announcement in [Session Timeout](/components/session-timeout/) says "1 minute and 30 seconds" on an English page and "1 minutt og 30 sekunder" on a Norwegian one, without anyone having translated it. [Suggestion](/components/suggestion/) picks the plural form with `Intl.PluralRules`, so Polish gets all four of its forms.
 
-Set `lang` on `<html>`, therefore, and on any element in a different language from the rest of the page. Without `lang`, the browser's own language is used.
+Write `lang` on an element too, if it is in another language than the rest of the page. Without `lang`, the language of the browser is used.
 
 ## The texts in the package
 
-These are all the texts LO-TEK writes into the page itself. A guard in the build fails on a new text that is not listed here, on a text in CSS that is not read from a variable, and on a text written directly in a component.
+These are all the texts LO-TEK writes on the page. Replace them if your page is not in English.
 
 | Component | Default text | How to replace it |
 | --- | --- | --- |
@@ -85,9 +68,9 @@ These are all the texts LO-TEK writes into the page itself. A guard in the build
 
 [Session Timeout](/components/session-timeout/) is not in the table. It has no text: you write the dialog yourself.
 
-`lotek check` and the editors warn about a text from the table on a page whose nearest `lang` is not English, when nothing replaces it (`untranslated-text`). The texts in the stylesheets are checked when `lotek check` is given the page's stylesheets: a stylesheet that sets the variable replaces the text. "Glossary" is not checked: the card shows it only while `<lt-term>` has it open, and the markup does not say whether that happens.
+`lotek check` and the editors help you to find the ones you have forgotten. They report `untranslated-text` when `lang` is another language than English and the text is not replaced. For the texts that come from a variable, `lotek check` has to be given your stylesheets too. The exception is "Glossary", which is never reported.
 
-The texts in the stylesheets are replaced with a variable, for example by the language of the page. This example translates them into Norwegian on purpose, to show a language other than the defaults:
+You replace a text that comes from a variable in your own CSS. This is for pages in Norwegian:
 
 ```css
 :root:lang(nb) {
@@ -97,7 +80,7 @@ The texts in the stylesheets are replaced with a variable, for example by the la
 }
 ```
 
-In the suggestion field, `{n}` stands for the count. Write it in every form except `count-none`, including `count-one`: in French that form also covers 0 matches, and in Russian also 21. The Norwegian example is on purpose too:
+In the suggestion field, `{n}` stands for the number of matches. Write it in every form except `count-none`. It belongs in `count-one` too, since that form is also used for 0 in French and for 21 in Russian:
 
 ```html
 <lt-suggestion lang="nb" count-none="Ingen treff" count-one="{n} treff" count-other="{n} treff">

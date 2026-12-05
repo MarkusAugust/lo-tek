@@ -11,33 +11,27 @@ import ScreenReaderContract from "../../../components/ScreenReaderContract.astro
   “Your deck’s fine. It’s you I can’t solder.”
 </Epigraph>
 
-The class goes on a plain `<input type="file">`. The button inside is the browser's own, and its text comes from the operating system's language. It cannot be translated, so the label above the field has to say what to upload.
+A field for uploading files. The browser writes the text on its button, and you cannot change it, so the label has to say what to upload.
 
 ## How to use it
 
 <Example recipe
-  styles={["file-upload", "label", "help-text"]} layout="stack" maxWidth="32rem" code={`
+  styles={["file-upload", "label", "help-text"]} layout="flow" maxWidth="32rem" code={`
 <label class="lt-label" for="firmware">Upload firmware</label>
 <input class="lt-file-upload" type="file" id="firmware" multiple accept=".bin" aria-describedby="firmware-help" />
 <p class="lt-help-text" id="firmware-help">Deck firmware (.bin, up to 64 MB). Dump it before I open anything.</p>
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** spread the attributes in. That is the way in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
 <input {...lt.fileUpload({ multiple: true })} id="firmware" accept=".bin" />
 ```
 
-The import is from `/react` here, since the block is JSX. From there the keys are `className` and `htmlFor`. In Astro and anything else without React, import `@lo-tek/interfaces` and you get `class` and `for`.
-
-**If the element is already there,** set them on it. That is the way when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on a field that is already on the page
 import { lt } from "@lo-tek/interfaces"
 
 const field = document.querySelector<HTMLInputElement>("#firmware")
@@ -45,12 +39,8 @@ const field = document.querySelector<HTMLInputElement>("#firmware")
 lt.setAttributes(field, lt.fileUpload({ multiple: true, accept: ".bin" }))
 ```
 
-`lt.fileUpload.list` gives the class for the list. See [Type-safe use](../../type-safe-use/).
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -70,21 +60,19 @@ fun FlowContent.firmware() {
 | Attribute | Effect |
 | --- | --- |
 | `multiple` | Several files can be chosen |
-| `accept` | The file types the file picker suggests |
-| `data-state="invalid"` | Red border. Set `aria-invalid="true"` as well. |
+| `accept` | The file types the file picker suggests. The user can still choose others, so check the type on the server |
+| `data-state="invalid"` | Red border. Write `aria-invalid="true"` too, as `lt.fileUpload()` does |
 | `data-state="success"` | Green border |
-
-`accept` is a hint in the file picker, not a restriction. The user can choose "all files", so the type has to be checked on the server anyway.
 
 ## The list of chosen files
 
-You write the list yourself, since only you know what should happen when a file is removed.
+You write the list and what its buttons do. `role="list"` is there because Safari does not count a list without bullets as a list.
 
-<Example styles={["file-upload", "button", "label"]} layout="stack" maxWidth="32rem" code={`
+<Example styles={["file-upload", "button", "label"]} layout="flow" maxWidth="32rem" code={`
 <label class="lt-label" for="firmware-2">Upload firmware</label>
 <input class="lt-file-upload" type="file" id="firmware-2" multiple />
 
-<ul class="lt-file-upload-list">
+<ul class="lt-file-upload-list" role="list">
   <li>
     firmware-0331.bin
     <button class="lt-button" data-variant="ghost" type="button">Remove firmware-0331.bin</button>
@@ -96,15 +84,24 @@ You write the list yourself, since only you know what should happen when a file 
 </ul>
 `} />
 
-The button text should say which file is removed. "Remove" alone gives identical buttons to someone listening to the page.
+{/* The buttons in the example above take their row away. */}
+<script type="module">{`
+for (const { shadowRoot } of document.querySelectorAll(".lt-preview")) {
+  shadowRoot?.querySelector(".lt-file-upload-list")?.addEventListener("click", (event) => {
+    event.target.closest("button")?.closest("li").remove()
+    shadowRoot.querySelector("input").focus()
+  })
+}
+`}</script>
 
-The field only remembers the latest selection: if the user picks two more files, they replace the previous ones. If the files should accumulate, and be removable one at a time, you have to keep the list yourself, and send it yourself:
+The field only remembers the last selection. To let the user add more files, and remove them one by one, keep them yourself and send them with `fetch`:
 
 ```html
+<!-- The field has to have a `name` and be in the <form>, which the script reads. -->
 <form action="/tickets/0331/firmware">
   <label class="lt-label" for="firmware">Upload firmware</label>
   <input class="lt-file-upload" type="file" id="firmware" name="firmware" multiple />
-  <ul class="lt-file-upload-list"></ul>
+  <ul class="lt-file-upload-list" role="list"></ul>
   <button class="lt-button" type="submit">Send</button>
 </form>
 ```
@@ -117,6 +114,9 @@ let files = []
 field.addEventListener("change", () => {
   files = [...files, ...field.files]
   // Draw the list of files here, with a "Remove" button per file.
+
+  // Emptied, so that the user can choose again. That is also why the form is sent
+  // with fetch below: the browser would send none of the files.
   field.value = ""
 })
 
@@ -130,29 +130,26 @@ form.addEventListener("submit", async (event) => {
 })
 ```
 
-The field has to be inside a `<form>` and have a `name`. It is cleared after every selection, so an ordinary submission includes none of the files. That is why the form is sent with `fetch`, with the files added to `FormData`.
-
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-file-upload` | The field. The state comes from `data-state`. |
-| `.lt-file-upload-list` | The list of chosen files |
+| `.lt-file-upload` | The field. Its button is `::file-selector-button` |
+| `.lt-file-upload-list` | The list of chosen files, `lt.fileUpload.list` |
 
 | Variable | Default |
 | --- | --- |
 | `--lt-file-upload-padding` | `var(--lt-spacing-2)` |
 | `--lt-file-upload-radius` | `var(--lt-spacing-1)` |
 
-The button inside the field is styled through `::file-selector-button`, which is the only way in to it.
-
-See [Customising](../../customising/) for how the variables and the layer work.
+See [Customising](../../customising/).
 
 ## Accessibility
 
-<ScreenReaderContract component="file-upload" />
+- Say which file types and sizes you accept before the user chooses.
+- Let each button say which file it removes, not only "Remove".
+- Say when a file is added or removed, in an element with `role="status"`.
+- Drag and drop does not work from the keyboard, so keep the field too.
+- Show the progress of each file, and let the user cancel.
 
-- Say which file types and which maximum size are accepted before the user tries. An error message afterwards is a worse alternative.
-- Announce when a file is added or removed, in an element with `role="status"`.
-- Drag and drop can come in addition, never instead. It does not exist for the keyboard.
-- During upload: show progress per file, and let the user cancel.
+<ScreenReaderContract component="file-upload" />

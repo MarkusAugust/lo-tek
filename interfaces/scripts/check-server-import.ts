@@ -103,6 +103,7 @@ if (registrationFailures.length > 0) {
  * functions the manifest names, in both entry points, so `setAttributes`,
  * which writes to an element on purpose, and guards such as `lt.isState` are
  * not among them, and a builder missing from either entry point fails.
+ * `lt.toHtml`, which is for such a server, writes what `lt.button()` gives.
  */
 const { SAMPLE } = await import("./builder-sample")
 const named = (
@@ -186,6 +187,10 @@ try {
       }
       builders += 1
     }
+    const { button, toHtml } = lt as Record<string, (o?: unknown) => unknown>
+    const text = toHtml(button())
+    if (text !== 'class="lt-button"')
+      builderFailures.push(`  lt.toHtml(lt.button()) from ${entry} is ${text}`)
   }
 } finally {
   TRAPS.forEach(([on, key], i) => {

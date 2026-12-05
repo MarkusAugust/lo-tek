@@ -161,6 +161,11 @@ pub fn run(arguments: &[String]) {
     let arguments = Arguments::read(arguments);
     refuse_without_value(&arguments);
     refuse_unknown_flags(&arguments, &["framework"]);
+    if let Some(word) = arguments.files.first() {
+        fail(&format!(
+            "Unknown argument: {word}\n\nA rulebook is chosen with --framework=<name>.\n"
+        ));
+    }
 
     let choice = choice();
     let (chosen, reason) = match arguments.flag("framework") {

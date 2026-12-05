@@ -6,7 +6,7 @@ description: A placeholder that shows the shape of content being loaded. A CSS c
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-Grey shapes that show where the content will appear. They are always hidden from screen readers, so the wait has to be announced somewhere as well. If there is no shape to show, or the wait is short, [Spinner](../spinner/) is simpler.
+Grey shapes that show where the content will be while it loads. If the wait is short, or there is no shape to show, [Spinner](../spinner/) is simpler.
 
 ## How to use it
 
@@ -16,7 +16,8 @@ Grey shapes that show where the content will appear. They are always hidden from
   layout="stack"
   maxWidth="26rem"
   customCss={`
-/* Your own classes. These two rules are all it takes. */
+/* Your own classes. A last line that is shorter than the others looks more
+   like text. */
 .sector-last-line {
   inline-size: 70%;
 }
@@ -33,21 +34,15 @@ Grey shapes that show where the content will appear. They are always hidden from
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** spread the attributes in. That is the way in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
 <div {...lt.skeleton({ variant: "circle" })} />
 ```
 
-The import is from `/react` here, since the block is JSX. From there the keys are `className` and `htmlFor`. In Astro and anything else without React, import `@lo-tek/interfaces` and you get `class` and `for`.
-
-**If you have the element in a variable,** set them on it with `setAttributes`. That is the way without JSX, whether you just created the element or found it in a page the server sent:
-
 ```ts
+// Without JSX
 import { lt } from "@lo-tek/interfaces"
 
 const line = document.createElement("div")
@@ -57,8 +52,6 @@ lt.setAttributes(line, lt.skeleton({ variant: "text" }))
 
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -76,17 +69,15 @@ fun FlowContent.loading() {
 </Fragment>
 </Example>
 
-| `data-variant` | Used for |
-| --- | --- |
-| *(omitted)* | A block, for images and cards |
-| `text` | One line of text |
-| `circle` | A profile picture |
+| `data-variant` | `variant` | Used for |
+| --- | --- | --- |
+| *(omitted)* | `block` | An image or a card. It fills the width it is given |
+| `text` | `text` | One line of text. It fills the width it is given |
+| `circle` | `circle` | A profile picture. It is as wide as it is high |
 
-The block and the text lines fill the width they are given, while `circle` is as wide as it is high. `sector-last-line` and `sector-map` are your own classes, not LO-TEK's, and they are in the "Plain HTML" tab above together with the markup.
+## Saying that something is loading
 
-Set the width of the last line to less than 100 per cent. A paragraph where every line is the same length does not look like text.
-
-## The wait has to be announced somewhere
+A screen reader gets nothing from the shapes, since `aria-hidden="true"` hides them. `lt.skeleton()` writes it for you. Say what is loading in an element with `role="status"`:
 
 ```html
 <div id="content" aria-busy="true">
@@ -96,29 +87,25 @@ Set the width of the last line to less than 100 per cent. A paragraph where ever
 </div>
 ```
 
-A row of empty boxes being read out is worse than silence. That is why `lt.skeleton()` always sets `aria-hidden="true"`, and the message goes in a separate element with `role="status"`.
-
-When the content arrives, remove `aria-busy` and empty the status element.
+When the content has come, remove `aria-busy` and empty the element with the message.
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-skeleton` | The placeholder. The shape comes from `data-variant`. |
+| `.lt-skeleton` | The shape |
 
 | Variable | Default |
 | --- | --- |
-| `--lt-skeleton-height` | `var(--lt-spacing-4)`, and `var(--lt-spacing-10)` in `circle`, where it also gives the width. `text` does not read it: there the height comes from `--lt-font-size-m` |
+| `--lt-skeleton-height` | `var(--lt-spacing-4)`, and `var(--lt-spacing-10)` in `circle`, where it is the width too. The height of `text` is `--lt-font-size-m`, and not this one |
 | `--lt-skeleton-radius` | `var(--lt-spacing-1)`, and `var(--lt-spacing-0-5)` in `text` |
 
-The shimmer is a gradient moving across the surface, not a pulsing transparency, so the contrast against the page surface is the same throughout. If the user has asked for reduced motion, the surface stays still.
-
-See [Customising](../../customising/) for how the variables and the layer work.
+See [Customising](../../customising/).
 
 ## Accessibility
 
-<ScreenReaderContract component="skeleton" />
+- Let the shapes look like what is coming. With three lines where twenty come, the page jumps.
+- Wait a little before you show them. A flash of grey boxes disturbs more than a short wait.
+- If the loading fails, put an [Alert](../alert/) there that says what went wrong. Otherwise the user goes on waiting.
 
-- The shapes should resemble what is coming. A placeholder of three lines where the result is twenty makes the page jumpy when the content lands.
-- Wait a little before showing them, as with a loading indicator. A flash of grey boxes is more disruptive than a short pause.
-- Do not leave them in place if something fails. The user is then waiting for something that never comes. Replace them with an [Alert](../alert/) saying what went wrong.
+<ScreenReaderContract component="skeleton" />

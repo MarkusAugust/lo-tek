@@ -1,15 +1,15 @@
 ---
 title: Tailwind
-description: Use Tailwind freely together with LO-TEK, with the same values and nothing fighting over the order.
+description: Use Tailwind together with LO-TEK, change the components with its classes, and get LO-TEK's colours and sizes as classes.
 ---
 
 import TailwindExample from "../../components/TailwindExample.astro"
 
-Tailwind is not required in LO-TEK, and it does not get in the way either. If you use it, you should be able to write `p-6` on an `.lt-button` and expect it to work, and build your own surfaces with LO-TEK's colours without looking up a single variable name.
-
-The package has no dependency on Tailwind. The theme is a plain CSS file, so it is the version in your app that reads it, and two versions cannot conflict.
+You do not need Tailwind to use LO-TEK, but the two work well together. You can put Tailwind's classes on LO-TEK's components, for example `w-full` on a button. LO-TEK's colours and text sizes also become Tailwind classes, so what you build yourself matches the components.
 
 ## Setup
+
+LO-TEK needs Tailwind 4. Import its stylesheets after Tailwind, and write the line with `@layer` first in the file:
 
 ```css
 /* app.css */
@@ -19,34 +19,17 @@ The package has no dependency on Tailwind. The theme is a plain CSS file, so it 
 @import "@lo-tek/interfaces/tokens.css";
 @import "@lo-tek/interfaces/tailwind.css";
 
-/* and the stylesheets for the components you use */
+/* The components you use */
 @import "@lo-tek/interfaces/button.css";
 ```
 
-The first line is the only thing you have to remember. Without it, Tailwind's Preflight resets the components, or the components beat your classes. `lotek-theme` is the layer a [generated theme](../your-own-theme/) goes in, and it must be there even if you do not have a theme yet. [Layer order](#layer-order) explains why.
+`tailwind.css` is what makes the classes with LO-TEK's values. There is no `tailwind.config.ts` or preset to set up.
 
-That is all. No `tailwind.config.ts`, no preset to import in JavaScript.
+The first line decides what wins when LO-TEK and Tailwind set the same property. Without it, buttons can lose their background, or your Tailwind classes have no effect on the components. [Layer order](#layer-order) explains it.
 
-### When LO-TEK and Tailwind are two stylesheets
+## Change a component with a class
 
-If LO-TEK comes in as a `<link>`, and Tailwind from somewhere else, there is no shared entry file to put the line at the top of. Then it belongs in a `<style>` that comes first in `<head>`, before both:
-
-```html
-<head>
-  <style>@layer theme, base, lotek, lotek-theme, components, utilities;</style>
-
-  <link rel="stylesheet" href="/static/tailwind-built.css" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css" />
-</head>
-```
-
-A `@layer` statement only creates layers that do not exist yet, and does not move those already declared. Tailwind declares `theme, base, components, utilities` on the first line of its own CSS, and LO-TEK's `tokens.css` opens `@layer lotek`. The stylesheet that loads first therefore decides the order, and both orders are listed as wrong in the table below. The statement in `<head>` decides it before either file gets to declare anything, and then it does not matter which of the two stylesheets loads first. A [generated theme](../your-own-theme/) you load as a `<link>` is such a stylesheet: it declares `@layer lotek, lotek-theme;` itself, so if it comes before the bundled CSS, the line belongs in `<head>` there too.
-
-The theme with the `lt-` classes, `tailwind.css`, is a `@theme` block Tailwind's compiler must read, and cannot be linked. If there is no compiler involved, you get the components and the tokens, but not `text-lt-l` and `bg-lt-neutral-canvas`.
-
-## Overriding a component with ordinary classes
-
-The components are in `@layer lotek`, and the utility classes come after. A Tailwind class therefore wins over the component's own value, without `!important` and without beating specificity:
+A Tailwind class wins over the component's own value, so you can change one thing and keep the rest. These buttons keep their colours, the ring when they have focus and the look when they are disabled:
 
 <TailwindExample styles={["button"]} layout="stack" maxWidth="26rem" code={`
 <button class="lt-button">Order the job</button>
@@ -55,11 +38,9 @@ The components are in `@layer lotek`, and the utility classes come after. A Tail
 <button class="lt-button px-8 py-4 text-lt-l" data-variant="secondary">Save draft</button>
 `} />
 
-The button keeps its colours, focus indicator and disabled state. You change only what you point at.
+## Use LO-TEK's values in your own markup
 
-## Your own surfaces with LO-TEK's values
-
-Everything the theme adds is called `lt-`, like the other classes in the system. That way you always know which values are LO-TEK's, and Tailwind's own are untouched: `bg-neutral-100` still means the same.
+The classes with LO-TEK's values have `lt-` in their name, such as `bg-lt-neutral-canvas`. Tailwind's own classes are still there, and `bg-neutral-100` means the same as before.
 
 <TailwindExample styles={["badge", "link"]} layout="stack" maxWidth="30rem" code={`
 <article class="rounded-xl border border-lt-neutral-border-subtle bg-lt-neutral-canvas p-4 shadow-lt-overlay">
@@ -72,79 +53,49 @@ Everything the theme adds is called `lt-`, like the other classes in the system.
 </article>
 `} />
 
-The example above is not a drawing. It is compiled by a real Tailwind when the documentation is built, from exactly the markup in the code tab.
+The colours are named `<utility>-lt-<family>-<role>`, after the [families and roles](../design-tokens/#colours) of the design tokens. They change with the theme, so `bg-lt-neutral-canvas` is white in the light theme and almost black in the dark one, and you do not write `dark:`.
 
-## What the theme gives you
-
-The colours follow the matrix: every cell becomes a class, and the name is
-`<utility>-lt-<family>-<role>`.
-
-| Classes | Value |
+| Classes | What they are for |
 | --- | --- |
-| `bg-lt-accent-fill`, `text-lt-accent-content` | Filled surface, and the text on it |
-| `text-lt-accent-text`, `bg-lt-accent-surface` | Links, and a tinted accent surface |
-| `border-lt-neutral-border`, `border-lt-neutral-border-subtle` | Borders and rules |
 | `bg-lt-neutral-canvas`, `text-lt-neutral-text-strong`, `text-lt-neutral-text-subtle` | The page, body text and muted text |
-| `bg-lt-success-surface`, `text-lt-success-text` | Status. The same for `warning`, `danger` and `visited` |
-| `bg-lt-brand1-surface` | The brand colours, when the meaning does not exist yet |
-| `text-lt-xxs` to `text-lt-mega` | Text sizes |
-| `max-w-lt-aside`, `max-w-lt-wide-content` | Widths for page layout |
-| `shadow-lt-overlay` | The shadow under surfaces that sit above the page |
+| `border-lt-neutral-border`, `border-lt-neutral-border-subtle` | Borders and lines |
+| `bg-lt-accent-fill`, `text-lt-accent-content` | A filled surface, and the text on it |
+| `text-lt-accent-text`, `bg-lt-accent-surface` | Links, and a tinted surface |
+| `bg-lt-success-surface`, `text-lt-success-text` | A status. `warning`, `danger` and `visited` have the same |
+| `bg-lt-brand1-surface` | A brand colour, for what has no meaning of its own |
+| `text-lt-xxs` to `text-lt-mega` | The text sizes |
+| `max-w-lt-aside`, `max-w-lt-wide-content` | Widths for page layout. They are fixed, so for other widths, add your own to `@theme` |
+| `shadow-lt-overlay` | The shadow under what lies above the page |
 
-The colours, text sizes and shadow point to the `--lt-` variables, so the colours switch with the theme. `bg-lt-neutral-canvas` is white in the light theme and nearly black in the dark one, without you writing `dark:`.
-
-The widths are the exception. `max-w-lt-aside`, `max-w-lt-wide-content` and the other widths are fixed values, the same as `Containers` in `@lo-tek/interfaces/tokens`, because there is no `--lt-` variable for them. If you want other widths, add them to your own `@theme`.
-
-### Spacing is the same
-
-Tailwind computes `p-4` as `calc(var(--spacing) * 4)`, and the theme sets `--spacing` to `--lt-spacing-1`. `p-4` is therefore four times the base unit, which is `--lt-spacing-4`, the same value the components use.
-
-The steps in the scale are separate values, not computed from the unit. If you set only `--lt-spacing-1`, the Tailwind classes follow, and so does whatever in the components uses the unit directly, such as the space between list items, while `--lt-spacing-4` and the rest of the components stay where they were. Then `p-4` is no longer the same as a button's padding, and the components drift apart from each other. If you change the scale, rewrite all of it:
-
-```css
-:root {
-	--lt-spacing-0-5: 0.15rem;
-	--lt-spacing-1: 0.3rem;
-	--lt-spacing-2: 0.6rem;
-	--lt-spacing-3: 0.9rem;
-	--lt-spacing-4: 1.2rem;
-	--lt-spacing-5: 1.5rem;
-	--lt-spacing-6: 1.8rem;
-	--lt-spacing-7: 2.1rem;
-	--lt-spacing-8: 2.4rem;
-	--lt-spacing-10: 3rem;
-	--lt-spacing-12: 3.6rem;
-	--lt-spacing-16: 4.8rem;
-}
-```
-
-Then both the components and the Tailwind classes follow. `--lt-spacing-px` is the fixed pixel and is outside the scale.
-
-The breakpoints are deliberately left out of the theme. LO-TEK's `sm` to `2xl` already have Tailwind's values, so `md:` works as before.
+Spacing needs no classes of its own, since `p-4` is the same as `--lt-spacing-4`. This stays so when you [change the scale](../design-tokens/#change-the-scale), as long as you change all the steps. The breakpoints are also the same, so `md:` works as usual.
 
 ## Layer order
 
-Layers count in the order they are first mentioned, and the last one wins regardless of specificity. That is why the order is on the first line:
+CSS can be divided into [layers](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@layer). When two rules set the same property, the one in the later layer wins, also when the other has a longer selector. The layers come in the order they are first mentioned, and that is why the order has to be on the first line. This is what happens when a layer is in the wrong place:
 
-| Order | What happens |
+| The order | What you see |
 | --- | --- |
-| `lotek` before `base` | Preflight resets the components. The button loses its background. |
-| `lotek` after `utilities` | The components beat your classes. `p-6` does nothing. |
-| `lotek-theme` after `utilities` | A generated theme beats your classes. `font-mono` on `<html>` does nothing. |
-| `base`, `lotek`, `lotek-theme`, `utilities` | Everything works |
+| `lotek` before `base` | Tailwind's reset, Preflight, wins over the components, and the buttons lose their background |
+| `lotek` after `utilities` | The components win over your classes, and `p-6` on a button does nothing |
+| `lotek-theme` after `utilities` | [Your own theme](../your-own-theme/) wins over your classes, and `font-mono` on `<html>` does nothing |
 
-`lotek-theme` is in the line even if you have no theme. A generated theme only declares `@layer lotek, lotek-theme;`, and a `@layer` statement does not move layers already declared. Without a place in the line, the theme therefore ends up last, after `utilities`, the day you add it.
+The components work equally well with and without Preflight, so you can leave it out if you like.
 
-The failure cases are tested in `customising.browser.test.ts`, which builds each of them in a separate document, the first one and the list test with Tailwind's own Preflight, and reads what the button, the list and the root element actually get. The documentation site you are reading now uses the same layer order, but without Preflight: Starlight has its own base in the layer `starlight`, and the site loads only `theme.css` and `utilities.css` from Tailwind.
+Keep `lotek-theme` in the line even if you do not have a theme. A layer that is not in the line comes last, so the theme would win over your classes the day you add it.
 
-## Three things worth knowing
+CSS that is not in any layer wins over all of them. Your own rules outside a layer therefore win over both the components and Tailwind's classes. See [Customising](../customising/#when-the-variable-is-not-enough).
 
-**No component uses shadow DOM.** Everything is in plain DOM, so utility classes and your own CSS reach everywhere.
+### When LO-TEK and Tailwind are two stylesheets
 
-**`@apply` works, but is rarely needed.** If you want to collect a repetition, an ordinary class in your own CSS is easier to read, and it can use `var(--lt-color-…)` directly.
+If you load LO-TEK or your theme with a `<link>`, and not from the same file as Tailwind, write the line in a `<style>` at the top of `<head>`. It has to come before all the stylesheets, since each of them mentions its own layers, and the first one to do so decides the order.
 
-**Preflight is Tailwind's choice, not ours.** LO-TEK's components reset what they need themselves, including `box-sizing`, so they work as well without Preflight as with it.
+```html
+<head>
+  <style>@layer theme, base, lotek, lotek-theme, components, utilities;</style>
 
-## Without Tailwind
+  <link rel="stylesheet" href="/static/tailwind-built.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css" />
+</head>
+```
 
-None of this is required. `var(--lt-color-accent-fill)` and `class="lt-button"` work just as well in plain CSS, and in every other tool that writes CSS. See [Customising](../customising/).
+You then have the components and the CSS variables. To get classes such as `text-lt-l` as well, `tailwind.css` has to be imported in the file Tailwind reads. It cannot be linked to, since it is Tailwind that makes the classes from it.

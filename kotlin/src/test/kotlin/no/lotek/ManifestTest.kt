@@ -37,6 +37,27 @@ class ManifestTest {
         )
     }
 
+    @Test
+    fun `assertLotek checks against the manifest it is given`() {
+        val taken = """<div class="lt-kort">x</div>"""
+        assertContains(assertFailsWith<AssertionError> { assertLotek(taken) }.message.orEmpty(), "lt-kort")
+        assertLotek(taken, manifest = takenOver)
+        assertLotek(taken, fragment = true, manifest = takenOver)
+        val gone = assertFailsWith<AssertionError> { assertLotek("""<div class="lt-card">x</div>""", manifest = takenOver) }
+        assertContains(gone.message.orEmpty(), "lt-card")
+    }
+
+    @Test
+    fun `assertLotekRendered checks against the manifest it is given`() {
+        val rendered =
+            mapOf(
+                "html" to """<!DOCTYPE html><html><body><div class="lt-kort">x</div></body></html>""",
+                "css" to listOf(".lt-kort { }"),
+            )
+        assertContains(assertFailsWith<AssertionError> { assertLotekRendered { rendered } }.message.orEmpty(), "lt-kort")
+        assertLotekRendered(takenOver) { rendered }
+    }
+
     /*
      * The two below use one instance directly. Through the pool the next
      * call could have got another instance, which had never loaded anything,

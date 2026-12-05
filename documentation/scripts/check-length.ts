@@ -1,0 +1,153 @@
+/**
+ * Checks that a page says what it has to, and no more.
+ *
+ * A page grows by a paragraph for every fault someone finds, and in 0.50.0 the
+ * component pages had 37,000 words of prose that hardly anyone read to the
+ * end. So the prose has a limit. A new fact goes into a table or a comment in
+ * the code, or takes the place of another one.
+ *
+ * Prose is paragraphs and lists, also those in a tab. Code, tables and
+ * headings are not counted: they are what a reader looks for.
+ *
+ * A page that has to be over a limit stands in `OVER`, with the reason. The
+ * list is checked the other way too, so a page that has become short enough
+ * has to leave it.
+ *
+ * Run with: bun run test:docs
+ */
+
+import { readdirSync, readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
+import remarkGfm from "remark-gfm"
+import remarkMdx from "remark-mdx"
+import remarkParse from "remark-parse"
+import { unified } from "unified"
+
+const DOCS = fileURLToPath(new URL("../src/content/docs/", import.meta.url))
+
+/** Words of prose on a component page, by how much there is to say about it. */
+const SMALL = 150
+const MEDIUM = 350
+const LARGE = 600
+const SIZES: Record<string, number> = {
+  button: MEDIUM,
+  menu: MEDIUM,
+  navigation: MEDIUM,
+  select: MEDIUM,
+  switch: MEDIUM,
+  table: MEDIUM,
+  "connection-status": LARGE,
+  dialog: LARGE,
+  "error-summary": LARGE,
+  field: LARGE,
+  popover: LARGE,
+  rows: LARGE,
+  "session-timeout": LARGE,
+  suggestion: LARGE,
+  tabs: LARGE,
+  term: LARGE,
+  toast: LARGE,
+}
+
+/** Words on a component page before the first recipe. */
+const LEAD = 40
+/** Words on any other page before the first code, where it has any. */
+const BEFORE_CODE = 150
+/** Words in one paragraph, or in one point of a list. */
+const PARAGRAPH = 80
+
+/** The pages over a limit, and why. */
+const OVER: Record<string, string> = {
+  accessibility:
+    "what the developer has to do comes first, and most of it is not code",
+}
+
+type Node = {
+  type: string
+  name?: string | null
+  value?: string
+  children?: Node[]
+}
+
+const words = (text: string) => text.split(/\s+/).filter(Boolean).length
+const text = (node: Node): string =>
+  node.value !== undefined && node.type !== "mdxTextExpression"
+    ? node.value
+    : (node.children ?? []).map(text).join("")
+
+/** What shows code or a demo. */
+const SHOWS = new Set(["Tabs", "Example", "Pattern", "Preview"])
+
+function read(source: string) {
+  const tree = unified()
+    .use(remarkParse)
+    .use(remarkGfm)
+    .use(remarkMdx)
+    // The frontmatter is not for the reader of the page.
+    .parse(source.replace(/^---\n[\s\S]*?\n---\n/, "")) as Node
+  const paragraphs: string[] = []
+  /** The prose before the first thing that shows code, or nothing. */
+  let before: number | undefined
+  const prose = () => paragraphs.reduce((sum, p) => sum + words(p), 0)
+  const walk = (node: Node) => {
+    if (
+      node.type === "code" ||
+      (node.type.startsWith("mdxJsx") && SHOWS.has(node.name ?? ""))
+    )
+      before ??= prose()
+    if (node.type === "table" || node.type === "heading") return
+    // Plain elements in MDX, such as the summary of a demo, are not prose.
+    if (node.type === "paragraph") {
+      const said = text(node).trim()
+      if (said) paragraphs.push(said)
+      return
+    }
+    for (const child of node.children ?? []) walk(child)
+  }
+  walk(tree)
+  return { paragraphs, prose: prose(), before }
+}
+
+const findings: string[] = []
+const over = new Set<string>()
+let pages = 0
+let total = 0
+for (const file of readdirSync(DOCS, { recursive: true }) as string[]) {
+  if (!file.endsWith(".mdx")) continue
+  pages += 1
+  const page = file.slice(0, -".mdx".length)
+  const { paragraphs, prose, before } = read(readFileSync(DOCS + file, "utf8"))
+  total += prose
+  const found: string[] = []
+  const component = /^components\/(?!index$)(.+)$/.exec(page)?.[1]
+  if (component) {
+    const limit = SIZES[component] ?? SMALL
+    if (prose > limit) found.push(`${prose} words of prose, at most ${limit}`)
+    if (before === undefined || before > LEAD)
+      found.push(`${before ?? "only"} words before the recipe, at most ${LEAD}`)
+  } else if (before !== undefined && before > BEFORE_CODE)
+    found.push(`${before} words before the code, at most ${BEFORE_CODE}`)
+  for (const paragraph of paragraphs)
+    if (words(paragraph) > PARAGRAPH)
+      found.push(
+        `a paragraph of ${words(paragraph)} words, at most ${PARAGRAPH}: "${paragraph.slice(0, 50)}…"`,
+      )
+  if (found.length === 0) continue
+  over.add(page)
+  if (!OVER[page]) findings.push(...found.map((f) => `${file}: ${f}`))
+}
+for (const page of Object.keys(OVER))
+  if (!over.has(page))
+    findings.push(`${page} is within the limits, or gone. Take it out of OVER`)
+for (const component of Object.keys(SIZES))
+  if (!readdirSync(`${DOCS}components`).includes(`${component}.mdx`))
+    findings.push(`SIZES has ${component}, which has no page`)
+
+for (const finding of findings) console.error(`  - ${finding}`)
+if (findings.length > 0 || pages === 0) {
+  console.error("\nSay it shorter, in a table, or in a comment in the code.")
+  process.exit(1)
+}
+console.log(
+  `${pages} pages have ${total} words of prose, and ${over.size} of them are over a limit for a reason.`,
+)

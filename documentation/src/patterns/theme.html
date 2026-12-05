@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Appearance</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
+    <!-- Without defer, so the page is never drawn in the wrong theme first. -->
+    <script>
+      function storedTheme() {
+        const stored = localStorage.getItem("theme")
+        // Anything on the same address can have written the key.
+        return stored === "light" || stored === "dark" ? stored : undefined
+      }
+
+      function applyTheme() {
+        const theme = storedTheme()
+        if (theme) document.documentElement.dataset.theme = theme
+        else delete document.documentElement.dataset.theme
+      }
+
+      applyTheme()
+      // Back can bring the page as it was left, with the old choice.
+      window.addEventListener("pageshow", applyTheme)
+    </script>
+    <!-- fold: the layout -->
+    <style>
+      body {
+        margin: 0;
+        background: var(--lt-color-neutral-canvas);
+        color: var(--lt-color-neutral-text);
+        font-family: system-ui, sans-serif;
+      }
+
+      main {
+        display: flex;
+        flex-direction: column;
+        align-items: start;
+        gap: var(--lt-spacing-5);
+        max-inline-size: 34rem;
+        padding: var(--lt-spacing-5);
+      }
+    </style>
+    <!-- /fold -->
+  </head>
+  <body>
+    <main>
+      <h1 class="lt-heading">Appearance</h1>
+
+      <!-- The stylesheet reads the choice. Nothing else is needed to change the theme. -->
+      <fieldset class="lt-toggle-group">
+        <legend class="lt-sr-only">Theme</legend>
+        <label class="lt-toggle-group__option">
+          <input class="lt-theme-control" type="radio" name="theme" value="auto" checked>
+          Follow the system
+        </label>
+        <label class="lt-toggle-group__option">
+          <input class="lt-theme-control" type="radio" name="theme" value="light">
+          Light
+        </label>
+        <label class="lt-toggle-group__option">
+          <input class="lt-theme-control" type="radio" name="theme" value="dark">
+          Dark
+        </label>
+      </fieldset>
+
+      <!-- fold: something to see the theme on -->
+      <section class="lt-card">
+        <h2 class="lt-card__title">Job 222-0481 <span class="lt-badge">Open to crews</span></h2>
+        <p class="lt-paragraph">The surfaces, the borders and the text all follow the choice.</p>
+        <label class="lt-label" for="deliver-by">Deliver by</label>
+        <input class="lt-input" id="deliver-by" type="date" value="2079-03-14">
+      </section>
+      <!-- /fold -->
+    </main>
+
+    <script type="module">
+      const buttons = document.querySelectorAll(".lt-theme-control")
+
+      function showChoice() {
+        for (const button of buttons) {
+          button.checked = button.value === (storedTheme() ?? "auto")
+        }
+      }
+
+      showChoice()
+      // Back can bring the buttons as they were left. Chrome sets them back after
+      // DOMContentLoaded, and this comes before the next frame is drawn.
+      window.addEventListener("pageshow", showChoice)
+      document.addEventListener("DOMContentLoaded", () => requestAnimationFrame(showChoice))
+
+      for (const button of buttons) {
+        button.addEventListener("change", () => {
+          localStorage.setItem("theme", button.value)
+          // Or the attribute stands in front of "Follow the system".
+          delete document.documentElement.dataset.theme
+        })
+      }
+    </script>
+  </body>
+</html>

@@ -1,22 +1,24 @@
 ---
 title: Kotlin and Java
-description: The builder functions with enums, and LO-TEK's check in ordinary tests, on the JVM without Node and without JavaScript.
+description: Add LO-TEK to an app on the JVM, write its HTML in kotlinx.html, strings or a template, and check it in your tests.
 ---
 
-LO-TEK for Kotlin gives you three things: the builder functions from `Lt`, where the allowed values are `enum`s; the same check that `lotek check` and the editor use, as an ordinary function in your tests; and the CSS and the web components as a WebJar. Everything runs in the JVM or is served by the app. No Node, no npm, no process to start and nothing to install alongside.
+This page is for an app on the JVM that writes its own HTML, for example with Ktor or Spring. LO-TEK has a package for Kotlin and Java with the stylesheet and the web components, the functions that write the attributes of each component, and a check you can call from a test. You need neither Node nor npm.
 
 ```kotlin
 // build.gradle.kts
 dependencies {
     implementation("io.github.markusaugust:lo-tek-interfaces:VERSION")
+    // Only when you use kotlinx.html. It brings the package above with it.
+    implementation("io.github.markusaugust:lo-tek-kotlinx-html:VERSION")
 }
 ```
 
-The version is the same as the npm package's, so a version number means the same LO-TEK in Maven and on npm. But not every npm version goes to Maven Central. If the version above is not [on Central](https://central.sonatype.com/artifact/io.github.markusaugust/lo-tek-interfaces), use the newest one that is. The package has one dependency, `com.dylibso.chicory:runtime`, and requires Java 21 or newer.
+The package needs Java 21 or newer. A version number means the same LO-TEK here as on npm, but not every version on npm is also on Maven Central. If yours is not [on Central](https://central.sonatype.com/artifact/io.github.markusaugust/lo-tek-interfaces), use the newest one that is.
 
-## The CSS and the web components
+## Load the CSS and the web components
 
-The package is also a [WebJar](https://www.webjars.org): `lotek.css`, the stylesheet for each component and the JavaScript modules for the browser are under `META-INF/resources/webjars/lo-tek/VERSION/`, with the same paths as in the npm package. Spring Boot and Servlet containers serve that folder without setup. In Ktor it is one line:
+The stylesheet and the JavaScript are in the package, as a [WebJar](https://www.webjars.org), and your app serves them itself. Spring Boot and Servlet containers do it without any set-up. In Ktor you add one line:
 
 ```kotlin
 routing {
@@ -24,7 +26,7 @@ routing {
 }
 ```
 
-`LotekWebJar` has the paths, with the version in them, so the template never points to a different version than the one the package has:
+`LotekWebJar` has the addresses of the files, with the right version in them. Write this in the head of the page:
 
 ```kotlin
 """
@@ -36,17 +38,15 @@ routing {
 """
 ```
 
-An address from the component pages keeps its path and only changes the beginning. This one:
+The files are under `META-INF/resources/webjars/lo-tek/VERSION/`, with the same paths as in the npm package. To load the stylesheet of one component, take its path from there:
 
-```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/src/components/css/button/button.css">
+```kotlin
+"""<link rel="stylesheet" href="${LotekWebJar.ROOT}/src/components/css/button/button.css">"""
 ```
 
-becomes `${LotekWebJar.ROOT}/src/components/css/button/button.css`. What is only for Node or React is not included.
+## Write the attributes with `Lt`
 
-## The builder functions
-
-`Lt` has the same builder functions and options as `lt` in TypeScript. Each gives the attributes you put on the element:
+`Lt` has a function for each component, which gives the attributes to write on the element. `toHtml()` writes them as text, with the values escaped:
 
 ```kotlin
 import no.lotek.*
@@ -57,11 +57,9 @@ val save = Lt.button(variant = ButtonVariant.SECONDARY)
 // <button class="lt-button" data-variant="secondary">Save draft</button>
 ```
 
-The allowed values are `enum`s, so `ButtonVariant.SECUNDARY` is a compile error, and the IDE shows what exists. Values that recur have one shared name: `Size`, `FieldState` and `RequiredMarker` are used by every builder function that has them. Every `enum` has `value`, the text that ends up in the HTML, and `of(text)`, which gives the value, or `null` for a text from outside.
+The values are enums, so a variant that does not exist stops the build. A value that comes from outside is read with `ButtonVariant.of(text)`, which gives `null` when there is no such variant.
 
-The result is an `Attributes`, which is an ordinary `Map<String, String>`. It can be given to any template engine. Without a template engine, `toHtml()` writes it out with the values escaped, and `+` combines two sets.
-
-The builder functions that give several sets give a data class with one field per set. `Lt.field` wires the label, control, help text, error text and a warning:
+A component with several parts gives one set of attributes for each part. `Lt.field` connects the label, the input, the help text and the error text:
 
 ```kotlin
 val field = Lt.field(id = "fixer", required = RequiredMarker.TEXT, help = true, error = true, invalid = invalid)
@@ -74,27 +72,14 @@ val field = Lt.field(id = "fixer", required = RequiredMarker.TEXT, help = true, 
 """
 ```
 
-A flag such as `hidden` has the empty text as its value, and is written as the name alone.
-
-The id is required, and an empty one throws. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render: a morph recognises an element by its id, and replaces one whose id changed, along with what the user typed. See [Ids that survive an update](/markup-and-behaviour/#ids-that-survive-an-update).
-
-The parts a template writes itself, such as the heading in a card or an option in a toggle group, have their classes on the builder function, with the same names as in TypeScript. Each is a set with the class, so it goes where every other answer goes. The exception is a part the answer already gives, such as the header of `Lt.dialog`: there the set in the answer is the way, and the constant TypeScript also has is left out.
-
-```kotlin
-"""
-<div ${Lt.card().toHtml()}>
-  <h3 ${Lt.card.title.toHtml()}>Job 222-0481</h3>
-</div>
-"""
-```
-
-### Same answers as in TypeScript
-
-The builder functions are generated from the manifest LO-TEK writes from the TypeScript code, and the few where the options interact, such as `field` and `tabs`, are written by hand. All are tested against more than a thousand build cases with the answer from TypeScript. If one builder function gives one attribute differently, the package is not released.
+- `+` puts two sets together. If both have the same attribute, the second one wins, and the classes are joined.
+- A field must have an id, and an empty one throws. In a loop you [make it from a key in the data](/when-the-server-updates-the-page/#an-id-in-a-loop).
+- Parts that have only a class are on the function itself, such as `Lt.card.title` and `Lt.toggleGroup.option`. You write them in the same way, as in `<h3 ${Lt.card.title.toHtml()}>`.
+- Each set is a `Map<String, String>`, so you can give it to a template engine. An attribute without a value, such as `hidden`, has an empty text.
 
 ### From Java
 
-The builder functions are static methods on `Lt`, and the options can be left out from the back:
+In Java the functions are static methods on `Lt`. You can leave out options from the end of the list. If you need one in the middle, write `null` for those before it.
 
 ```java
 import no.lotek.*;
@@ -104,44 +89,14 @@ FieldParts field = Lt.field("fixer");
 ButtonVariant variant = ButtonVariant.of(request.getParameter("variant"));
 ```
 
-An option in the middle of the list needs the ones before it, as `null` when they are left out. `JavaCallTest` compiles these calls in Java on every build.
-
-### In the editor
-
-The documentation on each builder function, the options with their defaults and a link to the component page, comes from the same manifest, so IntelliJ shows it in Quick Documentation on `Lt.button(…)` from the sources jar.
-
-### In an editor of your own
-
-`Lotek.complete(text, offset)` gives what there is to write at a position in a template: the classes inside a class attribute, the values of an attribute, and the `<lt-…>` elements with their attributes. `Lotek.hover(text, offset)` gives what there is to say about the class at a position, as Markdown, or `null`. The language server and the IntelliJ plugin answer with the same two, and `complete()` and `hover()` on the core from `loadCore()` in `@lo-tek/interfaces/diagnostics` are the same in TypeScript.
-
-```kotlin
-val text = """<hr class="lt-divider" data-variant="">"""
-Lotek.complete(text, offset = 37, html = true).map { it.label } // [subtle, strong, default]
-Lotek.hover(text, offset = 14)?.text // **Divider** · A line between parts of the content. …
-```
-
-Each suggestion has the `start` and `end` of the word it replaces. With `html = true` the elements and their attributes are left out, for an editor that has them from its own HTML support.
-
-### In a design tool
-
-A builder function with an anatomy in the manifest knows the markup it belongs in: the elements, which attributes each takes from the builder functions, and the holes a template fills. `Anatomies.render` writes that markup on the server, as `renderAnatomy()` in `@lo-tek/interfaces/anatomy` does, so a design tool on the JVM can build pages from real components:
-
-```kotlin
-val anatomy = Lotek.manifest.builders.first { it.name == "tabs" }.anatomy!!
-var tabs = Anatomies.created(anatomy, "c1")
-tabs = Anatomies.withItem(anatomy, tabs, "tab", "claim")
-val html = Anatomies.render(Lotek.manifest, "tabs", tabs)
-```
-
-`created` gives the component as a tool creates it on a drop, `withItem` inserts a tab, a row or an option without changing the keys of the others, and `variants` gives every alternative and optional part. `canDrop` says whether a component may be dropped in a hole, and why not when it may not: because HTML forbids it there, or because LO-TEK keeps the place for something else, as the bottom of a dialog for its buttons. With `annotate` on the instance, every element gets attributes from its address, such as an id Datastar keeps it by. The markup is the same as from TypeScript, character for character, for every component as created and with every change a tool makes.
-
 ## kotlinx.html
 
-`io.github.markusaugust:lo-tek-kotlinx-html` has one extension, `lt(…)`, which puts the attributes from the builder functions on a tag, and one function per web component, such as `ltField { … }` for `<lt-field>`, since kotlinx.html knows only the elements in HTML. It is a separate package, so the main package does not bring kotlinx.html to those who do not use it.
+With `lo-tek-kotlinx-html`, `lt(…)` puts the attributes on a tag. There is also a function for each web component, such as `ltTabs { … }` for `<lt-tabs>`. Every component page has an example under "kotlinx.html".
 
 ```kotlin
 import kotlinx.html.*
 import no.lotek.*
+// kotlinx.html has an InputType too, so this one is imported by name.
 import no.lotek.InputType
 import no.lotek.html.lt
 
@@ -154,111 +109,50 @@ fun FlowContent.fixerField(fixer: String, invalid: Boolean) {
 }
 ```
 
-Every component page has a kotlinx.html tab in this form. `RecipesTest` compiles every one, renders it, and compares it with the HTML recipe on the same page.
-
-Several sets are applied in order, and a later one wins, like `{...a} {...b}` in JSX. The classes are added to those the tag has, so `div(classes = "my-own") { lt(Lt.card()) }` gives both. `InputType` is imported on its own, since kotlinx.html has one with the same name.
+You can give `lt(…)` several sets, and a later one wins. Classes of your own stay, so `div(classes = "my-own") { lt(Lt.card()) }` has both.
 
 ### With Ktor
 
-The whole round trip, with the form from the [error summary](/components/error-summary/) page. `GET /jobs` renders the form. `POST /jobs` checks the submission, and a failed one gets the form back with status 422, with what was typed and the summary filled in, and the component moves focus to the summary when the page arrives. A valid one is saved, and the browser is sent to `GET /jobs?ordered`, so a reload does not post it again, and that page says the job was ordered. The only script is the registration, once in the page.
+[Form with validation](/patterns/form/) has a whole Ktor app under "Kotlin", with the page, the routes and the check of what was sent. It shows how the server answers a form:
 
-```kotlin
-// build.gradle.kts, next to the Ktor 3 server and lo-tek-kotlinx-html
-dependencies {
-    implementation("io.ktor:ktor-server-html-builder:$ktorVersion")
-}
-```
+- When something is wrong, the answer is the same page with status 422, with what the user typed and an error summary. The web component moves the focus to the summary.
+- When the form is right, the app saves it and redirects, so the form is not sent again if the user reloads. The page it redirects to shows an [Alert](/components/alert/).
+- When Datastar sent the form, the answer is only the elements that changed, and the status is always 200.
 
-```kotlin
-import io.ktor.http.HttpStatusCode
-import io.ktor.server.application.Application
-import io.ktor.server.html.respondHtml
-import io.ktor.server.http.content.staticResources
-import io.ktor.server.request.receiveParameters
-import io.ktor.server.response.respondRedirect
-import io.ktor.server.routing.get
-import io.ktor.server.routing.post
-import io.ktor.server.routing.routing
-import kotlinx.html.*
-import no.lotek.*
-import no.lotek.InputType
-import no.lotek.html.lt
-import no.lotek.html.ltErrorSummary
+### Protect the forms from other sites
 
-data class Fault(val field: String, val message: String)
+kotlinx.html does not write a token against cross-site request forgery in your forms, as some template engines do.
 
-// The faults for what was submitted. Empty when the job can be ordered.
-fun faultsIn(fixer: String): List<Fault> =
-    if (fixer.contains("@")) emptyList()
-    else listOf(Fault("fixer", "Enter the fixer's address with an @"))
-
-fun FlowContent.orderForm(fixer: String = "", faults: List<Fault> = emptyList()) {
-    val summary = Lt.errorSummary(count = faults.size, id = "errors")
-    val field = Lt.field(id = "fixer", invalid = faults.any { it.field == "fixer" })
-    form(action = "/jobs", method = FormMethod.post) {
-        // The server checks the address. The browser's own check of
-        // type="email" would stop the submission before it got there.
-        attributes["novalidate"] = ""
-        ltErrorSummary {
-            lt(summary.host)
-            h2 {
-                lt(summary.title)
-                if (faults.isNotEmpty()) +(if (faults.size == 1) "The form has one error" else "The form has ${faults.size} errors")
-            }
-            ul {
-                lt(Lt.list())
-                for (fault in faults) li { a(href = "#${fault.field}") { +fault.message } }
-            }
-        }
-        label { lt(field.label); +"Fixer's address" }
-        input {
-            lt(Lt.input(type = InputType.EMAIL), field.control)
-            name = "fixer"
-            if (fixer.isNotEmpty()) value = fixer
-        }
-        button { lt(Lt.button()); +"Order the job" }
-    }
-}
-
-fun HTML.jobsPage(ordered: Boolean = false, content: FlowContent.() -> Unit) {
-    attributes["lang"] = "en"
-    head {
-        title("Order a job")
-        link(rel = "stylesheet", href = LotekWebJar.CSS)
-    }
-    body {
-        if (ordered) div { lt(Lt.alert(color = AlertColor.SUCCESS)); p { +"The job has been ordered." } }
-        content()
-        script(type = "module") { unsafe { +"import { defineLt } from \"${LotekWebJar.REGISTER}\"; defineLt()" } }
-    }
-}
-
-fun Application.jobs() {
-    routing {
-        staticResources("/webjars", "META-INF/resources/webjars")
-        get("/jobs") {
-            val ordered = call.request.queryParameters.contains("ordered")
-            call.respondHtml { jobsPage(ordered) { orderForm() } }
-        }
-        post("/jobs") {
-            val fixer = call.receiveParameters()["fixer"].orEmpty().trim()
-            val faults = faultsIn(fixer)
-            if (faults.isEmpty()) {
-                // Save the job here.
-                call.respondRedirect("/jobs?ordered")
-            } else {
-                call.respondHtml(HttpStatusCode.UnprocessableEntity) { jobsPage { orderForm(fixer, faults) } }
-            }
-        }
-    }
-}
-```
-
-The forms on the component pages post, so a real app needs the protection against cross-site request forgery it already has. kotlinx.html writes no token by itself, as a template engine with a security integration might. With Spring Security, pass the `CsrfToken` into the function and write it as a hidden field in each form, `hiddenInput(name = csrf.parameterName) { value = csrf.token }`. A script that posts with `fetch` cannot see the Kotlin value, so render it into the page as well, `meta(name = "_csrf", content = csrf.token)` and `meta(name = "_csrf_header", content = csrf.headerName)` in `head`, and send it as that header from there, as Spring Security's own documentation does. Ktor's CSRF plugin, `io.ktor:ktor-server-csrf`, checks the `Origin` header rather than a token, so the forms need nothing written in them: `install(CSRF) { originMatchesHost() }`, or `allowOrigin("https://…")` behind a proxy that changes the host. Leave out `checkHeader`, which requires a header a plain form post never sends.
+- **Ktor** has a plugin, `io.ktor:ktor-server-csrf`, that looks at where the request comes from, so the forms need no token. Write `install(CSRF) { originMatchesHost() }`, or `allowOrigin("https://…")` behind a proxy that changes the host. Do not use `checkHeader`, since an ordinary form never sends the header.
+- **Spring Security** needs its token in each form. Give the `CsrfToken` to the function that writes the form, and write `hiddenInput(name = csrf.parameterName) { value = csrf.token }`. A script that uses `fetch` sends the token in the header `csrf.headerName`, and has to find both on the page, for example in two `meta` elements.
 
 ## Templates: JTE, Thymeleaf and the others
 
-A template cannot call `Lt` for every value, and then the check is what keeps watch. Write the markup as on the component pages, and check what the template gives in a test. With [JTE](https://jte.gg):
+[JTE](https://jte.gg) can call `Lt`. It does not take a whole set of attributes, so you write them one by one, and JTE leaves out those that are `null`. If you put the field in a template of its own, you only do it once:
+
+```text
+@import no.lotek.Lt
+@import no.lotek.RequiredMarker
+@param id: String
+@param label: String
+@param value: String = ""
+@param error: String? = null
+!{val field = Lt.field(id = id, required = RequiredMarker.SYMBOL, error = error != null, invalid = error != null)}
+
+<label class="lt-label" for="${id}" data-required="${field.label["data-required"]}">${label}</label>
+<input class="lt-input" id="${id}" name="${id}" value="${value}" required data-state="${field.control["data-state"]}" aria-invalid="${field.control["aria-invalid"]}" aria-describedby="${field.control["aria-describedby"]}">
+@if(error != null)
+    <p class="lt-error-text" id="${field.error["id"]}">${error}</p>
+@endif
+```
+
+You use it as `@template.tag.field(id = "budget", label = "Budget")` when the file is `tag/field.kte`. If JTE says that a module was compiled with an incompatible version of Kotlin, add `org.jetbrains.kotlin:kotlin-compiler-embeddable` in the version the app has.
+
+In Thymeleaf, Freemarker, Pebble and other templates, write the HTML as under "Plain HTML" on the component pages, and let the web components connect the parts.
+
+## Check the HTML in your tests
+
+`assertLotek` reads HTML, and fails when something in it does not match LO-TEK. It does not matter what wrote the HTML, so you can give it an answer from the app or a template you have rendered:
 
 ```kotlin
 @Test
@@ -269,18 +163,7 @@ fun `the order form is correct markup`() {
 }
 ```
 
-The same goes for Thymeleaf, Freemarker and Pebble: render the template to a text, and give it to `assertLotek`. The check also understands the template syntax in the template file itself, such as `${…}`, `th:…` and `@if`, so the [editor](../the-editor/) can tell you while you type.
-
-## The check in tests
-
-`assertLotek` checks the HTML the server sends, and fails with the findings as its message:
-
-```kotlin
-@Test
-fun `the form is wired correctly`() {
-    assertLotek(app.render("/form"))
-}
-```
+The message of the test says what is wrong and where:
 
 ```text
 LO-TEK found 2 findings:
@@ -288,27 +171,21 @@ LO-TEK found 2 findings:
 18:9: warning: The class "lt-buton" does not exist in LO-TEK. Did you mean lt-button? [unknown-class]
 ```
 
-It throws an `AssertionError`, which JUnit, Kotest and TestNG all understand. By default a whole page is checked: that every id that is pointed to exists, and that every field is wired. If the HTML is a piece of a page, such as a component, `assertLotek(html, fragment = true)` checks only the vocabulary.
+[Command line](../command-line/#templates-and-whole-pages) explains what is checked, and how to [keep a finding](../command-line/#keep-a-finding). These are the ways to call the check:
 
-It works the same for everything that makes HTML on the JVM: strings, kotlinx.html, Thymeleaf, JTE, Ktor and Spring. The check reads the HTML that comes out, not the code that makes it.
+| Call | What it checks |
+| --- | --- |
+| `assertLotek(html)` | A whole page, where every id that something points to must be on the page |
+| `assertLotek(html, fragment = true)` | A piece of a page, such as one component |
+| `assertLotek(html, css = listOf(stylesheet))` | Also that the stylesheets, given as text, style the classes |
+| `assertLotek(html, manifest = manifest)` | Also the components you have [taken over](../command-line/#takeover). See [the Gradle plugin](#the-gradle-plugin) |
+| `Lotek.diagnosePage(html)` and `Lotek.diagnoseMarkup(html)` | The same as the first two, but you get the findings as a list, also those marked `info`, which do not make a test fail |
 
-If you need the findings yourself, `Lotek.diagnosePage(html)` and `Lotek.diagnoseMarkup(html)` give them as a list. Each finding has `start` and `end`, `line` and `column`, `severity`, `rule`, `message`, `link` and sometimes a `fix`. The positions are indices in a Kotlin `String`, so `html.substring(finding.start, finding.end)` gives exactly the text the finding is about, also with "æøå" and emoji in front.
+A finding in the list has `start` and `end`, `line` and `column`, `severity`, `rule`, `message`, `link` and sometimes a `fix`. `html.substring(finding.start, finding.end)` is the text it is about.
 
-A finding you want to keep is suppressed with a comment above the tag:
+### The rendered page
 
-```html
-<!-- lotek-ignore-next unknown-class -->
-<div class="lt-experiment">…</div>
-```
-
-Without a rule name, the comment applies to all the rules for the next tag.
-
-## The rendered page
-
-With Playwright for Java, the page is checked as the browser has rendered it, with
-the markup the web components added and the stylesheets it loaded. The package does
-not depend on Playwright: `assertLotekRendered` takes a function that runs a
-script on the page.
+`assertLotekRendered` checks the page as it is in the browser, with what the web components have written and the stylesheets the page has loaded. You give it a function that runs a script on the page, so it works with Playwright for Java and does not depend on it:
 
 ```kotlin
 @Test
@@ -318,49 +195,15 @@ fun `the form is right as it is shown`() {
 }
 ```
 
-It fails on what `assertLotek` fails on, and in addition on a class no
-stylesheet styles and a value without a rule. If you have the stylesheets as text,
-`assertLotek(html, css = listOf(stylesheet))` and
-`Lotek.diagnosePage(html, css)` give the same check without a browser.
-`Lotek.inspectStyles(css)` says what one stylesheet styles, as the check reads
-it: the `classes`, the `attributes` with the value a selector requires, and the
-`imports`.
-
-If the project has taken over components, `diagnoseMarkup` and `diagnosePage` take
-the manifest as text in `manifest`, and then check against the same as
-the Gradle plugin and the editor. Without the option, the manifest in the package applies.
-`assertLotek` and `assertLotekRendered` do not take it yet.
-
-```kotlin
-val manifest = File("build/lotek/manifest.json").readText()
-assertEquals(emptyList(), Lotek.diagnosePage(html, manifest = manifest))
-```
-
-The file is written by `lotekManifest`, which is run by `assemble` and not by `test`.
-If the tests are to read it, they must wait for the task:
-`tasks.test { dependsOn("lotekManifest") }`.
+It also fails on a class that no stylesheet has a rule for. `assertLotekRendered(manifest) { … }` knows the components you have taken over.
 
 ## The theme
 
-`Lotek.buildTheme(recipe)` builds the same colour theme as [`lotek theme`](../command-line/#theme), from the JSON text of a recipe file, and `Lotek.inspectTheme(css)` checks a theme you have written yourself, like `lotek check-theme`. The recipe has the nine colours, `typography` and `shape`:
-
-```kotlin
-val theme = Lotek.buildTheme("""{"accent": "#7c3aed", "danger": "#b3261e"}""")
-File("build/lotek/theme.css").writeText(theme.css)
-```
-
-The result has `light` and `dark`, each `--lt-color-*` token with its value, `violations`, `css`, and `brands`, which says [what became of each colour you gave](../your-own-theme/#what-became-of-your-colour), with the numbers and with the core's own `summary` and `reasons` as text. `Lotek.checkRecipe(recipe)` says everything that is wrong with a recipe at once, as a list of `RecipeProblem` with the `path` of the key, the `kind` and the `message`, [as in TypeScript](../your-own-theme/#programmatic-use). The list is empty exactly when `buildTheme` takes the recipe. `Lotek.recipeValues(recipe)` says what the recipe gives, as the core reads it, each key with its value as text. `Lotek.recipeBrands(recipe)` gives the rows of `brands` for the colours the core takes, whatever else in the recipe is wrong. The promises hold by construction, so `violations` is empty for valid colours, but check it before you write the file: `lotek theme` refuses to write when it is not empty, while `buildTheme` returns the theme with the list, as in TypeScript. A key that does not exist, and a recipe the core rejects, throw `IllegalArgumentException` with the explanation. `inspectTheme` gives `problems` with selector and message, which `Lotek.checkTheme(css)` gives alone, the numbers `blocks`, `declarations` and `promises`, which say how much was actually read, `others`, the tokens the file sets that have no contrast promise, and `verdict`, what `lotek check-theme` says of the file: its `kind` is `kept`, `broken` or `withoutColours`, and its `message` the sentence. The recipe is read the way `lotek theme` reads it, and both give the answer the core gives in TypeScript, tested against the same expected results.
-
-`Lotek.suggestPalettes(recipe)` gives the [colours to go with the accent](../your-own-theme/#colours-to-go-with-the-accent) of a recipe: five palettes, each with a `name`, a `description` and its `colors`, where a `ThemePaletteColor` has the `family`, the `color` and `kept`, which is true for a colour the recipe gave itself. It is `null` when the recipe is not an object, and when its accent is not a colour.
-
-```kotlin
-val near = Lotek.suggestPalettes("""{"accent": "#7c3aed"}""")?.palettes?.first()
-near?.colors?.map { it.family to it.color } // [(visited, #7b53b2), (brand1, #a909bb), …]
-```
+You can build a theme in Kotlin from your own colours, and check one you have written. See [The theme in code](/the-theme-in-code/).
 
 ## The Gradle plugin
 
-The template files themselves can be checked as part of the build, without a test that renders them. The plugin runs the same command line as `lotek check` and `lotek theme`, in the Gradle process:
+The plugin checks the template files when you build, without a test that renders them, and builds the theme from [a recipe](../your-own-theme/). It does the same as [`lotek check` and `lotek theme`](../command-line/).
 
 ```kotlin
 // build.gradle.kts
@@ -374,45 +217,39 @@ lotek {
 }
 ```
 
-| Task | Does |
+| Task | What it does |
 | --- | --- |
-| `lotekCheck` | checks `templates` like `lotek check`, and fails with the findings. Run by `check`. |
-| `lotekTheme` | builds the theme from `themeRecipe` to `themeOutput`, by default `build/lotek/theme.css` |
-| `lotekManifest` | writes the manifest the project is checked against to `build/lotek/manifest.json` when `manifests` has fragments, and deletes the file when it has none. Run by `assemble`. |
+| `lotekCheck` | Checks `templates`, and fails with the findings. It runs as part of `check` |
+| `lotekTheme` | Writes the theme from `themeRecipe` to `themeOutput`, which is `build/lotek/theme.css` unless you change it |
+| `lotekManifest` | Writes `build/lotek/manifest.json`, with the components you have taken over, when `manifests` has any. It runs as part of `assemble` |
 
-```text
-> Task :lotekCheck FAILED
-The markup does not match LO-TEK:
+Write `rendered = true` in `lotek { }` when the files are whole pages. The plugin is on Maven Central, and Gradle finds it there without a `pluginManagement` block.
 
-src/main/jte/order.jte:14:18: warning: The class "lt-buton" does not exist in LO-TEK. Did you mean lt-button?
-```
-
-`rendered = true` checks the files as whole pages, with the wiring, like `--rendered`. If you have taken over a component with [`lotek takeover`](../command-line/#takeover), you put the fragment in `manifests`, so the markup for the copy is checked too, and the copy is included in `build/lotek/manifest.json`:
+If you have [taken over a component](../command-line/#takeover), add its fragment to `manifests`. Then the plugin and [the editor](../the-editor/) know it too. A test has to read the manifest from the file, and wait for the task that writes it:
 
 ```kotlin
 lotek {
     templates.from(fileTree("src/main/jte"))
     manifests.from("src/main/lotek/button/lotek-manifest.json")
 }
+
+tasks.test { dependsOn("lotekManifest") }
 ```
 
-The plugin is on Maven Central together with the package, with the same version. Gradle finds it there without a separate `pluginManagement` block, since the Gradle Plugin Portal forwards to Maven Central for what it does not have itself. The tasks work with the configuration cache, and are up to date when neither the templates nor the fragments have changed.
+```kotlin
+val manifest = File("build/lotek/manifest.json").readText()
+assertLotek(html, manifest = manifest)
+```
 
-## For coding agents
+## Build a tool on LO-TEK
 
-The rulebook for an agent on a Kotlin or Java server is [`/agent/kotlin.md`](https://lo-tek.sobernetics.no/agent/kotlin.md), and `java -jar lotek.jar agent` prints it in a project with `build.gradle.kts`, `build.gradle`, `settings.gradle.kts`, `settings.gradle` or `pom.xml`. Its Kotlin is compiled and its enum table compared with the package by `RulebookTest` on every build. See [Coding agents](../coding-agents/) for the line to paste into the instruction file.
+An editor or a design tool on the JVM can ask the package what the design system has. The documentation in the code says more about each call.
 
-## How it works
-
-The check is written in Rust and built to one WebAssembly module. The same module runs in Node, in VS Code and here. On the JVM it is run by [Chicory](https://chicory.dev), a WebAssembly runtime written in pure Java. The module was compiled to JVM bytecode when the package was built, so it runs with the JIT and starts in a fraction of a second. A call borrows an instance from a pool and returns it afterwards, so tests that run at the same time do not wait for each other.
-
-## In IntelliJ
-
-The plugin [LO-TEK Interfaces](https://plugins.jetbrains.com/plugin/35516-lo-tek-interfaces) runs the same check while you type, also in HTML in a Kotlin string marked with `@Language("HTML")` or `// language=HTML`. See [The editor](../the-editor/#jetbrains).
-
-With the builder functions it does four more things in Kotlin:
-
-- completion shows the description and the default of each option next to it;
-- it warns about a set on an element its part cannot be, like `label { lt(field.control) }`, and moves it where exactly one element can take it;
-- it warns about `ButtonVariant.of(value)!!`, which throws without saying what the value was, about an id from the loop index, a random value or the same text in every row, and about `Lt.field(error = true)` without `field.error`, and `warning = true` without `field.warning`;
-- `ltfield`, `lttabs` and one for each of the other web components, at the top level of a file, insert the Kotlin recipe from the component page, with the ids left for you to fill in.
+| Call | What it gives |
+| --- | --- |
+| `Lotek.complete(text, offset)` | What can be written at a position in a template: classes, values, and the `<lt-…>` elements with their attributes. With `html = true` the elements are left out, for an editor that knows them already |
+| `Lotek.hover(text, offset)` | What there is to say about the word at a position, as Markdown, or `null` |
+| `Anatomies.created(anatomy, id)` and `Anatomies.withItem(…)` | A new component, as a design tool creates it, and the same one with one more tab, row or option |
+| `Anatomies.variants(anatomy, instance)` | The component with each of its alternatives and optional parts |
+| `Anatomies.render(Lotek.manifest, "tabs", instance)` | The HTML for it |
+| `Anatomies.canDrop(Lotek.manifest, name, path)` | Whether a component can be dropped in a place, and why not when it cannot |

@@ -372,7 +372,7 @@ describe("lt.field together with the field functions", () => {
  * swap: if you add a builder function and a helper at the same time, the
  * number stays put, and a renamed name does not change it at all.
  */
-const BUILDER_FUNCTION_COUNT = 49
+const BUILDER_FUNCTION_COUNT = 52
 
 /**
  * Those that give attributes per part rather than one flat set, and
@@ -382,6 +382,7 @@ const COMPOSITE_NAMES = [
   "dialog",
   "errorSummary",
   "field",
+  "navigation",
   "popover",
   "sessionTimeout",
   "suggestion",
@@ -398,6 +399,7 @@ describe("the shape of the namespace", () => {
     ([name, value]) =>
       typeof value === "function" &&
       name !== "setAttributes" &&
+      name !== "toHtml" &&
       name !== "isState" &&
       name !== "isMarker" &&
       // The composite builder functions give one attribute set per element
@@ -455,7 +457,7 @@ describe("attributes only the morpher reads", () => {
   const MORPHER_ATTRIBUTES = ["data-ignore-morph", "data-preserve-attr"]
 
   /** Everything in `lt` that is not a builder function. */
-  const HELPERS = ["setAttributes", "isState", "isMarker"]
+  const HELPERS = ["setAttributes", "toHtml", "isState", "isMarker"]
 
   /**
    * One valid call per builder function that gives attributes per part rather
@@ -468,6 +470,7 @@ describe("attributes only the morpher reads", () => {
       dialog: () => lt.dialog({ titleId: "title" }),
       errorSummary: () => lt.errorSummary({ count: 2, id: "errors" }),
       field: () => lt.field({ id: "email", help: true, error: true }),
+      navigation: () => lt.navigation({ id: "menu", label: "Main menu" }),
       popover: () => lt.popover({ id: "panel" }),
       sessionTimeout: () => lt.sessionTimeout({ titleId: "session" }),
       suggestion: () =>

@@ -73,6 +73,19 @@ fun DL.ltTermEntry(entry: Map<String, String>, block: DL.() -> Unit) {
     }
 }
 
+/**
+ * A pair in a description list: the `div` around a `dt` and its `dd`. As in
+ * [ltTermEntry], kotlinx.html allows `dt` and `dd` only directly in `dl`.
+ *
+ * ```kotlin
+ * dl { lt(Lt.descriptionList()); ltDescriptionListPair { dt { +"Budget" }; dd { +"EB 5,000,000" } } }
+ * ```
+ */
+fun DL.ltDescriptionListPair(block: DL.() -> Unit) {
+    val list = this
+    div { list.block() }
+}
+
 /** `<lt-rows>`: keeps the rows the reader has opened in a table open when the server writes it again. */
 fun FlowContent.ltRows(block: LtElement.() -> Unit = {}) = element("lt-rows", block)
 

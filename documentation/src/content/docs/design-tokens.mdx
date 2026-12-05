@@ -1,30 +1,28 @@
 ---
 title: Design tokens
-description: Colours, sizes and typography as CSS variables, TypeScript constants and a Tailwind theme.
+description: The names and values of LO-TEK's colours, spaces and text sizes, for use in your own CSS and TypeScript.
 ---
 
 import Preview from "../../components/Preview.astro"
 import TokenSamples from "../../components/TokenSamples.astro"
 
-Every value is a CSS variable in `tokens.css`: colours, spacing and font sizes alike.
+Design tokens are the values all of LO-TEK is built from, such as the colours, the spaces and the text sizes. Each of them is a CSS variable, so you can use them for the parts of your application you make yourself. Those parts then look like the rest, and follow the light and the dark theme and [your own theme](../your-own-theme/).
 
-```js
-import "@lo-tek/interfaces/tokens.css"
-```
+The variables are in `lotek.css`. If you import the stylesheets one by one, they are in `tokens.css`.
 
 ```css
 .my-component {
-	color: var(--lt-color-accent-fill);
+	color: var(--lt-color-neutral-text);
 	padding: var(--lt-spacing-4);
 	font-size: var(--lt-font-size-m);
 }
 ```
 
-## Colours as a matrix
+This page is for looking up the names. To give a token another value, see [Customising](../customising/).
 
-One colour layer, not two. A colour is a point in a matrix of **family**, what it means, and **role**, what it does. The name is `--lt-color-<family>-<role>`.
+## Colours
 
-Every family has the same roles. That structure is what makes them match: a danger area and a brand area look like siblings because they are built from the same roles at the same lightnesses.
+The name of a colour has two parts that vary, `--lt-color-<family>-<role>`. The family says what the colour means, and the role says what it is used for. `--lt-color-danger-text` is the colour of a text about an error, for example. All the families have the same roles.
 
 ### Families
 
@@ -40,30 +38,28 @@ Every family has the same roles. That structure is what makes them match: a dang
 
 ### Roles
 
-Nine roles, the same for every family. Text and border have three steps each, mirroring each other.
+The last column is the contrast you can rely on, in LO-TEK's own colours and in a theme from the generator. Body text needs 4.5:1 in WCAG AA, and the edge of a field needs 3:1. `raised` in the table is `--lt-color-neutral-raised`, for a surface of your own that lies above a card.
 
-| Role | For | Promise |
+| Role | Used for | Contrast |
 | --- | --- | --- |
-| `surface` | Tinted surface: a badge, an alert, a section | none |
-| `border-subtle` | Decorative line, such as between two rows | none |
+| `surface` | A tinted surface, such as a badge, an alert or a section | none |
+| `border-subtle` | A line for decoration, such as between two rows | none |
 | `border` | The border around a field or a surface | 3.1:1 against the page, against `raised` and against its own `surface` |
-| `border-strong` | The field border on hover, and a table rule | follows from `border`, which it lies outside |
-| `fill` | Filled surface: a button, a checked checkbox | 3.1:1 against the page and against `raised` |
-| `content` | The text on top of `fill`, and on top of `text` on a button on hover | 4.6:1 against `fill` and against `text` |
-| `text-subtle` | Muted text: help text, placeholders | 4.6:1 against the page, against `neutral-surface` and against `raised` |
-| `text` | The family's colour as text, and the button on hover | the same three, and against its own `surface` |
-| `text-strong` | Body text, headings and the link on hover | the same three |
+| `border-strong` | The border of a field under the pointer, and the lines of a table | more than `border` |
+| `fill` | A filled surface, such as a button or a checked checkbox | 3.1:1 against the page and against `raised` |
+| `content` | Text on `fill`, and on `text` when the pointer is over a button | 4.6:1 against `fill` and against `text` |
+| `text-subtle` | Muted text, such as help text and placeholders | 4.6:1 against the page, against `neutral-surface` and against `raised` |
+| `text` | Text in the colour of the family, and the button under the pointer | the same three, and against its own `surface` |
+| `text-strong` | Body text, headings and a link under the pointer | the same three |
 
-The neutral family has two extra roles, because it carries the page itself:
+The neutral family has two more, for the surfaces the rest lies on. All text colours have enough contrast against both.
 
-| Token | For | Promise |
-| --- | --- | --- |
-| `--lt-color-neutral-canvas` | The page | every text role in every family holds against it |
-| `--lt-color-neutral-raised` | A surface lying above a card | the same |
+| Token | Used for |
+| --- | --- |
+| `--lt-color-neutral-canvas` | The page, and a plain card |
+| `--lt-color-neutral-raised` | A surface that lies above a card |
 
-Text has to hold against all three layers: the page, `neutral-surface` and `neutral-raised`. A plain card has the page background (`canvas`), a filled card has `neutral-surface`, and a surface above a card has `neutral-raised`. If text only held against the page, a card on a card would become unreadable without anything saying so.
-
-Each row is a family, each square a role, in the order above:
+Each row here is a family, and each square a role, in the same order as the table:
 
 <TokenSamples matrix={[
   "accent",
@@ -77,33 +73,31 @@ Each row is a family, each square a role, in the order above:
   "success",
 ]} />
 
-### Contrast by construction
+A filled header or section has other values for the same roles, so text can be read there too. See [Brand surfaces](../brand-surfaces/).
 
-The hue is yours, the lightness is the role's. The lightnesses are not picked by hand: they are computed against a sweep around the whole colour wheel at the highest chroma sRGB can show. That is why the promises hold whatever brand colour you give, and there is no adjustment pass afterwards. Your colour is still moved to the role's lightness, and a light one is moved far: [Your own theme](../your-own-theme/#what-became-of-your-colour) shows how the generator says so.
+### Other colours, shadows and icons
 
-If you write your own values, keeping the promises is up to you. `lotek check-theme theme.css` tells you which cell breaks and why.
-
-### Tokens outside the matrix
-
-| Token | For |
+| Token | Used for |
 | --- | --- |
-| `--lt-color-disabled-surface`, `--lt-color-disabled-text` | Disabled controls. Exempt from the contrast requirement in WCAG 1.4.3, and muted on purpose: a control that is off should look off |
-| `--lt-color-overlay` | The surface behind a modal |
-| `--lt-shadow-overlay` | The shadow under a panel lying above the page |
-| `--lt-focus-ring` | The whole ring around whatever has focus, as an `outline` shorthand. The width and style apply everywhere, the colour does not (see below the table) |
-| `--lt-icon-search`, `--lt-icon-check`, `--lt-icon-dash`, `--lt-icon-calendar`, `--lt-icon-clock` | Icons drawn into a background |
+| `--lt-color-disabled-surface`, `--lt-color-disabled-text` | Controls that are switched off. They are muted on purpose, and WCAG has no contrast requirement for them. For text the user should read, use `neutral` |
+| `--lt-color-overlay` | The surface behind a modal dialog |
+| `--lt-shadow-overlay` | The shadow under a panel that lies above the page |
+| `--lt-focus-ring` | The ring around what has focus, as a value for `outline` |
+| `--lt-icon-search`, `--lt-icon-check`, `--lt-icon-dash`, `--lt-icon-calendar`, `--lt-icon-clock` | Icons, as a value for `background-image` |
+| `--lt-theme-<family>-<role>` | The value a colour has in the theme, also inside a [brand surface](../brand-surfaces/), where the colour itself has another. `--lt-theme-focus-ring`, the two `disabled` colours and the two icons in a checkbox have one too |
+| `--lt-surface-fill`, `--lt-surface-content`, `--lt-surface-text` | Set by `data-surface`: the fill of the surface, the text on it, and the tint of the rows and buttons under the pointer |
+| `--lt-surface-ring` | Set by `data-surface`: the colour of a focus ring drawn on the surface. If your own component has a ring in another colour, write `var(--lt-surface-ring, <the colour>)` |
+| `--lt-surface-icon-check`, `--lt-surface-icon-dash` | The tick and the dash of a checkbox on a brand surface |
 
-The colour in `--lt-focus-ring` does not apply everywhere. It is replaced on purpose in the invalid state (Input, Textarea, Select, Checkbox, Radio), in the success state (Input, Textarea, Select), in Skip Link and Error Summary, and on the selected option in Select with a styled list and in Toggle Group, where the ring sits on a coloured surface. If you change the colour in the token, it does not apply there.
+If you change some of these, there are three things to know:
 
-`--lt-color-disabled-surface`, `--lt-color-disabled-text` and `--lt-focus-ring` are built from other tokens and declared again at every theme boundary, so they follow the element's theme. If you override one of them on `:root`, the override does not apply inside a `data-theme`. Write it on `[data-theme="light"]` and `[data-theme="dark"]` as well, the way the colours are written in [Customising](../customising/).
-
-**The icons do not follow the matrix.** An icon drawn into a background cannot read a CSS variable: the stroke is painted into the image itself. They therefore have a dark and a light version, and switch with the theme. If you use them yourself, set them as `background-image`.
-
-**`disabled` or `neutral`?** They look alike, but the requirements differ. `disabled` is for controls that are switched off. `neutral` is for muted information the user is meant to read or press, and keeps its promise. If the element is switched off, use `disabled`.
+- The colour in `--lt-focus-ring` is not used everywhere. A field with an error or a success message has a ring in that colour, and the skip link, the error summary, the toggle group and the styled select have their own.
+- `--lt-focus-ring` and the two `disabled` colours are set again on every element with `data-theme`. [A colour for each theme](../customising/#a-colour-for-each-theme) shows how to change them everywhere.
+- The icons are images, and an image cannot read a CSS variable. If you replace one, you need a version for the light theme and one for the dark.
 
 ## Size scale
 
-One scale, `--lt-spacing-*`, for everything spatial: `padding`, `margin`, `gap`, `width`, `height`. Four pixels as the base unit, as in Tailwind, so `--lt-spacing-4` matches `p-4`.
+`--lt-spacing-*` is used for everything that takes up room: `padding`, `margin`, `gap`, `width` and `height`. The number is how many times four pixels it is, as in Tailwind, so `--lt-spacing-4` is the same as `p-4`.
 
 | Variable | Value | Tailwind |
 | --- | --- | --- |
@@ -121,9 +115,32 @@ One scale, `--lt-spacing-*`, for everything spatial: `padding`, `margin`, `gap`,
 | `--lt-spacing-12` | 3rem | `12` |
 | `--lt-spacing-16` | 4rem | `16` |
 
+### Change the scale
+
+The steps are not computed from each other, so if you want more or less room everywhere, give all of them a new value. If you only change some, the components no longer fit together.
+
+```css
+:root {
+	--lt-spacing-0-5: 0.15rem;
+	--lt-spacing-1: 0.3rem;
+	--lt-spacing-2: 0.6rem;
+	--lt-spacing-3: 0.9rem;
+	--lt-spacing-4: 1.2rem;
+	--lt-spacing-5: 1.5rem;
+	--lt-spacing-6: 1.8rem;
+	--lt-spacing-7: 2.1rem;
+	--lt-spacing-8: 2.4rem;
+	--lt-spacing-10: 3rem;
+	--lt-spacing-12: 3.6rem;
+	--lt-spacing-16: 4.8rem;
+}
+```
+
+`--lt-spacing-px` is always one pixel, and stays as it is.
+
 ## Typography
 
-Its own rhythm rather than a numeric scale, so the name says how large the text is relative to body text.
+The text sizes have names and not numbers. `--lt-font-size-m` is body text, and the others are smaller or larger than that.
 
 <Preview
   layout="stack"
@@ -150,30 +167,26 @@ Its own rhythm rather than a numeric scale, so the name says how large the text 
   <p class="sample sample-mega">mega, 2.625rem</p>
 </Preview>
 
-`--lt-font-size-m` is body text. `--lt-font-size-reference` is `16px`, the base size the rem values are computed from.
+`--lt-font-size-reference` is `16px`, the size of `1rem` in a browser with the default settings.
 
 ### Weight and line height
 
-The values are the ones the components already had written out. They became tokens because an organisation adopting the system often has its own typography, and then the difference should be set in one place rather than in twenty stylesheets.
-
-| Token | Value | Used by |
+| Token | Value | Used for |
 | --- | --- | --- |
-| `--lt-font-weight-regular` | 400 | the markers "(required)" and "(optional)" on label and fieldset |
-| `--lt-font-weight-medium` | 500 | button, error text |
-| `--lt-font-weight-semibold` | 600 | accordion, alert, avatar, badge, breadcrumbs, card, dialog, error summary, fieldset, label, pagination, session timeout, table, tabs, toggle group |
-| `--lt-font-weight-bold` | 700 | heading, and the asterisk marking a required field |
-| `--lt-line-height-default` | 1.5 | 25 stylesheets: button, input, textarea, select, table, tabs, dialog and the rest of the controls |
-| `--lt-line-height-heading` | 1.2 | heading |
-| `--lt-line-height-article` | 1.6 | paragraph, list, card text |
-| `--lt-line-height-compact` | 1.4 | help text, error text, tooltip, tag, card title, dialog title, the error summary's title, the connection status bar |
+| `--lt-font-weight-regular` | 400 | The words "(required)" and "(optional)" after a label |
+| `--lt-font-weight-medium` | 500 | Buttons and error texts |
+| `--lt-font-weight-semibold` | 600 | Labels, and the titles in components such as cards, dialogs, alerts and tables |
+| `--lt-font-weight-bold` | 700 | Headings |
+| `--lt-line-height-default` | 1.5 | Most components, such as buttons, fields, tables and tabs |
+| `--lt-line-height-heading` | 1.2 | Headings |
+| `--lt-line-height-article` | 1.6 | Paragraphs, lists and the text in a card |
+| `--lt-line-height-compact` | 1.4 | Small texts, such as help texts, error texts, tooltips and tags |
 
-The button, the heading and the paragraph read them through their own component variable, so a theme can change every button without changing all text: `font-weight: var(--lt-button-font-weight, var(--lt-font-weight-medium))`. The others read the token directly. The split is deliberate: a separate variable per component is worth it where you want to tell them apart, and pure noise where you do not.
-
-Three line heights are still plain numbers in the stylesheets. `1` in pagination, avatar and the close button on the toast is not typography but a way to centre a number or a cross in a circle. `1.3` and `1.55` appear in one component each.
+A change here reaches every component that uses the token. The button, the heading and the paragraph also have [variables of their own](../all-component-variables/), such as `--lt-button-font-weight`, so you can change one of them alone.
 
 ## TypeScript
 
-Every variable name exists as a typed lookup table:
+The names and the values are also in the package, with types, so a misspelt name is an error in the editor:
 
 ```ts
 import {
@@ -186,16 +199,14 @@ const token: CssToken = "--lt-color-accent-fill"
 element.style.setProperty(token, "red")
 
 colorTokens["--lt-color-accent-fill"] // "#226dba"
-cssTokens["--lt-font-size-mega"]         // "2.625rem"
+cssTokens["--lt-font-size-mega"]      // "2.625rem"
 ```
 
-If you write `--lt-color-accent-fil`, you get an error in the editor instead of a `var()` that silently falls back to nothing. The same goes for a role that does not exist: `--lt-color-accent-fill-hover` is a type error, not an empty value.
-
-The colours are in `colorTokens` and `darkColorTokens`, the rest in `cssTokens`. The split exists because the colours are computed by the contract and are therefore not written in the source. `CssToken` covers both, since the colour names are derived from the two axes.
+`colorTokens` has LO-TEK's own colours in the light theme, `darkColorTokens` has them in the dark one, and `cssTokens` has everything else. `CssToken` is the type for all the names.
 
 ## Breakpoints and containers
 
-Build-time values, not CSS variables, and therefore exported as constants:
+CSS variables cannot be used in a media query, so the breakpoints are constants in TypeScript. So are the widths for page layout:
 
 ```ts
 import { Breakpoints, Containers } from "@lo-tek/interfaces/tokens"
@@ -204,44 +215,6 @@ Breakpoints.md   // "768px"
 Containers.aside // "384px"
 ```
 
-The breakpoints follow Tailwind: `sm` 640px, `md` 768px, `lg` 1024px, `xl` 1280px, `2xl` 1536px.
+The breakpoints have the values Tailwind has: `sm` is 640px, `md` 768px, `lg` 1024px, `xl` 1280px and `2xl` 1536px.
 
-## Tailwind
-
-The theme is a CSS file, not a JavaScript preset. The package therefore has no dependency on Tailwind at all, and two Tailwind versions cannot conflict: the version in your app is the one that reads the file.
-
-```css
-/* app.css */
-@layer theme, base, lotek, lotek-theme, components, utilities;
-
-@import "tailwindcss";
-@import "@lo-tek/interfaces/tokens.css";
-@import "@lo-tek/interfaces/tailwind.css";
-```
-
-The first line is the most important one. See [Customising](../customising/#tailwind-and-the-layer-order) for why.
-
-Everything the theme adds is named `lt-`, like the other classes in the system. That way `bg-neutral-100` is still Tailwind's own colour.
-
-Every cell in the matrix becomes a class with the same name: `bg-lt-accent-fill` reads `--lt-color-accent-fill`.
-
-| Class | Value |
-| --- | --- |
-| `bg-lt-accent-fill` | `--lt-color-accent-fill` |
-| `text-lt-accent-text` | `--lt-color-accent-text` |
-| `bg-lt-danger-surface` | `--lt-color-danger-surface` |
-| `text-lt-neutral-text-subtle` | `--lt-color-neutral-text-subtle` |
-| `border-lt-neutral-border` | `--lt-color-neutral-border` |
-| `text-lt-mega` | `--lt-font-size-mega` |
-| `max-w-lt-aside` | 384px |
-| `shadow-lt-overlay` | `--lt-shadow-overlay` |
-
-The spacing is tied to the base unit: Tailwind computes `p-4` as `calc(var(--spacing) * 4)`, and `--spacing` is set to `--lt-spacing-1`. `p-4` is thus four times the unit, which is `--lt-spacing-4`. The steps are separate values and are not computed from the unit, so if you change the scale, rewrite every step and not just `--lt-spacing-1`. Otherwise the Tailwind classes, and whatever in the components uses the unit directly, follow along, while the rest of the components stay where they were. [Tailwind](../tailwind/#spacing-is-the-same) shows how.
-
-The breakpoints are left out on purpose. LO-TEK's `sm` to `2xl` have the same values Tailwind already uses, so `md:` works as before.
-
-The classes are not written from memory: every pull request compiles the theme with a real Tailwind and checks that every colour in the matrix comes out as a class with its token in it.
-
-The full setup, with examples mixed freely with the components, is on [Tailwind](../tailwind/).
-
-To change colours, shape or size, see [Customising](../customising/).
+If you use Tailwind, every colour, text size and width here is a class as well. See [Tailwind](../tailwind/).

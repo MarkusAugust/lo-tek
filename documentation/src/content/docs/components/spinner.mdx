@@ -6,7 +6,7 @@ description: A wait indicator for something in progress. CSS component with one 
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-A ring that spins while something loads. If you know how long it takes, or how far it has got, [Progress](../progress/) is better. This one only says that something is in progress.
+A ring that turns while something loads. If you know how far it has come, use [Progress](../progress/), which shows that too.
 
 ## How to use it
 
@@ -18,34 +18,26 @@ A ring that spins while something loads. If you know how long it takes, or how f
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** you spread the attributes in. That is the route in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
 <span {...lt.spinner({ size: "small" })} />
 ```
 
-The import goes to `/react` here, since the block is JSX. From there the keys are called `className` and `htmlFor`. In Astro and anything else without React you import `@lo-tek/interfaces` and get `class` and `for`.
-
-**If the element is already there,** you set them on it. That is the route when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on a ring that stands alone
 import { lt } from "@lo-tek/interfaces"
 
 const ring = document.querySelector<HTMLElement>("#waiting")
 
+// `label` writes role="status" and aria-label. Without it the ring gets
+// aria-hidden="true", so an aria-label you write by hand is never read.
 lt.setAttributes(ring, lt.spinner({ size: "small", label: "Loading sectors" }))
 ```
 
-`label` gives both `role="status"` and `aria-label`, since the ring has no name without both. If you leave it out, the ring is just a shape, and `lt.spinner()` hides it from screen readers with `aria-hidden="true"`. So give the name through `label`, never as `aria-label` by hand: a hand-written name would sit on a ring that is hidden. See [Type-safe use](../../type-safe-use/).
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -62,15 +54,15 @@ fun FlowContent.spinners() {
 </Fragment>
 </Example>
 
-| `data-size` | Used for |
-| --- | --- |
-| `small` | Inside a button or a table row |
-| *(omitted)* | Next to a text |
-| `large` | In the middle of a page or in a panel that is loading |
+| `data-size` | `size` | Used for |
+| --- | --- | --- |
+| `small` | `small` | In a button or a table row |
+| *(omitted)* | `medium` | Beside a text |
+| `large` | `large` | In the middle of a page, or in a panel that is loading |
 
 ## With text beside it
 
-Someone listening to the page gets nothing from a ring. Let a visible text carry the message. The ring can get a name with `aria-label`, but it is not certain to be announced by itself; see below.
+A screen reader gets nothing from a ring, so write what is going on beside it:
 
 <Example styles={["spinner"]} code={`
 <p role="status">
@@ -79,19 +71,15 @@ Someone listening to the page gets nothing from a ring. Let a visible text carry
 </p>
 `} />
 
-If the text is visible, the ring has no `label`, and `lt.spinner()` then writes `aria-hidden="true"` on it. If the ring also had a name, the wait would be announced twice.
+Have an empty `<p role="status">` on the page from the start, and put the ring and the text in it when the wait begins. The text is then read out.
 
-The paragraph is announced when the text is inserted into it. So leave `<p role="status">` empty in the page beforehand, and write the ring and the text into it when the wait begins.
-
-The ring is `inline-block`, so it sits in line with the text by itself. If you want them on the same baseline with a fixed gap, that is the app's layout: `display: flex`, `align-items: center` and `gap` on the paragraph.
-
-If the ring stands alone, it gets the role and the name itself:
+## A ring alone
 
 ```html
 <span class="lt-spinner" role="status" aria-label="Loading sectors"></span>
 ```
 
-That gives the ring a name when someone looks for it, but it is not certain to be announced by itself. A region with `role="status"` announces changes to its content, and the ring has no content. If it matters that the wait is reported, use the paragraph with text above, in a status element that is in the page before the wait starts.
+The ring has a name, but a screen reader may not say by itself that the wait has begun. If it has to, write a text beside the ring.
 
 ## Inside a button
 
@@ -102,29 +90,25 @@ That gives the ring a name when someone looks for it, but it is not certain to b
 </button>
 ```
 
-Let the button text change from "Restart relay 14" to "Restarting relay 14". Then the button says what is happening, also for someone who does not see the ring.
+Change the text too. The button said "Restart relay 14" before.
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-spinner` | The ring. The size comes from `data-size`. |
+| `.lt-spinner` | The ring |
 
 | Variable | Default |
 | --- | --- |
-| `--lt-spinner-size` | `var(--lt-spacing-6)` |
-| `--lt-spinner-thickness` | `2px` |
+| `--lt-spinner-size` | `var(--lt-spacing-6)`. The small and the large ring have their own |
+| `--lt-spinner-thickness` | `2px`. The large ring has its own |
 
-The variables apply to the default size. `data-size="small"` and `data-size="large"` set their own size, and `large` its own thickness as well.
-
-If the user has asked for reduced motion in their system, the ring spins more slowly. It does not stop completely: an indicator that stands still no longer says that something is in progress.
-
-See [Customising](../../customising/) for how the variables and the layer work.
+See [Customising](../../customising/).
 
 ## Accessibility
 
-<ScreenReaderContract component="spinner" />
+- Wait a little before you show the ring. A short flash only disturbs.
+- Say what is loading, not only "Loading".
+- When the wait is over, move the focus to the result, or say so in an element with `role="status"`.
 
-- Wait a little before you show it. A ring that flashes past in 100 milliseconds is more disturbing than nothing.
-- Say what is loading, not just that something is loading. "Tracing the fault in sector 9" is worth more than "Loading".
-- When the wait is over, move focus to where the result appeared, or report it in a `role="status"` element. Otherwise the user is left without knowing that anything happened.
+<ScreenReaderContract component="spinner" />

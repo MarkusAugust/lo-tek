@@ -55,6 +55,40 @@ class DiagnosticsTest : BasePlatformTestCase() {
         assertTrue("the finding should cover the attribute, got $out", out.single().first.startsWith("data-variant"))
     }
 
+    fun `test a hole in a Kotlin string gives no finding`() {
+        // As the builder functions are written into a string, and as a
+        // server puts a page together.
+        val markup =
+            listOf(
+                "<a class='lt-link' ${'$'}{attributes}>Jobs</a>",
+                "<a class='lt-link' ${'$'}attributes>Jobs</a>",
+                "<button class='lt-button' data-variant='${'$'}variant'>Save</button>",
+                "<button class='lt-${'$'}{kind}'>Save</button>",
+                "<button class='lt-button'>${'$'}label</button>",
+                "<lt-field>${'$'}label${'$'}control</lt-field>",
+                "<lt-field><label ${'$'}label>N</label><input ${'$'}control></lt-field>",
+                "<lt-error-summary>${'$'}summary</lt-error-summary>",
+                "<lt-popover ${'$'}attributes></lt-popover>",
+            )
+        val content =
+            markup.withIndex().joinToString("\n") { (i, html) -> "// language=HTML\nval view$i = ${"\"".repeat(3)}$html${"\"".repeat(3)}" }
+        val out = findings("View.kt", "val attributes = \"\"; val variant = \"\"; val kind = \"\"; val label = \"\"; val control = \"\"; val summary = \"\"\n$content")
+        assertTrue("no findings, got $out", out.isEmpty())
+    }
+
+    fun `test a finding after a hole is where it is written`() {
+        val out =
+            findings(
+                "View.kt",
+                """
+                val name = "x"
+                // language=HTML
+                val row = ""${'"'}<p title="${'$'}name">${'$'}{name.length}</p><button class="lt-buton">Save</button>""${'"'}
+                """.trimIndent(),
+            )
+        assertEquals("one finding, got $out", listOf("lt-buton"), out.map { it.first })
+    }
+
     fun `test suppression with a comment works`() {
         val out =
             findings(

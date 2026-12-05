@@ -3,6 +3,33 @@
 The extension has its own version number. It does not follow the package,
 since it only changes when what the editor shows does.
 
+## 0.19.0
+
+The checker and the vocabulary from `@lo-tek/interfaces` 0.51.0.
+
+- **The HTML in TypeScript and JavaScript strings is checked and completed,**
+  as a server writes it for Datastar or htmx: a template literal tagged
+  `html`, a string with `/* HTML */` or `// language=HTML` before it, and any
+  other that begins with a tag and has LO-TEK in it. What is in `${…}` gives
+  no finding. There are no snippets in these. If you have set
+  `lotek.languages` yourself, add `typescript` and `javascript`.
+- **Astro, Vue and Svelte files are read in their own language.** In a correct
+  file a `<button />` was told that it holds what comes after it, and a
+  component in `<lt-field>` was not seen as its control.
+- **Hover over an element or one of its attributes** says what it is in every
+  template language, and not only in HTML and Handlebars.
+- **An attribute that does nothing is reported,** as `data-variant` left on
+  `lt-input`, and so is an attribute written twice with two values. A class
+  that only draws a box or a text can be on any element, so `lt-card` on an
+  `<aside>` is no error.
+- **A flag in a Razor view that is always on** is reported, as
+  `data-optional="@Model.Optional"` in a `.cshtml` file. An expression in a tag,
+  as `@Html.Raw("data-required=\"symbol\"")` in Razor or `@if($errors->has('a'))`
+  in Blade, is read as one attribute.
+- **The new classes are known:** `lt-navigation`, `lt-menu` and
+  `lt-description-list`, with the values of their attributes, and
+  `data-surface` on any element.
+
 ## 0.18.0
 
 The checker and the vocabulary from `@lo-tek/interfaces` 0.50.0.

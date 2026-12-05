@@ -1,6 +1,6 @@
 {
   "name": "@lo-tek/interfaces",
-  "version": "0.50.0",
+  "version": "0.51.0",
   "description": "Framework-agnostic design system: tokens, CSS components and web components.",
   "license": "MIT",
   "author": "August Søberg-Klyver",
@@ -49,6 +49,10 @@
     "./tokens.css": "./src/tokens/tokens.css",
     "./boundary.css": "./src/tokens/boundary.css",
     "./lotek.css": "./dist/lotek.css",
+    "./lotek.js": {
+      "types": "./dist/register.d.ts",
+      "import": "./dist/lotek.js"
+    },
     "./button.css": "./src/components/css/button/button.css",
     "./link.css": "./src/components/css/link/link.css",
     "./sr-only.css": "./src/components/css/sr-only/sr-only.css",
@@ -241,6 +245,16 @@
       "types": "./dist/components/css/table/table.d.ts",
       "import": "./dist/components/css/table/table.js"
     },
+    "./menu.css": "./src/components/css/menu/menu.css",
+    "./menu": {
+      "types": "./dist/components/css/menu/menu.d.ts",
+      "import": "./dist/components/css/menu/menu.js"
+    },
+    "./description-list.css": "./src/components/css/description-list/description-list.css",
+    "./description-list": {
+      "types": "./dist/components/css/description-list/description-list.d.ts",
+      "import": "./dist/components/css/description-list/description-list.js"
+    },
     "./list.css": "./src/components/css/list/list.css",
     "./list": {
       "types": "./dist/components/css/list/list.d.ts",
@@ -265,6 +279,11 @@
     "./breadcrumbs": {
       "types": "./dist/components/css/breadcrumbs/breadcrumbs.d.ts",
       "import": "./dist/components/css/breadcrumbs/breadcrumbs.js"
+    },
+    "./navigation.css": "./src/components/css/navigation/navigation.css",
+    "./navigation": {
+      "types": "./dist/components/css/navigation/navigation.d.ts",
+      "import": "./dist/components/css/navigation/navigation.js"
     },
     "./pagination.css": "./src/components/css/pagination/pagination.css",
     "./pagination": {
@@ -364,8 +383,9 @@
   "scripts": {
     "generate": "bun scripts/generate-manifest-types.ts && bun scripts/generate-theme-schema.ts && bun scripts/extract-recipes.ts && bun scripts/generate-matrix.ts && bun scripts/generate-tokens.ts && bun scripts/generate-tailwind.ts && bun scripts/generate-vocabulary.ts && bun scripts/generate-agent.ts && bun scripts/generate-manifest.ts",
     "build:css": "bun scripts/build-css.ts",
-    "pack": "bun run core && rm -rf dist && tsc -b --force && bun run build:css && npm pack --ignore-scripts",
-    "build:browser": "tsc -b && bun run build:css",
+    "build:js": "bun scripts/build-js.ts",
+    "pack": "bun run core && rm -rf dist && tsc -b --force && bun run build:css && bun run build:js && npm pack --ignore-scripts",
+    "build:browser": "tsc -b && bun run build:css && bun run build:js",
     "vocabulary": "bun scripts/generate-vocabulary.ts",
     "check:vocabulary": "bun scripts/check-vocabulary.ts",
     "check:manifest": "bun scripts/check-manifest.ts",
@@ -373,7 +393,7 @@
     "check:anatomy": "bun scripts/check-anatomy.ts",
     "check:design-tool": "bun scripts/check-design-tool.ts",
     "core": "bun ../core/scripts/build.ts && mkdir -p core && cp ../core/dist/lotek-core.wasm ../core/dist/lotek.wasm core/",
-    "build": "bun run core && bun run generate && bun run test:scripts && rm -rf dist && tsc -b --force && bun run build:css && bun run check:exports && bun run check:server && bun run check:types && bun run check:type-exports && bun run check:writes && bun run check:layers && bun run check:test-files && bun run check:texts && bun run check:identifiers && bun run check:agent && bun run check:vocabulary && bun run check:manifest && bun run check:manifest-schema && bun run check:anatomy && bun run check:design-tool && bun run check:css-witness && bun run check:wording && bun run check:cli && bun run check:version && bun run check:package",
+    "build": "bun run core && bun run generate && bun run test:scripts && rm -rf dist && tsc -b --force && bun run build:css && bun run build:js && bun run check:exports && bun run check:server && bun run check:types && bun run check:type-exports && bun run check:writes && bun run check:layers && bun run check:test-files && bun run check:texts && bun run check:identifiers && bun run check:agent && bun run check:vocabulary && bun run check:manifest && bun run check:manifest-schema && bun run check:anatomy && bun run check:design-tool && bun run check:css-witness && bun run check:wording && bun run check:cli && bun run check:version && bun run check:package",
     "typecheck": "tsc --noEmit",
     "typecheck:tests": "tsc --noEmit -p tsconfig.tests.json",
     "test:scripts": "bun test ./scripts/",

@@ -6,7 +6,7 @@ description: A message about the whole page or the whole form. CSS component wit
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-A box that says something about the whole: that a route was saved, that a sector is dark, that a maintenance window is approaching. If the message is about one field, it belongs under the field as an [Error Text](../error-text/) or a [Help Text](../help-text/).
+A message about the whole page or the whole form, for example that a route was saved. A message about one field belongs under the field, as an [Error Text](../error-text/) or a [Help Text](../help-text/).
 
 ## How to use it
 
@@ -18,7 +18,7 @@ A box that says something about the whole: that a route was saved, that a sector
 </div>
 
 <div class="lt-alert" data-color="info">
-  <p>The console has been updated. You need to sign in again.</p>
+  <p>The console is updated tonight at 02:00. It takes a few minutes.</p>
 </div>
 
 <div class="lt-alert" data-color="success">
@@ -36,28 +36,27 @@ A box that says something about the whole: that a route was saved, that a sector
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** you spread the attributes in. That is the route in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces",
+// and write `class` where this has `className`
 import { lt } from "@lo-tek/interfaces/react"
 
-<div {...lt.alert({ color: "success" })}>
-  <p>Relay 14 is back. Traffic for sector 9 runs through it again.</p>
+<div {...lt.alert({ color: "danger" })}>
+  <p className={lt.alert.title}>Sector 9 is dark</p>
+  <p>Crews are on the way.</p>
 </div>
 ```
 
-The import goes to `/react` here, since the block is JSX. From there the keys are called `className` and `htmlFor`. In Astro and anything else without React you import `@lo-tek/interfaces` and get `class` and `for`.
-
-**If the element is already there,** you set them on it. That is the route when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on a box that is already on the page with a message in it
 import { lt, type AlertColor } from "@lo-tek/interfaces"
 
 const box = document.querySelector<HTMLElement>("#status")
 if (!box) throw new Error("element not found")
 
+// If the colour comes from outside, lt.alert.isColor(x) says whether it is one of
+// these.
+//
 // Arrow function, not `function`: a hoisted function declaration does not
 // inherit the narrowing of `box` above, and then it is `null` again inside the body.
 const show = (color: AlertColor, text: string) => {
@@ -66,12 +65,8 @@ const show = (color: AlertColor, text: string) => {
 }
 ```
 
-If the colour comes from a response from outside, validate it with `lt.alert.isColor(x)`. `lt.alert.title` gives the class for the heading. See [Type-safe use](../../type-safe-use/).
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -84,7 +79,7 @@ fun FlowContent.alerts() {
         p { lt(Lt.alert.title); +"Incident LAT-0412 has been logged" }
         p { +"The duty crew reports back within the hour." }
     }
-    div { lt(Lt.alert(color = AlertColor.INFO)); p { +"The console has been updated. You need to sign in again." } }
+    div { lt(Lt.alert(color = AlertColor.INFO)); p { +"The console is updated tonight at 02:00. It takes a few minutes." } }
     div { lt(Lt.alert(color = AlertColor.SUCCESS)); p { +"Relay 14 is back. Traffic for sector 9 runs through it again." } }
     div { lt(Lt.alert(color = AlertColor.WARNING)); p { +"Someone is on the wire in sector 3." } }
     div {
@@ -106,32 +101,39 @@ fun FlowContent.alerts() {
 | `warning` | Something needs attention, but stops nothing |
 | `danger` | Something went wrong, or stops the user |
 
-## Role when the message appears later
+## A message that appears later
 
-The role is not part of `data-color`, because it depends on *when* the message appears, not on what it means.
+Which role the message needs depends on when it appears.
 
-| Situation | What you set |
+| When | What you write |
 | --- | --- |
-| The message is in the markup when the page loads | No role |
-| The message appears while the user is working | `role="status"` |
-| The user has to stop and do something now | `role="alert"` |
+| The message is on the page when it loads | No role |
+| It appears while the user is working | `role="status"`. The screen reader finishes what it is saying first |
+| It appears, and the user has to stop and do something | `role="alert"`. It interrupts the screen reader |
+
+The element with the role has to be on the page from the start, and empty. Put the box in it when there is a message. If the role comes together with the text, some screen readers say nothing.
 
 ```html
-<div class="lt-alert" data-color="danger" role="alert">
-  <p class="lt-alert__title">Your routes were not saved</p>
-  <p>The wire did not respond. Try again in a moment.</p>
-</div>
+<!-- On the page from the start. It has no look of its own while it is empty. -->
+<div role="alert" id="routes"></div>
+
+<script type="module">
+  // Call it when the routes could not be saved.
+  function showNotSaved() {
+    document.getElementById("routes").innerHTML = `
+      <div class="lt-alert" data-color="danger">
+        <p class="lt-alert__title">Your routes were not saved</p>
+        <p>The wire did not respond. Try again in a moment.</p>
+      </div>`
+  }
+</script>
 ```
-
-`role="alert"` interrupts what the screen reader is doing. Use it only when the interruption is justified. `role="status"` waits until the user has finished their sentence.
-
-The element must be in the DOM before you fill it with text. If you insert the whole box already filled in, the screen reader does not notice the change.
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-alert` | The box itself. The colour comes from `data-color`. |
+| `.lt-alert` | The box. The colour comes from `data-color` |
 | `.lt-alert__title` | The heading inside the box |
 
 | Variable | Default |
@@ -140,13 +142,13 @@ The element must be in the DOM before you fill it with text. If you insert the w
 | `--lt-alert-radius` | `var(--lt-spacing-1)` |
 | `--lt-alert-accent` | `var(--lt-spacing-1)`, the width of the stripe along the edge |
 
-Each colour has a stripe on the edge and a faint surface behind the text, and the body text keeps its contrast against that surface in both themes. See [Customising](../../customising/).
+See [Customising](../../customising/).
 
 ## Accessibility
 
-<ScreenReaderContract component="alert" />
+- Say in words what happened. Not everyone sees the colour.
+- Say what the user can do. "Try again in a moment" helps more than "An error occurred".
+- Show one message at a time, so the user finds the one that matters.
+- If the message can be closed, let the button say what it closes.
 
-- The colour alone says nothing. The text must carry the message for someone who cannot tell green from red as well.
-- One message at a time. Three boxes on top of each other read as noise, and the user cannot find the one that matters.
-- Say what the user should do. "Try again in a moment" helps where "An error occurred" does not.
-- If the message can be closed, give the close button a text that says what is being closed, not just a cross.
+<ScreenReaderContract component="alert" />

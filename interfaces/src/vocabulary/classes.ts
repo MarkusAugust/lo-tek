@@ -45,6 +45,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -66,6 +69,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -89,6 +95,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "p"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -113,6 +122,9 @@ export const classes: Classes = {
       },
       {
         "tag": "button"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -154,6 +166,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "ul"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -167,6 +182,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "span"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -204,6 +222,12 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "ol"
+      },
+      {
+        "tag": "ul"
+      },
+      {
+        "tag": "menu"
       }
     ],
     "attributes": {}
@@ -239,6 +263,9 @@ export const classes: Classes = {
         }
       },
       {
+        "tag": "summary"
+      },
+      {
         "tag": "input",
         "attributes": {
           "type": [
@@ -257,6 +284,16 @@ export const classes: Classes = {
           "danger"
         ],
         "default": "primary"
+      },
+      "data-size": {
+        "values": [
+          "small"
+        ],
+        "default": "medium"
+      },
+      "data-icon-only": {
+        "values": [],
+        "flag": true
       }
     }
   },
@@ -292,6 +329,9 @@ export const classes: Classes = {
       },
       {
         "tag": "button"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -329,6 +369,9 @@ export const classes: Classes = {
       },
       {
         "tag": "h6"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -381,9 +424,52 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
+  },
+  "lt-description-list": {
+    "component": "description-list",
+    "title": "Description List",
+    "description": "Labels and their values, such as the facts about one job. A CSS component with one class and no JavaScript.",
+    "link": "https://lo-tek.sobernetics.no/components/description-list/",
+    "content": "parts",
+    "parts": {
+      "pair": {
+        "selector": "> div",
+        "description": "The `<div>` around a label and its value. The layout is the pair's, so it is needed.",
+        "content": "parts",
+        "multiple": true
+      },
+      "label": {
+        "selector": "> div > dt",
+        "description": "The label, one or more for each value.",
+        "content": "text",
+        "multiple": true
+      },
+      "value": {
+        "selector": "> div > dd",
+        "description": "The value, one or more for each label. `data-align=\"end\"` puts an amount at the end of the line.",
+        "content": "free",
+        "multiple": true
+      }
+    },
+    "tags": [
+      {
+        "tag": "dl"
+      }
+    ],
+    "attributes": {
+      "data-variant": {
+        "values": [
+          "divided"
+        ],
+        "default": "default"
+      }
+    }
   },
   "lt-divider": {
     "component": "divider",
@@ -394,6 +480,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "hr"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -418,6 +507,9 @@ export const classes: Classes = {
       },
       {
         "tag": "span"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -562,6 +654,12 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "ul"
+      },
+      {
+        "tag": "ol"
+      },
+      {
+        "tag": "menu"
       }
     ],
     "attributes": {}
@@ -590,6 +688,9 @@ export const classes: Classes = {
       },
       {
         "tag": "h6"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -617,6 +718,9 @@ export const classes: Classes = {
       },
       {
         "tag": "span"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -639,6 +743,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "svg"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -662,6 +769,9 @@ export const classes: Classes = {
         ],
         "default": "default"
       }
+    },
+    "removed": {
+      "data-variant": "A date or time field gets its icon from `type`. Take `data-variant` away."
     }
   },
   "lt-label": {
@@ -754,6 +864,9 @@ export const classes: Classes = {
       },
       {
         "tag": "ol"
+      },
+      {
+        "tag": "menu"
       }
     ],
     "attributes": {
@@ -765,6 +878,140 @@ export const classes: Classes = {
         "default": "default"
       }
     }
+  },
+  "lt-menu": {
+    "component": "menu",
+    "title": "Menu",
+    "description": "The list of actions in a popover, where each action fills its row. A CSS component with two classes and no JavaScript of its own.",
+    "link": "https://lo-tek.sobernetics.no/components/menu/",
+    "content": "parts",
+    "parts": {
+      "item": {
+        "selector": "> li",
+        "description": "One action: a ghost button, a link that looks like one, or a form with one.",
+        "content": "free",
+        "multiple": true
+      },
+      "group": {
+        "selector": "> .lt-menu__group",
+        "description": "The item that starts a new group, with a line above it. The list is one list to a screen reader.",
+        "content": "free",
+        "multiple": true,
+        "optional": true
+      }
+    },
+    "tags": [
+      {
+        "tag": "ul"
+      }
+    ],
+    "attributes": {}
+  },
+  "lt-menu__group": {
+    "component": "menu",
+    "title": "Menu",
+    "description": "The list of actions in a popover, where each action fills its row. A CSS component with two classes and no JavaScript of its own.",
+    "link": "https://lo-tek.sobernetics.no/components/menu/",
+    "content": "free",
+    "partOf": "lt-menu",
+    "tags": [
+      {
+        "tag": "li"
+      }
+    ],
+    "attributes": {}
+  },
+  "lt-navigation": {
+    "component": "navigation",
+    "title": "Navigation",
+    "description": "The main navigation of an app, in a row, in a column at the side, or behind a button on a phone. A CSS component without JavaScript.",
+    "link": "https://lo-tek.sobernetics.no/components/navigation/",
+    "content": "parts",
+    "parts": {
+      "button": {
+        "selector": "> button",
+        "description": "The button that opens the menu on a narrow window, with `popovertarget` pointing at the list's id. It is an `lt-button`, and shows only when the places are behind it.",
+        "content": "text",
+        "unique": true,
+        "optional": true
+      },
+      "list": {
+        "selector": "> .lt-navigation__list",
+        "description": "The list of places, with an id and `popover`. Without `popover` and the button, the places are in view at every width.",
+        "content": "parts",
+        "unique": true
+      },
+      "link": {
+        "selector": ".lt-navigation__list a",
+        "description": "The link to a place. The one the user is at has `aria-current=\"page\"`, or `aria-current=\"true\"` when the page is somewhere under it. An icon can come before the text, and a badge after it.",
+        "content": "text",
+        "multiple": true
+      },
+      "heading": {
+        "selector": ".lt-navigation__heading",
+        "description": "The heading over a group: an item with the heading and a `<ul>` that points at it with `aria-labelledby`.",
+        "content": "text",
+        "multiple": true,
+        "optional": true
+      }
+    },
+    "name": {},
+    "tags": [
+      {
+        "tag": "nav"
+      }
+    ],
+    "attributes": {
+      "data-orientation": {
+        "values": [
+          "vertical"
+        ],
+        "default": "horizontal"
+      },
+      "data-fold": {
+        "values": [
+          "lg"
+        ],
+        "default": "md"
+      }
+    }
+  },
+  "lt-navigation__list": {
+    "component": "navigation",
+    "title": "Navigation",
+    "description": "The main navigation of an app, in a row, in a column at the side, or behind a button on a phone. A CSS component without JavaScript.",
+    "link": "https://lo-tek.sobernetics.no/components/navigation/",
+    "content": "parts",
+    "partOf": "lt-navigation",
+    "tags": [
+      {
+        "tag": "ul"
+      }
+    ],
+    "attributes": {}
+  },
+  "lt-navigation__heading": {
+    "component": "navigation",
+    "title": "Navigation",
+    "description": "The main navigation of an app, in a row, in a column at the side, or behind a button on a phone. A CSS component without JavaScript.",
+    "link": "https://lo-tek.sobernetics.no/components/navigation/",
+    "content": "text",
+    "partOf": "lt-navigation",
+    "tags": [
+      {
+        "tag": "span"
+      },
+      {
+        "tag": "p"
+      },
+      {
+        "tag": "h2"
+      },
+      {
+        "tag": "h3"
+      }
+    ],
+    "attributes": {}
   },
   "lt-pagination": {
     "component": "pagination",
@@ -796,6 +1043,12 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "ul"
+      },
+      {
+        "tag": "ol"
+      },
+      {
+        "tag": "menu"
       }
     ],
     "attributes": {}
@@ -810,6 +1063,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "span"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -817,18 +1073,28 @@ export const classes: Classes = {
   "lt-paragraph": {
     "component": "paragraph",
     "title": "Paragraph",
-    "description": "Body text and lead paragraphs with a limited line length. A CSS component with one class and no JavaScript.",
+    "description": "Body text, lead paragraphs and muted text with a limited line length. A CSS component with one class and no JavaScript.",
     "link": "https://lo-tek.sobernetics.no/components/paragraph/",
     "content": "text",
     "tags": [
       {
         "tag": "p"
+      },
+      {
+        "tag": "span"
+      },
+      {
+        "tag": "time"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
       "data-variant": {
         "values": [
-          "lead"
+          "lead",
+          "muted"
         ],
         "default": "default"
       },
@@ -910,6 +1176,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -968,6 +1237,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "form"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1008,6 +1280,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -1045,6 +1320,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "span"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -1096,6 +1374,12 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "ol"
+      },
+      {
+        "tag": "ul"
+      },
+      {
+        "tag": "menu"
       }
     ],
     "attributes": {}
@@ -1140,6 +1424,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1176,6 +1463,21 @@ export const classes: Classes = {
         "content": "free",
         "unique": true,
         "optional": true
+      },
+      "cell": {
+        "selector": "th, td",
+        "description": "A cell. In a column of numbers, write `data-align` on each of them, the heading too.",
+        "content": "free",
+        "multiple": true,
+        "attributes": {
+          "data-align": {
+            "values": [
+              "end"
+            ],
+            "default": "start",
+            "description": "Where the text in the cell begins. `end` is for numbers and dates."
+          }
+        }
       },
       "select": {
         "selector": ".lt-table__select",
@@ -1244,6 +1546,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1278,6 +1583,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -1302,6 +1610,9 @@ export const classes: Classes = {
       },
       {
         "tag": "span"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1341,6 +1652,9 @@ export const classes: Classes = {
       },
       {
         "tag": "li"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {
@@ -1386,8 +1700,9 @@ export const classes: Classes = {
     "parts": {
       "legend": {
         "selector": "> legend",
-        "description": "What the options choose between. Can be hidden with `lt-sr-only`, but must be there.",
+        "description": "What the options choose between, hidden with `lt-sr-only`. It must be there when the class is on the `<fieldset>`. A heading that shows is the `lt-legend` of an `lt-fieldset` around the group instead, and the class is then on a `<div>`.",
         "content": "text",
+        "optional": true,
         "unique": true
       },
       "option": {
@@ -1407,6 +1722,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "fieldset"
+      },
+      {
+        "tag": "div"
       }
     ],
     "attributes": {}
@@ -1446,6 +1764,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "span"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1460,6 +1781,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "span"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1530,6 +1854,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1559,6 +1886,9 @@ export const classes: Classes = {
       },
       {
         "tag": "h6"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1576,6 +1906,9 @@ export const classes: Classes = {
       },
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1603,6 +1936,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1617,6 +1953,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "p"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1677,6 +2016,9 @@ export const classes: Classes = {
       },
       {
         "tag": "h6"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1693,6 +2035,9 @@ export const classes: Classes = {
       },
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1816,6 +2161,9 @@ export const classes: Classes = {
       },
       {
         "tag": "h6"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1830,6 +2178,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "p"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1844,6 +2195,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "span"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1888,6 +2242,12 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "ul"
+      },
+      {
+        "tag": "ol"
+      },
+      {
+        "tag": "menu"
       }
     ],
     "attributes": {}
@@ -1901,6 +2261,9 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "p"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -1954,6 +2317,12 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "ul"
+      },
+      {
+        "tag": "ol"
+      },
+      {
+        "tag": "menu"
       }
     ],
     "attributes": {}
@@ -1970,6 +2339,9 @@ export const classes: Classes = {
       },
       {
         "tag": "div"
+      },
+      {
+        "tag": "*"
       }
     ],
     "attributes": {}
@@ -2084,7 +2456,7 @@ export const classes: Classes = {
   "lt-theme-control": {
     "component": "customising",
     "title": "Customising",
-    "description": "Change colours, shape and size in LO-TEK without losing the changes on the next upgrade.",
+    "description": "Change the colours, the shape and the size of LO-TEK's components from your own CSS.",
     "link": "https://lo-tek.sobernetics.no/customising/",
     "content": "none",
     "tags": [

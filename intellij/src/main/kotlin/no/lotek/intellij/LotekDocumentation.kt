@@ -8,12 +8,19 @@ import com.intellij.platform.backend.documentation.DocumentationResult
 import com.intellij.platform.backend.documentation.DocumentationTarget
 import com.intellij.platform.backend.documentation.DocumentationTargetProvider
 import com.intellij.platform.backend.presentation.TargetPresentation
+import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.templateLanguages.OuterLanguageElement
+import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.psi.xml.XmlTag
 
 /**
- * Quick Documentation on an `lt-` class in a class attribute: what the
- * component is, the attributes the class takes and a link to its page.
+ * Quick Documentation on an `lt-` class in a class attribute, an `<lt-…>`
+ * element and an attribute of one: what it is, what it takes and a link to
+ * the component page.
+ *
+ * Where the IDE reads `web-types.json` it says it of an element and an
+ * attribute itself, and the plugin says it of a class only.
  *
  * In HTML only, which covers HTML injected into a string, like the
  * completion. The text is the core's answer to `hover`, see [Editing], the
@@ -25,29 +32,37 @@ class LotekDocumentationProvider : DocumentationTargetProvider {
     override fun documentationTargets(file: PsiFile, offset: Int): List<DocumentationTarget> {
         // The extension point is not keyed on a language, as the one for
         // completion is, so the provider is asked in every file.
-        if (!inHtml(file, offset)) return emptyList()
+        val element = htmlAt(file, offset) ?: return emptyList()
         val text = file.text
-        val hover = Editing.hover(file, text, offset) ?: return emptyList()
-        return listOf(ClassDocumentation(file.project, text.substring(hover.start, hover.end), hover.text))
+        val hover = Editing.hover(file, text, offset, html = knownToTheIde(element)) ?: return emptyList()
+        return listOf(LotekDocumentation(file.project, text.substring(hover.start, hover.end), hover.text))
     }
 }
 
 /**
- * Whether what stands at `offset` is HTML. A file in a template language
- * has HTML beside it in the view provider, and so has Markdown, where a
- * code span is not HTML: there the HTML tree holds an element of the outer
- * language.
+ * What stands at `offset` in the HTML of the file, or `null` when it is not
+ * HTML. A file in a template language has HTML beside it in the view
+ * provider, and so has Markdown, where a code span is not HTML: there the
+ * HTML tree holds an element of the outer language.
  */
-private fun inHtml(file: PsiFile, offset: Int): Boolean {
+private fun htmlAt(file: PsiFile, offset: Int): PsiElement? {
     val provider = file.viewProvider
-    return provider.languages.filter { it.isKindOf(HTMLLanguage.INSTANCE) }.any { html ->
+    return provider.languages.filter { it.isKindOf(HTMLLanguage.INSTANCE) }.firstNotNullOfOrNull { html ->
         val element = provider.findElementAt(offset, html) ?: provider.findElementAt(maxOf(offset - 1, 0), html)
-        element != null && element !is OuterLanguageElement
+        element.takeIf { it !is OuterLanguageElement }
     }
 }
 
-/** The documentation of one class. It holds only text, so it is its own pointer. */
-private class ClassDocumentation(
+/**
+ * Whether the IDE knows the element the tag is, as from `web-types.json`.
+ * The descriptor it gives a tag it does not know takes any attribute, and
+ * has no declaration.
+ */
+private fun knownToTheIde(element: PsiElement): Boolean =
+    PsiTreeUtil.getParentOfType(element, XmlTag::class.java, false)?.descriptor?.declaration != null
+
+/** The documentation of one name. It holds only text, so it is its own pointer. */
+private class LotekDocumentation(
     private val project: Project,
     private val name: String,
     private val markdown: String,

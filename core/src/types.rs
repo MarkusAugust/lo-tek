@@ -5,6 +5,59 @@
 //! matters: it decides which suggestion wins at equal distance, and the order
 //! of the lists in the messages.
 
+/// What reads the text before a person sees it: a browser, or first a
+/// compiler with rules of its own for the same tags.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Reading {
+    /// A whole page, as the browser gets it.
+    Page,
+    /// A piece of HTML, with or without a template language in it. What the
+    /// template writes, the browser reads.
+    Template,
+    /// A Razor view, `.cshtml`: a template where an attribute that begins with
+    /// `data-` is always written. Not a Blazor component, `.razor`, which
+    /// leaves out any attribute that is `false` or `null`.
+    Razor,
+    /// Astro: `/>` closes every element, a name with a capital is a
+    /// component, and a spread is written beside the attributes.
+    Astro,
+    /// Svelte: like Astro, but a spread and an attribute become one.
+    Svelte,
+    /// Vue: like Svelte, with the markup in a `<template>`.
+    Vue,
+    /// JSX: like Svelte, with React's names for the attributes.
+    Jsx,
+}
+
+impl Reading {
+    /// The reading of a file, by the ending of its name, or by the id an
+    /// editor gives the language. Anything else is HTML with a template
+    /// language, if any, also `.js` and `.ts`, where markup is in strings.
+    pub fn of(name: &str) -> Reading {
+        match name.rsplit('.').next().unwrap_or(name) {
+            "cshtml" => Reading::Razor,
+            "astro" => Reading::Astro,
+            "svelte" => Reading::Svelte,
+            "vue" => Reading::Vue,
+            "jsx" | "tsx" | "javascriptreact" | "typescriptreact" => Reading::Jsx,
+            _ => Reading::Template,
+        }
+    }
+
+    /// Whether the text is a whole page.
+    pub fn page(self) -> bool {
+        self == Reading::Page
+    }
+
+    /// Whether a compiler reads the tags, and not a browser.
+    pub fn compiled(self) -> bool {
+        matches!(
+            self,
+            Reading::Astro | Reading::Svelte | Reading::Vue | Reading::Jsx
+        )
+    }
+}
+
 /// An attribute an `<lt-…>` element reads.
 #[derive(Clone, Debug)]
 pub enum Attribute {
@@ -29,6 +82,9 @@ pub struct Part {
     pub stable_id: bool,
     /// LO-TEK's own demand for a name, beyond WAI-ARIA's.
     pub named: Option<Named>,
+    /// The attributes the stylesheet reads on the part itself, like
+    /// `data-align` on a cell.
+    pub attributes: Vec<(String, ClassAttribute)>,
 }
 
 /// An element or part LO-TEK demands a name for, where WAI-ARIA does not, or
@@ -50,8 +106,12 @@ pub struct Named {
 #[derive(Clone, Debug)]
 pub struct Element {
     pub tag: String,
+    /// What the element does. Empty when the manifest says nothing.
+    pub description: String,
     pub link: String,
     pub attributes: Vec<(String, Attribute)>,
+    /// What each attribute does, for those the manifest says it of.
+    pub attribute_descriptions: Vec<(String, String)>,
     pub parts: Vec<Part>,
     /// Attributes that have been removed, with what to use instead.
     pub removed: Vec<(String, String)>,
@@ -99,9 +159,10 @@ pub struct ClassAttribute {
 }
 
 /// A tag a class can be on, like `<button>` for `lt-button`. `tag` is `*`
-/// for any. `attributes` are the ones the tag must have, with the values it
-/// may have there, like `type` on an input. `requires` are the ones it must
-/// have with a value of the template's own, like `href` on a link.
+/// for every tag not named beside it. `attributes` are the ones the tag must
+/// have, with the values it may have there, like `type` on an input.
+/// `requires` are the ones it must have with a value of the template's own,
+/// like `href` on a link.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Tag {
     pub tag: String,
@@ -118,6 +179,8 @@ pub struct Class {
     pub description: String,
     pub link: String,
     pub attributes: Vec<(String, ClassAttribute)>,
+    /// Attributes the class no longer takes, with what applies instead.
+    pub removed: Vec<(String, String)>,
     pub parts: Vec<Part>,
     /// LO-TEK's demand for a name on the element with the class.
     pub named: Option<Named>,
@@ -128,6 +191,16 @@ pub struct Class {
     pub tags: Vec<Tag>,
 }
 
+/// An attribute that means something on any element, like `data-surface`,
+/// with the values it has a rule for.
+#[derive(Clone, Debug)]
+pub struct GlobalAttribute {
+    pub name: String,
+    pub description: String,
+    pub values: Vec<String>,
+    pub link: String,
+}
+
 /// Everything the spell check checks against, read from one manifest.
 #[derive(Clone, Debug)]
 pub struct Vocabulary {
@@ -136,6 +209,8 @@ pub struct Vocabulary {
     pub schema_version: u32,
     pub elements: Vec<Element>,
     pub classes: Vec<Class>,
+    /// Empty in a manifest from before there were any.
+    pub attributes: Vec<GlobalAttribute>,
     /// The language of the texts the components and stylesheets write
     /// themselves, when the manifest says.
     pub text_language: Option<String>,
@@ -145,6 +220,9 @@ pub struct Vocabulary {
 pub enum Severity {
     Error,
     Warning,
+    /// Valid markup that is probably not what was meant. `lotek check` writes
+    /// it, and does not fail on it.
+    Info,
 }
 
 /// One edit in a fix: replace the text from `start` to `end` with `text`.
@@ -201,6 +279,8 @@ pub const RULES: &[&str] = &[
     "not-a-number",
     "unknown-class",
     "invalid-class-value",
+    "unread-attribute",
+    "duplicate-attribute",
     "class-on-wrong-tag",
     "invalid-nesting",
     "disabled-with-href",
@@ -212,6 +292,8 @@ pub const RULES: &[&str] = &[
     "for-points-nowhere",
     "summary-points-nowhere",
     "text-not-wired",
+    "error-without-invalid",
+    "marker-without-required",
     "unstyled-class",
     "unstyled-value",
     "control-without-wiring",

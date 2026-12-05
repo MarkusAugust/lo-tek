@@ -1778,10 +1778,32 @@ block(async () => {
   )
 })
 
-// Prints the help without arguments, and when someone asks for it
+// Prints the help without arguments, and when someone asks for it, also after a
+// command. `agent -h` wrote the rulebook, and `lsp --help` waited for an editor.
 block(async () => {
-  for (const args of [[], ["--help"], ["-h"], ["help"]]) {
-    const { code, out } = await run(args)
+  const commands = [
+    ["agent"],
+    ["check"],
+    ["check", "form.html"],
+    ["check-theme"],
+    ["lsp"],
+    ["manifest"],
+    ["takeover"],
+    ["takeover", "button"],
+    ["theme"],
+  ]
+  for (const args of [
+    [],
+    ["--help"],
+    ["-h"],
+    ["help"],
+    ...commands.flatMap((c) => [
+      [...c, "--help"],
+      [...c, "-h"],
+    ]),
+  ]) {
+    const { code, out, err } = await run(args)
+    expect(err === "", `"${args.join(" ")}" wrote an error: ${err}`)
 
     expect(
       code === 0,
@@ -1792,6 +1814,47 @@ block(async () => {
       `the help does not mention both commands: ${out.slice(0, 80)}`,
     )
   }
+})
+
+// The version is the one of the package, and not of the program.
+block(async () => {
+  const { version } = await Bun.file(join(packageDir, "package.json")).json()
+  for (const flag of ["--version", "-V"]) {
+    const { code, out } = await run([flag])
+    expect(
+      code === 0 && out.trim() === `lotek ${version}`,
+      `${flag} answers ${code} "${out.trim()}", not "lotek ${version}"`,
+    )
+  }
+})
+
+// A word after `agent` is not taken for nothing.
+block(async () => {
+  const { code, out, err } = await run(["agent", "react"])
+  expect(code === 1 && out === "", `"agent react" answers ${code} and text`)
+  expect(
+    err.includes("--framework=<name>"),
+    `"agent react" does not say how a rulebook is chosen: ${err}`,
+  )
+})
+
+// The name of the rule is last on the line, and is what keeps the finding.
+block(async () => {
+  const folder = await mkdtemp(join(tmpdir(), "lotek-rule-"))
+  const wrong = '<div class="lt-modal"></div>\n'
+  await writeFile(join(folder, "a.html"), wrong)
+  const { out } = await run(["check", "a.html"], folder)
+  const rule = /^a\.html:1:13: warning: .* \[([a-z-]+)\]$/m.exec(out)?.[1]
+  expect(rule === "unknown-class", `the finding does not name its rule: ${out}`)
+  await writeFile(
+    join(folder, "a.html"),
+    `<!-- lotek-ignore-next ${rule} -->\n${wrong}`,
+  )
+  const kept = await run(["check", "a.html"], folder)
+  expect(
+    kept.code === 0,
+    `the rule on the line does not keep the finding: ${kept.out}`,
+  )
 })
 
 /*
@@ -1990,6 +2053,86 @@ block(async () => {
   )
   expect(!found.out.includes("right.html:"), "the right file got a finding")
 
+  // A note is written, and does not make the run fail. Beside a finding it is
+  // counted for itself.
+  const noted = join(folder, "noted.html")
+  await writeFile(
+    noted,
+    `<label class="lt-label" data-required="symbol" for="a">Codename</label>\n<input class="lt-input" id="a">\n`,
+  )
+  const note = await run(["check", "--rendered", noted])
+  expect(note.code === 0, `check with only a note exited with ${note.code}`)
+  expect(
+    note.out.includes(`${noted}:1:`) &&
+      note.out.includes(": info: ") &&
+      note.out.includes("The markup matches LO-TEK in 1 file, with 1 note."),
+    `the note and the summary are not written: ${note.out}`,
+  )
+  const both = await run(["check", "--rendered", noted, wrong])
+  expect(
+    both.code === 1 && both.err.includes("2 findings and 1 note in 2 files."),
+    `the note is not counted for itself: ${both.code}, ${both.err}`,
+  )
+
+  // In a script the HTML in the strings is checked, with the position in the
+  // file, and the code around it is not.
+  const script = join(folder, "page.ts")
+  await writeFile(
+    script,
+    [
+      "type Row = Array<lt-nothing>",
+      "// <lt-nothing>",
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: the holes are part of the file.
+      'export const row = (r) => html`<li class="${r > 1 ? "lt-odd" : ""}">${r}</li>',
+      '  <b class="lt-buton">Save</b>`',
+      "export const open = '<lt-nothing>' + name",
+      "",
+    ].join("\n"),
+  )
+  const strings = await run(["check", script])
+  expect(
+    strings.code === 1 &&
+      strings.out.includes(`${script}:4:13: `) &&
+      strings.out.includes(`${script}:5:23: `) &&
+      strings.err.includes("2 findings in 1 file."),
+    `the strings in a script are not checked as they stand: ${strings.out}${strings.err}`,
+  )
+  // A glob over code without markup has checked nothing, and says so.
+  const code = join(folder, "code.ts")
+  await writeFile(code, "export const one: Array<lt-nothing> = 1\n")
+  const nothing = await run(["check", code])
+  expect(
+    nothing.code === 1 && nothing.err.includes("No markup to check"),
+    `a script without HTML in it passed: ${nothing.out}${nothing.err}`,
+  )
+  expect(
+    (await run(["check", code, right])).code === 0,
+    "a script without HTML beside a page is not an error",
+  )
+  // An empty file beside it is nothing more to check, also with a file that
+  // cannot be read.
+  const none = join(folder, "none.html")
+  await writeFile(none, "")
+  for (const files of [
+    [none, code],
+    [code, none, join(folder, "not-there.html")],
+  ]) {
+    const { code: exit, out, err } = await run(["check", ...files])
+    expect(
+      exit === 1 &&
+        err.includes("No markup to check") &&
+        !out.includes("matches"),
+      `an empty file beside a script without HTML in it passed: ${out}${err}`,
+    )
+  }
+  // JSX is markup outside the strings, and is read as it stands.
+  const jsx = join(folder, "app.js")
+  await writeFile(jsx, "export const a = <p><lt-nothing></lt-nothing></p>\n")
+  expect(
+    (await run(["check", jsx])).out.includes(`${jsx}:1:22: `),
+    "the JSX in a .js file is not read",
+  )
+
   // From standard input, the way a test in an app sends the HTML the server makes
   const child = Bun.spawn([...COMMAND, "check"], {
     env: ENVIRONMENT,
@@ -2026,6 +2169,47 @@ block(async () => {
       gone.err.includes("nor-this.html"),
     "both missing files should have been named",
   )
+  expect(
+    !gone.out.includes("matches"),
+    `no file was read, and the markup is said to match: ${gone.out}`,
+  )
+
+  // A missing file does not hide what is found in the others, and is an error
+  // also when the others are right.
+  const missing = join(folder, "does-not-exist.html")
+  const beside = await run(["check", missing, wrong])
+  expect(
+    beside.code === 1 &&
+      beside.out.includes("lt-buton") &&
+      beside.err.includes("2 findings in 1 file") &&
+      beside.err.includes("File not found"),
+    `a missing file hid the finding in the other: ${beside.out} ${beside.err}`,
+  )
+  const alone = await run(["check", missing, right])
+  expect(
+    alone.code === 1 && alone.err.includes("File not found"),
+    `a missing file beside one that is right gave exit code ${alone.code}: ${alone.err}`,
+  )
+
+  // The name of the file says how it is read: the same text is right in JSX
+  // and wrong in HTML, where the slash does not close the button.
+  const markup =
+    '<button aria-label="Close" onClick={() => close()} /><a href="/jobs">Jobs</a>'
+  for (const [name, findings] of [
+    ["a.tsx", 0],
+    // A .js file can have JSX in it, and is then read like .jsx.
+    ["a.js", 0],
+    ["a.html", 1],
+  ] as const) {
+    const file = join(folder, name)
+    await writeFile(file, markup)
+    const read = await run(["check", file])
+    expect(
+      read.code === findings &&
+        read.out.includes("inside <button>") === findings > 0,
+      `${name} was not read in its own language: ${read.out} ${read.err}`,
+    )
+  }
 
   // Empty standard input is not markup that matches: a glob without matches
   // or a test that forgot to send anything must not pass.
@@ -3069,6 +3253,15 @@ block(async () => {
   const gone = await run(["check", `${root}/gone`])
   expect(gone.code === 1, "a 404 should give an error code")
   expect(gone.err.includes("answered 404"), `404 was not reported: ${gone.err}`)
+
+  // One address that cannot be read does not hide what is wrong on the others.
+  const both = await run(["check", `${root}/page`, `${root}/gone`])
+  expect(
+    both.code === 1 &&
+      both.out === withoutBom.out &&
+      both.err === withoutBom.err + gone.err,
+    `a 404 beside another page gave other answers than the two alone: ${both.out.slice(0, 160)} ${both.err}`,
+  )
 
   server.stop(true)
   const nobody = await run(["check", root])

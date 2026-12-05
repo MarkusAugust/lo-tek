@@ -140,9 +140,11 @@
 
   /* High contrast: the highlight is shown only with background and text
      colour, which the mode replaces. The system colours bring the difference
-     back. */
+     back. Adjusted, Chromium paints a plate in the page's colour behind the
+     text, which is often that of the text. */
   @media (forced-colors: active) {
     .lt-suggestion__option[aria-selected="true"] {
+      forced-color-adjust: none;
       background-color: Highlight;
       color: HighlightText;
     }

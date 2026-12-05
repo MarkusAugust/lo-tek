@@ -42,6 +42,42 @@ const cases: Case[] = [
     expected: `<button class="lt-button">Order the job</button>`,
   },
   {
+    builder: "button",
+    instance: {
+      id: "delete",
+      choices: { kind: "icon" },
+      options: { variant: "ghost" },
+      holes: { name: "Delete ticket #0331" },
+      content: { paths: '<path d="M4 7h16" />' },
+    },
+    expected: `<button class="lt-button" data-variant="ghost" data-icon-only aria-label="Delete ticket #0331"><svg class="lt-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16" /></svg></button>`,
+  },
+  {
+    builder: "descriptionList",
+    instance: {
+      id: "facts",
+      options: { variant: "divided" },
+      repeats: { pair: ["budget", "deadline"] },
+      holes: { label: { budget: "Budget", deadline: "Deadline" } },
+      content: { value: { budget: "EB 5,000,000", deadline: "31 May 2079" } },
+    },
+    expected: `<dl class="lt-description-list" data-variant="divided"><div><dt>Budget</dt><dd>EB 5,000,000</dd></div><div><dt>Deadline</dt><dd>31 May 2079</dd></div></dl>`,
+  },
+  {
+    builder: "popover",
+    instance: {
+      id: "menu",
+      repeats: { item: ["hold"] },
+      holes: { panel: "actions", label: "Actions" },
+      content: {
+        item: {
+          hold: '<button class="lt-button" data-variant="ghost">Put it on hold</button>',
+        },
+      },
+    },
+    expected: `<lt-popover><button class="lt-button" type="button" aria-expanded="false" aria-controls="actions" popovertarget="actions">Actions</button><ul class="lt-popover lt-menu" id="actions" popover="auto" role="list"><li><button class="lt-button" data-variant="ghost">Put it on hold</button></li></ul></lt-popover>`,
+  },
+  {
     builder: "checkbox",
     instance: {
       id: "lease",
@@ -122,7 +158,7 @@ const cases: Case[] = [
         },
       },
     },
-    expected: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts of the claim"><li><a href="#claim-tabs-claim">Claim</a></li><li><a href="#claim-tabs-attachments">Attachments</a></li></ul><section id="claim-tabs-claim" class="lt-tabs__panel"><h2 id="claim-tabs-claim-heading">Claim</h2><p>Claim AV-2079-0481 was filed on 4 March 2079.</p></section><section id="claim-tabs-attachments" class="lt-tabs__panel"><h2 id="claim-tabs-attachments-heading">Attachments</h2><p>Three attachments have been received.</p></section></lt-tabs>`,
+    expected: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts of the claim"><li><a id="claim-tabs-claim-tab" href="#claim-tabs-claim">Claim</a></li><li><a id="claim-tabs-attachments-tab" href="#claim-tabs-attachments">Attachments</a></li></ul><section id="claim-tabs-claim" class="lt-tabs__panel"><h2 id="claim-tabs-claim-heading">Claim</h2><p>Claim AV-2079-0481 was filed on 4 March 2079.</p></section><section id="claim-tabs-attachments" class="lt-tabs__panel"><h2 id="claim-tabs-attachments-heading">Attachments</h2><p>Three attachments have been received.</p></section></lt-tabs>`,
   },
   // The sortable table on the page, without data-align. Each column heading
   // chooses for itself: sorted by a button, or plain.
@@ -395,7 +431,7 @@ const cases: Case[] = [
       holes: { "person-initials": { dp: "DP", nv: "NV" }, beside: true },
       options: { size: "small" },
     },
-    expected: `<ul class="lt-avatar-stack"><li><span class="lt-avatar" data-size="small" aria-hidden="true">DP</span></li><li><span class="lt-avatar" data-size="small" aria-hidden="true">NV</span></li></ul>`,
+    expected: `<ul class="lt-avatar-stack" role="list"><li><span class="lt-avatar" data-size="small" aria-hidden="true">DP</span></li><li><span class="lt-avatar" data-size="small" aria-hidden="true">NV</span></li></ul>`,
   },
   {
     builder: "radio",
@@ -466,6 +502,22 @@ const cases: Case[] = [
     },
     expected: `<fieldset class="lt-toggle-group"><legend class="lt-sr-only">View</legend><label class="lt-toggle-group__option"><input type="radio" name="view" value="dry" checked> Dry</label><label class="lt-toggle-group__option"><input type="radio" name="view" value="all"> All</label></fieldset>`,
   },
+  {
+    builder: "toggleGroup",
+    instance: {
+      id: "l",
+      choices: { heading: "shown" },
+      repeats: { option: ["1", "6"] },
+      holes: {
+        legend: "Lease length",
+        name: "lease",
+        value: { "1": "1", "6": "6" },
+        label: { "1": " One month", "6": " Six months" },
+        checked: { "1": true },
+      },
+    },
+    expected: `<fieldset class="lt-fieldset"><legend class="lt-legend">Lease length</legend><div class="lt-toggle-group"><label class="lt-toggle-group__option"><input type="radio" name="lease" value="1" checked> One month</label><label class="lt-toggle-group__option"><input type="radio" name="lease" value="6"> Six months</label></div></fieldset>`,
+  },
   // The file upload page's field, in the field's <div>, with the name the form sends.
   {
     builder: "field",
@@ -497,6 +549,28 @@ const cases: Case[] = [
       },
     },
     expected: `<nav aria-label="You are here"><ol class="lt-breadcrumbs"><li><a href="#">Home</a></li><li><a href="#">My claims</a></li><li><a href="#" aria-current="page">Claim AV-2079-0481</a></li></ol></nav>`,
+  },
+  {
+    builder: "navigation",
+    instance: {
+      id: "n",
+      repeats: { place: ["overview", "incidents", "relays", "crews"] },
+      choices: { place: { incidents: "current" } },
+      settings: { button: { variant: "secondary" } },
+      holes: {
+        list: "main-menu",
+        name: "Main menu",
+        menu: "Menu",
+        href: { overview: "#", incidents: "#", relays: "#", crews: "#" },
+        text: {
+          overview: "Overview",
+          incidents: "Incidents",
+          relays: "Relays",
+          crews: "Crews",
+        },
+      },
+    },
+    expected: `<nav class="lt-navigation" aria-label="Main menu"><button class="lt-button" data-variant="secondary" type="button" popovertarget="main-menu">Menu</button><ul class="lt-navigation__list" id="main-menu" popover="auto"><li><a href="#">Overview</a></li><li><a href="#" aria-current="page">Incidents</a></li><li><a href="#">Relays</a></li><li><a href="#">Crews</a></li></ul></nav>`,
   },
   {
     builder: "pagination",
@@ -537,7 +611,7 @@ const cases: Case[] = [
         },
       },
     },
-    expected: `<ol class="lt-steps" aria-label="Order"><li><a href="#">Site</a></li><li><a href="#">Survey</a></li><li aria-current="step">Walls</li><li>Payment</li></ol>`,
+    expected: `<ol class="lt-steps" role="list" aria-label="Order"><li><a href="#">Site</a></li><li><a href="#">Survey</a></li><li aria-current="step">Walls</li><li>Payment</li></ol>`,
   },
   {
     builder: "tooltip",
@@ -600,7 +674,7 @@ const errors: string[] = []
       "tab",
       "new",
     )
-    const expected = `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#t-tabs-new">Shared</a></li><li><a href="#t-tabs-a">Shared</a></li><li><a href="#t-tabs-b">Shared</a></li></ul><section id="t-tabs-new" class="lt-tabs__panel"><h2 id="t-tabs-new-heading">Shared</h2><p>x</p></section><section id="t-tabs-a" class="lt-tabs__panel"><h2 id="t-tabs-a-heading">Shared</h2><p>x</p></section><section id="t-tabs-b" class="lt-tabs__panel"><h2 id="t-tabs-b-heading">Shared</h2><p>x</p></section></lt-tabs>`
+    const expected = `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a id="t-tabs-new-tab" href="#t-tabs-new">Shared</a></li><li><a id="t-tabs-a-tab" href="#t-tabs-a">Shared</a></li><li><a id="t-tabs-b-tab" href="#t-tabs-b">Shared</a></li></ul><section id="t-tabs-new" class="lt-tabs__panel"><h2 id="t-tabs-new-heading">Shared</h2><p>x</p></section><section id="t-tabs-a" class="lt-tabs__panel"><h2 id="t-tabs-a-heading">Shared</h2><p>x</p></section><section id="t-tabs-b" class="lt-tabs__panel"><h2 id="t-tabs-b-heading">Shared</h2><p>x</p></section></lt-tabs>`
     const written = renderAnatomy(manifest, "tabs", shared)
     if (written !== expected)
       errors.push(`withItem with a shared value gives\n    ${written}`)

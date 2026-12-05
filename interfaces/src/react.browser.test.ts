@@ -57,7 +57,7 @@ describe("lt from /react", () => {
    * Attributes React spells differently from HTML.
    *
    * The list is taken from React's own table of DOM properties, and is longer
-   * than the four we actually rename. That is the point: a builder function
+   * than the five we actually rename. That is the point: a builder function
    * that one day emits `readonly` or `maxlength` must stop here, not in a
    * consumer's console.
    */
@@ -79,6 +79,8 @@ describe("lt from /react", () => {
     "maxlength",
     "minlength",
     "novalidate",
+    "popovertarget",
+    "popovertargetaction",
     "readonly",
     "rowspan",
     "spellcheck",
@@ -165,8 +167,8 @@ describe("lt from /react", () => {
     return results
   }
 
-  /** `setAttributes` takes an element and writes on it, and builds nothing. */
-  const NOT_BUILDER_FUNCTIONS = ["setAttributes"]
+  /** These take the sets the builder functions give, and build nothing. */
+  const NOT_BUILDER_FUNCTIONS = ["setAttributes", "toHtml"]
 
   const builders = Object.entries(ltReact).filter(
     ([name, value]) =>
@@ -220,6 +222,7 @@ describe("lt from /react", () => {
           for: "htmlFor",
           tabindex: "tabIndex",
           autocomplete: "autoComplete",
+          popovertarget: "popoverTarget",
         }[k] ?? k,
         k === "tabindex" ? Number(child) : child,
       ]),

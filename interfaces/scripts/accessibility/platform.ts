@@ -57,6 +57,10 @@ export const ATSPI_ROLES = {
   list: ["list"],
   // ROLE_LIST_ITEM
   listitem: ["list item"],
+  // ROLE_DESCRIPTION_TERM and ROLE_DESCRIPTION_VALUE. HTML-AAM maps <dt> to
+  // term and <dd> to definition (read 2026-12-04).
+  term: ["description term"],
+  definition: ["description value"],
   // ROLE_PROGRESS_BAR
   progressbar: ["progress bar"],
   // ROLE_SEPARATOR. HTML-AAM maps <hr> to separator.
@@ -218,6 +222,10 @@ export const AX_ROLES: Record<Role, readonly string[]> = {
   heading: ["AXHeading"],
   list: ["AXList/AXContentList"],
   listitem: ["AXGroup"],
+  term: ["AXGroup/AXTerm"],
+  // Core-AAM has AXDefinition. Safari gives a <dd> AXDescription
+  // (undocumented, seen in Safari 27.2, 2026-12-04).
+  definition: ["AXGroup/AXDefinition", "AXGroup/AXDescription"],
   progressbar: ["AXProgressIndicator"],
   // The subrole is WebKit's own (undocumented, seen on <hr> in Safari 27.2,
   // 2026-12-03).
@@ -366,17 +374,11 @@ export const ENGINE_NAMES = {
 
 export type Engine = keyof typeof ENGINE_NAMES
 
-/** The platform each engine is read through, for the prose about the checks. */
-export const ENGINE_PLATFORM: Record<Engine, "AT-SPI" | "AX"> = {
-  chromium: "AT-SPI",
-  firefox: "AT-SPI",
-  safari: "AX",
-}
-
 /**
  * Where a browser does not do what Core-AAM says, the contract requires what
  * it does instead, with the version it was seen in. When the browser starts
- * doing it right, the run goes red and says to remove the line.
+ * doing it right, the run goes red and says to remove the line, except for a
+ * name marked `unstable`.
  */
 export type Deviation = {
   engine: Engine
@@ -396,9 +398,12 @@ export type Deviation = {
   /**
    * A name the engine computes differently from AccName: for the focused
    * node, with `on: "within"` for the ancestor the step names, or with the
-   * selector of an element the step names (`nodes`).
+   * selector of an element the step names (`nodes`). `unstable` is for an
+   * engine that gives the right name in some runs and this one in others,
+   * with the same page: either is taken, and the run cannot say when the
+   * deviation is gone, so the line is removed by hand.
    */
-  | { name: string; on?: string }
+  | { name: string; on?: string; unstable?: true }
   /**
    * Text the engine inserts into a live region once more at a step the
    * contract has `quiet`: a node the component puts back, which the engine
@@ -443,6 +448,12 @@ export const KNOWN_ROLE_DEVIATIONS: RoleDeviation[] = [
     seen: "Firefox 150, 2026-10-29: role=alertdialog on <dialog> is ROLE_DIALOG, where Core-AAM maps alertdialog to ROLE_ALERT",
   },
   {
+    engine: "firefox",
+    role: "definition",
+    platformRole: "paragraph",
+    seen: "Firefox 150, 2026-12-04: <dd> is ROLE_PARAGRAPH, where HTML-AAM maps it to the definition role, ROLE_DESCRIPTION_VALUE",
+  },
+  {
     engine: "safari",
     role: "tab",
     platformRole: "AXRadioButton",
@@ -455,15 +466,11 @@ export const KNOWN_ROLE_DEVIATIONS: RoleDeviation[] = [
     at: ["select:focus-field", "select:focus-invalid-field"],
     seen: "Safari 27.2 (macOS 27.2.1), 2026-11-16: a <select> shown as a drop-down is AXPopUpButton, where HTML-AAM maps it to the combobox role and the WAI-ARIA mapping, AXComboBox",
   },
-  {
-    engine: "safari",
-    role: "list",
-    platformRole: "AXGroup/AXApplicationGroup",
-    at: ["list:read-the-lists", "list:read-the-list"],
-    on: [":nth-child(3 of .lt-list)", ".lt-list"],
-    seen: 'Safari 27.2 (macOS 27.2.1), 2026-12-03: a <ul> without visible bullets is AXGroup with the subrole AXApplicationGroup, where HTML-AAM gives AXList. WebKit takes the list away with the bullets, and role="list" on the <ul> gives it back',
-  },
 ]
+
+/** The name of a <dt> and a <dd>, from their content. */
+const PAIR_NAMED =
+  'WAI-ARIA 1.2 gives term and definition "Name From: author", and the engine names it from its content'
 
 /** Firefox's name for a list item, from its content. */
 const LISTITEM_NAMED =
@@ -478,6 +485,27 @@ const UPPERCASE_NAMED =
   "the name is the text as shown, in capitals from text-transform: uppercase, where the contract has the text as written. AccName takes text content, and CSS Text says text-transform changes only how the text is shown"
 
 export const KNOWN_DEVIATIONS: Deviation[] = [
+  {
+    engine: "chromium",
+    at: "description-list:read-a-pair",
+    on: "div:nth-of-type(2) > dt",
+    name: "Budget",
+    seen: `Chromium (Playwright 1.60), 2026-12-04: ${PAIR_NAMED}`,
+  },
+  {
+    engine: "firefox",
+    at: "description-list:read-a-pair",
+    on: "div:nth-of-type(2) > dt",
+    name: "Budget",
+    seen: `Firefox 150, 2026-12-04: ${PAIR_NAMED}`,
+  },
+  {
+    engine: "firefox",
+    at: "description-list:read-a-pair",
+    on: "div:nth-of-type(2) > dd",
+    name: "EB 5,000,000",
+    seen: `Firefox 150, 2026-12-04: ${PAIR_NAMED}`,
+  },
   {
     engine: "chromium",
     at: "heading:read-the-headings",
@@ -622,6 +650,13 @@ export const KNOWN_DEVIATIONS: Deviation[] = [
   },
   {
     engine: "safari",
+    at: "tabs (aria-labelledby on the tab, pointing to a hidden element):select-the-second-tab",
+    name: "Attachments",
+    unstable: true,
+    seen: 'Safari 27.2 (macOS 27.2.1), 2026-12-05: in some runs the tab is named from its content and not from the hidden element its aria-labelledby points to, which AccName 1.2, step 2B, follows even when it is hidden. With the same page and the same rendered markup: wrong in every run one night, right in four of six the next morning. Chromium, Firefox and the core give "Enclosures"',
+  },
+  {
+    engine: "safari",
     at: "field:submit-empty",
     missingChange: "description",
     seen: "Safari 27.2 (macOS 27.2.1), 2026-11-16: when the component wires the error text with aria-describedby, Safari has the new description in AXCustomContent when asked, but sends no AXDescribedByChanged, which Core-AAM gives for aria-describedby, only AXInvalidStatusChanged. Not checked by ear what VoiceOver says",
@@ -642,7 +677,7 @@ export const KNOWN_DEVIATIONS: Deviation[] = [
     engine: "safari",
     at: "tabs (aria-labelledby inside aria-labelledby):select-the-second-tab",
     name: "Attachments",
-    seen: 'Safari 27.2 (macOS 27.2.1), 2026-11-16: inside an aria-labelledby that is already being followed, Safari follows another one, as Firefox does, and names the tab "Attachments" where AccName 1.2, step 2B, gives "Enclosures"',
+    seen: 'Safari 27.2 (macOS 27.2.1), 2026-11-16: when the element that the aria-labelledby of the tab points to has an aria-labelledby of its own, Safari names the tab from its content, "Attachments", where AccName 1.2, step 2B, follows the first and gives "Enclosures". Firefox follows the second, and gives "Wrong"',
   },
   {
     engine: "safari",

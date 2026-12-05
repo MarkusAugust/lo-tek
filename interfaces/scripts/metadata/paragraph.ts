@@ -1,8 +1,11 @@
-import type { ComponentDoc } from "./shared.js"
+import { ANY, type ComponentDoc } from "./shared.js"
 
 export const paragraph: ComponentDoc = {
   classes: {
-    "lt-paragraph": { content: "text", tags: [{ tag: "p" }] },
+    "lt-paragraph": {
+      content: "text",
+      tags: [{ tag: "p" }, { tag: "span" }, { tag: "time" }, ANY],
+    },
   },
   anatomies: {
     paragraph: {

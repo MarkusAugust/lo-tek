@@ -32,6 +32,8 @@
         "rehype-parse": "9.0.1",
         "rehype-remark": "10.0.1",
         "remark-gfm": "4.0.1",
+        "remark-mdx": "3.1.1",
+        "remark-parse": "11.0.0",
         "remark-stringify": "11.0.0",
         "tailwindcss": "^4.3.0",
         "unified": "11.0.5",
@@ -39,7 +41,7 @@
     },
     "interfaces": {
       "name": "@lo-tek/interfaces",
-      "version": "0.50.0",
+      "version": "0.51.0",
       "bin": {
         "lotek": "dist/cli.js",
       },
@@ -65,7 +67,7 @@
     },
     "vscode": {
       "name": "interfaces",
-      "version": "0.18.0",
+      "version": "0.19.0",
       "devDependencies": {
         "@types/node": "24.12.4",
         "@types/vscode": "1.94.0",

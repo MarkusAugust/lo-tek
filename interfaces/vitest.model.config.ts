@@ -6,11 +6,9 @@ import base from "./vitest.config"
  * user actions to a fixed depth, for each frame component
  * (`*.model.browser.test.ts`, on the search in `src/testing/model.ts`).
  *
- * Not in `bun run test` or `bun run check`. They search for bugs nobody has
- * thought of, rather than guard what is known, and took the check from nine
- * minutes to sixteen. CI runs them in the job "Model tests" when a pull
- * request changes what they read, and they are run by hand before such a
- * pull request: a frame component, `host-element.ts` or the search:
+ * Not in `bun run test`. They search for bugs nobody has thought of, rather
+ * than guard what is known. CI runs them in the job "Model tests" when a pull
+ * request changes what they read, and `bun run check` runs the same job. Alone:
  *
  *     bun run test:model
  *

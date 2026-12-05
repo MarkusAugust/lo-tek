@@ -47,7 +47,7 @@ import {
   unchecked,
 } from "../../../testing/model"
 import { recipePage } from "../../../testing/recipe-pages"
-import { blocks } from "../../../testing/recipes"
+import { markupBlocks } from "../../../testing/recipes"
 import { renderedMarkup } from "../../../testing/rendered"
 import { type Replacement, replace } from "../../../testing/update"
 import { defineLtTerm } from "./lt-term"
@@ -58,7 +58,7 @@ import "./term.css"
 
 /** The recipe from the "Plain HTML" tab, without its scripts and comments. */
 const RECIPE_BLOCK = (() => {
-  const block = blocks(recipePage("term"), {
+  const block = markupBlocks(recipePage("term"), {
     tab: "Plain HTML",
     lang: "html",
   }).find((b) => b.includes("<lt-term"))

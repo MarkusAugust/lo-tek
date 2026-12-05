@@ -132,7 +132,8 @@ const { lt } = (await import("../src/lt")) as {
  */
 export const BUILDER_CLASSES = new Map<string, Map<string, string>>()
 for (const [name, builder] of Object.entries(lt)) {
-  if (typeof builder !== "function") continue
+  // `toHtml` takes the sets and gives text, and refuses the options.
+  if (typeof builder !== "function" || name === "toHtml") continue
   const classes = new Map<string, string>()
   const collect = (value: unknown) => {
     if (Array.isArray(value)) return value.forEach(collect)
@@ -156,6 +157,22 @@ for (const [name, builder] of Object.entries(lt)) {
       classes.set(v, `${name}.${key}`)
   BUILDER_CLASSES.set(name, classes)
 }
+
+/**
+ * The options that give a class, which a call without them does not: the menu
+ * in the panel of `lt.popover()`. The classes are read from the call.
+ */
+const CLASS_OPTIONS = [["popover", "menu"]].map(([name, option]) => {
+  const build = lt[name] as (o: object) => { panel: { class: string } }
+  const classes = (o: object) => build(o).panel.class.split(" ")
+  const without = classes(SAMPLE)
+  const own = classes({ ...SAMPLE, [option]: true }).filter(
+    (k) => !without.includes(k),
+  )
+  if (own.length === 0)
+    throw new Error(`lt.${name}({ ${option}: true }) gives no class of its own`)
+  return [name, option, own] as const
+})
 
 /**
  * The strings and the line comments of JavaScript, in one pass from left to
@@ -206,6 +223,12 @@ export function pageSetup(target: Target, written: string): Setup {
   for (const m of code.matchAll(/\blt\.([a-zA-Z]+)\b/g))
     for (const k of BUILDER_CLASSES.get(m[1])?.keys() ?? [])
       need(BY_CLASS.get(k), m.index)
+  // And an option that gives a class of its own, when the call has it on.
+  for (const [name, option, classes] of CLASS_OPTIONS)
+    for (const m of code.matchAll(
+      new RegExp(`\\blt\\.${name}\\([^)]*\\b${option}: true`, "g"),
+    ))
+      for (const k of classes) need(BY_CLASS.get(k), m.index)
   // A sheet another needed sheet imports comes along by itself.
   for (const sheet of [...needed.keys()])
     for (const inner of brought(sheet)) needed.delete(inner)
@@ -627,7 +650,7 @@ export function selfTest(): string[] {
     "one defineLt() stands for every registration",
     checkSetup(
       "html",
-      dialog(`import { defineLt } from "${CDN}/dist/register.js"\ndefineLt()`),
+      dialog(`import { defineLt } from "${CDN}/dist/lotek.js"\ndefineLt()`),
     ),
     [],
   )
@@ -642,7 +665,7 @@ export function selfTest(): string[] {
     ["calls defineLtToast(), which the markup does not need"],
   )
   const DATASTAR = `<script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>`
-  const registration = `<script type="module">\nimport { defineLt } from "${CDN}/dist/register.js"\ndefineLt()\n</script>`
+  const registration = `<script type="module">\nimport { defineLt } from "${CDN}/dist/lotek.js"\ndefineLt()\n</script>`
   const host = `<lt-dialog><dialog class="lt-dialog"><h2>Cancel?</h2></dialog></lt-dialog>`
   const css = `<link rel="stylesheet" href="${CDN}/dist/lotek.css">`
   findings(
@@ -694,7 +717,7 @@ export function selfTest(): string[] {
     registration,
     // Only the comment tells it from a registration, so nothing else can
     // make the rule turn it down.
-    "commented-registration": `<script type="module">\nimport { defineLt } from "${CDN}/dist/register.js" // defineLt()\n</script>`,
+    "commented-registration": `<script type="module">\nimport { defineLt } from "${CDN}/dist/lotek.js" // defineLt()\n</script>`,
     datastar: DATASTAR,
   }
   for (const { name, blocks, before } of ORDER_CASES)

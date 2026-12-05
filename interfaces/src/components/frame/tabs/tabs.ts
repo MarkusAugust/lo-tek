@@ -29,7 +29,7 @@ export type TabsAttributes = {
   /** The tab list, a `<ul>`. */
   list: { class: typeof TABS_LIST_CLASS; "aria-label": string }
   /** Each tab, a link to its panel. */
-  tabs: Array<{ href: string }>
+  tabs: Array<{ id: string; href: string }>
   /** Each panel, with the id the link points to. */
   panels: Array<{ id: string; class: typeof TABS_PANEL_CLASS }>
   /** The heading in each panel. */
@@ -58,7 +58,12 @@ function prepare(
     )
   }
   const keys = checkedKeys(builder, options.keys)
-  return { id, keys, panelId: (key: string) => `${id}-${key}` }
+  return {
+    id,
+    keys,
+    panelId: (key: string) => `${id}-${key}`,
+    tabId: (key: string) => `${id}-${key}-tab`,
+  }
 }
 
 /**
@@ -83,10 +88,14 @@ function prepare(
  * ```
  */
 export const tabs = (options: TabsOptions): TabsAttributes => {
-  const { id, keys, panelId } = prepare("lt.tabs()", options)
+  const { id, keys, panelId, tabId } = prepare("lt.tabs()", options)
   return {
     list: attributes({ class: TABS_LIST_CLASS, "aria-label": options.label }),
-    tabs: keys.map((key) => attributes({ href: `#${panelId(key)}` })),
+    // The id is what a morph knows the link by, so focus stays on the user's
+    // tab when the server puts another one before it.
+    tabs: keys.map((key) =>
+      attributes({ id: tabId(key), href: `#${panelId(key)}` }),
+    ),
     panels: keys.map((key) =>
       attributes({ id: panelId(key), class: TABS_PANEL_CLASS }),
     ),
@@ -144,7 +153,7 @@ export type TabsWithStateAttributes = {
 export const tabsWithState = (
   options: TabsWithStateOptions,
 ): TabsWithStateAttributes => {
-  const { id, keys, panelId } = prepare("lt.tabs()", options)
+  const { keys, panelId, tabId } = prepare("lt.tabs()", options)
   // If `selected` is out of range, it is corrected here. Otherwise the markup
   // would say something other than what the user sees.
   // A number that is not an integer, such as `NaN` or 1.5, gave no selected
@@ -153,7 +162,6 @@ export const tabsWithState = (
     ? (options.selected as number)
     : 0
   const valid = Math.min(Math.max(selected, 0), Math.max(keys.length - 1, 0))
-  const tabId = (key: string) => `${id}-${key}-tab`
   return {
     list: attributes({
       class: TABS_LIST_CLASS,

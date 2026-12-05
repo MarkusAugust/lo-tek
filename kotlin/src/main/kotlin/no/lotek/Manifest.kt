@@ -38,6 +38,8 @@ data class Manifest(
     val textLanguage: String? = null,
     /** Which rulebook for coding agents a project gets. Empty in a manifest of schema version 1, which has none. */
     val rulebooks: ManifestRulebooks = ManifestRulebooks(),
+    /** The attributes that mean something on any element, by name. Empty in a manifest from before there were any. */
+    val attributes: Map<String, ManifestGlobalAttribute> = emptyMap(),
 ) {
     companion object {
         /** The schema version the package is written in. */
@@ -70,6 +72,16 @@ data class Manifest(
                     },
                 textLanguage = root["textLanguage"]?.str("textLanguage"),
                 rulebooks = root["rulebooks"]?.let { rulebooks(it.obj("rulebooks")) } ?: ManifestRulebooks(),
+                attributes =
+                    root["attributes"]?.obj("attributes")?.mapValues { (name, a) ->
+                        val path = "attributes.$name"
+                        val attribute = a.obj(path)
+                        ManifestGlobalAttribute(
+                            description = attribute["description"].str("$path.description"),
+                            values = attribute["values"].strings("$path.values"),
+                            link = attribute["link"].str("$path.link"),
+                        )
+                    } ?: emptyMap(),
             )
         }
 
@@ -315,6 +327,7 @@ data class Manifest(
                     optional = part["optional"] == true,
                     stableId = part["stableId"] == true,
                     named = nameOf(part["name"], "$path.name"),
+                    attributes = part["attributes"]?.let { classAttributes(it, "$path.attributes") } ?: emptyMap(),
                 )
             }
 
@@ -352,19 +365,22 @@ data class Manifest(
                             requires = tag["requires"]?.strings("$path.requires") ?: emptyList(),
                         )
                     },
-                attributes =
-                    c["attributes"].obj("$at.attributes").mapValues { (attr, a) ->
-                        val path = "$at.attributes.$attr"
-                        val attribute = a.obj(path)
-                        val flag = attribute["flag"] == true
-                        ManifestClassAttribute(
-                            values = if (flag) emptyList() else attribute["values"].strings("$path.values"),
-                            default = attribute["default"]?.str("$path.default"),
-                            flag = flag,
-                            description = attribute["description"]?.str("$path.description"),
-                        )
-                    },
+                attributes = classAttributes(c["attributes"], "$at.attributes"),
+                removed = (c["removed"]?.obj("$at.removed") ?: emptyMap()).mapValues { (name, note) -> note.str("$at.removed.$name") },
             )
+
+        private fun classAttributes(value: Any?, at: String): Map<String, ManifestClassAttribute> =
+            value.obj(at).mapValues { (name, a) ->
+                val path = "$at.$name"
+                val attribute = a.obj(path)
+                val flag = attribute["flag"] == true
+                ManifestClassAttribute(
+                    values = if (flag) emptyList() else attribute["values"].strings("$path.values"),
+                    default = attribute["default"]?.str("$path.default"),
+                    flag = flag,
+                    description = attribute["description"]?.str("$path.description"),
+                )
+            }
 
         @Suppress("UNCHECKED_CAST")
         private fun Any?.obj(at: String): Map<String, Any?> = this as? Map<String, Any?> ?: wrong(at, "an object")
@@ -475,6 +491,8 @@ data class ManifestPart(
     val stableId: Boolean,
     /** The name LO-TEK demands for the part. */
     val named: ManifestName? = null,
+    /** The attributes the stylesheet reads on the part itself, like `data-align` on a cell. Empty before 0.51. */
+    val attributes: Map<String, ManifestClassAttribute> = emptyMap(),
 )
 
 /**
@@ -540,6 +558,16 @@ data class ManifestBuilderOption(
     val default: String? = null,
     /** The option is an id, or a list of keys ids are made from, that must be the same on every render. */
     val stableId: Boolean = false,
+)
+
+/** An attribute that means something on any element, such as `data-surface`. */
+data class ManifestGlobalAttribute(
+    /** What the attribute does. */
+    val description: String,
+    /** The values there are rules for. */
+    val values: List<String>,
+    /** The page about it. */
+    val link: String,
 )
 
 /**
@@ -642,11 +670,13 @@ data class ManifestClass(
     val texts: List<ManifestCssText> = emptyList(),
     /** The tags the class can be on, the first being the one to write. Empty in a manifest from before 0.46. */
     val tags: List<ManifestTag> = emptyList(),
+    /** Attributes the class no longer takes, with what applies instead. Empty before 0.51. */
+    val removed: Map<String, String> = emptyMap(),
 )
 
 /**
  * A tag a class can be on, like `<button>` for `lt-button`. [tag] is `*`
- * for any. [attributes] are the ones the tag must have, with the values it
+ * for every tag not named beside it. [attributes] are the ones the tag must have, with the values it
  * may have there, like `type` on an input. [requires] are the ones it must
  * have with a value of the template's own, like `href` on a link.
  *

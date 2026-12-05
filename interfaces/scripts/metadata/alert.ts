@@ -1,10 +1,10 @@
-import type { ComponentDoc } from "./shared.js"
+import { ANY, type ComponentDoc } from "./shared.js"
 
 export const alert: ComponentDoc = {
   classes: {
     "lt-alert": {
       content: "free",
-      tags: [{ tag: "div" }],
+      tags: [{ tag: "div" }, ANY],
       parts: {
         title: {
           selector: ".lt-alert__title",
@@ -17,7 +17,7 @@ export const alert: ComponentDoc = {
     "lt-alert__title": {
       content: "text",
       partOf: "lt-alert",
-      tags: [{ tag: "p" }],
+      tags: [{ tag: "p" }, ANY],
     },
   },
   anatomies: {

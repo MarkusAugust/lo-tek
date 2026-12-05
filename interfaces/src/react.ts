@@ -7,6 +7,7 @@ import {
 import { termWithState } from "./components/frame/term/term.js"
 import { type Attributes, setAttributes as setHtmlAttributes } from "./dom.js"
 import { lt as html, type Lt } from "./lt.js"
+import { type HtmlAttributes, toHtml as writeHtml } from "./to-html.js"
 
 // The types of the events, so `addEventListener` is typed also for someone
 // who only imports this entry point. Without the line the import disappeared
@@ -17,6 +18,7 @@ export type {
   TabsWithStateOptions,
 } from "./components/frame/tabs/tabs.js"
 export type { Lt } from "./lt.js"
+export type { HtmlAttributes } from "./to-html.js"
 
 /**
  * The same API as `lt`, but with `className` and `htmlFor`.
@@ -61,7 +63,9 @@ export type ReactAttributes<T> = {
         ? "tabIndex"
         : K extends "autocomplete"
           ? "autoComplete"
-          : K]: K extends "tabindex" ? number : T[K]
+          : K extends "popovertarget"
+            ? "popoverTarget"
+            : K]: K extends "tabindex" ? number : T[K]
 }
 
 /**
@@ -77,7 +81,7 @@ export type ReactAttributes<T> = {
  * `react.browser.test.ts` calls every builder function here with every
  * allowed value it declares, collects all attribute names in the result,
  * including those in lists and nested levels, and rejects every name React
- * spells differently. The list there is React's and is longer than the four
+ * spells differently. The list there is React's and is longer than the five
  * we rename, so a builder function that one day outputs `readonly` or
  * `maxlength` stops there and not in a consumer's console.
  */
@@ -86,6 +90,7 @@ const REACT_NAMES: Record<string, string> = {
   for: "htmlFor",
   tabindex: "tabIndex",
   autocomplete: "autoComplete",
+  popovertarget: "popoverTarget",
 }
 
 export function toReactAttributes<T extends Record<string, unknown>>(
@@ -160,6 +165,23 @@ export function setAttributes(
 }
 
 /**
+ * Like `lt.toHtml` in the main entry point, for the sets from here: the
+ * names are written as HTML has them.
+ */
+export function toHtml(...sets: HtmlAttributes[]): string {
+  return writeHtml(
+    ...sets.map((set) =>
+      Object.fromEntries(
+        Object.entries(set).map(([name, value]) => [
+          HTML_NAMES[name] ?? name,
+          value,
+        ]),
+      ),
+    ),
+  )
+}
+
+/**
  * A builder function's result with the React names: every attribute set in
  * it, in an object or a list as deep as it goes. A set is an object whose
  * values are all plain values; anything else is gone through.
@@ -228,9 +250,9 @@ const isGuard = (name: string) => /^is[A-Z]/.test(name)
 
 /**
  * What stands by hand in `lt` below: the two that give the whole state, and
- * `setAttributes`, which takes an element and builds nothing.
+ * `setAttributes` and `toHtml`, which take the sets and build nothing.
  */
-const BY_HAND = ["tabs", "term", "setAttributes"] as const
+const BY_HAND = ["tabs", "term", "setAttributes", "toHtml"] as const
 export type ByHand = (typeof BY_HAND)[number]
 
 /**
@@ -284,6 +306,8 @@ export type ReactLt = ForReact & {
   ) => ReactResult<ReturnType<typeof termWithState>>
   /** Like `lt.setAttributes` in the main entry, for the sets from here. */
   readonly setAttributes: typeof setAttributes
+  /** Like `lt.toHtml` in the main entry, for the sets from here. */
+  readonly toHtml: typeof toHtml
 }
 
 /**
@@ -313,4 +337,6 @@ export const lt: ReactLt = {
     >,
 
   setAttributes,
+
+  toHtml,
 }

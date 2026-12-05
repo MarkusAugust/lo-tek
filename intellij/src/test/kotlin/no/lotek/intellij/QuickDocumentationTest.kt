@@ -92,6 +92,28 @@ class QuickDocumentationTest : BasePlatformTestCase() {
         answered.values.forEach(::assertDivider)
     }
 
+    fun `test an element, by its opening and its closing tag`() {
+        for (content in listOf("<lt-pop<caret>over></lt-popover>", "<lt-popover></lt-pop<caret>over>")) {
+            for ((file, text) in mapOf("test.html" to content, "View.kt" to inKotlin(content))) {
+                val found = documentation(file, text)
+                val html = found.ofLotek().singleOrNull() ?: error("one text about the element from LO-TEK in $file, got $found")
+                assertTrue("what it does, got $html", "A panel that hangs from a button and closes itself." in html)
+                assertTrue("the element as a tag, got $html", "&lt;lt-popover&gt;" in html)
+                assertTrue("a link to the page, got $html", "https://lo-tek.sobernetics.no/components/popover/" in html)
+            }
+        }
+    }
+
+    fun `test an attribute of an element`() {
+        val content = """<lt-popover place<caret>ment="top-end"></lt-popover>"""
+        for ((file, text) in mapOf("test.html" to content, "View.kt" to inKotlin(content))) {
+            val found = documentation(file, text)
+            val html = found.ofLotek().singleOrNull() ?: error("one text about the attribute from LO-TEK in $file, got $found")
+            assertTrue("what it does, got $html", "Which edge of the button the panel hangs from." in html)
+            assertTrue("the values, got $html", "bottom-start | bottom-end | top-start | top-end" in html)
+        }
+    }
+
     fun `test nothing for the same word in running text`() {
         val found = documentation("test.html", """<p>Use lt-div<caret>ider here</p>""")
         assertTrue("nothing from LO-TEK, got $found", found.ofLotek().isEmpty())

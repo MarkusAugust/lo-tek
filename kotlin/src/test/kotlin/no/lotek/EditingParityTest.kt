@@ -46,7 +46,7 @@ class EditingParityTest {
         assertTrue(offset >= 0 && '|' !in text, "the text has not exactly one cursor")
 
         if (case["call"] == "hover") {
-            val answer = Lotek.hover(text, offset)
+            val answer = Lotek.hover(text, offset, html = case["html"] as Boolean? ?: false)
             assertEquals(case["expect"], answer?.let { mapOf("text" to it.text, "start" to it.start.toDouble(), "end" to it.end.toDouble()) })
             return
         }
@@ -120,7 +120,7 @@ class EditingParityTest {
                 "class" to setOf("detail", "documentation"),
                 "value" to setOf("detail"),
                 "element" to setOf("documentation"),
-                "attribute" to setOf("detail"),
+                "attribute" to setOf("detail", "documentation"),
             )
 
         @JvmStatic

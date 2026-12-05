@@ -1,0 +1,257 @@
+---
+title: The theme in code
+description: Build a theme, check one, and suggest colours, from your own code in TypeScript or Kotlin.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components"
+
+The generator that makes [your own theme](../your-own-theme/) can also be called from your own code. You need that if a build script should make the theme, or if people can choose their colours in your application. If you only want a theme for your own organisation, the command line or the theme builder is enough.
+
+The functions are the same in TypeScript and Kotlin, and give the same answers. A recipe in Kotlin is the JSON text of a `lotek.theme.json`, and in TypeScript it is an object with the same keys.
+
+## Build a theme
+
+`buildTheme` takes a recipe and gives you the finished CSS. This script writes it to a file, unless a contrast requirement is not met:
+
+<Tabs syncKey="theme-language">
+  <TabItem label="TypeScript">
+    ```ts
+    import { writeFileSync } from "node:fs"
+    import { buildTheme } from "@lo-tek/interfaces/theme"
+
+    const theme = buildTheme({ accent: "#7c3aed", danger: "#b3261e" })
+
+    if (theme.violations.length > 0) {
+      throw new Error("The theme does not have enough contrast")
+    }
+    writeFileSync("theme.css", theme.css)
+    ```
+  </TabItem>
+  <TabItem label="Kotlin">
+    ```kotlin
+    import java.io.File
+    import no.lotek.Lotek
+
+    fun main() {
+        val theme = Lotek.buildTheme("""{"accent": "#7c3aed", "danger": "#b3261e"}""")
+
+        check(theme.violations.isEmpty()) { "The theme does not have enough contrast" }
+        File("theme.css").writeText(theme.css)
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+The result has these fields:
+
+| Field | What it has |
+| --- | --- |
+| `css` | The theme as a stylesheet |
+| `light`, `dark` | The colours of each theme, with the name of the variable and its value |
+| `violations` | The contrast requirements the theme does not meet. It is empty for all valid colours, but `buildTheme` gives you the theme also when it is not, so check it |
+| `brands` | [What became of each colour](../your-own-theme/#what-became-of-your-colour) in the recipe |
+
+Each row in `brands` is about one colour:
+
+| Field | What it has |
+| --- | --- |
+| `family`, `given` | Which colour it is, such as `accent`, and the value from the recipe, written as `#rrggbb` |
+| `light`, `dark` | The `fill` it became in that theme, how much of its strength is left as `chromaKept`, from 0 to 1, and in `breaks` the requirements your colour would not have met |
+| `summary`, `reasons` | The same in sentences, as the command line writes them. Show them as they are |
+
+If the recipe has a key that does not exist, or a value that cannot be used, `buildTheme` throws an error that says what is wrong. It is an `Error` in TypeScript and an `IllegalArgumentException` in Kotlin.
+
+## Build it with Gradle
+
+If the recipe is a file in your project, you do not have to write any code. The [Gradle plugin](../kotlin/#the-gradle-plugin) has a task for it:
+
+```kotlin
+// build.gradle.kts
+plugins {
+    id("io.github.markusaugust.lo-tek") version "VERSION"
+}
+
+lotek {
+    themeRecipe = file("lotek.theme.json")
+}
+```
+
+`./gradlew lotekTheme` then writes the theme to `build/lotek/theme.css`. Set `themeOutput` to have it somewhere else.
+
+## Let the user write the recipe
+
+In an application where people choose their own colours, the recipe is often wrong while they are still typing. `buildTheme` stops at the first mistake. These functions answer anyway, so you can show what is wrong and what is right at each field:
+
+| Function | What it gives |
+| --- | --- |
+| `checkRecipe` | Everything that is wrong with the recipe. The list is empty when `buildTheme` accepts it |
+| `recipeValues` | The values the recipe has, as they are written. Fill the fields of your form with them |
+| `recipeBrands` | The rows of `brands` for the colours that are valid, also when something else is wrong |
+
+They take the same recipe as `buildTheme`. The one below has a key that does not exist and two values that cannot be used:
+
+<Tabs syncKey="theme-language">
+  <TabItem label="TypeScript">
+    ```ts
+    import { checkRecipe } from "@lo-tek/interfaces/theme"
+
+    checkRecipe({
+      accent: "purple",
+      shape: { buttonRadius: "1px (" },
+      colour: "#000",
+    })
+    // [
+    //   {
+    //     path: ["colour"],
+    //     kind: "unknown",
+    //     message: "Unknown key in the recipe: colour"
+    //   },
+    //   {
+    //     path: ["accent"],
+    //     kind: "refused",
+    //     message: "\"purple\" is not a valid hexadecimal colour. …"
+    //   },
+    //   {
+    //     path: ["shape", "buttonRadius"],
+    //     kind: "refused",
+    //     message: "The value of buttonRadius has an unbalanced parenthesis, …"
+    //   }
+    // ]
+    ```
+  </TabItem>
+  <TabItem label="Kotlin">
+    ```kotlin
+    import no.lotek.Lotek
+
+    val problems = Lotek.checkRecipe(
+        """{"accent": "purple", "shape": {"buttonRadius": "1px ("}, "colour": "#000"}""",
+    )
+    problems.forEach { println("${it.path.joinToString(".")}: ${it.message}") }
+    // colour: Unknown key in the recipe: colour
+    // accent: "purple" is not a valid hexadecimal colour. …
+    // shape.buttonRadius: The value of buttonRadius has an unbalanced parenthesis, …
+    ```
+  </TabItem>
+</Tabs>
+
+`path` is the key the problem is about, with one part for each level. `message` is for the user to read, and its wording may change, so let your code look at `kind`:
+
+| `kind` | What is wrong |
+| --- | --- |
+| `unknown` | The recipe has a key that does not exist |
+| `refused` | The value cannot be used |
+| `empty` | The recipe has no values at all. `path` is empty |
+| `notARecipe` | It is not an object. `path` is empty |
+
+`recipeValues` gives each value as text, with the same `path`. A key without a value is left out:
+
+```ts
+import { recipeValues } from "@lo-tek/interfaces/theme"
+
+recipeValues({
+  accent: "#7c3aed",
+  danger: null,
+  shape: { fieldRadius: 0 },
+})
+// [
+//   { path: ["accent"], text: "#7c3aed" },
+//   { path: ["shape", "fieldRadius"], text: "0" }
+// ]
+```
+
+In Kotlin, a text that is not JSON throws an `IllegalArgumentException` from all of them.
+
+## Suggest colours
+
+`suggestPalettes` gives the five palettes that [go with the accent](../your-own-theme/#colours-to-go-with-the-accent) of a recipe:
+
+<Tabs syncKey="theme-language">
+  <TabItem label="TypeScript">
+    ```ts
+    import { suggestPalettes } from "@lo-tek/interfaces/theme"
+
+    suggestPalettes({ accent: "#7c3aed", brand2: "#0d7a5f" })
+    // {
+    //   from: "#7c3aed",
+    //   palettes: [
+    //     {
+    //       name: "Near",
+    //       description: "The hues beside the accent on the colour wheel.",
+    //       colors: [
+    //         { family: "visited", color: "#7b53b2", kept: false },
+    //         { family: "brand1", color: "#a909bb", kept: false },
+    //         { family: "brand2", color: "#0d7a5f", kept: true },
+    //         { family: "brand3", color: "#c00077", kept: false },
+    //         { family: "neutral", color: "#6c6a74", kept: false }
+    //       ]
+    //     },
+    //     … Opposite, Three ways, One hue, Quiet
+    //   ]
+    // }
+    ```
+  </TabItem>
+  <TabItem label="Kotlin">
+    ```kotlin
+    import no.lotek.Lotek
+
+    val near = Lotek.suggestPalettes("""{"accent": "#7c3aed"}""")?.palettes?.first()
+    near?.colors?.map { it.family to it.color } // [(visited, #7b53b2), (brand1, #a909bb), …]
+    ```
+  </TabItem>
+</Tabs>
+
+A colour with `kept` set to true was already in the recipe. When the user chooses a palette, write the others into the recipe, and nothing they have chosen themselves is lost. `from` is the accent the palettes are made for, which is LO-TEK's own if the recipe has none. The answer is `null` if the accent is not a valid colour, or the recipe is not an object.
+
+## Check a stylesheet
+
+`inspectTheme` checks the contrast in a theme that has been written or changed by hand, as `lotek check-theme` does:
+
+<Tabs syncKey="theme-language">
+  <TabItem label="TypeScript">
+    ```ts
+    import { readFileSync } from "node:fs"
+    import { inspectTheme } from "@lo-tek/interfaces/theme-check"
+
+    const report = inspectTheme(readFileSync("theme.css", "utf8"))
+    for (const { selector, message } of report.problems) {
+      console.error(`${selector}: ${message}`)
+    }
+    ```
+  </TabItem>
+  <TabItem label="Kotlin">
+    ```kotlin
+    import java.io.File
+    import no.lotek.Lotek
+
+    val report = Lotek.inspectTheme(File("theme.css").readText())
+    report.problems.forEach { System.err.println("${it.selector}: ${it.message}") }
+    ```
+  </TabItem>
+</Tabs>
+
+| Field | What it has |
+| --- | --- |
+| `problems` | The colours that do not have enough contrast, with `selector` and `message` |
+| `verdict` | The result, with a `message` to show and a `kind`: `kept` when all is well, `broken` when there are problems, and `withoutColours` when the file only sets things like the font and the corners |
+| `blocks`, `declarations`, `promises` | How many rules and values were read, and how many requirements they were checked against |
+| `others` | How many LO-TEK variables the file sets that have no contrast requirement |
+
+`checkTheme` gives you only the list of problems.
+
+## In the browser
+
+In Node, Bun, Deno and on the JVM the functions find what they need by themselves. In the browser you first load the generator, which is a WebAssembly file, and the contrast requirements it works from. This is how with Vite, where `?url` gives the address of a file and `?raw` its text:
+
+```ts
+import { loadCore } from "@lo-tek/interfaces/diagnostics"
+import wasmUrl from "@lo-tek/interfaces/core.wasm?url"
+import contract from "@lo-tek/interfaces/color-contract.json?raw"
+
+const core = loadCore(await WebAssembly.compileStreaming(fetch(wasmUrl)))
+core.loadContract(contract)
+const theme = core.buildTheme({ accent: "#7c3aed" })
+```
+
+`core` has the same functions, except `checkTheme`. Without a build step, copy `lotek-core.wasm` and `color-contract.json` from the package to your own site, and fetch them from there.
+
+If you want to read the numbers yourself, `@lo-tek/interfaces/contract` has the lightness of each role and the contrast it needs, and `@lo-tek/interfaces/matrix` has LO-TEK's own colours.

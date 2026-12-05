@@ -6,7 +6,7 @@ description: An icon from the app's own set, as large as the text around it. A C
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-The class goes on an `<svg>`. LO-TEK ships no icons, so the svg comes from the set the app already uses. The class makes the icon as large as the surrounding text and centres it on the line, and `lt.icon()` hides it from screen readers when it is only decoration.
+Makes an `<svg>` as large as the text around it, and places it on the line. LO-TEK has no icons, so the svg comes from your own icon set.
 
 ## How to use it
 
@@ -20,7 +20,7 @@ The class goes on an `<svg>`. LO-TEK ships no icons, so the svg comes from the s
   New ticket
 </button>
 
-<button class="lt-button" data-variant="ghost" type="button" aria-label="Delete ticket #0331">
+<button class="lt-button" data-variant="ghost" data-icon-only type="button" aria-label="Delete ticket #0331">
   <svg class="lt-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"
        stroke="currentColor" stroke-width="2">
     <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
@@ -29,19 +29,17 @@ The class goes on an `<svg>`. LO-TEK ships no icons, so the svg comes from the s
 `}>
 <Fragment slot="ts">
 
-**If you create the markup,** spread the attributes in:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
-<button {...lt.button({ variant: "ghost" })} type="button" aria-label="Delete ticket #0331">
+<button {...lt.button({ variant: "ghost", iconOnly: true })} type="button" aria-label="Delete ticket #0331">
   <svg {...lt.icon()} viewBox="0 0 24 24">…</svg>
 </button>
 ```
 
-**If the element is already there,** set them on it:
-
 ```ts
+// Without JSX, on an icon that is already on the page
 import { lt } from "@lo-tek/interfaces"
 
 const icon = document.querySelector<SVGSVGElement>("#warning-icon")
@@ -49,12 +47,8 @@ const icon = document.querySelector<SVGSVGElement>("#warning-icon")
 lt.setAttributes(icon, lt.icon({ label: "Warning" }))
 ```
 
-Without `label`, `lt.icon()` gives `aria-hidden="true"`. With `label` it gives `role="img"` and `aria-label` instead. See [Type-safe use](../../type-safe-use/).
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -76,7 +70,7 @@ fun FlowContent.tickets() {
         +"New ticket"
     }
     button {
-        lt(Lt.button(variant = ButtonVariant.GHOST))
+        lt(Lt.button(variant = ButtonVariant.GHOST, iconOnly = true))
         type = ButtonType.button
         attributes["aria-label"] = "Delete ticket #0331"
         svg {
@@ -94,17 +88,22 @@ fun FlowContent.tickets() {
 </Fragment>
 </Example>
 
-The first button has text, and the icon is decoration next to it. The second has only the icon, and gets its name from `aria-label` on the button.
+| `lt.icon()` | What it writes | Used for |
+| --- | --- | --- |
+| Without `label` | `aria-hidden="true"` | An icon beside a text, or in a button that has a name of its own |
+| With `label` | `role="img"` and `aria-label` | An icon that stands alone and means something |
+
+`data-icon-only` makes the second button square. See [Button](../button/#small-and-with-an-icon-alone).
 
 ## Size and colour
 
-The icon is `1em` wide and high, so it follows the font size where it stands. If you want it larger or smaller than the text, set `font-size` on the icon.
+To make the icon larger or smaller, set `font-size` on it.
 
-The colour comes from the svg. Write `currentColor` in `fill` or `stroke`, as icon sets do, and the icon gets the colour of the surrounding text. It also follows the text in forced colours mode. The stylesheet does not set `fill` itself: an icon drawn with strokes has `fill="none"`, and a rule in the stylesheet would fill it.
+Write `currentColor` in `fill` or `stroke`, as icon sets do, and the icon has the colour of the text, also in forced colours mode.
 
 ## An icon that means something
 
-If the icon stands alone and says something the reader needs, such as a warning sign with no text next to it, it gets a name:
+An icon with no text beside it, such as a warning sign, needs a name:
 
 ```html
 <svg class="lt-icon" role="img" aria-label="Warning" viewBox="0 0 24 24"
@@ -113,20 +112,25 @@ If the icon stands alone and says something the reader needs, such as a warning 
 </svg>
 ```
 
-If text next to it says the same thing, the icon is decoration and should have `aria-hidden="true"`. Otherwise the same thing is read out twice.
-
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-icon` | The icon, on an `<svg>`. |
+| `.lt-icon` | The icon, on the `<svg>` |
 
-See [Customising](../../customising/) for how the layer works.
+See [Customising](../../customising/).
 
 ## Accessibility
 
+- Give a button or a link with only an icon a name: `aria-label` on it, or a text in it with the class `lt-sr-only`.
+- Say what the button does, not what the icon shows: "Delete ticket #0331", not "Rubbish bin".
+- Write a text beside the icon if you can. Many find an icon alone hard to understand.
+
 <ScreenReaderContract component="icon" />
 
-- A button or link with only an icon in it needs a name: `aria-label` on the button, or a text in an element with the class `lt-sr-only`. `lotek check` and the editors report `without-name` when it is missing. A `<title>` in the svg names it too, when the svg has no `aria-hidden`.
-- Write what the button does, not what the icon depicts. "Delete ticket #0331" is better than "Rubbish bin".
-- An icon alone is hard for many people to understand, including those who can see it. If you have room, text next to it is better than only a name for the screen reader.
+## If something is wrong
+
+| What you see | Why, and what to do |
+| --- | --- |
+| `lotek check` or the editor reports `without-name` | The button or the link has only an icon in it, and no name. Write `aria-label` on it. A `<title>` in the svg works too, if the svg has no `aria-hidden` |
+| The screen reader says the same thing twice | The icon has a name, and so does the text beside it. Write `aria-hidden="true"` on the icon |

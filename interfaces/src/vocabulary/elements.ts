@@ -149,7 +149,7 @@ export const elements: Elements = {
   },
   "lt-popover": {
     "link": "https://lo-tek.sobernetics.no/components/popover/",
-    "description": "A panel that hangs from a button and closes itself. A button and a panel with the class `lt-popover` and an id from the template; the component sets `popover` and `aria-controls` where the markup came without them, but never the id.",
+    "description": "A panel that hangs from a button and closes itself. A button with `popovertarget` and a panel with the class `lt-popover`, `popover` and an id from the template, which the browser opens also before the component is there. The component sets `popover` and `aria-controls` where the markup came without them, but never the id.",
     "attributes": {
       "open": {
         "type": "flag",
@@ -173,12 +173,12 @@ export const elements: Elements = {
     "parts": {
       "trigger": {
         "selector": "button, [role='button']",
-        "description": "The button that opens and closes the panel: the one with `aria-controls` pointing at the panel's id, otherwise the first button outside the panel.",
+        "description": "The button that opens and closes the panel: the one with `aria-controls` or `popovertarget` pointing at the panel's id, otherwise the first button outside the panel. With `popovertarget` the browser opens the panel also without JavaScript.",
         "content": "text"
       },
       "panel": {
         "selector": "[popover], .lt-popover",
-        "description": "The panel that opens: the element with `popover`, or the class. It needs an id from the server, which `aria-controls` on the button points to. The component never creates one, and without it the button cannot be wired to the panel.",
+        "description": "The panel that opens: the element with `popover`, or the class. It needs an id from the server, which `popovertarget` and `aria-controls` on the button point to. The component never creates one, and without it the button cannot be wired to the panel.",
         "content": "free",
         "stableId": true
       }

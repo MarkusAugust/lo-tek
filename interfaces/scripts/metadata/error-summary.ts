@@ -3,7 +3,7 @@ import {
   LT_ERROR_SUMMARY_PARTS,
   LT_ERROR_SUMMARY_TAG,
 } from "../../src/components/frame/error-summary/lt-error-summary.js"
-import { type ComponentDoc, element, flag, parts } from "./shared.js"
+import { ANY, type ComponentDoc, element, flag, parts } from "./shared.js"
 
 export const errorSummary: ComponentDoc = {
   element: element<typeof LtErrorSummary>(
@@ -78,6 +78,7 @@ export const errorSummary: ComponentDoc = {
         { tag: "h4" },
         { tag: "h5" },
         { tag: "h6" },
+        ANY,
       ],
     },
   },

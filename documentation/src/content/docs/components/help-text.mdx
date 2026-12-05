@@ -6,27 +6,23 @@ description: Explanatory text below a form field. A CSS component with one class
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-The small text below a field that explains what the system expects. If the text is an error message, use [Error Text](../error-text/).
+The small text under a field that says what to write in it. For an error, use [Error Text](../error-text/). For small text that belongs to no field, use [Paragraph](../paragraph/#muted-text-in-a-line).
 
 ## How to use it
 
-The text is wired to its field with `aria-describedby`. Without it the help text is not read out when the field gets focus. [Field](../field/) writes the wiring for you.
-
 <Example recipe
-  styles={["help-text", "label", "input"]} layout="stack" maxWidth="30rem" code={`
+  styles={["help-text", "label", "input"]} layout="flow" maxWidth="30rem" code={`
 <label class="lt-label" for="budget">Budget</label>
 <input class="lt-input" id="budget" type="text" inputmode="numeric" aria-describedby="budget-help" />
 <p class="lt-help-text" id="budget-help">State the budget in EB. The crew sees the number.</p>
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** spread the attributes in. That is the way in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
+// Writes the id on the text, and aria-describedby on the field.
 const field = lt.field({ id: "budget", help: true })
 
 <label {...field.label}>Budget</label>
@@ -34,11 +30,8 @@ const field = lt.field({ id: "budget", help: true })
 <p {...lt.helpText()} {...field.help}>State the budget in EB. The crew sees the number.</p>
 ```
 
-The import is from `/react` here, since the block is JSX. From there the keys are `className` and `htmlFor`. In Astro and anything else without React, import `@lo-tek/interfaces` and you get `class` and `for`.
-
-**If the element is already there,** set them on it. That is the way when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on a field that is already on the page
 import { lt } from "@lo-tek/interfaces"
 
 const label = document.querySelector<HTMLLabelElement>('label[for="budget"]')
@@ -52,18 +45,8 @@ lt.setAttributes(input, lt.input(), field.control)
 lt.setAttributes(helpText, lt.helpText(), field.help)
 ```
 
-[`lt.field`](../field/) generates the `id` and sets `aria-describedby`, so the wiring cannot be forgotten.
-
-If you only need the class:
-
-```ts
-lt.setAttributes(helpText, lt.helpText({ variant: "warning" }))
-```
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -72,6 +55,7 @@ import no.lotek.InputType
 import no.lotek.html.lt
 
 fun FlowContent.budgetField() {
+    // Writes the id on the text, and aria-describedby on the field.
     val field = Lt.field(id = "budget", help = true)
     label { lt(field.label); +"Budget" }
     input { lt(Lt.input(type = InputType.TEXT), field.control); attributes["inputmode"] = "numeric" }
@@ -79,14 +63,14 @@ fun FlowContent.budgetField() {
 }
 ```
 
-`Lt.field()` gives the help text its `id` and sets `aria-describedby`. A variant is an argument: `Lt.helpText(variant = HelpTextVariant.WARNING)`.
-
 </Fragment>
 </Example>
 
+`aria-describedby` on the field has to be the id of the text, or a screen reader does not read the text when the user comes to the field. `lt.field()` and [Field](../field/) write both.
+
 ## The variants
 
-The texts stand alone here, to show the colours. On a page each one is wired to its field, as above.
+The texts stand alone here, to show the colours:
 
 <Example styles={["help-text"]} layout="stack" maxWidth="30rem" code={`
 <p class="lt-help-text" data-variant="strong">The order is binding once a crew takes it.</p>
@@ -94,25 +78,30 @@ The texts stand alone here, to show the colours. On a page each one is wired to 
 <p class="lt-help-text" data-variant="warning">The window closes in three days.</p>
 `} />
 
-| `data-variant` | Used for |
-| --- | --- |
-| *(omitted)* | Muted. The default. |
-| `strong` | Full text colour, when the text has to be read before the field is filled in |
-| `success` | Confirmation that something went well |
-| `warning` | Something the user should know, but that does not stop submission |
+| `data-variant` | `variant` | Used for |
+| --- | --- | --- |
+| *(omitted)* | `muted` | An ordinary help text |
+| `strong` | `strong` | Text that has to be read before the field is filled in |
+| `success` | `success` | Something went well |
+| `warning` | `warning` | Something the user should know, but that does not stop the form |
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-help-text` | The text. The colour comes from `data-variant`. |
+| `.lt-help-text` | The text |
 
-See [Customising](../../customising/) for how the layer works.
+See [Customising](../../customising/).
 
 ## Accessibility
 
+- Keep the text short. It is read after the label every time the user comes to the field.
+- Say in words what a `warning` is about. Not everyone sees the colour.
+
 <ScreenReaderContract component="help-text" />
 
-- Without `aria-describedby` the text is invisible to screen readers. The wiring is the whole point.
-- Keep it short. It is read out right after the label every time the field gets focus.
-- Colour should not carry the meaning. A `warning` has to say in its words what the problem is.
+## If something is wrong
+
+| What you see | Why, and what to do |
+| --- | --- |
+| `lotek check` says "The help text is not wired to any field" | No field has the id of the text in `aria-describedby`. Write it there, or put both in [Field](../field/). If the text belongs to no field, use a [Paragraph](../paragraph/) with `data-variant="muted"` and `data-size="small"` |

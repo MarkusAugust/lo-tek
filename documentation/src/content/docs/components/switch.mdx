@@ -14,9 +14,7 @@ import ScreenReaderContract from "../../../components/ScreenReaderContract.astro
   “Every wall I’ve met said that,” Trace said.
 </Epigraph>
 
-A checkbox with `role="switch"`. Screen readers then say "on" and "off" instead of "checked", while the keyboard and `FormData` work as for an ordinary checkbox.
-
-**Choose Switch** when the setting takes effect at once. If the choice should only apply when the form is submitted, [Checkbox](../checkbox/) is right: a switch that does nothing until you press "Save" promises more than it delivers.
+A setting that is on or off, and that changes at once. If the choice only counts when a form is sent, use a [Checkbox](../checkbox/).
 
 ## How to use it
 
@@ -40,57 +38,43 @@ A checkbox with `role="switch"`. Screen readers then say "on" and "off" instead 
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** you spread the attributes in. That is the route in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
+// Not lt.switch, which is a reserved word in JavaScript.
 <div className={lt.switchControl.row}>
   <input {...lt.switchControl()} id="auto-renew" />
   <label {...lt.label()} htmlFor="auto-renew">Auto-renew</label>
 </div>
 ```
 
-The import goes to `/react` here, since the block is JSX. From there the keys are called `className` and `htmlFor`. In Astro and anything else without React you import `@lo-tek/interfaces` and get `class` and `for`.
-
-**If the element is already there,** you set them on it. That is the route when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on a checkbox that is already on the page
 import { lt } from "@lo-tek/interfaces"
 
 const toggle = document.querySelector<HTMLInputElement>("#auto-renew")
 
-// The server sent a checkbox. Now it is a switch.
 lt.setAttributes(toggle, lt.switchControl())
 
-// A setting the user is not allowed to change.
+// A setting the user is not allowed to change
 lt.setAttributes(toggle, lt.switchControl({ disabled: true }))
-```
-
-The function sets both `type` and `role`, which are the two things that must go together for the switch to be announced correctly. `lt.switchControl.row` gives the class for the row around it.
-
-Do not disable the switch to prevent another press while a save is in progress. `disabled` takes focus away from a switch that has it, focus does not come back when it is enabled again, and another press of the space bar does nothing. See [Saving immediately](#saving-immediately) for how to block another press without it.
-
-The function is called `switchControl` and not `switch`, since `switch` is a reserved word in JavaScript and could not be imported by its name. It has the same name when you import it directly instead of through `lt`:
-
-```ts
-import { switchControl } from "@lo-tek/interfaces"
 ```
 
 </Fragment>
 </Example>
 
+It is a checkbox with `role="switch"`, so a screen reader says "on" and "off". The keyboard, the form and `FormData` treat it as any other checkbox.
+
 ## Saving immediately
 
-The switch promises that the change applies. So it also has to say when saving fails, and go back. `fetch` only rejects when the network fails, so a response with an error status has to be checked by you, otherwise a refusal from the server ends up in the branch that reports success. A redirect, as to the log-in page when the session has run out, is followed to a page that is ok, so it is checked too. In "Plain HTML" and React, another press is blocked while the save is in progress without `disabled`, which would take focus from the switch; in Datastar and kotlinx.html another press sends another `@put`, and the server decides. React uses the builder functions, Datastar its own attributes, and kotlinx.html the Datastar recipe rendered by the server, with no script of its own.
+The user expects that the change has been made when the switch moves. If it could not be saved, the switch has to go back, and the page has to say why:
 
 <Tabs>
   <TabItem label="Plain HTML">
     ```html
-    <!-- autocomplete="off" stands on the form, since HTML does not allow it on
-         a checkbox. Without it Firefox keeps the state from before a reload. -->
+    <!-- Without autocomplete="off", Firefox keeps the state from before a
+         reload. HTML does not allow it on the checkbox itself. -->
     <form autocomplete="off">
       <div class="lt-switch-row">
         <input class="lt-switch" type="checkbox" role="switch" id="auto-renew" />
@@ -104,8 +88,8 @@ The switch promises that the change applies. So it also has to say when saving f
       const status = document.getElementById("auto-renew-status")
       let saving = false
 
-      // Another press while saving should not flip the switch. `disabled`
-      // would block it the same way, but take focus from it.
+      // Stops another press during a save. `disabled` would also take the
+      // focus away from the switch.
       toggle.addEventListener("click", (event) => {
         if (saving) event.preventDefault()
       })
@@ -120,8 +104,9 @@ The switch promises that the change applies. So it also has to say when saving f
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ autoRenew: on }),
           })
-          // A redirect, as to the log-in page when the session has run out, is
-          // followed to a page that is ok, but nothing was saved.
+          // fetch does not throw for an error status. It also follows a
+          // redirect, as to the log-in page when the session has run out,
+          // and the answer is then ok.
           if (!response.ok || response.redirected) throw new Error(response.statusText)
           status.textContent = on ? "Auto-renew is on." : "Auto-renew is off. Your walls expire with the subscription."
         } catch {
@@ -133,6 +118,7 @@ The switch promises that the change applies. So it also has to say when saving f
       })
     </script>
     ```
+
   </TabItem>
   <TabItem label="React">
     ```tsx
@@ -145,8 +131,8 @@ The switch promises that the change applies. So it also has to say when saving f
       const [status, setStatus] = useState("")
 
       async function changed(value: boolean) {
-        // While a save is in progress, the switch stays where the state says.
-        // `disabled` would block it the same way, but take focus from it.
+        // Stops another press during a save, since React draws the switch
+        // from the state. `disabled` would also take the focus away from it.
         if (saving) return
 
         // Flip at once, so the switch does not lag behind the finger.
@@ -160,12 +146,13 @@ The switch promises that the change applies. So it also has to say when saving f
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ autoRenew: value }),
           })
-          // A redirect, as to the log-in page when the session has run out, is
-          // followed to a page that is ok, but nothing was saved.
+          // fetch does not throw for an error status. It also follows a
+          // redirect, as to the log-in page when the session has run out,
+          // and the answer is then ok.
           if (!response.ok || response.redirected) throw new Error(response.statusText)
           setStatus(value ? "Auto-renew is on." : "Auto-renew is off. Your walls expire with the subscription.")
         } catch {
-          // Back to where it was. The switch promised something it did not keep.
+          // Back to where it was.
           setOn(!value)
           setStatus("Could not save. Try again.")
         } finally {
@@ -190,17 +177,16 @@ The switch promises that the change applies. So it also has to say when saving f
     }
     ```
 
-    `checked` and `onChange` together make the field controlled, and that is exactly what makes the rollback possible: React draws the switch from your state, not from what the user clicked. It is also what keeps the switch in place during the save: when `changed` does not change the state, React draws it back.
   </TabItem>
   <TabItem label="Datastar">
     ```html
-    <!-- Datastar itself. Without it the `data-` attributes below do nothing. -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
     <script type="module"
             src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
 
-    <!-- autocomplete="off" stands on the form, since HTML does not allow it on
-         a checkbox. Without it Firefox keeps the state from before a reload
-         until Datastar has loaded. -->
+    <!-- Without autocomplete="off", Firefox keeps the state from before a
+         reload until Datastar has loaded. HTML does not allow it on the
+         checkbox itself. -->
     <form autocomplete="off">
       <div class="lt-switch-row"
            data-signals="{renew: false, status: ''}">
@@ -213,20 +199,24 @@ The switch promises that the change applies. So it also has to say when saving f
     <p class="lt-help-text" role="status" data-text="$status"></p>
     ```
 
-    The server decides the outcome here. `@put` sends the signals, and the response sets `status` and, when the save failed, `renew` back to where it was. The rollback is therefore in the server and not in the page, as for all other state the server decides. Another press while the save is in progress sends another `@put`, and the server decides that one too; a `disabled` guard in the page would take focus from the switch.
+    When the change could not be saved, the server answers with `application/json`. The answer sets the two signals, and the switch goes back:
+
+    ```json
+    {"renew": false, "status": "Could not save. Try again."}
+    ```
+
   </TabItem>
   <TabItem label="kotlinx.html">
-    On a Kotlin or Java server, with kotlinx.html and `lo-tek-kotlinx-html`, the switch is saved through Datastar, as in the Datastar tab, and the page has no script of its own. The server renders the saved choice into the signal and the `checked` attribute, so the switch stands right before Datastar has loaded, and `autocomplete="off"` on the form around it keeps Firefox from putting back the state from before a reload: [HTML does not allow the attribute on a checkbox](https://html.spec.whatwg.org/multipage/input.html#checkbox-state-(type=checkbox)).
-
     ```kotlin
     import kotlinx.html.*
     import no.lotek.*
     import no.lotek.html.lt
 
+    // The server answers @put with the JSON in the Datastar tab.
     fun FlowContent.autoRenew(on: Boolean = false) {
-        // autocomplete="off" stands on the form, since HTML does not allow it on
-        // a checkbox. Without it Firefox keeps the state from before a reload
-        // over the one the server rendered, until Datastar has loaded.
+        // Without autocomplete="off", Firefox keeps the state from before
+        // a reload until Datastar has loaded. HTML does not allow it on the
+        // checkbox itself.
         form {
             autoComplete = false
             div {
@@ -247,49 +237,45 @@ The switch promises that the change applies. So it also has to say when saving f
     }
     ```
 
-    The answer to `@put` is the outcome. `@put` sends the signals as JSON, `{"renew": true, "status": ""}`, and an answer with `content-type: application/json` sets the signals it names. Datastar reads it only from a 200: an answer with an error status sets nothing, and the switch would stand where the user left it. A save that went through answers with the status, and a refusal is a 200 that puts `renew` back and says why. So is a session that has run out: Datastar follows a redirect and morphs the log-in page it lands on into this one, with the switch still where the user left it, so a request with the `Datastar-Request` header is answered, not redirected:
-
-    ```json
-    {"renew": false, "status": "Could not save. Try again."}
-    ```
-
     ```kotlin
-    // Once for the whole app, in the page template. The switch is CSS alone,
-    // so there is no web component to register.
+    // Once, in the page template.
     head { link(rel = "stylesheet", href = LotekWebJar.CSS) }
     body {
         autoRenew()
-        // Datastar itself, once for the whole app. Without it the `data-`
-        // attributes in the recipe do nothing.
         script(type = "module", src = "https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js") {}
     }
     ```
   </TabItem>
 </Tabs>
 
-`role="status"` makes screen readers announce the result without interrupting what the user is doing.
+| When | What happens with Datastar |
+| --- | --- |
+| The user moves the switch | `@put` sends the signals as JSON, `{"renew": true, "status": ""}` |
+| The change was saved | The server answers with the new `status` |
+| It was not saved | The server answers with status 200 and puts `renew` back. Datastar sets no signals from an error status |
+| The session has run out | Datastar would follow a redirect and put the log-in page into this one. Answer a request that has the header `Datastar-Request` as if it was not saved |
+| The user moves the switch again before the answer | Another `@put` is sent, and the server decides that one too |
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-switch` | The switch itself |
-| `.lt-switch-row` | The row that holds the switch and the text side by side |
+| `.lt-switch` | The switch. The knob is a background image and follows the height, since Firefox does not draw `::before` on an `<input>` |
+| `.lt-switch-row` | The row with the switch and its text |
 
 | Variable | Default |
 | --- | --- |
 | `--lt-switch-width` | `var(--lt-spacing-10)` |
 | `--lt-switch-height` | `var(--lt-spacing-6)` |
 
-The knob inside is a gradient and not a pseudo-element, because Firefox does not render `::before` and `::after` on an `<input>`. It therefore follows the height of the switch by itself. See [Customising](../../customising/).
-
-The switch slides between off and on. If the user has asked for reduced motion in their system, it changes state without a transition instead.
+See [Customising](../../customising/).
 
 ## Accessibility
 
-<ScreenReaderContract component="switch" />
+- Let the label say what the switch controls, and not which state it is in: "Lethal response", not "Lethal response is on".
+- Do not write "On" or "Off" beside it. A screen reader says it already, and the text is wrong when the user moves the switch.
+- Put `role="status"` on the text that says how the save went, so it is read out.
+- If something has to be switched on, such as accepting terms, use a [Checkbox](../checkbox/) with `required`. The switch has no look for an error.
+- If the change has to be confirmed first, or cannot be undone, use a [Button](../button/).
 
-- The label should say what the switch controls, not which state it is in. "Lethal response", not "Lethal response is on".
-- Do not write "Off" and "On" as text next to it. The screen reader already says it, and the text contradicts itself when the user flips the switch.
-- The switch has no invalid state. If switching it on is required, for example to accept terms, that belongs in a [Checkbox](../checkbox/) with `required`.
-- If the change needs confirmation or cannot be undone, use a button instead. A switch that opens a dialog is not a switch.
+<ScreenReaderContract component="switch" />

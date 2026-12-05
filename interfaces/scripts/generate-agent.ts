@@ -19,6 +19,7 @@
 
 import { writeFileSync } from "node:fs"
 import { join } from "node:path"
+import { SURFACES } from "../src/tokens/surfaces.js"
 import {
   BUNDLED_SIZE,
   builderFunctions,
@@ -54,6 +55,9 @@ const STYLESHEET_PACKAGE = (component: string) =>
  * generalised from the button example got a 404 on nine of the components.
  */
 const STYLESHEET_URL = (component: string) => cdnUrl(`${component}.css`)
+
+/** Every web component in one file, for a page without a build step. */
+const COMPONENTS_FILE = cdnUrl("lotek.js")
 
 /**
  * The address without a bundler: a URL.
@@ -146,8 +150,9 @@ const shortVersion = (recipe: Recipe) => `## Short version
   recipe.pointFive ??
   `**Run the check on what you have written:** \`${recipe.check}\`. It knows
    every class, every element, every attribute and every allowed value, prints
-   \`file:line:column: error: message\`, or \`warning:\`, and exits with an error code if it finds
-   anything.${recipe.checkBlindSpot ? ` ${recipe.checkBlindSpot}` : ""} With the app running, also check every page you have changed:
+   \`file:line:column: error: message [rule]\`, or \`warning:\`, and exits with an error code if it finds
+   anything. A line with \`info:\` does not give an error code: it is valid markup that is probably not what
+   was meant, so read it.${recipe.checkBlindSpot ? ` ${recipe.checkBlindSpot}` : ""} With the app running, also check every page you have changed:
    \`npx @lo-tek/interfaces check ${recipe.devUrl ?? "http://localhost:8080"}/page\`. That also
    requires every \`for\` and \`aria-describedby\` to point to an id that
    exists, and every field to have a label. You are done when both answer
@@ -293,6 +298,22 @@ as a string.`
       : ""
   }`
 }
+
+const SURFACE = `### A surface in a brand colour
+
+\`data-surface\` fills an element, such as a header or a band, with a brand
+colour, and gives everything in it colours that hold there. The values are
+${SURFACES.map((name) => `\`${name}\``).join(", ")}. Write the components as usual inside,
+also in React and kotlinx.html: the attribute has no builder function.
+
+Never paint with \`--lt-color-<family>-fill\` yourself and put components on
+it. The links, the buttons and the focus ring are made for the page, and
+cannot be read there.
+
+Inside, every colour role keeps its job: \`--lt-color-neutral-canvas\` is the
+fill, and the text roles are the text to read on it. A component that paints a
+surface of its own, such as a card, a dialog or a text field, is as usual,
+and so is what is in it.`
 
 const THEME = (recipe: Recipe) => `### Light and dark
 
@@ -483,6 +504,10 @@ const NEVER_INVALID: [string, string] = [
   "The error text never shows, and the field counts as valid",
   '`hidden="false"` is set on the error text, and it hides it all the same. The attribute must be removed, not set to `false`',
 ]
+const LIST_WITHOUT_BULLETS: [string, string] = [
+  "A list is only a group to VoiceOver in Safari",
+  'Safari does not count a list without bullets or numbers as a list. Write `role="list"` on `lt-list` with `data-variant`, on `lt-steps`, on `lt-avatar-stack` and on `lt-file-upload-list`. The builder functions write it on the first two',
+]
 const SERVER_RENDERING: [string, string] = [
   "The component does nothing, and nothing says so",
   "The registration runs only on the server, where it does nothing. It must also run in the browser",
@@ -502,6 +527,28 @@ const PATCH_WARNINGS = `\`<lt-field>\` and \`<lt-suggestion>\` warn in the conso
 replaces the field with one that has another id, the same \`name\` and another
 value, and \`<lt-popover>\` when a patch replaces the open panel with one that
 has another id. \`<lt-tabs>\` repairs the selection without a word.`
+
+/** The attributes as text, for a server in TypeScript that writes strings. */
+const TO_HTML = `A server that builds its HTML as strings
+writes the attributes with \`lt.toHtml()\`, which escapes the values:
+
+\`\`\`ts
+const field = lt.field({ id: "fixer", error: true, invalid })
+
+const html = \`
+<label \${lt.toHtml(field.label)}>Fixer's address</label>
+<input \${lt.toHtml(lt.input({ type: "email" }), field.control, { name: "fixer", value })}>
+<p \${lt.toHtml(lt.errorText(), field.error)}>Enter the fixer's address, for example fixer@relay.example.</p>
+\`
+\`\`\`
+
+Your own attributes are a set of their own, last. The classes are joined,
+\`true\` is written as the name alone, and \`false\` and \`undefined\` are left
+out, except on \`aria-*\`, where \`false\` is written. The result is already
+escaped. Never build this text yourself: \`hidden="undefined"\` hides, and a
+value that is not escaped is an injection hole. The names must be your own,
+never from a request, and an address from a user in \`href\` is still yours to
+check.`
 
 const SERVER_CONTROLLED = `The attribute exists on \`<lt-tabs>\`, \`<lt-popover>\`, \`<lt-dialog>\` and
 \`<lt-suggestion>\`. Without it the server and the component would fight over
@@ -549,7 +596,9 @@ file in this folder applies.`,
     registrationRule: `**\`defineLt*()\` runs once** in a
    \`<script type="module">\` on the page, not once per component. The
    elements can come before it in the markup and are upgraded when it runs;
-   only a method call such as \`show()\` has to wait for it.`,
+   only a method call such as \`show()\` has to wait for it.
+   One \`defineLt()\` from \`${COMPONENTS_FILE}\`
+   registers them all from one file, and is the smaller download with several.`,
     address: URL_FOR,
     check: "npx @lo-tek/interfaces check page.html",
     stylesheet: `## 1. The stylesheet
@@ -621,7 +670,7 @@ npx @lo-tek/interfaces check page.html
 
 Several files are given as several arguments, or as a pattern such as
 \`pages/*.html\` without quotes: the shell expands it, and the command expands
-nothing itself. One finding gives an error code, so it can run in CI. It catches an element that does not exist,
+nothing itself. An error or a warning gives an error code, so it can run in CI. It catches an element that does not exist,
 an attribute the element does not have, a value outside the list,
 \`lt-buton\`, \`data-variant="secundary"\`, and \`<lt-field>\` without a
 control or a label.
@@ -632,6 +681,7 @@ ${CHECK_IN_TESTS}`,
       NO_DEFINE,
       FOREIGN_TEXT,
       NEVER_INVALID,
+      LIST_WITHOUT_BULLETS,
       TYPESCRIPT_IN_SCRIPT,
     ],
   },
@@ -651,8 +701,10 @@ JavaScript framework.
 In Kotlin or Java code that writes the HTML, the builder functions are
 \`Lt.field()\`, \`Lt.button()\` and the others, with enums for the values,
 and \`Lt.field()\` makes \`<lt-field>\` unnecessary. The rulebook for a JVM
-server is https://lo-tek.sobernetics.no/agent/kotlin.md. The rest of this file
-is for templates that cannot call them.
+server is https://lo-tek.sobernetics.no/agent/kotlin.md. In TypeScript or
+JavaScript that builds HTML as strings they are \`lt.field()\` and
+\`lt.button()\`, and \`lt.toHtml()\` writes them into the tag. The rest of this
+file is for templates that cannot call them.
 
 It is also the environment with the smallest safety net. No compiler looks at
 the attributes in a template that cannot call a builder function, and no type
@@ -664,7 +716,11 @@ the only thing that reads your markup.`,
     pointFour: `**Web components are registered once with \`defineLt*()\`** in
    the page template, and a boolean attribute is true as long as it is there.
    In a template that means a condition around the whole attribute,
-   \`{{if .Locked}}disabled{{end}}\`, not \`disabled="{{.Locked}}"\`.`,
+   \`{{if .Locked}}disabled{{end}}\`, not \`disabled="{{.Locked}}"\`. A
+   Razor view leaves out an attribute that is false or null, but never one that
+   begins with \`data-\`: there it is
+   \`@(Model.Required ? Html.Raw("data-required=\\"symbol\\"") : null)\`,
+   or an \`@if\` around the element when it has \`asp-for\`.`,
     registrationRule: `**\`defineLt*()\` runs once** in the page template, not
    once per component.`,
     address: URL_FOR,
@@ -713,14 +769,14 @@ counter:
 {{end}}
 \`\`\`
 
-The registration, once in the page template:
+The registration, once in the page template, of all the web components in one
+file:
 
 \`\`\`html
 <script type="module">
-  import { defineLtField } from
-    "${cdnUrl("field")}"
+  import { defineLt } from "${COMPONENTS_FILE}"
 
-  defineLtField()
+  defineLt()
 </script>
 \`\`\``,
     extra: `## 6. When the server sends new HTML
@@ -747,10 +803,13 @@ A morph keeps an element only when the id matches: Datastar and idiomorph do
 not morph an element with an id into one without, they replace it. The
 components therefore never write an id on what the user touches: the field in
 \`<lt-field>\` and \`<lt-suggestion>\`, and the tabs in \`<lt-tabs>\`. Write
-\`for\` on the label and \`id\` on the field, or wrap the field in the label.
-The tabs are links without an id, and the panels have the id the link points
-to, the same on every render. The panel in \`<lt-popover>\` needs an id in the
-same way, for \`aria-controls\` on the button; the component creates none. The
+\`for\` on the label and \`id\` on the field, or wrap the field in the label
+when nothing can come before it. Give everything the user can be in an id from
+a key in the data when something can be added before it, or focus and text end
+up in the new element: the fields, the links in a tab list, the popovers and the
+records in a table. The panels have the id the link points to, the same on
+every render. The panel in \`<lt-popover>\` needs an id in the
+same way, for \`popovertarget\` and \`aria-controls\` on the button; the component creates none. The
 list and the options in \`<lt-suggestion>\` can be replaced; the component
 wires them again and finds the highlighted option again by its text.
 ${PATCH_WARNINGS}
@@ -781,9 +840,14 @@ ${SERVER_CONTROLLED} Note that the state is always in the markup the server sent
 npx @lo-tek/interfaces check templates/*.html
 \`\`\`
 
-One finding gives an error code, so it belongs in CI next to the tests. It
+An error or a warning gives an error code, so it belongs in CI next to the tests. It
 catches \`lt-buton\`, \`data-variant="secundary"\`, \`<lt-modal>\` and
 \`<lt-field>\` without a control or a label.
+
+In a \`.ts\` or \`.js\` file it reads the HTML in the strings and nothing
+else: a template literal tagged \`html\`, a string with \`/* HTML */\` before
+it, and any other that begins with a tag and has an \`<lt-…>\` element or an
+\`lt-\` class in it.
 
 It is made for templates. Comments, \`<script>\` and \`<style>\` are skipped,
 and \`<?…?>\` and \`<%…%>\` inside a tag do not end it early. These are
@@ -802,8 +866,8 @@ ${CHECK_IN_TESTS}
 
 The check is also in the editor as you type. The VS Code extension
 "LO-TEK for VS Code" gives completion, explanations, error messages and quick fixes in sixteen
-template languages. WebStorm and IntelliJ IDEA Ultimate read
-\`web-types.json\` from the package without any extension, and the plugin
+template languages, and in the HTML in TypeScript and JavaScript strings. WebStorm and
+IntelliJ IDEA Ultimate read \`web-types.json\` from the package without any extension, and the plugin
 "LO-TEK Interfaces" from JetBrains Marketplace adds the error messages and completion in
 HTML in a string marked with \`@Language("HTML")\` or \`// language=HTML\`.
 
@@ -815,6 +879,7 @@ check\`. All of it is in https://lo-tek.sobernetics.no/agent/kotlin.md.`,
       NO_DEFINE,
       FOREIGN_TEXT,
       NEVER_INVALID,
+      LIST_WITHOUT_BULLETS,
       SERVER_RENDERING,
       TYPESCRIPT_IN_SCRIPT,
     ],
@@ -920,7 +985,7 @@ const wiring = lt.field({ id: "fixer", error: true, invalid: true })
 lt.setAttributes(field, lt.input({ type: "email" }), wiring.control)
 \`\`\`
 
-Call it again to change state. Three rules:
+Call it again to change state. Three rules for it:
 
 - **When the builder function has an option for an attribute, a call without
   the option removes the attribute.** So pass the options again every time.
@@ -932,6 +997,8 @@ Call it again to change state. Three rules:
   are spread together into one object, \`{ ...lt.input(), ...wiring.control }\`,
   the attributes are set, but only \`data-*\` is cleaned up on the next call.
 
+${TO_HTML}
+
 ## 7. Check the markup
 
 \`\`\`bash
@@ -939,7 +1006,7 @@ npx @lo-tek/interfaces check src/components/*.vue
 \`\`\`
 
 The check reads files as text, so it works on \`.vue\`, \`.svelte\`, \`.html\`
-and whatever your templates happen to live in. One finding gives an error
+and whatever your templates happen to live in. An error or a warning gives an error
 code, so it belongs in CI. It catches \`lt-buton\`,
 \`data-variant="secundary"\`, \`<lt-modal>\` and \`<lt-field>\` without a
 control or a label, that is, everything the types do not see, because your
@@ -951,6 +1018,7 @@ ${CHECK_IN_TESTS}`,
       NO_DEFINE,
       FOREIGN_TEXT,
       NEVER_INVALID,
+      LIST_WITHOUT_BULLETS,
       SERVER_RENDERING,
     ],
   },
@@ -1119,6 +1187,7 @@ elements stay unknown. Run \`npm ls @types/react\` if something looks odd.`,
       NO_DEFINE,
       FOREIGN_TEXT,
       NEVER_INVALID,
+      LIST_WITHOUT_BULLETS,
       SERVER_RENDERING,
       [
         '"Invalid DOM property `class`"',
@@ -1192,6 +1261,22 @@ Runs at build time. Out comes plain HTML:
 <span class="lt-badge" data-color="success">Approved</span>
 \`\`\`
 
+**Never a class beside a builder function:** \`<ul {...lt.list()}
+class="jobs">\` becomes two \`class\` attributes, and the browser drops the
+second. Spread one set with both classes in it:
+
+\`\`\`astro
+---
+import { lt } from "@lo-tek/interfaces"
+
+const list = lt.list()
+---
+
+<ul {...{ ...list, class: \`\${list.class} jobs\` }}>
+  <li>Job 222-0481</li>
+</ul>
+\`\`\`
+
 \`lt\` is imported from the main entry, which gives \`class\` and \`for\`. The
 ${countBuilderFunctions()} builder functions:
 
@@ -1262,6 +1347,7 @@ comes out bare.`,
       NO_DEFINE,
       FOREIGN_TEXT,
       NEVER_INVALID,
+      LIST_WITHOUT_BULLETS,
       [
         "The component does nothing, and nothing says so",
         "The registration is in the frontmatter, which never runs in the browser. It belongs in a `<script>` in the template",
@@ -1287,7 +1373,9 @@ expect.`,
    removes the attribute. \`hidden="false"\` would hide the error text all
    the same.`,
     registrationRule: `**\`defineLt*()\` runs once** in a
-   \`<script type="module">\` in the page template.`,
+   \`<script type="module">\` in the page template.
+   One \`defineLt()\` from \`${COMPONENTS_FILE}\`
+   registers them all from one file, and is the smaller download with several.`,
     address: URL_FOR,
     check: "npx @lo-tek/interfaces check page.html",
     stylesheet: `## 1. The stylesheet and Datastar
@@ -1312,6 +1400,7 @@ only what you use, ${TOKENS_FIRST}`,
 
 \`\`\`html
 <form
+  novalidate
   data-signals="{codename: '', touched: false}"
   data-computed:invalid="$touched && $codename.trim() === ''"
 >
@@ -1322,6 +1411,7 @@ only what you use, ${TOKENS_FIRST}`,
       id="codename"
       type="text"
       name="codename"
+      required
       data-bind:codename
       data-on:blur="$touched = true"
     />
@@ -1371,7 +1461,7 @@ therefore send this as plain HTML:
 \`\`\`html
 <lt-field>
   <label class="lt-label" for="fixer" data-required="text">Fixer's address</label>
-  <input class="lt-input" id="fixer" type="email" value="fixer@" />
+  <input class="lt-input" id="fixer" type="email" name="fixer" value="fixer@" required />
   <p class="lt-help-text">The board writes to the fixer, never to the crew.</p>
   <p class="lt-error-text">Enter the fixer's address, for example fixer@relay.example.</p>
 </lt-field>
@@ -1391,9 +1481,10 @@ with \`aria-selected="true"\`, otherwise the one the URL points to, otherwise
 the one whose panel the server left without \`hidden\`, otherwise the first.
 And a morph keeps an element only when the ids match: an element with an id
 the server did not send is replaced. The components therefore never write an id on what the user
-touches. The tabs are links without an id, and the panels have the id the
-link points to, the same on every render, as \`lt.tabs()\` writes it. The
-panel in \`<lt-popover>\` needs an id in the same way; the component creates
+touches. The links in a tab list need an id when a tab can come before them, or
+focus moves to the wrong one, and the panels have the id the link points to.
+Both are made from a key in the data, the same on every render, as \`lt.tabs()\`
+writes them. The panel in \`<lt-popover>\` needs an id in the same way; the component creates
 none. The control in \`<lt-field>\` and the field in \`<lt-suggestion>\` never
 get an id from the component: the template writes \`for\` and \`id\`, which
 HTML requires for the field to have a name without JavaScript, or the label
@@ -1414,12 +1505,13 @@ should be able to move the tab, say so with \`server-controlled\`:
 ${SERVER_CONTROLLED}
 
 \`lt\`, or \`Lt\` on a Kotlin or Java server, can be used on the server or in
-a build step. Datastar does not need it in the browser.`,
+a build step. Datastar does not need it in the browser. ${TO_HTML}`,
     pitfalls: [
       BUNDLE_MISSING,
       NO_DEFINE,
       FOREIGN_TEXT,
       NEVER_INVALID,
+      LIST_WITHOUT_BULLETS,
       [
         "The server still has a dialog as open after the user pressed Escape",
         'Only the buttons post the choice. Escape is a close request, which the browser reports with `cancel` on the `<dialog>`: `data-on:cancel="@post(…)"`. Not `dialog-toggle`, which reports an empty `returnValue` both for Escape and for a close the server makes',
@@ -1460,7 +1552,7 @@ whole page. That is what \`assertLotek\` reads.`,
     check: "java -jar lotek.jar check http://localhost:8080/page",
     pointFive: `**Check the HTML the server sends, in a test:**
    \`assertLotek(html)\` fails with every finding as
-   \`line:column: error: message\`, or \`warning:\`. It knows every class,
+   \`line:column: error: message [rule]\`, or \`warning:\`. It knows every class,
    every element, every attribute and every allowed value, and on a whole page
    it also requires every \`for\` and \`aria-describedby\` to point to an id
    that exists, and every field to have a label. With the app running, also
@@ -1745,6 +1837,7 @@ All of this, with live examples: https://lo-tek.sobernetics.no/kotlin/`,
         "The error text never shows, and the field counts as valid",
         '`attributes["hidden"] = "false"` on the error text, which hides it all the same. Leave the attribute out, or let `Lt.field(invalid = …)` decide',
       ],
+      LIST_WITHOUT_BULLETS,
       [
         "`Type mismatch` on `InputType`",
         "kotlinx.html has an `InputType` too. Import `no.lotek.InputType` by name",
@@ -1783,6 +1876,7 @@ function assemble(recipe: Recipe): string {
       whatExists(recipe),
       TOKENS,
       THEME(recipe),
+      SURFACE,
       webComponents(recipe),
       recipe.markup,
       ...(recipe.extra ? [recipe.extra] : []),

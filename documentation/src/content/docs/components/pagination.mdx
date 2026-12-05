@@ -6,7 +6,7 @@ description: Page navigation for long lists. A CSS component with two classes an
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-Navigation between pages of a long list. Each page is a link with its own address, not a button: the user can then open page three in a new tab, copy the address, and come back with the back button.
+Links between the pages of a long list. Each page has an address of its own, so the user can open it in a new tab, copy the address and come back with the back button.
 
 ## How to use it
 
@@ -26,26 +26,23 @@ Navigation between pages of a long list. Each page is a link with its own addres
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** spread the attributes in. That is the way in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces",
+// and write `class` where this has `className`
 import { lt } from "@lo-tek/interfaces/react"
 
 <nav aria-label="Pagination">
   <ul {...lt.pagination()}>
-    <li><a href="?page=1" aria-current="page">1</a></li>
-    <li><a href="?page=2">2</a></li>
+    <li><a href="?page=1" aria-label="Page 1" aria-current="page">1</a></li>
+    <li><a href="?page=2" aria-label="Page 2">2</a></li>
+    <li><span className={lt.pagination.gap}>…</span></li>
+    <li><a href="?page=9" aria-label="Page 9">9</a></li>
   </ul>
 </nav>
 ```
 
-The import is from `/react` here, since the block is JSX. From there the keys are `className` and `htmlFor`. In Astro and anything else without React, import `@lo-tek/interfaces` and you get `class` and `for`.
-
-**If the element is already there,** set them on it. That is the way when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on a list that is already on the page
 import { lt } from "@lo-tek/interfaces"
 
 const list = document.querySelector<HTMLUListElement>("#pages")
@@ -53,12 +50,8 @@ const list = document.querySelector<HTMLUListElement>("#pages")
 lt.setAttributes(list, lt.pagination())
 ```
 
-`lt.pagination.gap` gives the class for the gap in the number sequence. See [Type-safe use](../../type-safe-use/).
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -85,32 +78,32 @@ fun FlowContent.pages() {
 </Fragment>
 </Example>
 
-A number on its own says little when it is read out in the middle of a sequence. `aria-label="Page 3"` makes the link understandable, and `aria-current="page"` says which page the user is on.
-
-If the user is on the first page, "Previous" should not be a link. Replace it with `<span aria-disabled="true">` or leave it out.
+| What you write | Why |
+| --- | --- |
+| `aria-label="Page 3"` on each link | The number alone says little when it is read out |
+| `aria-current="page"` on the page the user is on | Gives it its colour, and tells the screen reader |
+| `<span aria-disabled="true">` for "Previous" on the first page and "Next" on the last | It is not a link there. You can also leave it out |
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-pagination` | The list of pages. The links and buttons inside are styled by the component. |
+| `.lt-pagination` | The list of pages. It also gives the links and buttons in it their look |
 | `.lt-pagination__gap` | The gap in the number sequence, as in "1 2 … 9 10" |
 
 | Variable | Default |
 | --- | --- |
 | `--lt-pagination-gap` | `var(--lt-spacing-1)` |
-| `--lt-pagination-size` | `var(--lt-spacing-10)` |
+| `--lt-pagination-size` | `var(--lt-spacing-10)`, the smallest width and height of a number, 40 pixels. WCAG 2.2 requires 24 |
 | `--lt-pagination-radius` | `var(--lt-spacing-1)` |
 
-`--lt-pagination-size` is the minimum width and height of each number. WCAG 2.2 requires 24 pixels; the default here is 40, because a number in a long row is easy to miss with a finger.
-
-See [Customising](../../customising/) for how the variables and the layer work.
+See [Customising](../../customising/).
 
 ## Accessibility
 
-<ScreenReaderContract component="pagination" />
+- Say where the user is above the list too: "Showing 21 to 40 of 184 recovery orders".
+- If a script fetches the new page, move the focus to the top of the list. Otherwise it stays on a number that now means something else.
+- Show all the numbers when there are few. The gap is worth it from around ten pages.
+- For a list without an end, use a "Show more" button. If it loads by itself as the user scrolls, nobody reaches the footer.
 
-- Say where the user is, also outside the pagination itself: "Showing 21 to 40 of 184 recovery orders" above the list helps more than the row of numbers alone.
-- After a new page has loaded, move focus to the top of the list. Otherwise focus stays on a number that now means something else.
-- If the list has few pages, show them all. The "…" gap is only worth it from around ten pages up.
-- If the content is an endless stream, a "Show more" button is often better than page numbers. Infinite scrolling without a button makes the footer unreachable.
+<ScreenReaderContract component="pagination" />

@@ -1,8 +1,12 @@
 /// <reference path="../../../types/css.d.ts" />
 
-import { beforeAll, beforeEach, describe, expect, it } from "vitest"
-import { userEvent } from "vitest/browser"
+import { createElement as h } from "react"
+import { hydrateRoot } from "react-dom/client"
+import { renderToString } from "react-dom/server"
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { server, userEvent } from "vitest/browser"
 
+import { lt as ltReact } from "../../../react"
 import {
   expectNoAccessibilityViolations,
   mount,
@@ -50,7 +54,8 @@ describe("lt-popover", () => {
 
     expect(trigger.getAttribute("aria-expanded")).toBe("false")
     expect(trigger.getAttribute("aria-controls")).toBe("panel")
-    expect(panel.getAttribute("popover")).toBe("manual")
+    expect(trigger.getAttribute("popovertarget")).toBe("panel")
+    expect(panel.getAttribute("popover")).toBe("auto")
     expect(panel.classList.contains("lt-popover")).toBe(true)
   })
 
@@ -700,10 +705,12 @@ describe("lt-popover inside a modal dialog", () => {
   })
 
   it("lets a modal dialog opened on top of the popover be closed by its own key press", async () => {
+    // A panel from a template, which is `manual`: an `auto` one is closed by
+    // the browser when the dialog opens.
     mount(`
-      <lt-popover ${attr(BOX.host)}>
-        <button type="button" ${attr(BOX.trigger)}>Actions</button>
-        <div ${attr(BOX.panel)}>Content</div>
+      <lt-popover>
+        <button type="button">Actions</button>
+        <div class="lt-popover" id="panel">Content</div>
       </lt-popover>
       <dialog id="on-top"><button type="button" id="ok">Ok</button></dialog>`)
     await customElements.whenDefined("lt-popover")
@@ -1099,5 +1106,737 @@ describe("a panel with more than the window holds", () => {
     panel.scrollTop = panel.scrollHeight
     const last = document.getElementById("last") as HTMLElement
     expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.bottom)
+  })
+})
+
+/** Tab, as a keyboard user presses it; WebKit on macOS moves to buttons with Alt+Tab. */
+async function pressTab(back = false) {
+  const alt = server.browser === "webkit" ? ["{Alt>}", "{/Alt}"] : ["", ""]
+  const shift = back ? ["{Shift>}", "{/Shift}"] : ["", ""]
+  await userEvent.keyboard(`${alt[0]}${shift[0]}{Tab}${shift[1]}${alt[1]}`)
+  await waitForPaint()
+}
+
+/** Waits past the `toggle` event too, which is a task of its own. */
+async function settled() {
+  await paint()
+  await waitForPaint()
+}
+
+/*
+ * The two ways the markup comes: from `lt.popover()`, and from a template
+ * that wrote only a button, and a panel with the class and an id.
+ */
+const MARKUPS = {
+  "lt.popover()": (id: string, content: string) => {
+    const box = popover({ id })
+    return `<lt-popover ${attr(box.host)} id="${id}-host">
+      <button ${attr(box.trigger)} class="lt-button" id="${id}-button">Actions</button>
+      <div ${attr(box.panel)}>${content}</div>
+    </lt-popover>`
+  },
+  "a template": (id: string, content: string) =>
+    `<lt-popover id="${id}-host">
+      <button class="lt-button" id="${id}-button">Actions</button>
+      <div class="lt-popover" id="${id}">${content}</div>
+    </lt-popover>`,
+}
+
+/*
+ * The panel hangs over what comes after the button. Left open when the
+ * keyboard has gone on, it covers the very thing the focus is on.
+ */
+describe.each(
+  Object.entries(MARKUPS),
+)("lt-popover closes when the focus leaves it, from %s", (_name, markup) => {
+  beforeAll(() => {
+    defineLtPopover()
+  })
+
+  const id = (name: string) => document.getElementById(name) as HTMLElement
+  const shown = (name = "menu") => id(name).matches(":popover-open")
+  const active = () => document.activeElement?.id
+
+  async function opened(
+    content = `<button type="button" id="first">Archive</button>
+        <button type="button" id="last">Delete</button>`,
+  ) {
+    mount(`<button type="button" id="before">Before</button>
+        ${markup("menu", content)}
+        <button type="button" id="after">After</button>
+        <dialog id="confirm"><button type="button" id="ok">OK</button></dialog>`)
+    await paint()
+    const toggles: boolean[] = []
+    id("menu-host").addEventListener("popover-toggle", (event) =>
+      toggles.push(event.detail.open),
+    )
+    id("menu-button").focus()
+    await userEvent.keyboard("{Enter}")
+    await settled()
+    expect(shown()).toBe(true)
+    return toggles
+  }
+
+  it("on Tab past the last item, and the focus goes on", async () => {
+    const toggles = await opened()
+    await pressTab()
+    await pressTab()
+    expect(active()).toBe("last")
+    expect(shown()).toBe(true)
+
+    await pressTab()
+    await settled()
+
+    expect(shown()).toBe(false)
+    expect(active()).toBe("after")
+    expect(id("menu-button").getAttribute("aria-expanded")).toBe("false")
+    expect(toggles).toEqual([true, false])
+  })
+
+  it("not on Shift+Tab back to the button, but past it", async () => {
+    await opened()
+    await pressTab()
+    expect(active()).toBe("first")
+
+    await pressTab(true)
+    expect(active()).toBe("menu-button")
+    expect(shown()).toBe(true)
+
+    await pressTab(true)
+    await settled()
+    expect(active()).toBe("before")
+    expect(shown()).toBe(false)
+  })
+
+  it("not when the focus goes nowhere, as when the window loses it", async () => {
+    await opened()
+    id("first").focus()
+    id("first").blur()
+    await settled()
+    expect(shown()).toBe(true)
+
+    // The browser gives the focus back when the reader is back.
+    id("first").focus()
+    await settled()
+    expect(shown()).toBe(true)
+  })
+
+  it("also when a press on its text had taken the focus from the items", async () => {
+    await opened(
+      `<p id="text">Choose what to do.</p><button type="button" id="first">Archive</button>`,
+    )
+    id("first").focus()
+    await userEvent.click(id("text"))
+    await settled()
+    expect(shown()).toBe(true)
+
+    await pressTab()
+    expect(active()).toBe("first")
+    await pressTab()
+    await settled()
+    expect(shown()).toBe(false)
+    expect(active()).toBe("after")
+  })
+
+  it("also when it has nothing to focus, and was opened with the pointer", async () => {
+    // Safari gives a button no focus when it is pressed, so here the focus
+    // was never in the popover.
+    await opened("EB 100 a night past the return date.")
+    ;(document.activeElement as HTMLElement).blur()
+    await userEvent.click(id("menu-button"))
+    await settled()
+    await userEvent.click(id("menu-button"))
+    await settled()
+    expect(shown()).toBe(true)
+
+    await pressTab()
+    await settled()
+    expect(active()).toBe("after")
+    expect(shown()).toBe(false)
+  })
+
+  it("not when an update replaces the item with the focus", async () => {
+    await opened()
+    id("first").focus()
+    id("menu").innerHTML =
+      `<button type="button" id="new">Rent it out again</button>`
+    await settled()
+    expect(shown()).toBe(true)
+
+    id("new").focus()
+    await settled()
+    expect(shown()).toBe(true)
+  })
+
+  it("not when the focus goes into a popover inside it, and both when it leaves both", async () => {
+    await opened(
+      `${markup("inner", `<button type="button" id="inside">Help</button>`)}
+        <button type="button" id="last">Delete</button>`,
+    )
+    id("inner-button").focus()
+    await userEvent.keyboard("{Enter}")
+    await settled()
+    await pressTab()
+    expect(active()).toBe("inside")
+    expect([shown(), shown("inner")]).toEqual([true, true])
+
+    // Out of the inner one, and still in the outer.
+    await pressTab()
+    await settled()
+    expect(active()).toBe("last")
+    expect([shown(), shown("inner")]).toEqual([true, false])
+
+    id("inner-button").focus()
+    await userEvent.keyboard("{Enter}")
+    await settled()
+    id("inside").focus()
+    id("after").focus()
+    await settled()
+    expect([shown(), shown("inner")]).toEqual([false, false])
+    expect(active()).toBe("after")
+  })
+
+  it("leaves the focus somewhere to be found after a dialog opened from an item", async () => {
+    await opened()
+    id("first").focus()
+    ;(id("confirm") as HTMLDialogElement).showModal()
+    await settled()
+    expect(active()).toBe("ok")
+    // The button says what the panel is, also where the browser closed it.
+    expect(id("menu-button").getAttribute("aria-expanded")).toBe(
+      String(shown()),
+    )
+
+    ;(id("confirm") as HTMLDialogElement).close()
+    await settled()
+    // The item when the panel is there still, and otherwise the button.
+    expect(active()).toBe(shown() ? "first" : "menu-button")
+  })
+
+  it("leaves the focus on the button after a dialog, when the app closed the menu first", async () => {
+    await opened()
+    id("first").focus()
+    ;(id("confirm") as HTMLDialogElement).showModal()
+    ;(id("menu-host") as LtPopover).hide()
+    await settled()
+    expect(active()).toBe("ok")
+
+    ;(id("confirm") as HTMLDialogElement).close()
+    await settled()
+    expect(active()).toBe("menu-button")
+  })
+
+  it("not when a press on its text gives the focus to what it stands in", async () => {
+    mount(
+      `<main tabindex="-1" id="main">${markup("menu", `<p id="text">Choose what to do.</p><button type="button" id="first">Archive</button>`)}</main>`,
+    )
+    await paint()
+    id("menu-button").focus()
+    await userEvent.keyboard("{Enter}")
+    await settled()
+    await userEvent.click(id("text"))
+    await settled()
+    expect(active()).toBe("main")
+    expect(shown()).toBe(true)
+  })
+
+  it("in a shadow root, where the page does not hear the focus move", async () => {
+    mount(`<div id="shadow"></div>`)
+    const root = id("shadow").attachShadow({ mode: "open" })
+    root.innerHTML = `${markup("menu", `<button type="button" id="first">Archive</button>`)}
+        <button type="button" id="after">After</button>`
+    await paint()
+    const get = (name: string) => root.getElementById(name) as HTMLElement
+    get("menu-button").click()
+    await settled()
+    get("first").focus()
+    expect(get("menu").matches(":popover-open")).toBe(true)
+
+    get("after").focus()
+    await settled()
+    expect(get("menu").matches(":popover-open")).toBe(false)
+    expect(root.activeElement?.id).toBe("after")
+  })
+})
+
+/*
+ * `popovertarget` on the button opens the panel without the component. The
+ * component and the browser must not both answer the same press: together
+ * they opened and closed it at once, and the button did nothing.
+ */
+describe("lt-popover with a button that opens the panel without it", () => {
+  const id = (name: string) => document.getElementById(name) as HTMLElement
+  const shown = () => id("menu").matches(":popover-open")
+  const toggles: boolean[] = []
+
+  function put(tag = "lt-popover", button = "", panel = "popover") {
+    toggles.length = 0
+    mount(`<${tag} id="host">
+        <button class="lt-button" type="button" id="button" popovertarget="menu" ${button}>Actions</button>
+        <div class="lt-popover" id="menu" ${panel}>
+          <button type="button" id="item">Archive</button>
+          <button type="button" id="close" popovertarget="menu" popovertargetaction="hide">Close</button>
+        </div>
+      </${tag}>
+      <p id="outside">Breakers for rent</p>`)
+    id("host").addEventListener("popover-toggle", (event) =>
+      toggles.push(event.detail.open),
+    )
+  }
+
+  beforeAll(() => {
+    defineLtPopover()
+  })
+
+  const PRESSES = {
+    "a click": () => userEvent.click(id("button")),
+    Enter: async () => {
+      id("button").focus()
+      await userEvent.keyboard("{Enter}")
+    },
+    Space: async () => {
+      id("button").focus()
+      await userEvent.keyboard(" ")
+    },
+    "click()": async () => id("button").click(),
+  }
+
+  for (const value of ["popover", 'popover="auto"', 'popover="manual"'])
+    for (const [how, press] of Object.entries(PRESSES))
+      it(`opens and closes on ${how}, with ${value}`, async () => {
+        put("lt-popover", "", value)
+        await settled()
+
+        for (const open of [true, false, true, false]) {
+          await press()
+          await settled()
+          expect(shown()).toBe(open)
+          expect(id("host").hasAttribute("open")).toBe(open)
+          expect(id("button").getAttribute("aria-expanded")).toBe(String(open))
+        }
+        expect(toggles).toEqual([true, false, true, false])
+      })
+
+  it("does what popovertargetaction says", async () => {
+    put("lt-popover", 'popovertargetaction="show"')
+    await settled()
+    await userEvent.click(id("button"))
+    await settled()
+    await userEvent.click(id("button"))
+    await settled()
+    expect(shown()).toBe(true)
+
+    id("button").setAttribute("popovertargetaction", "hide")
+    await userEvent.click(id("button"))
+    await settled()
+    await userEvent.click(id("button"))
+    await settled()
+    expect(shown()).toBe(false)
+    expect(toggles).toEqual([true, false])
+  })
+
+  it("closes from a button in the panel, with the focus back on its own", async () => {
+    put()
+    await settled()
+    id("button").focus()
+    await userEvent.keyboard("{Enter}")
+    await settled()
+    id("close").focus()
+    await userEvent.keyboard("{Enter}")
+    await settled()
+
+    expect(shown()).toBe(false)
+    expect(id("host").hasAttribute("open")).toBe(false)
+    expect(document.activeElement?.id).toBe("button")
+  })
+
+  it("closes on a real click outside, once", async () => {
+    put()
+    await settled()
+    await userEvent.click(id("button"))
+    await settled()
+    await userEvent.click(id("outside"))
+    await settled()
+
+    expect(shown()).toBe(false)
+    expect(toggles).toEqual([true, false])
+  })
+
+  it("finds the button by popovertarget, whatever stands before it", async () => {
+    mount(`<lt-popover>
+        <button type="button" id="other">Save</button>
+        <button type="button" id="button" popovertarget="menu">Actions</button>
+        <div class="lt-popover" id="menu" popover>Content</div>
+      </lt-popover>`)
+    await settled()
+    expect(id("other").hasAttribute("aria-expanded")).toBe(false)
+    expect(id("button").getAttribute("aria-controls")).toBe("menu")
+  })
+
+  it("still submits the form when the button says so", async () => {
+    mount(`<form id="form"><lt-popover>
+        <button type="submit" id="button" popovertarget="menu">Send</button>
+        <div class="lt-popover" id="menu" popover>Content</div>
+      </lt-popover></form>`)
+    await settled()
+    let submitted = 0
+    id("form").addEventListener("submit", (event) => {
+      submitted++
+      event.preventDefault()
+    })
+    id("button").click()
+    await settled()
+    expect(submitted).toBe(1)
+  })
+
+  it("keeps a panel that was opened before the component came", async () => {
+    put("lt-popover-late")
+    await userEvent.click(id("button"))
+    await settled()
+    expect(shown(), "the browser opened it").toBe(true)
+
+    defineLtPopover("lt-popover-late")
+    await settled()
+
+    expect(shown()).toBe(true)
+    expect(id("button").getAttribute("aria-expanded")).toBe("true")
+    expect(toggles).toEqual([true])
+    const button = id("button").getBoundingClientRect()
+    const panel = id("menu").getBoundingClientRect()
+    expect(Math.abs(panel.left - button.left)).toBeLessThan(1.5)
+    expect(Math.abs(panel.top - (button.bottom + 4))).toBeLessThan(1.5)
+
+    await userEvent.click(id("button"))
+    await settled()
+    expect(shown()).toBe(false)
+  })
+
+  it("opens on the click the component came in the middle of", async () => {
+    put("lt-popover-midway")
+    id("button").addEventListener(
+      "click",
+      () => defineLtPopover("lt-popover-midway"),
+      { once: true },
+    )
+    await userEvent.click(id("button"))
+    await settled()
+
+    expect(shown()).toBe(true)
+    expect(id("host").hasAttribute("open")).toBe(true)
+    expect(id("button").getAttribute("aria-expanded")).toBe("true")
+    expect(toggles).toEqual([true])
+  })
+})
+
+/*
+ * What stands over the open panel, and is the reader still in it: a popover
+ * opened from an item, and a modal dialog.
+ */
+describe("lt-popover under something opened from its panel", () => {
+  beforeAll(() => {
+    defineLtPopover()
+  })
+
+  const id = (name: string) => document.getElementById(name) as HTMLElement
+  const shown = (name: string) => id(name).matches(":popover-open")
+  const active = () => document.activeElement?.id
+  const box = popover({ id: "menu" })
+  let toggles: boolean[] = []
+
+  async function opened(items: string, elsewhere = "", beside = "") {
+    mount(`<lt-popover ${attr(box.host)} id="host">
+        <button ${attr(box.trigger)} id="button">Actions</button>
+        <div ${attr(box.panel)}>${items}</div>${beside}
+      </lt-popover>
+      <button type="button" id="after">After</button>
+      ${elsewhere}`)
+    await paint()
+    toggles = []
+    id("host").addEventListener("popover-toggle", (event) =>
+      toggles.push(event.detail.open),
+    )
+    id("button").focus()
+    await userEvent.keyboard("{Enter}")
+    await settled()
+    expect(shown("menu")).toBe(true)
+  }
+
+  const SHARE = `<button type="button" id="share-button" popovertarget="share">Share</button>`
+  const PANELS = `<div id="share" popover style="inset: 40% auto auto 40%">
+      <button type="button" id="copy">Copy link</button>
+      <button type="button" id="more-button" popovertarget="more">More</button>
+    </div>
+    <div id="more" popover style="inset: 70% auto auto 40%"><button type="button" id="mail">Mail</button></div>`
+
+  it("lets the reader press a button in a popover opened from an item", async () => {
+    await opened(SHARE, PANELS)
+    await userEvent.click(id("share-button"))
+    let copied = 0
+    id("copy").addEventListener("click", () => copied++)
+    await userEvent.click(id("copy"))
+    await settled()
+    expect(copied).toBe(1)
+    expect([shown("menu"), shown("share")]).toEqual([true, true])
+
+    // And in one opened from that one.
+    await userEvent.click(id("more-button"))
+    let mailed = 0
+    id("mail").addEventListener("click", () => mailed++)
+    await userEvent.click(id("mail"))
+    await settled()
+    expect(mailed).toBe(1)
+    expect([shown("menu"), shown("share"), shown("more")]).toEqual([
+      true,
+      true,
+      true,
+    ])
+
+    id("after").focus()
+    await settled()
+    expect([shown("menu"), shown("share"), shown("more")]).toEqual([
+      false,
+      false,
+      false,
+    ])
+    expect(active()).toBe("after")
+  })
+
+  it("lets the keyboard into it, and Escape closes one at a time", async () => {
+    await opened(SHARE, PANELS)
+    id("share-button").focus()
+    await userEvent.keyboard("{Enter}")
+    await settled()
+    await pressTab()
+    expect(active()).toBe("copy")
+    expect([shown("menu"), shown("share")]).toEqual([true, true])
+
+    await userEvent.keyboard("{Escape}")
+    await settled()
+    expect([shown("menu"), shown("share")]).toEqual([true, false])
+    await userEvent.keyboard("{Escape}")
+    await settled()
+    expect(shown("menu")).toBe(false)
+    expect(active()).toBe("button")
+  })
+
+  it("closes the popover opened from an item first, with the focus still on the item", async () => {
+    await opened(SHARE, PANELS)
+    id("share-button").focus()
+    await userEvent.keyboard("{Enter}")
+    await userEvent.keyboard("{Escape}")
+    await settled()
+    expect([shown("menu"), shown("share")]).toEqual([true, false])
+    expect(active()).toBe("share-button")
+  })
+
+  it("gives the focus back one step at a time on Escape", async () => {
+    await opened(SHARE, PANELS)
+    const steps: (string | undefined)[] = []
+    for (const name of ["share-button", "more-button"]) {
+      id(name).focus()
+      await userEvent.keyboard("{Enter}")
+    }
+    id("mail").focus()
+    await settled()
+    expect(shown("more")).toBe(true)
+    for (let i = 0; i < 3; i++) {
+      await userEvent.keyboard("{Escape}")
+      await settled()
+      steps.push(active())
+    }
+    expect(steps).toEqual(["more-button", "share-button", "button"])
+    expect(shown("menu")).toBe(false)
+  })
+
+  it("gives the focus back to the button of a popover inside one opened from an item", async () => {
+    const inner = popover({ id: "inner" })
+    await opened(
+      SHARE,
+      `<div id="share" popover>
+        <lt-popover ${attr(inner.host)} id="inner-host">
+          <button ${attr(inner.trigger)} id="inner-button">Help</button>
+          <div ${attr(inner.panel)}><button type="button" id="ok">OK</button></div>
+        </lt-popover>
+      </div>`,
+    )
+    const steps: (string | undefined)[] = []
+    for (const name of ["share-button", "inner-button"]) {
+      id(name).focus()
+      await userEvent.keyboard("{Enter}")
+    }
+    id("ok").focus()
+    await settled()
+    expect(shown("inner")).toBe(true)
+    for (let i = 0; i < 3; i++) {
+      await userEvent.keyboard("{Escape}")
+      await settled()
+      steps.push(active())
+    }
+    expect(steps).toEqual(["inner-button", "share-button", "button"])
+  })
+
+  it("closes a popover inside one opened from an item when the focus goes back to the menu", async () => {
+    const inner = popover({ id: "inner" })
+    await opened(
+      SHARE,
+      `<div id="share" popover>
+        <lt-popover ${attr(inner.host)} id="inner-host">
+          <button ${attr(inner.trigger)} id="inner-button">Help</button>
+          <div ${attr(inner.panel)}><button type="button" id="ok">OK</button></div>
+        </lt-popover>
+      </div>`,
+    )
+    for (const name of ["share-button", "inner-button"]) {
+      id(name).focus()
+      await userEvent.keyboard("{Enter}")
+    }
+    id("ok").focus()
+    id("share-button").focus()
+    await settled()
+    expect([shown("menu"), shown("inner")]).toEqual([true, false])
+    expect(active()).toBe("share-button")
+  })
+
+  it("keeps the dialog it all stands in on Escape", async () => {
+    mount(`<dialog id="job">
+        <lt-popover ${attr(box.host)} id="host">
+          <button ${attr(box.trigger)} id="button">Actions</button>
+          <div ${attr(box.panel)}>${SHARE}</div>
+        </lt-popover>
+        ${PANELS}
+      </dialog>`)
+    const dialog = id("job") as HTMLDialogElement
+    dialog.showModal()
+    await settled()
+    id("button").focus()
+    await userEvent.keyboard("{Enter}")
+    await settled()
+    id("share-button").focus()
+    await userEvent.keyboard("{Enter}")
+    id("copy").focus()
+    await settled()
+    expect([shown("menu"), shown("share")]).toEqual([true, true])
+
+    await userEvent.keyboard("{Escape}")
+    await settled()
+    expect(dialog.open).toBe(true)
+    expect([shown("menu"), shown("share")]).toEqual([false, false])
+    expect(active()).toBe("button")
+    dialog.close()
+  })
+
+  it("lets the app open it from an item with showPopover", async () => {
+    await opened(
+      `<button type="button" id="share-button">Share</button>`,
+      PANELS,
+    )
+    id("share-button").addEventListener("click", () =>
+      (
+        id("share") as unknown as {
+          showPopover(options: { source: HTMLElement }): void
+        }
+      ).showPopover({ source: id("share-button") }),
+    )
+    await userEvent.click(id("share-button"))
+    // An engine that does not take `source` closes the menu for it.
+    const kept = shown("menu")
+    let copied = 0
+    id("copy").addEventListener("click", () => copied++)
+    await userEvent.click(id("copy"))
+    await settled()
+    expect(copied).toBe(1)
+    expect([shown("menu"), shown("share")]).toEqual([kept, true])
+  })
+
+  it("says the panel is closed when a dialog beside it closed it", async () => {
+    await opened(
+      `<button type="button" id="delete">Delete</button>`,
+      "",
+      `<dialog id="confirm"><button type="button" id="ok">OK</button></dialog>`,
+    )
+    id("delete").focus()
+    const dialog = id("confirm") as HTMLDialogElement
+    dialog.showModal()
+    await settled()
+    expect(shown("menu")).toBe(false)
+    expect(id("host").hasAttribute("open")).toBe(false)
+    expect(id("button").getAttribute("aria-expanded")).toBe("false")
+    expect(toggles).toEqual([true, false])
+
+    dialog.close()
+    await settled()
+    expect(active()).toBe("button")
+    await userEvent.keyboard("{Enter}")
+    await settled()
+    expect(shown("menu")).toBe(true)
+  })
+})
+
+describe("lt-popover in React", () => {
+  const box = ltReact.popover({ id: "menu" })
+  const App = ({ tag, name }: { tag: string; name: string }) =>
+    h(
+      tag,
+      { id: "host", ...box.host },
+      h("button", { id: "button", ...box.trigger, type: "button" }, name),
+      h(
+        "ul",
+        box.panel,
+        h("li", null, h("button", { type: "button", id: "item" }, "Archive")),
+      ),
+    )
+  const id = (name: string) => document.getElementById(name) as HTMLElement
+  const shown = () => id("menu").matches(":popover-open")
+
+  it("hydrates without a word, and stays open when the app renders again", async () => {
+    defineLtPopover()
+    const errors: string[] = []
+    const spy = vi.spyOn(console, "error").mockImplementation((...args) => {
+      errors.push(args.map(String).join(" "))
+    })
+    const surface = mount(
+      renderToString(h(App, { tag: "lt-popover", name: "Actions" })),
+    )
+    expect(id("button").getAttribute("popovertarget")).toBe("menu")
+    await settled()
+    const root = hydrateRoot(
+      surface,
+      h(App, { tag: "lt-popover", name: "Actions" }),
+    )
+    await settled()
+
+    await userEvent.click(id("button"))
+    await settled()
+    id("item").focus()
+    root.render(h(App, { tag: "lt-popover", name: "Actions, 2 new" }))
+    await settled()
+
+    expect(id("button").textContent).toBe("Actions, 2 new")
+    expect(shown()).toBe(true)
+    expect(document.activeElement?.id).toBe("item")
+    expect(errors).toEqual([])
+    spy.mockRestore()
+    root.unmount()
+  })
+
+  it("keeps a panel that was opened before React and the component came", async () => {
+    // React says that the open panel is not what the server sent, and lets it
+    // be. That is said in development only, and is right.
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
+    const app = h(App, { tag: "lt-popover-in-react", name: "Actions" })
+    const surface = mount(renderToString(app))
+    await userEvent.click(id("button"))
+    expect(shown()).toBe(true)
+
+    defineLtPopover("lt-popover-in-react")
+    const root = hydrateRoot(surface, app)
+    await settled()
+    expect(shown()).toBe(true)
+
+    await userEvent.click(id("button"))
+    await settled()
+    expect(shown()).toBe(false)
+    spy.mockRestore()
+    root.unmount()
   })
 })

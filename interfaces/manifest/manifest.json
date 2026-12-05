@@ -1,7 +1,7 @@
 {
   "$schema": "./manifest.schema.json",
   "schemaVersion": 2,
-  "version": "0.50.0",
+  "version": "0.51.0",
   "textLanguage": "en",
   "rulebooks": {
     "dependencies": [
@@ -203,7 +203,7 @@
     },
     "lt-popover": {
       "link": "https://lo-tek.sobernetics.no/components/popover/",
-      "description": "A panel that hangs from a button and closes itself. A button and a panel with the class `lt-popover` and an id from the template; the component sets `popover` and `aria-controls` where the markup came without them, but never the id.",
+      "description": "A panel that hangs from a button and closes itself. A button with `popovertarget` and a panel with the class `lt-popover`, `popover` and an id from the template, which the browser opens also before the component is there. The component sets `popover` and `aria-controls` where the markup came without them, but never the id.",
       "attributes": {
         "open": {
           "type": "flag",
@@ -227,12 +227,12 @@
       "parts": {
         "trigger": {
           "selector": "button, [role='button']",
-          "description": "The button that opens and closes the panel: the one with `aria-controls` pointing at the panel's id, otherwise the first button outside the panel.",
+          "description": "The button that opens and closes the panel: the one with `aria-controls` or `popovertarget` pointing at the panel's id, otherwise the first button outside the panel. With `popovertarget` the browser opens the panel also without JavaScript.",
           "content": "text"
         },
         "panel": {
           "selector": "[popover], .lt-popover",
-          "description": "The panel that opens: the element with `popover`, or the class. It needs an id from the server, which `aria-controls` on the button points to. The component never creates one, and without it the button cannot be wired to the panel.",
+          "description": "The panel that opens: the element with `popover`, or the class. It needs an id from the server, which `popovertarget` and `aria-controls` on the button point to. The component never creates one, and without it the button cannot be wired to the panel.",
           "content": "free",
           "stableId": true
         }
@@ -650,6 +650,9 @@
       "tags": [
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -671,6 +674,9 @@
       "tags": [
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -695,6 +701,9 @@
       "tags": [
         {
           "tag": "p"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -719,6 +728,9 @@
         },
         {
           "tag": "button"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -762,6 +774,9 @@
       "tags": [
         {
           "tag": "ul"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -775,6 +790,9 @@
       "tags": [
         {
           "tag": "span"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -813,6 +831,12 @@
       "tags": [
         {
           "tag": "ol"
+        },
+        {
+          "tag": "ul"
+        },
+        {
+          "tag": "menu"
         }
       ],
       "attributes": {}
@@ -848,6 +872,9 @@
           }
         },
         {
+          "tag": "summary"
+        },
+        {
           "tag": "input",
           "attributes": {
             "type": [
@@ -867,6 +894,17 @@
           ],
           "default": "primary",
           "description": "How weighty the action is. Default: `primary`."
+        },
+        "data-size": {
+          "values": [
+            "small"
+          ],
+          "default": "medium",
+          "description": "`small` is for a row in a table or a toolbar. Default: `medium`."
+        },
+        "data-icon-only": {
+          "flag": true,
+          "description": "The button holds an icon and no text, and is a square. Give it a name with `aria-label`."
         }
       }
     },
@@ -902,6 +940,9 @@
         },
         {
           "tag": "button"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -940,6 +981,9 @@
         },
         {
           "tag": "h6"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -993,9 +1037,53 @@
       "tags": [
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
+    },
+    "lt-description-list": {
+      "component": "description-list",
+      "title": "Description List",
+      "description": "Labels and their values, such as the facts about one job. A CSS component with one class and no JavaScript.",
+      "link": "https://lo-tek.sobernetics.no/components/description-list/",
+      "content": "parts",
+      "parts": {
+        "pair": {
+          "selector": "> div",
+          "description": "The `<div>` around a label and its value. The layout is the pair's, so it is needed.",
+          "content": "parts",
+          "multiple": true
+        },
+        "label": {
+          "selector": "> div > dt",
+          "description": "The label, one or more for each value.",
+          "content": "text",
+          "multiple": true
+        },
+        "value": {
+          "selector": "> div > dd",
+          "description": "The value, one or more for each label. `data-align=\"end\"` puts an amount at the end of the line.",
+          "content": "free",
+          "multiple": true
+        }
+      },
+      "tags": [
+        {
+          "tag": "dl"
+        }
+      ],
+      "attributes": {
+        "data-variant": {
+          "values": [
+            "divided"
+          ],
+          "default": "default",
+          "description": "Plain, or with a line between the pairs. Default: `default`."
+        }
+      }
     },
     "lt-divider": {
       "component": "divider",
@@ -1006,6 +1094,9 @@
       "tags": [
         {
           "tag": "hr"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -1031,6 +1122,9 @@
         },
         {
           "tag": "span"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -1179,6 +1273,12 @@
       "tags": [
         {
           "tag": "ul"
+        },
+        {
+          "tag": "ol"
+        },
+        {
+          "tag": "menu"
         }
       ],
       "attributes": {}
@@ -1207,6 +1307,9 @@
         },
         {
           "tag": "h6"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -1235,6 +1338,9 @@
         },
         {
           "tag": "span"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -1258,6 +1364,9 @@
       "tags": [
         {
           "tag": "svg"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -1282,6 +1391,9 @@
           "default": "default",
           "description": "Validation state. Default: `default`."
         }
+      },
+      "removed": {
+        "data-variant": "A date or time field gets its icon from `type`. Take `data-variant` away."
       }
     },
     "lt-label": {
@@ -1375,6 +1487,9 @@
         },
         {
           "tag": "ol"
+        },
+        {
+          "tag": "menu"
         }
       ],
       "attributes": {
@@ -1387,6 +1502,142 @@
           "description": "Bullets, plain rows, or rows with a line between them. Default: `default`."
         }
       }
+    },
+    "lt-menu": {
+      "component": "menu",
+      "title": "Menu",
+      "description": "The list of actions in a popover, where each action fills its row. A CSS component with two classes and no JavaScript of its own.",
+      "link": "https://lo-tek.sobernetics.no/components/menu/",
+      "content": "parts",
+      "parts": {
+        "item": {
+          "selector": "> li",
+          "description": "One action: a ghost button, a link that looks like one, or a form with one.",
+          "content": "free",
+          "multiple": true
+        },
+        "group": {
+          "selector": "> .lt-menu__group",
+          "description": "The item that starts a new group, with a line above it. The list is one list to a screen reader.",
+          "content": "free",
+          "multiple": true,
+          "optional": true
+        }
+      },
+      "tags": [
+        {
+          "tag": "ul"
+        }
+      ],
+      "attributes": {}
+    },
+    "lt-menu__group": {
+      "component": "menu",
+      "title": "Menu",
+      "description": "The list of actions in a popover, where each action fills its row. A CSS component with two classes and no JavaScript of its own.",
+      "link": "https://lo-tek.sobernetics.no/components/menu/",
+      "content": "free",
+      "partOf": "lt-menu",
+      "tags": [
+        {
+          "tag": "li"
+        }
+      ],
+      "attributes": {}
+    },
+    "lt-navigation": {
+      "component": "navigation",
+      "title": "Navigation",
+      "description": "The main navigation of an app, in a row, in a column at the side, or behind a button on a phone. A CSS component without JavaScript.",
+      "link": "https://lo-tek.sobernetics.no/components/navigation/",
+      "content": "parts",
+      "parts": {
+        "button": {
+          "selector": "> button",
+          "description": "The button that opens the menu on a narrow window, with `popovertarget` pointing at the list's id. It is an `lt-button`, and shows only when the places are behind it.",
+          "content": "text",
+          "unique": true,
+          "optional": true
+        },
+        "list": {
+          "selector": "> .lt-navigation__list",
+          "description": "The list of places, with an id and `popover`. Without `popover` and the button, the places are in view at every width.",
+          "content": "parts",
+          "unique": true
+        },
+        "link": {
+          "selector": ".lt-navigation__list a",
+          "description": "The link to a place. The one the user is at has `aria-current=\"page\"`, or `aria-current=\"true\"` when the page is somewhere under it. An icon can come before the text, and a badge after it.",
+          "content": "text",
+          "multiple": true
+        },
+        "heading": {
+          "selector": ".lt-navigation__heading",
+          "description": "The heading over a group: an item with the heading and a `<ul>` that points at it with `aria-labelledby`.",
+          "content": "text",
+          "multiple": true,
+          "optional": true
+        }
+      },
+      "name": {},
+      "tags": [
+        {
+          "tag": "nav"
+        }
+      ],
+      "attributes": {
+        "data-orientation": {
+          "values": [
+            "vertical"
+          ],
+          "default": "horizontal",
+          "description": "How the places stand on a wide window: in a row, or in a column at the side. Default: `horizontal`."
+        },
+        "data-fold": {
+          "values": [
+            "lg"
+          ],
+          "default": "md",
+          "description": "The window the places need. In a narrower one they are behind the button. `md` is 48rem and `lg` is 64rem. Default: `md`."
+        }
+      }
+    },
+    "lt-navigation__list": {
+      "component": "navigation",
+      "title": "Navigation",
+      "description": "The main navigation of an app, in a row, in a column at the side, or behind a button on a phone. A CSS component without JavaScript.",
+      "link": "https://lo-tek.sobernetics.no/components/navigation/",
+      "content": "parts",
+      "partOf": "lt-navigation",
+      "tags": [
+        {
+          "tag": "ul"
+        }
+      ],
+      "attributes": {}
+    },
+    "lt-navigation__heading": {
+      "component": "navigation",
+      "title": "Navigation",
+      "description": "The main navigation of an app, in a row, in a column at the side, or behind a button on a phone. A CSS component without JavaScript.",
+      "link": "https://lo-tek.sobernetics.no/components/navigation/",
+      "content": "text",
+      "partOf": "lt-navigation",
+      "tags": [
+        {
+          "tag": "span"
+        },
+        {
+          "tag": "p"
+        },
+        {
+          "tag": "h2"
+        },
+        {
+          "tag": "h3"
+        }
+      ],
+      "attributes": {}
     },
     "lt-pagination": {
       "component": "pagination",
@@ -1418,6 +1669,12 @@
       "tags": [
         {
           "tag": "ul"
+        },
+        {
+          "tag": "ol"
+        },
+        {
+          "tag": "menu"
         }
       ],
       "attributes": {}
@@ -1432,6 +1689,9 @@
       "tags": [
         {
           "tag": "span"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -1439,21 +1699,31 @@
     "lt-paragraph": {
       "component": "paragraph",
       "title": "Paragraph",
-      "description": "Body text and lead paragraphs with a limited line length. A CSS component with one class and no JavaScript.",
+      "description": "Body text, lead paragraphs and muted text with a limited line length. A CSS component with one class and no JavaScript.",
       "link": "https://lo-tek.sobernetics.no/components/paragraph/",
       "content": "text",
       "tags": [
         {
           "tag": "p"
+        },
+        {
+          "tag": "span"
+        },
+        {
+          "tag": "time"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
         "data-variant": {
           "values": [
-            "lead"
+            "lead",
+            "muted"
           ],
           "default": "default",
-          "description": "`lead` is the introduction right below the heading. Default: `default`."
+          "description": "`lead` is the introduction right below the heading, and `muted` is text beside what it belongs to, such as a date. Default: `default`."
         },
         "data-size": {
           "values": [
@@ -1461,7 +1731,7 @@
             "large"
           ],
           "default": "medium",
-          "description": "Text size. Default: `medium`."
+          "description": "Text size. `lead` has its own, and is the same in all of them. Default: `medium`."
         }
       }
     },
@@ -1536,6 +1806,9 @@
       "tags": [
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -1595,6 +1868,9 @@
       "tags": [
         {
           "tag": "form"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -1637,6 +1913,9 @@
       "tags": [
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -1675,6 +1954,9 @@
       "tags": [
         {
           "tag": "span"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -1727,6 +2009,12 @@
       "tags": [
         {
           "tag": "ol"
+        },
+        {
+          "tag": "ul"
+        },
+        {
+          "tag": "menu"
         }
       ],
       "attributes": {}
@@ -1771,6 +2059,9 @@
       "tags": [
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -1807,6 +2098,21 @@
           "content": "free",
           "unique": true,
           "optional": true
+        },
+        "cell": {
+          "selector": "th, td",
+          "description": "A cell. In a column of numbers, write `data-align` on each of them, the heading too.",
+          "content": "free",
+          "multiple": true,
+          "attributes": {
+            "data-align": {
+              "values": [
+                "end"
+              ],
+              "default": "start",
+              "description": "Where the text in the cell begins. `end` is for numbers and dates."
+            }
+          }
         },
         "select": {
           "selector": ".lt-table__select",
@@ -1877,6 +2183,9 @@
       "tags": [
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -1911,6 +2220,9 @@
       "tags": [
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -1936,6 +2248,9 @@
         },
         {
           "tag": "span"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -1975,6 +2290,9 @@
         },
         {
           "tag": "li"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {
@@ -2022,8 +2340,9 @@
       "parts": {
         "legend": {
           "selector": "> legend",
-          "description": "What the options choose between. Can be hidden with `lt-sr-only`, but must be there.",
+          "description": "What the options choose between, hidden with `lt-sr-only`. It must be there when the class is on the `<fieldset>`. A heading that shows is the `lt-legend` of an `lt-fieldset` around the group instead, and the class is then on a `<div>`.",
           "content": "text",
+          "optional": true,
           "unique": true
         },
         "option": {
@@ -2043,6 +2362,9 @@
       "tags": [
         {
           "tag": "fieldset"
+        },
+        {
+          "tag": "div"
         }
       ],
       "attributes": {}
@@ -2082,6 +2404,9 @@
       "tags": [
         {
           "tag": "span"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2096,6 +2421,9 @@
       "tags": [
         {
           "tag": "span"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2167,6 +2495,9 @@
       "tags": [
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2196,6 +2527,9 @@
         },
         {
           "tag": "h6"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2213,6 +2547,9 @@
         },
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2240,6 +2577,9 @@
       "tags": [
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2254,6 +2594,9 @@
       "tags": [
         {
           "tag": "p"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2314,6 +2657,9 @@
         },
         {
           "tag": "h6"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2330,6 +2676,9 @@
         },
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2453,6 +2802,9 @@
         },
         {
           "tag": "h6"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2467,6 +2819,9 @@
       "tags": [
         {
           "tag": "p"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2481,6 +2836,9 @@
       "tags": [
         {
           "tag": "span"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2525,6 +2883,12 @@
       "tags": [
         {
           "tag": "ul"
+        },
+        {
+          "tag": "ol"
+        },
+        {
+          "tag": "menu"
         }
       ],
       "attributes": {}
@@ -2538,6 +2902,9 @@
       "tags": [
         {
           "tag": "p"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2591,6 +2958,12 @@
       "tags": [
         {
           "tag": "ul"
+        },
+        {
+          "tag": "ol"
+        },
+        {
+          "tag": "menu"
         }
       ],
       "attributes": {}
@@ -2607,6 +2980,9 @@
         },
         {
           "tag": "div"
+        },
+        {
+          "tag": "*"
         }
       ],
       "attributes": {}
@@ -2721,7 +3097,7 @@
     "lt-theme-control": {
       "component": "customising",
       "title": "Customising",
-      "description": "Change colours, shape and size in LO-TEK without losing the changes on the next upgrade.",
+      "description": "Change the colours, the shape and the size of LO-TEK's components from your own CSS.",
       "link": "https://lo-tek.sobernetics.no/customising/",
       "content": "none",
       "tags": [
@@ -2735,6 +3111,18 @@
         }
       ],
       "attributes": {}
+    }
+  },
+  "attributes": {
+    "data-surface": {
+      "description": "Fills the element with a brand colour, and gives what is in it the colours that hold on it. A card, a dialog or a field inside is as usual.",
+      "values": [
+        "accent",
+        "brand1",
+        "brand2",
+        "brand3"
+      ],
+      "link": "https://lo-tek.sobernetics.no/brand-surfaces/"
     }
   },
   "builders": [
@@ -3064,6 +3452,9 @@
                 "from": [
                   "avatar.stack"
                 ],
+                "attributes": {
+                  "role": "list"
+                },
                 "children": [
                   {
                     "tag": "li",
@@ -3291,7 +3682,7 @@
     },
     {
       "name": "button",
-      "description": "The attributes for a button.",
+      "description": "The attributes for a button.\n\nA button that can be on or off gets its look from `aria-pressed`, which you set yourself, since only you know whether it is on.",
       "example": "<button {...button({ variant: \"secondary\" })}>Save draft</button>",
       "options": [
         {
@@ -3308,6 +3699,27 @@
           },
           "description": "How weighty the action is. Default: `primary`.",
           "default": "primary"
+        },
+        {
+          "name": "size",
+          "required": false,
+          "type": {
+            "kind": "values",
+            "values": [
+              "small",
+              "medium"
+            ]
+          },
+          "description": "`small` is for a row in a table or a toolbar. Default: `medium`.",
+          "default": "medium"
+        },
+        {
+          "name": "iconOnly",
+          "required": false,
+          "type": {
+            "kind": "flag"
+          },
+          "description": "The button holds an icon and no text, and is a square. Give it a name with `aria-label`."
         }
       ],
       "returns": {
@@ -3333,6 +3745,22 @@
                   "data-variant": "danger"
                 }
               }
+            },
+            "size": {
+              "cases": {
+                "small": {
+                  "data-size": "small"
+                },
+                "medium": {}
+              }
+            },
+            "iconOnly": {
+              "cases": {
+                "false": {},
+                "true": {
+                  "data-icon-only": ""
+                }
+              }
             }
           }
         }
@@ -3345,27 +3773,82 @@
             "content": "text",
             "example": "Order the job"
           },
+          "name": {
+            "description": "What the button does, for screen readers.",
+            "kind": "text",
+            "example": "Delete ticket #0331"
+          },
+          "paths": {
+            "description": "The icon's paths, on a 24 by 24 grid.",
+            "content": "svg",
+            "example": "<path d=\"M12 5v14M5 12h14\" />"
+          },
           "disabled": {
             "description": "The button cannot be pressed.",
             "kind": "flag"
           }
         },
+        "options": {
+          "iconOnly": {
+            "choice": "kind",
+            "alternative": "icon"
+          }
+        },
         "nodes": [
           {
-            "tag": "button",
-            "from": [
-              "button"
-            ],
-            "attributes": {
-              "disabled": {
-                "hole": "disabled"
+            "name": "kind",
+            "description": "A text, or an icon alone.",
+            "oneOf": {
+              "text": {
+                "tag": "button",
+                "from": [
+                  "button"
+                ],
+                "attributes": {
+                  "disabled": {
+                    "hole": "disabled"
+                  }
+                },
+                "children": [
+                  {
+                    "hole": "label"
+                  }
+                ]
+              },
+              "icon": {
+                "tag": "button",
+                "from": [
+                  "button"
+                ],
+                "attributes": {
+                  "aria-label": {
+                    "hole": "name"
+                  },
+                  "disabled": {
+                    "hole": "disabled"
+                  }
+                },
+                "children": [
+                  {
+                    "tag": "svg",
+                    "from": [
+                      "icon"
+                    ],
+                    "attributes": {
+                      "viewBox": "0 0 24 24",
+                      "fill": "none",
+                      "stroke": "currentColor",
+                      "stroke-width": "2"
+                    },
+                    "children": [
+                      {
+                        "hole": "paths"
+                      }
+                    ]
+                  }
+                ]
               }
-            },
-            "children": [
-              {
-                "hole": "label"
-              }
-            ]
+            }
           }
         ]
       }
@@ -3673,6 +4156,106 @@
             "tag": "lt-connection-status",
             "from": [
               "connectionStatus"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "descriptionList",
+      "description": "The attributes for a list of labels and values, as the facts about one thing.\n\nThe class goes on a `<dl>`, with a `<div>` around each `<dt>` and its `<dd>`. A screen reader then says which label a value belongs to, which it cannot for a table without headings.",
+      "example": "<dl {...descriptionList()}>\n  <div><dt>Budget</dt><dd>EB 5,000,000</dd></div>\n</dl>",
+      "options": [
+        {
+          "name": "variant",
+          "required": false,
+          "type": {
+            "kind": "values",
+            "values": [
+              "default",
+              "divided"
+            ]
+          },
+          "description": "Plain, or with a line between the pairs. Default: `default`.",
+          "default": "default"
+        }
+      ],
+      "returns": {
+        "kind": "attributes"
+      },
+      "table": {
+        "kind": "attributes",
+        "table": {
+          "base": {
+            "class": "lt-description-list"
+          },
+          "options": {
+            "variant": {
+              "cases": {
+                "default": {},
+                "divided": {
+                  "data-variant": "divided"
+                }
+              }
+            }
+          }
+        }
+      },
+      "docs": "https://lo-tek.sobernetics.no/components/description-list/",
+      "anatomy": {
+        "holes": {
+          "label": {
+            "description": "What the value is.",
+            "content": "text",
+            "per": [
+              "pair"
+            ],
+            "example": "Budget"
+          },
+          "value": {
+            "description": "The value.",
+            "content": "free",
+            "per": [
+              "pair"
+            ],
+            "example": "EB 5,000,000"
+          }
+        },
+        "repeats": {
+          "pair": {
+            "min": 1,
+            "description": "The labels, with a value each."
+          }
+        },
+        "nodes": [
+          {
+            "tag": "dl",
+            "from": [
+              "descriptionList"
+            ],
+            "children": [
+              {
+                "tag": "div",
+                "repeat": "pair",
+                "children": [
+                  {
+                    "tag": "dt",
+                    "children": [
+                      {
+                        "hole": "label"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "dd",
+                    "children": [
+                      {
+                        "hole": "value"
+                      }
+                    ]
+                  }
+                ]
+              }
             ]
           }
         ]
@@ -5398,7 +5981,7 @@
     },
     {
       "name": "list",
-      "description": "The attributes for a list.\n\nThe class goes on `<ul>` or `<ol>`. `plain` and `divided` remove the bullets visually, but the list stays a list, so the screen reader still says how many items it has. That is why the variant exists: without it people would use `<div>` to get rid of the bullets. The exception is Safari, where a `<ul>` without visible bullets can need `role=\"list\"`. See the component page.",
+      "description": "The attributes for a list.\n\nThe class goes on `<ul>` or `<ol>`. `plain` and `divided` remove the bullets visually, but the list stays a list, so the screen reader still says how many items it has. That is why the variant exists: without it people would use `<div>` to get rid of the bullets. They also give `role=\"list\"`, since Safari does not count a `<ul>` without bullets as a list.",
       "example": "<ul {...list({ variant: \"divided\" })}>…</ul>",
       "options": [
         {
@@ -5430,10 +6013,12 @@
               "cases": {
                 "default": {},
                 "plain": {
-                  "data-variant": "plain"
+                  "data-variant": "plain",
+                  "role": "list"
                 },
                 "divided": {
-                  "data-variant": "divided"
+                  "data-variant": "divided",
+                  "role": "list"
                 }
               }
             }
@@ -5476,6 +6061,312 @@
                 "children": [
                   {
                     "hole": "item"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "menu",
+      "description": "The attributes for a list of actions in a popover.\n\nThe class goes on the `<ul>` that is the panel, beside the panel's. `lt.popover({ menu: true })` writes the two together, for a template that spreads the set. Each `<li>` holds a ghost button, a link that looks like one, or a form with one.\n\nIt is a list of buttons, and not `role=\"menu\"`: Tab goes from one to the next, as the reader expects of buttons. `role=\"list\"` is there since Safari does not count a `<ul>` without bullets as a list.",
+      "example": "const box = lt.popover({ id: \"actions\", menu: true })\n\n<ul {...box.panel}>\n  <li><button {...lt.button({ variant: \"ghost\" })}>Mark it returned</button></li>\n</ul>",
+      "options": [],
+      "returns": {
+        "kind": "attributes"
+      },
+      "table": {
+        "kind": "attributes",
+        "table": {
+          "base": {
+            "class": "lt-menu",
+            "role": "list"
+          },
+          "options": {}
+        }
+      },
+      "classes": {
+        "group": "lt-menu__group"
+      },
+      "docs": "https://lo-tek.sobernetics.no/components/menu/"
+    },
+    {
+      "name": "navigation",
+      "description": "The attributes for the main navigation of an app.\n\nThe places are written once, as links in a list. On a wide window they are a row, or a column with `orientation: \"vertical\"`. On a narrow one they are behind the button. The list is the browser's own popover, so it opens and closes without JavaScript.\n\nThe place the user is at is marked with `aria-current=\"page\"` on its link, and with `aria-current=\"true\"` when the page is somewhere under it.",
+      "example": "const menu = lt.navigation({ id: \"main-menu\", label: \"Main menu\" })\n\n<nav {...menu.nav}>\n  <button {...lt.button({ variant: \"secondary\" })} {...menu.button}>Menu</button>\n  <ul {...menu.list}>\n    <li><a href=\"/\" aria-current=\"page\">Overview</a></li>\n    <li><a href=\"/incidents\">Incidents</a></li>\n  </ul>\n</nav>",
+      "options": [
+        {
+          "name": "id",
+          "required": true,
+          "type": {
+            "kind": "text"
+          },
+          "description": "Id of the list. Connects the button to the list with `popovertarget`. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render.",
+          "stableId": true
+        },
+        {
+          "name": "label",
+          "required": true,
+          "type": {
+            "kind": "text"
+          },
+          "description": "What the navigation is, for screen readers, such as \"Main menu\"."
+        },
+        {
+          "name": "orientation",
+          "required": false,
+          "type": {
+            "kind": "values",
+            "values": [
+              "horizontal",
+              "vertical"
+            ]
+          },
+          "description": "How the places stand on a wide window: in a row, or in a column at the side. Default: `horizontal`.",
+          "default": "horizontal"
+        },
+        {
+          "name": "fold",
+          "required": false,
+          "type": {
+            "kind": "values",
+            "values": [
+              "md",
+              "lg"
+            ]
+          },
+          "description": "The window the places need. In a narrower one they are behind the button. `md` is 48rem and `lg` is 64rem. Default: `md`.",
+          "default": "md"
+        }
+      ],
+      "returns": {
+        "kind": "group",
+        "fields": {
+          "nav": {
+            "kind": "attributes"
+          },
+          "button": {
+            "kind": "attributes"
+          },
+          "list": {
+            "kind": "attributes"
+          }
+        }
+      },
+      "table": {
+        "kind": "group",
+        "fields": {
+          "nav": {
+            "base": {
+              "class": "lt-navigation",
+              "aria-label": "{label}"
+            },
+            "options": {
+              "orientation": {
+                "cases": {
+                  "horizontal": {},
+                  "vertical": {
+                    "data-orientation": "vertical"
+                  }
+                }
+              },
+              "fold": {
+                "cases": {
+                  "md": {},
+                  "lg": {
+                    "data-fold": "lg"
+                  }
+                }
+              }
+            }
+          },
+          "button": {
+            "base": {
+              "type": "button",
+              "popovertarget": "{id}"
+            },
+            "options": {
+              "orientation": {
+                "cases": {
+                  "horizontal": {},
+                  "vertical": {}
+                }
+              },
+              "fold": {
+                "cases": {
+                  "md": {},
+                  "lg": {}
+                }
+              }
+            }
+          },
+          "list": {
+            "base": {
+              "class": "lt-navigation__list",
+              "id": "{id}",
+              "popover": "auto"
+            },
+            "options": {
+              "orientation": {
+                "cases": {
+                  "horizontal": {},
+                  "vertical": {}
+                }
+              },
+              "fold": {
+                "cases": {
+                  "md": {},
+                  "lg": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "classes": {
+        "heading": "lt-navigation__heading"
+      },
+      "docs": "https://lo-tek.sobernetics.no/components/navigation/",
+      "anatomy": {
+        "holes": {
+          "list": {
+            "description": "The id of the list the button opens.",
+            "kind": "id"
+          },
+          "name": {
+            "description": "What the navigation is, for screen readers.",
+            "kind": "text",
+            "example": "Main menu"
+          },
+          "menu": {
+            "description": "What the button says.",
+            "content": "text",
+            "example": "Menu"
+          },
+          "href": {
+            "description": "Where a place is.",
+            "kind": "url",
+            "per": [
+              "place"
+            ],
+            "example": "#"
+          },
+          "text": {
+            "description": "A place's name.",
+            "content": "text",
+            "per": [
+              "place"
+            ],
+            "example": "Place"
+          }
+        },
+        "options": {
+          "id": {
+            "hole": "list"
+          },
+          "label": {
+            "hole": "name"
+          }
+        },
+        "repeats": {
+          "place": {
+            "min": 1,
+            "description": "The places."
+          }
+        },
+        "nodes": [
+          {
+            "tag": "nav",
+            "from": [
+              "navigation.nav"
+            ],
+            "children": [
+              {
+                "tag": "button",
+                "from": [
+                  "button",
+                  "navigation.button"
+                ],
+                "name": "button",
+                "settings": [
+                  "variant"
+                ],
+                "children": [
+                  {
+                    "hole": "menu"
+                  }
+                ]
+              },
+              {
+                "tag": "ul",
+                "from": [
+                  "navigation.list"
+                ],
+                "children": [
+                  {
+                    "name": "place",
+                    "description": "A place, the one the user is at, or the one the page is under.",
+                    "repeat": "place",
+                    "oneOf": {
+                      "link": {
+                        "tag": "li",
+                        "children": [
+                          {
+                            "tag": "a",
+                            "attributes": {
+                              "href": {
+                                "hole": "href"
+                              }
+                            },
+                            "children": [
+                              {
+                                "hole": "text"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      "current": {
+                        "tag": "li",
+                        "children": [
+                          {
+                            "tag": "a",
+                            "attributes": {
+                              "href": {
+                                "hole": "href"
+                              },
+                              "aria-current": "page"
+                            },
+                            "children": [
+                              {
+                                "hole": "text"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      "section": {
+                        "tag": "li",
+                        "children": [
+                          {
+                            "tag": "a",
+                            "attributes": {
+                              "href": {
+                                "hole": "href"
+                              },
+                              "aria-current": "true"
+                            },
+                            "children": [
+                              {
+                                "hole": "text"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    }
                   }
                 ]
               }
@@ -5718,7 +6609,7 @@
     },
     {
       "name": "paragraph",
-      "description": "The attributes for a paragraph.\n\nThe width is limited to 70 characters. Longer lines make it hard to find the start of the next one, and that is the most common reason a text is hard to read even when the type is large enough.",
+      "description": "The attributes for a paragraph.\n\nThe width is limited to 70 characters. Longer lines make it hard to find the start of the next one, and that is the most common reason a text is hard to read even when the type is large enough.\n\nThe class can also go on a `<span>` or a `<time>` in a line of text, which is then as large as the text around it unless `size` says otherwise.",
       "example": "<p {...paragraph({ variant: \"lead\" })}>A short summary of what the page is about.</p>",
       "options": [
         {
@@ -5732,7 +6623,7 @@
               "large"
             ]
           },
-          "description": "Text size. Default: `medium`.",
+          "description": "Text size. `lead` has its own, and is the same in all of them. Default: `medium`.",
           "default": "medium"
         },
         {
@@ -5742,10 +6633,11 @@
             "kind": "values",
             "values": [
               "default",
-              "lead"
+              "lead",
+              "muted"
             ]
           },
-          "description": "`lead` is the introduction right below the heading. Default: `default`.",
+          "description": "`lead` is the introduction right below the heading, and `muted` is text beside what it belongs to, such as a date. Default: `default`.",
           "default": "default"
         }
       ],
@@ -5775,6 +6667,9 @@
                 "default": {},
                 "lead": {
                   "data-variant": "lead"
+                },
+                "muted": {
+                  "data-variant": "muted"
                 }
               }
             }
@@ -5807,7 +6702,7 @@
     },
     {
       "name": "popover",
-      "description": "The attributes for a popover.\n\nThe server writes both the button and the panel, with the wiring between them. `<lt-popover>` works out the position and closes on a click outside.",
+      "description": "The attributes for a popover.\n\nThe server writes both the button and the panel, with the wiring between them, and the browser opens the panel with that alone. `<lt-popover>` works out the position, and closes the panel when the focus leaves it.",
       "example": "const box = lt.popover({ id: \"help\" })\n\n<lt-popover>\n  <button {...box.trigger}>What is the late fee?</button>\n  <div {...box.panel}>EB 100 a night past the return date. No exceptions.</div>\n</lt-popover>",
       "options": [
         {
@@ -5816,7 +6711,7 @@
           "type": {
             "kind": "text"
           },
-          "description": "Id of the panel. Connects the button to the panel with `aria-controls`. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render.",
+          "description": "Id of the panel. Connects the button to the panel with `aria-controls` and `popovertarget`. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render.",
           "stableId": true
         },
         {
@@ -5841,6 +6736,14 @@
           },
           "description": "Which edge the panel hangs from. Default: `bottom-start`.",
           "default": "bottom-start"
+        },
+        {
+          "name": "menu",
+          "required": false,
+          "type": {
+            "kind": "flag"
+          },
+          "description": "The panel is a list of actions, and gets the class `lt-menu` too. Default: off."
         }
       ],
       "returns": {
@@ -5884,6 +6787,12 @@
                     "placement": "top-end"
                   }
                 }
+              },
+              "menu": {
+                "cases": {
+                  "false": {},
+                  "true": {}
+                }
               }
             }
           },
@@ -5891,7 +6800,8 @@
             "base": {
               "type": "button",
               "aria-expanded": "false",
-              "aria-controls": "{id}"
+              "aria-controls": "{id}",
+              "popovertarget": "{id}"
             },
             "options": {
               "open": {
@@ -5909,6 +6819,12 @@
                   "top-start": {},
                   "top-end": {}
                 }
+              },
+              "menu": {
+                "cases": {
+                  "false": {},
+                  "true": {}
+                }
               }
             }
           },
@@ -5916,7 +6832,7 @@
             "base": {
               "class": "lt-popover",
               "id": "{id}",
-              "popover": "manual"
+              "popover": "auto"
             },
             "options": {
               "open": {
@@ -5931,6 +6847,15 @@
                   "bottom-end": {},
                   "top-start": {},
                   "top-end": {}
+                }
+              },
+              "menu": {
+                "cases": {
+                  "false": {},
+                  "true": {
+                    "class": "lt-popover lt-menu",
+                    "role": "list"
+                  }
                 }
               }
             }
@@ -5988,6 +6913,11 @@
             "from": [
               "popover.host"
             ],
+            "options": {
+              "popover": {
+                "menu": false
+              }
+            },
             "children": [
               {
                 "tag": "button",
@@ -6008,7 +6938,8 @@
               {
                 "tag": "ul",
                 "from": [
-                  "popover.panel"
+                  "popover.panel",
+                  "menu"
                 ],
                 "children": [
                   {
@@ -7209,7 +8140,7 @@
     },
     {
       "name": "steps",
-      "description": "The attributes for a step indicator, which shows where the user is in a task over several pages, like an order.\n\nThe class goes on an `<ol>` with one `<li>` per step, and the step the user is on has `aria-current=\"step\"`. The steps before it are drawn as done, with a check the screen reader reads as \"Completed\", so the markup only says where the user is. A done step can be a link back to it.",
+      "description": "The attributes for a step indicator, which shows where the user is in a task over several pages, like an order.\n\nThe class goes on an `<ol>` with one `<li>` per step, and the step the user is on has `aria-current=\"step\"`. The steps before it are drawn as done, with a check the screen reader reads as \"Completed\", so the markup only says where the user is. A done step can be a link back to it. `role=\"list\"` is there since Safari does not count an `<ol>` without its numbers as a list.",
       "example": "<ol {...steps()} aria-label=\"Order\">\n  <li><a href=\"/order/site\">Site</a></li>\n  <li aria-current=\"step\">Walls</li>\n  <li>Payment</li>\n</ol>",
       "options": [],
       "returns": {
@@ -7219,7 +8150,8 @@
         "kind": "attributes",
         "table": {
           "base": {
-            "class": "lt-steps"
+            "class": "lt-steps",
+            "role": "list"
           },
           "options": {}
         }
@@ -8933,8 +9865,8 @@
     },
     {
       "name": "toggleGroup",
-      "description": "The attributes for a group where one option is selected at a time.\n\nThe group is radio buttons in disguise. Each option is a `<label>` with an `<input type=\"radio\">` inside, visually shrunk away. You then keep the arrow keys, `FormData` and the screen reader saying \"2 of 3\" without writing any of it again.\n\nIf the choices are actions rather than a setting, such as \"bold, italic, underline\", buttons with `aria-pressed` belong there instead.",
-      "example": "<fieldset {...toggleGroup()}>\n  <legend class=\"lt-sr-only\">View</legend>\n  <label class={toggleGroup.option}>\n    <input type=\"radio\" name=\"view\" value=\"dry\" checked /> Dry\n  </label>\n</fieldset>",
+      "description": "The attributes for a group where one option is selected at a time.\n\nThe group is radio buttons in disguise. Each option is a `<label>` with an `<input type=\"radio\">` inside, visually shrunk away. You then keep the arrow keys, `FormData` and the screen reader saying \"2 of 3\" without writing any of it again.\n\nIf the choices are actions rather than a setting, such as \"bold, italic, underline\", buttons with `aria-pressed` belong there instead.\n\nWith a heading that shows, the group is an ordinary `lt-fieldset`, and the class goes on a `<div>` around the options, so the frame is not around the heading too.",
+      "example": "<fieldset {...toggleGroup()}>\n  <legend class=\"lt-sr-only\">View</legend>\n  <label class={toggleGroup.option}>\n    <input type=\"radio\" name=\"view\" value=\"dry\" checked /> Dry\n  </label>\n</fieldset>\n\n<fieldset {...fieldset()}>\n  <legend {...legend()}>Lease length</legend>\n  <div {...toggleGroup()}>…</div>\n</fieldset>",
       "options": [],
       "returns": {
         "kind": "attributes"
@@ -8955,7 +9887,7 @@
       "anatomy": {
         "holes": {
           "legend": {
-            "description": "What the group chooses, for screen readers.",
+            "description": "What the group chooses.",
             "content": "text",
             "example": "View"
           },
@@ -8996,50 +9928,110 @@
         },
         "nodes": [
           {
-            "tag": "fieldset",
-            "from": [
-              "toggleGroup"
-            ],
-            "children": [
-              {
-                "tag": "legend",
+            "name": "heading",
+            "description": "Hidden, and read by screen readers, or shown over the options.",
+            "oneOf": {
+              "hidden": {
+                "tag": "fieldset",
                 "from": [
-                  "srOnly"
+                  "toggleGroup"
                 ],
                 "children": [
                   {
-                    "hole": "legend"
+                    "tag": "legend",
+                    "from": [
+                      "srOnly"
+                    ],
+                    "children": [
+                      {
+                        "hole": "legend"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "label",
+                    "from": [
+                      "toggleGroup.option"
+                    ],
+                    "repeat": "option",
+                    "children": [
+                      {
+                        "tag": "input",
+                        "attributes": {
+                          "type": "radio",
+                          "name": {
+                            "hole": "name"
+                          },
+                          "value": {
+                            "hole": "value"
+                          },
+                          "checked": {
+                            "hole": "checked"
+                          }
+                        }
+                      },
+                      {
+                        "hole": "label"
+                      }
+                    ]
                   }
                 ]
               },
-              {
-                "tag": "label",
+              "shown": {
+                "tag": "fieldset",
                 "from": [
-                  "toggleGroup.option"
+                  "fieldset"
                 ],
-                "repeat": "option",
                 "children": [
                   {
-                    "tag": "input",
-                    "attributes": {
-                      "type": "radio",
-                      "name": {
-                        "hole": "name"
-                      },
-                      "value": {
-                        "hole": "value"
-                      },
-                      "checked": {
-                        "hole": "checked"
+                    "tag": "legend",
+                    "from": [
+                      "legend"
+                    ],
+                    "children": [
+                      {
+                        "hole": "legend"
                       }
-                    }
+                    ]
                   },
                   {
-                    "hole": "label"
+                    "tag": "div",
+                    "from": [
+                      "toggleGroup"
+                    ],
+                    "children": [
+                      {
+                        "tag": "label",
+                        "from": [
+                          "toggleGroup.option"
+                        ],
+                        "repeat": "option",
+                        "children": [
+                          {
+                            "tag": "input",
+                            "attributes": {
+                              "type": "radio",
+                              "name": {
+                                "hole": "name"
+                              },
+                              "value": {
+                                "hole": "value"
+                              },
+                              "checked": {
+                                "hole": "checked"
+                              }
+                            }
+                          },
+                          {
+                            "hole": "label"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               }
-            ]
+            }
           }
         ]
       }
@@ -9325,6 +10317,10 @@
         "--lt-connection-status-layer": "1000",
         "--lt-connection-status-padding": "var(--lt-spacing-2) var(--lt-spacing-4)"
       },
+      "description-list": {
+        "--lt-description-list-label-width": "10rem",
+        "--lt-description-list-gap": "var(--lt-spacing-2)"
+      },
       "dialog": {
         "--lt-dialog-width": "min(32rem, 100%, calc(100vw - var(--lt-spacing-8)))",
         "--lt-dialog-padding": "var(--lt-spacing-5)",
@@ -9362,6 +10358,16 @@
       "list": {
         "--lt-list-gap": "var(--lt-spacing-1)"
       },
+      "menu": {
+        "--lt-menu-item-padding": "var(--lt-spacing-2) var(--lt-spacing-3)"
+      },
+      "navigation": {
+        "--lt-navigation-gap": "var(--lt-spacing-1)",
+        "--lt-navigation-padding-block": "var(--lt-spacing-2)",
+        "--lt-navigation-padding-inline": "var(--lt-spacing-3)",
+        "--lt-navigation-radius": "var(--lt-spacing-1)",
+        "--lt-navigation-menu-radius": "var(--lt-spacing-1)"
+      },
       "pagination": {
         "--lt-pagination-gap": "var(--lt-spacing-1)",
         "--lt-pagination-size": "var(--lt-spacing-10)",
@@ -9373,8 +10379,8 @@
         "--lt-paragraph-gap": "var(--lt-spacing-3)"
       },
       "popover": {
-        "--lt-popover-width": "min(20rem, calc(100vw - var(--lt-spacing-8)))",
         "--lt-popover-padding": "var(--lt-spacing-3)",
+        "--lt-popover-width": "min(20rem, calc(100vw - var(--lt-spacing-8)))",
         "--lt-popover-radius": "var(--lt-spacing-1)"
       },
       "progress": {

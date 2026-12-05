@@ -201,6 +201,13 @@ function nameAsReferenced(element: Element): string {
  * `aria-selected` comes before the address, and under `server-controlled`
  * the address never selects.
  *
+ * The HTML standard says that `hidden` should not hide the panels of a tab
+ * list, and that a visible element should not link to a hidden one. This
+ * departs from it on purpose. `until-found` was made so that a link and find
+ * in page can open content that is put away, which is what the panels are.
+ * With a class and `display: none`, find in page would not reach the text,
+ * and the server could not choose the tab with `hidden`.
+ *
  * What the server has written stays. Which tab is selected is read from
  * `aria-selected`, and when that is missing, from which panel is not hidden;
  * if nothing is said, it is the first. Before the web component is

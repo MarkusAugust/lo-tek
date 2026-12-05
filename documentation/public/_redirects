@@ -1,9 +1,9 @@
 # Old Norwegian paths, one 301 per page, so links agents and readers
 # already hold keep working after the old host redirects here.
 # Each page has an HTML form (/path/) and a Markdown form (/path.md).
-/introduksjon  /introduction/  301
-/introduksjon/  /introduction/  301
-/introduksjon.md  /introduction.md  301
+/introduksjon  /getting-started/  301
+/introduksjon/  /getting-started/  301
+/introduksjon.md  /getting-started.md  301
 /kom-i-gang  /getting-started/  301
 /kom-i-gang/  /getting-started/  301
 /kom-i-gang.md  /getting-started.md  301
@@ -70,3 +70,8 @@
 /demo/tema/  /demo/theme/  301
 /agent/maler.md  /agent/templates.md  301
 /monster/*  /patterns/:splat  301
+
+# The introduction went into Getting started in 0.51.0.
+/introduction  /getting-started/  301
+/introduction/  /getting-started/  301
+/introduction.md  /getting-started.md  301

@@ -47,11 +47,11 @@ class LotekAnnotator : Annotator {
         // milliseconds on a file. With the shortcut IntelliJ said nothing
         // about an icon button without a name that `lotek check` and VS Code
         // reported.
-        val text = file.text
+        val template = TemplateText(file)
 
         val bounds = element.textRange
-        for (finding in diagnose(file, text)) {
-            val range = TextRange(finding.start, maxOf(finding.end, finding.start))
+        for (finding in diagnose(file, template.text)) {
+            val range = template.inFile(finding.start, maxOf(finding.end, finding.start))
             // A finding outside the document cannot be attached to it.
             if (!bounds.contains(range)) continue
             val builder =
@@ -59,7 +59,14 @@ class LotekAnnotator : Annotator {
                     .newAnnotation(severity(finding), finding.message)
                     .range(range)
                     .tooltip(tooltip(finding))
-            finding.fix?.let { builder.withFix(ReplaceFix(it)) }
+            finding.fix?.let { fix ->
+                val edits =
+                    fix.edits.map {
+                        val at = template.inFile(it.start, it.end)
+                        it.copy(start = at.startOffset, end = at.endOffset)
+                    }
+                builder.withFix(ReplaceFix(fix.copy(edits = edits)))
+            }
             builder.create()
         }
     }
@@ -80,7 +87,12 @@ class LotekAnnotator : Annotator {
     }
 
     private fun severity(finding: Finding): HighlightSeverity =
-        if (finding.severity == "error") HighlightSeverity.ERROR else HighlightSeverity.WARNING
+        when (finding.severity) {
+            "error" -> HighlightSeverity.ERROR
+            // INFORMATION is not drawn in the editor.
+            "info" -> HighlightSeverity.WEAK_WARNING
+            else -> HighlightSeverity.WARNING
+        }
 
     private fun tooltip(finding: Finding): String =
         "<html>${StringUtil.escapeXmlEntities(finding.message)}<br>" +

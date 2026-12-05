@@ -5,10 +5,10 @@ import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
 /**
  * That the values of an attribute are suggested, from the same core the
- * check and the language server ask, and that the plugin leaves the names of
- * elements and attributes to the IDE.
+ * check and the language server ask.
  *
- * `CompletionTest` holds the classes. The values here are the ones
+ * `CompletionTest` holds the classes and the names of the elements and their
+ * attributes. The values here are the ones
  * `core/editing/cases.json` has for the same markup.
  */
 class ValueCompletionTest : BasePlatformTestCase() {
@@ -81,24 +81,6 @@ class ValueCompletionTest : BasePlatformTestCase() {
         myFixture.addFileToProject("node_modules/@lo-tek/interfaces/manifest/manifest.json", takenOver)
         val out = suggestions("View.kt", inKotlin("""<hr class="lt-skille" data-variant="<caret>">"""))
         assertTrue("the project's values in an injected string, got $out", out.contains("dotted"))
-    }
-
-    fun `test the names of the elements are left to the IDE`() {
-        // Only the core knows `lt-popover` here: the test project has no
-        // web-types, so a suggestion of it is the plugin's.
-        for (name in listOf("test.html", "View.kt")) {
-            val markup = "<main>\n  <lt-po<caret>"
-            val out = suggestions(name, if (name.endsWith(".kt")) inKotlin(markup) else markup)
-            assertFalse("no element from the plugin in $name, got $out", out.any { it.startsWith("lt-po") })
-        }
-    }
-
-    fun `test the names of the attributes are left to the IDE`() {
-        for (name in listOf("test.html", "View.kt")) {
-            val markup = "<lt-popover <caret>></lt-popover>"
-            val out = suggestions(name, if (name.endsWith(".kt")) inKotlin(markup) else markup)
-            assertFalse("no attribute from the plugin in $name, got $out", out.contains("server-controlled") || out.contains("placement"))
-        }
     }
 
     fun `test a class has the title of its component beside it`() {

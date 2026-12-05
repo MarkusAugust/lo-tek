@@ -190,7 +190,7 @@ const tabs: Contract = {
     },
     {
       name: "the component not registered",
-      replace: ["defineLtTabs()\n", "\n"],
+      replace: ["defineLt()\n", "\n"],
       failsAt: "focus-first-tab",
     },
   ],
@@ -376,7 +376,7 @@ const errorSummary: Contract = {
     },
     {
       name: "the component not registered",
-      replace: ["defineLtErrorSummary()\n", "\n"],
+      replace: ["defineLt()\n", "\n"],
       failsAt: "submit-with-an-error",
     },
   ],
@@ -462,21 +462,77 @@ const popover: Contract = {
       focus: { role: "button", name: "Actions", notStates: ["expanded"] },
     },
   ],
-  // In Safari these fail a step later: AX cannot show expandable
-  // (AX_UNCOMPARED), so focus-trigger passes, and the menu that never opens
-  // is what fails.
+  // The component not registered is no mutation here: the browser keeps the
+  // whole contract with `popovertarget` and `popover` alone.
   mutations: [
     {
+      // In Safari this fails a step later: AX cannot show expandable
+      // (AX_UNCOMPARED), so focus-trigger passes, and the menu that never
+      // opens is what fails.
       name: "the panel not recognised",
-      replace: ['<ul class="lt-popover" id="actions">', '<ul id="actions">'],
+      replace: [
+        '<ul class="lt-popover lt-menu" id="actions" role="list" popover="auto">',
+        '<ul id="actions">',
+      ],
       failsAt: "focus-trigger",
       failsAtIn: { safari: "open" },
     },
     {
-      name: "the component not registered",
-      replace: ["defineLtPopover()\n", "\n"],
+      name: "the button without its text",
+      replace: [">Actions</button>", "></button>"],
       failsAt: "focus-trigger",
-      failsAtIn: { safari: "open" },
+      lotekCheck: { not: "an empty button can get its text from a script" },
+    },
+  ],
+}
+
+/*
+ * Buttons and links, and not role="menu": the focus goes into the panel with
+ * Tab, and from one to the next. The list around them says how many there
+ * are, and Safari needs role="list" to see one without bullets.
+ */
+const menu: Contract = {
+  component: "menu",
+  steps: [
+    {
+      name: "open",
+      do: [{ focus: "#job-menu > button" }, { press: "Enter" }],
+      focus: { role: "button", name: "Job 222-0481", states: ["expanded"] },
+    },
+    {
+      name: "into-the-menu",
+      do: [{ press: "Tab" }],
+      focus: { role: "button", name: "Extend the deadline" },
+      nodes: [{ element: "#job-actions", is: { role: "list", name: "" } }],
+    },
+    {
+      name: "next-item",
+      do: [{ press: "Tab" }],
+      focus: { role: "button", name: "Put it on hold" },
+    },
+    {
+      // Past the line between the groups, which takes no focus.
+      name: "next-group",
+      do: [{ press: "Tab" }],
+      focus: { role: "button", name: "Cancel the job" },
+    },
+  ],
+  mutations: [
+    {
+      name: "an item made of a div",
+      replace: [
+        '<button class="lt-button" data-variant="ghost">Put it on hold</button>',
+        '<div class="lt-button" data-variant="ghost">Put it on hold</div>',
+      ],
+      failsAt: "next-item",
+    },
+    // The component not registered is no mutation here: the browser opens the
+    // menu with `popovertarget` and `popover` alone.
+    {
+      name: "the list without its role",
+      replace: [' role="list"', ""],
+      failsAt: "into-the-menu",
+      engines: ["safari"],
     },
   ],
 }
@@ -527,7 +583,7 @@ const term: Contract = {
     },
     {
       name: "the component not registered",
-      replace: ["defineLtTerm()\n", "\n"],
+      replace: ["defineLt()\n", "\n"],
       failsAt: "focus-word",
       failsAtIn: { safari: "open" },
     },
@@ -647,7 +703,7 @@ const toast: Contract = {
  * The region from the web component alone, as on a page that writes
  * `<lt-toast>` without `lt.toast()` and loads the package late.
  */
-const toastLate = definedLate("defineLtToast", toast.steps)
+const toastLate = definedLate("defineLt", toast.steps)
 const toastWithoutRegion: Contract = {
   ...toast,
   variant: {
@@ -665,8 +721,8 @@ const toastWithoutRegion: Contract = {
       // Firefox take that in, so only Safari runs it.
       name: "the region not put back",
       replace: [
-        "window.lotekDefine = defineLtToast",
-        'window.lotekDefine = () => { const insert = Node.prototype.insertBefore; Node.prototype.insertBefore = function (node, before) { return node.localName === "lt-toast" ? node : insert.call(this, node, before) }; defineLtToast() }',
+        "window.lotekDefine = defineLt",
+        'window.lotekDefine = () => { const insert = Node.prototype.insertBefore; Node.prototype.insertBefore = function (node, before) { return node.localName === "lt-toast" ? node : insert.call(this, node, before) }; defineLt() }',
       ],
       failsAt: "restart-fails",
       engines: ["safari"],
@@ -803,10 +859,7 @@ const connectionStatus: Contract = {
  * variant takes it out, so the region comes only from the web component, the
  * way a template that leaves it out or a morph that tears it off gets it.
  */
-const connectionStatusLate = definedLate(
-  "defineLtConnectionStatus",
-  connectionStatus.steps,
-)
+const connectionStatusLate = definedLate("defineLt", connectionStatus.steps)
 const connectionStatusWithoutRegion: Contract = {
   ...connectionStatus,
   variant: {
@@ -828,8 +881,8 @@ const connectionStatusWithoutRegion: Contract = {
       // Safari runs it.
       name: "the role set on the host afterwards, none on the bar, and the text a frame after it",
       replace: [
-        "window.lotekDefine = defineLtConnectionStatus",
-        `window.lotekDefine = () => { ${ONE_FRAME}; ${BAR_NEVER_THE_REGION}; defineLtConnectionStatus(); const c = document.querySelector("lt-connection-status"); c.setAttribute("role", "status"); c.setAttribute("aria-live", "polite") }`,
+        "window.lotekDefine = defineLt",
+        `window.lotekDefine = () => { ${ONE_FRAME}; ${BAR_NEVER_THE_REGION}; defineLt(); const c = document.querySelector("lt-connection-status"); c.setAttribute("role", "status"); c.setAttribute("aria-live", "polite") }`,
       ],
       failsAt: "offline",
       engines: ["safari"],
@@ -895,10 +948,7 @@ const connectionStatusMorphed: Contract = {
       // Without the fix the bar is no region once the morph has taken the
       // host's away, and then nothing is, in any engine.
       name: "the bar not made the region",
-      replace: [
-        "defineLtConnectionStatus()\n",
-        `${BAR_NEVER_THE_REGION}; defineLtConnectionStatus()\n`,
-      ],
+      replace: ["defineLt()\n", `${BAR_NEVER_THE_REGION}; defineLt()\n`],
       failsAt: "offline",
     },
   ],
@@ -1121,6 +1171,35 @@ const toggleGroup: Contract = {
   ],
 }
 
+/*
+ * With a heading that shows, the group is the fieldset around the frame, with
+ * the heading as its name and the help text as its description.
+ */
+const toggleGroupWithHeading: Contract = {
+  component: "toggle-group",
+  example: 1,
+  steps: [
+    {
+      name: "focus-checked-option",
+      do: [{ focus: 'input[value="1"]' }],
+      focus: { role: "radio", name: "One month", states: ["checked"] },
+      within: {
+        role: "group",
+        name: "Lease length",
+        description: "The rent is fixed for the whole lease.",
+      },
+    },
+  ],
+  mutations: [
+    {
+      name: "the heading removed",
+      replace: ['<legend class="lt-legend">Lease length</legend>', ""],
+      failsAt: "focus-checked-option",
+      lotekCheck: "without-name",
+    },
+  ],
+}
+
 const switchControl: Contract = {
   component: "switch",
   steps: [
@@ -1232,6 +1311,8 @@ const steps: Contract = {
       name: "focus-done-step",
       do: [{ focus: "li:nth-child(1) > a" }],
       focus: { role: "link", name: "Completed Site" },
+      // A list though its numbers are the marker's, and with its name.
+      nodes: [{ element: ".lt-steps", is: { role: "list", name: "Order" } }],
     },
     {
       name: "focus-step-before-current",
@@ -1347,15 +1428,15 @@ const accordion: Contract = {
 
 /*
  * A box in the markup when the page loads has no role. One that appears
- * later is a live region, empty in the page beforehand and filled when the
- * message comes, as the page says: role="alert" when the user must stop,
- * role="status" otherwise. The variants make the last box of the example
- * that region, with the message from the page's own code block.
+ * later is put in a live region, which is empty on the page beforehand, as the
+ * page says: role="alert" when the user must stop, role="status" otherwise.
+ * The variants put that region in place of the last box of the example, and
+ * the box is the one from the page's own code block.
  */
 const ALERT_BOX =
   '<div class="lt-alert" data-color="danger">\n<p class="lt-alert__title">Sector 9 is dark</p>\n<p>Crews are on the way.</p>\n</div>'
 const ALERT_FILL =
-  'document.getElementById("routes").innerHTML = \'<p class="lt-alert__title">Your routes were not saved</p><p>The wire did not respond. Try again in a moment.</p>\''
+  'document.getElementById("routes").innerHTML = \'<div class="lt-alert" data-color="danger"><p class="lt-alert__title">Your routes were not saved</p><p>The wire did not respond. Try again in a moment.</p></div>\''
 
 const alertLater = (role: "alert" | "status"): Contract => ({
   component: "alert",
@@ -1374,12 +1455,7 @@ const alertLater = (role: "alert" | "status"): Contract => ({
     : {}),
   variant: {
     name: `a message that appears later, role=${role}`,
-    replace: [
-      [
-        ALERT_BOX,
-        `<div class="lt-alert" data-color="danger" role="${role}" id="routes"></div>`,
-      ],
-    ],
+    replace: [[ALERT_BOX, `<div role="${role}" id="routes"></div>`]],
   },
   steps: [
     {
@@ -1573,9 +1649,34 @@ const button: Contract = {
  * tabindex="0", so screen readers still find it and say that it is
  * unavailable, as the page says.
  */
+/** Pressed is the state a screen reader says, and what the look comes from. */
+const buttonPressed: Contract = {
+  component: "button",
+  example: 2,
+  steps: [
+    {
+      name: "focus-pressed-button",
+      do: [{ focus: "button:nth-of-type(1)" }],
+      focus: { role: "button", name: "Watch this floor", states: ["pressed"] },
+    },
+    {
+      name: "focus-button-that-is-not",
+      do: [{ focus: "button:nth-of-type(2)" }],
+      focus: { role: "button", name: "Show the tides", notStates: ["pressed"] },
+    },
+  ],
+  mutations: [
+    {
+      name: "the state left out",
+      replace: [' aria-pressed="true"', ""],
+      failsAt: "focus-pressed-button",
+    },
+  ],
+}
+
 const buttonDisabled: Contract = {
   component: "button",
-  example: 1,
+  example: 3,
   steps: [
     {
       name: "read-disabled-button",
@@ -1691,6 +1792,39 @@ const cardInteractive: Contract = {
         '<div class="lt-card" data-interactive>',
       ],
       failsAt: "focus-card",
+    },
+  ],
+}
+
+/*
+ * The label is a term and the value a definition (HTML-AAM: <dt> and <dd>),
+ * so a screen reader can say which is which. The <div> around the pair
+ * changes nothing.
+ */
+const descriptionList: Contract = {
+  component: "description-list",
+  example: 0,
+  steps: [
+    {
+      name: "read-a-pair",
+      do: [],
+      nodes: [
+        {
+          element: "div:nth-of-type(2) > dt",
+          is: { role: "term", name: "", text: "Budget" },
+        },
+        {
+          element: "div:nth-of-type(2) > dd",
+          is: { role: "definition", name: "", text: "EB 5,000,000" },
+        },
+      ],
+    },
+  ],
+  mutations: [
+    {
+      name: "the label made of a span",
+      replace: ["<dt>Budget</dt>", "<span>Budget</span>"],
+      failsAt: "read-a-pair",
     },
   ],
 }
@@ -1859,6 +1993,9 @@ const fileUploadList: Contract = {
       name: "focus-remove",
       do: [{ focus: "li:nth-child(1) button" }],
       focus: { role: "button", name: "Remove firmware-0331.bin" },
+      nodes: [
+        { element: ".lt-file-upload-list", is: { role: "list", name: "" } },
+      ],
     },
   ],
   mutations: [
@@ -2103,7 +2240,7 @@ const list: Contract = {
     {
       name: "the divided list made of a div",
       replace: [
-        '<ul class="lt-list" data-variant="divided">',
+        '<ul class="lt-list" data-variant="divided" role="list">',
         '<div class="lt-list" data-variant="divided">',
       ],
       failsAt: "read-the-lists",
@@ -2135,7 +2272,7 @@ const listOfCards: Contract = {
     {
       name: "the plain list made of a div",
       replace: [
-        '<ul class="lt-list" data-variant="plain">',
+        '<ul class="lt-list" data-variant="plain" role="list">',
         '<div class="lt-list" data-variant="plain">',
       ],
       failsAt: "read-the-list",
@@ -2147,6 +2284,89 @@ const listOfCards: Contract = {
         '<h4 class="lt-card__title">Job 222-0481</h4>',
       ],
       failsAt: "read-the-list",
+    },
+  ],
+}
+
+/*
+ * The places are in view in the window the checks use, and the list is a
+ * popover all the same: a closed one, shown by the stylesheet. It must be the
+ * list it is, inside the navigation, and the button must not be there. Opened
+ * from script the menu is the one a phone has, since an open menu is the same
+ * at every width. Chromium, WebKit and Firefox give the button its expanded
+ * state from popovertarget, as HTML-AAM says.
+ */
+const navigation: Contract = {
+  component: "navigation",
+  example: 0,
+  steps: [
+    {
+      name: "in-view",
+      do: [{ focus: "li:nth-child(2) > a" }],
+      focus: {
+        role: "link",
+        name: "Incidents",
+        properties: { current: "page" },
+      },
+      within: { role: "navigation", name: "Main menu" },
+      nodes: [
+        { element: ".lt-navigation > button", ignored: true },
+        {
+          element: ".lt-navigation__list",
+          is: {
+            role: "list",
+            name: "",
+          },
+        },
+      ],
+    },
+    {
+      name: "open",
+      do: [
+        { run: 'document.getElementById("main-menu").showPopover()' },
+        { focus: ".lt-navigation > button" },
+      ],
+      focus: { role: "button", name: "Menu", states: ["expanded"] },
+      within: { role: "navigation", name: "Main menu" },
+      nodes: [
+        {
+          element: ".lt-navigation__list",
+          is: {
+            role: "list",
+            name: "",
+          },
+        },
+      ],
+    },
+    {
+      name: "into-the-menu",
+      do: [{ press: "Tab" }],
+      focus: { role: "link", name: "Overview" },
+      within: { role: "navigation", name: "Main menu" },
+    },
+  ],
+  mutations: [
+    {
+      name: "the navigation without a name",
+      replace: [' aria-label="Main menu"', ""],
+      failsAt: "in-view",
+      lotekCheck: "without-name",
+    },
+    {
+      name: "the current place not marked",
+      replace: [' aria-current="page"', ""],
+      failsAt: "in-view",
+    },
+    {
+      name: "the list announced as a dialog",
+      replace: [' popover="auto"', ' popover="auto" role="dialog"'],
+      failsAt: "in-view",
+      lotekCheck: "without-name",
+    },
+    {
+      name: "the button opens nothing",
+      replace: [' popovertarget="main-menu"', ' popovertarget="menu"'],
+      failsAt: "open",
     },
   ],
 }
@@ -2740,6 +2960,7 @@ export const CONTRACTS: Contract[] = [
   errorSummary,
   errorSummaryWithoutFocus,
   popover,
+  menu,
   rows,
   term,
   toast,
@@ -2756,6 +2977,7 @@ export const CONTRACTS: Contract[] = [
   checkbox,
   radio,
   toggleGroup,
+  toggleGroupWithHeading,
   switchControl,
   icon,
   iconWithTitle,
@@ -2768,9 +2990,11 @@ export const CONTRACTS: Contract[] = [
   badge,
   breadcrumbs,
   button,
+  buttonPressed,
   buttonDisabled,
   card,
   cardInteractive,
+  descriptionList,
   divider,
   dividerDecoration,
   errorText,
@@ -2783,6 +3007,7 @@ export const CONTRACTS: Contract[] = [
   link,
   list,
   listOfCards,
+  navigation,
   pagination,
   paragraph,
   progress,

@@ -4,12 +4,13 @@ import com.intellij.codeInsight.lookup.LookupElementPresentation
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
 /**
- * That the classes are suggested where they should be, and nothing is
- * suggested where they should not be.
+ * That the classes, the elements and their attributes are suggested where
+ * they should be, and nothing is suggested where they should not be.
  *
- * The plugin exists because `web-types.json` gives completion in HTML files,
- * but not in HTML injected into a string. The tests cover both: that
- * completion works in an ordinary file, and that it works in a fragment.
+ * The test project has no npm package, so the IDE has nothing from
+ * `web-types.json`, and what is suggested is the plugin's. `WebTypesTest` has
+ * the package. The tests cover both an ordinary file and HTML injected into a
+ * string.
  */
 class CompletionTest : BasePlatformTestCase() {
     /**
@@ -178,6 +179,88 @@ class CompletionTest : BasePlatformTestCase() {
                 """.trimIndent(),
             )
         assertTrue("lt-table should be included in an injected string, got $out", out.contains("lt-table"))
+    }
+
+    /** The same markup in an HTML file, and in a string in Java and in Kotlin. */
+    private fun places(html: String) =
+        mapOf(
+            "page.html" to html,
+            "View.java" to "class View {\n    // language=HTML\n    String view = \"$html\";\n}\n",
+            "View.kt" to
+                """
+                // language=HTML
+                val view = ""${'"'}
+                    $html
+                ""${'"'}
+                """.trimIndent(),
+        )
+
+    /** What is in the list. A test that uses it asks where there is more than one suggestion. */
+    private fun listed(
+        fileName: String,
+        content: String,
+    ): List<String> {
+        myFixture.configureByText(fileName, content)
+        myFixture.completeBasic()
+        return myFixture.lookupElementStrings ?: error("no list in $fileName, the text is ${myFixture.editor.document.text}")
+    }
+
+    fun `test suggests the elements, each once`() {
+        for ((file, content) in places("<main><lt-<caret></main>")) {
+            val out = listed(file, content)
+            for (element in listOf("lt-popover", "lt-field", "lt-tabs")) {
+                assertEquals("$element should be suggested once in $file, got $out", 1, out.count { it == element })
+            }
+        }
+    }
+
+    fun `test suggests the attributes of an element, each once`() {
+        for ((file, content) in places("<lt-popover <caret>></lt-popover>")) {
+            val out = listed(file, content)
+            for (attribute in listOf("placement", "open", "server-controlled")) {
+                assertEquals("$attribute should be suggested once in $file, got $out", 1, out.count { it == attribute })
+            }
+        }
+    }
+
+    fun `test an element and its attributes are written as the IDE writes others`() {
+        for ((file, content) in places("<lt-pop<caret>")) {
+            myFixture.configureByText(file, content)
+            myFixture.completeBasic()
+            val host = com.intellij.lang.injection.InjectedLanguageManager.getInstance(project).getTopLevelFile(myFixture.file)
+            assertTrue("<lt-popover> should be inserted in $file, got ${host.text}", "<lt-popover" in host.text)
+        }
+        // A value is written between the quotes, which in a string are the
+        // ones the IDE picks, and a flag has none.
+        for ((file, content) in places("<lt-popover plac<caret>></lt-popover>")) {
+            myFixture.configureByText(file, content)
+            myFixture.completeBasic()
+            val host = com.intellij.lang.injection.InjectedLanguageManager.getInstance(project).getTopLevelFile(myFixture.file)
+            assertTrue("placement should be inserted with quotes in $file, got ${host.text}", Regex("<lt-popover placement=(\"\"|'')>").containsMatchIn(host.text))
+        }
+        for ((file, content) in places("<lt-popover server-c<caret>></lt-popover>")) {
+            myFixture.configureByText(file, content)
+            myFixture.completeBasic()
+            val host = com.intellij.lang.injection.InjectedLanguageManager.getInstance(project).getTopLevelFile(myFixture.file)
+            assertTrue("a flag should be inserted alone in $file, got ${host.text}", "<lt-popover server-controlled>" in host.text)
+        }
+    }
+
+    fun `test suggests no element outside a tag`() {
+        for ((file, content) in places("<p>lt-<caret></p>")) {
+            val out = suggestions(file, content)
+            assertFalse("should not suggest an element in text in $file, got $out", out.contains("lt-popover"))
+        }
+    }
+
+    fun `test suggests the elements in the project's manifest`() {
+        myFixture.addFileToProject(
+            "build/lotek/manifest.json",
+            java.io.File(System.getProperty("manifest")).readText().replaceFirst("\"lt-popover\": {", "\"lt-hanging\": {"),
+        )
+        val out = listed("page.html", "<main><lt-<caret></main>")
+        assertFalse("lt-popover is not in the project's manifest, got $out", out.contains("lt-popover"))
+        assertTrue("lt-hanging should be included, got $out", out.contains("lt-hanging"))
     }
 
     /** The manifest in the package with `lt-card` replaced by `lt-claim`, as after `lotek takeover`. */

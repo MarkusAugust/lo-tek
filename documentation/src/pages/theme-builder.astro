@@ -222,7 +222,8 @@ const PLACES = ["p1", "p2", "p3", "p4", "p5"] as const
  * each field, in the shape of `fields`, and what became of each colour.
  * `shown` is the theme the frames have, the last one that was built, and
  * `view` which page they frame and `appearances` which of the frames are
- * shown: the dark one alone, both, or the light one alone. `copied` is the recipe the clipboard last
+ * shown: the dark one alone, both, or the light one alone. `vision` is the
+ * colour vision they are drawn for. `copied` is the recipe the clipboard last
  * took and `notCopied` the one it last refused. `pasted` is the text in the
  * field a recipe can be pasted into, and `pasteError` why it was not taken.
  * `suggested` says which families hold a colour a palette filled in, and
@@ -295,6 +296,7 @@ const signals = {
   shown: "",
   view: "sheet",
   appearances: "dark",
+  vision: "typical",
   copied: "",
   notCopied: "",
   pasted: "",
@@ -303,6 +305,91 @@ const signals = {
 
 /** The two appearances a theme has, each in a frame of its own. */
 const APPEARANCES = ["dark", "light"] as const
+
+/**
+ * How colours look to an eye without one of its three kinds of cone, or
+ * without any of them, as matrices over red, green and blue in linear light:
+ * a row for each colour of the result.
+ *
+ * Protanopia and deuteranopia are from Viénot, Brettel and Mollon (1999),
+ * one matrix each. Tritanopia is from Brettel, Viénot and Mollon (1997),
+ * which has two, each for its half of the colours: one matrix for all of
+ * them would be an approximation. `plane` is above zero for the colours of
+ * the second. The numbers are the two papers' methods computed for the
+ * colours of sRGB, with the cones of Smith and Pokorny (1975), and with the
+ * greys of sRGB as the colours that look the same to everyone.
+ *
+ * Achromatopsia is the luminance of sRGB as a grey. That is the simple way:
+ * an eye that sees with rods alone weighs the colours differently, and sees
+ * less sharply.
+ */
+const VISIONS: {
+  name: string
+  label: string
+  matrix?: number[][]
+  second?: { matrix: number[][]; plane: number[] }
+}[] = [
+  { name: "typical", label: "Typical colour vision" },
+  {
+    name: "protanopia",
+    label: "Protanopia (no red)",
+    matrix: [
+      [0.11238, 0.88762, 0],
+      [0.11238, 0.88762, 0],
+      [0.00401, -0.00401, 1],
+    ],
+  },
+  {
+    name: "deuteranopia",
+    label: "Deuteranopia (no green)",
+    matrix: [
+      [0.29275, 0.70725, 0],
+      [0.29275, 0.70725, 0],
+      [-0.02234, 0.02234, 1],
+    ],
+  },
+  {
+    name: "tritanopia",
+    label: "Tritanopia (no blue)",
+    matrix: [
+      [1.01277, 0.13548, -0.14826],
+      [-0.01243, 0.86812, 0.14431],
+      [0.07589, 0.805, 0.11911],
+    ],
+    second: {
+      matrix: [
+        [0.93678, 0.18979, -0.12657],
+        [0.06154, 0.81526, 0.1232],
+        [-0.37562, 1.12767, 0.24796],
+      ],
+      plane: [-0.03901, 0.02788, 0.01113],
+    },
+  },
+  {
+    name: "achromatopsia",
+    label: "Achromatopsia (no colour)",
+    matrix: [
+      [0.2126, 0.7152, 0.0722],
+      [0.2126, 0.7152, 0.0722],
+      [0.2126, 0.7152, 0.0722],
+    ],
+  },
+]
+
+/**
+ * A matrix as `feColorMatrix` takes it. The last row is how opaque the
+ * result is. With a `plane` it is opaque where the plane is above zero and
+ * transparent where it is below, so the second matrix can lie over the
+ * first. The factor makes the edge between them sharp. It cannot be any
+ * large number: with 8000, WebKit draws wrong colours.
+ */
+const values = (matrix: number[][], plane?: number[]) =>
+  [
+    ...matrix.map((row) => [...row, 0, 0]),
+    plane ? [...plane.map((part) => part * 2000), 0, 0] : [0, 0, 0, 1, 0],
+  ]
+    .flat()
+    .join(" ")
 
 /**
  * The command that builds the theme from the recipe file, with the version
@@ -374,9 +461,9 @@ const dot = (color: string) =>
 				<div class="builder__head">
 					<h1 class="builder__name profile-name">Theme builder</h1>
 					<p class="builder__line">
-						You choose the hue, the font and the corners. The generator sets how
-						light each colour is, so every contrast promise holds in the light
-						theme and the dark.
+						You choose the colours, the font and the corners. The generator
+						decides how light each colour is, so the text can be read in both
+						the light and the dark theme.
 						<a class="lt-link" href="/your-own-theme/#who-decides-what">What it decides, and why</a>.
 						Nothing leaves this page.
 					</p>
@@ -683,6 +770,7 @@ const dot = (color: string) =>
 
 				<div class="builder__side">
 				<section class="builder__preview" aria-labelledby="preview-title">
+					<div class="builder__preview-top">
 					<div class="builder__preview-head">
 						<h2 class="profile-label" id="preview-title">Preview</h2>
 						<!-- "Start again" empties everything, and is then the way
@@ -703,7 +791,7 @@ const dot = (color: string) =>
 						     shown is about the visitor and not the recipe, so
 						     "Start again" leaves it, and it is remembered also
 						     when the core did not come. -->
-						<div hidden data-effect="($ready || $failed) && (@rememberAppearances($appearances), @keepPlace())"></div>
+						<div hidden data-effect="($ready || $failed) && (@rememberView('appearances', $appearances), @keepPlace())"></div>
 						<fieldset class="lt-toggle-group">
 							<legend class="lt-sr-only">Which appearances are shown</legend>
 							<label class="lt-toggle-group__option">
@@ -731,13 +819,49 @@ const dot = (color: string) =>
 							</label>
 						</fieldset>
 						</div>
+						<!-- About the visitor and not the recipe, as the choice of
+						     appearances is. -->
+						<div hidden data-effect="($ready || $failed) && @rememberView('vision', $vision)"></div>
+						<div class="builder__vision">
+							<!-- What is chosen says what the list is about. -->
+							<label class="lt-sr-only" for="vision">Preview as</label>
+							<select class="lt-select" id="vision" data-bind="vision">
+								{VISIONS.map(({ name, label }) => <option value={name}>{label}</option>)}
+							</select>
+						</div>
+						<p class="builder__note" data-text="$shown === '' ? 'Nothing is set yet, so this is LO-TEK with the colours it comes with.' : $built.ok ? 'LO-TEK with the theme your recipe gives.' : 'The last theme that was built. The recipe as it stands is refused.'">
+							Nothing is set yet, so this is LO-TEK with the colours it comes with.
+						</p>
+					</div>
 					</div>
 					<!-- Each frame holds a whole page, and every control in it is a
 					     stop for the keyboard. -->
 					<a class="builder__past" href="#out">Skip past the preview, to the recipe as a file</a>
-					<p class="builder__note" data-text="$shown === '' ? 'Nothing is set yet, so this is LO-TEK with the colours it comes with.' : $built.ok ? 'LO-TEK with the theme your recipe gives.' : 'The last theme that was built. The recipe as it stands is refused.'">
-						Nothing is set yet, so this is LO-TEK with the colours it comes with.
-					</p>
+					<!-- The filters are laid on the frames and not on the pages in
+					     them: a filter on a page does not reach its dialogs and
+					     popovers, which are drawn above it. The matrices are for
+					     linear light. WebKit and Firefox keep eight bits of it, so
+					     there a very dark colour can land a step or two away, which
+					     is seen as a faint tint. The merge is in sRGB, or Chromium
+					     would do the same for tritanopia. -->
+					<svg class="builder__filters" width="0" height="0" aria-hidden="true">
+						{
+							VISIONS.map(({ name, matrix, second }) => matrix && (
+								<filter id={`vision-${name}`} x="0" y="0" width="100%" height="100%" color-interpolation-filters="linearRGB">
+									<feColorMatrix values={values(matrix)} result="first" />
+									{second && (
+										<>
+											<feColorMatrix in="SourceGraphic" values={values(second.matrix, second.plane)} result="second" />
+											<feMerge color-interpolation-filters="sRGB">
+												<feMergeNode in="first" />
+												<feMergeNode in="second" />
+											</feMerge>
+										</>
+									)}
+								</filter>
+							))
+						}
+					</svg>
 					<!-- Each frame is a page of the site with the theme laid on it,
 					     the file itself and not a likeness of it. The frame says
 					     which appearance it is, and the framed page takes it before
@@ -756,6 +880,7 @@ const dot = (color: string) =>
 										data-appearance={appearance}
 										src="/theme-builder/sheet/"
 										data-attr:src="'/theme-builder/' + $view + '/'"
+										data-style:filter="$vision === 'typical' ? '' : 'url(#vision-' + $vision + ')'"
 										data-effect={`$ready && @showTheme(el, '${appearance}', $shown)`}
 										data-on:load={`@showTheme(el, '${appearance}', $shown); @scrollTogether(el)`}
 									/>
@@ -847,6 +972,11 @@ const dot = (color: string) =>
 					</p>
 				</section>
 				</div>
+				<p class="builder__line">
+					When you have downloaded the theme,
+					<a class="lt-link" href="/your-own-theme/#using-it">Your own theme</a>
+					shows how to load it.
+				</p>
 			</main>
 		</div>
 	</body>
@@ -1223,14 +1353,53 @@ const dot = (color: string) =>
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--lt-spacing-3);
+		margin-inline-start: auto;
 	}
 
+	.builder__preview-top {
+		container-type: inline-size;
+	}
+
+	/* The heading and the choices on one line, and what is shown under them. */
 	.builder__preview-head {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		justify-content: space-between;
-		gap: var(--lt-spacing-4);
+		gap: var(--lt-spacing-3);
+	}
+
+	.builder__preview-head > .builder__note {
+		flex: 1 1 100%;
+	}
+
+	/* Where the colour vision has no room there, it is beside the text, which
+	   takes two lines if it must and is then no higher than the choice. */
+	@container (inline-size < 60rem) {
+		.builder__preview-head > .builder__note {
+			/* Too wide for the heading's line, also where that has room left. */
+			flex: 1 1 24rem;
+			order: 1;
+		}
+
+		.builder__vision {
+			order: 2;
+		}
+	}
+
+	.builder__vision {
+		--lt-select-width: auto;
+		/* With larger text the longest choice is wider than the column, and
+		   the select is then as wide as that and no wider. */
+		min-inline-size: 0;
+	}
+
+	.builder__vision > .lt-select {
+		max-inline-size: 100%;
+	}
+
+	/* Not an item of the column, which would leave a gap for it. */
+	.builder__filters {
+		position: absolute;
 	}
 
 	/* The way past the frames is for the keyboard: out of sight until it has
@@ -1303,6 +1472,7 @@ const dot = (color: string) =>
 	.builder {
 		--lt-button-radius: 0;
 		--lt-input-radius: 0;
+		--lt-select-radius: 0;
 		--lt-textarea-radius: 0;
 	}
 </style>
@@ -1757,13 +1927,13 @@ const dot = (color: string) =>
 		},
 	})
 
-	// Which appearances are shown is kept by itself: it is not of the recipe.
-	const SHOWN = "lotek-theme-builder-appearances"
+	// Which appearances are shown, and as which colour vision, are each kept
+	// by themselves: they are not of the recipe.
 	action({
-		name: "rememberAppearances",
-		apply(_: unknown, appearances: string) {
+		name: "rememberView",
+		apply(_: unknown, name: string, choice: string) {
 			try {
-				localStorage.setItem(SHOWN, appearances)
+				localStorage.setItem(`${REMEMBERED}-${name}`, choice)
 			} catch {
 				// As for the recipe: the page works without remembering.
 			}
@@ -1866,10 +2036,13 @@ const dot = (color: string) =>
 	}
 
 	try {
-		const appearances = localStorage.getItem(SHOWN)
+		const appearances = localStorage.getItem(`${REMEMBERED}-appearances`)
 		if (appearances === "light" || appearances === "both") mergePatch({ appearances })
+		const vision = localStorage.getItem(`${REMEMBERED}-vision`)
+		const choices = document.querySelector<HTMLSelectElement>("#vision")?.options ?? []
+		if ([...choices].some((option) => option.value === vision)) mergePatch({ vision })
 	} catch {
-		// Nothing remembered: the dark one is shown.
+		// Nothing remembered: the dark one is shown, with its own colours.
 	}
 
 	// Whether "Palette" was folded, kept by itself as the appearances are.

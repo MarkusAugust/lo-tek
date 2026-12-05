@@ -71,6 +71,20 @@ export function blocks(
 }
 
 /**
+ * The same blocks without the comments in them, for a test that looks for an
+ * element in the markup. A comment can name one, and "`<lt-rows>` is outside
+ * what the server sends" was read as the start of the element.
+ */
+export function markupBlocks(
+  page: RecipePage,
+  where: Parameters<typeof blocks>[1],
+): string[] {
+  return blocks(page, where).map((block) =>
+    block.replace(/<!--[\s\S]*?-->/g, ""),
+  )
+}
+
+/**
  * Every block of a language on the page: in the tabs, then in the slots of
  * the examples, then outside both, each in page order.
  */

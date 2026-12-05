@@ -755,7 +755,7 @@ class RecipesTest {
         val template = { extra: String -> "<html><head></head><body><p>x</p><script type=\"module\">go()</script>$extra$registration</body></html>" }
         assertEquals(emptyList<String>() to setOf("defineLt"), templateProblems(template(""), recipe))
         assertTrue(templateProblems(template("").replace(LotekWebJar.ROOT, "/webjars/lotek/${LotekWebJar.VERSION}"), recipe).first.single().contains("not from LotekWebJar.REGISTER"), "a mistyped WebJar path")
-        assertTrue(templateProblems(template("").replace("register.js", "registr.js"), recipe).first.single().contains("not from LotekWebJar.REGISTER"), "a mistyped file in the WebJar")
+        assertTrue(templateProblems(template("").replace("lotek.js", "lotk.js"), recipe).first.single().contains("not from LotekWebJar.REGISTER"), "a mistyped file in the WebJar")
         // Every web component on the page needs its own registration, or all of them.
         assertEquals(emptyList<String>(), unregistered("<lt-popover></lt-popover><lt-error-summary></lt-error-summary>", setOf("defineLt")))
         assertEquals(emptyList<String>(), unregistered("<lt-error-summary></lt-error-summary>", setOf("defineLtErrorSummary")))

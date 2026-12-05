@@ -6,7 +6,7 @@ description: A button for actions. CSS component with one class and no JavaScrip
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-The class goes on an ordinary `<button>`. No JavaScript is loaded, and it works the same in every framework.
+A button for something the user does on the page, such as saving or sending. If it takes the user to another page, write [a link that looks like a button](#a-link-that-looks-like-a-button).
 
 ## How to use it
 
@@ -19,34 +19,19 @@ The class goes on an ordinary `<button>`. No JavaScript is loaded, and it works 
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** you spread the attributes in. That is the route in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
-<button {...lt.button()}>Order the job</button>
+// The options are `variant`, `size: "small"` and `iconOnly`.
+<button {...lt.button({ variant: "secondary" })}>Save draft</button>
 ```
 
-The import goes to `/react` here, since the block is JSX. From there the keys are called `className` and `htmlFor`. In Astro and anything else without React you import `@lo-tek/interfaces` and get `class` and `for`.
-
-**If the element is already there,** you set them on it. That is the route when you enhance HTML a server or a template has sent:
-
 ```ts
-import { lt } from "@lo-tek/interfaces"
+// Without JSX, here with a variant from an API
+import { lt, type ButtonVariant } from "@lo-tek/interfaces"
 
 const button = document.querySelector<HTMLButtonElement>("#order")
-
-lt.setAttributes(button, lt.button({ variant: "secondary" }))
-```
-
-`lt.button()` without an argument gives the primary button, which needs no `data-variant`.
-
-If the variant comes from an API or a URL, validate it:
-
-```ts
-import { lt, type ButtonVariant } from "@lo-tek/interfaces"
 
 const variant: ButtonVariant = lt.button.isVariant(response.variant)
   ? response.variant
@@ -55,11 +40,8 @@ const variant: ButtonVariant = lt.button.isVariant(response.variant)
 lt.setAttributes(button, lt.button({ variant }))
 ```
 
-See [Type-safe use](../../type-safe-use/).
-
-**A reusable button in React.**
-
 ```tsx
+// Button.tsx, a component of your own in React
 import { lt } from "@lo-tek/interfaces/react"
 import type { ButtonVariant } from "@lo-tek/interfaces"
 import type { ComponentProps } from "react"
@@ -74,22 +56,15 @@ export function Button({ variant, className, ...rest }: Props) {
     <button
       {...button}
       {...rest}
+      // Both classes. Yours alone would replace lt-button.
       className={className ? `${button.className} ${className}` : button.className}
     />
   )
 }
 ```
 
-`className` is merged with the system's class. If it is only spread in after `lt.button()`, it replaces `lt-button`, and the button loses its style without anything telling you.
-
-If the team changes framework, it is this one component that is rewritten, not the design system.
-
-`ComponentProps<"button">` includes `ref`, which since React 19 is an ordinary prop and is passed through `{...rest}` without `forwardRef`. `ComponentPropsWithRef` and `ComponentPropsWithoutRef` are no longer needed.
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -107,14 +82,77 @@ fun FlowContent.buttons() {
 </Fragment>
 </Example>
 
-| `data-variant` | Used for |
+| Attribute | Used for |
 | --- | --- |
-| *(omitted)* | The main action on the page. Use only one. |
-| `secondary` | An alternative action next to the main action |
-| `ghost` | Low weight, for toolbars, actions in tables and cards |
-| `danger` | Deletes, or cannot be undone |
+| No `data-variant` | The main action on the page. Use only one |
+| `data-variant="secondary"` | Another action beside the main one |
+| `data-variant="ghost"` | An action that should not stand out, in a toolbar, a table or a card |
+| `data-variant="danger"` | An action that deletes something, or cannot be undone |
+| `data-size="small"` | A row in a table, or a toolbar. The button is 32 pixels high |
+| `data-icon-only` | A square button with an icon and no text. A [small spinner](../spinner/) fits in it too |
+
+A button in a `<form>` sends the form. If it should do something else, write `type="button"`.
+
+## Small, and with an icon alone
+
+A button with only an icon has no name, so write what it does in `aria-label`. It is as high as a button with text in the same size:
+
+<Example styles={["button", "icon"]} layout="row" code={`
+<button class="lt-button" data-variant="secondary" data-size="small">Open the job</button>
+
+<button class="lt-button" data-variant="ghost" data-icon-only type="button" aria-label="Delete ticket #0331">
+  <svg class="lt-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"
+       stroke="currentColor" stroke-width="2">
+    <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+  </svg>
+</button>
+
+<button class="lt-button" data-variant="ghost" data-icon-only data-size="small" type="button" aria-label="Delete ticket #0332">
+  <svg class="lt-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"
+       stroke="currentColor" stroke-width="2">
+    <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+  </svg>
+</button>
+`} />
+
+## Pressed
+
+A button can be on or off. Write that in `aria-pressed`, and change it when the button is pressed:
+
+<Example styles={["button"]} layout="row" code={`
+<button class="lt-button" data-variant="secondary" aria-pressed="true" type="button">Watch this floor</button>
+<button class="lt-button" data-variant="secondary" aria-pressed="false" type="button">Show the tides</button>
+`} />
+
+{/* The script below, on the buttons in the example above. */}
+<script type="module">{`
+for (const { shadowRoot } of document.querySelectorAll(".lt-preview")) {
+  for (const button of shadowRoot?.querySelectorAll(".lt-button[aria-pressed]") ?? []) {
+    button.addEventListener("click", () => {
+      button.setAttribute("aria-pressed", String(button.getAttribute("aria-pressed") !== "true"))
+    })
+  }
+}
+`}</script>
+
+```html
+<script type="module">
+  for (const button of document.querySelectorAll(".lt-button[aria-pressed]")) {
+    button.addEventListener("click", () => {
+      const pressed = button.getAttribute("aria-pressed") === "true"
+      button.setAttribute("aria-pressed", String(!pressed))
+    })
+  }
+</script>
+```
+
+Keep the text the same in both states. A screen reader says "Watch this floor, pressed", and "Stop watching, pressed" would say the opposite.
+
+If several of them are beside each other, use `secondary` or `ghost`, where the difference is easiest to see. For filters, use [Tag](../tag/), and for one choice among several, [Toggle Group](../toggle-group/).
 
 ## Disabled
+
+Write `disabled` on a `<button>`. A link cannot have it. Take away its `href`, or Enter still follows it, and write the three attributes the last one has here. See [Link](../link/#disabled-link).
 
 <Example styles={["button"]} code={`
 <button class="lt-button" disabled>Order the job</button>
@@ -122,70 +160,45 @@ fun FlowContent.buttons() {
 <a class="lt-button" role="link" tabindex="0" aria-disabled="true">Back to open jobs</a>
 `} />
 
-`disabled` exists only on `<button>`. If the button is an `<a>`, use `aria-disabled="true"` and remove `href`, otherwise Enter follows it. Write `role="link"` and `tabindex="0"` alongside, so screen readers still find the link and can say that it is unavailable. See [Link](../link/#disabled-link).
+A disabled button does not say why it cannot be used. An error text that the user can do something about is often better.
 
 ## A link that looks like a button
+
+When the user goes to another page, use an `<a>`. It can then be opened in a new tab, and a screen reader says that it is a link:
 
 <Example styles={["button"]} code={`
 <a class="lt-button" href="#">Back to open jobs</a>
 <a class="lt-button" data-variant="secondary" href="#">Read the terms</a>
 `} />
 
-If you are navigating the user, the element should be an `<a>` even if it looks like a button. Then right-click, middle-click and "open in new tab" work.
-
-## On a narrow screen
-
-The button text wraps when it has to. A button with a long label, such as "Order the job against Coldmere Systems, clean only, delivered before 31 May 2079", would otherwise become wider than the phone, and then the whole page scrolls sideways.
-
-If you need a full-width button, that is the app's layout:
-
-```css
-.form-button {
-	inline-size: 100%;
-}
-```
-
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-button` | The button. The variant comes from `data-variant`. |
+| `.lt-button` | The button |
 
 | Variable | Default |
 | --- | --- |
-| `--lt-button-padding` | `var(--lt-spacing-2) var(--lt-spacing-4)` |
+| `--lt-button-padding` | `var(--lt-spacing-2) var(--lt-spacing-4)`, and less in a small button. It does not change a button with `data-icon-only`, or an item in a [Menu](../menu/) |
 | `--lt-button-radius` | `var(--lt-spacing-1)` |
 | `--lt-button-border-width` | `1px` |
 | `--lt-button-font-weight` | `var(--lt-font-weight-medium)` |
 | `--lt-button-line-height` | `var(--lt-line-height-default)` |
 
-```css
-:root {
-	--lt-button-radius: 9999px;
-}
-```
-
-An example. A button in a table row needs less space than one standing on its own:
-
-<Example styles={["button"]} layout="row" customCss={`
-.row-button {
-	--lt-button-padding: var(--lt-spacing-1) var(--lt-spacing-3);
-	--lt-button-radius: var(--lt-spacing-4);
-}
-`} code={`
-<button class="lt-button">Open the job</button>
-<button class="lt-button row-button" data-variant="secondary">Open</button>
-`} />
-
-The class `row-button` is yours. The system does not know it, and it works because the variable is inherited down into the button.
-
-The default value follows the `--lt-spacing-*` scale, so the button stays in step with the rest when you rewrite the scale, step by step. See [Customising](../../customising/).
+See [Customising](../../customising/).
 
 ## Accessibility
 
+- Say what the button does: "Delete user", not "OK".
+- Use the ordinary size on a screen that is mostly used with a finger.
+
 <ScreenReaderContract component="button" />
 
-- `<button>` performs an action, `<a>` takes you somewhere else. Choose by what happens, not by how it looks.
-- Inside a `<form>`, `type="submit"` is the default. If the button should not submit the form, write `type="button"`.
-- Let the text describe the action: "Delete user" says more than "OK".
-- Do not use a disabled button as the only explanation of why something cannot be done. Show an error message the user can act on.
+## If something is wrong
+
+| What you see | Why, and what to do |
+| --- | --- |
+| The form is sent when the button is pressed | It is in a `<form>`. Write `type="button"` |
+| The text is on two lines in a narrow window | A button is never wider than the room it has, or the whole page would scroll sideways. Write a shorter text |
+| The button is not as wide as the fields in the form | The width is yours to set, with `inline-size: 100%` in your own CSS |
+| The button has lost its look in React | Your `className` replaced the one from `lt.button()`. Write both, as in the component above |

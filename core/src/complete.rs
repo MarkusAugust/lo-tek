@@ -268,6 +268,39 @@ fn class_documentation(class: &Class) -> String {
     )
 }
 
+/// What an editor shows about an element, as Markdown.
+fn element_documentation(element: &Element) -> String {
+    let description = if element.description.is_empty() {
+        String::new()
+    } else {
+        format!(" · {}", element.description)
+    };
+    format!(
+        "**`<{}>`**{description}\n\n[Documentation]({})",
+        element.tag, element.link
+    )
+}
+
+/// What an attribute of an element takes, in a few words.
+fn takes(attribute: &Attribute) -> String {
+    match attribute {
+        Attribute::Flag => "flag".to_string(),
+        Attribute::Text => "text".to_string(),
+        Attribute::Number => "number".to_string(),
+        Attribute::Values(values) => values.join(" | "),
+    }
+}
+
+/// What an editor shows about an attribute of an element, as Markdown, or
+/// `None` when the manifest says nothing about it.
+fn attribute_documentation(element: &Element, name: &str) -> Option<String> {
+    element
+        .attribute_descriptions
+        .iter()
+        .find(|(n, _)| n == name)
+        .map(|(_, description)| description.clone())
+}
+
 /// What there is to write where the cursor is, at the UTF-16 index
 /// `offset`. `html` is a file in a language the editor has a service of its
 /// own in for the `<lt-…>` elements and their attributes, as VS Code has for
@@ -358,6 +391,18 @@ pub fn complete(
                 }
             }
         }
+        // In HTML the editor has them from `html-data.json`.
+        if !html {
+            for known in vocabulary.attributes.iter().filter(|a| a.name == attribute) {
+                for value in &known.values {
+                    found.push(suggestion(
+                        value,
+                        SuggestionKind::Value,
+                        format!("{attribute} on any element"),
+                    ));
+                }
+            }
+        }
         return found;
     }
 
@@ -382,43 +427,88 @@ pub fn complete(
                 label: element.tag.clone(),
                 kind: SuggestionKind::Element,
                 detail: None,
-                documentation: Some(format!("[Documentation]({})", element.link)),
+                documentation: Some(element_documentation(element)),
                 start,
                 end,
             })
             .collect();
     }
     // Attribute names: the cursor is in the tag, outside quotes.
-    match element {
-        Some(element) if open_quote(&tag.before).is_none() => element
+    if open_quote(&tag.before).is_some() {
+        return Vec::new();
+    }
+    // The ones any element can have, once a name is begun: there are tags
+    // enough where none of them is wanted.
+    let begun = lossy(&text[start..offset.clamp(start, end)]);
+    let global = vocabulary
+        .attributes
+        .iter()
+        .filter(|a| begun.starts_with("data-") && a.name.starts_with(&begun))
+        .map(|a| Suggestion {
+            documentation: Some(a.description.clone()),
+            ..suggestion(&a.name, SuggestionKind::Attribute, a.values.join(" | "))
+        });
+    let own = element.map_or(Vec::new(), |element| {
+        element
             .attributes
             .iter()
-            .map(|(name, attribute)| {
-                let detail = match attribute {
-                    Attribute::Flag => "flag".to_string(),
-                    Attribute::Text => "text".to_string(),
-                    Attribute::Number => "number".to_string(),
-                    Attribute::Values(values) => values.join(" | "),
-                };
-                suggestion(name, SuggestionKind::Attribute, detail)
+            .map(|(name, attribute)| Suggestion {
+                documentation: attribute_documentation(element, name),
+                ..suggestion(name, SuggestionKind::Attribute, takes(attribute))
             })
-            .collect(),
-        _ => Vec::new(),
-    }
+            .collect()
+    });
+    own.into_iter().chain(global).collect()
 }
 
 /// What there is to say about the word at the UTF-16 index `offset`: an
-/// `lt-` class, when it stands in a class attribute.
-pub fn hover(text: &[u16], offset: usize, vocabulary: &Vocabulary) -> Option<Hover> {
+/// `lt-` class in a class attribute, and, unless `html` says the editor has a
+/// service of its own for them, as in [`complete`], an `<lt-…>` element by
+/// its tags and an attribute of one.
+pub fn hover(text: &[u16], offset: usize, html: bool, vocabulary: &Vocabulary) -> Option<Hover> {
     let (start, end) = word_at(text, offset);
     let word = lossy(&text[start..end]);
-    let class = vocabulary.classes.iter().find(|c| c.name == word)?;
+    let tag = tag_at(text, start)?;
+    let said = |text| Hover { text, start, end };
     // Only in a class attribute: "use lt-button here" in running text is text.
-    class_value(&tag_at(text, start)?).map(|_| Hover {
-        text: class_documentation(class),
-        start,
-        end,
-    })
+    if class_value(&tag).is_some() {
+        let class = vocabulary.classes.iter().find(|c| c.name == word)?;
+        return Some(said(class_documentation(class)));
+    }
+    if html {
+        return None;
+    }
+    let element = |name: &str| {
+        let name = name.to_lowercase();
+        vocabulary.elements.iter().find(|e| e.tag == name)
+    };
+    // The name of a tag, opening or closing.
+    if matches!(tag.before[..], ['<'] | ['<', '/']) {
+        return Some(said(element_documentation(element(&word)?)));
+    }
+    // The name of an attribute: in the tag, outside the values.
+    if value_of(&tag).is_some() || open_quote(&tag.before).is_some() {
+        return None;
+    }
+    let name = word.to_lowercase();
+    if let Some(global) = vocabulary.attributes.iter().find(|a| a.name == name) {
+        return Some(said(format!(
+            "**`{name}`** · {}\n\n`{name}`: {}\n\n[Documentation]({})",
+            global.description,
+            global.values.join(" | "),
+            global.link
+        )));
+    }
+    let element = element(&element_of(&tag)?)?;
+    let (_, attribute) = element.attributes.iter().find(|(a, _)| *a == name)?;
+    let description =
+        attribute_documentation(element, &name).map_or_else(String::new, |d| format!(" · {d}"));
+    Some(said(format!(
+        "**`{name}`** on `<{}>`{description}\n\n`{name}`: {}\n\n[Documentation]({})",
+        element.tag,
+        takes(attribute),
+        element.link
+    )))
 }
 
 #[cfg(test)]
@@ -431,13 +521,14 @@ mod tests {
     fn small() -> Vocabulary {
         manifest::from_json(
             r#"{"schemaVersion": 1, "version": "0", "elements": {
-              "lt-x": {"link": "https://example.test/x/", "attributes": {
-                "open": {"type": "flag"}, "placement": {"type": "values", "values": ["top", "bottom"]}, "label": {"type": "text"}}}},
+              "lt-x": {"description": "A box that opens.", "link": "https://example.test/x/", "attributes": {
+                "open": {"type": "flag", "description": "The box is open."}, "placement": {"type": "values", "values": ["top", "bottom"]}, "label": {"type": "text"}}}},
               "classes": {
               "lt-box": {"title": "Box", "description": "Holds things.", "link": "https://example.test/box/", "attributes": {
                 "data-variant": {"values": ["quiet", "loud"], "default": "plain"},
                 "data-wide": {"flag": true}}},
-              "lt-line": {"title": "Line", "description": "Divides.", "link": "https://example.test/line/", "attributes": {}}}}"#,
+              "lt-line": {"title": "Line", "description": "Divides.", "link": "https://example.test/line/", "attributes": {}}},
+              "attributes": {"data-surface": {"description": "Fills.", "values": ["warm", "cold"], "link": "https://example.test/surface/"}}}"#,
         )
         .unwrap()
     }
@@ -626,6 +717,31 @@ mod tests {
     }
 
     #[test]
+    fn an_attribute_any_element_can_have_outside_html() {
+        let values = r#"<p class="lt-box" data-surface="|">"#;
+        assert_eq!(
+            with_details(&at(values, false)),
+            [
+                ("warm", "data-surface on any element"),
+                ("cold", "data-surface on any element")
+            ]
+        );
+        for markup in ["<p data-|", "<p data-sur|face>", "<lt-x data-s|>"] {
+            let found = at(markup, false);
+            let name = found.last().unwrap();
+            assert_eq!(name.label, "data-surface", "{markup}");
+            assert_eq!(name.detail.as_deref(), Some("warm | cold"), "{markup}");
+            assert_eq!(name.documentation.as_deref(), Some("Fills."), "{markup}");
+        }
+        // In HTML the editor's own service has both, from html-data.json.
+        assert!(at(values, true).is_empty());
+        assert!(at("<p data-|", true).is_empty());
+        // Nobody who has begun nothing, or something else, asked for it.
+        assert!(at("<p |", false).is_empty());
+        assert!(at("<p data-t|", false).is_empty());
+    }
+
+    #[test]
     fn the_elements_outside_html_once_their_prefix_is_written() {
         let found = at("<section><lt-|", false);
         assert_eq!(labels(&found), ["lt-x"]);
@@ -633,7 +749,7 @@ mod tests {
         assert_eq!(found[0].detail, None);
         assert_eq!(
             found[0].documentation.as_deref(),
-            Some("[Documentation](https://example.test/x/)")
+            Some("**`<lt-x>`** · A box that opens.\n\n[Documentation](https://example.test/x/)")
         );
         assert_eq!(labels(&at("<LT-x|", false)), ["lt-x"]);
         // In HTML the editor's own service completes them, from html-data.json.
@@ -660,6 +776,9 @@ mod tests {
                 "{markup}"
             );
             assert!(found.iter().all(|s| s.kind == SuggestionKind::Attribute));
+            assert_eq!(found[0].documentation.as_deref(), Some("The box is open."));
+            // The manifest says nothing about this one.
+            assert_eq!(found[1].documentation, None);
         }
         assert!(at("<lt-x |", true).is_empty());
         assert!(at("<lt-unknown |", false).is_empty());
@@ -670,7 +789,36 @@ mod tests {
 
     fn hover_at(marked: &str) -> Option<Hover> {
         let offset = utf16(marked.split('|').next().unwrap()).len();
-        hover(&utf16(&marked.replace('|', "")), offset, &small())
+        hover(&utf16(&marked.replace('|', "")), offset, false, &small())
+    }
+
+    #[test]
+    fn an_element_and_its_attributes_say_what_they_are_outside_html() {
+        let element =
+            "**`<lt-x>`** · A box that opens.\n\n[Documentation](https://example.test/x/)";
+        for (markup, start) in [("<p></p><l|t-x>", 8), ("<lt-x></lt-x|>", 8), ("<LT-X|>", 1)] {
+            let found = hover_at(markup).expect(markup);
+            assert_eq!(
+                (found.text.as_str(), found.start, found.end),
+                (element, start, start + 4)
+            );
+        }
+        let found = hover_at(r#"<lt-x placement="top" op|en>"#).unwrap();
+        assert_eq!(
+            found.text,
+            "**`open`** on `<lt-x>` · The box is open.\n\n`open`: flag\n\n[Documentation](https://example.test/x/)"
+        );
+        assert_eq!((found.start, found.end), (22, 26));
+        assert_eq!(
+            hover_at("<lt-x\n  |placement>").unwrap().text,
+            "**`placement`** on `<lt-x>`\n\n`placement`: top | bottom\n\n[Documentation](https://example.test/x/)"
+        );
+        // Where the editor says it itself, the core leaves them out, and
+        // still says what a class is.
+        let in_html = |text: &str, offset| hover(&utf16(text), offset, true, &small());
+        assert!(in_html("<lt-x open>", 3).is_none());
+        assert!(in_html("<lt-x open>", 8).is_none());
+        assert!(in_html(r#"<lt-x class="lt-box">"#, 15).is_some());
     }
 
     #[test]
@@ -694,7 +842,13 @@ mod tests {
             r#"<div title="lt-b|ox">"#,
             r#"<div class="lt-unk|nown">"#,
             r#"<div cl|ass="lt-box">"#,
-            r#"<lt-|x class="lt-box">"#,
+            // An element and an attribute only where they are one.
+            "<p>Use lt-|x here</p>",
+            r#"<lt-x label="op|en">"#,
+            "<lt-x label=op|en>",
+            "<div op|en>",
+            "<lt-x un|known>",
+            "<lt-y|>",
         ] {
             assert!(hover_at(markup).is_none(), "{markup}");
         }
@@ -707,7 +861,7 @@ mod tests {
               "app-box": {"title": "Box", "link": "https://example.test/box/", "attributes": {}}}}"#,
         )
         .unwrap();
-        let found = hover(&utf16(r#"<div class="app-box">"#), 14, &vocabulary).unwrap();
+        let found = hover(&utf16(r#"<div class="app-box">"#), 14, false, &vocabulary).unwrap();
         assert_eq!(
             found.text,
             "**Box**\n\n[Documentation](https://example.test/box/)"

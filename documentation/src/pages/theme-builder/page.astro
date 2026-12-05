@@ -67,7 +67,7 @@ import "@lo-tek/interfaces/lotek.css"
 					Meridian Lattice
 				</a>
 				<nav aria-label="Main menu">
-					<ul class="lt-list console-menu" data-variant="plain">
+					<ul class="lt-list console-menu" data-variant="plain" role="list">
 						<li><a class="lt-link" href="#" aria-current="page">Jobs</a></li>
 						<li><a class="lt-link" href="#">Sectors</a></li>
 						<li><a class="lt-link" href="#">Relays</a></li>
@@ -245,7 +245,7 @@ import "@lo-tek/interfaces/lotek.css"
 
 				<section class="console-section" aria-labelledby="sectors-title">
 					<h2 class="lt-heading" data-size="l" id="sectors-title">Sectors on the route</h2>
-					<ul class="lt-list console-sectors" data-variant="plain">
+					<ul class="lt-list console-sectors" data-variant="plain" role="list">
 						<li class="console-sector" data-brand="1">
 							<h3 class="lt-heading" data-size="s">Sector 3</h3>
 							<p class="lt-paragraph">Dry floors. Guard rotation every four hours.</p>
@@ -309,11 +309,7 @@ import "@lo-tek/interfaces/lotek.css"
 		text-decoration: none;
 	}
 
-	/* The list sets its items apart one below the other. Side by side that
-	   distance pushed every item but the first down, and the gap sets them
-	   apart here. */
 	.console-menu {
-		--lt-list-gap: 0;
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--lt-spacing-4);
@@ -334,9 +330,9 @@ import "@lo-tek/interfaces/lotek.css"
 
 	/* The band opens <main> and stands on the first brand family's surface,
 	   as a page's top does when it carries the brand. Like the sectors, it
-	   is written with the tokens. Not on the family's fill: the links and
-	   buttons have no rule of their own here, and on a fill they could not
-	   be read or seen. A surface is what they are made to stand on. */
+	   is written with the tokens. Not on the family's fill: there the links
+	   and the buttons have other colours, from `data-surface`, and here they
+	   are the theme's own. */
 	.console-band {
 		color: var(--lt-color-brand1-text-strong);
 		background: var(--lt-color-brand1-surface);
@@ -378,12 +374,6 @@ import "@lo-tek/interfaces/lotek.css"
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--lt-spacing-3);
-	}
-
-	/* The list sets its items apart one below the other. In a grid the gap
-	   does that, and the margin would push every card but the first down. */
-	.console-sectors > li {
-		margin: 0;
 	}
 
 	.console-sectors {

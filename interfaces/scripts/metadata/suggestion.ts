@@ -4,6 +4,7 @@ import {
   LT_SUGGESTION_TAG,
 } from "../../src/components/frame/suggestion/lt-suggestion.js"
 import {
+  ANY,
   type ComponentDoc,
   element,
   flag,
@@ -105,7 +106,7 @@ export const suggestion: ComponentDoc = {
   classes: {
     "lt-suggestion__list": {
       content: "parts",
-      tags: [{ tag: "ul" }],
+      tags: [{ tag: "ul" }, { tag: "ol" }, { tag: "menu" }],
       parts: {
         option: {
           selector: "[role='option'], .lt-suggestion__option, > li:not([role])",
@@ -122,7 +123,7 @@ export const suggestion: ComponentDoc = {
       partOf: "lt-suggestion__list",
       tags: [{ tag: "li" }],
     },
-    "lt-suggestion__empty": { content: "text", tags: [{ tag: "p" }] },
+    "lt-suggestion__empty": { content: "text", tags: [{ tag: "p" }, ANY] },
     "lt-suggestion__value": { content: "none", tags: [{ tag: "input" }] },
   },
   anatomies: {

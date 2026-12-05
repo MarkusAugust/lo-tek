@@ -1,0 +1,176 @@
+---
+title: Description List
+description: Labels and their values, such as the facts about one job. A CSS component with one class and no JavaScript.
+---
+
+import Example from "../../../components/Example.astro"
+import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
+
+The facts about one thing, such as a job or an invoice. For the same facts about several things, use a [Table](../table/), where they can be compared.
+
+## How to use it
+
+<Example recipe
+  styles={["description-list", "badge"]} layout="stack" maxWidth="36rem" code={`
+<dl class="lt-description-list">
+  <div>
+    <dt>Objective</dt>
+    <dd>Recover the courier's bag, clean, before the deadline</dd>
+  </div>
+  <div>
+    <dt>Budget</dt>
+    <dd>EB 5,000,000</dd>
+  </div>
+  <div>
+    <dt>Delivery</dt>
+    <dd>Saltline Tower</dd>
+    <dd>Dock 4, after dark</dd>
+  </div>
+  <div>
+    <dt>Status</dt>
+    <dd><span class="lt-badge" data-color="warning">Waiting for a crew</span></dd>
+  </div>
+</dl>
+`}>
+<Fragment slot="ts">
+
+```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
+import { lt } from "@lo-tek/interfaces/react"
+
+<dl {...lt.descriptionList()}>
+  {facts.map(({ label, value }) => (
+    <div key={label}>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  ))}
+</dl>
+```
+
+```ts
+// Without JSX, on a list that is already on the page
+import { lt } from "@lo-tek/interfaces"
+
+const facts = document.querySelector<HTMLDListElement>("#facts")
+
+lt.setAttributes(facts, lt.descriptionList({ variant: "divided" }))
+```
+
+</Fragment>
+<Fragment slot="kotlin">
+
+```kotlin
+import kotlinx.html.*
+import no.lotek.*
+import no.lotek.html.lt
+import no.lotek.html.ltDescriptionListPair
+
+fun FlowContent.facts() {
+    dl {
+        lt(Lt.descriptionList())
+        // The <div> around a pair. kotlinx.html allows dt and dd only directly in dl.
+        ltDescriptionListPair {
+            dt { +"Objective" }
+            dd { +"Recover the courier's bag, clean, before the deadline" }
+        }
+        ltDescriptionListPair {
+            dt { +"Budget" }
+            dd { +"EB 5,000,000" }
+        }
+        ltDescriptionListPair {
+            dt { +"Delivery" }
+            dd { +"Saltline Tower" }
+            dd { +"Dock 4, after dark" }
+        }
+        ltDescriptionListPair {
+            dt { +"Status" }
+            dd { span { lt(Lt.badge(color = BadgeColor.WARNING)); +"Waiting for a crew" } }
+        }
+    }
+}
+```
+
+</Fragment>
+</Example>
+
+| What you write | What it gives |
+| --- | --- |
+| A `<div>` around each label and its value | The layout. Without the `<div>` there is none |
+| Several `<dd>` in the same `<div>` | Several values for one label |
+| Several `<dt>` in the same `<div>` | Several labels for one value |
+
+The values stand beside the labels when the list is wide enough, and under them when it is not. The width of the window does not matter.
+
+For words and what they mean, use a plain `<dl>`, with [Term](../term/) in the text.
+
+## A line between the pairs
+
+`data-variant="divided"` puts a line between the pairs:
+
+<Example styles={["description-list", "link", "sr-only"]} layout="stack" maxWidth="36rem" code={`
+<dl class="lt-description-list" data-variant="divided">
+  <div>
+    <dt>Objective</dt>
+    <dd>
+      Recover the courier's bag
+      <a class="lt-link" href="#objective">Change <span class="lt-sr-only">the objective</span></a>
+    </dd>
+  </div>
+  <div>
+    <dt>Deadline</dt>
+    <dd>
+      31 May 2079
+      <a class="lt-link" href="#deadline">Change <span class="lt-sr-only">the deadline</span></a>
+    </dd>
+  </div>
+</dl>
+`} />
+
+## Amounts
+
+`data-align="end"` on the value puts an amount at the end of the line, so the digits stand over each other:
+
+<Example styles={["description-list"]} layout="stack" maxWidth="22rem" code={`
+<dl class="lt-description-list" data-variant="divided">
+  <div>
+    <dt>Crowbar, three nights</dt>
+    <dd data-align="end">EB 900</dd>
+  </div>
+  <div>
+    <dt>Deposit</dt>
+    <dd data-align="end">EB 1,000</dd>
+  </div>
+  <div>
+    <dt><strong>Total</strong></dt>
+    <dd data-align="end"><strong>EB 1,900</strong></dd>
+  </div>
+</dl>
+`} />
+
+## Classes you can style
+
+| Class | What it is |
+| --- | --- |
+| `.lt-description-list` | The list, on the `<dl>` |
+
+| Variable | Default |
+| --- | --- |
+| `--lt-description-list-label-width` | `10rem`, the width of the labels when the values stand beside them. A value needs `10rem` too |
+| `--lt-description-list-gap` | `var(--lt-spacing-2)`, the space between the pairs. In `divided` it is above and below each pair |
+
+With short labels, a narrower column keeps the values beside them in a narrower list:
+
+```css
+.incident-panel {
+	--lt-description-list-label-width: 5rem;
+}
+```
+
+See [Customising](../../customising/).
+
+## Accessibility
+
+- Write what each "Change" link changes, with the class `lt-sr-only` if it should not show. Otherwise they all sound the same.
+
+<ScreenReaderContract component="description-list" />

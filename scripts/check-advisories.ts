@@ -200,9 +200,28 @@ function maven(): Query[] {
   let kotlinDsl = false
   for (const file of files) {
     const text = readFileSync(join(ROOT, file), "utf8")
-    for (const [, coordinate] of text.matchAll(/"([\w.-]+:[\w.-]+:[^"]+)"/g)) {
-      if (coordinate.startsWith("scm:") || coordinate.startsWith(OWN_GROUP))
-        continue
+    // A version in a `val` of the same file, as `$ktorVersion`, is read
+    // from there. One from anywhere else still stops the run below.
+    const vals = new Map(
+      [...text.matchAll(/^val\s+(\w+)\s*=\s*"([\w.-]+)"$/gm)].map((m) => [
+        m[1],
+        m[2],
+      ]),
+    )
+    for (const [, written] of text.matchAll(/"([\w.-]+:[\w.-]+:[^"]+)"/g)) {
+      if (written.startsWith("scm:") || written.startsWith(OWN_GROUP)) continue
+      const coordinate = written.replace(
+        /\$(?:\{(\w+)\}|(\w+))$/,
+        (whole, braced, bare) => {
+          const name = braced ?? bare
+          // A `val` of the same name in a block would be the one Gradle uses.
+          if (new RegExp(`^[ \\t]+(?:val|var)\\s+${name}\\b`, "m").test(text))
+            stop(
+              `${file}: ${name} is declared twice, so the version is unclear.`,
+            )
+          return vals.get(name) ?? whole
+        },
+      )
       // A version from a variable cannot be read here, and would otherwise
       // be left out in silence.
       if (!/^[\w.-]+:[\w.-]+:[\w.-]+$/.test(coordinate))

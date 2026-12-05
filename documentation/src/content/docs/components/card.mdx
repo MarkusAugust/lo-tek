@@ -6,7 +6,7 @@ description: A box that groups content that belongs together. A CSS component wi
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-A frame around content that belongs together, such as one claim in a list of claims. The card is a container, not a component with behaviour: the content decides what the user can do.
+A frame around content that belongs together, such as one claim in a list of claims. What you put in it decides what the user can do.
 
 ## How to use it
 
@@ -26,11 +26,9 @@ A frame around content that belongs together, such as one claim in a list of cla
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** spread the attributes in. That is the way in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces",
+// and write `class` where this has `className`
 import { lt } from "@lo-tek/interfaces/react"
 
 <div {...lt.card({ variant: "outline" })}>
@@ -39,11 +37,8 @@ import { lt } from "@lo-tek/interfaces/react"
 </div>
 ```
 
-The import is from `/react` here, since the block is JSX. From there the keys are `className` and `htmlFor`. In Astro and anything else without React, import `@lo-tek/interfaces` and you get `class` and `for`.
-
-**If you have the element in a variable,** set them on it with `setAttributes`. That is the way without JSX, whether you just created the element or found it in a page the server sent:
-
 ```ts
+// Without JSX, here a whole card as a link
 import { lt } from "@lo-tek/interfaces"
 
 const card = document.createElement("a")
@@ -52,12 +47,8 @@ card.href = `/claims/${claim.id}`
 lt.setAttributes(card, lt.card({ interactive: true }))
 ```
 
-`lt.card.title` gives the class for the heading. See [Type-safe use](../../type-safe-use/).
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -83,10 +74,10 @@ fun FlowContent.policies() {
 </Fragment>
 </Example>
 
-| `data-variant` | Used for |
-| --- | --- |
-| *(omitted)* | Outline on the page surface. The default. |
-| `filled` | Muted surface, when the card should stand out from white without a border |
+| `data-variant` | `variant` | Used for |
+| --- | --- | --- |
+| *(omitted)* | `outline` | An outline on the surface of the page |
+| `filled` | `filled` | A muted surface without an outline, when the card should stand out |
 
 ## The whole card as a link
 
@@ -97,15 +88,13 @@ fun FlowContent.policies() {
 </a>
 `} />
 
-`data-interactive` gives hover and a focus indicator, but makes nothing clickable on its own. The element has to be an `<a>` or a `<button>`. A `<div>` with a click listener can neither be reached with the keyboard nor be announced as something to press.
-
-If the card has several actions, the whole card should not be a link. The buttons then end up inside a link, and the user cannot press them without navigating. Make one clear link in the heading instead.
+`data-interactive` gives the card hover and a focus indicator. The element has to be an `<a>` or a `<button>`, or the keyboard does not reach it. A card with buttons in it cannot be a link itself, so put the link in the heading.
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-card` | The card itself. The variant comes from `data-variant`. |
+| `.lt-card` | The card |
 | `.lt-card__title` | The heading inside the card |
 
 | Variable | Default |
@@ -113,7 +102,7 @@ If the card has several actions, the whole card should not be a link. The button
 | `--lt-card-padding` | `var(--lt-spacing-4)` |
 | `--lt-card-radius` | `var(--lt-spacing-2)` |
 
-An example. A card that carries a whole section can take more space than one in a list:
+To change only some of the cards, set the variable on a class of your own:
 
 <Example styles={["card", "heading", "paragraph"]} layout="row" customCss={`
 .roomy-card {
@@ -131,13 +120,13 @@ An example. A card that carries a whole section can take more space than one in 
 </div>
 `} />
 
-See [Customising](../../customising/) for how the variables and the layer work.
+See [Customising](../../customising/).
 
 ## Accessibility
 
-<ScreenReaderContract component="card" />
+- Use a heading at the level that fits the page. The class only decides how it looks.
+- Put several cards in a `<ul>`, and the screen reader says how many there are.
+- Do not show information only on hover. A touch screen has none.
+- The keyboard follows the order in the markup, also when CSS has moved something.
 
-- The heading in the card should be a real heading element, at the right level for the page. The class sets the size, weight and line height, not the level.
-- If the cards are a list, mark them up as a list with `<ul>` and `<li>`. The screen reader then says how many there are and where in the list the user is.
-- Do not hide important information behind hover. It does not exist on a touch screen.
-- The order in the markup is the order the keyboard follows. Moving something visually with CSS does not move focus.
+<ScreenReaderContract component="card" />

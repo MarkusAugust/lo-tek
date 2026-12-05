@@ -38,6 +38,7 @@ kotlin/build/
 kotlin/kotlinx-html/build/
 kotlin/cli/build/
 kotlin/gradle-plugin/build/
+kotlin/patterns/build/
 kotlin/buildSrc/.gradle/
 kotlin/buildSrc/.kotlin/
 kotlin/buildSrc/build/

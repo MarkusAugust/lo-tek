@@ -4,77 +4,67 @@ description: "Search, filters and the four states a list has: loading, results, 
 ---
 
 import Epigraph from "../../../components/Epigraph.astro"
-import ListDemo from "../../../components/ListDemo.astro"
+import Pattern from "../../../components/Pattern.astro"
 
 <Epigraph source="Tidewall Holdings, listing">
   “Floor 14 is dry. For now.”
 </Epigraph>
 
-A list is not one thing. It is four states, and the three other than "here is the result" are the ones that get forgotten.
+This page shows a list the user can search, filter and sort, with the data coming from a server. Most of the work is in what the user sees when there is nothing to show. A list is either loading, showing its results, empty, or it has failed, and each of these needs its own content.
 
-Try searching for something that does not exist, and press "Reload the list" a few times. Every third load fails on purpose:
+Try to search for something that does not exist, and press "Reload the list" a few times. Every third time it fails on purpose.
 
-<ListDemo />
+<Pattern name="list" kotlin="List.kt" title="The free floors" height="30rem" />
 
 ## The four states
 
 | State | What the user should see |
 | --- | --- |
-| Loading | Placeholders in the shape the content will take, and a message in a `role="status"` element |
-| Results | The result. The count is announced, and does not need to be visible |
-| Empty | Why it is empty, and a way forward |
-| Failed | What went wrong, and a way to try again |
+| Loading | Placeholders in the shape the content will have. Wait 300 milliseconds before you show them, since they would only flash on the screen when the answer is quick |
+| Results | The list, and the number of matches in an element with `role="status"` |
+| Empty | What the user searched for, and a button that clears the search |
+| Failed | What went wrong, in an [Alert](../../components/alert/) with `role="alert"`, and a way to try again |
 
-The empty state is the most important one to write well. "No matches" on its own leaves the user with nothing to do. Say what was searched for, and give a button that resets.
+Keep the last two apart. "No floors match" is an answer, and the user can go on from there. If the server did not answer, the user should know that there may be something to find. Remove the placeholders when the request fails, or the user goes on waiting.
 
-## Announcing the number of matches
+## Say how many there are
 
-```html
-<p class="lt-sr-only" role="status" id="matches"></p>
+Someone who looks at the screen sees that the list changed. Someone who uses a screen reader has to be told, and that is what the element with `role="status"` is for. Only write to it when the text has changed, since it is read out every time. Wait until the user has stopped typing for 300 milliseconds before you search, so the number is not read out for every letter.
+
+Use `textContent` when you write what the user searched for into the page, and never `innerHTML`. Otherwise a search could put HTML into your page.
+
+## Ignore answers that come too late
+
+Answers do not always come in the order they were asked for. The one to "flo" can arrive after the one to "floor 9", and the list would then show the wrong result. In the HTML version each request gets a number, and when the answer comes, the code looks at whether a newer request has been sent. `mine` is the number of this request, and `latest` is the number of the last one:
+
+```js
+// The user has asked for something else since.
+if (mine !== latest) return
 ```
 
-Someone looking at the screen sees that the list changed. Someone listening to the page does not, unless you tell them. Write the count into an element with `role="status"`, and it is announced without interrupting.
+Datastar does this by itself. When an element sends a new request, the one before it is stopped.
 
-Wait a little before searching while the user types. The demo waits 300 milliseconds. Without the pause, the number of matches is announced on every keystroke.
+## Filters and sorting
 
-## Filters
+A filter is a [Tag](../../components/tag/) with `aria-pressed`, which tells a screen reader whether it is on. Put the filters in a group with a name, so the user hears what they filter.
 
-The filters are buttons with `aria-pressed`, collected in a group with a label:
+To sort, put a [button in the heading](../../components/table/#sortable-columns) of the column. The arrow follows `aria-sort` on the heading. When the rows come back in a new order, only replace the rows and leave the headings as they are, so the button the user pressed keeps the focus.
 
-```html
-<div role="group" aria-labelledby="filters">
-  <h3 class="lt-heading" data-size="xs" id="filters">Status</h3>
+A table with several columns is often wider than a phone, so there is an element around it that scrolls. It needs `tabindex="0"`, `role="region"` and a name. Without them, someone who uses the keyboard cannot reach the columns at the end.
 
-  <button class="lt-tag" data-selectable aria-pressed="true" type="button">Dry</button>
-  <button class="lt-tag" data-selectable aria-pressed="false" type="button">Seasonal</button>
-</div>
-```
+## When the server does the work
 
-`aria-pressed` is what makes the screen reader say "selected". Colour alone says nothing. See [Tag](../../components/tag/).
+In the Kotlin version, the search is part of the address. The user can then share it, go back to it, and use the page without JavaScript. Three things make this work together with Datastar:
 
-## The table
+- **Everything belongs to one form.** The filters and the headings are submit buttons with `form="search"`, and hidden fields remember what was chosen before.
+- **The search button comes first in the form.** When the user presses Enter in the field, the browser presses the first button.
+- **The buttons have an id.** The update then [keeps them](../../when-the-server-updates-the-page/), and the focus with them.
 
-A table with more than two columns becomes wider than a phone. Put it in its scroll container, and give the region a name:
+## The row below a long table
 
-```html
-<div class="lt-table-scroll" tabindex="0" role="region" aria-label="Free floors">
-  <table class="lt-table" data-variant="striped">
-    <caption class="lt-sr-only">Free floors that match the search</caption>
-    …
-  </table>
-</div>
-```
+Below a long table there is often a row that says how many rows are shown, lets the user choose how many there are on a page, and has links to the other pages. LO-TEK has the parts, and you write the row around them:
 
-`tabindex="0"` is not optional. Without it, nobody navigating by keyboard reaches the columns beyond the edge.
-
-### Sorting
-
-The "Floor" and "Above the water" columns in the demo can be sorted. The button in the header and the arrow are [LO-TEK's](../../components/table/#sortable-columns), while the order is the demo's: it keeps track of the column and direction, and writes `aria-sort` on one header. A click fetches nothing again, but the table is redrawn, so the demo puts focus back on the button.
-
-### The row below the table
-
-The number of matches, how many are shown per page and the pages often sit in one row below the table. The row is layout, and the layout is yours:
-
+{/* not in the example */}
 ```html
 <div class="table-footer">
   <p class="lt-paragraph">Showing 1 to 10 of 137 floors</p>
@@ -86,6 +76,7 @@ The number of matches, how many are shown per page and the pages often sit in on
 </div>
 ```
 
+{/* not in the example */}
 ```css
 .table-footer,
 .table-footer__count {
@@ -97,30 +88,9 @@ The number of matches, how many are shown per page and the pages often sit in on
 
 .table-footer__count {
   --lt-select-width: auto;
+  align-items: baseline;
   gap: var(--lt-spacing-2);
 }
 ```
 
-`--lt-select-width: auto` makes the select as wide as its content. `.lt-label` is a block, and the row around it puts it next to the field.
-
-If the content per row is more than a few fields, [cards](../../components/card/) in a [list](../../components/list/) are often better than a table on a small screen.
-
-## Failed, not empty
-
-The two are different, and should look different. An empty list is an answer. A failed list is no answer, and needs `role="alert"`. The way forward, the button that tries again, belongs outside the results area, so it is there whatever the state:
-
-```html
-<div class="lt-alert" data-color="danger" role="alert">
-  <p class="lt-alert__title">Could not fetch the floors</p>
-  <p>The network did not respond. Try again.</p>
-</div>
-```
-
-Never leave the placeholders in place when something fails. The user then waits for something that is not coming.
-
-## What the system does not do
-
-- **Fetching data, and how long you wait before showing placeholders.** Below roughly 300 milliseconds it is better to show nothing than a flash of grey.
-- **Paging or "show more".** [Pagination](../../components/pagination/) gives the appearance; which page you are on belongs in the URL.
-- **The sorting itself.** LO-TEK draws the button and the arrow from `aria-sort`. Which column is sorted, and the order of the rows, are up to the app.
-- **What a reasonable default sort is.** That depends on what the list is.
+Which page the user is on belongs in the address. With more than a few fields per row, [cards](../../components/card/) in a [list](../../components/list/) are often better on a small screen.

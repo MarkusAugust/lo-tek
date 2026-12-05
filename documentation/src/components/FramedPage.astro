@@ -20,14 +20,29 @@ interface Props {
   /** The height of the frame. */
   height?: string
   /**
+   * Whether the frame is as high as what is in it, and follows it when that
+   * grows, as a demo in the text of the page would. `height` is then the least
+   * it can be: a dialog that opens needs room, and is in no one's height.
+   */
+  fit?: boolean
+  /**
    * Whether the page in the frame takes the theme the reader chose for the
    * documentation. Off for a demo whose point is to follow the system by
    * itself, such as the theme picker.
    */
   followTheme?: boolean
+  /** What the page does better on its own, for a page with a skip link. */
+  skipLink?: boolean
 }
 
-const { src, title, height = "34rem", followTheme = true } = Astro.props
+const {
+  src,
+  title,
+  height = "34rem",
+  fit = false,
+  followTheme = true,
+  skipLink = true,
+} = Astro.props
 ---
 
 <figure class="framed-page not-content">
@@ -37,13 +52,14 @@ const { src, title, height = "34rem", followTheme = true } = Astro.props
 		loading="lazy"
 		style={`height: ${height}`}
 		data-follow-theme={followTheme ? "" : undefined}
+		data-fit={fit ? "" : undefined}
 	></iframe>
 
 	<figcaption>
 		<a href={src} target="_blank" rel="noreferrer">
 			Open {title.toLowerCase()} in a new tab
 		</a>
-		<span> (there, Tab and the skip link work as on a real page)</span>
+		{skipLink && <span> (there, Tab and the skip link work as on a real page)</span>}
 	</figcaption>
 </figure>
 
@@ -78,6 +94,26 @@ const { src, title, height = "34rem", followTheme = true } = Astro.props
 		frame.addEventListener("load", () => handOver(frame))
 		handOver(frame)
 	}
+	/* The frame stands in a tab, and is nothing high while another one shows. */
+	function fit(frame: HTMLIFrameElement) {
+		const body = frame.contentDocument?.body
+		if (!body) return
+		const border = frame.offsetHeight - frame.clientHeight
+		frame.style.minHeight = frame.style.height
+		const follow = () => {
+			if (body.offsetHeight > 0)
+				frame.style.height = `${body.offsetHeight + border}px`
+		}
+		new ResizeObserver(follow).observe(body)
+		follow()
+	}
+	for (const frame of document.querySelectorAll<HTMLIFrameElement>(
+		".framed-page iframe[data-fit]",
+	)) {
+		frame.addEventListener("load", () => fit(frame))
+		if (frame.contentDocument?.readyState === "complete") fit(frame)
+	}
+
 	new MutationObserver(() => frames.forEach(handOver)).observe(root, {
 		attributes: true,
 		attributeFilter: ["data-theme"],

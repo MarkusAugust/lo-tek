@@ -1,0 +1,60 @@
+---
+/**
+ * Every component variable and its default, read from the manifest.
+ *
+ * The manifest is written from the stylesheets, so the table has what the
+ * components read and nothing else. Each name leads to the section of the
+ * component's own page that says what the variable does, and the build stops
+ * when there is no such section.
+ *
+ * The frame around the table is the one `rehype-table-scroll.mjs` puts around
+ * the tables written in Markdown, which this is not.
+ */
+
+import { getCollection } from "astro:content"
+import manifest from "../../../interfaces/manifest/manifest.json"
+
+const pages = await getCollection("docs")
+
+const groups = Object.entries(manifest.tokens.components).map(
+  ([component, variables]) => {
+    const body = pages.find(({ id }) => id === `components/${component}`)?.body
+    const heading = /^## (Classes|Parts) you can style$/m.exec(body ?? "")?.[1]
+    if (!heading)
+      throw new Error(
+        `ComponentVariables: ${component} has variables in the manifest, and no page with a section about what can be styled`,
+      )
+    return {
+      page: `/components/${component}/#${heading.toLowerCase()}-you-can-style`,
+      variables: Object.entries(variables),
+    }
+  },
+)
+if (groups.length === 0)
+  throw new Error("ComponentVariables: the manifest has no component variables")
+---
+
+<div
+  class="table-scroll"
+  tabindex="0"
+  role="region"
+  aria-label="Table: All component variables"
+>
+  <table>
+    <thead>
+      <tr><th>Variable</th><th>Default</th></tr>
+    </thead>
+    <tbody>
+      {
+        groups.map(({ page, variables }) =>
+          variables.map(([name, value]) => (
+            <tr>
+              <td><a href={page}><code>{name}</code></a></td>
+              <td><code>{value}</code></td>
+            </tr>
+          )),
+        )
+      }
+    </tbody>
+  </table>
+</div>

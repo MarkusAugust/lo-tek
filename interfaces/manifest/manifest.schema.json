@@ -76,6 +76,11 @@
         "$ref": "#/$defs/manifestClass"
       }
     },
+    "attributes": {
+      "type": "object",
+      "description": "The attributes that mean something on any element, such as data-surface.",
+      "additionalProperties": { "$ref": "#/$defs/globalAttribute" }
+    },
     "builders": {
       "type": "array",
       "description": "Every builder function in lt, with its options and the shape of its result.",
@@ -126,6 +131,20 @@
         }
       ]
     },
+    "globalAttribute": {
+      "type": "object",
+      "description": "An attribute any element can have. The values are the ones there are rules for.",
+      "required": ["description", "values", "link"],
+      "properties": {
+        "description": {
+          "type": "string",
+          "description": "What the attribute does."
+        },
+        "values": { "type": "array", "items": { "type": "string" } },
+        "link": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
     "part": {
       "description": "A part of an element, or of the markup of a class, such as the control in <lt-field>. Without multiple the first one applies, and without optional the element needs the part.",
       "type": "object",
@@ -161,6 +180,13 @@
         },
         "name": {
           "$ref": "#/$defs/name"
+        },
+        "attributes": {
+          "type": "object",
+          "description": "The attributes the stylesheet reads on the part itself, such as data-align on a cell. Only on the parts of a class. Added after schemaVersion 2.",
+          "additionalProperties": {
+            "$ref": "#/$defs/manifestClassAttribute"
+          }
         }
       },
       "additionalProperties": false
@@ -425,7 +451,7 @@
         },
         "tags": {
           "type": "array",
-          "description": "The tags the class can be on, the first being the one to write. lotek check reports the class on any other. Added after schemaVersion 1, so a fragment from lotek takeover written before it has none.",
+          "description": "The tags the class can be on, the first being the one to write. lotek check reports the class on any other. The tag * is every tag not named beside it. Added after schemaVersion 1, so a fragment from lotek takeover written before it has none.",
           "minItems": 1,
           "items": {
             "$ref": "#/$defs/tag"
@@ -442,6 +468,13 @@
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/manifestClassAttribute"
+          }
+        },
+        "removed": {
+          "type": "object",
+          "description": "Attributes the class no longer takes, with what applies instead. lotek check reports them with the text, on an element with no class but LO-TEK's: a class of the app's own can be what reads the attribute. Added after schemaVersion 2.",
+          "additionalProperties": {
+            "type": "string"
           }
         }
       },

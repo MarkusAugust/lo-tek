@@ -25,7 +25,11 @@
  * module passed here.
  */
 
-export type Severity = "error" | "warning"
+/**
+ * How sure the check is that something is wrong. `info` is valid markup that
+ * is probably not what was meant, and `lotek check` does not fail on it.
+ */
+export type Severity = "error" | "warning" | "info"
 
 /** One edit in a fix: replace the text from `start` to `end` with `text`. */
 export type Edit = {
@@ -329,9 +333,11 @@ export type Core = {
   complete(text: string, offset: number, html: boolean): Suggestion[]
   /**
    * What there is to say about the word at `offset`: an `lt-` class in a
-   * class attribute, or `null`. Throws without a manifest.
+   * class attribute, an `<lt-…>` element or an attribute of one, or `null`.
+   * With `html`, as in `complete`, it says nothing about the last two.
+   * Throws without a manifest.
    */
-  hover(text: string, offset: number): Hover | null
+  hover(text: string, offset: number, html?: boolean): Hover | null
 }
 
 type Exports = {
@@ -437,7 +443,7 @@ export function loadCore(source: BufferSource | WebAssembly.Module): Core {
       ),
     complete: (text, offset, html) =>
       answer(e.complete_raw(...write(JSON.stringify({ text, offset, html })))),
-    hover: (text, offset) =>
-      answer(e.hover_raw(...write(JSON.stringify({ text, offset })))),
+    hover: (text, offset, html = false) =>
+      answer(e.hover_raw(...write(JSON.stringify({ text, offset, html })))),
   }
 }

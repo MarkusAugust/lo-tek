@@ -31,6 +31,9 @@
     font-family: inherit;
     font-size: var(--lt-font-size-m);
     line-height: var(--lt-line-height-default);
+    /* Both are inherited, and an amount's cell in a table has its own. */
+    white-space: normal;
+    text-align: start;
     color: var(--lt-color-neutral-text-strong);
     background: var(--lt-color-neutral-canvas);
     border: 1px solid var(--lt-color-neutral-border-subtle);
@@ -46,6 +49,41 @@
   .lt-popover:dir(rtl) {
     inset-inline-start: auto;
     inset-inline-end: var(--lt-popover-left, 0);
+  }
+
+  /* Opened by the browser, before the component is there or without it, so
+     there is no position yet. The panel stands by its button where the browser
+     can place it there itself, and in the middle of the window where it cannot.
+     `:not(:defined)` and not a missing variable: from the moment the component
+     is there, the position is its own. */
+  lt-popover:not(:defined) .lt-popover {
+    inset: 0;
+    margin: auto;
+  }
+
+  @supports (position-area: block-end) and (position-anchor: auto) {
+    lt-popover:not(:defined) .lt-popover {
+      position-anchor: auto;
+      position-area: block-end span-inline-end;
+      position-try-fallbacks:
+        flip-block,
+        flip-inline,
+        flip-block flip-inline;
+      inset: auto;
+      margin: var(--lt-spacing-1) 0;
+    }
+
+    lt-popover[placement="bottom-end"]:not(:defined) .lt-popover {
+      position-area: block-end span-inline-start;
+    }
+
+    lt-popover[placement="top-start"]:not(:defined) .lt-popover {
+      position-area: block-start span-inline-end;
+    }
+
+    lt-popover[placement="top-end"]:not(:defined) .lt-popover {
+      position-area: block-start span-inline-start;
+    }
   }
 
   .lt-popover:not(:popover-open) {

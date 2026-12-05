@@ -48,7 +48,7 @@ pub(crate) fn check_names(
     source: &[u16],
     vocabulary: &Vocabulary,
     nodes: &[Node],
-    page: bool,
+    reading: Reading,
 ) -> Vec<Finding> {
     let mut attributes: Vec<String> = vocabulary
         .elements
@@ -66,7 +66,7 @@ pub(crate) fn check_names(
     let names = MarkupNames::new(
         source,
         Markup {
-            page,
+            reading,
             elements: vocabulary.elements.iter().map(|e| e.tag.clone()).collect(),
             attributes,
         },
@@ -153,6 +153,12 @@ pub(crate) fn check_names(
                     if names.aria_hidden(i) || names.name(i) != Name::Missing {
                         continue;
                     }
+                    // The class on a plain <div>, as `lt-toggle-group` round
+                    // the options in a <fieldset>: the fieldset is the group,
+                    // and WAI-ARIA allows no name on a generic element.
+                    if k.is_none() && !kind.element && names.role(i) == Ok("generic") {
+                        continue;
+                    }
                     // Empty: the content comes later, like an error summary
                     // the server fills when the form fails.
                     if names.empty(i) {
@@ -172,7 +178,16 @@ pub(crate) fn check_names(
                             index(s).is_some_and(|j| names.referenced(j) != Name::Missing)
                                 && (!named.id || id)
                         });
-                        if gives {
+                        // So can what another file puts in the host, but not
+                        // in a button, a link, a label or a paragraph, where
+                        // it is an icon or a text and no heading.
+                        let in_text =
+                            |m: &Node| matches!(m.name.as_str(), "button" | "a" | "label" | "p");
+                        let filled = !reading.page()
+                            && own.iter().any(|&o| {
+                                is_filled_elsewhere(&nodes[o].name) && !within(nodes, o, in_text)
+                            });
+                        if gives || filled {
                             continue;
                         }
                     }
@@ -203,6 +218,17 @@ pub(crate) fn check_names(
             || node.name == "button"
             || (node.name == "a" && value(node, "href").is_some());
         if !ours {
+            continue;
+        }
+        // In a piece of a page, the <lt-dialog> that names it after its heading
+        // can be in another piece.
+        if !reading.page()
+            && node.name == "dialog"
+            && nodes
+                .iter()
+                .enumerate()
+                .any(|(h, m)| is_heading(&m.name) && within(nodes, h, |m| std::ptr::eq(m, node)))
+        {
             continue;
         }
         let Some(i) = index(n) else { continue };
@@ -248,6 +274,10 @@ pub(crate) fn check_names(
         ));
     }
     out
+}
+
+fn is_heading(name: &str) -> bool {
+    matches!(name, "h1" | "h2" | "h3" | "h4" | "h5" | "h6")
 }
 
 /// An element or a class from the manifest, as a host of parts.
@@ -517,15 +547,45 @@ mod tests {
     }
 
     #[test]
+    fn a_toggle_group_is_named_by_its_fieldset() {
+        let option =
+            r#"<label class="lt-toggle-group__option"><input type="radio" name="l"> One</label>"#;
+        let shown = |legend: &str| {
+            markup(&format!(
+                r#"<fieldset class="lt-fieldset">{legend}<div class="lt-toggle-group">{option}</div></fieldset>"#
+            ))
+        };
+        assert!(shown(r#"<legend class="lt-legend">Lease length</legend>"#).is_empty());
+        // Once, for the fieldset, and not for the <div> in it as well.
+        let found = shown("");
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("lt-fieldset"), "{found:?}");
+        let found = markup(&format!(
+            r#"<fieldset class="lt-toggle-group">{option}</fieldset>"#
+        ));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("no <legend>"), "{found:?}");
+        // A role makes the <div> a group of its own, which needs a name.
+        assert_eq!(
+            markup(&format!(
+                r#"<div class="lt-toggle-group" role="group">{option}</div>"#
+            ))
+            .len(),
+            1
+        );
+    }
+
+    #[test]
     fn the_dialog_is_named_after_its_heading_by_the_component() {
         let host = |inner: &str| markup(&format!("<lt-dialog>{inner}</lt-dialog>"));
         assert!(host(r#"<dialog class="lt-dialog"><h2>Delete?</h2></dialog>"#).is_empty());
         let found = host(r#"<dialog class="lt-dialog"><p>Delete?</p></dialog>"#);
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].contains("no title with text"), "{found:?}");
-        // Without the host nothing names it, and WAI-ARIA demands a name.
+        // Without the host nothing names it, and WAI-ARIA demands a name. In a
+        // piece of a page, the host can be in another piece.
         assert_eq!(
-            markup(r#"<dialog class="lt-dialog"><h2>Delete?</h2></dialog>"#).len(),
+            page(r#"<dialog class="lt-dialog"><h2>Delete?</h2></dialog>"#).len(),
             1
         );
         assert!(markup(
@@ -622,6 +682,9 @@ mod tests {
             // The template decides the markup in the host.
             r#"<lt-dialog><dialog class="lt-dialog">{% include 'title.html' %}<p>x</p></dialog></lt-dialog>"#,
             r#"<lt-dialog><dialog class="lt-dialog">${title("Delete?")}<p>x</p></dialog></lt-dialog>"#,
+            // Also when the template writes all of it.
+            r#"<lt-error-summary>${summary}</lt-error-summary>"#,
+            r#"<lt-error-summary>{{ template "summary" . }}</lt-error-summary>"#,
             // Template text where the caption would be.
             r#"<table class="lt-table">${caption}<tr><td>x</td></tr></table>"#,
             r#"<table class="lt-table">{{ template "caption" . }}<tr><td>x</td></tr></table>"#,

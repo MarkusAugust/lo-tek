@@ -1,12 +1,12 @@
 ---
 title: Paragraph
-description: Body text and lead paragraphs with a limited line length. A CSS component with one class and no JavaScript.
+description: Body text, lead paragraphs and muted text with a limited line length. A CSS component with one class and no JavaScript.
 ---
 
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-Body text with a readable line length. The width is limited to 70 characters, because longer lines make it hard to find the start of the next one. That is the most common reason a text is hard to read even when the font is large enough.
+Body text with lines of at most 70 characters, which are easy to read. The text under a form field is [Help Text](../help-text/), which looks like small, muted text and is wired to its field.
 
 ## How to use it
 
@@ -22,17 +22,14 @@ Body text with a readable line length. The width is limited to 70 characters, be
   The premium is drawn on the first of every month. A claim must be filed within 30 days, with a death certificate and the runner's last log. Black ICE, power surges and other runners count as acts of God, and are not covered.
 </p>
 
-<p class="lt-paragraph" data-size="small">
+<p class="lt-paragraph" data-variant="muted" data-size="small">
   Last updated 4 March 2079.
 </p>
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** spread the attributes in. That is the way in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
 <p {...lt.paragraph({ variant: "lead" })}>
@@ -40,11 +37,8 @@ import { lt } from "@lo-tek/interfaces/react"
 </p>
 ```
 
-The import is from `/react` here, since the block is JSX. From there the keys are `className` and `htmlFor`. In Astro and anything else without React, import `@lo-tek/interfaces` and you get `class` and `for`.
-
-**If the element is already there,** set them on it. That is the way when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on a paragraph that is already on the page
 import { lt } from "@lo-tek/interfaces"
 
 const lead = document.querySelector<HTMLParagraphElement>("#lead")
@@ -54,8 +48,6 @@ lt.setAttributes(lead, lt.paragraph({ variant: "lead" }))
 
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -69,7 +61,7 @@ fun FlowContent.smallPrint() {
         lt(Lt.paragraph())
         +"The premium is drawn on the first of every month. A claim must be filed within 30 days, with a death certificate and the runner's last log. Black ICE, power surges and other runners count as acts of God, and are not covered."
     }
-    p { lt(Lt.paragraph(size = Size.SMALL)); +"Last updated 4 March 2079." }
+    p { lt(Lt.paragraph(variant = ParagraphVariant.MUTED, size = Size.SMALL)); +"Last updated 4 March 2079." }
 }
 ```
 
@@ -79,27 +71,45 @@ fun FlowContent.smallPrint() {
 | Attribute | Used for |
 | --- | --- |
 | *(omitted)* | Body text |
-| `data-variant="lead"` | The lead paragraph right below the heading |
+| `data-variant="lead"` | The first paragraph under the heading. It has a size of its own, and `data-size` does nothing there |
+| `data-variant="muted"` | Text beside what it belongs to, such as a date or a source. It is only small with `data-size="small"` too |
 | `data-size="large"` | Text that should stand out |
-| `data-size="small"` | Asides, dates, source references |
+| `data-size="small"` | Small text, muted or not |
 
-Consecutive paragraphs get space between them on their own.
+## Muted text in a line
+
+On a `<span>` or a `<time>` the text is as large as the text around it, unless you write `data-size`:
+
+<Example styles={["paragraph", "list"]} layout="stack" maxWidth="32rem" code={`
+<ul class="lt-list" data-variant="divided">
+  <li>
+    The crew has taken the job.
+    <time class="lt-paragraph" data-variant="muted" data-size="small" datetime="2079-03-04T09:12">4 March, 09:12</time>
+  </li>
+  <li>
+    The job was ordered.
+    <span class="lt-paragraph" data-variant="muted" data-size="small">By the board</span>
+  </li>
+</ul>
+`} />
+
+```tsx
+<time {...lt.paragraph({ variant: "muted", size: "small" })} dateTime="2079-03-04">4 March</time>
+```
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-paragraph` | The paragraph. The size comes from `data-size`, the lead from `data-variant`. |
+| `.lt-paragraph` | The paragraph, on a `<p>`, a `<span>` or a `<time>` |
 
 | Variable | Default |
 | --- | --- |
-| `--lt-paragraph-width` | `70ch` |
-| `--lt-paragraph-gap` | `var(--lt-spacing-3)` |
-| `--lt-paragraph-line-height` | `var(--lt-line-height-article)` |
+| `--lt-paragraph-width` | `70ch`, the longest a line can be |
+| `--lt-paragraph-gap` | `var(--lt-spacing-3)`, the space between two paragraphs |
+| `--lt-paragraph-line-height` | `var(--lt-line-height-article)`. The large text and the lead have their own |
 
-`--lt-paragraph-line-height` applies to the default size. `data-size="large"` and `data-variant="lead"` set their own line height.
-
-If the paragraph sits in a column that is already narrow enough, the limit can be removed:
+In a column that is narrow already, you can remove the limit:
 
 ```css
 .lt-card .lt-paragraph {
@@ -107,12 +117,11 @@ If the paragraph sits in a column that is already narrow enough, the limit can b
 }
 ```
 
-See [Customising](../../customising/) for how the variables and the layer work.
+See [Customising](../../customising/).
 
 ## Accessibility
 
-<ScreenReaderContract component="paragraph" />
+- Write a new `<p>` for each paragraph, not `<br>`. Screen readers can jump from one `<p>` to the next.
+- Do not use `data-size="small"` for text the user has to read, such as the terms.
 
-- Do not use `<br>` to make paragraphs. A new `<p>` is what screen readers can jump between.
-- `data-size="small"` should not be used for anything the user has to read. Terms in small print are as hard on screen as on paper.
-- Leave the line length alone. It is the simplest difference between a text that is read and one that is skimmed.
+<ScreenReaderContract component="paragraph" />

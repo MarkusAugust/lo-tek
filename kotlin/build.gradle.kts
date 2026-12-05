@@ -179,12 +179,14 @@ tasks.test {
     inputs.dir(core.resolve("theme")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(interfaces.resolve("manifest/build-cases.json")).withPathSensitivity(PathSensitivity.NONE)
     inputs.file(interfaces.resolve("manifest/anatomy-cases.json")).withPathSensitivity(PathSensitivity.NONE)
+    inputs.file(interfaces.resolve("src/to-html.cases.json")).withPathSensitivity(PathSensitivity.NONE)
     inputs.file(manifestFile).withPathSensitivity(PathSensitivity.NONE)
     // The schema next to it, which ManifestReaderTest holds its field lists to.
     inputs.file(manifestFile.map { it.asFile.resolveSibling("manifest.schema.json") }).withPathSensitivity(PathSensitivity.NONE)
     val manifestPath = manifestFile.map { it.asFile.absolutePath }
     jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Dmanifest=${manifestPath.get()}") })
     systemProperty("buildCases", interfaces.resolve("manifest/build-cases.json").absolutePath)
+    systemProperty("htmlCases", interfaces.resolve("src/to-html.cases.json").absolutePath)
     systemProperty("anatomyCases", interfaces.resolve("manifest/anatomy-cases.json").absolutePath)
     systemProperty("webjar", layout.buildDirectory.dir("webjar/META-INF/resources/webjars/lo-tek/$version").get().asFile.absolutePath)
     // The sources jar Maven Central gets, which is where IntelliJ reads the
@@ -207,7 +209,10 @@ tasks.test {
  */
 // A missing secret comes from GitHub as an empty string, not as nothing.
 val signeringsnokkel = providers.gradleProperty("signingInMemoryKey").orNull?.isNotBlank() == true
-allprojects {
+// Named one by one. `patterns` is the apps in the documentation, and what has been
+// released to Central can never be taken back.
+val published = listOf(rootProject, project(":kotlinx-html"), project(":cli"), project(":gradle-plugin"))
+configure(published) {
     pluginManager.apply("com.vanniktech.maven.publish")
     extensions.configure<MavenPublishBaseExtension> {
         publishToMavenCentral()

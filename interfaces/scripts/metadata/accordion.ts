@@ -1,4 +1,4 @@
-import type { ComponentDoc } from "./shared.js"
+import { ANY, type ComponentDoc } from "./shared.js"
 
 export const accordion: ComponentDoc = {
   classes: {
@@ -22,7 +22,7 @@ export const accordion: ComponentDoc = {
     "lt-accordion__content": {
       content: "free",
       partOf: "lt-accordion",
-      tags: [{ tag: "div" }],
+      tags: [{ tag: "div" }, ANY],
     },
   },
   anatomies: {

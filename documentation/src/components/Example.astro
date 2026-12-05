@@ -4,13 +4,6 @@ import pkg from "../../../interfaces/package.json"
 import recipes from "../../generated/recipes.json"
 import Preview, { type Stylesheet } from "./Preview.astro"
 
-/** The addresses of the stylesheets, read from the package's own `exports`. */
-const STYLESHEETS: Record<string, string> = Object.fromEntries(
-  Object.entries(pkg.exports as Record<string, unknown>)
-    .filter(([n, m]) => n.endsWith(".css") && typeof m === "string")
-    .map(([n, m]) => [n.slice(2), (m as string).slice(2)]),
-)
-
 const CDN = `https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@${pkg.version}`
 
 interface Props {
@@ -112,31 +105,11 @@ head { link(rel = "stylesheet", href = LotekWebJar.CSS) }`
 /*
  * The stylesheets, in the form the tab they are in can actually use.
  *
- * "Plain HTML" is defined by having no build step, so it cannot say
- * `import "@lo-tek/interfaces/tokens.css"`: a browser does not resolve a
- * package name. There a `<link>` with the full address is written. The import
- * lines belong in the TypeScript tab, where there is a build step.
+ * "Plain HTML" is defined by having no build step, so it has the one file
+ * "Getting started" recommends there. The TypeScript tab has a build step, and
+ * lists the stylesheets the recipe needs one by one.
  */
-const links =
-  imports &&
-  [
-    ...imports.map(
-      (file) =>
-        `<link rel="stylesheet" href="${CDN}/${STYLESHEETS[file] ?? `src/${file}`}">`,
-    ),
-    /*
-     * And the single file that replaces them.
-     *
-     * The list above is precise, and that is why it is there: it says what
-     * the component requires. But "Getting started" recommends `lotek.css` to
-     * anyone linking without a build step, and without this line the two
-     * pages recommended different things. `pageSetup` never asks for
-     * `tailwind.css`, which is the only stylesheet the combined file does
-     * not cover, since it is no component stylesheet, so the line is true
-     * everywhere.
-     */
-    `<!-- Or everything in one file: ${CDN}/${STYLESHEETS["lotek.css"]} -->`,
-  ].join("\n")
+const link = `<link rel="stylesheet" href="${CDN}/${pkg.exports["./lotek.css"].slice(2)}">`
 
 const importLines = imports
   ?.map((file) => `import "@lo-tek/interfaces/${file}"`)
@@ -159,7 +132,7 @@ const importLines = imports
 		</Preview>
 	</TabItem>
 	<TabItem label="Plain HTML">
-		{links && <Code code={links} lang="html" />}
+		{recipe && <Code code={link} lang="html" />}
 		<Code code={code.trim()} lang="html" />
 		{customCss && <Code code={customCss.trim()} lang="css" />}
 	</TabItem>

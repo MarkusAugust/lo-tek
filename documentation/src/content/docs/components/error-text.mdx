@@ -6,14 +6,12 @@ description: Error message below a form field. A CSS component with one class an
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-The message shown when a field cannot be submitted as it stands. It belongs right below the field, not at the top of the page. If the text should explain what the field expects before the user has done anything, use [Help Text](../help-text/).
+The message under a field that cannot be sent as it is. To say in advance what to write, use [Help Text](../help-text/).
 
 ## How to use it
 
-The message is wired to its field. Three things have to agree at the same time: `data-state` for the colour, `aria-invalid` for the screen reader, and `aria-describedby` for the text itself. [Field](../field/) sets all three when you give it `invalid`. That is why that component exists.
-
 <Example recipe
-  styles={["error-text", "label", "input"]} layout="stack" maxWidth="30rem" code={`
+  styles={["error-text", "label", "input"]} layout="flow" maxWidth="30rem" code={`
 <label class="lt-label" for="fixer">Fixer's address</label>
 <input
   class="lt-input"
@@ -28,13 +26,12 @@ The message is wired to its field. Three things have to agree at the same time: 
 `}>
 <Fragment slot="ts">
 
-`lt` is used in two ways, and which one depends on whether you create the element or find it.
-
-**If you create the markup,** spread the attributes in. That is the way in React, Astro and anything else that renders:
-
 ```tsx
+// React. In Astro and everything else: import from "@lo-tek/interfaces"
 import { lt } from "@lo-tek/interfaces/react"
 
+// Writes data-state, aria-invalid and aria-describedby on the field when it is
+// invalid, and `hidden` on the message when it is not.
 const field = lt.field({ id: "fixer", error: true, invalid })
 
 <label {...field.label}>Fixer's address</label>
@@ -42,11 +39,8 @@ const field = lt.field({ id: "fixer", error: true, invalid })
 <p {...lt.errorText()} {...field.error}>Enter the fixer's address with an at sign, for example fixer@relay.example.</p>
 ```
 
-The import is from `/react` here, since the block is JSX. From there the keys are `className` and `htmlFor`. In Astro and anything else without React, import `@lo-tek/interfaces` and you get `class` and `for`.
-
-**If the element is already there,** set them on it. That is the way when you enhance HTML a server or a template has sent:
-
 ```ts
+// Without JSX, on a field that is already on the page
 import { lt } from "@lo-tek/interfaces"
 
 const input = document.querySelector<HTMLInputElement>("#fixer")
@@ -60,12 +54,8 @@ function update(isValid: boolean) {
 }
 ```
 
-[`lt.field()`](../field/) sets all three things that have to agree: `data-state`, `aria-invalid` and `aria-describedby`. `field.error` contains `hidden` when the field is valid, and the error text is then left out of `aria-describedby` too, since a hidden message should not be pointed to.
-
 </Fragment>
 <Fragment slot="kotlin">
-
-On a Kotlin or Java server, the same with kotlinx.html and `lo-tek-kotlinx-html`. The builder functions are in `Lt`, with an enum for each list of values:
 
 ```kotlin
 import kotlinx.html.*
@@ -74,6 +64,7 @@ import no.lotek.InputType
 import no.lotek.html.lt
 
 fun FlowContent.fixerField(address: String = "fixer.relay.example", invalid: Boolean = true) {
+    // Writes the wiring, and hides the message while the field is valid.
     val field = Lt.field(id = "fixer", error = true, invalid = invalid)
     label { lt(field.label); +"Fixer's address" }
     input { lt(Lt.input(type = InputType.EMAIL), field.control); value = address }
@@ -81,43 +72,53 @@ fun FlowContent.fixerField(address: String = "fixer.relay.example", invalid: Boo
 }
 ```
 
-`Lt.field()` writes the wiring, and hides the message while the field is valid.
-
 </Fragment>
 </Example>
 
+| On the invalid field | What it does |
+| --- | --- |
+| `data-state="invalid"` | Colours the field |
+| `aria-invalid="true"` | Tells the screen reader that the field has an error |
+| `aria-describedby="fixer-error"` | Lets the screen reader read the message with the field |
+
+Set and remove the three together, or let `lt.field()` or [Field](../field/) do it.
+
 ## The variants
 
-The warning stands alone here, to show the colour. On a page it is wired to its field with `aria-describedby`, and the field is not invalid because of it. `warning: true` in `lt.field()` and `<lt-field>` both wire it that way, see [Field](../field/#a-warning).
+A warning is wired to its field with `aria-describedby` too, but the field is not invalid: see [A warning](../field/#a-warning).
 
 <Example styles={["error-text"]} layout="stack" maxWidth="30rem" code={`
 <p class="lt-error-text" data-variant="warning">No fixer on file has this address. Check it before the board writes.</p>
 `} />
 
-| `data-variant` | Used for |
-| --- | --- |
-| *(omitted)* | Errors that stop submission |
-| `warning` | Something looks odd, but the user may continue |
+| `data-variant` | `variant` | Used for |
+| --- | --- | --- |
+| *(omitted)* | `error` | Errors that stop the form |
+| `warning` | `warning` | Something looks odd, but the user may continue |
 
 ## Wording the message
 
-- Say what the user should do, not what the system objected to. "Type the date as 31/05/2079" helps where "Invalid value" does not.
-- Include an example when the format is unusual.
-- Do not blame the user, and drop the exclamation mark.
+- Say what the user should do. "Type the date as 31/05/2079" helps more than "Invalid value".
+- Give an example when the format is unusual.
+- Do not blame the user, and leave out the exclamation mark.
 
 ## Classes you can style
 
 | Class | What it is |
 | --- | --- |
-| `.lt-error-text` | The message. The colour comes from `data-variant`. |
+| `.lt-error-text` | The message |
 
-See [Customising](../../customising/) for how the layer works.
+See [Customising](../../customising/).
 
 ## Accessibility
 
+- Show the error when the user leaves the field, not while they are typing.
+- If several fields have errors when the form is sent, show an [Error Summary](../error-summary/), which takes the focus. In a short form without one, move the focus to the first field that is wrong.
+
 <ScreenReaderContract component="error-text" />
 
-- Show the error when the user has left the field, not while they are typing.
-- If the message appears while the page is otherwise still, put `role="alert"` on the element.
-- If a form is submitted with several errors, move focus to the first one that failed.
-- Never remove the message without removing `aria-invalid` at the same time.
+## If something is wrong
+
+| What you see | Why, and what to do |
+| --- | --- |
+| `lotek check` says "The error text is not wired to any field" | No field has the id of the text in `aria-describedby`, so a screen reader does not read it with the field. Write the id there, or put both in [Field](../field/) |

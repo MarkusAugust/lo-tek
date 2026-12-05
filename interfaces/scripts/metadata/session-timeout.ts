@@ -3,7 +3,7 @@ import {
   LT_SESSION_TIMEOUT_PARTS,
   LT_SESSION_TIMEOUT_TAG,
 } from "../../src/components/frame/session-timeout/lt-session-timeout.js"
-import { type ComponentDoc, element, number, parts } from "./shared.js"
+import { ANY, type ComponentDoc, element, number, parts } from "./shared.js"
 
 export const sessionTimeout: ComponentDoc = {
   element: element<typeof LtSessionTimeout>(
@@ -162,17 +162,18 @@ export const sessionTimeout: ComponentDoc = {
         { tag: "h4" },
         { tag: "h5" },
         { tag: "h6" },
+        ANY,
       ],
       partOf: "lt-session-timeout",
     },
     "lt-session-timeout__text": {
       content: "text",
       partOf: "lt-session-timeout",
-      tags: [{ tag: "p" }],
+      tags: [{ tag: "p" }, ANY],
     },
     "lt-session-timeout__count": {
       content: "none",
-      tags: [{ tag: "span" }],
+      tags: [{ tag: "span" }, ANY],
       partOf: "lt-session-timeout",
     },
     "lt-session-timeout__actions": {

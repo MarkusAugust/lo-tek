@@ -10,3 +10,6 @@ include("cli")
 
 // The Gradle plugin, which runs the CLI in the build.
 include("gradle-plugin")
+
+// The patterns in the documentation as Ktor apps. Not published.
+include("patterns")

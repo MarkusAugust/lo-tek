@@ -29,12 +29,14 @@
 mod accessibility;
 pub mod complete;
 pub mod diagnose;
+mod duplicates;
 pub mod json;
 pub mod manifest;
 mod names;
 mod nesting;
 mod parts;
 mod references;
+pub mod strings;
 pub mod styles;
 mod suppress;
 pub mod takeover;
@@ -57,49 +59,49 @@ pub(crate) fn package_file(path: &str) -> String {
 use std::cell::RefCell;
 
 use text::{utf16, Utf16};
-use types::{Finding, Severity, Vocabulary};
+use types::{Finding, Reading, Severity, Vocabulary};
 
 /// What `diagnoseMarkup` finds: the vocabulary, for a template or a fragment.
 pub fn diagnose_markup(html: &[u16], vocabulary: &Vocabulary) -> Vec<Finding> {
-    suppress::apply(html, diagnose::diagnose(html, vocabulary, false))
+    diagnose(html, vocabulary, None, Reading::Template)
 }
 
 /// What `diagnosePage` finds: the vocabulary and the wiring on a whole page.
 pub fn diagnose_page(html: &[u16], vocabulary: &Vocabulary) -> Vec<Finding> {
-    let page: Utf16 = references::page_source(html);
-    let mut findings = diagnose::diagnose(&page, vocabulary, true);
-    findings.extend(references::check_references(&page));
-    findings.sort_by_key(|f| f.start);
-    suppress::apply(&references::page_source_with_comments(html), findings)
+    diagnose(html, vocabulary, None, Reading::Page)
 }
 
-/// The check with the style sheets as well: what `diagnose_markup`, or
-/// `diagnose_page` when `page` is true, finds, plus what the style sheets do
-/// not style.
+/// The whole check, on a text read as `reading` says: the vocabulary, the
+/// wiring when it is a whole page, and with `styles` also what the style
+/// sheets do not style.
 ///
-/// A whole page is read the way `diagnose_page` reads it: what is inside a
-/// `<template>`, a `<textarea>` or an attribute value is not shown, and is
-/// not checked against the style sheets either. The page is read once for
-/// both.
-pub fn diagnose_styled(
+/// On a whole page, what is inside a `<template>`, a `<textarea>` or an
+/// attribute value is not shown, and is checked against neither. The page is
+/// read once for everything.
+pub fn diagnose(
     html: &[u16],
     vocabulary: &Vocabulary,
-    styles: &styles::Styles,
-    page: bool,
+    styles: Option<&styles::Styles>,
+    reading: Reading,
 ) -> Vec<Finding> {
-    let source: Utf16 = if page {
+    let source: Utf16 = if reading.page() {
         references::page_source(html)
     } else {
         html.to_vec()
     };
-    let visible = diagnose::without_hidden(&source);
-    let mut findings = diagnose::check_styles_visible(&visible, vocabulary, styles);
-    findings.extend(diagnose::diagnose_visible(visible, vocabulary, page));
-    if page {
+    let visible = diagnose::without_hidden(&source, reading);
+    let mut findings = Vec::new();
+    if let Some(styles) = styles {
+        findings.extend(diagnose::check_styles_visible(
+            &visible, vocabulary, styles, reading,
+        ));
+    }
+    findings.extend(diagnose::diagnose_visible(visible, vocabulary, reading));
+    if reading.page() {
         findings.extend(references::check_references(&source));
     }
     findings.sort_by_key(|f| f.start);
-    if page {
+    if reading.page() {
         suppress::apply(&references::page_source_with_comments(html), findings)
     } else {
         suppress::apply(html, findings)
@@ -167,6 +169,7 @@ pub fn to_json(findings: &[Finding], text: &[u16]) -> String {
             json_string(match f.severity {
                 Severity::Error => "error",
                 Severity::Warning => "warning",
+                Severity::Info => "info",
             }),
             json_string(f.rule),
             json_string(&f.link),
@@ -629,12 +632,12 @@ pub unsafe extern "C" fn inspect_styles_raw(ptr: *mut u8, length: usize) {
 #[no_mangle]
 pub unsafe extern "C" fn diagnose_styled_raw(ptr: *mut u8, length: usize) -> u32 {
     match styled_input(&read_input(ptr, length)) {
-        Ok((html, styles, page)) => {
+        Ok((html, styles, reading)) => {
             let Some(vocabulary) = manifest::current() else {
                 return refuse(NO_MANIFEST);
             };
             respond(to_json(
-                &diagnose_styled(&html, &vocabulary, &styles, page),
+                &diagnose(&html, &vocabulary, Some(&styles), reading),
                 &html,
             ));
             0
@@ -644,7 +647,7 @@ pub unsafe extern "C" fn diagnose_styled_raw(ptr: *mut u8, length: usize) -> u32
 }
 
 /// Reads the input to `diagnose_styled_raw`.
-fn styled_input(text: &str) -> Result<(Utf16, styles::Styles, bool), String> {
+fn styled_input(text: &str) -> Result<(Utf16, styles::Styles, Reading), String> {
     let input = json::parse(text)?;
     let html = input
         .get("html")
@@ -661,12 +664,12 @@ fn styled_input(text: &str) -> Result<(Utf16, styles::Styles, bool), String> {
             .ok_or_else(|| format!("css[{i}] must be the text of a style sheet."))?;
         styles.extend(styles::read_styles(css));
     }
-    let page = match input.get("page") {
-        None | Some(json::Json::Bool(false)) => false,
-        Some(json::Json::Bool(true)) => true,
+    let reading = match input.get("page") {
+        None | Some(json::Json::Bool(false)) => Reading::Template,
+        Some(json::Json::Bool(true)) => Reading::Page,
         Some(_) => return Err("\"page\" must be true or false.".into()),
     };
-    Ok((utf16(html), styles, page))
+    Ok((utf16(html), styles, reading))
 }
 
 /// What the style sheets style, as JSON.
@@ -715,6 +718,18 @@ fn editing_input(input: &str, shape: &str) -> Result<(Vec<u16>, usize, json::Jso
     Ok((utf16(text), offset as usize, root))
 }
 
+/// Whether the editor has a service of its own for the elements, in `html`.
+/// Left out, it has none.
+fn editing_html(root: &json::Json, shape: &str) -> Result<bool, String> {
+    match root.get("html") {
+        None => Ok(false),
+        Some(json::Json::Bool(html)) => Ok(*html),
+        Some(_) => Err(format!(
+            "The input must be {shape}, where html is true or false."
+        )),
+    }
+}
+
 /// What there is to write where the cursor is:
 /// `{"text": "…", "offset": 12, "html": true}` in, see [`complete::complete`]
 /// for `html`, which is false when it is left out. Answers 0 with the
@@ -735,14 +750,9 @@ pub unsafe extern "C" fn complete_raw(ptr: *mut u8, length: usize) -> u32 {
         Ok(read) => read,
         Err(error) => return refuse(&error),
     };
-    let html = match root.get("html") {
-        None => false,
-        Some(json::Json::Bool(html)) => *html,
-        Some(_) => {
-            return refuse(&format!(
-                "The input must be {shape}, where html is true or false."
-            ))
-        }
+    let html = match editing_html(&root, shape) {
+        Ok(html) => html,
+        Err(error) => return refuse(&error),
     };
     let suggestions: Vec<String> = complete::complete(&text, offset, html, &vocabulary)
         .iter()
@@ -769,9 +779,10 @@ pub unsafe extern "C" fn complete_raw(ptr: *mut u8, length: usize) -> u32 {
 }
 
 /// What there is to say about the word at the cursor:
-/// `{"text": "…", "offset": 12}` in. Answers 0 with `text`, as Markdown, and
-/// the `start` and `end` of the word, or with `null` when there is nothing to
-/// say, or 1 with `{"error": "…"}` like `complete_raw`.
+/// `{"text": "…", "offset": 12, "html": true}` in, with `html` as in
+/// `complete_raw`. Answers 0 with `text`, as Markdown, and the `start` and
+/// `end` of the word, or with `null` when there is nothing to say, or 1 with
+/// `{"error": "…"}` like `complete_raw`.
 ///
 /// # Safety
 /// `ptr` and `length` must come from `alloc(length)`, filled with UTF-8.
@@ -781,11 +792,16 @@ pub unsafe extern "C" fn hover_raw(ptr: *mut u8, length: usize) -> u32 {
     let Some(vocabulary) = manifest::current() else {
         return refuse(NO_MANIFEST);
     };
-    let (text, offset, _) = match editing_input(&input, "{\"text\": \"…\", \"offset\": 12}") {
+    let shape = "{\"text\": \"…\", \"offset\": 12, \"html\": true}";
+    let (text, offset, root) = match editing_input(&input, shape) {
         Ok(read) => read,
         Err(error) => return refuse(&error),
     };
-    respond(match complete::hover(&text, offset, &vocabulary) {
+    let html = match editing_html(&root, shape) {
+        Ok(html) => html,
+        Err(error) => return refuse(&error),
+    };
+    respond(match complete::hover(&text, offset, html, &vocabulary) {
         Some(hover) => format!(
             "{{\"text\":{},\"start\":{},\"end\":{}}}",
             json_string(&hover.text),
@@ -1237,6 +1253,10 @@ mod tests {
         for html in [
             r#"<a class="lt-button" th:attr="href=@{/jobs}">Jobs</a>"#,
             r#"<a class="lt-button" data-attr="{href: $url}">Jobs</a>"#,
+            r#"<a class="lt-link" ${attributes}>Jobs</a>"#,
+            r#"<a class="lt-link" {{ .Attributes }}>Jobs</a>"#,
+            r#"<a class="lt-link" {% if url %}href="{{ url }}"{% endif %}>Jobs</a>"#,
+            r#"<input class="lt-checkbox" ${attributes} aria-label="Select the job">"#,
         ] {
             let found = markup(html);
             assert!(found.is_empty(), "{html}: {found:?}");
@@ -1469,6 +1489,271 @@ mod tests {
                 found.iter().all(|f| f.rule != "text-not-wired"),
                 "{field}: {found:?}"
             );
+        }
+    }
+
+    #[test]
+    fn an_error_that_shows_is_on_a_field_that_is_invalid() {
+        let page = |html: &str| {
+            diagnose_page(&utf16(html), &manifest::for_tests())
+                .into_iter()
+                .filter(|f| f.rule == "error-without-invalid")
+                .collect::<Vec<_>>()
+        };
+        const TEXT: &str = r#"<p class="lt-error-text" id="e">Enter an address.</p>"#;
+        let field = |more: &str| {
+            format!(
+                r#"<label for="a">A</label><input class="lt-input" id="a" aria-describedby="h e" {more}>{TEXT}"#
+            )
+        };
+        for wrong in ["", r#"aria-invalid="false""#, r#"aria-invalid="""#] {
+            let found = page(&field(wrong));
+            assert_eq!(found.len(), 1, "{wrong}: {found:?}");
+            assert_eq!(found[0].severity, Severity::Info);
+            assert!(found[0].message.contains("<input>"), "{found:?}");
+        }
+        for right in [
+            r#"aria-invalid="true""#,
+            r#"aria-invalid="spelling""#,
+            // What a script decides, the source does not say.
+            r#"data-attr:aria-invalid="$wrong""#,
+            r#"data-attr="{'aria-invalid': $wrong}""#,
+        ] {
+            assert!(page(&field(right)).is_empty(), "{right}");
+        }
+        let with = |text: &str| {
+            page(&format!(
+                r#"<label for="a">A</label><input class="lt-input" id="a" aria-describedby="e">{text}"#
+            ))
+        };
+        for quiet in [
+            r#"<p class="lt-error-text" id="e" hidden>Enter an address.</p>"#,
+            r#"<p class="lt-error-text" id="e"></p>"#,
+            r#"<p class="lt-error-text" id="e" data-variant="warning">Over budget.</p>"#,
+            r#"<p class="lt-error-text" id="e" data-show="$wrong">Enter an address.</p>"#,
+            r#"<p class="lt-error-text" id="e" :hidden="!wrong">Enter an address.</p>"#,
+            r#"<div style="display: none"><p class="lt-error-text" id="e">Enter an address.</p></div>"#,
+            r#"<p class="lt-error-text" id="e" style="visibility:hidden">Enter an address.</p>"#,
+            r#"<p class="lt-error-text hidden" id="e">Enter an address.</p>"#,
+            r#"<div class="d-none"><p class="lt-error-text" id="e">Enter an address.</p></div>"#,
+            r#"<p class="lt-error-text" id="e" :class="{hidden: !wrong}">Enter an address.</p>"#,
+            r#"<p class="lt-error-text" id="e" data-style:display="$wrong ? 'block' : 'none'">Enter an address.</p>"#,
+            r#"<p class="lt-error-text" id="e" x-cloak>Enter an address.</p>"#,
+            r#"<p class="lt-error-text" id="e" v-else-if="wrong">Enter an address.</p>"#,
+            r#"<noscript><p class="lt-error-text" id="e">Enter an address.</p></noscript>"#,
+            r#"<p class="lt-help-text" id="e">An address with an @.</p>"#,
+        ] {
+            assert!(with(quiet).is_empty(), "{quiet}: {:?}", with(quiet));
+        }
+        // <lt-field> writes aria-invalid itself while the text shows.
+        assert!(page(&format!("<lt-field>{}</lt-field>", field(""))).is_empty());
+        // One text about several fields: one of them is the wrong one.
+        let two = |first: &str| {
+            page(&format!(
+                r#"<input aria-label="From" aria-describedby="e" {first}><input aria-label="To" aria-describedby="e">{TEXT}"#
+            ))
+        };
+        assert!(two(r#"aria-invalid="true""#).is_empty());
+        assert_eq!(two("").len(), 1);
+        // aria-invalid is not for a group, a radio button or a button.
+        for other in [
+            r#"<fieldset aria-describedby="e"><legend>A</legend></fieldset>"#,
+            r#"<input type="radio" aria-label="A" aria-describedby="e">"#,
+            r#"<button aria-describedby="e">Save</button>"#,
+        ] {
+            assert!(page(&format!("{other}{TEXT}")).is_empty(), "{other}");
+        }
+    }
+
+    #[test]
+    fn a_field_marked_required_is_required() {
+        let page = |html: &str| {
+            diagnose_page(&utf16(html), &manifest::for_tests())
+                .into_iter()
+                .filter(|f| f.rule == "marker-without-required")
+                .collect::<Vec<_>>()
+        };
+        let field = |marker: &str, more: &str| {
+            page(&format!(
+                r#"<label class="lt-label" for="a" {marker}>A</label><input class="lt-input" id="a" {more}>"#
+            ))
+        };
+        // Razor writes data-required="" for a null, and the star shows. On
+        // a page read from the browser, data-required alone is the same.
+        for marker in [
+            r#"data-required="symbol""#,
+            r#"data-required="text""#,
+            r#"data-required="""#,
+            "data-required",
+        ] {
+            let found = field(marker, "");
+            assert_eq!(found.len(), 1, "{marker}: {found:?}");
+            assert_eq!(found[0].severity, Severity::Info);
+            for required in [
+                "required",
+                r#"aria-required="true""#,
+                r#":required="needed""#,
+                "{...props}",
+                // Cannot be filled in, so it cannot be required either.
+                "disabled",
+                "readonly",
+                r#"type="range""#,
+                r#"type="hidden""#,
+            ] {
+                assert!(field(marker, required).is_empty(), "{marker} {required}");
+            }
+        }
+        assert!(field("", "").is_empty());
+        assert!(field("data-optional", "").is_empty());
+        // Around the field, and in <lt-field>, which does not write required.
+        let around = r#"<label class="lt-label" data-required="symbol">A <select class="lt-select"><option>B</option></select></label>"#;
+        assert_eq!(page(around).len(), 1);
+        assert_eq!(page(&format!("<lt-field>{around}</lt-field>")).len(), 1);
+        // A field in a disabled group cannot be filled in.
+        assert!(page(&format!(
+            "<fieldset disabled><legend>B</legend>{around}</fieldset>"
+        ))
+        .is_empty());
+        // required on one radio button is required on the group.
+        assert!(page(
+            r#"<label class="lt-label" for="a" data-required="symbol">A</label><input type="radio" id="a" name="n"><input type="radio" name="n" aria-label="B" required>"#
+        )
+        .is_empty());
+        // A disabled one is not.
+        assert_eq!(
+            page(
+                r#"<label class="lt-label" for="a" data-required="symbol">A</label><input type="radio" id="a" name="n"><input type="radio" name="n" aria-label="B" disabled>"#
+            )
+            .len(),
+            1
+        );
+    }
+
+    #[test]
+    fn a_group_marked_required_has_a_choice_to_make() {
+        let notes = |html: &str| {
+            diagnose_page(&utf16(html), &manifest::for_tests())
+                .into_iter()
+                .filter(|f| f.rule == "marker-without-required")
+                .collect::<Vec<_>>()
+        };
+        let radio = |id: &str, more: &str| {
+            format!(
+                r#"<input type="radio" id="{id}" name="n" {more}><label for="{id}">{id}</label>"#
+            )
+        };
+        let group = |on: &str, legend: &str, content: &str| {
+            format!(
+                r#"<fieldset class="lt-fieldset" {on}><legend class="lt-legend" {legend}>A</legend>{content}</fieldset>"#
+            )
+        };
+        const MARKED: &str = r#"data-required="symbol""#;
+        let plain = format!("{}{}", radio("a", ""), radio("b", ""));
+
+        let found = notes(&group("", MARKED, &plain));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0].severity, Severity::Info);
+        // The outer mark is about the choice in the inner group.
+        let nested = group("", MARKED, &group("", "", &plain));
+        assert_eq!(notes(&nested).len(), 1);
+        // A disabled button, a hidden field and a button are no answer.
+        let beside = format!(
+            r#"{}{}<input type="hidden" name="h"><button type="button">B</button>"#,
+            radio("a", ""),
+            radio("b", "disabled")
+        );
+        assert_eq!(notes(&group("", MARKED, &beside)).len(), 1);
+
+        for (why, quiet) in [
+            ("not marked", group("", "", &plain)),
+            (
+                "one is required",
+                group(
+                    "",
+                    MARKED,
+                    &format!("{}{}", radio("a", ""), radio("b", "required")),
+                ),
+            ),
+            (
+                "one is chosen",
+                group(
+                    "",
+                    MARKED,
+                    &format!("{}{}", radio("a", "checked"), radio("b", "")),
+                ),
+            ),
+            (
+                "bound to a script",
+                group("", MARKED, &radio("a", r#":required="needed""#)),
+            ),
+            (
+                "from a spread",
+                group("", MARKED, &radio("a", "{...props}")),
+            ),
+            (
+                "checkboxes",
+                group("", MARKED, r#"<input type="checkbox" aria-label="B">"#),
+            ),
+            (
+                "a text field too",
+                group("", MARKED, &format!(r#"{plain}<input aria-label="B">"#)),
+            ),
+            (
+                "a web component",
+                group("", MARKED, &format!("{plain}<my-date></my-date>")),
+            ),
+            ("disabled", group("disabled", MARKED, &plain)),
+            (
+                "in a disabled group",
+                group("disabled", "", &group("", MARKED, &plain)),
+            ),
+            (
+                "said to a screen reader",
+                group(r#"role="radiogroup" aria-required="true""#, MARKED, &plain),
+            ),
+            ("all disabled", group("", MARKED, &radio("a", "disabled"))),
+            ("empty", group("", MARKED, "")),
+        ] {
+            assert!(notes(&quiet).is_empty(), "{why}: {:?}", notes(&quiet));
+        }
+    }
+
+    #[test]
+    fn an_empty_for_and_an_empty_id_are_not_a_label() {
+        let rules = |html: &str| {
+            diagnose_page(&utf16(html), &manifest::for_tests())
+                .iter()
+                .map(|f| f.rule)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            rules(r#"<label class="lt-label" for="">A</label><input class="lt-input" id="">"#),
+            ["without-name"]
+        );
+    }
+
+    #[test]
+    fn an_expression_in_a_tag_is_one_attribute() {
+        for tag in [
+            r#"<label class="lt-label" @Html.Raw("data-required=\"symbol\"") for="a">A</label>"#,
+            r#"<label class="lt-label" @(Model.Required ? Html.Raw("data-required=\"symbol\"") : null) for="a">A</label>"#,
+            r#"<input class="lt-input" @Html.Raw(Model.Invalid ? "data-state=\"invalid\"" : "")>"#,
+            // Blade, with a blank in the parentheses, and before them.
+            r#"<button class="lt-button" type="button" @disabled($order->total > 10)>Order</button>"#,
+            r#"<button class="lt-button" type="button" @disabled ($order->total > 10)>Order</button>"#,
+        ] {
+            let found = diagnose_markup(&utf16(tag), &manifest::for_tests());
+            assert!(found.is_empty(), "{tag}: {found:?}");
+        }
+        // One that does not close swallows nothing after it, also when there is
+        // a parenthesis further down.
+        for open in [
+            r#"<label class="lt-label" @Html.Raw( data-required="stjerne">A</label>"#,
+            r#"<label class="lt-label" @Html.Raw( data-required="stjerne">A</label><p>later ) text</p>"#,
+        ] {
+            let found = diagnose_markup(&utf16(open), &manifest::for_tests());
+            assert_eq!(found.len(), 1, "{open}: {found:?}");
+            assert_eq!(found[0].rule, "invalid-class-value");
         }
     }
 
@@ -2303,7 +2588,7 @@ mod tests {
             ),
             (
                 r##"<form><label for="a">A</label><input id="a"><p class="lt-help-text" id="h">Help.</p><button>Go</button></form>"##,
-                r##"The help text is not wired to any field: its id "h" is not in aria-describedby on any field. A screen reader does not announce it together with the field. Write that id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby."##,
+                r##"The help text is not wired to any field: its id "h" is not in aria-describedby on any field. A screen reader does not announce it together with the field. Write that id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby. If it belongs to no field, it is ordinary text: class="lt-paragraph" with data-variant="muted" looks the same."##,
             ),
             (
                 r##"<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label></fieldset><p class="lt-error-text">Choose how it comes.</p>"##,
@@ -2344,6 +2629,10 @@ mod tests {
                 "Write that id on the element that names this one, or take it out of aria-labelledby.",
             ),
             ("aria-controls", "the wiring to what the element controls."),
+            (
+                "popovertarget",
+                "opens nothing when the button is pressed. Write that id on the panel.",
+            ),
         ] {
             let html = format!(r#"<label class="lt-label" {attribute}="borte">x</label>"#);
             let findings = check(&html);
@@ -2389,6 +2678,8 @@ mod tests {
         let mut vocabulary = (*manifest::for_tests()).clone();
         vocabulary.elements.push(types::Element {
             tag: "lt-kart".into(),
+            description: String::new(),
+            attribute_descriptions: Vec::new(),
             link: String::new(),
             attributes: vec![("sone".into(), types::Attribute::Text)],
             parts: Vec::new(),
@@ -2437,8 +2728,14 @@ mod tests {
             .lt-input[data-state="invalid"] { } .lt-search { }
             .lt-label[data-optional] { }"#,
         );
-        let found =
-            |html: &str| diagnose_styled(&utf16(html), &manifest::for_tests(), &styles, false);
+        let found = |html: &str| {
+            super::diagnose(
+                &utf16(html),
+                &manifest::for_tests(),
+                Some(&styles),
+                Reading::Template,
+            )
+        };
         assert!(found(r#"<button class="lt-button" data-variant="ghost">x</button>"#).is_empty());
         // The default value needs no rule.
         assert!(found(r#"<button class="lt-button" data-variant="primary">x</button>"#).is_empty());
@@ -2461,8 +2758,14 @@ mod tests {
         // Classes outside LO-TEK are not the check's business.
         assert!(found(r#"<div class="kort">x</div>"#).is_empty());
         // Markup that is not shown on a whole page is not checked against the style sheets.
-        let page =
-            |html: &str| diagnose_styled(&utf16(html), &manifest::for_tests(), &styles, true);
+        let page = |html: &str| {
+            super::diagnose(
+                &utf16(html),
+                &manifest::for_tests(),
+                Some(&styles),
+                Reading::Page,
+            )
+        };
         assert!(page(r#"<template><div class="lt-card"></div></template><textarea><div class="lt-card"></div></textarea><button data-x='<div class="lt-card">'>x</button>"#)
             .iter()
             .all(|f| !f.rule.starts_with("unstyled")));
@@ -2522,6 +2825,8 @@ mod tests {
     fn a_template_that_drops_a_false_flag_is_left_alone() {
         // Astro, Svelte, JSX, Razor and JTE remove the attribute themselves.
         let markup = |html: &str| diagnose_markup(&utf16(html), &manifest::for_tests());
+        // Razor does too in a .razor file, and what the core is given here has no
+        // name. In a .cshtml file it does not: see `tests/reading.rs`.
         for value in [
             "{optional}",
             "@optional",

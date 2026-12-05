@@ -3,104 +3,44 @@ title: Page skeleton
 description: Skip link, landmarks and heading levels, the things the components cannot take responsibility for.
 ---
 
-import FramedPage from "../../../components/FramedPage.astro"
+import Pattern from "../../../components/Pattern.astro"
 
-A component cannot know where it sits on the page. It does not know whether its heading is the first on the page or the twelfth, and it cannot add a skip link on your behalf. That is why this pattern is the only one that is not about a single component, but about the order they come in.
+This page shows how to put a whole page together, with a header, a main menu, the content and a footer. A component cannot know where on the page it is, so the order of the parts, the headings, and the names a screen reader uses to find its way are up to you.
 
-<FramedPage src="/demo/page-skeleton/" title="The page skeleton" height="36rem" />
+Open the example in a new tab and press Tab. The first thing you reach is a link that skips the menu, and Enter takes you to the content.
 
-## The order
+<Pattern name="page-skeleton" kotlin="PageSkeleton.kt" title="The page skeleton" height="36rem" fit={false} />
 
-```html
-<body>
-  <a class="lt-skip-link" href="#main-content">Skip to main content</a>
-
-  <header>
-    <a class="lt-link" href="/" aria-label="Meridian Lattice, console home">
-      <strong>Meridian Lattice</strong>
-    </a>
-
-    <nav aria-label="Main menu">
-      <ul class="lt-list" data-variant="plain">
-        <li><a class="lt-link" href="/incidents">Incidents</a></li>
-      </ul>
-    </nav>
-  </header>
-
-  <nav aria-label="You are here">
-    <ol class="lt-breadcrumbs">
-      <li><a class="lt-link" href="/">Console</a></li>
-      <li><a class="lt-link" href="/incidents" aria-current="page">Incidents</a></li>
-    </ol>
-  </nav>
-
-  <main id="main-content" tabindex="-1">
-    <h1 class="lt-heading" data-size="xl">Incidents</h1>
-    …
-  </main>
-
-  <footer>…</footer>
-</body>
-```
+## What each part is for
 
 | Element | Why it is there |
 | --- | --- |
-| The skip link first | It has to be the first thing that gets focus. If it comes after the menu, it helps nobody. |
-| `<header>`, `<main>`, `<footer>` | Screen readers can jump between landmarks. Without them the page is one long stream. |
-| `aria-label` on every `<nav>` | The page has two. Without a name, both are called "navigation". |
-| `tabindex="-1"` on `<main>` | Without it the browser moves the view but not focus: `document.activeElement` becomes `<body>`, and the screen reader is not told that the user has arrived. Tab continues from the target either way; it is the focus and the announcement that are missing. |
-| `<h1>` inside `<main>` | One per page, and it says what the page is about. |
+| The skip link, first in `<body>` | Lets someone with a keyboard jump over the menu. It has to come before the menu to be of any use |
+| `<header>`, `<main>` and `<footer>` | A screen reader can jump straight to each of them |
+| `aria-label` on every `<nav>` | The page has two, and without names a screen reader calls both of them "navigation" |
+| `tabindex="-1"` on `<main>` | Lets the skip link move the focus there. Without it, only the view moves |
+| `aria-current="page"` in the menu | Marks the place the user is at, both on the screen and for a screen reader |
+| One `<h1>`, in `<main>` | Says what the page is about |
+| `aria-labelledby` on `<section>` | Gives the section a name, so a screen reader can jump to it |
 
-## Heading levels
+**Choose the heading level from the structure, and the size with `data-size`.** If an `<h2>` should be small, write `data-size="s"`. Do not use an `<h4>` because it has the right size, since a screen reader then says that the page has levels it does not have.
 
-`lt.heading({ size })` only sets the size. The level is the structure of the page, and that is your responsibility:
+The layout is your own CSS, with the widths, the space between the parts, and the colour of the header. If you use [the tokens](../../design-tokens/) for the colours, the page follows the theme. Also write `color-scheme: light dark` on `<html>`, or the scrollbars are light on a dark page. If you have a [theme picker](../theme/), leave it out, since the picker does it.
 
-```html
-<h1 class="lt-heading" data-size="xl">Incidents</h1>
+## The navigation at the side
 
-<section aria-labelledby="this-week">
-  <h2 class="lt-heading" data-size="m" id="this-week">This week</h2>
+An application with many places often has the menu in a column at the side. Write `data-orientation="vertical"` on the [Navigation](../../components/navigation/), and it is a column on a wide window and behind a button on a narrow one. If the frame here is too narrow for the column, open it in a new tab.
 
-  <article class="lt-card">
-    <h3 class="lt-card__title">Sector 9 is dark</h3>
-  </article>
-</section>
-```
+<Pattern name="app-shell" kotlin="AppShell.kt" title="The app shell" height="24rem" fit={false} />
 
-The levels should follow each other without skipping. If an `<h2>` should look small, give it `data-size="s"` and leave the level alone. If you jump to `<h4>` because it was small enough, the outline the screen reader builds is wrong.
-
-`aria-labelledby` on `<section>` makes the section announce itself with its heading. Without it, `<section>` is just a box.
-
-## What you write yourself
-
-The layout belongs to the app. LO-TEK gives you the components and the tokens, while column width, space between the parts and the colour of the header and footer belong to the page:
-
-```css
-.page-width {
-	max-inline-size: 60rem;
-	margin-inline: auto;
-	padding-inline: var(--lt-spacing-4);
-}
-
-.top {
-	background: var(--lt-color-neutral-surface);
-	border-block-end: 1px solid var(--lt-color-neutral-border-subtle);
-}
-```
-
-Use tokens for the values, and the page follows the theme without you writing `dark:` anywhere.
-
-One more line is up to you: `color-scheme: light dark` on `<html>`. LO-TEK does not set it on bare `:root`, since the package may be a guest on someone else's page, and without it the browser draws scrollbars and dropdowns light on a dark page. The demo above writes it itself. If you use the [theme picker](../theme/), each option sets it instead.
+The menu folds at `48rem`, or at `64rem` with `data-fold="lg"`. Use the same width in the media query of your layout. If the two are different, there are windows where the column is shown and is empty.
 
 ## When the page changes content
 
-In an app that does not reload the page, two things have to happen on every change:
+When the user follows an ordinary link, the browser loads a new page and starts at the top of it. If your application changes the content by itself, you have to do this instead. The script in the app shell does all three:
 
-1. Move focus to `<main>`, or to the new `<h1>`.
-2. Update `<title>`, and preferably announce the new page in an element with `role="status"`.
+1. Move the focus to `<main>`, or to the new `<h1>`.
+2. Write the new `<title>`.
+3. Move `aria-current` in the main menu, and [close the menu](../../components/navigation/#closing-it-on-a-choice).
 
-Without that, a screen reader user is left on the old page without knowing anything happened. It is the most common mistake in a single-page app, and it is invisible to anyone looking at the screen.
-
-## Try it
-
-Open the demo in a new tab, and press Tab as the very first thing. The skip link should appear. Press Enter and focus lands in the main content, a screen reader announces where you are, and the next Tab goes to the first link there.
+Otherwise someone using a screen reader is left on the old page without knowing that anything happened.

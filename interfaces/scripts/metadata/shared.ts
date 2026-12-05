@@ -89,6 +89,15 @@ export type PartDoc = {
   stableId?: true
   /** LO-TEK demands a name for the part. See `Name`. */
   name?: ManifestName
+  /**
+   * The attributes the stylesheet reads on the part itself, which no builder
+   * function writes, such as `data-align` on a cell. `lotek check` reports
+   * another value.
+   */
+  attributes?: Record<
+    string,
+    { values: string[]; default?: string; description: string }
+  >
 }
 
 /**
@@ -191,14 +200,31 @@ export type ClassDoc = {
   partOf?: string
   /** LO-TEK demands a name for the element with the class. */
   name?: ManifestName
-  /** The tags the class can be on, the first being the one to write. */
+  /**
+   * The tags the class can be on, the first being the one to write.
+   *
+   * `lotek check` reports the class on any other tag, as an error, so a list
+   * without `ANY` is for a class that needs what the element does: the focus
+   * and the keyboard of a button, the state of a checkbox, the rows of a
+   * table, the items of a list. A class that only draws a box or a text does
+   * so on every element, and which one is right the page decides: a card
+   * beside the content is an `<aside>`, and one in a list is an `<li>`.
+   */
   tags?: readonly ManifestTag[]
+  /**
+   * Attributes the class no longer takes, with what applies instead, as
+   * `removed` on an element.
+   */
+  removed?: Record<string, string>
 }
+
+/** Every other tag as well. One named before it keeps what it requires. */
+export const ANY: ManifestTag = { tag: "*" }
 
 /** A row in a form: the control and the label side by side. */
 export const row = (control: string, what: string): ClassDoc => ({
   content: "parts",
-  tags: [{ tag: "div" }],
+  tags: [{ tag: "div" }, ANY],
   parts: {
     control: {
       selector: control,

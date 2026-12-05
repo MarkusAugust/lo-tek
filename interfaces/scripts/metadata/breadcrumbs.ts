@@ -4,7 +4,7 @@ export const breadcrumbs: ComponentDoc = {
   classes: {
     "lt-breadcrumbs": {
       content: "parts",
-      tags: [{ tag: "ol" }],
+      tags: [{ tag: "ol" }, { tag: "ul" }, { tag: "menu" }],
       parts: {
         item: {
           selector: "li",

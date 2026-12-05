@@ -22,15 +22,14 @@ const FILM_ID = "35LsWor1EY8"
 
 /*
  * The categories, as a ladder of nodes the way sobernetics.no draws its
- * projects. The text is the same as on the introduction page; here it is
- * short.
+ * projects. "Getting started" has the same three in a table.
  */
 const CATEGORIES = [
   {
     name: "css",
-    what: "A class on a plain HTML element. No JavaScript is loaded, and variants are set with data attributes. A button costs one class.",
+    what: "A class on an ordinary HTML element, with the variants as data attributes. It needs no JavaScript.",
     code: '<button class="lt-button">',
-    examples: ["Button", "Field", "Table", "Card"],
+    examples: ["Button", "Input", "Table", "Card"],
   },
   {
     name: "frame",
@@ -99,8 +98,8 @@ const GRADE = [
           <p class="masthead__line">
             A framework-independent design system. The components are CSS
             classes and web components, things the browser already
-            understands. Whether the team uses React, Astro, Datastar or plain
-            HTML, it is the same system and the same API.
+            understands. Whether the team writes React, Astro, Datastar, Kotlin,
+            or templates in Go and PHP, it is the same system.
           </p>
           <p class="masthead__line masthead__line--second">
             A design system tied to one framework has to be rewritten when the
@@ -176,9 +175,10 @@ const GRADE = [
       </ol>
 
       <p class="ladder__after">
-        The whole reasoning, and the answer to when you use the builder
-        function rather than the web component, is in
-        <a class="masthead__link" href="/markup-and-behaviour/">Markup and behaviour</a>.
+        <a class="masthead__link" href="/why-it-is-built-this-way/">Why it is built this way</a>
+        has the reasons, and
+        <a class="masthead__link" href="/markup-and-behaviour/">Markup and behaviour</a>
+        says when you use a function and when a web component.
       </p>
 
       <!-- What you do not have to solve yourself. -->
@@ -267,7 +267,7 @@ const GRADE = [
           <pre class="node__pre" tabindex="0" role="region" aria-label="The check on the command line"><code>npx @lo-tek/interfaces check form.html
 
 form.html:3:13: warning: The class "lt-modal"
-  does not exist in LO-TEK.</code></pre>
+  does not exist in LO-TEK. [unknown-class]</code></pre>
           <p class="node__what">
             The whole documentation also exists as Markdown, made from the same
             pages you are reading now, and <a class="masthead__link" href="/llms.txt">llms.txt</a>

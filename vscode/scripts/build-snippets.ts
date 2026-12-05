@@ -8,9 +8,11 @@
  * in contributes.interfaces.language", one per template language no
  * installed extension registers (VS Code puts the extension's `name` there,
  * `interfaces`, not the name of the contribution point); a `scope` is matched at the time of the
- * completion and never validated. The list of ids is the default of the
- * `lotek.languages` setting, read from the manifest so the two cannot
- * drift apart.
+ * completion and never validated. The list of ids is the template languages
+ * in the default of the `lotek.languages` setting, read from the manifest so
+ * the two cannot drift apart. In TypeScript and JavaScript the markup is in
+ * the strings, and a `scope` cannot say that: the snippets would be offered
+ * all over the code.
  *
  * Documented: `scope` in a global `.code-snippets` file, "takes one or more
  * language identifiers, which makes the snippet available only for those
@@ -45,8 +47,10 @@ const manifest = JSON.parse(
     configuration: { properties: { "lotek.languages": { default: string[] } } }
   }
 }
-const languages =
-  manifest.contributes.configuration.properties["lotek.languages"].default
+const SCRIPTS = ["typescript", "javascript"]
+const languages = manifest.contributes.configuration.properties[
+  "lotek.languages"
+].default.filter((language) => !SCRIPTS.includes(language))
 if (languages.length === 0) throw new Error("lotek.languages has no default")
 
 const snippets = JSON.parse(

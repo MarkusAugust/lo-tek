@@ -32,6 +32,23 @@ import { defineLtToast } from "./components/standalone/toast/lt-toast.js"
 // extended.
 export type { LtEventMap } from "./components/events.js"
 
+// What an app calls on the components. A page without a build step has one
+// file, `dist/lotek.js`, and it is built from this one. Without them it
+// had to load the component's own file too, for one function.
+export {
+  extendSession,
+  resetSession,
+} from "./components/frame/session-timeout/lt-session-timeout.js"
+export {
+  reportFailure,
+  reportSuccess,
+} from "./components/standalone/connection-status/lt-connection-status.js"
+export {
+  type ShowOptions,
+  showToast,
+  type ToastColor,
+} from "./components/standalone/toast/lt-toast.js"
+
 export function defineLt(): void {
   defineLtField()
   defineLtTabs()

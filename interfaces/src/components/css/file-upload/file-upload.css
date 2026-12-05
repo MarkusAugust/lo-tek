@@ -14,6 +14,11 @@
     cursor: pointer;
   }
 
+  /* In the label, under its text, as in input.css. */
+  :where(label) .lt-file-upload {
+    margin-block-start: var(--lt-spacing-1);
+  }
+
   /* The button inside the field is the browser's own, and can only be styled
      through this pseudo-element. Its text comes from the browser and the
      operating system's language, so it cannot be translated from here. */

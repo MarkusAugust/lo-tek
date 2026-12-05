@@ -100,7 +100,7 @@ import recipes from "../generated/recipes.json"
 type Finding = {
   line: number
   message: string
-  severity: "error" | "warning"
+  severity: "error" | "warning" | "info"
   rule: string
 }
 
@@ -187,17 +187,6 @@ const NOT_A_PAGE: Array<{
     reason:
       "the misspelt variant is the point: the page opens with it to show what a string lets through",
     gives: [{ rule: "invalid-class-value", about: '"secundary"' }],
-  },
-  {
-    page: "patterns/form.mdx",
-    has: '<lt-error-summary class="lt-error-summary" role="alert" tabindex="-1" data-autofocus="false" id="form-errors"',
-    kind: "the rest is not in the block",
-    reason:
-      "the error summary of the form alone. Its two links go to fields that are not in the block: the field `fixer` stands in another block on the page, and `deliver-by` is in no block there, only in this link",
-    gives: [
-      { rule: "summary-points-nowhere", about: '"#fixer"' },
-      { rule: "summary-points-nowhere", about: '"#deliver-by"' },
-    ],
   },
   {
     page: "components/error-summary.mdx",

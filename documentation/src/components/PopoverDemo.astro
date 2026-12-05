@@ -2,18 +2,18 @@
 import { lt } from "@lo-tek/interfaces"
 import Preview from "./Preview.astro"
 
-// The server writes the wiring: aria-controls on the button, the class and
-// popover on the panel. The component computes the position and closes on a
-// click outside.
-const box = lt.popover({ id: "demo-popover-panel" })
+// The server writes the wiring: aria-controls and popovertarget on the button,
+// the classes and popover on the panel. The component computes the position and
+// closes the panel when the focus leaves it.
+const box = lt.popover({ id: "demo-popover-panel", menu: true })
 const actions = [
-  "Mark LDG-117 returned",
-  "Charge the late fee",
-  "Rent it out again",
+  { text: "Mark LDG-117 returned", done: "LDG-117 is marked as returned." },
+  { text: "Charge the late fee", done: "The late fee is charged." },
+  { text: "Rent it out again", done: "LDG-117 is rented out again." },
 ]
 ---
 
-<Preview id="demo-popover" styles={["popover", "button"]} maxWidth="30rem">
+<Preview id="demo-popover" styles={["popover", "menu", "paragraph"]} maxWidth="30rem">
 	<lt-popover placement="bottom-start" {...box.host}>
 		<button {...box.trigger} {...lt.button({ variant: "secondary" })} type="button">
 			Actions
@@ -21,9 +21,9 @@ const actions = [
 
 		<ul {...box.panel}>
 			{
-				actions.map((text) => (
+				actions.map(({ text, done }) => (
 					<li>
-						<button class="lt-button" data-variant="ghost" type="button">
+						<button class="lt-button" data-variant="ghost" type="button" data-done={done}>
 							{text}
 						</button>
 					</li>
@@ -31,10 +31,23 @@ const actions = [
 			}
 		</ul>
 	</lt-popover>
+	<p class="lt-paragraph" role="status">LDG-117 is out on loan.</p>
 </Preview>
 
 <script>
 	import { defineLtPopover } from "@lo-tek/interfaces/popover"
 
 	defineLtPopover()
+
+	// In an app the action would go to the server. Here it only says what it
+	// did, and closes the menu. The preview sits in a shadow root, so we go
+	// through the host element.
+	const surface = document.getElementById("demo-popover")?.shadowRoot
+	const menu = surface?.querySelector("lt-popover")
+	const status = surface?.querySelector("[role=status]")
+	for (const action of surface?.querySelectorAll<HTMLElement>("[data-done]") ?? [])
+		action.addEventListener("click", () => {
+			if (status) status.textContent = action.dataset.done ?? ""
+			menu?.hide()
+		})
 </script>

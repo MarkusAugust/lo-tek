@@ -1,8 +1,8 @@
-import type { ComponentDoc } from "./shared.js"
+import { ANY, type ComponentDoc } from "./shared.js"
 
 export const icon: ComponentDoc = {
   classes: {
-    "lt-icon": { content: "none", tags: [{ tag: "svg" }] },
+    "lt-icon": { content: "none", tags: [{ tag: "svg" }, ANY] },
   },
   anatomies: {
     icon: {

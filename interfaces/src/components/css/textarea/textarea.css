@@ -22,6 +22,11 @@
     resize: vertical;
   }
 
+  /* In the label, under its text, as in input.css. */
+  :where(label) .lt-textarea {
+    margin-block-start: var(--lt-spacing-1);
+  }
+
   .lt-textarea::placeholder {
     color: var(--lt-color-neutral-text-subtle);
   }
@@ -60,7 +65,7 @@
   }
 
   .lt-textarea[data-state="invalid"]:focus-visible {
-    outline-color: var(--lt-color-danger-text);
+    outline-color: var(--lt-surface-ring, var(--lt-color-danger-text));
   }
 
   .lt-textarea[data-state="success"] {
@@ -69,7 +74,7 @@
   }
 
   .lt-textarea[data-state="success"]:focus-visible {
-    outline-color: var(--lt-color-success-text);
+    outline-color: var(--lt-surface-ring, var(--lt-color-success-text));
   }
 
   /* Disabled wins over a state. `[data-state]` used to come after

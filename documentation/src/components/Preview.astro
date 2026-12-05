@@ -8,6 +8,7 @@ import button from "@lo-tek/interfaces/button.css?inline"
 import card from "@lo-tek/interfaces/card.css?inline"
 import checkbox from "@lo-tek/interfaces/checkbox.css?inline"
 import connectionStatus from "@lo-tek/interfaces/connection-status.css?inline"
+import descriptionList from "@lo-tek/interfaces/description-list.css?inline"
 import dialog from "@lo-tek/interfaces/dialog.css?inline"
 import divider from "@lo-tek/interfaces/divider.css?inline"
 import errorSummary from "@lo-tek/interfaces/error-summary.css?inline"
@@ -22,6 +23,8 @@ import input from "@lo-tek/interfaces/input.css?inline"
 import label from "@lo-tek/interfaces/label.css?inline"
 import link from "@lo-tek/interfaces/link.css?inline"
 import list from "@lo-tek/interfaces/list.css?inline"
+import menu from "@lo-tek/interfaces/menu.css?inline"
+import navigation from "@lo-tek/interfaces/navigation.css?inline"
 import pagination from "@lo-tek/interfaces/pagination.css?inline"
 import paragraph from "@lo-tek/interfaces/paragraph.css?inline"
 import popover from "@lo-tek/interfaces/popover.css?inline"
@@ -45,6 +48,7 @@ import term from "@lo-tek/interfaces/term.css?inline"
 import textarea from "@lo-tek/interfaces/textarea.css?inline"
 import toast from "@lo-tek/interfaces/toast.css?inline"
 import toggleGroup from "@lo-tek/interfaces/toggle-group.css?inline"
+import tokens from "@lo-tek/interfaces/tokens.css?inline"
 import tooltip from "@lo-tek/interfaces/tooltip.css?inline"
 
 const STYLESHEETS = {
@@ -56,10 +60,13 @@ const STYLESHEETS = {
   term,
   toast,
   list,
+  menu,
+  "description-list": descriptionList,
   tag,
   avatar,
   skeleton,
   breadcrumbs,
+  navigation,
   pagination,
   "skip-link": skipLink,
   accordion,
@@ -95,6 +102,11 @@ const STYLESHEETS = {
   suggestion,
   switch: switchCss,
   textarea,
+  /*
+   * Only for an example with `data-surface`. The variables are inherited from
+   * the page, but a rule for an attribute does not reach into a shadow root.
+   */
+  tokens,
 } as const
 
 export type Stylesheet = keyof typeof STYLESHEETS
@@ -231,3 +243,26 @@ const css = [
 		</div>
 	</template>
 </div>
+
+<script>
+	/*
+	 * The addresses in an example are made up. Followed here, they took the
+	 * reader to the top of the page, or loaded it again. A demo with a script
+	 * of its own has seen the event before it comes out here.
+	 */
+	for (const preview of document.querySelectorAll(".lt-preview")) {
+		preview.shadowRoot?.addEventListener("click", (event) => {
+			const link = event.target instanceof Element && event.target.closest("a")
+			if (link && /^(#|\?.*)$/.test(link.getAttribute("href") ?? ""))
+				event.preventDefault()
+		})
+		preview.shadowRoot?.addEventListener("submit", (event) => {
+			const { submitter, target } = event as SubmitEvent
+			const method =
+				submitter?.getAttribute("formmethod") ??
+				(target as HTMLFormElement).getAttribute("method")
+			// `method="dialog"` closes its dialog, and goes nowhere.
+			if (method?.toLowerCase() !== "dialog") event.preventDefault()
+		})
+	}
+</script>

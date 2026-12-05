@@ -1,66 +1,24 @@
 ---
 title: Roadmap
-description: What is left to build in LO-TEK, and what has already been delivered from the original plan.
+description: Where LO-TEK is going, what is needed before version 1.0, and what is planned after it.
 ---
 
-LO-TEK is before 1.0. This page shows what is left, and what has already been
-delivered from the original plan. Changes a consumer notices are in the
-[changelog](/changelog/), which also says what a version promises.
+LO-TEK has not reached version 1.0 yet. This page says what is left before that, and what is planned afterwards. What has already been made is in the [changelog](/changelog/).
 
 ## The direction
 
-> One contract, written by LO-TEK. Closed types where the language has them. One check
-> everywhere else. What you take over is yours.
+> One contract, written by LO-TEK. Closed types where the language has them. One check everywhere else. What you take over is yours.
 
-The spell checker, the part that reads your markup and tells you about classes that do not
-exist, fields without a label and ids that point to nothing, is one core
-written in Rust and built to WebAssembly. The same file runs in Node, on
-the JVM and in every language that has a runtime for WebAssembly, and gives the same
-answer everywhere.
+In practice this means that LO-TEK has one description of its components, and everything else reads it: the functions in Kotlin, the completion in the editors and the messages from `lotek check`. A team that writes templates in Go or PHP should get the same help as a team that writes React.
 
-Everything is delivered through the channels your language already uses: npm and Maven
-Central, and the source code for `cargo install`. The extensions are on
-the editors' own marketplaces, and `lotek.jar` and `lotek.wasm` are attached to every
-release on GitHub. Nothing requires you to trust a
-third-party package source, and nothing you download needs a certificate to
-run.
+## Before 1.0
 
-## What is left
+The last changes to names and markup are made in the versions before 1.0. After that, they only change in a new major version. The top of the [changelog](/changelog/) lists what the promise covers.
 
-- **An extension for Zed.** Zed starts only language servers a Zed extension has
-  registered.
-- **The command line on crates.io.** Today it is installed with
-  `cargo install --git`.
-- **Neovim and Helix, tested.** The language server is tested inside VS Code, and
-  the JetBrains plugin on the IntelliJ platform. The setups for Neovim and Helix are written down, and
-  no test starts either editor.
+Version 1.0 is released when the version before it has been tried in an application for each environment, and gone through with VoiceOver on a Mac and an iPhone, without anything turning up that has to be changed in a breaking way.
 
-## What has been delivered
+## After 1.0
 
-Most of it was released in 0.32.0, and the rest in 0.34.0, on npm and on Maven
-Central, and in the IntelliJ plugin 0.3.0:
-
-- **The contract** is one file, `manifest.json`, written by LO-TEK from the code:
-  the classes and elements, the allowed values and what each builder function
-  returns, and from 0.34.0 what each class takes as content, which parts it
-  consists of, and the tokens. All the tools read it.
-- **LO-TEK for Kotlin** on Maven Central from 0.33.0, with the builder functions as
-  `enum`s, `assertLotek(html)` in ordinary tests, the manifest with types,
-  extensions for kotlinx.html and the CSS as a WebJar, and from 0.34.0 the theme as
-  functions and the builder functions in the manifest. See [Kotlin and Java](../kotlin/).
-- **One spell checker** in Rust for `lotek check`,
-  `@lo-tek/interfaces/diagnostics`, VS Code and the IntelliJ plugin from 0.3.0,
-  with line, column, rule name and suppression with a comment. The rule
-  for a part that appears twice came in 0.34.0.
-- **The themes** are built and checked by the same core, from npm and from a
-  Gradle task, and from 0.34.0 from the Maven package.
-- **The command line** runs with `npx`, `java -jar lotek.jar`, wasmtime and
-  `cargo install`. `lotek takeover` gives the copy its own name, and
-  the Gradle plugin checks templates as part of the build. See
-  [Command line](../command-line/).
-- **The language server**, `lotek lsp`, for VS Code, with setups for Neovim and
-  Helix that are not tested yet. See
-  [The editor](../the-editor/#the-language-server).
-- **Checking the finished page:** `--css` compares the stylesheets with
-  the contract, and `diagnoseRendered(page)` and `assertLotekRendered` check
-  the page as the browser has rendered it.
+- **An extension for Zed.** Zed only starts language servers that an extension has registered, so `lotek lsp` cannot be used there yet.
+- **The command line on crates.io.** Today you install the Rust version with `cargo install --git`.
+- **Tests in Neovim and Helix.** The [editor page](../the-editor/) has a set-up for both, but no test starts them. The language server is tested in VS Code, and the JetBrains plugin on the IntelliJ platform.

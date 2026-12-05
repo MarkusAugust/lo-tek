@@ -418,11 +418,11 @@ mod tests {
         // A whole page is read so: in a piece of markup a framework may
         // render the template.
         let on_page = |html: &str| -> Vec<usize> {
-            crate::diagnose_styled(
+            crate::diagnose(
                 &utf16(html),
                 &vocabulary,
-                &read_styles(".lt-label { color: red }"),
-                true,
+                Some(&read_styles(".lt-label { color: red }")),
+                crate::types::Reading::Page,
             )
             .into_iter()
             .filter(|f| f.rule == "untranslated-text")

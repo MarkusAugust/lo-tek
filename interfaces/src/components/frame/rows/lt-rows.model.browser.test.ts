@@ -40,7 +40,7 @@ import {
   unchecked,
 } from "../../../testing/model"
 import { recipePage } from "../../../testing/recipe-pages"
-import { blocks } from "../../../testing/recipes"
+import { markupBlocks } from "../../../testing/recipes"
 import { renderedMarkup } from "../../../testing/rendered"
 import { type Replacement, replace } from "../../../testing/update"
 import { defineLtRows, type LtRows } from "./lt-rows"
@@ -51,13 +51,13 @@ import "./rows.css"
 
 /** The recipe's `<lt-rows>`, without the scripts and stylesheets around it. */
 const HOST = (() => {
-  const block = blocks(recipePage("rows"), {
+  const block = markupBlocks(recipePage("rows"), {
     tab: "Datastar",
     lang: "html",
   }).find((b) => b.includes("<lt-rows>"))
   const host = block?.match(/<lt-rows>[\s\S]*?<\/lt-rows>/)?.[0]
   if (!host) throw new Error("no <lt-rows> in the recipe")
-  return host.replace(/<!--[\s\S]*?-->/g, "")
+  return host
 })()
 const TABLE = HOST.match(/<table[\s\S]*<\/table>/)?.[0] ?? ""
 const TABLE_ID = TABLE.match(/^<table[^>]*\sid="([^"]+)"/)?.[1] as string

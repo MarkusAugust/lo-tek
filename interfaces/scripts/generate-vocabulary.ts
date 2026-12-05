@@ -56,6 +56,7 @@ import {
   classDocs,
   type ElementDoc,
   elements,
+  GLOBAL_ATTRIBUTES,
 } from "./metadata"
 import { allBlocks, kotlinTab, recipePage } from "./recipes.js"
 
@@ -100,6 +101,12 @@ export function htmlData() {
       ),
       references: [{ name: "Documentation", url: docsUrl(element) }],
     })),
+    globalAttributes: Object.entries(GLOBAL_ATTRIBUTES).map(
+      ([name, { description, values, link }]) => ({
+        ...htmlDataAttribute(name, { description, value: { values } }),
+        references: [{ name: "Documentation", url: link }],
+      }),
+    ),
   }
 }
 
@@ -161,6 +168,13 @@ export function webTypes(version: string) {
               }
             : {}),
         })),
+        // Directly under `html`, so on every element.
+        attributes: Object.entries(GLOBAL_ATTRIBUTES).map(
+          ([name, { description, values, link }]) => ({
+            ...webTypesAttribute(name, { description, value: { values } }),
+            "doc-url": link,
+          }),
+        ),
       },
       /*
        * The classes, so `class="lt-…"` gets completion in the JetBrains IDEs.
@@ -242,9 +256,9 @@ function idsIn(body: string): string[] {
 }
 
 /**
- * The pointers to an id: `for`, `aria-labelledby`, `aria-controls` and
- * `href="#…"`. `write(name, value)` rewrites the attribute where the value is
- * the id.
+ * The pointers to an id: `for`, `aria-labelledby`, `aria-controls`,
+ * `popovertarget` and `href="#…"`. `write(name, value)` rewrites the attribute
+ * where the value is the id.
  */
 function mirror(
   body: string,
@@ -254,7 +268,10 @@ function mirror(
   const esc = escapeRegex(id)
   return body
     .replace(
-      new RegExp(`\\b(for|aria-labelledby|aria-controls)="${esc}"`, "g"),
+      new RegExp(
+        `\\b(for|aria-labelledby|aria-controls|popovertarget)="${esc}"`,
+        "g",
+      ),
       (_, attribute: string) => write(attribute, ""),
     )
     .replace(new RegExp(`\\bhref="#${esc}"`, "g"), () => write("href", "#"))
@@ -546,6 +563,8 @@ const OPTION_LISTS: Record<string, string> = {
   pickers: "picker",
   densities: "density",
   axes: "axis",
+  orientations: "orientation",
+  folds: "fold",
   // `lt.label({ required: "text" })`: the list is called markers, the option required.
   markers: "required",
 }
@@ -937,7 +956,14 @@ export function classesData(): Classes {
     )
   const out: Classes = {}
   for (const [name, info] of Object.entries(found)) {
-    const { content, partOf, parts, name: named, tags } = classDocs[name]
+    const {
+      content,
+      partOf,
+      parts,
+      name: named,
+      tags,
+      removed,
+    } = classDocs[name]
     out[name] = {
       component: info.component,
       title: info.title,
@@ -950,6 +976,7 @@ export function classesData(): Classes {
       ...(info.texts ? { texts: info.texts } : {}),
       ...(tags ? { tags: withTypes(name, tags) } : {}),
       attributes: info.attributes,
+      ...(removed ? { removed } : {}),
     }
   }
   return out

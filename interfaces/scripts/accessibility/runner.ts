@@ -51,7 +51,12 @@ export type PlatformNode = {
 }
 
 /** A node found by its element's id, and the text of the whole document, as a screen reader reads it. */
-export type Found = { node: PlatformNode | null; document: string }
+export type Found = {
+  node: PlatformNode | null
+  document: string
+  /** What the platform gave instead, when there is no node. */
+  missing?: string | null
+}
 
 export type Focused = { node: PlatformNode | null; ancestors: PlatformNode[] }
 
@@ -238,11 +243,17 @@ function compare(
   )
   const actual = node.name.trim()
   if (wrongName && "name" in wrongName) {
-    if (actual === expected.name)
-      problems.push(
-        `name "${actual}" as AccName says now: the known deviation for ${engine} at ${at} is gone, remove it from platform.ts`,
-      )
-    else if (actual !== wrongName.name)
+    if (actual === expected.name) {
+      // The core's expectation is its own name, and it can be the wrong one too.
+      if (expected.name === wrongName.name)
+        problems.push(
+          `name "${actual}" was expected, and is the name the known deviation for ${engine} at ${at} says is wrong`,
+        )
+      else if (!wrongName.unstable)
+        problems.push(
+          `name "${actual}" as AccName says now: the known deviation for ${engine} at ${at} is gone, remove it from platform.ts`,
+        )
+    } else if (actual !== wrongName.name)
       problems.push(
         `name "${actual}", neither "${expected.name}" nor the known "${wrongName.name}"`,
       )
@@ -364,6 +375,8 @@ async function named(
         )
     } else {
       problems.push(...compare(platform, engine, at, what, n.is, found.node))
+      if (!found.node && found.missing)
+        problems.push(`the tree was:\n${found.missing}`)
       emptyName ||= emptied(n.is, found.node)
     }
   }

@@ -17,7 +17,8 @@
 
 import { beforeEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { contrastRatio } from "./testing/color.js"
+import { contrastRatio, rgb } from "./testing/color.js"
+import { SURFACES } from "./tokens/surfaces"
 
 import "./tokens/tokens.css"
 import "./components/css/accordion/accordion.css"
@@ -25,6 +26,8 @@ import "./components/css/button/button.css"
 import "./components/css/checkbox/checkbox.css"
 import "./components/css/radio/radio.css"
 import "./components/css/switch/switch.css"
+import "./components/css/menu/menu.css"
+import "./components/css/navigation/navigation.css"
 import "./components/css/pagination/pagination.css"
 import "./components/css/table/table.css"
 import "./components/frame/tabs/tabs.css"
@@ -53,19 +56,29 @@ const CASES: Case[] = [
     selector: ".lt-button",
   },
   {
-    rule: '.lt-button[data-variant="secondary"]:hover:not( :disabled, [aria-disabled="true"] )',
+    rule: '.lt-button[data-variant="secondary"]:where( :not([aria-pressed="true"]) ):hover:not(:disabled, [aria-disabled="true"])',
     markup: `<button class="lt-button" data-variant="secondary">Cancel</button>`,
     selector: ".lt-button",
   },
   {
-    rule: '.lt-button[data-variant="ghost"]:hover:not( :disabled, [aria-disabled="true"] )',
+    rule: '.lt-button[data-variant="ghost"]:where(:not([aria-pressed="true"])):hover:not( :disabled, [aria-disabled="true"] )',
     markup: `<button class="lt-button" data-variant="ghost">Close</button>`,
     selector: ".lt-button",
   },
   {
-    rule: '.lt-button[data-variant="danger"]:hover:not( :disabled, [aria-disabled="true"] )',
+    rule: '.lt-button[data-variant="danger"]:where(:hover, [aria-pressed="true"]):where( :not(:disabled, [aria-disabled="true"]) )',
     markup: `<button class="lt-button" data-variant="danger">Delete</button>`,
     selector: ".lt-button",
+  },
+  {
+    rule: ':is(.lt-menu > li, .lt-menu > li > form) > .lt-button[data-variant="danger"]:not( :hover, :disabled, [aria-disabled="true"], [aria-pressed="true"] )',
+    markup: `<ul class="lt-menu"><li><button class="lt-button" data-variant="danger" type="button">Write it off</button></li></ul>`,
+    selector: ".lt-button",
+  },
+  {
+    rule: '.lt-navigation__list a:where(:not([class~="lt-button"])):hover',
+    markup: `<nav class="lt-navigation"><ul class="lt-navigation__list"><li><a href="#">Incidents</a></li></ul></nav>`,
+    selector: ".lt-navigation__list a",
   },
   {
     rule: '.lt-pagination a:not([aria-current="page"]):hover, .lt-pagination button:hover:not(:disabled):not([aria-current="page"])',
@@ -141,23 +154,20 @@ const WITHOUT_MOUSE = [
 /**
  * The colour as `rgb`, or an error.
  *
- * Anything other than `rgb()` and `rgba()` with alpha 1 is rejected rather
- * than interpreted. The first version read the first three numbers in the
- * string, and would have read `color(srgb 0.13 0.43 0.73)` as 0, 0 and 0
- * without a word, giving a wrong ratio that looked right. No component uses
- * such values today, so this is the place to speak up if one does.
+ * Anything other than `rgb()`, `rgba()` and `color(srgb …)` with alpha 1 is
+ * rejected rather than interpreted. The first version read the first three
+ * numbers in the string, whatever the colour space, giving a wrong ratio that
+ * looked right.
  */
 function toRgb(value: string) {
-  const match = value.match(
-    /^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)\s*(?:[,/]\s*([\d.]+)\s*)?\)$/,
-  )
-  if (!match) throw new Error(`Not an rgb colour: ${value}`)
-  if (match[4] !== undefined && Number(match[4]) !== 1) {
+  if (!/^(rgba?\(|color\(srgb )/.test(value))
+    throw new Error(`Not an rgb colour: ${value}`)
+  const color = rgb(value)
+  if (color.a !== 1)
     throw new Error(
       `Semi-transparent colour, which the test does not compute: ${value}`,
     )
-  }
-  return { r: Number(match[1]), g: Number(match[2]), b: Number(match[3]) }
+  return color
 }
 
 /**
@@ -189,14 +199,15 @@ function visibleBackground(element: Element): string {
  * `mouseleave` that never came would make the two readings equal without
  * anything being wrong.
  */
-function mountTwice(markup: string) {
+function mountTwice(markup: string, area?: string) {
   /*
    * `position: relative` on each copy is not decoration: an absolutely
    * positioned child, such as the suggestion list, would otherwise measure
    * from the same origin in both copies and lie on top of the other.
    */
   document.body.innerHTML = `
-    <div id="surface" style="background: var(--lt-color-neutral-canvas)">
+    <div id="surface" style="background: var(--lt-color-neutral-canvas)"
+         ${area ? `data-surface="${area}"` : ""}>
       <div id="under-mouse" style="position: relative">${markup}</div>
       <div id="at-rest" style="position: relative">${markup}</div>
     </div>`
@@ -212,8 +223,11 @@ function mountTwice(markup: string) {
   return find
 }
 
-for (const appearance of ["light", "dark"] as const) {
-  describe(`hover in the ${appearance} theme`, () => {
+for (const [appearance, area] of (["light", "dark"] as const).flatMap((a) =>
+  [undefined, ...SURFACES].map((s) => [a, s] as const),
+)) {
+  const where = area ? ` on data-surface="${area}"` : ""
+  describe(`hover in the ${appearance} theme${where}`, () => {
     beforeEach(() => {
       document.documentElement.dataset.theme = appearance
     })
@@ -221,7 +235,7 @@ for (const appearance of ["light", "dark"] as const) {
     it.each(
       CASES.map((c) => [c.rule, c] as const),
     )("%s keeps the contrast under the mouse", async (_name, testCase) => {
-      const find = mountTwice(testCase.markup)
+      const find = mountTwice(testCase.markup, area)
       const element = find("under-mouse", testCase.selector)
       const resting = find("at-rest", testCase.selector)
 
@@ -340,6 +354,7 @@ describe("hover does not beat the state", () => {
         <button class="lt-button" data-variant="secondary" id="secondary-off" disabled>Off</button>
         <button class="lt-button" data-variant="ghost" id="ghost-off" disabled>Off</button>
         <button class="lt-button" data-variant="danger" id="danger-off" disabled>Off</button>
+        <button class="lt-button" aria-pressed="true" id="pressed-off" disabled>Off</button>
         <input type="checkbox" class="lt-checkbox" id="box-plain" />
         <input type="checkbox" class="lt-checkbox" id="box-invalid" data-state="invalid" />
         <input type="checkbox" class="lt-checkbox" id="box-checked" checked />
@@ -362,7 +377,12 @@ describe("hover does not beat the state", () => {
     expect(border("box-plain")).not.toBe(rest)
   })
 
-  for (const id of ["secondary-off", "ghost-off", "danger-off"]) {
+  for (const id of [
+    "secondary-off",
+    "ghost-off",
+    "danger-off",
+    "pressed-off",
+  ]) {
     it(`gives no hover colour to ${id}`, async () => {
       const rest = atRest(id, surfaceAndText)
       await over(id)
@@ -386,4 +406,26 @@ describe("hover does not beat the state", () => {
       expect(border(id)).toBe(rest)
     })
   }
+})
+
+describe("a danger action in a menu", () => {
+  it("has only its text in the colour, until the mouse is over it", async () => {
+    document.body.innerHTML = `
+      <div id="parking" style="inline-size: 3rem; block-size: 3rem"></div>
+      <ul class="lt-menu">
+        <li><button class="lt-button" data-variant="ghost" type="button" id="open">Open</button></li>
+        <li><button class="lt-button" data-variant="danger" type="button" id="danger">Write it off</button></li>
+      </ul>`
+    await userEvent.hover(document.getElementById("parking") as HTMLElement)
+
+    const surface = (id: string) =>
+      getComputedStyle(document.getElementById(id) as Element).backgroundColor
+    const text = (id: string) =>
+      getComputedStyle(document.getElementById(id) as Element).color
+    expect(atRest("danger", surface)).toBe("rgba(0, 0, 0, 0)")
+    expect(text("danger")).not.toBe(text("open"))
+
+    await over("danger")
+    expect(surface("danger")).not.toBe("rgba(0, 0, 0, 0)")
+  })
 })

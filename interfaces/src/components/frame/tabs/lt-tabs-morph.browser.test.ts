@@ -52,7 +52,7 @@ import {
 import { waitForPaint } from "../../../testing/a11y"
 import { setAddress } from "../../../testing/address"
 import { attr } from "../../../testing/markup"
-import { datastarPatch as patch } from "../../../testing/update"
+import { datastarPatch as patch, replace } from "../../../testing/update"
 import { defineLtField } from "../field/lt-field"
 import { defineLtPopover } from "../popover/lt-popover"
 import { defineLtSuggestion } from "../suggestion/lt-suggestion"
@@ -78,14 +78,17 @@ const BAR = `<lt-tabs id="claim-tabs">
   ${NAMES.map((n, i) => `<section class="lt-tabs__panel" id="${KEYS[i]}"><h2>${n}</h2><p>Content</p></section>`).join("\n  ")}
 </lt-tabs>`
 
-/** What `lt.tabs()` writes: links, the panels' ids, the headings' ids and the classes. */
-const TABS = tabs({ id: "file", keys: KEYS, label: "Parts of the claim" })
-const FROM_BUILDER = `<lt-tabs id="claim-tabs">
-  <ul ${attr(TABS.list)}>
-    ${TABS.tabs.map((t, i) => `<li><a ${attr(t)}>${NAMES[i]}</a></li>`).join("\n    ")}
+/** What `lt.tabs()` writes: links, the links', panels' and headings' ids, and the classes. */
+const fromBuilder = (keys: string[], names: string[]) => {
+  const t = tabs({ id: "file", keys, label: "Parts of the claim" })
+  return `<lt-tabs id="claim-tabs">
+  <ul ${attr(t.list)}>
+    ${t.tabs.map((tab, i) => `<li><a ${attr(tab)}>${names[i]}</a></li>`).join("\n    ")}
   </ul>
-  ${TABS.panels.map((p, i) => `<section ${attr(p)}><h2 ${attr(TABS.headings[i])}>${NAMES[i]}</h2><p>Content</p></section>`).join("\n  ")}
+  ${t.panels.map((p, i) => `<section ${attr(p)}><h2 ${attr(t.headings[i])}>${names[i]}</h2><p>Content</p></section>`).join("\n  ")}
 </lt-tabs>`
+}
+const FROM_BUILDER = fromBuilder(KEYS, NAMES)
 
 function links(): HTMLAnchorElement[] {
   return [
@@ -187,6 +190,28 @@ describe("lt-tabs through Datastar's morph", () => {
     expect(r.names).toEqual(NAMES)
     expect(r.reported).toEqual([])
   })
+
+  for (const way of ["Datastar", "idiomorph"] as const)
+    it(`markup from lt.tabs(): focus stays on the tab when the server puts one before it (${way})`, async () => {
+      // The morph knows a link by its id. Without one, the link the user was
+      // on became the new tab, and the arrow keys started from the wrong one.
+      document.body.innerHTML = FROM_BUILDER
+      await customElements.whenDefined("lt-tabs")
+      await waitForPaint()
+      links()[1].focus()
+      links()[1].click()
+      await waitForPaint()
+
+      replace(
+        way,
+        "claim-tabs",
+        fromBuilder(["new", ...KEYS], ["New", ...NAMES]),
+      )
+      await waitForPaint()
+
+      expect(selected()).toEqual(["false", "false", "true", "false"])
+      expect(document.activeElement?.textContent).toBe("Attachments")
+    })
 
   it("bare markup in a patch that wraps the tab list: the same", async () => {
     /*
@@ -374,9 +399,9 @@ describe("lt-popover through Datastar's morph", () => {
 </lt-popover>`
 
   /** What `lt.popover()` and the Kotlin binding write. */
-  const MENU_MANUAL = `<lt-popover id="menu-host">
-  <button class="lt-button" aria-controls="menu">Actions</button>
-  <div class="lt-popover" id="menu" popover="manual"><button>Delete</button></div>
+  const MENU_BUILT = `<lt-popover id="menu-host">
+  <button class="lt-button" type="button" aria-expanded="false" aria-controls="menu" popovertarget="menu">Actions</button>
+  <div class="lt-popover" id="menu" popover="auto"><button>Delete</button></div>
 </lt-popover>`
 
   async function openAndPatch(markup: string) {
@@ -435,7 +460,7 @@ describe("lt-popover through Datastar's morph", () => {
   })
 
   it("id and popover from the server: the panel is morphed, stays open, and focus stays", async () => {
-    const r = await openAndPatch(MENU_MANUAL)
+    const r = await openAndPatch(MENU_BUILT)
     expect(r).toEqual({
       sameButton: true,
       samePanel: true,

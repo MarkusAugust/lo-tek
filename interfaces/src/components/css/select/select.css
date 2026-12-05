@@ -46,6 +46,11 @@
     background-repeat: no-repeat;
   }
 
+  /* In the label, under its text, as in input.css. */
+  :where(label) .lt-select {
+    margin-block-start: var(--lt-spacing-1);
+  }
+
   /* The arrow is two gradients, and `background-position` has no logical
      variant. The mirrored version is the same two pieces, moved to the left
      edge and swapped: the one that was outermost is now innermost. From the
@@ -93,7 +98,7 @@
   }
 
   .lt-select[data-state="invalid"]:focus-visible {
-    outline-color: var(--lt-color-danger-text);
+    outline-color: var(--lt-surface-ring, var(--lt-color-danger-text));
   }
 
   .lt-select[data-state="success"] {
@@ -102,7 +107,7 @@
   }
 
   .lt-select[data-state="success"]:focus-visible {
-    outline-color: var(--lt-color-success-text);
+    outline-color: var(--lt-surface-ring, var(--lt-color-success-text));
   }
 
   /* Disabled wins over a state. `[data-state]` used to come after

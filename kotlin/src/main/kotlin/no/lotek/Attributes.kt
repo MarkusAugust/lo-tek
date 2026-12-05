@@ -13,8 +13,19 @@ package no.lotek
  * ```
  */
 class Attributes(values: Map<String, String> = emptyMap()) : Map<String, String> by LinkedHashMap(values) {
-    /** The set with the attributes from [other] added. Those from [other] win. */
-    operator fun plus(other: Map<String, String>): Attributes = Attributes(LinkedHashMap(this).apply { putAll(other) })
+    /**
+     * The set with the attributes from [other] added. Those from [other] win, and the
+     * classes are joined: `Lt.label() + Lt.srOnly()` has both, as `lt.toHtml(a, b)` in
+     * TypeScript and `lt(a, b)` in kotlinx.html give.
+     */
+    operator fun plus(other: Map<String, String>): Attributes =
+        Attributes(
+            LinkedHashMap(this).apply {
+                for ((name, value) in other) {
+                    merge(name, value) { earlier, added -> if (name == "class") joinClasses(earlier, added) else added }
+                }
+            },
+        )
 
     /**
      * The attributes as HTML, with the values escaped: `class="lt-button" hidden`.
@@ -32,6 +43,13 @@ class Attributes(values: Map<String, String> = emptyMap()) : Map<String, String>
     override fun toString(): String = toHtml()
 
     private companion object {
+        /** The classes in both, in order and without duplicates. */
+        fun joinClasses(earlier: String, added: String): String =
+            "$earlier $added".split(SPACE).filter { it.isNotEmpty() }.distinct().joinToString(" ")
+
+        /** What HTML separates classes with. */
+        private val SPACE = Regex("[ \\t\\n\\u000C\\r]+")
+
         fun escape(value: String): String =
             buildString(value.length) {
                 for (c in value) {

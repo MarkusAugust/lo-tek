@@ -311,7 +311,11 @@ internal object Handwritten {
 
         return TabsParts(
             list = Attributes(mapOf("class" to "lt-tabs__list", "aria-label" to label)),
-            tabs = tabKeys.map { key -> Attributes(mapOf("href" to "#${panelId(key)}")) },
+            // The id is what a morph knows the link by, so focus stays on the user's
+            // tab when the server puts another one before it.
+            tabs = tabKeys.map { key ->
+                Attributes(mapOf("id" to "$id-$key-tab", "href" to "#${panelId(key)}"))
+            },
             panels = tabKeys.map { key ->
                 Attributes(mapOf("id" to panelId(key), "class" to "lt-tabs__panel"))
             },

@@ -9,11 +9,16 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::accessibility::is_known_role;
-use crate::diagnose::{followed_by_end, read_attributes, tag_end, ReadAttribute};
+use crate::diagnose::{
+    attribute, class_from_elsewhere, followed_by_end, read_attributes, spread, tag_end,
+    ReadAttribute,
+};
 use crate::text::*;
 use crate::types::*;
 
 const LINK: &str = "https://lo-tek.sobernetics.no/components/field/";
+const LABEL_LINK: &str = "https://lo-tek.sobernetics.no/components/label/";
+const FIELDSET_LINK: &str = "https://lo-tek.sobernetics.no/components/fieldset/";
 const SUMMARY_LINK: &str = "https://lo-tek.sobernetics.no/components/error-summary/";
 const IDS_LINK: &str = "https://lo-tek.sobernetics.no/markup-and-behaviour/";
 
@@ -55,6 +60,8 @@ fn is_field(node: &Node) -> bool {
             .and_then(|a| a.value.as_deref())
             .is_some_and(|t| equals(&lowercase(t), "hidden")),
         "select" | "textarea" | "button" | "fieldset" => true,
+        // What a component renders, the source does not say.
+        name if is_component(name) => true,
         // An editable element is a text field, with or without a role.
         _ if value(node, "contenteditable").is_some_and(|a| {
             !a.value
@@ -94,12 +101,14 @@ fn role_of(node: &Node) -> Option<String> {
 /// its wiring both end with.
 pub(crate) const HOW: &str = "Write for on the label and id on the field in the template, or put the label around the field. If the code that renders the markup can call a builder function, lt.field({ id }) or Lt.field(id = ...) does it.";
 
-/// The attributes that point at ids, and what the screen reader loses when they miss.
+/// The attributes that point at ids, and what the screen reader loses when
+/// they miss. `popovertarget` has its own message: there everybody loses.
 const REFERENCES: &[(&str, &str)] = &[
     ("for", "the label"),
     ("aria-describedby", "the description"),
     ("aria-labelledby", "the name"),
     ("aria-controls", "the wiring to what the element controls"),
+    ("popovertarget", ""),
 ];
 
 const LABELABLE: &[&str] = &[
@@ -427,9 +436,26 @@ fn self_closing(b: &[u16]) -> bool {
         })
 }
 
+/// The name of a tag as the tree has it. HTML does not see the case of it,
+/// and gets lower case. A component keeps its own, so `<Form>`, in JSX or as
+/// a type in `useState<Form>()`, is not a `<form>`.
+pub(crate) fn name_of(written: &[u16], reading: Reading) -> String {
+    let component = if reading.compiled() {
+        // There, every name with a capital is one, also `<A>`.
+        written.first().is_some_and(|c| (65..=90).contains(c))
+    } else {
+        is_component_name(written)
+    };
+    lossy(&if component {
+        written.to_vec()
+    } else {
+        lowercase(written)
+    })
+}
+
 /// The elements on the page as a tree, in the order they appear.
-pub(crate) fn tree(source: &[u16]) -> Vec<Node> {
-    walk(source).0
+pub(crate) fn tree(source: &[u16], reading: Reading) -> Vec<Node> {
+    walk(source, reading).0
 }
 
 /// What the page holds, in document order: an element by its index in the
@@ -446,7 +472,7 @@ pub(crate) enum Item {
 /// The elements as [`tree`] reads them, and the text between them. The one
 /// reading of a page's structure in the core: the checks use the elements,
 /// and the accessibility tree the text as well.
-pub(crate) fn walk(source: &[u16]) -> (Vec<Node>, Vec<Item>) {
+pub(crate) fn walk(source: &[u16], reading: Reading) -> (Vec<Node>, Vec<Item>) {
     let mut nodes: Vec<Node> = Vec::new();
     let mut items: Vec<Item> = Vec::new();
     let mut stack: Vec<usize> = Vec::new();
@@ -469,7 +495,7 @@ pub(crate) fn walk(source: &[u16]) -> (Vec<Node>, Vec<Item>) {
         }
         text_start = end + 1;
         i = end + 1;
-        let name = lossy(&lowercase(&source[name_start..name_end]));
+        let name = name_of(&source[name_start..name_end], reading);
         if closer {
             if let Some(at) = stack.iter().rposition(|&n| nodes[n].name == name) {
                 stack.truncate(at);
@@ -477,22 +503,36 @@ pub(crate) fn walk(source: &[u16]) -> (Vec<Node>, Vec<Item>) {
             continue;
         }
         let b = &source[name_end..end];
-        let self_closes = self_closing(b);
+        // A compiler closes every tag with a slash, also right after an
+        // attribute: `<button {...props}/>`.
+        let self_closes = self_closing(b) || (reading.compiled() && b.last() == Some(&SLASH));
         let foreign = name == "svg"
             || name == "math"
             || stack
                 .iter()
                 .any(|&n| nodes[n].name == "svg" || nodes[n].name == "math");
+        let mut attributes =
+            read_attributes(if self_closes { &b[..b.len() - 1] } else { b }, name_end);
+        if reading == Reading::Jsx {
+            for a in &mut attributes {
+                if equals(&a.name, "htmlfor") {
+                    a.name = utf16("for");
+                }
+            }
+        }
         nodes.push(Node {
             name_start,
             name_end: name_start + (name_end - name_start),
-            attributes: read_attributes(if self_closes { &b[..b.len() - 1] } else { b }, name_end),
+            attributes,
             parent: stack.last().copied(),
             name,
         });
         let index = nodes.len() - 1;
         items.push(Item::Element(index));
-        if !VOID.contains(&nodes[index].name.as_str()) && !(self_closes && foreign) {
+        if !VOID.contains(&nodes[index].name.as_str())
+            // A browser closes a tag with a slash only in SVG and MathML.
+            && !(self_closes && (foreign || reading.compiled()))
+        {
             stack.push(index);
         }
     }
@@ -525,17 +565,262 @@ fn findings(
     }
 }
 
+/// The roles that can be invalid, by `aria-invalid` in WAI-ARIA 1.2. Not
+/// `radio`, `group` or `button`.
+const INVALID_ROLES: &[&str] = &[
+    "checkbox",
+    "combobox",
+    "listbox",
+    "radiogroup",
+    "searchbox",
+    "slider",
+    "spinbutton",
+    "switch",
+    "textbox",
+];
+
+/// Whether the field is one `aria-invalid` is for: what an error text beside
+/// it says is wrong, the field itself can say too.
+fn can_be_invalid(node: &Node) -> bool {
+    match node.name.as_str() {
+        "input" => {
+            let kind = value(node, "type")
+                .and_then(|a| a.value.as_deref())
+                .map(|t| lossy(&lowercase(t)))
+                .unwrap_or_default();
+            !["radio", "hidden", "submit", "button", "reset", "image"].contains(&kind.as_str())
+        }
+        "select" | "textarea" => true,
+        _ => role_of(node).is_some_and(|r| INVALID_ROLES.contains(&r.as_str())),
+    }
+}
+
+/// Whether the field says it is invalid, or may: bound to a script, or from a
+/// spread.
+fn may_be_invalid(node: &Node) -> bool {
+    spread(&node.attributes)
+        || attribute(&node.attributes, "aria-invalid").is_some_and(|a| {
+            !equals(&a.name, "aria-invalid")
+                || a.value.as_deref().is_some_and(|v| {
+                    let v = lowercase(trimmed(v));
+                    !v.is_empty() && !equals(&v, "false")
+                })
+        })
+}
+
+/// Classes that hide an element in the frameworks most pages have them from.
+const HIDING: &[&str] = &["hidden", "invisible", "d-none", "is-hidden", "hide"];
+
+/// Whether something else than `hidden` may keep the node from showing,
+/// itself or through an ancestor: a script, as `data-show`, `x-show`, `v-if`
+/// or a bound `hidden`, `class` or `style`, a style written on it, a class
+/// that hides, or a `<noscript>`. What a script has hidden in the page it was
+/// read from has the style.
+fn may_be_hidden(nodes: &[Node], node: usize) -> bool {
+    const DECIDES: &[&str] = &[
+        "data-show",
+        "x-show",
+        "x-if",
+        "x-cloak",
+        "v-show",
+        "v-if",
+        "v-else-if",
+        "v-else",
+        "v-cloak",
+    ];
+    ancestors(nodes, node).any(|i| {
+        let n = &nodes[i];
+        n.name == "noscript"
+            || class_from_elsewhere(&n.attributes)
+            || attribute(&n.attributes, "hidden").is_some()
+            || n.attributes.iter().any(|a| {
+                let name = lossy(&lowercase(&a.name));
+                DECIDES.contains(&name.as_str())
+                    // `:style`, `data-style:display`, `[style.display]`.
+                    || (name != "style" && name.contains("style"))
+            })
+            || has_class(n, |c| HIDING.iter().any(|h| equals(c, h)))
+            || value(n, "style")
+                .and_then(|a| a.value.as_deref())
+                .is_some_and(|v| {
+                    let compact: Utf16 =
+                        lowercase(v).into_iter().filter(|&c| !is_space(c)).collect();
+                    ["display:none", "visibility:hidden"]
+                        .iter()
+                        .any(|h| contains_str(&compact, h))
+                })
+    })
+}
+
+/// Whether the field says it is required, or cannot be filled in, or may:
+/// bound to a script, or from a spread.
+fn says_required(node: &Node) -> bool {
+    spread(&node.attributes)
+        || ["required", "aria-required", "disabled", "readonly"]
+            .iter()
+            .any(|name| attribute(&node.attributes, name).is_some())
+}
+
+/// `marker-without-required`: the label marks the field as required, and the
+/// field is not. The marker is a star or a word beside the name, and no more. A field that
+/// cannot be filled in cannot be required, and neither can a range or a
+/// colour, which always has a value. `required` on one radio button is
+/// required on all with its name, which are in `radios`.
+fn marker_without_required(
+    nodes: &[Node],
+    n: usize,
+    ids: &HashMap<Utf16, usize>,
+    radios: &HashSet<Utf16>,
+) -> Option<Finding> {
+    let label = &nodes[n];
+    // <lt-field> gives its label the class.
+    let ours = label.name == "label"
+        && (has_class(label, |c| equals(c, "lt-label"))
+            || within(nodes, n, |m| m.name == "lt-field"));
+    if !ours {
+        return None;
+    }
+    let marker = value(label, "data-required")?;
+    let target = match value(label, "for") {
+        Some(a) => *ids.get(&decode(a.value.as_deref()?))?,
+        None => (n + 1..nodes.len())
+            .take_while(|&m| ancestors(nodes, m).any(|a| a == n))
+            .find(|&m| LABELABLE.contains(&nodes[m].name.as_str()))?,
+    };
+    let field = &nodes[target];
+    let kind = value(field, "type")
+        .and_then(|a| a.value.as_deref())
+        .map(|t| lossy(&lowercase(t)))
+        .unwrap_or_default();
+    let fillable = match field.name.as_str() {
+        "select" | "textarea" => true,
+        "input" => ![
+            "hidden", "range", "color", "submit", "button", "reset", "image",
+        ]
+        .contains(&kind.as_str()),
+        _ => false,
+    };
+    let disabled = || {
+        ancestors(nodes, target).any(|i| {
+            nodes[i].name == "fieldset" && attribute(&nodes[i].attributes, "disabled").is_some()
+        })
+    };
+    let in_group = kind == "radio" && non_empty(field, "name").is_some_and(|n| radios.contains(n));
+    if !fillable || says_required(field) || in_group || disabled() {
+        return None;
+    }
+    let empty = if marker.non_empty_value().is_none() {
+        " data-required marks it without a value too, as a template that writes data-required=\"\" for nothing does."
+    } else {
+        ""
+    };
+    Some(findings(
+        "marker-without-required",
+        marker.start,
+        marker.value_end,
+        Severity::Info,
+        LABEL_LINK,
+        format!(
+            "The label marks the field as required, and <{}> is not: the marker is text beside the name, and neither the browser nor a screen reader knows that the field must be filled in. Write required on the field, or aria-required=\"true\" when the browser is not to stop the form. If the field is optional, take data-required off the label.{empty}",
+            field.name
+        ),
+    ))
+}
+
+/// `marker-without-required` on a group: the legend marks it as required, and
+/// the form is sent without a choice.
+///
+/// Only where nothing else can be meant. There is no `required` for a group of
+/// checkboxes, and the marker over a mixed group may be about the other field,
+/// so the group has radio buttons and no other field. One that is chosen from
+/// the start always gives an answer, and `required` on one is required on all.
+fn legend_without_required(nodes: &[Node], n: usize, radios: &HashSet<Utf16>) -> Option<Finding> {
+    let legend = &nodes[n];
+    if legend.name != "legend" || !has_class(legend, |c| equals(c, "lt-legend")) {
+        return None;
+    }
+    let marker = value(legend, "data-required")?;
+    let group = ancestors(nodes, n).find(|&i| nodes[i].name == "fieldset")?;
+    let disabled = |from: usize| {
+        ancestors(nodes, from).any(|i| {
+            nodes[i].name == "fieldset" && attribute(&nodes[i].attributes, "disabled").is_some()
+        })
+    };
+    if disabled(group) {
+        return None;
+    }
+    let given = |node: &Node, names: &[&str]| {
+        spread(&node.attributes)
+            || names
+                .iter()
+                .any(|name| attribute(&node.attributes, name).is_some())
+    };
+    let mut choices = 0;
+    for m in (group..nodes.len()).take_while(|&m| ancestors(nodes, m).any(|a| a == group)) {
+        let node = &nodes[m];
+        if given(node, &["aria-required"]) {
+            return None;
+        }
+        let kind = value(node, "type")
+            .and_then(|a| a.value.as_deref())
+            .map(|t| lossy(&lowercase(t)))
+            .unwrap_or_default();
+        match node.name.as_str() {
+            "input" if kind == "radio" => {
+                let elsewhere = non_empty(node, "name").is_some_and(|n| radios.contains(n));
+                if elsewhere || given(node, &["required", "checked"]) {
+                    return None;
+                }
+                if attribute(&node.attributes, "disabled").is_none() && !disabled(m) {
+                    choices += 1;
+                }
+            }
+            "input"
+                if ["hidden", "submit", "button", "reset", "image"].contains(&kind.as_str()) => {}
+            "input" | "select" | "textarea" => return None,
+            // A web component may be the field.
+            name if name.contains('-') => return None,
+            _ => {}
+        }
+    }
+    if choices == 0 {
+        return None;
+    }
+    Some(findings(
+        "marker-without-required",
+        marker.start,
+        marker.value_end,
+        Severity::Info,
+        FIELDSET_LINK,
+        "The legend marks the group as required, and no radio button in it is: the marker is text beside the name, so the form is sent without a choice. Write required on the radio buttons, and the browser stops a form without novalidate. If the choice is optional, take data-required off the legend.".to_string(),
+    ))
+}
+
 /// All findings about the wiring on the page, in the order they appear.
 ///
 /// `page` is the page as [`page_source`] reads it. `diagnose_page` already
 /// has it, and does not make it again for every call.
 pub fn check_references(page: &[u16]) -> Vec<Finding> {
-    let (nodes, items) = walk(page);
+    let (nodes, items) = walk(page, Reading::Page);
     let mut out = Vec::new();
     let mut ids: HashMap<Utf16, usize> = HashMap::new();
     // The ids a field names in aria-describedby. Only a field: a help text a
     // table points at is read with the table, not with any field.
     let mut described_by: HashSet<Utf16> = HashSet::new();
+    // The fields that can be invalid, by each id in their aria-describedby.
+    let mut invalid_by: HashMap<Utf16, Vec<usize>> = HashMap::new();
+    // The names of the radio buttons where one is required.
+    let radios: HashSet<Utf16> = nodes
+        .iter()
+        .filter(|n| {
+            n.name == "input"
+                && (spread(&n.attributes)
+                    || ["required", "aria-required"]
+                        .iter()
+                        .any(|name| attribute(&n.attributes, name).is_some()))
+        })
+        .filter_map(|n| non_empty(n, "name").cloned())
+        .collect();
     // What on the page points at each id, in the order of POINTERS.
     let mut pointed: HashMap<Utf16, [bool; 5]> = HashMap::new();
     // The ids that stand on more than one element: where the value starts,
@@ -579,8 +864,17 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                     pointed.entry(part.to_vec()).or_default()[kind] = true;
                     if *name == "aria-describedby" && is_field(node) {
                         described_by.insert(part.to_vec());
+                        if can_be_invalid(node) {
+                            invalid_by.entry(part.to_vec()).or_default().push(n);
+                        }
                     }
                 }
+            }
+        }
+        // What <lt-field> adds to aria-describedby on its control.
+        if node.name == "lt-field" {
+            if let Some(v) = value(node, "described-by").and_then(|a| a.value.as_deref()) {
+                described_by.extend(words(&decode(v)).into_iter().map(|(_, id)| id.to_vec()));
             }
         }
         // A link is an <a> or an <area>. <use href> in SVG is not one.
@@ -656,6 +950,8 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                             // worked out from; there is no label to lose.
                             if *name == "for" && node.name == "output" {
                                 "The <output> is then not tied to the field it shows the result of".to_string()
+                            } else if *name == "popovertarget" {
+                                "The browser then opens nothing when the button is pressed".to_string()
                             } else {
                                 format!("The screen reader loses {loses}")
                             },
@@ -668,13 +964,14 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                                 "for" => format!(" {HOW}"),
                                 "aria-describedby" => " Write that id on the text that describes this element, or take it out of aria-describedby.".into(),
                                 "aria-labelledby" => " Write that id on the element that names this one, or take it out of aria-labelledby.".into(),
+                                "popovertarget" => " Write that id on the panel.".into(),
                                 _ => String::new(),
                             }
                         ),
                     )),
                     Some(&found) => {
                         let f = &nodes[found].name;
-                        if *name == "for" && node.name == "label" && !LABELABLE.contains(&f.as_str()) && !f.contains('-') {
+                        if *name == "for" && node.name == "label" && !LABELABLE.contains(&f.as_str()) && !f.contains('-') && !is_component(f) {
                             out.push(findings(
                     "for-points-nowhere",
                                 at,
@@ -719,6 +1016,9 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                 }
             }
         }
+
+        out.extend(marker_without_required(&nodes, n, &ids, &radios));
+        out.extend(legend_without_required(&nodes, n, &radios));
 
         if within(&nodes, n, |m| m.name == "lt-field") {
             continue;
@@ -768,6 +1068,34 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                         }))
             })
         };
+        // The error text shows, and no field it describes says it is wrong.
+        if has_class(node, |c| equals(c, "lt-error-text"))
+            && !equals(variant, "warning")
+            && !silent
+            && !is_hidden(&nodes, n)
+            && !may_be_hidden(&nodes, n)
+        {
+            let fields: Vec<&Node> = non_empty(node, "id")
+                .and_then(|id| invalid_by.get(&decode(id)))
+                .map(|fields| fields.iter().map(|&f| &nodes[f]).collect())
+                .unwrap_or_default();
+            if let Some(first) = fields
+                .first()
+                .filter(|_| !fields.iter().any(|f| may_be_invalid(f)))
+            {
+                out.push(findings(
+                    "error-without-invalid",
+                    node.name_start,
+                    node.name_end,
+                    Severity::Info,
+                    LINK,
+                    format!(
+                        "The error text shows, and <{}>, which it describes, does not have aria-invalid=\"true\". A screen reader reads the text with the field, and does not say that the field is wrong. Write aria-invalid=\"true\" on it while the text shows, and data-state=\"invalid\" for the look, or put the field and the text in <lt-field>, which writes both in the browser. lt.field({{ id, error: true, invalid: true }}) and Lt.field(id = ..., error = true, invalid = true) write them too.",
+                        first.name
+                    ),
+                ));
+            }
+        }
         if let Some((kind, typescript, kotlin)) = kind {
             if !live && !silent && !is_hidden(&nodes, n) && !in_name() {
                 let id = non_empty(node, "id");
@@ -815,10 +1143,18 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                         })
                         .map(|on| format!(" If it is about the whole group, aria-describedby on {on} is where the id goes."))
                         .unwrap_or_default();
+                    // The look of a help text is what a date or a source
+                    // elsewhere on the page wants, and it has its own. In a
+                    // group the text is about something in the form.
+                    let elsewhere = if kind == "The help text" && group.is_empty() {
+                        " If it belongs to no field, it is ordinary text: class=\"lt-paragraph\" with data-variant=\"muted\" looks the same."
+                    } else {
+                        ""
+                    };
                     let message = if let Some(button) = &button {
                         format!("{kind} is not wired to the {button}: {middle}A screen reader does not announce it together with the button. {write}.{group}")
                     } else {
-                        format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the field. {write}, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({{ id, {typescript} }}) or Lt.field(id = ..., {kotlin}) writes both the id and aria-describedby.{group}")
+                        format!("{kind} is not wired to any field: {middle}A screen reader does not announce it together with the field. {write}, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({{ id, {typescript} }}) or Lt.field(id = ..., {kotlin}) writes both the id and aria-describedby.{group}{elsewhere}")
                     };
                     out.push(findings(
                         "text-not-wired",

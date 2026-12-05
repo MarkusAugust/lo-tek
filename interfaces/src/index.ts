@@ -33,7 +33,9 @@ export { breadcrumbs } from "./components/css/breadcrumbs/breadcrumbs.js"
 export type {
   ButtonAttributes,
   ButtonOptions,
+  ButtonSize,
   ButtonVariant,
+  NonDefaultButtonSize,
   NonPrimaryButtonVariant,
 } from "./components/css/button/button.js"
 export { button } from "./components/css/button/button.js"
@@ -49,6 +51,13 @@ export type {
   CheckboxOptions,
 } from "./components/css/checkbox/checkbox.js"
 export { checkbox } from "./components/css/checkbox/checkbox.js"
+export type {
+  DescriptionListAttributes,
+  DescriptionListOptions,
+  DescriptionListVariant,
+  NonDefaultDescriptionListVariant,
+} from "./components/css/description-list/description-list.js"
+export { descriptionList } from "./components/css/description-list/description-list.js"
 export type {
   DividerAttributes,
   DividerOptions,
@@ -114,6 +123,17 @@ export type {
   NonDefaultListVariant,
 } from "./components/css/list/list.js"
 export { list } from "./components/css/list/list.js"
+export type { MenuAttributes } from "./components/css/menu/menu.js"
+export { menu } from "./components/css/menu/menu.js"
+export type {
+  NavigationAttributes,
+  NavigationFold,
+  NavigationOptions,
+  NavigationOrientation,
+  NonDefaultNavigationFold,
+  NonDefaultNavigationOrientation,
+} from "./components/css/navigation/navigation.js"
+export { navigation } from "./components/css/navigation/navigation.js"
 export type { PaginationAttributes } from "./components/css/pagination/pagination.js"
 export { pagination } from "./components/css/pagination/pagination.js"
 export type {
@@ -254,5 +274,7 @@ export type { Attributes } from "./dom.js"
 export { setAttributes } from "./dom.js"
 export type { Lt } from "./lt.js"
 export { lt } from "./lt.js"
+export type { HtmlAttributes } from "./to-html.js"
+export { toHtml } from "./to-html.js"
 export type { Family, MatrixToken, Role } from "./tokens/matrix-cells.js"
 export * from "./tokens/tokens.js"

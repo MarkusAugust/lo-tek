@@ -49,10 +49,22 @@ class ManifestReaderTest {
 
     @Test
     fun `the package manifest is the one in the jar`() {
-        known(raw, "\$schema", "schemaVersion", "version", "textLanguage", "rulebooks", "elements", "classes", "builders", "tokens", of = schema, at = "the manifest")
+        known(raw, "\$schema", "schemaVersion", "version", "textLanguage", "rulebooks", "elements", "classes", "attributes", "builders", "tokens", of = schema, at = "the manifest")
         assertEquals(Manifest.parse(text), Lotek.manifest)
         assertEquals(raw["version"], Lotek.manifest.version)
         assertEquals(raw["textLanguage"], Lotek.manifest.textLanguage)
+    }
+
+    @Test
+    fun `every attribute any element can have keeps its fields, in order`() {
+        val attributes = raw["attributes"].map()
+        assertEquals(attributes.keys.toList(), Lotek.manifest.attributes.keys.toList())
+        assertTrue("data-surface" in attributes)
+        for ((name, a) in attributes) {
+            known(a, "description", "values", "link", of = definition("globalAttribute"), at = name)
+            val read = Lotek.manifest.attributes.getValue(name)
+            assertEquals(a, mapOf("description" to read.description, "values" to read.values, "link" to read.link), name)
+        }
     }
 
     @Test
@@ -65,10 +77,12 @@ class ManifestReaderTest {
         var named = 0
         var texts = 0
         var tags = 0
+        var partAttributes = 0
+        var removed = 0
         for ((name, c) in classes) {
             val read = Lotek.manifest.classes.getValue(name)
             val expected = c.map()
-            known(c, "component", "title", "description", "link", "content", "partOf", "parts", "name", "texts", "tags", "attributes", of = definition("manifestClass"), at = name)
+            known(c, "component", "title", "description", "link", "content", "partOf", "parts", "name", "texts", "tags", "attributes", "removed", of = definition("manifestClass"), at = name)
             assertEquals(
                 expected["tags"] ?: emptyList<Any?>(),
                 read.tags.map { t ->
@@ -109,28 +123,36 @@ class ManifestReaderTest {
             for ((part, p) in rawParts) {
                 val r = read.parts.getValue(part)
                 val pm = p.map()
-                known(p, "selector", "description", "content", "multiple", "unique", "optional", "stableId", "name", of = definition("part"), at = "$name $part")
+                known(p, "selector", "description", "content", "multiple", "unique", "optional", "stableId", "name", "attributes", of = definition("part"), at = "$name $part")
+                partAttributes += attributesMatch(pm["attributes"]?.map() ?: emptyMap(), r.attributes, "$name $part")
                 assertEquals(nameJson(r.named), pm["name"], "$name $part name")
                 assertEquals(listOf(pm["selector"], pm["description"], pm["content"], pm["multiple"] == true, pm["unique"] == true, pm["optional"] == true, pm["stableId"] == true), listOf(r.selector, r.description, r.content.name.lowercase(), r.multiple, r.unique, r.optional, r.stableId), "$name $part")
                 parts += 1
             }
-            val attrs = expected["attributes"].map()
-            assertEquals(attrs.keys.toList(), read.attributes.keys.toList(), name)
-            for ((attr, a) in attrs) {
-                val r = read.attributes.getValue(attr)
-                val e = a.map()
-                known(a, "values", "default", "flag", "description", of = definition("manifestClassAttribute"), at = "$name $attr")
-                assertEquals(e["values"] ?: emptyList<String>(), r.values, "$name $attr")
-                assertEquals(e["default"], r.default, "$name $attr")
-                assertEquals(e["flag"] == true, r.flag, "$name $attr")
-                assertEquals(e["description"], r.description, "$name $attr")
-                attributes += 1
-            }
+            attributes += attributesMatch(expected["attributes"].map(), read.attributes, name)
+            assertEquals(expected["removed"] ?: emptyMap<String, String>(), read.removed, "$name removed")
+            removed += read.removed.size
         }
         assertTrue(attributes > 0, "No class had attributes, so the comparison said nothing.")
         assertTrue(parts > 0 && partOf > 0, "Found $parts parts and $partOf classes with partOf, so the comparison said nothing.")
         assertTrue(named > 0 && texts > 0, "Found $named classes with name and $texts texts, so those branches in the reader are untested.")
         assertTrue(tags > 0, "No class had tags, so the reader of them is untested.")
+        assertTrue(partAttributes > 0 && removed > 0, "Found $partAttributes attributes on parts and $removed removed attributes, so those branches in the reader are untested.")
+    }
+
+    /** Compares the attributes of a class or a part with the raw JSON, and gives how many there were. */
+    private fun attributesMatch(raw: Map<String, Any?>, read: Map<String, ManifestClassAttribute>, at: String): Int {
+        assertEquals(raw.keys.toList(), read.keys.toList(), at)
+        for ((attr, a) in raw) {
+            val r = read.getValue(attr)
+            val e = a.map()
+            known(a, "values", "default", "flag", "description", of = definition("manifestClassAttribute"), at = "$at $attr")
+            assertEquals(e["values"] ?: emptyList<String>(), r.values, "$at $attr")
+            assertEquals(e["default"], r.default, "$at $attr")
+            assertEquals(e["flag"] == true, r.flag, "$at $attr")
+            assertEquals(e["description"], r.description, "$at $attr")
+        }
+        return raw.size
     }
 
     @Test
@@ -175,7 +197,7 @@ class ManifestReaderTest {
             for ((name, p) in rawParts) {
                 val r = read.parts.getValue(name)
                 val pm = p.map()
-                known(p, "selector", "description", "content", "multiple", "unique", "optional", "stableId", "name", of = definition("part"), at = "$tag $name")
+                known(p, "selector", "description", "content", "multiple", "unique", "optional", "stableId", "name", "attributes", of = definition("part"), at = "$tag $name")
                 assertEquals(nameJson(r.named), pm["name"], "$tag $name name")
                 if (r.named != null) partNames += 1
                 assertEquals(listOf(pm["selector"], pm["description"], pm["content"], pm["multiple"] == true, pm["unique"] == true, pm["optional"] == true, pm["stableId"] == true), listOf(r.selector, r.description, r.content.name.lowercase(), r.multiple, r.unique, r.optional, r.stableId), "$tag $name")
@@ -384,7 +406,7 @@ class ManifestReaderTest {
         assertTrue(defaults > 0, "No option had a default, so that branch of the reader is untested.")
         assertEquals(
             listOf(
-                "dialog.titleId", "errorSummary.id", "errorSummary.titleId", "field.errorId", "field.helpId", "field.id", "field.warningId", "popover.id",
+                "dialog.titleId", "errorSummary.id", "errorSummary.titleId", "field.errorId", "field.helpId", "field.id", "field.warningId", "navigation.id", "popover.id",
                 "sessionTimeout.titleId", "suggestion.errorId", "suggestion.helpId", "suggestion.id", "suggestion.keys", "suggestion.warningId", "tabs.id", "tabs.keys", "term.id",
             ),
             stable.sorted(),
@@ -467,7 +489,7 @@ class ManifestReaderTest {
 
         val table = Lotek.manifest.classes.getValue("lt-table")
         assertEquals(ManifestPartContent.PARTS, table.content)
-        assertEquals(listOf("caption", "head", "body", "foot", "select", "opener", "content", "sort"), table.parts.keys.toList())
+        assertEquals(listOf("caption", "head", "body", "foot", "cell", "select", "opener", "content", "sort"), table.parts.keys.toList())
         assertTrue(table.parts.getValue("caption").optional)
         assertEquals("lt-table", Lotek.manifest.classes.getValue("lt-table__sort").partOf)
         assertEquals(ManifestPartContent.TEXT, Lotek.manifest.classes.getValue("lt-button").content)
