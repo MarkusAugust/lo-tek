@@ -468,6 +468,24 @@ jobs:
       - name: Documentation
         run: bun run test:docs
 
+      # The patterns as Ktor apps, each used in a browser the way its demo is.
+      # Here and not in `core`, which has Java: the browser is in this image,
+      # and Playwright does not install one on the newest Ubuntu.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Pack the npm package
+        run: bun --filter @lo-tek/interfaces pack
+
+      - name: The pattern apps
+        run: |
+          (cd kotlin && ./gradlew :patterns:app -Plotek.package=../interfaces)
+          bun documentation/scripts/check-pattern-apps.ts
+
   # The model tests: every order of server updates and user actions to a
   # fixed depth, for each frame component (`interfaces/vitest.model.config.ts`).
   # They are slow, so they run only when a pull request changes what they
@@ -703,14 +721,3 @@ jobs:
           (cd kotlin && ./gradlew :cli:fatJar -Plotek.package=../interfaces)
           LOTEK_COMPARE="[\"java\",\"-jar\",\"$PWD/kotlin/cli/build/libs/lotek.jar\"]" bun interfaces/scripts/check-cli.ts
           LOTEK_CLI="[\"java\",\"-jar\",\"$PWD/kotlin/cli/build/libs/lotek.jar\"]" bun interfaces/scripts/check-lsp.ts
-
-      # The patterns in the documentation as Ktor apps, each used in a browser
-      # the way its demo is. `docs` uses the demos, and has no Java.
-      - name: A browser
-        working-directory: documentation
-        run: bunx playwright install --with-deps --only-shell chromium
-
-      - name: The pattern apps
-        run: |
-          (cd kotlin && ./gradlew :patterns:app -Plotek.package=../interfaces)
-          bun documentation/scripts/check-pattern-apps.ts

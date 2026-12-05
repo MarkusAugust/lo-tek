@@ -62,8 +62,8 @@ const CHECKS = [
 ]
 
 /**
- * Checks that do not read the site, and run where what they read is built:
- * the patterns' Ktor apps in the job with Java.
+ * Checks that do not read the site, and run after what they read is built: the
+ * patterns' Ktor apps, which need Java and Gradle.
  */
 const ELSEWHERE = ["check-pattern-apps"]
 
