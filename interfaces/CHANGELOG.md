@@ -65,6 +65,8 @@ them under "Brytende".
 
 ## Unreleased
 
+## 0.51.0 (2026-12-05)
+
 ### Breaking
 
 - **`Lotek.hover` in Kotlin takes `html` before `manifest`,** in the order
