@@ -243,11 +243,17 @@ function compare(
   )
   const actual = node.name.trim()
   if (wrongName && "name" in wrongName) {
-    if (actual === expected.name)
-      problems.push(
-        `name "${actual}" as AccName says now: the known deviation for ${engine} at ${at} is gone, remove it from platform.ts`,
-      )
-    else if (actual !== wrongName.name)
+    if (actual === expected.name) {
+      // The core's expectation is its own name, and it can be the wrong one too.
+      if (expected.name === wrongName.name)
+        problems.push(
+          `name "${actual}" was expected, and is the name the known deviation for ${engine} at ${at} says is wrong`,
+        )
+      else if (!wrongName.unstable)
+        problems.push(
+          `name "${actual}" as AccName says now: the known deviation for ${engine} at ${at} is gone, remove it from platform.ts`,
+        )
+    } else if (actual !== wrongName.name)
       problems.push(
         `name "${actual}", neither "${expected.name}" nor the known "${wrongName.name}"`,
       )

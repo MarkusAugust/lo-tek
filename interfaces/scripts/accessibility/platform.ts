@@ -377,7 +377,8 @@ export type Engine = keyof typeof ENGINE_NAMES
 /**
  * Where a browser does not do what Core-AAM says, the contract requires what
  * it does instead, with the version it was seen in. When the browser starts
- * doing it right, the run goes red and says to remove the line.
+ * doing it right, the run goes red and says to remove the line, except for a
+ * name marked `unstable`.
  */
 export type Deviation = {
   engine: Engine
@@ -397,9 +398,12 @@ export type Deviation = {
   /**
    * A name the engine computes differently from AccName: for the focused
    * node, with `on: "within"` for the ancestor the step names, or with the
-   * selector of an element the step names (`nodes`).
+   * selector of an element the step names (`nodes`). `unstable` is for an
+   * engine that gives the right name in some runs and this one in others,
+   * with the same page: either is taken, and the run cannot say when the
+   * deviation is gone, so the line is removed by hand.
    */
-  | { name: string; on?: string }
+  | { name: string; on?: string; unstable?: true }
   /**
    * Text the engine inserts into a live region once more at a step the
    * contract has `quiet`: a node the component puts back, which the engine
@@ -646,6 +650,13 @@ export const KNOWN_DEVIATIONS: Deviation[] = [
   },
   {
     engine: "safari",
+    at: "tabs (aria-labelledby on the tab, pointing to a hidden element):select-the-second-tab",
+    name: "Attachments",
+    unstable: true,
+    seen: 'Safari 27.2 (macOS 27.2.1), 2026-12-05: in some runs the tab is named from its content and not from the hidden element its aria-labelledby points to, which AccName 1.2, step 2B, follows even when it is hidden. With the same page and the same rendered markup: wrong in every run one night, right in four of six the next morning. Chromium, Firefox and the core give "Enclosures"',
+  },
+  {
+    engine: "safari",
     at: "field:submit-empty",
     missingChange: "description",
     seen: "Safari 27.2 (macOS 27.2.1), 2026-11-16: when the component wires the error text with aria-describedby, Safari has the new description in AXCustomContent when asked, but sends no AXDescribedByChanged, which Core-AAM gives for aria-describedby, only AXInvalidStatusChanged. Not checked by ear what VoiceOver says",
@@ -666,7 +677,7 @@ export const KNOWN_DEVIATIONS: Deviation[] = [
     engine: "safari",
     at: "tabs (aria-labelledby inside aria-labelledby):select-the-second-tab",
     name: "Attachments",
-    seen: 'Safari 27.2 (macOS 27.2.1), 2026-11-16: inside an aria-labelledby that is already being followed, Safari follows another one, as Firefox does, and names the tab "Attachments" where AccName 1.2, step 2B, gives "Enclosures"',
+    seen: 'Safari 27.2 (macOS 27.2.1), 2026-11-16: when the element that the aria-labelledby of the tab points to has an aria-labelledby of its own, Safari names the tab from its content, "Attachments", where AccName 1.2, step 2B, follows the first and gives "Enclosures". Firefox follows the second, and gives "Wrong"',
   },
   {
     engine: "safari",
