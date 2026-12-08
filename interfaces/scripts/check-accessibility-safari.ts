@@ -39,6 +39,7 @@ import {
   runEngine,
   runsOf,
 } from "./accessibility/runner"
+import { holdTestSlot } from "./test-slot"
 
 const PACKAGE = resolve(import.meta.dir, "..")
 
@@ -61,6 +62,8 @@ const only = process.env.LOTEK_A11Y_ONLY
 const chosen = CONTRACTS.filter((c) => !only || c.component === only)
 const expected = runsOf(chosen, "safari")
 
+// Safari takes the keyboard, and a browser test beside it loses its focus.
+await holdTestSlot("the accessibility check in Safari")
 const server = serve()
 const failures: string[] = []
 let ran = 0

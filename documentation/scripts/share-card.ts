@@ -16,6 +16,7 @@
 
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
+import { holdTestSlot } from "../../interfaces/scripts/test-slot"
 import { COLOURS, EDGE, INK, SCAN_LINES, VIEW_BOX } from "../src/mark.mjs"
 
 const HERE = fileURLToPath(new URL(".", import.meta.url))
@@ -23,6 +24,7 @@ const HERE = fileURLToPath(new URL(".", import.meta.url))
 const CARD = new URL("share-card.html", import.meta.url).href
 const OUT = `${HERE}../public/og.png`
 
+await holdTestSlot("the share card")
 const browser = await chromium.launch()
 const page = await browser.newPage({
   viewport: { width: 1200, height: 630 },

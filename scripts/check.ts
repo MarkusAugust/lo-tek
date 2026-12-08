@@ -27,6 +27,7 @@
 
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
+import { holdTestSlot } from "../interfaces/scripts/test-slot"
 import { runRecorded } from "./check-record"
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url))
@@ -318,6 +319,10 @@ if (steps.length === 0) {
 
 let done = 0
 const started = performance.now()
+// The whole run is one browser run to the machine: the steps find the slot
+// in their environment, and no other session starts browsers between two
+// of them. See interfaces/scripts/test-slot.ts.
+await holdTestSlot("bun run check")
 for (const step of steps) {
   console.log(`\n▶ ${step.key}`)
   const at = performance.now()

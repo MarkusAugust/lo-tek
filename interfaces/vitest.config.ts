@@ -8,6 +8,9 @@ export default defineConfig({
     // The model tests run on their own, before a pull request:
     // `vitest.model.config.ts`.
     exclude: ["src/**/*.model.browser.test.ts"],
+    // One browser run at a time on the machine. The run waits here for
+    // another one to finish, and says which.
+    globalSetup: ["./scripts/test-slot-setup.ts"],
     browser: {
       enabled: true,
       provider: playwright(),

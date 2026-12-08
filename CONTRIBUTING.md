@@ -75,6 +75,34 @@ is enough. `bun run test -- --project chromium` does not work: `bun run` appends
 the arguments to the end of the script text, and `test` is two commands in a
 row, so the flags end up on the last one.
 
+### One browser run at a time
+
+Two browser runs at once on one machine have given failures that neither run
+gives alone, so a run waits for the one before it, also when the two are in
+different checkouts or worktrees. This holds for `bun run check`, for every
+vitest run, and for the scripts that start a browser or the Playwright image
+themselves. The run that waits says which one it waits for:
+
+```text
+Waiting for another browser run to finish, since two at once give random failures.
+  pid 26418, vitest, since 21:19, in /code/lo-tek/interfaces: node …/vitest --run
+```
+
+After 45 minutes it gives up and exits with 75, without having run a test.
+The run that holds the slot is named in a file in `~/.cache/lo-tek/test-slots`,
+and a holder that no longer runs does not hold it. A vitest left in watch
+mode, without `--run`, holds the slot until it is closed.
+
+| Variable | What it does |
+| --- | --- |
+| `LOTEK_TEST_SLOTS` | How many runs at once: 1 if not set, 0 for no limit |
+| `LOTEK_TEST_SLOT_WAIT` | How many seconds to wait before giving up |
+| `LOTEK_TEST_SLOT_DIR` | Where the files are, if not in `~/.cache/lo-tek/test-slots` |
+
+A script that starts a browser calls `holdTestSlot()` from
+`interfaces/scripts/test-slot.ts` first. A script that starts such scripts
+calls it too, and they then go through on its slot. Nothing is held in CI.
+
 ## `bun run test:model`
 
 The model tests, one `*.model.browser.test.ts` per frame component, try
