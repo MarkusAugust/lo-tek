@@ -23,6 +23,11 @@
  * live template test failed in CI that nothing here had run.
  *
  * Run with: bun run check
+ *
+ * `bun run check --affected` runs the same steps, but the browser tests and
+ * the model tests only for the files the branch can reach, against
+ * `origin/master`, or against what `--affected=<branch>` names. It is for
+ * while you work. The run before a release is the one without it.
  */
 
 import { readFileSync } from "node:fs"
@@ -31,6 +36,19 @@ import { holdTestSlot } from "../interfaces/scripts/test-slot"
 import { runRecorded } from "./check-record"
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url))
+
+// Read by `interfaces/scripts/affected.ts`, in the steps that run vitest.
+const flags = process.argv.slice(2)
+const affected = flags.find((flag) => /^--affected(=.+)?$/.test(flag))
+if (flags.length > (affected ? 1 : 0)) {
+  console.error(
+    `✗ bun run check takes --affected or --affected=<branch>, and nothing else. Got: ${flags.join(" ")}`,
+  )
+  process.exit(2)
+}
+if (affected)
+  process.env.LOTEK_AFFECTED = affected.split("=")[1] ?? "origin/master"
+else delete process.env.LOTEK_AFFECTED
 
 type Step = {
   name?: string
@@ -56,7 +74,7 @@ const CONTAINER_JOBS = ["browsers", "hosts", "accessibility", "docs", "model"]
 const SKIPPED = new Map<string, string>(
   Object.entries({
     changes:
-      "decides whether CI may skip the heavy jobs because only the presentation changed, and the model tests because no frame component did. Here every job runs",
+      "decides whether CI may skip the heavy jobs because only the presentation changed. Here every job runs",
     presentation:
       "runs the wording and version checks when only the presentation changed. Here `check` runs both in its build",
     windows:
@@ -110,14 +128,14 @@ const JOB_KEYS = new Set([
   "permissions",
 ])
 /*
- * The conditions on a job the script accepts: CI skips the heavy jobs when
- * only the presentation changed, and the model tests when no frame component
- * did, and the `changes` job decides both. Here every job runs, which is more
- * than CI, never less. Any other `if` on a job stops the script.
+ * The condition on a job the script accepts: CI skips the heavy jobs when
+ * only the presentation changed, and the `changes` job decides that. Here
+ * every job runs, which is more than CI, never less. Any other `if` on a job
+ * stops the script.
  */
 const PRESENTATION_ONLY = "needs.changes.outputs.only-presentation == 'true'"
 const SKIPPED_BY_CHANGES =
-  /^\$\{\{ !cancelled\(\) && needs\.changes\.outputs\.(only-presentation != 'true'|frame != 'false') \}\}$/
+  /^\$\{\{ !cancelled\(\) && needs\.changes\.outputs\.only-presentation != 'true' \}\}$/
 
 const WORKFLOW_KEYS = new Set([
   "name",
@@ -360,6 +378,10 @@ for (const step of steps) {
 }
 
 const minutes = ((performance.now() - started) / 60000).toFixed(1)
+if (affected)
+  console.log(
+    `\nWith --affected: the browser tests and the model tests ran only for what the branch changes against ${process.env.LOTEK_AFFECTED}. Each of those steps says what it chose.`,
+  )
 console.log(
   `\n${done} of ${steps.length} steps from ${workflows.map(([file]) => file).join(" and ")} are green, in ${minutes} min. Skipped: ${[...SKIPPED.keys()].join(", ")}, and ${actions} steps that set up the CI machine.`,
 )

@@ -75,6 +75,31 @@ is enough. `bun run test -- --project chromium` does not work: `bun run` appends
 the arguments to the end of the script text, and `test` is two commands in a
 row, so the flags end up on the last one.
 
+### Only the tests a change can reach
+
+`bun run check --affected` runs every step, but the browser tests and the
+model tests only for the test files the branch can reach, compared with
+`origin/master`. `--affected=origin/release-1.2.0` compares with another
+branch. It is for while you work: the run before a release is the one without
+the flag.
+
+CI does the same in a pull request into a release branch. A pull request into
+`master`, a push and a run started by hand run every test, so nothing reaches
+`master` on a part of them.
+
+`interfaces/scripts/affected.ts` decides, and prints what it chose and why
+before it runs anything:
+
+| What changed | What runs |
+| --- | --- |
+| A `.ts`, `.css` or `.js` file under `interfaces/src` | The test files that read it, directly or through other files: those vitest's graph finds, and those that name it in their text, with a query, through `@import` or by address |
+| A page under `documentation/src/content/docs`, or `recipes.json` | The test files that read the recipes |
+| The presentation, the rest of the documentation, Kotlin, the editors, a README or the changelog | No browser test |
+| Anything else, a source file that was removed or renamed, or a comparison that fails | Every test |
+
+A new kind of file runs every test until it gets a row in `RULES`. Give it one
+only when you know which tests read it, or that none does.
+
 ### One browser run at a time
 
 Two browser runs at once on one machine have given failures that neither run

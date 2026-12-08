@@ -70,7 +70,6 @@ jobs:
     timeout-minutes: 30
     outputs:
       only-presentation: ${{ steps.files.outputs.only-presentation }}
-      frame: ${{ steps.files.outputs.frame }}
 
     steps:
       # The pull request's merge commit and its first parent, the base it was
@@ -80,14 +79,12 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Only the presentation? A frame component?
+      - name: Only the presentation?
         id: files
         env:
           EVENT: ${{ github.event_name }}
         run: |
           only=false
-          # Anything it cannot compare counts as touching a frame component.
-          frame=true
           if [ "$EVENT" = pull_request ] && git cat-file -e "HEAD^1^{commit}" 2>/dev/null; then
             # Both sides of a rename, so a file moved into presentation/
             # still counts where it came from, and names unquoted.
@@ -98,20 +95,9 @@ jobs:
             if [ -n "$changed" ] && ! grep -qv '^presentation/' <<<"$changed"; then
               only=true
             fi
-            # What the model tests read: the frame components, what they
-            # share, the search and its helpers, the configuration, and the
-            # recipes on the components' pages with the script that extracts
-            # them. A recipe that changed shape broke two of them unseen. And
-            # this workflow and its shared setup, which run them.
-            frame=false
-            if grep -qE '^(\.github/workflows/ci\.yml$|\.github/actions/|interfaces/src/components/frame/|interfaces/src/components/host-element\.ts$|interfaces/src/testing/|interfaces/vitest(\.model)?\.config\.ts$|interfaces/scripts/(extract-)?recipes\.ts$|documentation/src/content/docs/components/(dialog|error-summary|field|popover|rows|session-timeout|suggestion|tabs|term)\.mdx$)' <<<"$changed"; then
-              frame=true
-            fi
           fi
           echo "only-presentation=$only" >> "$GITHUB_OUTPUT"
-          echo "frame=$frame" >> "$GITHUB_OUTPUT"
           echo "Only the presentation changed: $only"
-          echo "A frame component or what its model tests read changed: $frame"
 
   # The two checks that read the presentation, when nothing else changed.
   # Neither needs an install: they read files and ask git.
@@ -226,7 +212,11 @@ jobs:
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
+      # The pull request's merge commit and its first parent, the base it was
+      # merged onto: what `affected.ts` compares.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       # Git refuses to work in a checkout owned by another user, and the
       # container runs as root over a folder the runner created.
@@ -240,9 +230,12 @@ jobs:
       - name: The core
         run: bun --filter @lo-tek/interfaces core
 
+      # In a pull request into a release branch, the test files the change
+      # can reach. Every test in one into master, on a push and when
+      # `affected.ts` cannot tell. It prints what it chose and why.
       - name: Tests
         working-directory: interfaces
-        run: bunx vitest --config vitest.config.ts --run --project ${{ matrix.part.project }} --shard=${{ matrix.part.shard }}
+        run: bun scripts/affected.ts vitest.config.ts -- bunx vitest --config vitest.config.ts --run --project ${{ matrix.part.project }} --shard=${{ matrix.part.shard }}
 
   # The package built, and everything that runs it: the CLIs, the language
   # servers and the editor.
@@ -488,14 +481,15 @@ jobs:
 
   # The model tests: every order of server updates and user actions to a
   # fixed depth, for each frame component (`interfaces/vitest.model.config.ts`).
-  # They are slow, so they run only when a pull request changes what they
-  # read, and always on master and by hand. Two of them stood broken for weeks
-  # while nothing ran them. A browser or a part of one per runner,
-  # as in `browsers`.
+  # They are slow, so a pull request into a release branch runs those that
+  # read what it changes, which `affected.ts` works out in the step itself,
+  # and everything else runs them all. Two of them stood broken for weeks
+  # while nothing ran them. A browser or a part of one per runner, as in
+  # `browsers`.
   model:
     name: Model tests (${{ matrix.part.name }})
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.frame != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     # The same image as `browsers`.
@@ -532,7 +526,10 @@ jobs:
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
+      # With the base, for `affected.ts`, as in the browser tests.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: Trust the checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
@@ -548,11 +545,11 @@ jobs:
       # anyway (vitest.config.ts).
       - name: Model tests
         working-directory: interfaces
-        run: bunx vitest --config vitest.model.config.ts --run --project ${{ matrix.part.project }} --shard=${{ matrix.part.shard }} --maxWorkers=3
+        run: bun scripts/affected.ts vitest.model.config.ts -- bunx vitest --config vitest.model.config.ts --run --project ${{ matrix.part.project }} --shard=${{ matrix.part.shard }} --maxWorkers=3
 
   # The check master requires, by this name. It passes only when every part
-  # above has passed, or was skipped as it should be: the model tests on a
-  # pull request that does not touch what they read.
+  # above has passed. A part that had no test to run for the change has
+  # passed: its step says so and ends well.
   check:
     name: Lint, types and tests
     needs: [changes, lint, browsers, hosts, accessibility, docs, model]
