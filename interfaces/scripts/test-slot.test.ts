@@ -560,12 +560,14 @@ describe("waiting", () => {
 })
 
 describe("the scripts", () => {
-  /** Started only by a script that holds the slot, which is named. */
+  /** Where the slot is asked for, for a file that does not ask itself. */
   const STARTED_BY: Record<string, string> = {
     "interfaces/scripts/accessibility/atspi.ts":
       "interfaces/scripts/check-accessibility-tree.ts",
     "interfaces/scripts/accessibility/ax.ts":
       "interfaces/scripts/check-accessibility-safari.ts",
+    // Runs the vitest command it is given, and vitest asks in its setup.
+    "interfaces/scripts/affected.ts": "interfaces/scripts/test-slot-setup.ts",
   }
   /** Playwright, a container with browsers, Safari, or a vitest of its own. */
   const LAUNCH = /\.launch(PersistentContext|Server)?\(/g
