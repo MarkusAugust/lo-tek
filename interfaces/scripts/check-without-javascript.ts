@@ -34,6 +34,7 @@ import {
 import { tabs } from "../src/components/frame/tabs/tabs.js"
 import { attr } from "../src/testing/markup.js"
 import { firefoxLaunch } from "./firefox-launch"
+import { holdTestSlot } from "./test-slot"
 
 const SRC = fileURLToPath(new URL("../src/", import.meta.url))
 const sheets = async (...files: string[]) =>
@@ -331,6 +332,7 @@ async function checkPopover(
  * file descriptor had gone to the second.
  */
 const browsers: Browser[] = []
+await holdTestSlot("the components without JavaScript")
 try {
   for (const [engine, type] of Object.entries({ chromium, firefox, webkit })) {
     const browser = await type.launch(type === firefox ? firefoxLaunch() : {})

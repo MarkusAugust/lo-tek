@@ -17,6 +17,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { type Browser, chromium, type Page } from "playwright"
+import { holdTestSlot } from "../../interfaces/scripts/test-slot"
 import * as steps from "./pattern-steps"
 
 const path = (from: string) => fileURLToPath(new URL(from, import.meta.url))
@@ -258,6 +259,7 @@ if (!existsSync(JARS)) {
 }
 
 let claims = 0
+await holdTestSlot("the pattern apps")
 const browser = await chromium.launch()
 try {
   for (const [file, app] of Object.entries(APPS))

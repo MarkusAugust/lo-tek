@@ -43,6 +43,7 @@ import {
   runEngine,
   runsOf,
 } from "./accessibility/runner"
+import { holdTestSlot } from "./test-slot"
 
 const PACKAGE = resolve(import.meta.dir, "..")
 const ROOT = resolve(PACKAGE, "..")
@@ -103,6 +104,8 @@ function inContainer(): never {
   process.exit(run.exitCode ?? 1)
 }
 
+// The container runs browsers too, on this machine.
+await holdTestSlot("the accessibility tree")
 if (process.platform !== "linux") inContainer()
 
 if (!existsSync(join(PACKAGE, "dist/register.js"))) {

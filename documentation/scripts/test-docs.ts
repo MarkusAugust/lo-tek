@@ -18,6 +18,7 @@ import { readdirSync } from "node:fs"
 import { availableParallelism } from "node:os"
 import { fileURLToPath } from "node:url"
 import { atOnce } from "../../interfaces/scripts/at-once"
+import { holdTestSlot } from "../../interfaces/scripts/test-slot"
 
 const HERE = fileURLToPath(new URL(".", import.meta.url))
 
@@ -84,12 +85,19 @@ const ROOM = Math.max(1, Math.floor(availableParallelism() / 1.5))
 /** Longer than any of them takes, also where each takes twice as long as here. */
 const DEADLINE = 10 * 60_000
 
+// Held here for all of them: they run at once, and are one run to the
+// machine. Each check finds the slot in its environment.
+await holdTestSlot("the checks of the documentation")
+
 const failed: string[] = []
 const started = performance.now()
 
 const check = async (name: string) => {
   const at = performance.now()
   const child = Bun.spawn(["bun", `${HERE}${name}.ts`], {
+    // Written out, since without `env` Bun gives the child the environment
+    // this process started with, and the slot was put there afterwards.
+    env: { ...process.env },
     stdout: "pipe",
     stderr: "pipe",
   })
