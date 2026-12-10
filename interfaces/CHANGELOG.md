@@ -145,6 +145,12 @@ says so under "Breaking".
   of values can get a new value in a minor version, and the anatomies are
   not covered yet.
 
+### Fixed
+
+- **The line down an open record in `lt-table` stays in its first row while
+  the mouse is over the opener.** An opener in the first cell fills it, and
+  its surface under the mouse covered the line.
+
 ## 0.51.0 (2026-12-05)
 
 ### Breaking

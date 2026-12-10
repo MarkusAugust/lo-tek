@@ -418,6 +418,38 @@
     box-shadow: inset -3px 0 0 var(--lt-color-accent-fill);
   }
 
+  /* An opener in that cell fills it, and its surface under the mouse covered
+     the line. The surface leaves the line's width free, so the line shows
+     through, and it is never drawn twice: a line on the opener itself was a
+     second one where the page's own CSS pads the cell. Not a hover rule on
+     the cell: `:has(… summary:hover)` is worked out again each time the
+     mouse moves, and a `:has()` down to the cells is what was slow in
+     WebKit. */
+  .lt-table > tbody
+    > tr
+    > :is(th, td):first-child
+    > .lt-table__opener[open]
+    > summary:hover {
+    background: linear-gradient(
+      to right,
+      transparent 3px,
+      var(--lt-color-neutral-surface) 3px
+    );
+  }
+
+  .lt-table:dir(rtl)
+    > tbody
+    > tr
+    > :is(th, td):first-child
+    > .lt-table__opener[open]
+    > summary:hover {
+    background: linear-gradient(
+      to left,
+      transparent 3px,
+      var(--lt-color-neutral-surface) 3px
+    );
+  }
+
   /* The last record closed: its first row is the table's last line. */
   .lt-table > tbody:last-of-type
     > tr:has(> * > .lt-table__opener:not([open]))

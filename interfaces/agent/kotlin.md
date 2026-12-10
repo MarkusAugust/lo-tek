@@ -99,7 +99,7 @@ $content
 """
 ```
 
-`lotek.css` is 172 kB, 21 kB compressed, has every component, and is nearly
+`lotek.css` is 173 kB, 22 kB compressed, has every component, and is nearly
 always the right choice. If you want only the stylesheets the pages use,
 `tokens.css` defines all the variables, and all the other stylesheets build on
 it. It must be loaded, and comes first out of habit: the order between it and
