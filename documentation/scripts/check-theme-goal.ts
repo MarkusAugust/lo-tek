@@ -76,6 +76,7 @@ const CASES: [string, "typed" | "pasted", Recipe][] = [
           medium: "400",
           semibold: "500",
           bold: "800",
+          button: "600",
         },
         lineHeights: {
           default: "1.45",
@@ -89,7 +90,6 @@ const CASES: [string, "typed" | "pasted", Recipe][] = [
         fieldRadius: "0",
         surfaceRadius: "calc(0.5rem + 2px)",
         buttonBorderWidth: "2px",
-        buttonFontWeight: "600",
       },
     },
   ],

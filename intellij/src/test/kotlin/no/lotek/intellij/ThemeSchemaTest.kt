@@ -95,7 +95,7 @@ class ThemeSchemaTest : BasePlatformTestCase() {
 
         myFixture.configureByText("lotek.theme.json", "{\"shape\": {\"<caret>\"}}")
         val nested = myFixture.completeBasic().map { it.lookupString.trim('"') }
-        assertTrue("found $nested", nested.containsAll(listOf("buttonRadius", "fieldRadius", "surfaceRadius", "buttonBorderWidth", "buttonFontWeight")))
+        assertTrue("found $nested", nested.containsAll(listOf("buttonRadius", "fieldRadius", "surfaceRadius", "buttonBorderWidth")))
     }
 
     fun `test the schema is the one in the npm package`() {

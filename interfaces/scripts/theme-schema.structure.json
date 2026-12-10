@@ -65,6 +65,9 @@
             },
             "bold": {
               "type": ["string", "number"]
+            },
+            "button": {
+              "type": ["string", "number"]
             }
           }
         },
@@ -132,9 +135,6 @@
               "const": 0
             }
           ]
-        },
-        "buttonFontWeight": {
-          "type": ["string", "number"]
         }
       }
     }

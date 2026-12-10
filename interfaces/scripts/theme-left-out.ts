@@ -103,7 +103,7 @@ export const FOLLOWS: Record<string, string> = {}
   const followed = /^--lt-font-weight-([a-z]+)$/.exec(
     fallback("--lt-button-font-weight").token ?? "",
   )?.[1]
-  if (followed) FOLLOWS["shape.buttonFontWeight"] = `weights.${followed}`
+  if (followed) FOLLOWS["typography.weights.button"] = `weights.${followed}`
   else unread.push("the button's font weight falls back to no weight token")
 }
 

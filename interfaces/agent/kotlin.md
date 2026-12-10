@@ -50,17 +50,16 @@ it.
 ```kotlin
 // build.gradle.kts
 dependencies {
-    implementation("io.github.markusaugust:lo-tek-interfaces:0.51.0")
+    implementation("no.sobernetics:lo-tek-interfaces:0.51.0")
     // Only with kotlinx.html: the extension lt(…) and one function per web component.
-    implementation("io.github.markusaugust:lo-tek-kotlinx-html:0.51.0")
+    implementation("no.sobernetics:lo-tek-kotlinx-html:0.51.0")
 }
 ```
 
 The version is the npm package's, but not every npm version is on Maven
 Central. Use the newest one there, and never write a version you have not seen
-on
-https://central.sonatype.com/artifact/io.github.markusaugust/lo-tek-interfaces.
-The package requires Java 21 or newer.
+on https://central.sonatype.com/artifact/no.sobernetics/lo-tek-interfaces. The
+package requires Java 21 or newer.
 
 The package is also a WebJar: the files are under
 `META-INF/resources/webjars/lo-tek/<version>/`, with the same paths as in the
@@ -423,10 +422,12 @@ gives writes no attribute.
 | --- | --- | --- |
 | `AccordionVariant` | `DEFAULT`, `PLAIN`, `GHOST` | `variant` in `Lt.accordion()` |
 | `AlertColor` | `INFO`, `SUCCESS`, `WARNING`, `DANGER` | `color` in `Lt.alert()` |
+| `AvatarSize` | `SMALL`, `MEDIUM`, `LARGE` | `size` in `Lt.avatar()` |
 | `AvatarVariant` | `CIRCLE`, `SQUARE` | `variant` in `Lt.avatar()` |
 | `BadgeColor` | `INFO`, `SUCCESS`, `WARNING`, `DANGER`, `NEUTRAL` | `color` in `Lt.badge()` |
 | `ButtonSize` | `SMALL`, `MEDIUM` | `size` in `Lt.button()` |
 | `ButtonVariant` | `PRIMARY`, `SECONDARY`, `GHOST`, `DANGER` | `variant` in `Lt.button()` |
+| `CardVariant` | `OUTLINE`, `FILLED` | `variant` in `Lt.card()` |
 | `DescriptionListVariant` | `DEFAULT`, `DIVIDED` | `variant` in `Lt.descriptionList()` |
 | `DialogColor` | `NEUTRAL`, `BRAND`, `INFO`, `SUCCESS`, `WARNING`, `DANGER` | `color` in `Lt.dialog()` |
 | `DividerVariant` | `DEFAULT`, `SUBTLE`, `STRONG` | `variant` in `Lt.divider()` |
@@ -438,18 +439,19 @@ gives writes no attribute.
 | `ListVariant` | `DEFAULT`, `PLAIN`, `DIVIDED` | `variant` in `Lt.list()` |
 | `NavigationFold` | `MD`, `LG` | `fold` in `Lt.navigation()` |
 | `NavigationOrientation` | `HORIZONTAL`, `VERTICAL` | `orientation` in `Lt.navigation()` |
+| `ParagraphSize` | `SMALL`, `MEDIUM`, `LARGE` | `size` in `Lt.paragraph()` |
 | `ParagraphVariant` | `DEFAULT`, `LEAD`, `MUTED` | `variant` in `Lt.paragraph()` |
 | `PopoverPlacement` | `BOTTOM_START`, `BOTTOM_END`, `TOP_START`, `TOP_END` | `placement` in `Lt.popover()` |
 | `ProgressColor` | `SUCCESS`, `WARNING`, `DANGER` | `color` in `Lt.progress()` |
 | `RequiredMarker` | `SYMBOL`, `TEXT` | `required` in `Lt.field()`<br>`required` in `Lt.label()`<br>`required` in `Lt.legend()`<br>`required` in `Lt.suggestion()` |
 | `SelectPicker` | `AUTO`, `STYLED` | `picker` in `Lt.select()` |
-| `Size` | `SMALL`, `MEDIUM`, `LARGE` | `size` in `Lt.avatar()`<br>`size` in `Lt.paragraph()`<br>`size` in `Lt.spinner()` |
 | `SkeletonVariant` | `BLOCK`, `TEXT`, `CIRCLE` | `variant` in `Lt.skeleton()` |
-| `SurfaceVariant` | `OUTLINE`, `FILLED` | `variant` in `Lt.card()`<br>`variant` in `Lt.tag()` |
+| `SpinnerSize` | `SMALL`, `MEDIUM`, `LARGE` | `size` in `Lt.spinner()` |
 | `TableDensity` | `DEFAULT`, `COMPACT` | `density` in `Lt.table()` |
 | `TableScrollAxis` | `INLINE`, `BOTH` | `axis` in `Lt.tableScroll()` |
 | `TableSortDirection` | `ASCENDING`, `DESCENDING` | `direction` in `Lt.tableSort()` |
 | `TableVariant` | `DEFAULT`, `STRIPED` | `variant` in `Lt.table()` |
+| `TagVariant` | `OUTLINE`, `FILLED` | `variant` in `Lt.tag()` |
 
 Every enum has `value`, the text in the HTML, and `of(text)`, which gives the
 constant, or `null` for a text that is not allowed. A value from a request
@@ -605,7 +607,7 @@ Freemarker and Pebble.
 ```kotlin
 // build.gradle.kts
 plugins {
-    id("io.github.markusaugust.lo-tek") version "0.51.0"
+    id("no.sobernetics.lo-tek") version "0.51.0"
 }
 
 lotek {

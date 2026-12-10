@@ -94,7 +94,7 @@ The recipe can also have the font, how bold the text is, the line heights and th
   "accent": "#1362ae",
   "typography": {
     "fontFamily": "Helvetica, Arial, sans-serif",
-    "weights": { "bold": 700 },
+    "weights": { "bold": 700, "button": 700 },
     "lineHeights": {
       "default": 1.666,
       "heading": 1.333,
@@ -105,8 +105,7 @@ The recipe can also have the font, how bold the text is, the line heights and th
     "buttonRadius": "2.75rem",
     "fieldRadius": "0.25rem",
     "surfaceRadius": "0.5rem",
-    "buttonBorderWidth": "3px",
-    "buttonFontWeight": 700
+    "buttonBorderWidth": "3px"
   }
 }
 ```
@@ -115,6 +114,7 @@ The recipe can also have the font, how bold the text is, the line heights and th
 | --- | --- |
 | `typography.fontFamily` | The font of the whole page. If your own CSS sets a font, for example on `body`, take it away, since it wins. The theme does not load the font, so keep your `@font-face` |
 | `typography.weights.regular`, `.medium`, `.semibold`, `.bold` | The four font weights |
+| `typography.weights.button` | The weight of the text in a button |
 | `typography.lineHeights.default` | The line height in controls, such as buttons, fields and tables |
 | `typography.lineHeights.heading` | Headings |
 | `typography.lineHeights.article` | Body text and lists |
@@ -123,7 +123,6 @@ The recipe can also have the font, how bold the text is, the line heights and th
 | `shape.fieldRadius` | The corners of inputs, textareas and selects |
 | `shape.surfaceRadius` | The corners of cards, dialogs, popovers, alerts, accordions, error summaries, file uploads, the session timeout, the list of suggestions, toasts, tooltips, the card of a term and the open menu of the navigation |
 | `shape.buttonBorderWidth` | The width of the border around a button |
-| `shape.buttonFontWeight` | The weight of the text in a button |
 
 You can leave out the colours and only give these. The theme then changes the font and the shape, and LO-TEK's colours stay.
 

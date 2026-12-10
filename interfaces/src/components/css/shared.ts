@@ -52,6 +52,44 @@ export function rememberManaged(set: object, names: readonly string[]): void {
 }
 
 /**
+ * The attributes where `true` and `false` are values and not on and off: the
+ * ARIA states and properties whose value can be the word, and the four in the
+ * HTML standard. Without a value, or left out, they mean something else:
+ * `aria-expanded=""` counts as missing. `lt.toHtml` and `lt.setAttributes`
+ * write the word for these. The other `aria-*` hold ids, text or numbers, and
+ * `false` takes them away: `aria-describedby="false"` would point at an
+ * element with the id `false`.
+ *
+ * Documented: https://www.w3.org/TR/wai-aria-1.2/#state_prop_def, the "Value"
+ * of each (true/false, tristate, or a token list that has true and false).
+ */
+const WORD_VALUED = new Set([
+  "aria-atomic",
+  "aria-busy",
+  "aria-checked",
+  "aria-current",
+  "aria-disabled",
+  "aria-expanded",
+  "aria-grabbed",
+  "aria-haspopup",
+  "aria-hidden",
+  "aria-invalid",
+  "aria-modal",
+  "aria-multiline",
+  "aria-multiselectable",
+  "aria-pressed",
+  "aria-readonly",
+  "aria-required",
+  "aria-selected",
+  "contenteditable",
+  "draggable",
+  "spellcheck",
+  "writingsuggestions",
+])
+export const isWordValued = (name: string): boolean =>
+  WORD_VALUED.has(name.toLowerCase())
+
+/**
  * Removes attributes without a value, so `{...spread}` does not set empty
  * fields.
  *

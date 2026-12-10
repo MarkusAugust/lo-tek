@@ -8,7 +8,7 @@
  * have left the old value in place.
  */
 
-import { managedNames } from "./components/css/shared.js"
+import { isWordValued, managedNames } from "./components/css/shared.js"
 
 /**
  * What gets cleaned up for a set without a builder function behind it.
@@ -55,7 +55,9 @@ const IS_SYSTEM_CLASS = /^lt-/
  * attributes: `disabled` on a switch, `multiple` on a file field, `hidden` on
  * an error text. In HTML such an attribute is true as long as it exists,
  * whatever its value, so `true` is set as the empty string and `false`
- * removes it.
+ * removes it. Where `true` and `false` are values, as in `aria-expanded`,
+ * the word is written, as `lt.toHtml` does. `isWordValued` in `shared.ts`
+ * has the list.
  */
 export type Attributes = Record<string, string | boolean | undefined>
 
@@ -87,7 +89,8 @@ export type Attributes = Record<string, string | boolean | undefined>
  *
  * A spread object is a new object, and then the function does not know which
  * builder function it came from. It is set correctly, but only `data-*` is
- * cleaned up. An explicit `false` in a handwritten set removes the attribute.
+ * cleaned up. An explicit `false` in a handwritten set removes the attribute,
+ * or writes "false" where that is a value, as in `aria-expanded`.
  *
  * It accepts `null`, and then does nothing. `document.querySelector()`
  * returns `Element | null`, so without that every call site in a `strict` app
@@ -115,6 +118,10 @@ export function setAttributes(
     for (const [name, value] of Object.entries(set)) {
       if (name === "class") {
         if (typeof value === "string") classes.push(...value.split(/\s+/))
+      } else if (typeof value === "boolean" && isWordValued(name)) {
+        // `aria-expanded`, `spellcheck` and the like take the word, as in
+        // `lt.toHtml`: an empty `aria-expanded` counts as missing.
+        merged[name] = String(value)
       } else if (value === false) {
         // An explicit `false` in a handwritten set is a request.
         merged[name] = false

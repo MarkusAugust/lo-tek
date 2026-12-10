@@ -65,7 +65,7 @@
           "type": "string"
         },
         "weights": {
-          "description": "The four font weights, as numbers or keywords.",
+          "description": "The font weights, as numbers or keywords.",
           "type": "object",
           "additionalProperties": false,
           "properties": {
@@ -100,6 +100,13 @@
                 "number"
               ],
               "default": 700
+            },
+            "button": {
+              "description": "The weight of the button text, as a number or a keyword. Left out, it follows weights.medium.",
+              "type": [
+                "string",
+                "number"
+              ]
             }
           }
         },
@@ -199,13 +206,6 @@
             }
           ],
           "default": "1px"
-        },
-        "buttonFontWeight": {
-          "description": "The weight of the button text, as a number or a keyword. Left out, it follows weights.medium.",
-          "type": [
-            "string",
-            "number"
-          ]
         }
       }
     }

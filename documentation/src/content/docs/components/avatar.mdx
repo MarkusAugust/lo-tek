@@ -52,9 +52,9 @@ import no.lotek.*
 import no.lotek.html.lt
 
 fun FlowContent.avatars() {
-    span { lt(Lt.avatar(size = Size.SMALL)); attributes["aria-hidden"] = "true"; +"DP" }
+    span { lt(Lt.avatar(size = AvatarSize.SMALL)); attributes["aria-hidden"] = "true"; +"DP" }
     span { lt(Lt.avatar()); attributes["aria-hidden"] = "true"; +"DP" }
-    span { lt(Lt.avatar(size = Size.LARGE)); attributes["aria-hidden"] = "true"; +"DP" }
+    span { lt(Lt.avatar(size = AvatarSize.LARGE)); attributes["aria-hidden"] = "true"; +"DP" }
     span { lt(Lt.avatar(variant = AvatarVariant.SQUARE)); attributes["aria-hidden"] = "true"; +"NS" }
 }
 ```

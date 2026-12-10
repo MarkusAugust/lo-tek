@@ -135,14 +135,6 @@
       "types": "./dist/tokens/theme.d.ts",
       "import": "./dist/tokens/theme.js"
     },
-    "./contract": {
-      "types": "./dist/tokens/contract.d.ts",
-      "import": "./dist/tokens/contract.js"
-    },
-    "./matrix": {
-      "types": "./dist/tokens/matrix.d.ts",
-      "import": "./dist/tokens/matrix.js"
-    },
     "./theme-check": {
       "types": "./dist/tokens/theme-check.d.ts",
       "import": "./dist/tokens/theme-check.js"

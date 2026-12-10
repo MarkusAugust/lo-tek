@@ -79,6 +79,7 @@ pub const HELP: &str = r#"lotek <command>
     --brand2=<colour>              Second brand colour
     --brand3=<colour>              Third brand colour
     --font-family=<stack>          The font stack the theme uses
+    --weights-button=<weight>      Font weight of the button text
     --button-radius=<size>         Corners on button, pagination, skip link
                                    and the places in the navigation
     --field-radius=<size>          Corners on input, text area and select
@@ -87,12 +88,11 @@ pub const HELP: &str = r#"lotek <command>
                                    session timeout, suggestion list, toast,
                                    tooltip, term and navigation menu
     --button-border-width=<size>   Border width of the button
-    --button-font-weight=<weight>  Font weight of the button text
     --out=<file>                   Write to a file instead of standard output
 
 Colours are written in hexadecimal, for example #7c3aed. A flag is the key
 in the recipe, written with hyphens. The theme can also be read from a JSON
-file, which is the only place for the weights and the line heights:
+file, which is the only place for the other weights and the line heights:
 lotek theme lotek.theme.json
 
 --help after a command shows this text, and --version the version of LO-TEK.
@@ -247,6 +247,24 @@ fn version() -> String {
     }
 }
 
+/// The arguments with the command first: the one that is among them, as in
+/// `lotek --rendered check page.html`, or `theme`, which was run when there
+/// was none.
+fn command_first(arguments: &[String]) -> String {
+    let command = arguments
+        .iter()
+        .position(|a| COMMANDS.contains(&a.as_str()));
+    let mut ordered: Vec<&str> = arguments.iter().map(String::as_str).collect();
+    match command {
+        Some(at) => {
+            let name = ordered.remove(at);
+            ordered.insert(0, name);
+        }
+        None => ordered.insert(0, "theme"),
+    }
+    format!("lotek {}", ordered.join(" "))
+}
+
 fn main() {
     // A WASI module starts in the folder `/`, so a relative path like
     // `package.json` would have been read from the root. The host says where
@@ -275,7 +293,16 @@ fn main() {
         log(&version());
         std::process::exit(0);
     }
-    if !COMMANDS.contains(&first) && !first.starts_with("--") {
+    // A flag first is not taken as `theme`. Then every flag before a
+    // command would belong to the theme, and no flag could ever be for all
+    // the commands.
+    if first.starts_with('-') {
+        fail(&format!(
+            "A command comes before the flags, as in: {}\n\n{HELP}",
+            command_first(&arguments)
+        ));
+    }
+    if !COMMANDS.contains(&first) {
         fail(&format!("Unknown command \"{first}\".\n\n{HELP}"));
     }
 
@@ -287,10 +314,8 @@ fn main() {
         "takeover" => takeover::run(rest),
         "manifest" => manifest::run(rest),
         "lsp" => lsp::run(rest),
-        // `theme` can come first, since the command is run as
-        // `npx @lo-tek/interfaces theme`.
         "theme" => theme::run(rest),
-        _ => theme::run(&arguments),
+        _ => unreachable!("every command in COMMANDS has an arm"),
     }
     std::process::exit(0);
 }
@@ -298,6 +323,19 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_flag_first_is_answered_with_the_command_first() {
+        let args = |list: &[&str]| list.iter().map(|a| a.to_string()).collect::<Vec<_>>();
+        assert_eq!(
+            command_first(&args(&["--accent=#7c3aed"])),
+            "lotek theme --accent=#7c3aed"
+        );
+        assert_eq!(
+            command_first(&args(&["--rendered", "check", "page.html"])),
+            "lotek check --rendered page.html"
+        );
+    }
 
     #[test]
     fn reads_flags_like_the_regular_expression() {

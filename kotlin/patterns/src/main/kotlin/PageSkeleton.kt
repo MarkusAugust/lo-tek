@@ -60,7 +60,7 @@ fun HTML.page(at: String, heading: String, content: FlowContent.() -> Unit) {
 
         footer {
             p(classes = "width") {
-                lt(Lt.paragraph(size = Size.SMALL))
+                lt(Lt.paragraph(size = ParagraphSize.SMALL))
                 +"Meridian Lattice, operations. The duty crew is on the wire around the clock."
             }
         }
@@ -102,7 +102,7 @@ private fun UL.incident(name: String, reported: String, status: P.() -> Unit) = 
     article {
         lt(Lt.card())
         h3 { lt(Lt.card.title); +name }
-        p { lt(Lt.paragraph(size = Size.SMALL)); +reported }
+        p { lt(Lt.paragraph(size = ParagraphSize.SMALL)); +reported }
         p { status() }
     }
 }

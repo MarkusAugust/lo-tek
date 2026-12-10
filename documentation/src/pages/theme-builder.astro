@@ -75,12 +75,12 @@ type Slider = Pick<Range, "min" | "max" | "step" | "unit"> & { stands?: number }
 const WEIGHT: Slider = { min: 100, max: 900, step: 100, unit: "" }
 const CORNER: Slider = { min: 0, max: 32, step: 1, unit: "px" }
 const SLIDERS: [RegExp, Slider][] = [
+  [/^typography\.weights\.button$/, { ...WEIGHT, stands: 500 }],
   [/^typography\.weights\./, WEIGHT],
   [/^typography\.lineHeights\./, { min: 1, max: 2, step: 0.05, unit: "" }],
   [/^shape\.surfaceRadius$/, { ...CORNER, stands: 4 }],
   [/^shape\.\w+Radius$/, CORNER],
   [/^shape\.buttonBorderWidth$/, { min: 0, max: 4, step: 1, unit: "px" }],
-  [/^shape\.buttonFontWeight$/, { ...WEIGHT, stands: 500 }],
 ]
 
 /**

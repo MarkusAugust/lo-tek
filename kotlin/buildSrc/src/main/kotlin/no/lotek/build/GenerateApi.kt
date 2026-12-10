@@ -50,25 +50,41 @@ class Generator(manifest: Map<String, Any?>) {
     @Suppress("UNCHECKED_CAST")
     private val builders = manifest["builders"] as List<Map<String, Any?>>
 
-    /** Allowed values used in several places get one shared name. */
+    /**
+     * An enum is named after its builder (`AvatarSize`), whatever the other
+     * builders allow, so that a value added to one builder in a minor version
+     * renames nothing. These two options are the exception, since they are one
+     * concept across the field builders. They are shared by the name of the
+     * option, never by whether the values happen to be equal. A builder whose
+     * values differ gets an error from [valuesFile], not a name of its own.
+     */
     private val shared = mapOf(
         "state" to "FieldState",
         "required" to "RequiredMarker",
-        "size" to "Size",
-        "variant" to "SurfaceVariant",
     )
 
     private data class ValueSet(val option: String, val values: List<String>)
 
-    private val uses = mutableMapOf<ValueSet, MutableSet<String>>()
+    /** The enums to write, by name, with the builders that use each. */
+    private val uses = mutableMapOf<String, Pair<ValueSet, MutableSet<String>>>()
 
     init {
         for (b in builders) {
             for (o in options(b)) {
-                values(o)?.let { uses.getOrPut(ValueSet(o.name, it)) { mutableSetOf() }.add(b["name"] as String) }
+                values(o)?.let { use(ValueSet(o.name, it), b["name"] as String) }
             }
             collectReturnValues(b["name"] as String, returns(b))
         }
+    }
+
+    private fun use(set: ValueSet, user: String) {
+        val name = enumName(set, user)
+        val entry = uses.getOrPut(name) { set to mutableSetOf() }
+        // Two different sets with the same name would give one of them the wrong type.
+        check(entry.first == set) {
+            "$name is used for both ${entry.first.values} and ${set.values}. Only `state` and `required` are shared, and they must hold the same values."
+        }
+        entry.second.add(user)
     }
 
     private fun collectReturnValues(builder: String, r: Map<String, Any?>) {
@@ -76,21 +92,15 @@ class Generator(manifest: Map<String, Any?>) {
         when (r["kind"]) {
             "group" -> for ((name, field) in r["fields"] as Map<String, Map<String, Any?>>) {
                 if (field["kind"] == "values") {
-                    uses.getOrPut(ValueSet(name, field["values"] as List<String>)) { mutableSetOf() }
-                        .add("$builder()")
+                    use(ValueSet(name, field["values"] as List<String>), "$builder()")
                 }
             }
         }
     }
 
-    private fun enumName(set: ValueSet, builder: String): String {
-        val users = uses[set].orEmpty()
-        return if (users.size > 1) {
-            shared[set.option] ?: pascal(set.option)
-        } else {
-            pascal(builder) + pascal(set.option)
-        }
-    }
+    /** [builder] is the name of the builder, with `()` after it for a value it returns. */
+    private fun enumName(set: ValueSet, builder: String): String =
+        shared[set.option] ?: (pascal(builder.removeSuffix("()")) + pascal(set.option))
 
     private data class Option(
         val name: String,
@@ -170,12 +180,9 @@ class Generator(manifest: Map<String, Any?>) {
     private val header = "// Generated from the manifest of @lo-tek/interfaces $version. Do not edit.\n"
 
     private fun valuesFile(): String {
-        val written = mutableMapOf<String, ValueSet>()
         val out = StringBuilder(header).append("package no.lotek\n")
-        for ((set, users) in uses.entries.sortedBy { enumName(it.key, it.value.first()) }) {
-            val name = enumName(set, users.first())
-            // Two different sets with the same name would give one of them the wrong type.
-            written.put(name, set)?.let { error("$name is used for both ${it.values} and ${set.values}. Give them separate names in Generator.shared.") }
+        for ((name, entry) in uses.entries.sortedBy { it.key }) {
+            val (set, users) = entry
             val where = users.sorted().joinToString(", ") { "`lt.$it`" }
             out.append("\n/** The allowed values for `${set.option}` in $where. */\n")
             out.append("enum class $name(val value: String) {\n")

@@ -1564,15 +1564,15 @@ whole page. That is what \`assertLotek\` reads.`,
 \`\`\`kotlin
 // build.gradle.kts
 dependencies {
-    implementation("io.github.markusaugust:lo-tek-interfaces:${VERSION}")
+    implementation("no.sobernetics:lo-tek-interfaces:${VERSION}")
     // Only with kotlinx.html: the extension lt(…) and one function per web component.
-    implementation("io.github.markusaugust:lo-tek-kotlinx-html:${VERSION}")
+    implementation("no.sobernetics:lo-tek-kotlinx-html:${VERSION}")
 }
 \`\`\`
 
 The version is the npm package's, but not every npm version is on Maven
 Central. Use the newest one there, and never write a version you have not seen
-on https://central.sonatype.com/artifact/io.github.markusaugust/lo-tek-interfaces.
+on https://central.sonatype.com/artifact/no.sobernetics/lo-tek-interfaces.
 The package requires Java 21 or newer.
 
 The package is also a WebJar: the files are under
@@ -1774,7 +1774,7 @@ Thymeleaf, Freemarker and Pebble.
 \`\`\`kotlin
 // build.gradle.kts
 plugins {
-    id("io.github.markusaugust.lo-tek") version "${VERSION}"
+    id("no.sobernetics.lo-tek") version "${VERSION}"
 }
 
 lotek {

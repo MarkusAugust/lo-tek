@@ -159,7 +159,7 @@ private fun FlowContent.empty(search: Search) = div {
         lt(Lt.paragraph())
         +(if (search.q != "") "No floors match “${search.q}”." else "No floors have that status.")
     }
-    p { lt(Lt.paragraph(size = Size.SMALL)); +"Try another word, or remove the filters." }
+    p { lt(Lt.paragraph(size = ParagraphSize.SMALL)); +"Try another word, or remove the filters." }
     val all = "/floors?sort=${search.sort}&direction=${search.direction.value}"
     a(href = all) {
         lt(Lt.button(variant = ButtonVariant.SECONDARY))

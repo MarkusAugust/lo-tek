@@ -364,17 +364,16 @@ export function builderFunctions(object: "lt" | "Lt" = "lt"): string {
  * rulebook: the name, the constants and the builder functions that use it.
  *
  * The names follow the rule `GenerateApi` in `kotlin/buildSrc` writes the
- * enums by: a set of values one builder function uses is
- * `<Builder><Option>`, such as `ButtonVariant`, and a set several use has one
- * shared name. The rule is repeated here, since the rulebook is written
+ * enums by: an enum is `<Builder><Option>`, such as `ButtonVariant`, whatever
+ * other builder functions allow, except `state` and `required`, which are one
+ * concept across the field builders and are shared by the name of the option.
+ * The rule is repeated here, since the rulebook is written
  * before Gradle runs, so `RulebookTest` in `kotlin/kotlinx-html` reads the
  * table back and compares every row with the enums in the package.
  */
 const KOTLIN_SHARED: Record<string, string> = {
   state: "FieldState",
   required: "RequiredMarker",
-  size: "Size",
-  variant: "SurfaceVariant",
 }
 
 const pascal = (text: string) => text.split(/[-_]/).map(capitalise).join("")
@@ -382,7 +381,7 @@ const pascal = (text: string) => text.split(/[-_]/).map(capitalise).join("")
 export function kotlinEnums(): string {
   const sets = new Map<
     string,
-    { option: string; values: string[]; users: string[]; where: string[] }
+    { name: string; values: string[]; users: string[]; where: string[] }
   >()
   const use = (
     option: string,
@@ -390,8 +389,11 @@ export function kotlinEnums(): string {
     user: string,
     where: string,
   ) => {
-    const key = `${option}\u0000${values.join("\u0000")}`
-    const set = sets.get(key) ?? { option, values, users: [], where: [] }
+    const name =
+      KOTLIN_SHARED[option] ??
+      pascal(user.replace(/\(\)$/, "")) + pascal(option)
+    const key = `${name}\u0000${values.join("\u0000")}`
+    const set = sets.get(key) ?? { name, values, users: [], where: [] }
     if (!set.users.includes(user)) set.users.push(user)
     set.where.push(where)
     sets.set(key, set)
@@ -420,10 +422,7 @@ export function kotlinEnums(): string {
   }
 
   const rows = [...sets.values()].map((set) => {
-    const name =
-      set.users.length > 1
-        ? (KOTLIN_SHARED[set.option] ?? pascal(set.option))
-        : pascal(set.users[0]) + pascal(set.option)
+    const name = set.name
     const constants = set.values
       .map((value) => `\`${value.toUpperCase().replaceAll("-", "_")}\``)
       .join(", ")

@@ -109,7 +109,7 @@ export const SLIDERS: Record<string, Slider> = {
     ...corner(RESTING["shape.buttonBorderWidth"]),
     max: 4,
   },
-  "shape.buttonFontWeight": weight(""),
+  "typography.weights.button": weight(""),
 }
 
 /**

@@ -5,7 +5,7 @@ plugins {
     kotlin("jvm")
 }
 
-// Same version and group as the main package: io.github.markusaugust:lo-tek-kotlinx-html.
+// Same version and group as the main package: no.sobernetics:lo-tek-kotlinx-html.
 group = rootProject.group
 version = rootProject.version
 base.archivesName = "lo-tek-kotlinx-html"

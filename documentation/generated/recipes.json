@@ -284,7 +284,7 @@
         {
           "lang": "md",
           "meta": null,
-          "code": "The project uses LO-TEK (io.github.markusaugust:lo-tek-interfaces). Read the rules\nbefore you write markup or CSS: https://lo-tek.sobernetics.no/agent/kotlin.md.\nCheck the HTML the server sends with `assertLotek(html)` in a test, and run\n`java -jar lotek.jar check <address>` on every page you have changed, with the app\nrunning. You are done when the tests are green and the command answers \"The markup\nmatches LO-TEK\".",
+          "code": "The project uses LO-TEK (no.sobernetics:lo-tek-interfaces). Read the rules\nbefore you write markup or CSS: https://lo-tek.sobernetics.no/agent/kotlin.md.\nCheck the HTML the server sends with `assertLotek(html)` in a test, and run\n`java -jar lotek.jar check <address>` on every page you have changed, with the app\nrunning. You are done when the tests are green and the command answers \"The markup\nmatches LO-TEK\".",
           "section": "Tell the agent where the rules are"
         },
         {
@@ -585,8 +585,8 @@
         "--button-radius",
         "--field-radius",
         "--surface-radius",
+        "--weights-button",
         "--button-border-width",
-        "--button-font-weight",
         "--out=<file>",
         "--lt-color-*",
         "theme",
@@ -818,7 +818,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.avatars() {\n    span { lt(Lt.avatar(size = Size.SMALL)); attributes[\"aria-hidden\"] = \"true\"; +\"DP\" }\n    span { lt(Lt.avatar()); attributes[\"aria-hidden\"] = \"true\"; +\"DP\" }\n    span { lt(Lt.avatar(size = Size.LARGE)); attributes[\"aria-hidden\"] = \"true\"; +\"DP\" }\n    span { lt(Lt.avatar(variant = AvatarVariant.SQUARE)); attributes[\"aria-hidden\"] = \"true\"; +\"NS\" }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.avatars() {\n    span { lt(Lt.avatar(size = AvatarSize.SMALL)); attributes[\"aria-hidden\"] = \"true\"; +\"DP\" }\n    span { lt(Lt.avatar()); attributes[\"aria-hidden\"] = \"true\"; +\"DP\" }\n    span { lt(Lt.avatar(size = AvatarSize.LARGE)); attributes[\"aria-hidden\"] = \"true\"; +\"DP\" }\n    span { lt(Lt.avatar(variant = AvatarVariant.SQUARE)); attributes[\"aria-hidden\"] = \"true\"; +\"NS\" }\n}"
             }
           ],
           "setup": {
@@ -1205,6 +1205,7 @@
         "1px",
         "--lt-button-font-weight",
         "var(--lt-font-weight-medium)",
+        "typography.weights.button",
         "--lt-button-line-height",
         "var(--lt-line-height-default)",
         "<form>",
@@ -1245,7 +1246,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.policies() {\n    div {\n        lt(Lt.card())\n        h3 { lt(Lt.card.title); +\"Runner's policy AV-2079-0233\" }\n        p { +\"Taken out 4 March. Premium EB 1,200 a month.\" }\n        span { lt(Lt.badge(color = BadgeColor.SUCCESS)); +\"Active\" }\n    }\n    div {\n        lt(Lt.card(variant = SurfaceVariant.FILLED))\n        h3 { lt(Lt.card.title); +\"Claim AV-2079-0481\" }\n        p { +\"Claim denied. Black ICE is an act of God.\" }\n        button { lt(Lt.button(variant = ButtonVariant.SECONDARY)); +\"Appeal the decision\" }\n    }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.policies() {\n    div {\n        lt(Lt.card())\n        h3 { lt(Lt.card.title); +\"Runner's policy AV-2079-0233\" }\n        p { +\"Taken out 4 March. Premium EB 1,200 a month.\" }\n        span { lt(Lt.badge(color = BadgeColor.SUCCESS)); +\"Active\" }\n    }\n    div {\n        lt(Lt.card(variant = CardVariant.FILLED))\n        h3 { lt(Lt.card.title); +\"Claim AV-2079-0481\" }\n        p { +\"Claim denied. Black ICE is an act of God.\" }\n        button { lt(Lt.button(variant = ButtonVariant.SECONDARY)); +\"Appeal the decision\" }\n    }\n}"
             }
           ],
           "setup": {
@@ -3964,7 +3965,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.smallPrint() {\n    h2 { lt(Lt.heading()); +\"The small print\" }\n    p { lt(Lt.paragraph(variant = ParagraphVariant.LEAD)); +\"Everything a runner's policy covers, and everything it does not.\" }\n    p {\n        lt(Lt.paragraph())\n        +\"The premium is drawn on the first of every month. A claim must be filed within 30 days, with a death certificate and the runner's last log. Black ICE, power surges and other runners count as acts of God, and are not covered.\"\n    }\n    p { lt(Lt.paragraph(variant = ParagraphVariant.MUTED, size = Size.SMALL)); +\"Last updated 4 March 2079.\" }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.smallPrint() {\n    h2 { lt(Lt.heading()); +\"The small print\" }\n    p { lt(Lt.paragraph(variant = ParagraphVariant.LEAD)); +\"Everything a runner's policy covers, and everything it does not.\" }\n    p {\n        lt(Lt.paragraph())\n        +\"The premium is drawn on the first of every month. A claim must be filed within 30 days, with a death certificate and the runner's last log. Black ICE, power surges and other runners count as acts of God, and are not covered.\"\n    }\n    p { lt(Lt.paragraph(variant = ParagraphVariant.MUTED, size = ParagraphSize.SMALL)); +\"Last updated 4 March 2079.\" }\n}"
             }
           ],
           "setup": {
@@ -5211,7 +5212,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.spinners() {\n    span { lt(Lt.spinner(size = Size.SMALL)) }\n    span { lt(Lt.spinner()) }\n    span { lt(Lt.spinner(size = Size.LARGE)) }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.spinners() {\n    span { lt(Lt.spinner(size = SpinnerSize.SMALL)) }\n    span { lt(Lt.spinner()) }\n    span { lt(Lt.spinner(size = SpinnerSize.LARGE)) }\n}"
             }
           ],
           "setup": {
@@ -6338,7 +6339,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.tags() {\n    span { lt(Lt.tag()); +\"cutter\" }\n    span { lt(Lt.tag(variant = SurfaceVariant.FILLED)); +\"worm\" }\n    span { lt(Lt.tag()); attributes[\"aria-disabled\"] = \"true\"; +\"retired\" }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.tags() {\n    span { lt(Lt.tag()); +\"cutter\" }\n    span { lt(Lt.tag(variant = TagVariant.FILLED)); +\"worm\" }\n    span { lt(Lt.tag()); attributes[\"aria-disabled\"] = \"true\"; +\"retired\" }\n}"
             }
           ],
           "setup": {
@@ -7328,6 +7329,7 @@
         "--lt-line-height-article",
         "--lt-line-height-compact",
         "--lt-button-font-weight",
+        "typography.weights.button",
         "colorTokens",
         "darkColorTokens",
         "cssTokens",
@@ -7538,7 +7540,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "// build.gradle.kts\ndependencies {\n    implementation(\"io.github.markusaugust:lo-tek-kotlinx-html:VERSION\")\n}"
+              "code": "// build.gradle.kts\ndependencies {\n    implementation(\"no.sobernetics:lo-tek-kotlinx-html:VERSION\")\n}"
             },
             {
               "lang": "kotlin",
@@ -7625,7 +7627,7 @@
         {
           "lang": "kotlin",
           "meta": null,
-          "code": "// build.gradle.kts\ndependencies {\n    implementation(\"io.github.markusaugust:lo-tek-interfaces:VERSION\")\n    // Only when you use kotlinx.html. It brings the package above with it.\n    implementation(\"io.github.markusaugust:lo-tek-kotlinx-html:VERSION\")\n}",
+          "code": "// build.gradle.kts\ndependencies {\n    implementation(\"no.sobernetics:lo-tek-interfaces:VERSION\")\n    // Only when you use kotlinx.html. It brings the package above with it.\n    implementation(\"no.sobernetics:lo-tek-kotlinx-html:VERSION\")\n}",
           "section": null
         },
         {
@@ -7697,7 +7699,7 @@
         {
           "lang": "kotlin",
           "meta": null,
-          "code": "// build.gradle.kts\nplugins {\n    id(\"io.github.markusaugust.lo-tek\") version \"VERSION\"\n}\n\nlotek {\n    templates.from(fileTree(\"src/main/jte\"))\n    themeRecipe = file(\"lotek.theme.json\")\n}",
+          "code": "// build.gradle.kts\nplugins {\n    id(\"no.sobernetics.lo-tek\") version \"VERSION\"\n}\n\nlotek {\n    templates.from(fileTree(\"src/main/jte\"))\n    themeRecipe = file(\"lotek.theme.json\")\n}",
           "section": "The Gradle plugin"
         },
         {
@@ -7714,6 +7716,7 @@
         }
       ],
       "inline": [
+        "io.github.markusaugust",
         "LotekWebJar",
         "META-INF/resources/webjars/lo-tek/VERSION/",
         "Lt",
@@ -8348,7 +8351,7 @@
         {
           "lang": "kotlin",
           "meta": null,
-          "code": "// build.gradle.kts\nplugins {\n    id(\"io.github.markusaugust.lo-tek\") version \"VERSION\"\n}\n\nlotek {\n    themeRecipe = file(\"lotek.theme.json\")\n}",
+          "code": "// build.gradle.kts\nplugins {\n    id(\"no.sobernetics.lo-tek\") version \"VERSION\"\n}\n\nlotek {\n    themeRecipe = file(\"lotek.theme.json\")\n}",
           "section": "Build it with Gradle"
         },
         {
@@ -8437,8 +8440,10 @@
         "checkTheme",
         "lotek-core.wasm",
         "color-contract.json",
-        "@lo-tek/interfaces/contract",
-        "@lo-tek/interfaces/matrix"
+        "@lo-tek/interfaces/color-contract.json",
+        "colorTokens",
+        "darkColorTokens",
+        "@lo-tek/interfaces/tokens"
       ]
     },
     {
@@ -8654,7 +8659,8 @@
         "undefined",
         "true",
         "false",
-        "aria-*",
+        "aria-expanded",
+        "aria-pressed",
         "contenteditable",
         "draggable",
         "spellcheck",
@@ -8867,7 +8873,7 @@
         {
           "lang": "json",
           "meta": null,
-          "code": "{\n  \"accent\": \"#1362ae\",\n  \"typography\": {\n    \"fontFamily\": \"Helvetica, Arial, sans-serif\",\n    \"weights\": { \"bold\": 700 },\n    \"lineHeights\": {\n      \"default\": 1.666,\n      \"heading\": 1.333,\n      \"article\": 1.666\n    }\n  },\n  \"shape\": {\n    \"buttonRadius\": \"2.75rem\",\n    \"fieldRadius\": \"0.25rem\",\n    \"surfaceRadius\": \"0.5rem\",\n    \"buttonBorderWidth\": \"3px\",\n    \"buttonFontWeight\": 700\n  }\n}",
+          "code": "{\n  \"accent\": \"#1362ae\",\n  \"typography\": {\n    \"fontFamily\": \"Helvetica, Arial, sans-serif\",\n    \"weights\": { \"bold\": 700, \"button\": 700 },\n    \"lineHeights\": {\n      \"default\": 1.666,\n      \"heading\": 1.333,\n      \"article\": 1.666\n    }\n  },\n  \"shape\": {\n    \"buttonRadius\": \"2.75rem\",\n    \"fieldRadius\": \"0.25rem\",\n    \"surfaceRadius\": \"0.5rem\",\n    \"buttonBorderWidth\": \"3px\"\n  }\n}",
           "section": "The font and the corners"
         },
         {
@@ -8910,6 +8916,7 @@
         ".medium",
         ".semibold",
         ".bold",
+        "typography.weights.button",
         "typography.lineHeights.default",
         "typography.lineHeights.heading",
         "typography.lineHeights.article",
@@ -8918,7 +8925,6 @@
         "shape.fieldRadius",
         "shape.surfaceRadius",
         "shape.buttonBorderWidth",
-        "shape.buttonFontWeight",
         "lotek.theme.json",
         "suggestPalettes",
         "brand1",

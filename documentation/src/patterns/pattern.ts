@@ -108,7 +108,7 @@ repositories {
 }
 
 dependencies {
-    implementation("io.github.markusaugust:lo-tek-kotlinx-html:${pkg.version}")
+    implementation("no.sobernetics:lo-tek-kotlinx-html:${pkg.version}")
 ${plugins.map((name) => `    implementation("io.ktor:ktor-server-${name}:${ktorVersion}")`).join("\n")}
 }
 

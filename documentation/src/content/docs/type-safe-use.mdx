@@ -116,7 +116,7 @@ lt.toHtml(lt.button({ variant: "ghost" }), { class: "toolbar-button", name: "clo
 | `true` or `""` | The name alone, as in `disabled` |
 | `false` | Nothing, and it takes the attribute from an earlier set away |
 | `null` or `undefined` | Nothing, and an earlier set keeps its value |
-| `true` or `false` for `aria-*`, `contenteditable`, `draggable`, `spellcheck` and `writingsuggestions` | The word, as in `aria-expanded="false"` |
+| `true` or `false` for an ARIA state that takes the word, such as `aria-expanded` or `aria-pressed`, and for `contenteditable`, `draggable`, `spellcheck` and `writingsuggestions` | The word, as in `aria-expanded="false"` |
 | A function or an object, such as an event handler or a `style` object | It throws an error. So do names that only React has, such as `className`, and names that cannot be an attribute |
 
 The values are escaped, so text from a user cannot get out of its attribute. Some attributes are still not safe for such text:

@@ -268,7 +268,7 @@ if (start >= 0) {
     ],
     [
       "the weight of the button text",
-      (key) => key === "shape.buttonFontWeight",
+      (key) => key === "typography.weights.button",
       [/\bweights?\b/i, /\bbuttons?\b/i],
     ],
   ]

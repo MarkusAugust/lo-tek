@@ -47,7 +47,7 @@ java {
 gradlePlugin {
     plugins {
         create("lotek") {
-            id = "io.github.markusaugust.lo-tek"
+            id = "no.sobernetics.lo-tek"
             implementationClass = "no.lotek.gradle.LotekPlugin"
             displayName = "LO-TEK"
             description = "Checks templates against LO-TEK and builds the theme, with the same core as the editor."

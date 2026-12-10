@@ -72,7 +72,7 @@ const GRADLE_CORE_PLUGINS = new Set([
 ])
 
 /** Our own artifacts, built from this repository. */
-const OWN_GROUP = "io.github.markusaugust:"
+const OWN_GROUP = "no.sobernetics:"
 
 /** Advisories that are known and cannot be fixed yet, with the reason. */
 const ACCEPTED: Record<string, string> = {
