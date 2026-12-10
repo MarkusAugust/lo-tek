@@ -8,19 +8,20 @@ From 1.0.0, these change only in a new major version:
 
 - the markup and the CSS: the `lt-*` tag names, the attributes and events
   of the elements, the class names, the `data-*` attributes and their
-  values, the `part` names, the token names and `--lt-*` variables, and the
-  names of the cascade layers,
+  values, the names of the parts in the manifest, the tokens and the other
+  `--lt-*` variables the manifest and the pages name, and the names of the
+  cascade layers,
 - what a builder function writes, `aria-*` included. It ends up in the
   consumer's markup, where it can be styled and tested against. What a web
   component sets in the browser is behaviour, and is fixed as behaviour,
 - every entry in `exports` in `package.json`, and every named export of
   each, functions and types alike: `lt` and the builder functions,
   `buildTheme`, `checkTheme` and `inspectTheme`, `Core` and `diagnosePage`,
-  `renderAnatomy`, `setAttributes`, the `Lt*` types for JSX, and the rest,
+  `setAttributes`, the `Lt*` types for JSX, and the rest,
 - in Kotlin, every public declaration in the packages `no.lotek` and
   `no.lotek.html`: `Lotek` and its operations on the core, the generated
   `Lt` with its nested types and enums, `Tag.lt` for kotlinx.html,
-  `assertLotek`, `Anatomies` and the types they take and give,
+  `assertLotek` and the types they take and give,
 - the file formats: the manifest and the theme recipe, as their schemas
   describe them,
 - the key `Symbol.for("lotek.managed")`, under which a set of attributes
@@ -52,11 +53,21 @@ operation on `Core` or field in a result comes in a minor version, as do
 fixes that do not change the markup. So code that implements `Core` itself
 must expect a new operation in a minor version, and code that reads a
 result must accept a field it does not know. A result is for reading: a new
-field changes the constructor of its class in Kotlin.
+field changes the constructor of its class in Kotlin. A new value grows
+the closed type that lists the values, a union in TypeScript and an enum in
+Kotlin, so code that goes through every value, with a `when` without
+`else` or a `switch` that ends in `never`, must expect one more.
 
-Not covered: the rule ids of `lotek check` and what each rule reports,
-since a check gets better by finding more, and the wording of a message,
-which is for a person and not for code to decide on.
+Not covered: the rule ids of `lotek check` and what each rule reports, since
+a check gets better by finding more, and the wording of a message, which is
+for a person and not for code to decide on. Nor what a web component writes
+for its own use while it runs, as `data-lt-written`, or a variable that
+neither the manifest nor a page names. A variable a page says the web
+component writes, as `--lt-popover-top`, keeps its name, but is there to be
+read: the web component writes over a value you set. The anatomies are not
+covered yet: `@lo-tek/interfaces/anatomy`, `Anatomies` in Kotlin, and
+`anatomy` and `table` in the manifest. They are made for design tools, and
+change with them in a minor version.
 
 Before 1.0 a minor version can also contain breaking changes. They are
 listed under a heading of their own, "Breaking", with what a consumer must
@@ -64,6 +75,60 @@ do. Versions up to and including 0.36.0 were written in Norwegian, and list
 them under "Brytende".
 
 ## Unreleased
+
+### Breaking
+
+- **The main entry point names each of its exports.** It passed on
+  everything the web components' modules exported, and 1.0 would have
+  promised all of it. Gone from `@lo-tek/interfaces`: the class and tag
+  constants (`DIALOG_CLASS`, `LT_DIALOG_TAG` and the others), the selectors
+  of the parts (`LT_DIALOG_PARTS` and the others), `tabsWithState`,
+  `termWithState` and their types, the value lists and their guards
+  (`popoverPlacements`, `isPopoverPlacement`, `toastColors`, `isToastColor`,
+  `selectPickers`, `isSelectPicker`, `tableSortDirections`),
+  `computeFieldAttributes`, `joinDescribedBy`, `SESSION_EXTEND` and
+  `SESSION_LOGOUT`. The constants and the selectors are still in each
+  component's entry point, as `@lo-tek/interfaces/dialog`, and the field's
+  functions in `@lo-tek/interfaces/field-core`. In React, `lt.tabs()` and
+  `lt.term()` from `@lo-tek/interfaces/react` give what the two with state
+  gave. Use the type of the builder function where you used a value list.
+- **`@lo-tek/interfaces/matrix` and `@lo-tek/interfaces/contract` are
+  gone.** They were what the package's own generators read. The lightness
+  and the contrast of each role are in `@lo-tek/interfaces/color-contract.json`,
+  and LO-TEK's own colours in `colorTokens` and `darkColorTokens` from
+  `@lo-tek/interfaces/tokens`.
+- **`lt.setAttributes()` writes `"true"` and `"false"` where they are values,**
+  as in every `aria-*`: `{ "aria-expanded": true }` gave
+  `aria-expanded=""`, which a screen reader takes as missing, and `false`
+  took the attribute away. `lt.toHtml()` and React already wrote the word.
+  A boolean attribute such as `disabled` is set and removed as before.
+- **`lotek` with a flag first and no command is an error.** It built a
+  theme. Write `lotek theme --accent=…`.
+- **`shape.buttonFontWeight` in a theme recipe is now
+  `typography.weights.button`,** beside the other weights, and the flag
+  `--button-font-weight` of `lotek theme` is `--weights-button`. A recipe
+  or a command with the old name is refused, with a message that says where
+  it went. The variable `--lt-button-font-weight` keeps its name.
+- **The Kotlin enums for allowed values are named after their builder
+  function.** An enum had a shared name when several builder functions
+  happened to allow the same values, so a value added to one of them later
+  would have renamed it for all. `Size` is now `AvatarSize`, `ParagraphSize`
+  and `SpinnerSize`, and `SurfaceVariant` is `CardVariant` and `TagVariant`.
+  `FieldState` and `RequiredMarker` keep their names.
+- **The Maven group is `no.sobernetics`, and the Gradle plugin id is
+  `no.sobernetics.lo-tek`.** Change `io.github.markusaugust:lo-tek-…` to
+  `no.sobernetics:lo-tek-…` in your build files, and
+  `id("io.github.markusaugust.lo-tek")` to `id("no.sobernetics.lo-tek")`.
+  Versions up to 0.51.0 stay on Maven Central under the old group. The
+  Kotlin packages `no.lotek` and `no.lotek.html` are unchanged.
+
+### Changed
+
+- **The top of this changelog says more exactly what 1.0 promises.** The
+  `--lt-*` variables it covers are those the manifest and the pages name,
+  what a web component writes for its own use is left out, a closed type
+  of values can get a new value in a minor version, and the anatomies are
+  not covered yet.
 
 ## 0.51.0 (2026-12-05)
 
