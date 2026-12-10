@@ -11,6 +11,7 @@
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { englishDate, MONTHS } from "./english-date.js"
+import { versionAtStart } from "./version.js"
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url))
 const pkg = await Bun.file(join(ROOT, "package.json")).json()
@@ -29,13 +30,13 @@ if (headings[0] !== "Unreleased") {
   )
 }
 
-const released = headings
-  .slice(1)
-  .map((text) => text.match(/^(\d+\.\d+\.\d+)/)?.[1])
+// A release candidate, `1.0.0-rc.1`, is a version of its own, and was read
+// as `1.0.0` when only three numbers were read.
+const released = headings.slice(1).map((text) => versionAtStart(text))
 
 if (released.some((version) => version === undefined)) {
   errors.push(
-    'Every heading below "Unreleased" must start with a version number, for example "## 0.2.0 (2026-09-21)".',
+    'Every heading below "Unreleased" must start with a version number, for example "## 0.2.0 (2026-09-21)" or "## 1.0.0-rc.1 (2026-12-11)".',
   )
 }
 
@@ -46,8 +47,10 @@ if (!released.includes(pkg.version)) {
 }
 
 // The versions must be listed newest first.
+// By the order npm uses, where `1.0.0-rc.1` comes before `1.0.0`. Compared as
+// text with numbers, it came after.
 const sorted = [...released].sort((a, b) =>
-  (b ?? "").localeCompare(a ?? "", undefined, { numeric: true }),
+  a === undefined || b === undefined ? 0 : Bun.semver.order(b, a),
 )
 if (released.join() !== sorted.join()) {
   errors.push("The versions in CHANGELOG.md must be listed newest first.")
