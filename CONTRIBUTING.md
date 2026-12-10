@@ -289,6 +289,8 @@ gh workflow run publish.yml --ref v0.34.0 -f maven=true
 
 Do it when a change concerns the Kotlin consumers, not for every tag. The Maven version can skip npm versions: every Maven version is built from the npm package with the same number, so 0.34.3 on Central is the same LO-TEK as 0.34.3 on npm, even when 0.34.1 and 0.34.2 never went there. The version in `kotlin/gradle.properties` is set by `prepare-version`. Central requires a namespace verified on central.sonatype.com, a user token and a GPG key, and the secrets are listed in the comment above the job in `publish.yml`. If they are missing, nothing is published to Central, and the run gets a warning. A version on Central can never be replaced either.
 
+A release candidate, as `1.0.0-rc.1`, is the code that is to become a version, released to be tried in applications first. It is prepared, merged and tagged as any version, with `bun run prepare-version 1.0.0-rc.1`, and sorts before `1.0.0`. It is published as any version too, under `latest` on npm and as a release on GitHub, since the documentation on master describes it and its `npm install` and `npx` must give the same. When nothing has to change, the same code is released as `1.0.0`: write under `Unreleased` that it is the candidate without changes, since `prepare-version` refuses an empty one. The rule for the numbers is in `interfaces/scripts/version.ts`, and only `rc.` with a number is allowed after the hyphen.
+
 When the major number goes up is said once, at the top of the changelog. It is what a user of the package relies on, so a change to it goes there and nowhere else.
 
 ## The editor extension

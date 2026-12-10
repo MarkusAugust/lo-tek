@@ -20,6 +20,7 @@ import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { englishDate } from "./english-date.js"
+import { hasHeading, isHigher, isVersion } from "./version.js"
 
 const packageDir = fileURLToPath(new URL("../", import.meta.url))
 const monorepoRoot = fileURLToPath(new URL("../../", import.meta.url))
@@ -49,11 +50,15 @@ if (withoutSafari === "")
   )
 
 if (!newVersion) {
-  stop("Missing version number. Use: bun run prepare-version 0.4.0")
+  stop(
+    "Missing version number. Use: bun run prepare-version 0.4.0, or 1.0.0-rc.1 for a release candidate",
+  )
 }
 
-if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(newVersion)) {
-  stop(`"${newVersion}" is not a version number of the form 0.3.0.`)
+if (!isVersion(newVersion)) {
+  stop(
+    `"${newVersion}" is not a version number of the form 0.3.0, or 1.0.0-rc.1 for a release candidate.`,
+  )
 }
 
 const manifest = await Bun.file(manifestPath).text()
@@ -68,9 +73,7 @@ if (!isHigher(newVersion, current)) {
   stop(`The version must be higher than ${current}, and ${newVersion} is not.`)
 }
 
-if (
-  new RegExp(`^## ${newVersion.replace(/\./g, "\\.")}\\b`, "m").test(changelog)
-) {
+if (hasHeading(changelog, newVersion)) {
   stop(`The changelog already has a heading for ${newVersion}.`)
 }
 
@@ -334,15 +337,3 @@ Once the branch is merged, and not before:
 
   git checkout master && git pull
   bun run tag package`)
-
-/** Compares two versions of the form 0.3.0, number by number. */
-function isHigher(candidate: string, previous: string): boolean {
-  const a = candidate.split(".").map(Number)
-  const b = previous.split(".").map(Number)
-
-  for (let i = 0; i < 3; i++) {
-    if (a[i] !== b[i]) return a[i] > b[i]
-  }
-
-  return false
-}

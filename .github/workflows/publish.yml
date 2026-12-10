@@ -126,11 +126,15 @@ jobs:
           fi
 
       # `--ignore-scripts` because the build was already done in its own step.
-      # Without it, `prepublishOnly` runs the whole build again.
+      # Without it, `prepublishOnly` runs the whole build again. `--tag latest`
+      # is written out so a release candidate, `1.0.0-rc.1`, gets it as any
+      # version does, whatever npm does with a pre-release by default: the
+      # documentation describes the version on master, and `npm install` and
+      # `npx` on its pages must give the same.
       - name: Publish
         if: steps.registry.outputs.published == 'no'
         working-directory: interfaces
-        run: npm publish --ignore-scripts
+        run: npm publish --ignore-scripts --tag latest
 
       - name: The version was already published
         if: steps.registry.outputs.published == 'yes'

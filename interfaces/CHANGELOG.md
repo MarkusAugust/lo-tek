@@ -63,6 +63,11 @@ listed under a heading of their own, "Breaking", with what a consumer must
 do. Versions up to and including 0.36.0 were written in Norwegian, and list
 them under "Brytende".
 
+A release candidate, as `1.0.0-rc.1`, is the code that is to become that
+version, released to be tried first. It is published as any version. Until
+the version itself is out, a later candidate can still break something, and
+says so under "Breaking".
+
 ## Unreleased
 
 ## 0.51.0 (2026-12-05)
