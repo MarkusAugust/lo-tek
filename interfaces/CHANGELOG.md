@@ -90,14 +90,15 @@ them under "Brytende".
   - `computeFieldAttributes` and `joinDescribedBy`: in
     `@lo-tek/interfaces/field-core`,
   - `isPopoverPlacement`: `lt.popover.isPlacement`,
-  - `tabsWithState`, `termWithState` and their types: `lt.tabs()` and
-    `lt.term()` in `@lo-tek/interfaces/react` give the same.
+  - `tabsWithState` and `termWithState`: `lt.tabs()` and `lt.term()` in
+    `@lo-tek/interfaces/react` give the same, and `TabsWithStateOptions` is
+    exported there.
 
   No longer exported at all: the class constants of the web components, as
   `POPOVER_CLASS`, `TABS_PANEL_CLASS` and `TOAST_MESSAGE_CLASS`, and
-  `popoverPlacements`, `SESSION_EXTEND` and `SESSION_LOGOUT`. Write the
-  class or the value itself, or take it from what the builder function
-  returns.
+  `popoverPlacements`, `SESSION_EXTEND`, `SESSION_LOGOUT` and
+  `TabsWithStateAttributes`. Write the class or the value itself, or take
+  it from what the builder function returns.
 - **`@lo-tek/interfaces/matrix` and `@lo-tek/interfaces/contract` are
   gone.** They were what the package's own generators read. The lightness
   and the contrast of each role are in `@lo-tek/interfaces/color-contract.json`,
