@@ -31,6 +31,28 @@ describe("lt.setAttributes", () => {
     expect(element.getAttribute("aria-invalid")).toBe("true")
   })
 
+  it("writes the word where true and false are values, as lt.toHtml does", () => {
+    /*
+     * `aria-expanded=""` is not `true` to a screen reader: an empty value
+     * counts as missing. A handwritten `{ "aria-expanded": true }` was
+     * written so, while `lt.toHtml` wrote `aria-expanded="true"`.
+     */
+    lt.setAttributes(element, {
+      "aria-expanded": true,
+      spellcheck: true,
+      required: true,
+    })
+
+    expect(element.getAttribute("aria-expanded")).toBe("true")
+    expect(element.getAttribute("spellcheck")).toBe("true")
+    expect(element.getAttribute("required")).toBe("")
+
+    lt.setAttributes(element, { "aria-expanded": false, spellcheck: false })
+
+    expect(element.getAttribute("aria-expanded")).toBe("false")
+    expect(element.getAttribute("spellcheck")).toBe("false")
+  })
+
   it("clears state from the previous call", () => {
     lt.setAttributes(element, lt.input({ type: "email", state: "invalid" }))
     lt.setAttributes(element, lt.input({ type: "email" }))
@@ -457,7 +479,7 @@ describe("setAttributes leaves alone what the builder function does not manage",
     expect(field.getAttribute("data-state")).toBe("invalid")
   })
 
-  it("lets a hand-written set remove an attribute with false, not with undefined", () => {
+  it("lets a hand-written set override an attribute with false, not with undefined", () => {
     const field = document.createElement("input")
     lt.setAttributes(field, lt.input({ state: "invalid" }), {
       "aria-invalid": undefined,
@@ -470,7 +492,14 @@ describe("setAttributes leaves alone what the builder function does not manage",
     lt.setAttributes(field, lt.input({ state: "invalid" }), {
       "aria-invalid": false,
     })
-    expect(field.hasAttribute("aria-invalid"), "false removes").toBe(false)
+    // `aria-invalid` takes the word, so `false` writes it, as `lt.toHtml`
+    // and React do. Missing and "false" mean the same here.
+    expect(field.getAttribute("aria-invalid"), "false overrides").toBe("false")
+
+    lt.setAttributes(field, lt.input({ state: "invalid" }), {
+      "data-state": false,
+    })
+    expect(field.hasAttribute("data-state"), "false removes").toBe(false)
   })
 
   it("clears the data attributes the server wrote, when the set manages them", () => {

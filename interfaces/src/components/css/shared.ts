@@ -52,6 +52,17 @@ export function rememberManaged(set: object, names: readonly string[]): void {
 }
 
 /**
+ * The attributes where `true` and `false` are values and not on and off:
+ * every `aria-*`, and the four in the HTML standard. Without a value, or left
+ * out, they mean something else: `aria-expanded=""` counts as missing.
+ * `lt.toHtml` and `lt.setAttributes` write the word for these.
+ */
+export const isWordValued = (name: string): boolean =>
+  /^(?:aria-.+|contenteditable|draggable|spellcheck|writingsuggestions)$/i.test(
+    name,
+  )
+
+/**
  * Removes attributes without a value, so `{...spread}` does not set empty
  * fields.
  *
