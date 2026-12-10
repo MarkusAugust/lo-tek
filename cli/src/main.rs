@@ -275,7 +275,16 @@ fn main() {
         log(&version());
         std::process::exit(0);
     }
-    if !COMMANDS.contains(&first) && !first.starts_with("--") {
+    // A flag first is not taken as `theme`. Then every flag before a
+    // command would belong to the theme, and no flag could ever be for all
+    // the commands.
+    if first.starts_with('-') {
+        let flags = arguments.join(" ");
+        fail(&format!(
+            "A command comes before the flags, as in: lotek theme {flags}\n\n{HELP}"
+        ));
+    }
+    if !COMMANDS.contains(&first) {
         fail(&format!("Unknown command \"{first}\".\n\n{HELP}"));
     }
 
@@ -287,10 +296,8 @@ fn main() {
         "takeover" => takeover::run(rest),
         "manifest" => manifest::run(rest),
         "lsp" => lsp::run(rest),
-        // `theme` can come first, since the command is run as
-        // `npx @lo-tek/interfaces theme`.
         "theme" => theme::run(rest),
-        _ => theme::run(&arguments),
+        _ => unreachable!("every command in COMMANDS has an arm"),
     }
     std::process::exit(0);
 }

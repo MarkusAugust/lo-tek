@@ -384,6 +384,22 @@ block(async () => {
   }
 })
 
+/*
+ * A flag without a command in front is not taken as `theme`. It was, and then
+ * every flag before a command belonged to the theme, so the command line
+ * could never get a flag of its own for every command.
+ */
+block(async () => {
+  const { code, out, err } = await run(["--accent=#7c3aed"])
+
+  expect(code === 1, `a flag without a command exited with code ${code}`)
+  expect(out === "", "a flag without a command wrote a theme")
+  expect(
+    err.includes("lotek theme --accent=#7c3aed"),
+    `a flag without a command does not say where it goes: ${err.slice(0, 160)}`,
+  )
+})
+
 // A family that is left out inherits LO-TEK's own, rather than failing the run
 block(async () => {
   const { code, out } = await run(["theme", "--accent=#7c3aed"])
