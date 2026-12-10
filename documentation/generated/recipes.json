@@ -7716,6 +7716,7 @@
         }
       ],
       "inline": [
+        "io.github.markusaugust",
         "LotekWebJar",
         "META-INF/resources/webjars/lo-tek/VERSION/",
         "Lt",
@@ -8658,7 +8659,8 @@
         "undefined",
         "true",
         "false",
-        "aria-*",
+        "aria-expanded",
+        "aria-pressed",
         "contenteditable",
         "draggable",
         "spellcheck",
