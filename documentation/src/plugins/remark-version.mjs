@@ -38,19 +38,19 @@ const TARBALL = "interfaces-VERSION.tgz"
  * The Maven coordinates and the WebJar path on the Kotlin page have the same
  * version as the npm package, and were written as `{versjon}` in the source,
  * which the reader saw literally. The word VERSION is replaced where it comes
- * right after `markusaugust:lo-tek-interfaces:`, `markusaugust.lotek") version "`
+ * right after `no.sobernetics:lo-tek-interfaces:`, `no.sobernetics.lo-tek") version "`
  * and `webjars/lo-tek/`, and nowhere else. `check-built-version.ts` requires
  * each of the three to appear with the version in the build, and none of them
  * to be left with the placeholder.
  */
 const MAVEN = [
   [
-    "io.github.markusaugust:lo-tek-interfaces:VERSION",
-    `io.github.markusaugust:lo-tek-interfaces:${version}`,
+    "no.sobernetics:lo-tek-interfaces:VERSION",
+    `no.sobernetics:lo-tek-interfaces:${version}`,
   ],
   [
-    'io.github.markusaugust.lo-tek") version "VERSION"',
-    `io.github.markusaugust.lo-tek") version "${version}"`,
+    'no.sobernetics.lo-tek") version "VERSION"',
+    `no.sobernetics.lo-tek") version "${version}"`,
   ],
   ["webjars/lo-tek/VERSION/", `webjars/lo-tek/${version}/`],
 ]

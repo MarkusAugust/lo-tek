@@ -224,7 +224,7 @@ jobs:
           gh release upload "$GITHUB_REF_NAME" release/lotek.wasm release/lotek.jar release/SHA256SUMS --clobber
 
   # The Kotlin package, the kotlinx.html extension, the CLI and the Gradle
-  # plugin, all as `io.github.markusaugust:…` with the same version as the
+  # plugin, all as `no.sobernetics:…` with the same version as the
   # npm package.
   #
   # Only when the workflow is started by hand with `maven` on, see the top.
@@ -235,7 +235,7 @@ jobs:
   # without publishing.
   #
   # It requires an account on central.sonatype.com with the namespace
-  # `io.github.markusaugust` verified, a user token from there and a GPG key
+  # `no.sobernetics` verified, a user token from there and a GPG key
   # uploaded to a key server. The secrets are called `MAVEN_CENTRAL_USERNAME`,
   # `MAVEN_CENTRAL_PASSWORD`, `MAVEN_SIGNING_KEY` (the private key,
   # ASCII-armoured) and `MAVEN_SIGNING_PASSWORD`. If they are missing, the job
@@ -286,8 +286,8 @@ jobs:
           KEY_PASSWORD: ${{ secrets.MAVEN_SIGNING_PASSWORD }}
         run: |
           v="${{ steps.version.outputs.number }}"
-          if curl -sfI "https://repo1.maven.org/maven2/io/github/markusaugust/lo-tek-interfaces/$v/lo-tek-interfaces-$v.pom" > /dev/null; then
-            echo "io.github.markusaugust:lo-tek-interfaces:$v is already on Maven Central. Nothing was published."
+          if curl -sfI "https://repo1.maven.org/maven2/no/sobernetics/lo-tek-interfaces/$v/lo-tek-interfaces-$v.pom" > /dev/null; then
+            echo "no.sobernetics:lo-tek-interfaces:$v is already on Maven Central. Nothing was published."
             echo "publish=no" >> "$GITHUB_OUTPUT"
           elif [ -z "$USERNAME" ] || [ -z "$PASSWORD" ] || [ -z "$KEY" ] || [ -z "$KEY_PASSWORD" ]; then
             echo "::warning::One or more of the secrets for Maven Central are missing, so the Kotlin package was not published. See the comment above the job in publish.yml."

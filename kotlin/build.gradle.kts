@@ -7,7 +7,7 @@ plugins {
     id("com.vanniktech.maven.publish") version "0.37.0"
 }
 
-group = "io.github.markusaugust"
+group = "no.sobernetics"
 
 // The version is in `gradle.properties`, and is the same as the npm package's.
 
@@ -54,7 +54,7 @@ java {
  * Everything the package is built from comes from the npm package for the
  * same version: the core, the manifest and the files for the browser. The
  * build therefore needs neither Rust nor Bun, and
- * `io.github.markusaugust:lo-tek-interfaces` is built from exactly the files
+ * `no.sobernetics:lo-tek-interfaces` is built from exactly the files
  * `@lo-tek/interfaces` with the same version consists of.
  *
  * Without `-Plotek.package` the version is fetched from npm. Between two

@@ -55,7 +55,7 @@ dependencies {
      * plugin always has the same core as the rest of the repository. The IDE
      * has its own Kotlin standard library, so the package's copy is left out.
      */
-    implementation("io.github.markusaugust:lo-tek-interfaces:$lotekVersion") {
+    implementation("no.sobernetics:lo-tek-interfaces:$lotekVersion") {
         exclude(group = "org.jetbrains.kotlin")
     }
 
@@ -63,8 +63,8 @@ dependencies {
     // consumer gets it, kotlinx.html and the standard library. Without them
     // nothing in a test file resolves, and an inspection that stays silent on
     // what it cannot resolve passes every test.
-    kotlinLibraries("io.github.markusaugust:lo-tek-interfaces:$lotekVersion")
-    kotlinLibraries("io.github.markusaugust:lo-tek-kotlinx-html:$lotekVersion")
+    kotlinLibraries("no.sobernetics:lo-tek-interfaces:$lotekVersion")
+    kotlinLibraries("no.sobernetics:lo-tek-kotlinx-html:$lotekVersion")
     kotlinLibraries("org.jetbrains.kotlinx:kotlinx-html-jvm:0.12.0")
     kotlinLibraries("org.jetbrains.kotlin:kotlin-stdlib:2.2.21")
 }

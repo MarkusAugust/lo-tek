@@ -281,7 +281,7 @@ A version can never be published again or overwritten, and `npm unpublish` is cl
 
 Once the npm package is out, the same workflow runs one more job, built from the published tarball: `lotek.wasm` and `lotek.jar` are attached to the release on GitHub.
 
-The Kotlin package goes to Maven Central as `io.github.markusaugust:lo-tek-interfaces`, `lo-tek-kotlinx-html`, `lo-tek-cli` and `lo-tek-gradle-plugin`, but not by itself. Central has a monthly cap on the number of releases and files for a free organisation, and every run there counts, so the Maven job only runs when you start the workflow by hand on the tag and ask for it:
+The Kotlin package goes to Maven Central as `no.sobernetics:lo-tek-interfaces`, `lo-tek-kotlinx-html`, `lo-tek-cli` and `lo-tek-gradle-plugin`, but not by itself. Central has a monthly cap on the number of releases and files for a free organisation, and every run there counts, so the Maven job only runs when you start the workflow by hand on the tag and ask for it:
 
 ```bash
 gh workflow run publish.yml --ref v0.34.0 -f maven=true

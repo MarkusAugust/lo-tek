@@ -109,8 +109,8 @@ for (const filePath of inSource) {
  */
 const MAVEN = [
   [
-    "markusaugust:lo-tek-interfaces:VERSION",
-    `markusaugust:lo-tek-interfaces:${version}`,
+    "sobernetics:lo-tek-interfaces:VERSION",
+    `sobernetics:lo-tek-interfaces:${version}`,
   ],
   ['version "VERSION"', `version "${version}"`],
   ["webjars/lo-tek/VERSION/", `webjars/lo-tek/${version}/`],

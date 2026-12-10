@@ -115,7 +115,7 @@ java -jar cli/build/libs/lotek.jar --help
 
 ## The Gradle plugin
 
-`gradle-plugin/` is the plugin `io.github.markusaugust.lo-tek`, with
+`gradle-plugin/` is the plugin `no.sobernetics.lo-tek`, with
 `lotekCheck`, `lotekTheme` and `lotekManifest`. It runs the CLI
 from `cli/` in the Gradle process. `LotekPluginTest` runs it in a
 small project with Gradle TestKit, also with the configuration cache.
@@ -130,7 +130,7 @@ cd kotlin && ./gradlew test -Plotek.package=../interfaces
 The build needs only Java. Everything the package consists of comes from the npm package
 `@lo-tek/interfaces` with the version in `gradle.properties`: the core and
 the CLI as WebAssembly, the manifest, the rulebooks and the files for
-the WebJar. `io.github.markusaugust:lo-tek-interfaces` and `@lo-tek/interfaces` with
+the WebJar. `no.sobernetics:lo-tek-interfaces` and `@lo-tek/interfaces` with
 the same version are therefore built from the same files.
 
 With nothing more, the version is fetched from npm, and the file is compared with the integrity
