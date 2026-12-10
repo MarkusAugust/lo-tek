@@ -167,14 +167,12 @@ export type {
   SelectOptions,
   SelectPicker,
 } from "./components/css/select/select.js"
-export {
-  isSelectPicker,
-  select,
-  selectPickers,
-} from "./components/css/select/select.js"
+export { select } from "./components/css/select/select.js"
 // What the builder functions share is internal, and a copy from `lotek
 // takeover` gets its own. The main entry gives what the documentation names:
 // the states and markers of a field, and `createFieldId` with field-core.
+// Every name here is listed, and none comes with `export *`: a helper
+// exported for use inside the package would otherwise become public.
 export type {
   FieldState,
   NonDefaultFieldState,
@@ -224,7 +222,6 @@ export {
   table,
   tableScroll,
   tableSort,
-  tableSortDirections,
 } from "./components/css/table/table.js"
 export type {
   NonDefaultTagVariant,
@@ -249,27 +246,93 @@ export type {
   DialogOptions,
 } from "./components/frame/dialog/dialog.js"
 export { dialog } from "./components/frame/dialog/dialog.js"
-export * from "./components/frame/dialog/lt-dialog.js"
-export * from "./components/frame/error-summary/error-summary.js"
-export * from "./components/frame/error-summary/lt-error-summary.js"
-export * from "./components/frame/field/field-core.js"
-export * from "./components/frame/field/lt-field.js"
-export * from "./components/frame/popover/lt-popover.js"
-export * from "./components/frame/popover/popover.js"
-export * from "./components/frame/rows/lt-rows.js"
-export * from "./components/frame/session-timeout/lt-session-timeout.js"
-export * from "./components/frame/session-timeout/session-timeout.js"
-export * from "./components/frame/suggestion/lt-suggestion.js"
-export * from "./components/frame/suggestion/suggestion.js"
-export * from "./components/frame/tabs/lt-tabs.js"
-export * from "./components/frame/tabs/tabs.js"
-export * from "./components/frame/term/lt-term.js"
-export * from "./components/frame/term/term.js"
+export {
+  defineLtDialog,
+  LtDialog,
+} from "./components/frame/dialog/lt-dialog.js"
+export type {
+  ErrorSummaryAttributes,
+  ErrorSummaryOptions,
+} from "./components/frame/error-summary/error-summary.js"
+export { errorSummary } from "./components/frame/error-summary/error-summary.js"
+export {
+  defineLtErrorSummary,
+  LtErrorSummary,
+} from "./components/frame/error-summary/lt-error-summary.js"
+// `computeFieldAttributes` and `joinDescribedBy` are in `./field-core`, the
+// contract of the field, and `lt.field` is the first of them.
+export type {
+  FieldAttributes,
+  FieldOptions,
+} from "./components/frame/field/field-core.js"
+export { createFieldId } from "./components/frame/field/field-core.js"
+export { defineLtField, LtField } from "./components/frame/field/lt-field.js"
+export {
+  defineLtPopover,
+  LtPopover,
+} from "./components/frame/popover/lt-popover.js"
+export type {
+  PopoverAttributes,
+  PopoverOptions,
+  PopoverPlacement,
+} from "./components/frame/popover/popover.js"
+export { popover } from "./components/frame/popover/popover.js"
+export { defineLtRows, LtRows } from "./components/frame/rows/lt-rows.js"
+export {
+  defineLtSessionTimeout,
+  extendSession,
+  LtSessionTimeout,
+  resetSession,
+} from "./components/frame/session-timeout/lt-session-timeout.js"
+export type {
+  SessionTimeoutAttributes,
+  SessionTimeoutOptions,
+} from "./components/frame/session-timeout/session-timeout.js"
+export { sessionTimeout } from "./components/frame/session-timeout/session-timeout.js"
+export {
+  defineLtSuggestion,
+  LtSuggestion,
+} from "./components/frame/suggestion/lt-suggestion.js"
+export type { SuggestionOptions } from "./components/frame/suggestion/suggestion.js"
+export { suggestion } from "./components/frame/suggestion/suggestion.js"
+export { defineLtTabs, LtTabs } from "./components/frame/tabs/lt-tabs.js"
+export type {
+  TabsAttributes,
+  TabsOptions,
+} from "./components/frame/tabs/tabs.js"
+export { tabs } from "./components/frame/tabs/tabs.js"
+export { defineLtTerm, LtTerm } from "./components/frame/term/lt-term.js"
+export type {
+  TermAttributes,
+  TermOptions,
+} from "./components/frame/term/term.js"
+export { term } from "./components/frame/term/term.js"
 export type { Ownership } from "./components/host-element.js"
-export * from "./components/standalone/connection-status/connection-status.js"
-export * from "./components/standalone/connection-status/lt-connection-status.js"
-export * from "./components/standalone/toast/lt-toast.js"
-export * from "./components/standalone/toast/toast.js"
+export type {
+  ConnectionStatusAttributes,
+  ConnectionStatusOptions,
+} from "./components/standalone/connection-status/connection-status.js"
+export { connectionStatus } from "./components/standalone/connection-status/connection-status.js"
+export {
+  defineLtConnectionStatus,
+  LtConnectionStatus,
+  reportFailure,
+  reportSuccess,
+} from "./components/standalone/connection-status/lt-connection-status.js"
+export type {
+  ShowOptions,
+  ToastColor,
+} from "./components/standalone/toast/lt-toast.js"
+export {
+  defineLtToast,
+  LtToast,
+  showToast,
+} from "./components/standalone/toast/lt-toast.js"
+export type {
+  ToastAttributes,
+  ToastOptions,
+} from "./components/standalone/toast/toast.js"
+export { toast } from "./components/standalone/toast/toast.js"
 export type { Attributes } from "./dom.js"
 export { setAttributes } from "./dom.js"
 export type { Lt } from "./lt.js"
@@ -277,4 +340,21 @@ export { lt } from "./lt.js"
 export type { HtmlAttributes } from "./to-html.js"
 export { toHtml } from "./to-html.js"
 export type { Family, MatrixToken, Role } from "./tokens/matrix-cells.js"
-export * from "./tokens/tokens.js"
+export type {
+  Breakpoint,
+  ColorToken,
+  Container,
+  CssToken,
+  SystemColorToken,
+} from "./tokens/tokens.js"
+export {
+  Breakpoints,
+  Containers,
+  colorTokens,
+  cssTokens,
+  darkColorTokens,
+  darkTokens,
+  FAMILY_DESCRIPTIONS,
+  LAYER_DESCRIPTIONS,
+  ROLE_DESCRIPTIONS,
+} from "./tokens/tokens.js"
