@@ -79,6 +79,7 @@ pub const HELP: &str = r#"lotek <command>
     --brand2=<colour>              Second brand colour
     --brand3=<colour>              Third brand colour
     --font-family=<stack>          The font stack the theme uses
+    --weights-button=<weight>      Font weight of the button text
     --button-radius=<size>         Corners on button, pagination, skip link
                                    and the places in the navigation
     --field-radius=<size>          Corners on input, text area and select
@@ -87,12 +88,11 @@ pub const HELP: &str = r#"lotek <command>
                                    session timeout, suggestion list, toast,
                                    tooltip, term and navigation menu
     --button-border-width=<size>   Border width of the button
-    --button-font-weight=<weight>  Font weight of the button text
     --out=<file>                   Write to a file instead of standard output
 
 Colours are written in hexadecimal, for example #7c3aed. A flag is the key
 in the recipe, written with hyphens. The theme can also be read from a JSON
-file, which is the only place for the weights and the line heights:
+file, which is the only place for the other weights and the line heights:
 lotek theme lotek.theme.json
 
 --help after a command shows this text, and --version the version of LO-TEK.

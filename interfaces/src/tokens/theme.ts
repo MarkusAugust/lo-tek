@@ -49,6 +49,8 @@ export type ThemeTypography = {
     medium?: string | number
     semibold?: string | number
     bold?: string | number
+    /** The font weight of the button text. */
+    button?: string | number
   }
   /** Line heights for controls, headings, body text and small surfaces. */
   lineHeights?: {
@@ -88,8 +90,6 @@ export type ThemeShape = {
   surfaceRadius?: string | 0
   /** The border width of the button. */
   buttonBorderWidth?: string | 0
-  /** The font weight of the button text. */
-  buttonFontWeight?: string | number
 }
 
 /**

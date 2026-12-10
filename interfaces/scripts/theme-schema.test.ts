@@ -138,8 +138,10 @@ test("a colour is three or six hexadecimal digits after a hash", () => {
 test("a weight and a line height are text or a number", () => {
   for (const value of [600, "600", "bold", 1.5]) {
     const recipe = {
-      typography: { weights: { bold: value }, lineHeights: { article: value } },
-      shape: { buttonFontWeight: value },
+      typography: {
+        weights: { bold: value, button: value },
+        lineHeights: { article: value },
+      },
     }
     expect([value, valid(recipe)]).toEqual([value, true])
   }
@@ -148,7 +150,7 @@ test("a weight and a line height are text or a number", () => {
     expect(valid({ typography: { lineHeights: { article: value } } })).toBe(
       false,
     )
-    expect(valid({ shape: { buttonFontWeight: value } })).toBe(false)
+    expect(valid({ typography: { weights: { button: value } } })).toBe(false)
   }
 })
 
@@ -219,7 +221,7 @@ test("a default is what LO-TEK has when the key is left out, and every such key 
   expect(defaults).toEqual(LEFT_OUT)
   // A weight and a line height are numbers, as a recipe file writes them.
   for (const [path, part] of leaves)
-    if (/^typography\.(weights|lineHeights)\./.test(path))
+    if (/^typography\.(weights|lineHeights)\./.test(path) && "default" in part)
       expect([path, typeof part.default]).toEqual([path, "number"])
 })
 
@@ -228,9 +230,9 @@ test("a key with no one value has no default, and nothing an editor would comple
     .filter(([path, part]) => path.includes(".") && !("default" in part))
     .map(([path]) => path)
   expect(without.sort()).toEqual([
-    "shape.buttonFontWeight",
     "shape.surfaceRadius",
     "typography.fontFamily",
+    "typography.weights.button",
   ])
   // An editor completes a key without a default with its first example,
   // and a value written into the file is the opposite of leaving it out.
@@ -371,9 +373,9 @@ test("where a key has no one value, the description says what LO-TEK does instea
 
   // The weight of the button text follows another key, and the font is the
   // page's: LO-TEK sets none of its own.
-  expect(Object.keys(FOLLOWS)).toEqual(["shape.buttonFontWeight"])
-  expect(description("shape.buttonFontWeight")).toContain(
-    FOLLOWS["shape.buttonFontWeight"],
+  expect(Object.keys(FOLLOWS)).toEqual(["typography.weights.button"])
+  expect(description("typography.weights.button")).toContain(
+    FOLLOWS["typography.weights.button"],
   )
   expect(HAS_OWN_FONT).toBe(false)
   expect(description("typography.fontFamily")).toMatch(/inherit/i)

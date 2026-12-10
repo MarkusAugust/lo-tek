@@ -565,7 +565,7 @@ block(async () => {
     "--field-radius=0.25rem",
     "--surface-radius=0.25rem",
     "--button-border-width=3px",
-    "--button-font-weight=700",
+    "--weights-button=700",
   ])
 
   expect(code === 0, `theme without colours exited with code ${code}`)
@@ -693,6 +693,53 @@ block(async () => {
     flag.err.startsWith("Unknown flag: --button-radii\n") &&
       !flag.err.includes("purple"),
     `an unknown flag was not reported before the colour: ${flag.err.slice(0, 160)}`,
+  )
+
+  await rm(folder, { recursive: true, force: true })
+})
+
+/*
+ * A key that has moved is said to have moved, in the file and as a flag,
+ * and is not reported as a typo. The key and the sentence are the core's.
+ */
+block(async () => {
+  const folder = await mkdtemp(join(tmpdir(), "lotek-theme-"))
+  const path = join(folder, "lotek.theme.json")
+  await writeFile(path, JSON.stringify({ shape: { buttonFontWeight: 600 } }))
+
+  const key = await run(["theme", path])
+  expect(key.code === 1, `a key that has moved gave code ${key.code}`)
+  expect(
+    key.err ===
+      "Unknown key in the recipe: shape.buttonFontWeight. shape.buttonFontWeight has moved to typography.weights.button.\n\nFull overview: lotek --help\n\n",
+    `the answer to a key that has moved has changed: ${JSON.stringify(key.err)}`,
+  )
+
+  const flag = await run(["theme", "--button-font-weight=600"])
+  expect(flag.code === 1, `a flag that has moved gave code ${flag.code}`)
+  expect(
+    flag.err.startsWith(
+      "shape.buttonFontWeight has moved to typography.weights.button. The flag is --weights-button, not --button-font-weight.\n",
+    ),
+    `the answer to a flag that has moved has changed: ${JSON.stringify(flag.err)}`,
+  )
+
+  const file = await run(["theme", "--weights-button=700"])
+  expect(
+    file.code === 0 && file.out.includes("--lt-button-font-weight: 700;"),
+    "the new flag did not set the weight",
+  )
+
+  await writeFile(
+    path,
+    JSON.stringify({ typography: { weights: { bold: 800, button: 500 } } }),
+  )
+  const merged = await run(["theme", path, "--weights-button=700"])
+  expect(
+    merged.code === 0 &&
+      merged.out.includes("--lt-button-font-weight: 700;") &&
+      merged.out.includes("--lt-font-weight-bold: 800;"),
+    "the flag did not win over the file, or lost the other weights",
   )
 
   await rm(folder, { recursive: true, force: true })
@@ -917,7 +964,7 @@ block(async () => {
   expect(code === 1, `an unknown flag gave code ${code}`)
   expect(
     err ===
-      "Unknown flag: --button-radii\n\nKnown flags: --accent, --danger, --success, --warning, --neutral, --visited, --brand1, --brand2, --brand3, --font-family, --button-radius, --field-radius, --surface-radius, --button-border-width, --button-font-weight, --out\n\nFull overview: lotek --help\n\n",
+      "Unknown flag: --button-radii\n\nKnown flags: --accent, --danger, --success, --warning, --neutral, --visited, --brand1, --brand2, --brand3, --font-family, --weights-button, --button-radius, --field-radius, --surface-radius, --button-border-width, --out\n\nFull overview: lotek --help\n\n",
     `the answer to an unknown flag has changed: ${JSON.stringify(err)}`,
   )
 })

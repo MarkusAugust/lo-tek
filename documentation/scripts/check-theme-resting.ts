@@ -638,7 +638,10 @@ const code = await s.run(async () => {
   // the slider at its resting number is a choice, and is written.
   for (const [key, text] of [
     ["shape.surfaceRadius", `${SLIDERS["shape.surfaceRadius"].rest}px`],
-    ["shape.buttonFontWeight", `${SLIDERS["shape.buttonFontWeight"].rest}`],
+    [
+      "typography.weights.button",
+      `${SLIDERS["typography.weights.button"].rest}`,
+    ],
   ] as const) {
     await slide(key, "ArrowRight")
     await slide(key, "ArrowLeft")
@@ -659,7 +662,7 @@ const code = await s.run(async () => {
   for (const [key, text, slider] of [
     ["typography.fontFamily", "Georgia, serif", undefined],
     ["shape.surfaceRadius", "0.5rem", 8],
-    ["shape.buttonFontWeight", "700", 700],
+    ["typography.weights.button", "700", 700],
   ] as const) {
     expect(rest(key) === "", `${key} was expected to rest empty`)
     await field(key).fill(text)

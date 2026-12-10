@@ -90,7 +90,7 @@ export const THEME_KEYS: Record<string, Leaf | Block> = {
         takes: "text",
       },
       weights: {
-        description: "The four font weights, as numbers or keywords.",
+        description: "The font weights, as numbers or keywords.",
         keys: {
           regular: withDefault(
             "The words that mark a field as required or optional, on a label and a fieldset.",
@@ -108,6 +108,11 @@ export const THEME_KEYS: Record<string, Leaf | Block> = {
             700,
             "textOrNumber",
           ),
+          button: {
+            purpose: "The weight of the button text, as a number or a keyword.",
+            leftOut: "Left out, it follows weights.medium.",
+            takes: "textOrNumber",
+          },
         },
       },
       lineHeights: {
@@ -155,11 +160,6 @@ export const THEME_KEYS: Record<string, Leaf | Block> = {
         "1px",
         "lengthOrZero",
       ),
-      buttonFontWeight: {
-        purpose: "The weight of the button text, as a number or a keyword.",
-        leftOut: "Left out, it follows weights.medium.",
-        takes: "textOrNumber",
-      },
     },
   },
 }

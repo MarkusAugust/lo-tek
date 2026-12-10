@@ -14,7 +14,9 @@ use crate::output::{error, fail, log, shown};
 use crate::{refuse_unknown_flags, refuse_without_value, Arguments};
 use lotek_core::json::{parse, Json};
 use lotek_core::theme::contract::contract;
-use lotek_core::theme::{block_value_keys, build_theme, check_recipe, Brand, RecipeKind};
+use lotek_core::theme::{
+    block_value_keys, build_theme, check_recipe, moved_keys, moved_sentence, Brand, RecipeKind,
+};
 
 /// The order the colour flags are listed in, as in `lotek --help`. Which
 /// families exist is the contract's to say, not this list's.
@@ -22,16 +24,39 @@ const SHOWN: [&str; 9] = [
     "accent", "danger", "success", "warning", "neutral", "visited", "brand1", "brand2", "brand3",
 ];
 
-/// The flags for the keys in `typography` and `shape` that hold one value,
-/// as the flag, the block and the key. The flag is the key, written with
-/// hyphens: `buttonBorderWidth` is `--button-border-width`. Which keys there
-/// are is the core's to say. The weights and the line heights are blocks of
-/// their own, and are set only from a file.
-fn block_flags() -> Vec<(String, &'static str, &'static str)> {
+/// The flags for the keys in `typography` and `shape` that have one, as the
+/// flag and the path of the key. The flag is the path without the block,
+/// written with hyphens: `buttonBorderWidth` is `--button-border-width`, and
+/// `weights.button` is `--weights-button`. Which keys there are is the
+/// core's to say. The other weights and the line heights are set only from
+/// a file.
+fn block_flags() -> Vec<(String, Vec<&'static str>)> {
     block_value_keys()
         .into_iter()
-        .map(|(block, key)| (hyphenated(key), block, key))
+        .map(|path| (flag_of(&path[1..]), path))
         .collect()
+}
+
+/// The path of a key as a flag: `weights`, `button` as `weights-button`.
+fn flag_of(path: &[impl AsRef<str>]) -> String {
+    path.iter()
+        .map(|segment| hyphenated(segment.as_ref()))
+        .collect::<Vec<_>>()
+        .join("-")
+}
+
+/// Sets a key by its path, in the objects between, which are made where the
+/// file has none.
+fn set_at(object: &mut Object, path: &[&str], value: Json) {
+    match path {
+        [] => {}
+        [key] => set(object, key, value),
+        [key, rest @ ..] => {
+            let mut inner = keys_of(object.iter().find(|(k, _)| k == key).map(|(_, v)| v));
+            set_at(&mut inner, rest, value);
+            set(object, key, Json::Object(inner));
+        }
+    }
 }
 
 /// `buttonBorderWidth` as `button-border-width`.
@@ -148,11 +173,27 @@ pub fn run(arguments: &[String]) {
     let contract = contract();
     let families = || contract.families.iter().map(String::as_str);
     let flags = block_flags();
+    // A flag for a key that has moved: the core says where the key went, and
+    // this says what the flag is now. It is not left to "unknown flag".
+    for (old, new) in moved_keys() {
+        let old_flag = flag_of(&old[1..]);
+        let new_flag = flags
+            .iter()
+            .find(|(_, path)| path.iter().eq(new.iter()))
+            .map(|(flag, _)| flag.as_str());
+        if let (Some(sentence), Some(new_flag), Some(_)) =
+            (moved_sentence(&old), new_flag, arguments.flag(&old_flag))
+        {
+            fail(&format!(
+                "{sentence} The flag is --{new_flag}, not --{old_flag}.\n\nFull overview: lotek --help\n"
+            ));
+        }
+    }
     let known: Vec<&str> = SHOWN
         .into_iter()
         .filter(|shown| families().any(|family| family == *shown))
         .chain(families().filter(|family| !SHOWN.contains(family)))
-        .chain(flags.iter().map(|(flag, _, _)| flag.as_str()))
+        .chain(flags.iter().map(|(flag, _)| flag.as_str()))
         .chain(["out"])
         .collect();
     refuse_unknown_flags(&arguments, &known);
@@ -168,9 +209,9 @@ pub fn run(arguments: &[String]) {
     for block in ["typography", "shape"] {
         let mut keys = keys_of(from_file.get(block));
         let mut flagged = false;
-        for (flag, _, key) in flags.iter().filter(|(_, of, _)| *of == block) {
+        for (flag, path) in flags.iter().filter(|(_, path)| path[0] == block) {
             if let Some(v) = arguments.flag(flag) {
-                set(&mut keys, key, Json::String(v.to_string()));
+                set_at(&mut keys, &path[1..], Json::String(v.to_string()));
                 flagged = true;
             }
         }
@@ -179,7 +220,9 @@ pub fn run(arguments: &[String]) {
         // the core's to say. Any other block is an object or not given, and
         // the flags are set on the keys it has.
         let broken = in_file.iter().any(|problem| {
-            problem.kind == RecipeKind::Refused && problem.path == [block.to_string()]
+            problem.kind == RecipeKind::Refused
+                && (problem.path == [block.to_string()]
+                    || problem.path == [block.to_string(), "weights".to_string()])
         });
         if flagged && !broken {
             set(&mut input, block, Json::Object(keys));
@@ -237,19 +280,17 @@ mod tests {
         assert_eq!(
             block_flags(),
             [
-                ("font-family".to_string(), "typography", "fontFamily"),
-                ("button-radius".to_string(), "shape", "buttonRadius"),
-                ("field-radius".to_string(), "shape", "fieldRadius"),
-                ("surface-radius".to_string(), "shape", "surfaceRadius"),
+                ("font-family".to_string(), vec!["typography", "fontFamily"]),
+                (
+                    "weights-button".to_string(),
+                    vec!["typography", "weights", "button"]
+                ),
+                ("button-radius".to_string(), vec!["shape", "buttonRadius"]),
+                ("field-radius".to_string(), vec!["shape", "fieldRadius"]),
+                ("surface-radius".to_string(), vec!["shape", "surfaceRadius"]),
                 (
                     "button-border-width".to_string(),
-                    "shape",
-                    "buttonBorderWidth"
-                ),
-                (
-                    "button-font-weight".to_string(),
-                    "shape",
-                    "buttonFontWeight"
+                    vec!["shape", "buttonBorderWidth"]
                 ),
             ]
         );
@@ -270,7 +311,7 @@ mod tests {
         let known: Vec<String> = SHOWN
             .iter()
             .map(|family| family.to_string())
-            .chain(block_flags().into_iter().map(|(flag, _, _)| flag))
+            .chain(block_flags().into_iter().map(|(flag, _)| flag))
             .chain(["out".to_string()])
             .collect();
         assert_eq!(listed, known);

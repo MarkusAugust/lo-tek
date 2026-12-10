@@ -139,7 +139,7 @@ fn recipe_name(variable: &str) -> String {
         "--lt-line-height-article" => "lineHeights.article",
         "--lt-line-height-compact" => "lineHeights.compact",
         "--lt-button-border-width" => "buttonBorderWidth",
-        "--lt-button-font-weight" => "buttonFontWeight",
+        "--lt-button-font-weight" => "weights.button",
         _ => "",
     };
     if !named.is_empty() {
@@ -281,6 +281,7 @@ fn typography_declarations(t: &Json) -> Result<Declarations, String> {
         path(weights, "semibold"),
     )?;
     maybe(&mut out, "--lt-font-weight-bold", path(weights, "bold"))?;
+    maybe(&mut out, "--lt-button-font-weight", path(weights, "button"))?;
     let heights = path(t, "lineHeights");
     maybe(
         &mut out,
@@ -320,11 +321,6 @@ fn shape_declarations(f: &Json) -> Result<Declarations, String> {
         &mut out,
         "--lt-button-border-width",
         f.get("buttonBorderWidth"),
-    )?;
-    maybe(
-        &mut out,
-        "--lt-button-font-weight",
-        f.get("buttonFontWeight"),
     )?;
     Ok(out)
 }
@@ -548,30 +544,83 @@ fn brand_fill(
 const BLOCKS: [&str; 3] = ["typography", "shape", "$schema"];
 
 const TYPOGRAPHY_KEYS: [&str; 3] = ["fontFamily", "weights", "lineHeights"];
-const WEIGHT_KEYS: [&str; 4] = ["regular", "medium", "semibold", "bold"];
+const WEIGHT_KEYS: [&str; 5] = ["regular", "medium", "semibold", "bold", "button"];
 const LINE_KEYS: [&str; 4] = ["default", "heading", "article", "compact"];
-const SHAPE_KEYS: [&str; 5] = [
+const SHAPE_KEYS: [&str; 4] = [
     "buttonRadius",
     "fieldRadius",
     "surfaceRadius",
     "buttonBorderWidth",
-    "buttonFontWeight",
 ];
+
+/// Keys a recipe used to have, and where each one went. A recipe written
+/// before the move still has the old key, and "unknown" alone would send its
+/// author looking for a typo. The old key is refused, with this said.
+const MOVED: [(&[&str], &[&str]); 1] = [(
+    &["shape", "buttonFontWeight"],
+    &["typography", "weights", "button"],
+)];
+
+/// Where a key that has moved went, written as a path with dots, or `None`
+/// for a key that never existed. A host that has its own name for the old
+/// key, a flag, asks here for the new place and does not word it itself.
+pub fn moved_to(path: &[String]) -> Option<String> {
+    MOVED
+        .iter()
+        .find(|(old, _)| old.iter().copied().eq(path.iter().map(String::as_str)))
+        .map(|(_, new)| new.join("."))
+}
+
+/// The keys that have moved, as the old path and the new one, for a host
+/// that has a name of its own for them.
+pub fn moved_keys() -> Vec<(Vec<String>, Vec<String>)> {
+    MOVED
+        .iter()
+        .map(|(old, new)| {
+            (
+                old.iter().map(|s| s.to_string()).collect(),
+                new.iter().map(|s| s.to_string()).collect(),
+            )
+        })
+        .collect()
+}
+
+/// The sentence about a key that has moved: where it was and where it is.
+/// A host that has its own name for the old key says this and then its own
+/// name for the new one.
+pub fn moved_sentence(old: &[String]) -> Option<String> {
+    Some(format!(
+        "{} has moved to {}.",
+        old.join("."),
+        moved_to(old)?
+    ))
+}
+
+/// What is said after the unknown keys of a recipe about those that moved.
+fn moved_sentences(unknown: &[Vec<String>]) -> String {
+    unknown
+        .iter()
+        .filter_map(|path| Some(format!(" {}", moved_sentence(path)?)))
+        .collect()
+}
+
 /// The keys of `typography` that are blocks of their own.
 const TYPOGRAPHY_BLOCKS: [&str; 2] = ["weights", "lineHeights"];
 
-/// The keys in `typography` and `shape` that hold one value, as the block
-/// and the key, in the order of the keys: `fontFamily`, and the five of
-/// `shape`. The weights and the line heights are blocks of their own.
+/// The keys in `typography` and `shape` that the command line has a flag
+/// for, each as the segments of its path, in the order of the keys:
+/// `fontFamily`, the weight of the button text, and the four of `shape`.
+/// The other weights and the line heights are set only from a file.
 ///
-/// The command line has a flag for each, named after the key, so a key the
-/// core gains gets its flag here.
-pub fn block_value_keys() -> Vec<(&'static str, &'static str)> {
+/// The flag is the path without the block, written with hyphens, so a key
+/// the core gains here gets its flag.
+pub fn block_value_keys() -> Vec<Vec<&'static str>> {
     TYPOGRAPHY_KEYS
         .into_iter()
         .filter(|key| !TYPOGRAPHY_BLOCKS.contains(key))
-        .map(|key| ("typography", key))
-        .chain(SHAPE_KEYS.into_iter().map(|key| ("shape", key)))
+        .map(|key| vec!["typography", key])
+        .chain([vec!["typography", "weights", "button"]])
+        .chain(SHAPE_KEYS.into_iter().map(|key| vec!["shape", key]))
         .collect()
 }
 
@@ -667,13 +716,14 @@ const NOT_A_RECIPE: &str = "The recipe is not an object. Write it as an object w
 fn variable(block: &str, key: &str) -> String {
     match (block, key) {
         ("typography", "fontFamily") => "--lt-font-family-base".into(),
+        ("weights", "button") => "--lt-button-font-weight".into(),
         ("weights", key) => format!("--lt-font-weight-{key}"),
         ("lineHeights", key) => format!("--lt-line-height-{key}"),
         ("shape", "buttonRadius") => format!("--lt-{}-radius", BUTTONS[0]),
         ("shape", "fieldRadius") => format!("--lt-{}-radius", FIELDS[0]),
         ("shape", "surfaceRadius") => format!("--lt-{}-radius", SURFACES[0]),
         ("shape", "buttonBorderWidth") => "--lt-button-border-width".into(),
-        (_, _) => "--lt-button-font-weight".into(),
+        (_, _) => String::new(),
     }
 }
 
@@ -732,7 +782,13 @@ fn read(input: &Json) -> (Vec<RecipeValue>, Vec<RecipeProblem>) {
     let mut problems: Vec<RecipeProblem> = unknown_paths(input, &contract.families)
         .into_iter()
         .map(|path| RecipeProblem {
-            message: format!("Unknown key in the recipe: {}", path.join(".")),
+            message: match moved_to(&path) {
+                Some(new) => format!(
+                    "Unknown key in the recipe: {}. It has moved to {new}.",
+                    path.join(".")
+                ),
+                None => format!("Unknown key in the recipe: {}", path.join(".")),
+            },
             kind: RecipeKind::Unknown,
             path,
         })
@@ -837,15 +893,21 @@ fn read(input: &Json) -> (Vec<RecipeValue>, Vec<RecipeProblem>) {
 /// not have, when there are any, since a typo is the most likely reason for
 /// whatever else is wrong, and otherwise the first problem.
 fn refusal(problems: &[RecipeProblem]) -> String {
-    let unknown: Vec<String> = problems
+    let paths: Vec<Vec<String>> = problems
         .iter()
         .filter(|p| p.kind == RecipeKind::Unknown)
-        .map(|p| p.path.join("."))
+        .map(|p| p.path.clone())
         .collect();
-    if unknown.is_empty() {
+    if paths.is_empty() {
         problems[0].message.clone()
     } else {
-        format!("Unknown key in the recipe: {}", unknown.join(", "))
+        let unknown: Vec<String> = paths.iter().map(|p| p.join(".")).collect();
+        let moved = moved_sentences(&paths);
+        let stop = if moved.is_empty() { "" } else { "." };
+        format!(
+            "Unknown key in the recipe: {}{stop}{moved}",
+            unknown.join(", ")
+        )
     }
 }
 
@@ -1084,6 +1146,43 @@ mod recipe_tests {
     }
 
     #[test]
+    fn a_key_that_has_moved_says_where_it_went() {
+        // `shape.buttonFontWeight` is now `typography.weights.button`, beside
+        // the other weights. A recipe written before still has the old key,
+        // and "unknown" alone would send its author to look for a typo.
+        let recipe = parse(r#"{"shape": {"buttonFontWeight": 600}}"#).unwrap();
+        let problems = check_recipe(&recipe);
+        assert_eq!(problems.len(), 1);
+        assert_eq!(problems[0].kind, RecipeKind::Unknown);
+        assert_eq!(
+            problems[0].message,
+            "Unknown key in the recipe: shape.buttonFontWeight. It has moved to typography.weights.button."
+        );
+        let error = build_theme(&recipe).err().unwrap();
+        assert_eq!(
+            error,
+            "Unknown key in the recipe: shape.buttonFontWeight. shape.buttonFontWeight has moved to typography.weights.button."
+        );
+        assert_eq!(
+            moved_to(&["shape".into(), "buttonFontWeight".into()]),
+            Some("typography.weights.button".to_string())
+        );
+        assert_eq!(moved_to(&["shape".into(), "buttonRadius".into()]), None);
+    }
+
+    #[test]
+    fn the_weight_of_a_button_is_a_typography_weight() {
+        let css = theme(r#"{"typography": {"weights": {"button": 600}}}"#)
+            .unwrap()
+            .css;
+        assert!(css.contains("--lt-button-font-weight: 600;"), "{css}");
+        let error = theme(r#"{"typography": {"weights": {"button": true}}}"#)
+            .err()
+            .unwrap();
+        assert!(error.contains("weights.button"), "{error}");
+    }
+
+    #[test]
     fn the_unknown_keys_come_in_the_order_of_the_recipe() {
         // A key is known as it is written in the contract, not in another
         // case or another language.
@@ -1206,15 +1305,14 @@ mod recipe_tests {
             r#"{
                 "typography": {
                     "fontFamily": "Georgia, serif",
-                    "weights": {"regular": 400, "medium": 500, "semibold": 600, "bold": 700},
+                    "weights": {"regular": 400, "medium": 500, "semibold": 600, "bold": 700, "button": 600},
                     "lineHeights": {"default": 1.5, "heading": 1.2, "article": 1.7, "compact": 1.3}
                 },
                 "shape": {
                     "buttonRadius": "1rem",
                     "fieldRadius": "2px",
                     "surfaceRadius": "4px",
-                    "buttonBorderWidth": "2px",
-                    "buttonFontWeight": 600
+                    "buttonBorderWidth": "2px"
                 }
             }"#,
         )
@@ -1408,7 +1506,17 @@ mod recipe_tests {
             .map(|p| p.path.join("."))
             .collect();
         if !unknown.is_empty() {
-            return Some(format!("Unknown key in the recipe: {}", unknown.join(", ")));
+            let paths: Vec<Vec<String>> = problems
+                .iter()
+                .filter(|p| p.kind.as_str() == "unknown")
+                .map(|p| p.path.clone())
+                .collect();
+            let moved = moved_sentences(&paths);
+            let stop = if moved.is_empty() { "" } else { "." };
+            return Some(format!(
+                "Unknown key in the recipe: {}{stop}{moved}",
+                unknown.join(", ")
+            ));
         }
         problems.first().map(|p| p.message.clone())
     }
