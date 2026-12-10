@@ -80,28 +80,37 @@ them under "Brytende".
 
 - **The main entry point names each of its exports.** It passed on
   everything the web components' modules exported, and 1.0 would have
-  promised all of it. Gone from `@lo-tek/interfaces`: the class and tag
-  constants (`DIALOG_CLASS`, `LT_DIALOG_TAG` and the others), the selectors
-  of the parts (`LT_DIALOG_PARTS` and the others), `tabsWithState`,
-  `termWithState` and their types, the value lists and their guards
-  (`popoverPlacements`, `isPopoverPlacement`, `toastColors`, `isToastColor`,
-  `selectPickers`, `isSelectPicker`, `tableSortDirections`),
-  `computeFieldAttributes`, `joinDescribedBy`, `SESSION_EXTEND` and
-  `SESSION_LOGOUT`. The constants and the selectors are still in each
-  component's entry point, as `@lo-tek/interfaces/dialog`, and the field's
-  functions in `@lo-tek/interfaces/field-core`. In React, `lt.tabs()` and
-  `lt.term()` from `@lo-tek/interfaces/react` give what the two with state
-  gave. Use the type of the builder function where you used a value list.
+  promised all of it. Gone from `@lo-tek/interfaces`, and where they are
+  now:
+  - the tag constants and the selectors of the parts, as `LT_DIALOG_TAG`
+    and `LT_DIALOG_PARTS`, and `toastColors` and `isToastColor`: in the
+    component's own entry point, as `@lo-tek/interfaces/dialog`,
+  - `selectPickers` and `isSelectPicker`: in `@lo-tek/interfaces/select`,
+    and `tableSortDirections` in `@lo-tek/interfaces/table`,
+  - `computeFieldAttributes` and `joinDescribedBy`: in
+    `@lo-tek/interfaces/field-core`,
+  - `isPopoverPlacement`: `lt.popover.isPlacement`,
+  - `tabsWithState`, `termWithState` and their types: `lt.tabs()` and
+    `lt.term()` in `@lo-tek/interfaces/react` give the same.
+
+  No longer exported at all: the class constants of the web components, as
+  `POPOVER_CLASS`, `TABS_PANEL_CLASS` and `TOAST_MESSAGE_CLASS`, and
+  `popoverPlacements`, `SESSION_EXTEND` and `SESSION_LOGOUT`. Write the
+  class or the value itself, or take it from what the builder function
+  returns.
 - **`@lo-tek/interfaces/matrix` and `@lo-tek/interfaces/contract` are
   gone.** They were what the package's own generators read. The lightness
   and the contrast of each role are in `@lo-tek/interfaces/color-contract.json`,
   and LO-TEK's own colours in `colorTokens` and `darkColorTokens` from
   `@lo-tek/interfaces/tokens`.
-- **`lt.setAttributes()` writes `"true"` and `"false"` where they are values,**
-  as in every `aria-*`: `{ "aria-expanded": true }` gave
-  `aria-expanded=""`, which a screen reader takes as missing, and `false`
-  took the attribute away. `lt.toHtml()` and React already wrote the word.
-  A boolean attribute such as `disabled` is set and removed as before.
+- **`lt.setAttributes()` writes `"true"` and `"false"` where they are
+  values,** as in `aria-expanded`, `aria-pressed` and the other ARIA states
+  that take the word: `{ "aria-expanded": true }` gave `aria-expanded=""`,
+  which a screen reader takes as missing, and `false` took the attribute
+  away. `lt.toHtml()` already wrote the word. On an ARIA attribute that holds
+  ids or text, as `aria-describedby` or `aria-label`, `false` now takes the
+  attribute away in `lt.toHtml()` too, where it wrote `"false"`. A boolean
+  attribute such as `disabled` is set and removed as before.
 - **`lotek` with a flag first and no command is an error.** It built a
   theme. Write `lotek theme --accent=…`.
 - **`shape.buttonFontWeight` in a theme recipe is now

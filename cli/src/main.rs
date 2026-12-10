@@ -247,6 +247,24 @@ fn version() -> String {
     }
 }
 
+/// The arguments with the command first: the one that is among them, as in
+/// `lotek --rendered check page.html`, or `theme`, which was run when there
+/// was none.
+fn command_first(arguments: &[String]) -> String {
+    let command = arguments
+        .iter()
+        .position(|a| COMMANDS.contains(&a.as_str()));
+    let mut ordered: Vec<&str> = arguments.iter().map(String::as_str).collect();
+    match command {
+        Some(at) => {
+            let name = ordered.remove(at);
+            ordered.insert(0, name);
+        }
+        None => ordered.insert(0, "theme"),
+    }
+    format!("lotek {}", ordered.join(" "))
+}
+
 fn main() {
     // A WASI module starts in the folder `/`, so a relative path like
     // `package.json` would have been read from the root. The host says where
@@ -279,9 +297,9 @@ fn main() {
     // command would belong to the theme, and no flag could ever be for all
     // the commands.
     if first.starts_with('-') {
-        let flags = arguments.join(" ");
         fail(&format!(
-            "A command comes before the flags, as in: lotek theme {flags}\n\n{HELP}"
+            "A command comes before the flags, as in: {}\n\n{HELP}",
+            command_first(&arguments)
         ));
     }
     if !COMMANDS.contains(&first) {
@@ -305,6 +323,19 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_flag_first_is_answered_with_the_command_first() {
+        let args = |list: &[&str]| list.iter().map(|a| a.to_string()).collect::<Vec<_>>();
+        assert_eq!(
+            command_first(&args(&["--accent=#7c3aed"])),
+            "lotek theme --accent=#7c3aed"
+        );
+        assert_eq!(
+            command_first(&args(&["--rendered", "check", "page.html"])),
+            "lotek check --rendered page.html"
+        );
+    }
 
     #[test]
     fn reads_flags_like_the_regular_expression() {

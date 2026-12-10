@@ -118,11 +118,11 @@ export const popover = Object.assign(
     }
   },
   {
-    // The guard hangs on the function, as elsewhere in `lt`. The list sits
-    // next to it, as `popoverPlacements`, and not on the function: `placement`
-    // controls where JavaScript puts the panel, not CSS, and the guard for
-    // the classes requires every list on a builder function to do something
-    // in the CSS.
+    // The guard hangs on the function, as elsewhere in `lt`, and is the way
+    // to the placements from outside. The list is not on the function:
+    // `placement` controls where JavaScript puts the panel, not CSS, and the
+    // guard for the classes requires every list on a builder function to do
+    // something in the CSS.
     isPlacement: isPopoverPlacement,
   },
 )

@@ -53,6 +53,19 @@ describe("lt.setAttributes", () => {
     expect(element.getAttribute("spellcheck")).toBe("false")
   })
 
+  it("removes an aria attribute that holds ids or text when it is false", () => {
+    element.setAttribute("aria-describedby", "help")
+    element.setAttribute("aria-label", "Email")
+
+    lt.setAttributes(element, {
+      "aria-describedby": false,
+      "aria-label": false,
+    })
+
+    expect(element.hasAttribute("aria-describedby")).toBe(false)
+    expect(element.hasAttribute("aria-label")).toBe(false)
+  })
+
   it("clears state from the previous call", () => {
     lt.setAttributes(element, lt.input({ type: "email", state: "invalid" }))
     lt.setAttributes(element, lt.input({ type: "email" }))

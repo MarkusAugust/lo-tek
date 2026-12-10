@@ -55,8 +55,9 @@ const IS_SYSTEM_CLASS = /^lt-/
  * attributes: `disabled` on a switch, `multiple` on a file field, `hidden` on
  * an error text. In HTML such an attribute is true as long as it exists,
  * whatever its value, so `true` is set as the empty string and `false`
- * removes it. Where `true` and `false` are values, as in every `aria-*`, the
- * word is written, as `lt.toHtml` and React do.
+ * removes it. Where `true` and `false` are values, as in `aria-expanded`,
+ * the word is written, as `lt.toHtml` does. `isWordValued` in `shared.ts`
+ * has the list.
  */
 export type Attributes = Record<string, string | boolean | undefined>
 

@@ -81,6 +81,19 @@ describe("lt.toHtml", () => {
       expect(lt.toHtml(lt.card(), { class: off })).toBe('class="lt-card"')
   })
 
+  it("leaves out false on an aria attribute that holds ids or text", () => {
+    // `aria-describedby="false"` points at an element with the id `false`,
+    // and `aria-label="false"` names the element "false". Only the states
+    // whose values are true and false take the word.
+    expect(lt.toHtml({ "aria-describedby": false })).toBe("")
+    expect(lt.toHtml({ "aria-label": false, "aria-hidden": false })).toBe(
+      'aria-hidden="false"',
+    )
+    expect(lt.toHtml({ "aria-pressed": true, "aria-current": false })).toBe(
+      'aria-pressed="true" aria-current="false"',
+    )
+  })
+
   it("writes true and false where the attribute is a word and not a flag", () => {
     // Without a value, or left out, `aria-expanded` says that the button
     // opens nothing: both states have to be written.
