@@ -154,6 +154,10 @@ says so under "Breaking".
   onto the next line.** An error that repeated what the user typed, as
   `fixer.on.call@relaystation.example`, ran out of its box and let a page on
   a phone, or with large text, scroll sideways.
+- **The date pattern no longer tells the user to type the date as
+  31/05/2079.** The browser decides the order of the day and the month, and
+  Safari set to American English took that example as 5 December, without an
+  error. The help text now says to type them in the order the field shows.
 
 ## 0.51.0 (2026-12-05)
 

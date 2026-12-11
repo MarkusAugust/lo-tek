@@ -620,6 +620,14 @@ export async function date(page: Page, open: Open, expect: Expect) {
 
   await open()
   await is("on arrival", "")
+  // The browser decides the order of the day and the month, and the page
+  // cannot know it. An example such as 31/05/2079, typed as written, became
+  // 5 December in Safari set to American English, without an error.
+  const help = await page.locator(".lt-help-text").innerText()
+  expect(
+    !/\b\d{1,2}[/.-]\d{1,2}[/.-]\d{4}\b/.test(help),
+    `the help text gives the day and the month in an order of its own: "${help}"`,
+  )
   await set.click()
   await is("nothing typed", "Enter the delivery date")
   await becomes(

@@ -103,7 +103,7 @@
             : ""
         }
         // A date the browser cannot read, such as 31/02, has an empty value.
-        if (validity.badInput) return "Type the date as 31/05/2079"
+        if (validity.badInput) return "Type a date that exists, with the day, the month and the year"
         if (value === "") return "Enter the delivery date"
         // The date picker on an iPhone offers dates outside min and max.
         return validity.rangeUnderflow || validity.rangeOverflow

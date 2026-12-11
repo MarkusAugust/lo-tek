@@ -50,7 +50,7 @@ fun FlowContent.deliveryForm(typed: String = "", fault: String? = null) {
                 if (typed != "") value = typed
                 if (fault != null) autoFocus = true
             }
-            p { lt(Lt.helpText(), field.help); +"Type the date as 31/05/2079, or pick it in the calendar." }
+            p { lt(Lt.helpText(), field.help); +"Type the day, the month and the year in the order the field shows them, or pick the date in the calendar." }
             if (fault != null) p { lt(Lt.errorText(), field.error); +fault }
         }
         button { lt(Lt.button()); +"Set the date" }
