@@ -174,6 +174,12 @@ says so under "Breaking".
 - **`lt-badge` has an edge in high contrast mode.** Its surface was its only
   edge, and the mode forces it to the colour of the page, so a badge was
   bold text in the sentence around it.
+- **A menu opened by a Datastar signal keeps the focus through a patch.**
+  With `server-controlled` and `data-attr:open`, as in the Datastar tabs of
+  the popover and menu pages, a patch takes `open` from `lt-popover` and
+  Datastar writes it back in the next microtask. The component closed the
+  panel on the first half, and the focus went from the action to the
+  button. A close for a removed `open` now waits until the update is done.
 
 ## 0.51.0 (2026-12-05)
 

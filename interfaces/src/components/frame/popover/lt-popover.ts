@@ -158,6 +158,16 @@ export class LtPopover extends HostElement {
   private below = new Set<Element>()
   /** The shadow root the popover is in, when it is in one. */
   private shadow?: ShadowRoot
+  /**
+   * Whether `open` is being set through the property right now: a message,
+   * which is followed at once. A removed attribute is not, and a close for
+   * it waits until the update is done (`closing`, `closeDue`).
+   */
+  private told = false
+  /** A close for a removed `open` waits for the next microtask. */
+  private closing = false
+  /** The waiting close runs now: `open` is still gone after the update. */
+  private closeDue = false
 
   /** Whether the panel is open. Mirrored, so CSS can match the state. */
   get open(): boolean {
@@ -172,7 +182,12 @@ export class LtPopover extends HostElement {
     // No memory when the server decides the state. Without that guard the
     // popover popped open by itself the moment `server-controlled` was removed.
     this.wantsOpen = isServerControlled(this) ? false : value
-    setFlag(this, "open", value)
+    this.told = true
+    try {
+      setFlag(this, "open", value)
+    } finally {
+      this.told = false
+    }
   }
 
   /** Which edge the panel hangs from. Default: `bottom-start`. */
@@ -362,14 +377,63 @@ export class LtPopover extends HostElement {
       this.panel = panel
       // The reader pressed the button before the component was there, and the
       // browser opened the panel. It stays open, and is the component's now.
-      if (!this.open && panel.matches(":popover-open")) {
+      // Not a panel waiting to close: a move while it waits connects the
+      // component again, and the server's close was undone.
+      if (!this.open && !this.closing && panel.matches(":popover-open")) {
         this.entered = true
         this.show()
       }
     }
 
-    // Shown while a repair waits, so the button says the same as the panel.
-    const shown = this.open || repairing
+    /*
+     * `open` was taken away as an attribute, not through the property, while
+     * the panel is open: a patch, or Datastar's `data-attr:open`. A morph
+     * takes `open` from the host, since the server's markup does not have
+     * what the signal wrote, and Datastar writes it back in the next
+     * microtask. Closing at once moved the focus from an action in the panel
+     * to the button on every patch. The close waits until the update is
+     * done, and happens then if `open` is still gone.
+     */
+    const waiting =
+      !this.open &&
+      !repairing &&
+      !this.told &&
+      !this.closeDue &&
+      panel.matches(":popover-open")
+    if (waiting && !this.closing) {
+      this.closing = true
+      /*
+       * Where the focus is is read now, while the update has only begun. By
+       * the end of it the browser may have moved the focus to `<body>`: the
+       * patch took away the action that had it, or took `popover` from the
+       * panel, which hides it.
+       */
+      const hadFocus = panel.contains(document.activeElement)
+      queueMicrotask(() => {
+        this.closing = false
+        if (!this.isConnected) return
+        this.closeDue = true
+        try {
+          this.sync()
+        } finally {
+          this.closeDue = false
+        }
+        if (this.open) return
+        // `sync()` leaves the panel as it is when the patch took the button
+        // or the panel away. The panel that waited closes all the same.
+        if (this.contains(panel) && panel.matches(":popover-open"))
+          panel.hidePopover()
+        if (!hadFocus) return
+        // Lost, or still in the hidden panel: to the button, as on any close.
+        const active = document.activeElement
+        if (!active || active === document.body || panel.contains(active))
+          this.triggerElement?.focus()
+      })
+    }
+
+    // Shown while a repair or a close waits, so the button says the same as
+    // the panel.
+    const shown = this.open || repairing || waiting
 
     // Written by the component, and set again if a patch took it.
     setAttr(trigger, "aria-expanded", String(shown))

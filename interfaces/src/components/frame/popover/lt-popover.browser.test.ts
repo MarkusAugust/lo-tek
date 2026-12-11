@@ -928,6 +928,40 @@ describe("lt-popover when the app and the server both open and close it", () => 
     expect(document.activeElement).toBe(item())
   })
 
+  it.skipIf(!("moveBefore" in Element.prototype))(
+    "closes when the server takes open and the page moves the menu in the same task",
+    async () => {
+      /*
+       * A close for a removed `open` waits for the end of the update. A
+       * move keeps the panel open, and the component, connected again,
+       * took the open panel for one the reader had opened: it wrote `open`
+       * back and sent `popover-toggle`, which undid the server's close.
+       */
+      mount(`<ol id="rows"><li id="first">First</li><li id="row">
+        ${RECIPE.replace("<lt-popover", "<lt-popover server-controlled open")}
+      </li></ol>`)
+      await paint()
+      expect(panel().matches(":popover-open")).toBe(true)
+      const log: boolean[] = []
+      host().addEventListener("popover-toggle", (e) => log.push(e.detail.open))
+      item().focus()
+
+      host().removeAttribute("open")
+      const rows = document.getElementById("rows") as HTMLElement & {
+        moveBefore(node: Node, child: Node | null): void
+      }
+      rows.moveBefore(
+        document.getElementById("row") as HTMLElement,
+        document.getElementById("first"),
+      )
+      await paint()
+
+      expect(host().open).toBe(false)
+      expect(panel().matches(":popover-open")).toBe(false)
+      expect(log).toEqual([])
+    },
+  )
+
   it("takes an element a patch makes a button as its trigger", async () => {
     // The trigger is found by `[role='button']` as well as `button`, so the
     // observer must see `role` change, or the element is never wired.
