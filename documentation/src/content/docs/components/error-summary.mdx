@@ -297,7 +297,7 @@ See [Customising](../../customising/).
 - Say in the heading how many errors there are. The heading is the name of the box, and is what a screen reader reads when the focus moves there.
 - Do not show the box when there are no errors. "The form has 0 errors" is worse than nothing.
 - When the user follows a link, the focus goes to the field itself, and not only the view. Without the web component, a link to a label or a heading scrolls the page, but a screen reader is not told where the user is.
-- A closed `<details>` or record around the field is opened first, and so is a panel with `hidden="until-found"`, as the browser does for a link. `<lt-tabs>` hides its panels that way, unless the server wrote plain `hidden`, as `lt.tabs()` does. Such a panel stays closed, as it does for the browser.
+- A closed `<details>` or record around the field is opened first, and so is a panel with `hidden="until-found"`, as the browser does for a link. `<lt-tabs>` hides its panels that way. A tab panel with plain `hidden`, as `lt.tabs()` writes it in React, is opened too, since `<lt-tabs>` selects its tab. Anything else with plain `hidden` stays hidden, as it does for the browser.
 
 <ScreenReaderContract component="error-summary" />
 

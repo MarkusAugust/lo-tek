@@ -2235,6 +2235,8 @@
         "<lt-tabs>",
         "hidden",
         "lt.tabs()",
+        "<lt-tabs>",
+        "hidden",
         "autoFocus",
         "data-autofocus=\"false\"",
         "has a heading without an id and no name",

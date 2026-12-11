@@ -8,8 +8,11 @@ import {
   mount,
   waitForPaint,
 } from "../../../testing/a11y"
+import { setAddress } from "../../../testing/address"
 import { attr } from "../../../testing/markup"
 import { datastarPatch, replace } from "../../../testing/update"
+import { defineLtTabs } from "../tabs/lt-tabs"
+import { tabsWithState } from "../tabs/tabs"
 import { errorSummary } from "./error-summary"
 import { defineLtErrorSummary } from "./lt-error-summary"
 
@@ -491,6 +494,7 @@ describe("lt-error-summary moves focus where it can actually land", () => {
 describe("lt-error-summary opens what hides the field, as a link does", () => {
   beforeAll(() => {
     defineLtErrorSummary()
+    defineLtTabs()
   })
 
   const box = (href: string) => `
@@ -579,6 +583,54 @@ describe("lt-error-summary opens what hides the field, as a link does", () => {
     ).toBe(true)
     expect(document.activeElement?.id).toBe("policy")
   })
+
+  /*
+   * `lt.tabs()` in React writes plain `hidden` on the panels that are not
+   * selected, since React cannot write `until-found`. The browser sends no
+   * `beforematch` to such a panel, so a link to a field in another tab did
+   * nothing at all: the tab stayed, and the focus stayed on the link. A plain
+   * link on the same page reaches it, through the address.
+   */
+  for (const host of ["", " server-controlled"])
+    it(`selects the tab of a field in a panel with plain hidden, as lt.tabs() writes it in React, in <lt-tabs${host}>`, async () => {
+      const tabs = tabsWithState({
+        id: "file",
+        keys: ["claim", "policy"],
+        label: "Parts of the claim",
+        selected: 0,
+      })
+      mount(`${box("policy")}
+      <lt-tabs${host}>
+        <ul ${attr(tabs.list)}>${tabs.tabs
+          .map(
+            (tab, i) =>
+              `<li ${attr(tabs.item)}><a ${attr(tab)}>Part ${i}</a></li>`,
+          )
+          .join("")}</ul>
+        <section ${attr(tabs.panels[0])}><h2>Claim</h2></section>
+        <section ${attr(tabs.panels[1])}><h2>Policy</h2>
+          <label for="policy">Policy number</label><input id="policy" />
+        </section>
+      </lt-tabs>`)
+      await settle()
+      await customElements.whenDefined("lt-tabs")
+      await waitForPaint()
+      const panel = document.getElementById("file-policy") as HTMLElement
+      expect(panel.getAttribute("hidden")).toBe("")
+
+      follow()
+
+      expect(document.activeElement?.id, "the field, at once").toBe("policy")
+      await waitForPaint()
+      expect({
+        selected: document
+          .getElementById("file-policy-tab")
+          ?.getAttribute("aria-selected"),
+        hidden: panel.hasAttribute("hidden"),
+        focus: document.activeElement?.id,
+      }).toEqual({ selected: "true", hidden: false, focus: "policy" })
+      await setAddress("")
+    })
 
   it("leaves a plain hidden alone, as the browser does", async () => {
     mount(`${box("policy")}

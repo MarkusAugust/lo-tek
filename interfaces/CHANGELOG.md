@@ -203,7 +203,9 @@ says so under "Breaking".
   `lt-rows`, and anything with `hidden="until-found"`, such as a tab panel
   `<lt-tabs>` has hidden. The focus then goes to the field. Before, nothing
   happened, and the focus stayed on the link. A panel with plain `hidden`, as
-  `lt.tabs()` writes it, stays closed, as it does for the browser.
+  `lt.tabs()` writes it in React, gets `beforematch` too, and `lt-tabs`
+  selects its tab and shows it before the focus moves. Anything else with
+  plain `hidden` stays hidden, as it does for the browser.
 - **Every line of a toggle-group option that wraps is in the middle,** as
   the options on one line are. At large text on a phone the lines of
   "When it changes" stood at the start.
