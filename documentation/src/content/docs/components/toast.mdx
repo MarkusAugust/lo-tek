@@ -301,6 +301,7 @@ See [Customising](../../customising/).
 | VoiceOver says nothing about the messages, and the console says `the region has a name` | Take `aria-label`, `aria-labelledby` or `title` away from `<lt-toast>` |
 | `show is not a function` | The call came before `<lt-toast>` was registered. Call `showToast()` instead, which waits |
 | The user cannot close a message while a dialog is open | Nothing outside a modal dialog can be used, and a screen reader probably does not read it either. Show an [Alert](../alert/) in the dialog, or wait until it is closed |
+| The newest message is above the top of the window | Messages with `duration: 0` stay, and they stack upwards from the corner, so a low window has room for only a few. Close one that no longer applies with `dismiss()`, which takes the element `show()` returned |
 | A message your script removed comes back | The web component puts back what an update takes away. Use `dismiss()` or `clear()`, not `remove()` |
 | In Firefox, a message is read out again after an update from the server | `data-ignore-morph` is missing. The message was taken out and put back, and lost the focus if it had it |
 | With Datastar, the log-in page appears in the page, without a message | The session had run out, and Datastar followed the redirect. Answer a request that has the header `Datastar-Request` with a message, and not with a redirect |
