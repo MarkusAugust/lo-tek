@@ -147,6 +147,11 @@ says so under "Breaking".
 
 ### Fixed
 
+- **The rulebook for React says to register `lt-rows` after hydration on a
+  page rendered on a server,** as the pages for rows and frameworks do. It
+  said that every `defineLt*()` runs at the top of the module, and
+  `defineLt()` there makes React report the attributes `lt-rows` writes on
+  the closed records.
 - **A link to a row or a record in an `lt-table` with `data-sticky` brings
   it out from under the headings.** Only a link or a field that got focus
   was kept clear of them. A link to the page, such as `#LR-2079-0112`,

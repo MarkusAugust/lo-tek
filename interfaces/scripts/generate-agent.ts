@@ -1036,11 +1036,13 @@ for each attribute name. That is why the package has a React entry of its own.`,
     stylesheetRule: `**Import the stylesheets in \`main.tsx\`**, \`tokens.css\`
    first. ${unstyled("them", "import")}`,
     pointFour: `**\`defineLt*()\` runs at the top of \`main.tsx\`,** not in a
-   \`useEffect\`, and a boolean attribute on a web component is set as
+   \`useEffect\` (\`<lt-rows>\` on a page rendered on a server is the
+   exception, see section 5), and a boolean attribute on a web component is set as
    \`open={isOpen || undefined}\`. The two other ways of writing it are each
    wrong in one of the React versions.`,
     registrationRule: `**\`defineLt*()\` runs once** at the top of the module,
-   before \`createRoot\`, not in a \`useEffect\`.`,
+   before \`createRoot\`, not in a \`useEffect\`. The one exception is
+   \`<lt-rows>\` on a page rendered on a server, in section 5.`,
     address: PACKAGE_NAME,
     check: "npx @lo-tek/interfaces check src/*.tsx",
     pointFive: `**The types are your check.** \`lt.button({ variant })\` from
@@ -1096,6 +1098,23 @@ renders itself, on the server as in the browser. \`<lt-field>\` writes the
 wiring on the elements before React hydrates, and with server rendering React
 reports mismatches on the label, the field and the error text. Without a
 server it works, but \`lt.field()\` is the way in both.
+
+\`<lt-rows>\` marks the content of the closed records in the same way, and no
+builder function writes that for it. On a page rendered on a server, register
+it after React has hydrated, in a \`useEffect\` at the root, and the other web
+components one by one at the top of the module, as \`defineLtTabs()\`, since
+\`defineLt()\` registers \`<lt-rows>\` too:
+
+\`\`\`tsx
+// Root.tsx, around the app, on a page rendered on a server
+import { defineLtRows } from "@lo-tek/interfaces/rows"
+import { type ReactNode, useEffect } from "react"
+
+export function Root({ children }: { children: ReactNode }) {
+  useEffect(() => defineLtRows(), [])
+  return children
+}
+\`\`\`
 
 \`\`\`tsx
 // JobOrder.tsx
