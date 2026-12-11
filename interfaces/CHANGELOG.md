@@ -171,6 +171,9 @@ says so under "Breaking".
   31/05/2079.** The browser decides the order of the day and the month, and
   Safari set to American English took that example as 5 December, without an
   error. The help text now says to type them in the order the field shows.
+- **`lt-badge` has an edge in high contrast mode.** Its surface was its only
+  edge, and the mode forces it to the colour of the page, so a badge was
+  bold text in the sentence around it.
 
 ## 0.51.0 (2026-12-05)
 

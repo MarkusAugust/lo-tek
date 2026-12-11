@@ -10,6 +10,7 @@ import { mount, waitForPaint } from "./testing/a11y"
 import { pixel } from "./testing/pixel"
 
 import "./tokens/tokens.css"
+import "./components/css/badge/badge.css"
 import "./components/css/button/button.css"
 import "./components/css/checkbox/checkbox.css"
 import "./components/css/divider/divider.css"
@@ -341,6 +342,22 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
     // Outside the mode the bubble has a dark surface and light text, and
     // needs no border.
     expect(style("hint").borderTopWidth).toBe("1px")
+  })
+
+  it("gives the badge an edge, so it is not read as a word in the text", async () => {
+    mount(`
+      <p>Premium for March <span class="lt-badge" data-color="danger" id="badge">Overdue</span></p>
+    `)
+    await waitForPaint()
+    // Outside the mode the surface is the edge.
+    expect(style("badge").borderTopStyle).toBe("none")
+
+    await setHighContrast(true)
+
+    // In the mode the surface is forced to the page's colour, and the badge
+    // was only bold text in the sentence.
+    expect(style("badge").borderTopStyle).toBe("solid")
+    expect(style("badge").borderTopWidth).toBe("1px")
   })
 
   it("draws the arrow in a sortable column in the system text colour", async () => {
