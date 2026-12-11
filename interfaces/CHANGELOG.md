@@ -147,6 +147,11 @@ says so under "Breaking".
 
 ### Fixed
 
+- **The page of `tabs` says that `lt.tabs()` from
+  `@lo-tek/interfaces/react` hides the other panels without JavaScript.**
+  It said that every panel is shown then, which holds for the plain HTML and
+  for `lt.tabs()` from `@lo-tek/interfaces`, but not for the React one,
+  which writes `hidden` on them so that React hydrates without mismatches.
 - **The line down an open record in `lt-table` stays in its first row while
   the mouse is over the opener.** An opener in the first cell fills it, and
   its surface under the mouse covered the line.

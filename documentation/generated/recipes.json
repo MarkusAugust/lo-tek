@@ -6251,6 +6251,7 @@
         "file-attachments",
         "lt",
         "@lo-tek/interfaces/react",
+        "hidden",
         "aria-selected=\"true\"",
         "lt.tabs()",
         "hidden",
