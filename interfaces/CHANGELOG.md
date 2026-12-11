@@ -164,6 +164,9 @@ says so under "Breaking".
   `<lt-tabs>` has hidden. The focus then goes to the field. Before, nothing
   happened, and the focus stayed on the link. A panel with plain `hidden`, as
   `lt.tabs()` writes it, stays closed, as it does for the browser.
+- **Every line of a toggle-group option that wraps is in the middle,** as
+  the options on one line are. At large text on a phone the lines of
+  "When it changes" stood at the start.
 - **The date pattern no longer tells the user to type the date as
   31/05/2079.** The browser decides the order of the day and the month, and
   Safari set to American English took that example as 5 December, without an
