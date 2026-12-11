@@ -335,7 +335,7 @@ See [Customising](../../customising/).
 | --- | --- |
 | The form cannot be sent, and no warning came | The session ran out on the server only. [Keep it alive](#keep-the-session-on-the-server-alive) while the user is active |
 | The user is logged out in the middle of their work | Another tab did it. [Let the tabs tell each other](#several-tabs-in-the-browser) |
-| The warning never comes | Something on the page scrolls by itself, such as a log that follows along. Scrolling counts as activity, since it is the only sign of a user who reads with a screen reader |
+| The warning never comes | Something on the page scrolls by itself, such as a log that follows along. Scrolling counts as activity, since it is the only sign of a user who reads with a screen reader. A region above the reader that changes height, such as a stream the server updates, also scrolls the page, since the browser keeps what the reader sees in place. `html { overflow-anchor: none }` turns that off, and the content below the region then moves instead |
 | The server is asked to extend the session again and again | Your code calls `extend()` when the server has answered, and that sends `session-extend`. Call `reset()` |
 | The number disappears for a moment after an update | Write `data-ignore-morph` on `<lt-session-timeout>` |
 | The console says "has a warn-at that is not less than expires-at" | The warning never comes. Make `warn-at` the smaller number |

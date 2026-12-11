@@ -5042,6 +5042,7 @@
         "--lt-session-timeout-radius",
         "var(--lt-spacing-1)",
         "lang",
+        "html { overflow-anchor: none }",
         "extend()",
         "session-extend",
         "reset()",
