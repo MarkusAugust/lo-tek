@@ -78,7 +78,8 @@ const DERIVED_ATTRIBUTES = [
   "data-optional",
   "disabled",
   "hidden",
-  // `data-show` in Datastar hides the error text with `display: none`.
+  // `data-show` in Datastar hides the error text and the help text with
+  // `display: none`.
   "style",
   // What makes an error text a warning.
   "data-variant",
@@ -120,9 +121,9 @@ export class LtField extends HostElement {
 
   /**
    * The children and the derived attributes, watched while connected.
-   * `style` is observed for `display: none` on the error text; a style write
-   * elsewhere in the field, such as a popover positioning its panel, does not
-   * concern the wiring.
+   * `style` is observed for `display: none` on the error text and the help
+   * text; a style write elsewhere in the field, such as a popover positioning
+   * its panel, does not concern the wiring.
    */
   private readonly watch = watcher(
     (records) => {
@@ -130,7 +131,9 @@ export class LtField extends HostElement {
         (r) =>
           r.type === "attributes" &&
           r.attributeName === "style" &&
-          !(r.target as Element).matches?.(`.${ERROR_TEXT_CLASS}`),
+          !(r.target as Element).matches?.(
+            `.${ERROR_TEXT_CLASS}, .${HELP_TEXT_CLASS}`,
+          ),
       )
       if (!onlyForeignStyle) this.sync()
     },
@@ -578,6 +581,11 @@ export class LtField extends HostElement {
     // A warning is read out with the control like the error text, and only
     // while it shows. It says nothing about whether the field is invalid.
     const warningShown = shown(warning)
+    // The help text too. A screen reader reads what aria-describedby points
+    // to also when it is hidden, and a help text that only applies sometimes
+    // was read while nobody could see it. Its id stays, so it is the same
+    // when the text is shown again.
+    const helpShown = shown(help)
     const invalid = serverInvalid || errorShown
     const disabled = this.hasAttribute("disabled") || server.disabled
 
@@ -610,7 +618,7 @@ export class LtField extends HostElement {
       // when it exists; otherwise a stem that is never written, since the
       // component writes neither an id on the control nor `for` from it.
       id: control.id || "lt-field",
-      help: Boolean(help),
+      help: helpShown,
       // Only a visible error text describes the field. If the server says
       // invalid while the message is hidden, the reference must not point to
       // something hidden.

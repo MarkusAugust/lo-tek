@@ -154,6 +154,10 @@ says so under "Breaking".
   onto the next line.** An error that repeated what the user typed, as
   `fixer.on.call@relaystation.example`, ran out of its box and let a page on
   a phone, or with large text, scroll sideways.
+- **`<lt-field>` connects a help text only while it is shown,** as it does
+  the error text and the warning. A help text hidden with `hidden`,
+  `display: none` or `data-show` stayed in `aria-describedby`, and a screen
+  reader read it while nobody could see it.
 - **The date pattern no longer tells the user to type the date as
   31/05/2079.** The browser decides the order of the day and the month, and
   Safari set to American English took that example as 5 December, without an

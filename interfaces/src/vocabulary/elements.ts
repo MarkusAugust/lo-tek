@@ -37,7 +37,7 @@ export const elements: Elements = {
       },
       "help": {
         "selector": ".lt-help-text",
-        "description": "The help text, which is read out together with the control.",
+        "description": "The help text, which is read out together with the control while it is shown.",
         "content": "text",
         "unique": true,
         "optional": true
