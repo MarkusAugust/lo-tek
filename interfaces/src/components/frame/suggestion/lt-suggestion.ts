@@ -41,6 +41,34 @@ const COUNT_ATTRIBUTES = [
 export const LT_SUGGESTION_TAG = "lt-suggestion" as const
 
 /**
+ * Follows whether any part of one element can be seen, and says so when it
+ * changes. The observer is made the first time there is something to follow.
+ * A replaced field keeps the last answer until the browser has given one for
+ * the new field, so a list out of view does not flash up for a frame.
+ */
+function watchInView(changed: (inView: boolean) => void) {
+  let observer: IntersectionObserver | undefined
+  let followed: Element | undefined
+  return {
+    follow(element: Element | undefined): void {
+      if (element === followed) return
+      if (followed) observer?.unobserve(followed)
+      followed = element
+      if (!element) return
+      observer ??= new IntersectionObserver((entries) => {
+        // The last word on the field followed now: entries for a field that
+        // was replaced can still be in the same batch.
+        let inView: boolean | undefined
+        for (const entry of entries)
+          if (entry.target === followed) inView = entry.isIntersecting
+        if (inView !== undefined) changed(inView)
+      })
+      observer.observe(element)
+    },
+  }
+}
+
+/**
  * The parts the suggestion field finds, as selectors relative to the element.
  * The web component finds its parts with these, and the manifest describes
  * them for whoever writes the markup by hand, so the two cannot disagree.
@@ -185,6 +213,31 @@ export class LtSuggestion extends HostElement {
   private control?: HTMLInputElement
   private list?: HTMLElement
   private empty?: HTMLElement
+  /**
+   * Whether any part of the field can be seen, as the browser works it out
+   * against every box that scrolls around it and against the window.
+   *
+   * The list lies in the top layer and nothing clips it. When the field was
+   * scrolled out of a box with `overflow: auto`, or the page past it, the
+   * list stayed on screen over what lay above the box, or at the top of the
+   * window, with the focus in a field nobody could see. The list is then not
+   * shown, and comes back with the field. It is still open: `hidden` and
+   * `aria-expanded` are the server's and the user's, and a scroll is
+   * neither of theirs to close it. A field half cut off is in view.
+   *
+   * `IntersectionObserver` and not `position-visibility: anchors-visible`:
+   * that needs the list placed against an anchor, and the list's
+   * `visibility` then computes to `force-hidden`, which takes it from the
+   * screen reader as `hidden` does, while `aria-activedescendant` on the
+   * field points into it.
+   * Documented: https://drafts.csswg.org/css-anchor-position-1/#position-visibility
+   */
+  private fieldInView = true
+  private readonly sight = watchInView((inView) => {
+    if (inView === this.fieldInView) return
+    this.fieldInView = inView
+    this.reposition()
+  })
   /** The options that already have their listener. */
   private readonly bound = new WeakSet<HTMLElement>()
   /** The ids the web component created, per node, so a patch gets the same ones back. */
@@ -449,6 +502,12 @@ export class LtSuggestion extends HostElement {
       shown.style.setProperty("--lt-suggestion-left", start)
     if (differs("--lt-suggestion-width", width))
       shown.style.setProperty("--lt-suggestion-width", width)
+    // Shrunk to nothing, as `.lt-sr-only` is, while the field is out of
+    // view: a screen reader is told what it was told before, and a press
+    // there goes to what lies under it. An empty value removes it.
+    const clip = this.fieldInView ? "" : "inset(50%)"
+    if (differs("--lt-suggestion-clip", clip))
+      shown.style.setProperty("--lt-suggestion-clip", clip)
     hearStyleTaken(shown)
   }
 
@@ -903,6 +962,7 @@ export class LtSuggestion extends HostElement {
       control.removeEventListener("focus", this.handleFocus)
       this.control = undefined
     }
+    this.sight.follow(undefined)
     this.boundForm?.removeEventListener("reset", this.handleReset)
     this.boundForm = undefined
     this.list?.removeEventListener("mousedown", this.handleListMouseDown)
@@ -1009,6 +1069,7 @@ export class LtSuggestion extends HostElement {
       control.addEventListener("keydown", this.handleKeydown)
       control.addEventListener("focus", this.handleFocus)
       this.control = control
+      this.sight.follow(control)
     }
     // The form is read every time: `form` on the field can point to another
     // one without anything moving.

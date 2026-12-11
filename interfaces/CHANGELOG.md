@@ -147,6 +147,13 @@ says so under "Breaking".
 
 ### Fixed
 
+- **An open `lt-suggestion` list is not shown while its field is out of
+  sight.** The list lies on top of the page and follows the field, so when
+  the field was scrolled out of a box with `overflow: auto`, or the page was
+  scrolled past it, the list stayed on screen over what was above the box or
+  at the top of the window. It now stays open, with `aria-expanded` and what
+  a screen reader is told unchanged, but is not shown until part of the field
+  can be seen again. A field that is only partly cut off keeps its list.
 - **`lt-tabs` registers many tabs in a time that grows with them, and not
   with their square.** It read each tab's name, which reads the style, right
   after writing the wiring for the tab before it, so the browser worked out

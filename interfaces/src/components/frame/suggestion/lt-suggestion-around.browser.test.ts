@@ -1195,3 +1195,198 @@ describe("the open list and the message stay under the field when an update take
       }
     })
 })
+
+/*
+ * The open list lies in the top layer and is placed against the field on
+ * every scroll, so nothing around the field clips it. When the field itself
+ * is scrolled out of view, in a box that scrolls or with the whole page, the
+ * list stayed on screen over what lies above the box or at the top of the
+ * window, with the focus in a field nobody could see.
+ *
+ * Out of view is no part of the field to be seen. A field half cut off by
+ * the edge of its box is still in view, and its list is shown. The list is
+ * only not seen while the field is out of view: it is still open, so what
+ * the server or the user opened is not closed by a scroll, and the screen
+ * reader is told the same as before.
+ */
+describe("the open list is not seen while its field is out of view", () => {
+  beforeAll(() => {
+    defineLtSuggestion()
+  })
+
+  afterEach(() => {
+    window.scrollTo(0, 0)
+  })
+
+  /** The field in a box that scrolls, with a button above the box. */
+  function inBox(): string {
+    const built = suggestion({
+      id: "breaker",
+      keys: NAMES.slice(0, 4).map((name) => name.toLowerCase()),
+    })
+    return `
+      <button class="lt-button" type="button" id="above">Above the box</button>
+      <div id="box" style="block-size: 150px; overflow: auto; margin-block-start: 2rem; border: 1px solid">
+        <div style="block-size: 60px"></div>
+        <lt-suggestion>
+          <label ${attr(built.label)}>Breaker</label>
+          <input ${attr(built.control)} name="breaker">
+          <ul ${attr(built.list)}>${built.options
+            .map((option, i) => `<li ${attr(option)}>${NAMES[i]}</li>`)
+            .join("")}</ul>
+          <p ${attr(built.empty)}>No matches</p>
+          <span ${attr(built.status)}></span>
+        </lt-suggestion>
+        <div style="block-size: 400px"></div>
+      </div>
+      <div style="block-size: 200vh"></div>`
+  }
+
+  /** Seen and pressed where it stands: the middle of the element is the element. */
+  function seen(element: HTMLElement): boolean {
+    const box = element.getBoundingClientRect()
+    if (box.width === 0 || box.height === 0) return false
+    const at = document.elementFromPoint(
+      (box.left + box.right) / 2,
+      (box.top + box.bottom) / 2,
+    )
+    return at !== null && (at === element || element.contains(at))
+  }
+
+  /** Open as the server and the screen reader know it, whatever is seen. */
+  function stillOpen(): string[] {
+    const { input, list } = parts()
+    const faults: string[] = []
+    if (list.hidden) faults.push("the list has `hidden`")
+    if (!list.matches(":popover-open")) faults.push("the popover is closed")
+    if (input.getAttribute("aria-expanded") !== "true")
+      faults.push(`aria-expanded is ${input.getAttribute("aria-expanded")}`)
+    // `visibility: hidden` and `display: none` take the list from the
+    // screen reader as well.
+    if (!list.checkVisibility({ visibilityProperty: true }))
+      faults.push("the list is hidden from the screen reader too")
+    if (document.activeElement !== input)
+      faults.push("the focus left the field")
+    return faults
+  }
+
+  /** The field's place against the box and the window, for the messages. */
+  function where(): string {
+    const field = parts().input.getBoundingClientRect()
+    const box = document.getElementById("box")?.getBoundingClientRect()
+    return `the field from ${Math.round(field.top)} to ${Math.round(field.bottom)}, the box from ${Math.round(box?.top ?? 0)} to ${Math.round(box?.bottom ?? 0)}, the window ${window.innerHeight} high`
+  }
+
+  async function settled() {
+    await paint()
+    await waitForPaint()
+    await waitForPaint()
+  }
+
+  async function openInBox(text = "e") {
+    mount(inBox())
+    await paint()
+    await searchFor(parts().input, text)
+    await settled()
+    const shown = text === "e" ? parts().list : parts().empty
+    expect(seen(shown), "the list is not seen when it opens").toBe(true)
+  }
+
+  /** Scrolls the box until the field's bottom edge is `edge` pixels below the box's top. */
+  async function scrollBoxTo(edge: number) {
+    const box = document.getElementById("box") as HTMLElement
+    const inner = box.getBoundingClientRect().top + box.clientTop
+    box.scrollTop += parts().input.getBoundingClientRect().bottom - inner - edge
+    await settled()
+  }
+
+  it("is not seen while the field is scrolled out of its box, and is still open", async () => {
+    await openInBox()
+    await scrollBoxTo(-10)
+
+    expect(seen(parts().list), `the list is seen, ${where()}`).toBe(false)
+    expect(stillOpen().join("; ")).toBe("")
+  })
+
+  it("is seen again under the field when the field is scrolled back into its box", async () => {
+    await openInBox()
+    await scrollBoxTo(-10)
+    expect(seen(parts().list), `the list is seen, ${where()}`).toBe(false)
+
+    const box = document.getElementById("box") as HTMLElement
+    box.scrollTop = 0
+    await settled()
+
+    const { input, list } = parts()
+    expect(seen(list), `the list is not seen, ${where()}`).toBe(true)
+    expect(
+      Math.round(
+        list.getBoundingClientRect().top - input.getBoundingClientRect().bottom,
+      ),
+      "the list does not stand under the field",
+    ).toBeLessThanOrEqual(8)
+  })
+
+  it("is seen while part of the field is still in its box", async () => {
+    await openInBox()
+    // The field's bottom 10 pixels are inside the box, the rest above it.
+    await scrollBoxTo(10)
+
+    expect(seen(parts().list), `the list is not seen, ${where()}`).toBe(true)
+    expect(stillOpen().join("; ")).toBe("")
+  })
+
+  it("does not show the message that nothing matches while the field is out of its box", async () => {
+    await openInBox("xyz")
+    await scrollBoxTo(-10)
+
+    expect(seen(parts().empty), `the message is seen, ${where()}`).toBe(false)
+    expect(stillOpen().join("; ")).toBe("")
+
+    ;(document.getElementById("box") as HTMLElement).scrollTop = 0
+    await settled()
+    expect(seen(parts().empty), `the message is not seen, ${where()}`).toBe(
+      true,
+    )
+  })
+
+  it("stays unseen when an update takes the list's style while the field is out of its box", async () => {
+    await openInBox()
+    await scrollBoxTo(-10)
+    const { list } = parts()
+    const clone = list.cloneNode(true) as HTMLElement
+    clone.removeAttribute("style")
+
+    morph(list, clone.outerHTML)
+    await settled()
+
+    expect(seen(parts().list), `the list is seen, ${where()}`).toBe(false)
+    expect(stillOpen().join("; ")).toBe("")
+  })
+
+  it("is not seen while the page is scrolled past the field, and is seen again when it comes back", async () => {
+    await openInBox()
+    const field = parts().input.getBoundingClientRect()
+    window.scrollTo(0, window.scrollY + field.bottom + 10)
+    await settled()
+
+    expect(seen(parts().list), `the list is seen, ${where()}`).toBe(false)
+    expect(stillOpen().join("; ")).toBe("")
+
+    window.scrollTo(0, 0)
+    await settled()
+    expect(seen(parts().list), `the list is not seen, ${where()}`).toBe(true)
+  })
+
+  it("is seen while part of the field is still in the window", async () => {
+    await openInBox()
+    const field = parts().input.getBoundingClientRect()
+    // The field's bottom 10 pixels in the window, the rest above it.
+    window.scrollTo(0, window.scrollY + field.bottom - 10)
+    await settled()
+
+    expect(seen(parts().list), `the list is not seen, ${where()}`).toBe(true)
+    expect(stillOpen().join("; ")).toBe("")
+    window.scrollTo(0, 0)
+  })
+})
