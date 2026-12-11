@@ -150,6 +150,10 @@ says so under "Breaking".
 - **The line down an open record in `lt-table` stays in its first row while
   the mouse is over the opener.** An opener in the first cell fills it, and
   its surface under the mouse covered the line.
+- **A long address in an error text, a help text or an error summary breaks
+  onto the next line.** An error that repeated what the user typed, as
+  `fixer.on.call@relaystation.example`, ran out of its box and let a page on
+  a phone, or with large text, scroll sideways.
 
 ## 0.51.0 (2026-12-05)
 

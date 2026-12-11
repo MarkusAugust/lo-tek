@@ -8,6 +8,9 @@
     font-size: var(--lt-font-size-xs);
     line-height: var(--lt-line-height-compact);
     color: var(--lt-color-neutral-text-subtle);
+    /* An address or a file name has no space to break at, and ran out of
+       the field on a phone. As in the error text. */
+    overflow-wrap: break-word;
   }
 
   .lt-help-text[data-variant="strong"] {

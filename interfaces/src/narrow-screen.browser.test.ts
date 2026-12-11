@@ -37,6 +37,10 @@ const NARROW = 320
 const LONG =
   "Order the job against Kestrel Dynamics before the end of the third quarter of 2079"
 
+/** What a user typed in an address field: one word, wider than the window. */
+const ADDRESS =
+  "night.shift.fixer.for.floor.two.two.two.of.saltline.tower@relaystation.example"
+
 type Case = {
   markup: string
   /** What opens the component or shows the state to be checked. */
@@ -128,6 +132,9 @@ const COMPONENTS: Record<string, Case[]> = {
     {
       markup: `<p class="lt-error-text">Enter the budget as a whole number, without spaces or the EB code</p>`,
     },
+    {
+      markup: `<p class="lt-error-text">The board has no fixer at ${ADDRESS}</p>`,
+    },
   ],
   fieldset: [
     {
@@ -156,6 +163,9 @@ const COMPONENTS: Record<string, Case[]> = {
   "help-text": [
     {
       markup: `<p class="lt-help-text">A whole number. The board approves anything under EB 5,000,000 without a meeting.</p>`,
+    },
+    {
+      markup: `<p class="lt-help-text">The board writes to ${ADDRESS} unless you name another fixer.</p>`,
     },
   ],
   icon: [
@@ -386,6 +396,16 @@ const COMPONENTS: Record<string, Case[]> = {
         </ul>
       </lt-error-summary>`,
     },
+    // An error often repeats what the user typed, and an address has no
+    // space to break at.
+    {
+      markup: `<lt-error-summary class="lt-error-summary" role="alert" tabindex="-1" data-autofocus="false">
+        <h2 class="lt-error-summary__title">The order has one error</h2>
+        <ul class="lt-list">
+          <li><a href="#fixer">The board has no fixer at ${ADDRESS}</a></li>
+        </ul>
+      </lt-error-summary>`,
+    },
   ],
   field: [
     {
@@ -581,5 +601,74 @@ describe(`the components in a window ${NARROW} pixels wide`, () => {
       expect(onTop, "did not find the open element").toBeGreaterThan(0)
 
     for (const dialog of document.querySelectorAll("dialog")) dialog.close()
+  })
+})
+
+/*
+ * A word that fits is not broken. The texts under a field and the error
+ * summary may break a word that does not fit on its own line, such as an
+ * address, but that must not make them narrower where the page lets them
+ * shrink to their content. With `overflow-wrap: anywhere` an error summary
+ * in a flex row beside a paragraph broke "deposit" in the middle, and a help
+ * text in a table cell left its column narrower than its longest word.
+ */
+describe("a text under a field, or an error summary, where it can shrink", () => {
+  /** The words of `element` that are split over two lines. */
+  function splitWords(element: Element): string[] {
+    const split: string[] = []
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (const word of (node.textContent ?? "").matchAll(/\S+/g)) {
+        const range = document.createRange()
+        range.setStart(node, word.index)
+        range.setEnd(node, word.index + word[0].length)
+        const lines = new Set(
+          [...range.getClientRects()]
+            .filter((rect) => rect.width > 0)
+            .map((rect) => Math.round(rect.top)),
+        )
+        if (lines.size > 1) split.push(word[0])
+      }
+    }
+    return split
+  }
+
+  const BESIDE = "Kestrel Dynamics recovery order for the quarter of the year"
+  const CASES: [string, string][] = [
+    [
+      "an error summary in a flex row",
+      `<div style="display: flex; inline-size: 280px; gap: 8px">
+        <lt-error-summary class="lt-error-summary target" tabindex="-1">
+          <h2 class="lt-error-summary__title">The order has two errors</h2>
+          <ul><li><a href="#deposit">Enter the deposit</a></li></ul>
+        </lt-error-summary>
+        <p>${BESIDE}</p>
+      </div>`,
+    ],
+    [
+      "an error text in a table cell",
+      `<table style="inline-size: 280px; border-collapse: collapse"><tr>
+        <td>${BESIDE}</td>
+        <td><p class="lt-error-text target">Enter the deposit amount</p></td>
+        <td>Saltline tower floor two two two</td>
+      </tr></table>`,
+    ],
+    [
+      "a help text in a table cell",
+      `<table style="inline-size: 280px; border-collapse: collapse"><tr>
+        <td>${BESIDE}</td>
+        <td><p class="lt-help-text target">Whole number, without decimals</p></td>
+        <td>Saltline tower floor two two two</td>
+      </tr></table>`,
+    ],
+  ]
+
+  it.each(CASES)("%s breaks no word that fits", async (_name, markup) => {
+    mount(markup)
+    await waitForPaint()
+    const target = document.querySelector(".target") as HTMLElement
+    expect(target.getBoundingClientRect().width).toBeGreaterThan(0)
+
+    expect(splitWords(target)).toEqual([])
   })
 })
