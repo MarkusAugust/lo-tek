@@ -360,7 +360,7 @@ The opener is the browser's own `<details>`, and the stylesheet shows the rest o
 | What you need | What `<lt-rows>` does |
 | --- | --- |
 | The server sends the table again while the page is open | The records the reader has opened stay open, and the focus stays where it was |
-| A link, the browser's search in the page or a form with an error leads to something in a closed record | The record opens |
+| A link, the browser's search in the page or a form with an error leads to something in a closed record | The record opens. In Safari the search does not open it, [as below](#if-something-is-wrong) |
 | A button that opens every record | [`openAll()`](#open-all) opens them |
 
 ## When the server sends the table again
@@ -470,4 +470,5 @@ They are all in `table.css`. You only need `rows.css` with `<lt-rows>`. See [Cus
 | --- | --- |
 | After an update a record has closed, or another one is open, and the console says `a <tbody> that opens has no id` | Give each `<tbody>` an id made from the data |
 | Every record closes when the server sends the table | There is no `<lt-rows>`, or it is part of what the server replaces. Put it outside |
+| In Safari, the search in the page does not find text in a closed record | It is a fault in WebKit: the search does not open an element with `hidden="until-found"` inside one with `display: contents`, and `<lt-rows>` has both. A link to something in the record and a form with an error in it do open the record |
 | React reports attributes it did not write, on a page rendered on the server | `<lt-rows>` marked the closed content before React had hydrated. Call `defineLtRows()` in a `useEffect` at the root, or leave `<lt-rows>` out |
