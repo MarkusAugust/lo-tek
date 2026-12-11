@@ -147,6 +147,17 @@ says so under "Breaking".
 
 ### Fixed
 
+- **`lt-tabs` registers many tabs in a time that grows with them, and not
+  with their square.** It read each tab's name, which reads the style, right
+  after writing the wiring for the tab before it, so the browser worked out
+  the style of the page once per tab: a thousand tabs took twelve seconds in
+  Chromium and eighteen in WebKit. It now reads every name before it writes.
+- **`tabs.css` no longer makes WebKit slow at every `role` written on the
+  page.** The look of the first tab before registration checked for roles
+  from the server with `:has()`, and WebKit checked that rule again for
+  every `role` anywhere, also on a page without tabs: a thousand
+  suggestions took eight seconds to register. The roles are now read on the
+  first tab itself.
 - **The rulebook for React says to register `lt-rows` after hydration on a
   page rendered on a server,** as the pages for rows and frameworks do. It
   said that every `defineLt*()` runs at the top of the module, and
