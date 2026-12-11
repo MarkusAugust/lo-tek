@@ -548,6 +548,28 @@ describe("headings that stay in view", () => {
     }
   })
 
+  it("brings what a link to the page leads to out from behind the headings", () => {
+    // A link to `#…` scrolls its target to the top of what is in view, as
+    // scrollIntoView with block "start" does: a row, a row's heading or a
+    // record, none of which gets focus.
+    const container = register()
+    get("#r20").closest("tr")?.setAttribute("id", "row20")
+    // The rows from the tenth on are a record of their own.
+    const record = document.createElement("tbody")
+    record.id = "record"
+    record.append(
+      ...[...(get("tbody") as HTMLTableSectionElement).rows].slice(10),
+    )
+    get("table").append(record)
+    for (const id of ["row20", "r31", "record"]) {
+      container.scrollTo(0, 0)
+      get(`#${id}`).scrollIntoView({ block: "start" })
+      expect(Math.round(box(`#${id}`).top), id).toBeGreaterThanOrEqual(
+        Math.round(box("#headings").bottom),
+      )
+    }
+  })
+
   it("lets go in a window too small for both headings and rows", async () => {
     const { innerWidth, innerHeight } = window
     register()

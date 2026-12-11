@@ -515,11 +515,15 @@
     }
 
     /* A link or a field that gets focus behind the headings is scrolled out
-       from under them. Two rows of headings fit in 6rem, and too much only
-       puts it a little further down. It reaches into a table in a cell on
-       purpose: what is there is hidden behind the same headings. */
-    .lt-table[data-sticky] > :is(tbody, tfoot)
-      :is(a, button, input, select, textarea, summary, [tabindex]) {
+       from under them, and so is what a link to the page leads to: a record,
+       a row or anything else with an id. Two rows of headings fit in 6rem,
+       and too much only puts it a little further down. It reaches into a
+       table in a cell on purpose: what is there is hidden behind the same
+       headings. */
+    .lt-table[data-sticky] > :is(tbody, tfoot),
+    .lt-table[data-sticky]
+      > :is(tbody, tfoot)
+      :is(a, button, input, select, textarea, summary, [tabindex], [id]) {
       scroll-margin-block-start: calc(
         var(--lt-table-sticky-offset, 0px) +
         6rem

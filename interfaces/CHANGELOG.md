@@ -147,6 +147,10 @@ says so under "Breaking".
 
 ### Fixed
 
+- **A link to a row or a record in an `lt-table` with `data-sticky` brings
+  it out from under the headings.** Only a link or a field that got focus
+  was kept clear of them. A link to the page, such as `#LR-2079-0112`,
+  scrolled the record to the top, behind the heading row.
 - **The script on the page for a working table chooses a range with Shift
   and Space in Firefox too.** It took Shift from the click that Space gives
   a checkbox, and Firefox gives that click no `shiftKey`, so only the one box
