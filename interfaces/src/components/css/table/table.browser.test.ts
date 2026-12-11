@@ -574,6 +574,27 @@ describe("headings that stay in view", () => {
     }
   })
 
+  it("brings an element deep in a cell that the address points at out from behind the headings", async () => {
+    // A link to `#…` can lead further in than a row or a cell: a paragraph
+    // or a heading in a record. Only what the address points at gets the
+    // margin, so a list a component in a cell scrolls by itself does not.
+    const container = register()
+    const cell = get("#a20").closest("td") as HTMLElement
+    cell.innerHTML = `<div><p id="due-note">Due 4 March 2079</p></div>`
+    const { pathname, search } = location
+    try {
+      container.scrollTo(0, 0)
+      location.hash = "#due-note"
+      await waitForPaint()
+      expect(get("#due-note").matches(":target")).toBe(true)
+      expect(Math.round(box("#due-note").top)).toBeGreaterThanOrEqual(
+        Math.round(box("#headings").bottom),
+      )
+    } finally {
+      history.replaceState(null, "", pathname + search)
+    }
+  })
+
   /*
    * The margin that keeps a link clear of the headings is for what the
    * table's own rows hold. A component in a cell that scrolls a list of its

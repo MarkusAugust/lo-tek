@@ -166,10 +166,11 @@ says so under "Breaking".
   said that every `defineLt*()` runs at the top of the module, and
   `defineLt()` there makes React report the attributes `lt-rows` writes on
   the closed records.
-- **A link to a row or a record in an `lt-table` with `data-sticky` brings
-  it out from under the headings.** Only a link or a field that got focus
-  was kept clear of them. A link to the page, such as `#LR-2079-0112`,
-  scrolled the record to the top, behind the heading row.
+- **A link to a row or a record in an `lt-table` with `data-sticky`, or to
+  an element with an id deeper in a cell, brings it out from under the
+  headings.** Only a link or a field that got focus was kept clear of them.
+  A link to the page, such as `#LR-2079-0112`, scrolled the record to the
+  top, behind the heading row.
 - **The script on the page for a working table chooses a range with Shift
   and Space in Firefox too.** It took Shift from the click that Space gives
   a checkbox, and Firefox gives that click no `shiftKey`, so only the one box
