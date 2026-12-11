@@ -171,6 +171,12 @@ says so under "Breaking".
   headings.** Only a link or a field that got focus was kept clear of them.
   A link to the page, such as `#LR-2079-0112`, scrolled the record to the
   top, behind the heading row.
+- **The demos on the page for a form leave the error summary alone while
+  the user corrects the fields,** as the page says. The HTML and the Kotlin
+  app wrote it again at every check of a field, and the summary is an alert,
+  so a screen reader read the whole list out each time the user left a
+  field. It is now written when the form is sent, and the page no longer
+  says the opposite about Datastar.
 - **The script on the page for a working table chooses a range with Shift
   and Space in Firefox too.** It took Shift from the click that Space gives
   a checkbox, and Firefox gives that click no `shiftKey`, so only the one box

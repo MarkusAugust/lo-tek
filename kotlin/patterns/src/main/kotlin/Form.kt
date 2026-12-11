@@ -84,9 +84,6 @@ fun FlowContent.faultSummary(faults: Map<String, String>) {
             lt(Lt.list())
             for ((field, message) in faults) li { a(href = "#$field") { +message } }
         }
-        // Sent along while the box shows, so the check of one field knows to
-        // answer with the box too.
-        if (faults.isNotEmpty()) hiddenInput(name = "summary") { value = "shown" }
     }
 }
 
@@ -234,10 +231,10 @@ fun main() {
                 }
             }
 
-            // One field, with the summary when it shows.
+            // One field. Not the summary: it is an alert, and a screen reader
+            // reads out every change in it, so it waits for the next submission.
             post("/order/check/{field}") {
-                val form = call.receiveParameters()
-                val order = form.toOrder()
+                val order = call.receiveParameters().toOrder()
                 val faults = faultsIn(order)
                 val field = call.parameters["field"]
                 // While the user types, a fault can go away, and no new one comes.
@@ -250,7 +247,6 @@ fun main() {
                         "fixer" -> fixerField(order, faults["fixer"])
                         "deliver-by" -> deliverByField(order, faults["deliver-by"])
                     }
-                    if ("summary" in form) faultSummary(faults)
                 }
             }
         }

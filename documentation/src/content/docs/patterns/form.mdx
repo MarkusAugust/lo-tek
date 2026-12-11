@@ -70,7 +70,7 @@ With Datastar, the server answers with the part of the form that has changed. Th
 - **The answer has status 200, also when something is wrong.** Datastar ignores an answer with another status. If the script has not loaded, the browser gets the whole page, with status 422.
 - **The answer does not change what the user has written.** They may have gone back to the field while the server was working. `data-preserve-attr="value"` keeps the text as it is.
 - **One function writes the field,** both when the page is loaded and in the answer. The two can then never be different.
-- **The summary is only sent when the user can see it already.** Otherwise it would appear, and take the focus, while the user is on the way to the next field.
+- **The check of a field answers with the field alone.** The summary is sent again when the form is. A screen reader reads it out every time it changes, and the user would hear the whole list each time they left a field.
 
 ## Write error texts that help
 
