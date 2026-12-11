@@ -219,6 +219,10 @@ says so under "Breaking".
   Datastar writes it back in the next microtask. The component closed the
   panel on the first half, and the focus went from the action to the
   button. A close for a removed `open` now waits until the update is done.
+- **A long word in a heading, a card title or an alert title breaks onto the
+  next line.** A compound with no space to break at, as German has, ran out
+  of its box and let a page on a phone scroll sideways. It breaks only when
+  it does not fit on a line of its own, so other headings look as before.
 
 ## 0.51.0 (2026-12-05)
 

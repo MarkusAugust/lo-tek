@@ -41,6 +41,13 @@ const LONG =
 const ADDRESS =
   "night.shift.fixer.for.floor.two.two.two.of.saltline.tower@relaystation.example"
 
+/**
+ * A German compound: one word with no hyphen, wider than the window even in
+ * the smallest of the titles.
+ */
+const COMPOUND =
+  "Grundstücksverkehrsgenehmigungszuständigkeitsübertragungsverordnung"
+
 type Case = {
   markup: string
   /** What opens the component or shows the state to be checked. */
@@ -70,6 +77,12 @@ const COMPONENTS: Record<string, Case[]> = {
       markup: `<div class="lt-alert" data-color="danger">
         <p class="lt-alert__title">Sector 9 is dark</p>
         <p>Crews are on the way. Try the relay again in a moment.</p>
+      </div>`,
+    },
+    {
+      markup: `<div class="lt-alert" data-color="warning" lang="de">
+        <p class="lt-alert__title">${COMPOUND} fehlt</p>
+        <p>Laden Sie die Bescheinigung hoch.</p>
       </div>`,
     },
   ],
@@ -110,6 +123,12 @@ const COMPONENTS: Record<string, Case[]> = {
       markup: `<div class="lt-card">
         <h3 class="lt-card__title">Claim AV-2079-0481 for a runner called Sixpence</h3>
         <p>Filed 4 March 2079. Status: denied.</p>
+      </div>`,
+    },
+    {
+      markup: `<div class="lt-card" lang="de">
+        <h3 class="lt-card__title">${COMPOUND}</h3>
+        <p>Eingereicht am 4. März 2079.</p>
       </div>`,
     },
   ],
@@ -158,6 +177,10 @@ const COMPONENTS: Record<string, Case[]> = {
   heading: [
     {
       markup: `<h1 class="lt-heading" data-size="xl">Runner's policies and claims for the whole of calendar year 2079</h1>`,
+    },
+    // A long compound has no space to break at.
+    {
+      markup: `<h1 class="lt-heading" data-size="xl" lang="de">${COMPOUND}</h1>`,
     },
   ],
   "help-text": [
