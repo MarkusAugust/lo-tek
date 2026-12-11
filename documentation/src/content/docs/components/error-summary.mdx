@@ -310,3 +310,4 @@ See [Customising](../../customising/).
 | The console says `has a heading without an id and no name` | Write an id on the heading and `aria-labelledby` on the box, or call `lt.errorSummary({ id })` |
 | The console says `the link points to #…, but no element has that id` | The link goes nowhere. Write the id of the field in `href` |
 | The console says `found no links to the fields` | Each error in the list has to be an `<a href="#…">` to its field |
+| A link to a field in a `<dialog>` or a popover does nothing | A closed dialog or a popover that is not open stays closed, as it does for a plain link. Put the box in the same dialog as the form |

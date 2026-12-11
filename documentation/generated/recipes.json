@@ -2243,7 +2243,8 @@
         "the link points to #…, but no element has that id",
         "href",
         "found no links to the fields",
-        "<a href=\"#…\">"
+        "<a href=\"#…\">",
+        "<dialog>"
       ]
     },
     {
