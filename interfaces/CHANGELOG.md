@@ -158,6 +158,12 @@ says so under "Breaking".
   the error text and the warning. A help text hidden with `hidden`,
   `display: none` or `data-show` stayed in `aria-describedby`, and a screen
   reader read it while nobody could see it.
+- **A link in `<lt-error-summary>` opens what hides the field,** as the
+  browser does for a link: a closed `<details>`, a closed record in
+  `lt-rows`, and anything with `hidden="until-found"`, such as a tab panel
+  `<lt-tabs>` has hidden. The focus then goes to the field. Before, nothing
+  happened, and the focus stayed on the link. A panel with plain `hidden`, as
+  `lt.tabs()` writes it, stays closed, as it does for the browser.
 - **The date pattern no longer tells the user to type the date as
   31/05/2079.** The browser decides the order of the day and the month, and
   Safari set to American English took that example as 5 December, without an

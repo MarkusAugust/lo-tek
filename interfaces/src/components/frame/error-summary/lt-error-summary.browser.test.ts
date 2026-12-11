@@ -479,6 +479,119 @@ describe("lt-error-summary moves focus where it can actually land", () => {
   })
 })
 
+/*
+ * A link the browser follows opens what hides its target: a closed
+ * <details>, and an element with `hidden="until-found"`, which first gets
+ * `beforematch`, so a tab or a record opens itself. The web component follows
+ * the link itself, and did neither: a link to a field in a closed section,
+ * another tab or a closed record left the section closed and the focus on
+ * the link. Without the web component the same link worked.
+ * Documented: https://html.spec.whatwg.org/multipage/interaction.html#ancestor-revealing-algorithm
+ */
+describe("lt-error-summary opens what hides the field, as a link does", () => {
+  beforeAll(() => {
+    defineLtErrorSummary()
+  })
+
+  const box = (href: string) => `
+    <lt-error-summary ${attr(ERRORS.host)} data-autofocus="false">
+      <h2 ${attr(ERRORS.title)}>The claim has one error</h2>
+      <ul><li><a href="#${href}" id="the-link">Enter the policy number</a></li></ul>
+    </lt-error-summary>`
+  const follow = () =>
+    (document.getElementById("the-link") as HTMLElement).click()
+
+  it("opens a closed <details> around the field", async () => {
+    mount(`${box("policy")}
+      <details id="section"><summary>The policy</summary>
+        <label for="policy">Policy number</label><input id="policy" />
+      </details>`)
+    await settle()
+    follow()
+
+    expect(
+      (document.getElementById("section") as HTMLDetailsElement).open,
+    ).toBe(true)
+    expect(document.activeElement?.id).toBe("policy")
+  })
+
+  it("reveals hidden=until-found around the field, and sends beforematch first", async () => {
+    mount(`${box("policy")}
+      <div id="panel" hidden="until-found">
+        <label for="policy">Policy number</label><input id="policy" />
+      </div>`)
+    await settle()
+    const panel = document.getElementById("panel") as HTMLElement
+    const seen: (string | null)[] = []
+    panel.addEventListener("beforematch", () =>
+      seen.push(panel.getAttribute("hidden")),
+    )
+    follow()
+
+    expect(seen, "beforematch, while the panel is still hidden").toEqual([
+      "until-found",
+    ])
+    expect(panel.hasAttribute("hidden")).toBe(false)
+    expect(document.activeElement?.id).toBe("policy")
+  })
+
+  it("opens every level, for a link to a label", async () => {
+    mount(`${box("policy-label")}
+      <details id="outer"><summary>The claim</summary>
+        <div id="panel" hidden="until-found">
+          <label id="policy-label" for="policy">Policy number</label><input id="policy" />
+        </div>
+      </details>`)
+    await settle()
+    follow()
+
+    expect((document.getElementById("outer") as HTMLDetailsElement).open).toBe(
+      true,
+    )
+    expect(document.getElementById("panel")?.hasAttribute("hidden")).toBe(false)
+    expect(document.activeElement?.id).toBe("policy")
+  })
+
+  it("reveals HIDDEN=UNTIL-FOUND, since the value is not case-sensitive", async () => {
+    mount(`${box("policy")}
+      <div id="panel" hidden="UNTIL-FOUND">
+        <label for="policy">Policy number</label><input id="policy" />
+      </div>`)
+    await settle()
+    follow()
+
+    expect(document.getElementById("panel")?.hasAttribute("hidden")).toBe(false)
+    expect(document.activeElement?.id).toBe("policy")
+  })
+
+  it("opens a <details> for a field in a second <summary>, which is content", async () => {
+    // Only the first <summary> is the summary. A second one is part of what
+    // the <details> hides.
+    mount(`${box("policy")}
+      <details id="section"><summary>The policy</summary>
+        <summary><label for="policy">Policy number</label><input id="policy" /></summary>
+      </details>`)
+    await settle()
+    follow()
+
+    expect(
+      (document.getElementById("section") as HTMLDetailsElement).open,
+    ).toBe(true)
+    expect(document.activeElement?.id).toBe("policy")
+  })
+
+  it("leaves a plain hidden alone, as the browser does", async () => {
+    mount(`${box("policy")}
+      <div id="panel" hidden>
+        <label for="policy">Policy number</label><input id="policy" />
+      </div>`)
+    await settle()
+    follow()
+
+    expect(document.getElementById("panel")?.getAttribute("hidden")).toBe("")
+  })
+})
+
 describe("lt-error-summary wires from bare structure", () => {
   beforeAll(() => {
     defineLtErrorSummary()
