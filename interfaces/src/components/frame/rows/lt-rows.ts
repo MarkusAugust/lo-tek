@@ -105,6 +105,18 @@ export class LtRows extends HostElement {
   private sending = false
   /** Whether the last round put back an `open` an update had removed. */
   private repaired = false
+  /**
+   * The content the browser is revealing after `beforematch`.
+   *
+   * The browser removes `hidden` itself after the event, and then goes on to
+   * what is around the table, such as a closed `<details>` or a tab's panel.
+   * But only while the content still has `hidden="until-found"` when the
+   * event is done, and the listeners and the observer have run by then.
+   * Chromium and WebKit stopped when the component had removed it, and the
+   * record opened inside something that stayed closed. So the content's
+   * `hidden` is left to the browser until the next task, as in `<lt-tabs>`.
+   */
+  private revealing: Element | undefined
 
   private readonly watch = watcher(
     (records) => {
@@ -168,6 +180,7 @@ export class LtRows extends HostElement {
     this.heardIn?.removeEventListener("invalid", this.handleInvalid, true)
     this.watch.stop()
     clearTimeout(this.pressedTimer)
+    this.revealing = undefined
     this.held = null
     this.pressed = null
     this.sending = false
@@ -367,7 +380,8 @@ export class LtRows extends HostElement {
     const content = this.content(body)
     const row = content?.closest("tr")
     if (!content || !row || !("onbeforematch" in document.body)) return
-    setAttr(content, "hidden", open ? null : "until-found")
+    if (!(open && content === this.revealing))
+      setAttr(content, "hidden", open ? null : "until-found")
     setAttr(row, "aria-hidden", open ? null : "true")
   }
 
@@ -438,8 +452,17 @@ export class LtRows extends HostElement {
   /** Find in page reached the content of a closed record. */
   private handleMatch = (event: Event): void => {
     const body = this.recordOf(event.target)
-    if (body && this.content(body)?.contains(event.target as Node))
-      this.say([body], true)
+    const content = body && this.content(body)
+    if (!body || !content?.contains(event.target as Node)) return
+    // After an event from a script, the browser reveals nothing.
+    if (event.isTrusted) this.revealing = content
+    this.say([body], true)
+    if (event.isTrusted)
+      setTimeout(() => {
+        if (this.revealing !== content) return
+        this.revealing = undefined
+        if (this.isConnected) this.sync()
+      })
   }
 
   /**

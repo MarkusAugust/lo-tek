@@ -147,6 +147,12 @@ says so under "Breaking".
 
 ### Fixed
 
+- **Find in page opens what is around a table with `lt-rows` too.** A
+  match in a closed record inside a hidden tab panel or a closed
+  `<details>` opened the record, but not the panel or the `<details>`, so it
+  was not seen. `lt-rows` removed the content's `hidden` during
+  `beforematch`, and Chromium and WebKit then stop revealing. It now leaves
+  that to the browser, as `lt-tabs` does.
 - **The page of `tabs` says that `lt.tabs()` from
   `@lo-tek/interfaces/react` hides the other panels without JavaScript.**
   It said that every panel is shown then, which holds for the plain HTML and
