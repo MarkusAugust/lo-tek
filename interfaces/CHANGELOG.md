@@ -147,6 +147,11 @@ says so under "Breaking".
 
 ### Fixed
 
+- **The script on the page for a working table chooses a range with Shift
+  and Space in Firefox too.** It took Shift from the click that Space gives
+  a checkbox, and Firefox gives that click no `shiftKey`, so only the one box
+  was chosen. It now reads Shift from the key, in the HTML and in the Kotlin
+  app.
 - **Find in page opens what is around a table with `lt-rows` too.** A
   match in a closed record inside a hidden tab panel or a closed
   `<details>` opened the record, but not the panel or the `<details>`, so it

@@ -567,6 +567,17 @@ export async function workingTable(page: Page, open: Open, expect: Expect) {
   await page.locator("thead .lt-table__select").click()
   await is("none", 24, ref(23), 0)
 
+  // A range from the keyboard: Space on one box, and Shift and Space on
+  // another. Firefox gives the click that Space makes no `shiftKey`.
+  await at(10).locator("input").focus()
+  await page.keyboard.press("Space")
+  await at(13).locator("input").focus()
+  await page.keyboard.press("Shift+Space")
+  await is("a range with Shift and Space", 24, ref(23), 4)
+  await page.locator("thead .lt-table__select").click()
+  await page.locator("thead .lt-table__select").click()
+  await is("none again", 24, ref(23), 0)
+
   // Releasing says so, and the focus has somewhere to be.
   await box(ref(23)).check()
   await button("Release the chosen").click()
