@@ -258,6 +258,7 @@ If the server sends the menu again while it is open, it stays open.
 | The user moves the focus on, as with Tab past the last action | Yes, so it does not cover what has the focus |
 | Another popover opens | Yes, when the user opens it, unless it is inside the panel or was opened from a button in it. When a script or the server opens it, the panel closes only when both have `popover="auto"` |
 | A modal dialog opens | Yes, when the panel has `popover="auto"`. The focus goes back to the button when the dialog closes |
+| The user presses in the card of an [`<lt-term>`](../term/) in the panel | Yes, and the card closes too |
 | The user switches to another window | No |
 | An update from the server replaces the action that has the focus | No |
 | Tab goes straight into an `<iframe>` | No, since not all browsers tell the page |

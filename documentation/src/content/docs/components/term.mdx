@@ -245,4 +245,5 @@ See [Customising](../../customising/).
 | --- | --- |
 | A click goes to the glossary, and the console says `the link points to an id the page does not have` | No entry has the id in `href`. Write it on the entry's `<div>` |
 | The same, and the console says `the link points to something that is not a glossary entry` | The id has to be on a `<div>` in a `<dl>`, with a `<dt>` and a `<dd>` in it, and not on the `<dt>` |
+| A press in the card closes it, and the popover the word is in | The card is not part of the popover's panel, so the browser takes the press for one outside it and closes the panel. The word is then hidden, and its card closes with it. So the reader cannot select the text of a card whose word is in a popover |
 | `lotek check` does not find a word without an entry | In a template, the glossary can be in another file. The check only looks for it in a whole page, with `lotek check --rendered` or an address |

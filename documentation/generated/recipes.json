@@ -4216,6 +4216,7 @@
         "<lt-popover>",
         "popover=\"auto\"",
         "popover=\"auto\"",
+        "<lt-term>",
         "<iframe>",
         "open",
         "server-controlled",
