@@ -6246,6 +6246,7 @@
       ],
       "inline": [
         "lt.tabs()",
+        "lt.tabs()",
         "id",
         "keys",
         "file-attachments",
