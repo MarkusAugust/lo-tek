@@ -256,9 +256,11 @@ says so under "Breaking".
   of its box and let a page on a phone scroll sideways. It breaks only when
   it does not fit on a line of its own, so other headings look as before.
 - **`lotek check`: a component of a server template in `<lt-field>` can be
-  its control,** such as `<x-input />` in Blade or `<livewire:email />`. The
-  field was told it had no control, though the server renders one. On a
-  whole page an element is still what it is.
+  its control,** such as `<x-input />` in a `.blade.php` file, and in any
+  template a tag with a colon, as `<livewire:email />` or Razor's
+  `<vc:email>`. The field was told it had no control, though the server
+  renders one. Any other custom element is sent as it is, and on a whole
+  page an element is what it is.
 - **`lotek check --css` takes a value on a cell that a style sheet reads,**
   as `.jobs td[data-align="center"]` does. `data-align="center"` in
   `<table class="lt-table jobs">` was reported as a value the table does not

@@ -63,6 +63,9 @@ fn a_file_is_read_in_the_language_its_name_or_the_editor_says() {
     assert_eq!(Reading::of("a.astro"), Reading::Astro);
     assert_eq!(Reading::of("a.vue"), Reading::Vue);
     assert_eq!(Reading::of("a.svelte"), Reading::Svelte);
+    for name in ["views/a.blade.php", "blade"] {
+        assert_eq!(Reading::of(name), Reading::Blade, "{name}");
+    }
     for name in ["a.html", "a.tsx.html", "stdin", "go-template", "a.ts", ""] {
         assert_eq!(Reading::of(name), Reading::Template, "{name}");
     }
@@ -712,6 +715,19 @@ fn a_component_of_a_server_template_can_be_the_control() {
         )
         .0,
         "field-without-control"
+    );
+    // A custom element is sent as it is in a template language without
+    // components of the server's, and in Blade one that is not Blade's own.
+    let custom =
+        "<lt-field><label class=\"lt-label\">Codename</label><fancy-input name=\"codename\"></fancy-input></lt-field>";
+    for file in ["a.html", "a.twig", "a.jinja", "a.erb", "a.blade.php"] {
+        assert_eq!(one(file, custom).0, "field-without-control", "{file}");
+    }
+    // A name with a colon is a tag the template language reads itself, as
+    // JSP's <c:if>, Razor's <vc:email> and Livewire's.
+    clean(
+        "Views/a.cshtml",
+        "<lt-field><label class=\"lt-label\">Email</label><vc:email-input /></lt-field>",
     );
 }
 
