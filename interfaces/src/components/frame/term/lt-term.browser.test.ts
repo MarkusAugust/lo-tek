@@ -1451,6 +1451,19 @@ describe("lt-term", () => {
         "display: flex; flex-flow: row wrap; gap: 8px",
         "flex: 0 0 100%; box-sizing: border-box;",
       ],
+      // Layouts that share out room they are given among the entries: the
+      // list held taller than what is left in it stretched them.
+      ["a grid with rows of 1fr", "display: grid; grid-auto-rows: 1fr", ""],
+      [
+        "a column whose entries grow",
+        "display: flex; flex-direction: column; gap: 8px",
+        "flex-grow: 1;",
+      ],
+      [
+        "a grid with align-content: stretch",
+        "display: grid; gap: 8px; align-content: stretch",
+        "",
+      ],
     ] as const)
       it(`leaves the entries that are left as tall as they were in a glossary that is ${layout}, and the page where it is`, async () => {
         mount(`

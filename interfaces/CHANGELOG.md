@@ -209,6 +209,12 @@ says so under "Breaking".
   lines run downwards the glossary's height is its width, and a box at the
   end of what it scrolls sideways moved by the margin of an entry that went
   through the glossary when a card opened.
+- **The entries left in a grid or flex glossary are not stretched while an
+  `lt-term` card is open.** The list was held as tall as it was with
+  `min-block-size`, and rows of `1fr`, entries that grow and
+  `align-content: stretch` shared the room out among the entries that were
+  left. A grid or flex list is now held with padding at its end, as much as
+  the open entry took up in it, which is no room to share.
 - **`lt-tabs` registers many tabs in a time that grows with them, and not
   with their square.** It read each tab's name, which reads the style, right
   after writing the wiring for the tab before it, so the browser worked out

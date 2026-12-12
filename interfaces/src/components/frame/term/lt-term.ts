@@ -154,7 +154,14 @@ function restoreInline(element: HTMLElement): void {
  * scrolled to its end was scrolled by the browser: the word moved away from
  * the pointer, the card closed, the entry came back, and so on.
  */
-type Hold = { cards: number; size: string; packed: boolean }
+type Hold = {
+  cards: number
+  /** `min-block-size` for a block list, and `padding-block-end` for a grid or a flex list. */
+  property: string
+  value: string
+  /** In a grid or a flex list: its own end padding, and what each open entry took up in it. */
+  shared?: { padding: number; took: Map<HTMLElement, number> }
+}
 const held = new WeakMap<HTMLElement, Hold>()
 
 /**
@@ -265,11 +272,22 @@ function scrollerOf(element: Element): Element | null {
  */
 function hold(list: HTMLElement, entry: HTMLElement): (() => void) | null {
   const holding = held.get(list)
+  if (holding?.shared) return holdShared(list, entry, holding)
   if (holding) {
     holding.cards += 1
     return () => {}
   }
   const listStyle = getComputedStyle(list)
+  if (/grid|flex/.test(listStyle.display))
+    return holdShared(list, entry, {
+      cards: 0,
+      property: "padding-block-end",
+      value: "",
+      shared: {
+        padding: Number.parseFloat(listStyle.paddingBlockEnd) || 0,
+        took: new Map(),
+      },
+    })
   const size = Number.parseFloat(listStyle.blockSize)
   if (Number.isNaN(size)) return null
   // A margin of the entry's that collapsed through the list is outside the
@@ -285,33 +303,86 @@ function hold(list: HTMLElement, entry: HTMLElement): (() => void) | null {
     ? Math.max(0, Number.parseFloat(style.marginBlockStart) || 0) +
       Math.max(0, Number.parseFloat(style.marginBlockEnd) || 0)
     : 0
-  // A grid or a wrapping flex list shares room it has left between its
-  // rows, and the entries that are left grew into the held height.
-  const packed =
-    /grid|flex/.test(listStyle.display) && listStyle.alignContent === "normal"
-  const record = { cards: 1, size: `${size + margins}px`, packed }
+  const record = {
+    cards: 1,
+    property: "min-block-size",
+    value: `${size + margins}px`,
+  }
   held.set(list, record)
   keep(list, record)
   return () => {
     if (margins === 0 || !scroller) return
     const grown = Math.min(margins, along(scroller).scroll - before)
     if (grown <= 0) return
-    record.size = `${size + margins - grown}px`
+    record.value = `${size + margins - grown}px`
     keep(list, record)
   }
 }
 
-/** Writes the hold on the list, again when a patch has taken it. */
-function keep(list: HTMLElement, holding: Hold): void {
-  inline(list).setProperty("min-block-size", holding.size)
-  if (holding.packed) inline(list).setProperty("align-content", "start")
+/** The size of the element's border box along its block axis. */
+function blockSizeOf(element: Element): number {
+  const box = element.getBoundingClientRect()
+  return getComputedStyle(element).writingMode === "horizontal-tb"
+    ? box.height
+    : box.width
 }
 
-function letGo(list: HTMLElement): void {
+/**
+ * A grid or a flex list is held by the padding at its end, as much as the
+ * entry took up in it, and not by its height. Held taller than what was left
+ * in it, it shared the room out among the entries that were left: rows of
+ * `1fr`, entries that grow and `align-content: stretch` stretched them while
+ * the card was open. Padding is no room to share. What the entry took up is
+ * not its own size when it shared a row, so it is measured: the list is
+ * first given padding as tall as itself, so it is never shorter than it was
+ * while the entry leaves, and then the padding a list whose height is set
+ * does not grow by, or what the list turned out to have lost. The rest of
+ * the list follows a patch that takes entries out or puts new ones in, and
+ * a margin does not go through a grid or a flex list.
+ */
+function holdShared(list: HTMLElement, entry: HTMLElement, record: Hold) {
+  const shared = record.shared as NonNullable<Hold["shared"]>
+  record.cards += 1
+  held.set(list, record)
+  const size = blockSizeOf(list)
+  const pad = (more: number) => {
+    record.value = `${paddingOf(shared) + more}px`
+    keep(list, record)
+  }
+  pad(size)
+  return () => {
+    const padded = blockSizeOf(list)
+    pad(2 * size)
+    const set = blockSizeOf(list) - padded < size / 2
+    shared.took.set(entry, set ? 0 : Math.max(0, size - (padded - size)))
+    pad(0)
+  }
+}
+
+/** The list's own end padding and the room of every entry open from it. */
+function paddingOf(shared: NonNullable<Hold["shared"]>): number {
+  let padding = shared.padding
+  for (const took of shared.took.values()) padding += took
+  return padding
+}
+
+/** Writes the hold on the list, again when a patch has taken it. */
+function keep(list: HTMLElement, holding: Hold): void {
+  inline(list).setProperty(holding.property, holding.value)
+}
+
+function letGo(list: HTMLElement, entry: HTMLElement): void {
   const holding = held.get(list)
   if (!holding) return
   holding.cards -= 1
-  if (holding.cards > 0) return
+  if (holding.cards > 0) {
+    // Back in a grid or a flex list, the entry takes up its room again.
+    if (holding.shared?.took.delete(entry)) {
+      holding.value = `${paddingOf(holding.shared)}px`
+      keep(list, holding)
+    }
+    return
+  }
   held.delete(list)
   restoreInline(list)
 }
@@ -606,7 +677,7 @@ export class LtTerm extends HostElement {
     // A patch moved the open entry to another list: the one it left has
     // nothing to keep room for.
     if (this.list && this.list !== list) {
-      letGo(this.list)
+      letGo(this.list, entry)
       this.list = undefined
     }
     const settle =
@@ -670,7 +741,7 @@ export class LtTerm extends HostElement {
     if (this.addedPopover) setAttr(entry, "popover", null)
     // After `popover` is off and the entry is back in the flow, so the list
     // is never too short.
-    if (this.list) letGo(this.list)
+    if (this.list) letGo(this.list, entry)
     this.list = undefined
     if (this.addedClass && entry.classList.contains(TERM_ENTRY_CLASS)) {
       const rest = [...entry.classList]
