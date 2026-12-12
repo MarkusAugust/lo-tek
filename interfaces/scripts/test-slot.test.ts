@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import {
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -363,6 +364,22 @@ describe("a process that stands still or is killed at the wrong moment", () => {
       readFileSync(join(directory, "slot-0.json"), "utf8"),
     ) as Holder
     expect(file.id).toBe(holders[0])
+  })
+
+  test("an empty file left in the folder of clear(), as by a kill between its open and its write, does not block the slot for good", () => {
+    const directory = folder()
+    writeFileSync(
+      join(directory, "slot-0.json"),
+      JSON.stringify({ id: "left-behind", pid: deadPid(), started: "" }),
+    )
+    mkdirSync(join(directory, "clearing"))
+    writeFileSync(join(directory, "clearing", "a-door-file.json"), "")
+    // Young, it may be one being written, and holds the folder.
+    expect(take(directory).taken).toBe(false)
+    // Old, it is left.
+    const later = () => Date.now() + 60_000
+    take(directory, { now: later })
+    expect(take(directory, { now: later }).taken).toBe(true)
   })
 
   test("one that is killed between writing its file and linking it leaves nothing behind for long", async () => {

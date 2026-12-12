@@ -260,12 +260,7 @@ function sweep(directory: string, now: number) {
         return undefined
       }
     })()
-    let left = holder ? !holds(holder) : false
-    if (!holder)
-      try {
-        left = now - statSync(path).mtimeMs > BEING_WRITTEN_MS
-      } catch {}
-    if (left)
+    if (holder ? !holds(holder) : olderThanWriting(path, now))
       try {
         unlinkSync(path)
       } catch {}
@@ -340,6 +335,14 @@ function clear(
   }
 }
 
+function olderThanWriting(path: string, now: number): boolean {
+  try {
+    return now - statSync(path).mtimeMs > BEING_WRITTEN_MS
+  } catch {
+    return true
+  }
+}
+
 /** Opens the folder of `clear()` again, if the one inside has died. */
 function leftInTheDoor(door: string, now: number) {
   let names: string[]
@@ -354,8 +357,9 @@ function leftInTheDoor(door: string, now: number) {
     try {
       holder = parse(readFileSync(path, "utf8"))
     } catch {}
-    // A file that cannot be read yet is one being written.
-    if (!holder || holds(holder)) return
+    // A file that cannot be read is one being written, unless it is old:
+    // a process killed between opening it and writing it leaves it empty.
+    if (holder ? holds(holder) : !olderThanWriting(path, now)) return
     try {
       unlinkSync(path)
     } catch {}
