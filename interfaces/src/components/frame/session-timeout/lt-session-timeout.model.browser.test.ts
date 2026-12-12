@@ -44,6 +44,7 @@ import {
   exploreSequences,
   exploreStates,
   type Model,
+  pointer,
   settle,
   unchecked,
 } from "../../../testing/model"
@@ -768,7 +769,7 @@ async function apply(step: Step): Promise<void> {
     case "click field":
       // Behind a modal dialog the field is inert, and Playwright would wait
       // for it in vain.
-      if (!modal) await userEvent.click(field())
+      if (!modal) await pointer.click(field())
       break
     case "scroll panel": {
       // A real scroll, which the browser reports in the next frame; it does
@@ -790,7 +791,7 @@ async function apply(step: Step): Promise<void> {
       // without `open` is hidden, and Playwright would wait for its button
       // in vain; the invariants report that dialog.
       if (modal && d?.open)
-        await userEvent.click(
+        await pointer.click(
           d?.querySelector(
             `button[value="${step.user === "click stay" ? "extend" : "logout"}"]`,
           ) as HTMLButtonElement,

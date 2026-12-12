@@ -36,6 +36,7 @@ import {
   exploreSequences,
   exploreStates,
   type Model,
+  pointer,
   settle,
   unchecked,
 } from "../../../testing/model"
@@ -308,7 +309,7 @@ async function apply(step: Step): Promise<void> {
     case "press A":
     case "press B": {
       const summary = summaryOf(step.user === "press A" ? A : B)
-      if (summary) await userEvent.click(summary)
+      if (summary) await pointer.click(summary)
       break
     }
     case "Enter":
