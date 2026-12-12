@@ -220,17 +220,39 @@ function showTakesSource(): boolean {
 }
 
 /**
+ * How a box scrolls along the list's block axis, the way its height goes:
+ * down in a horizontal writing mode, and sideways in a vertical one, where
+ * the list's height is its width.
+ */
+function alongBlocks(list: Element) {
+  const vertical = getComputedStyle(list).writingMode !== "horizontal-tb"
+  return (at: Element) =>
+    vertical
+      ? {
+          overflow: getComputedStyle(at).overflowX,
+          scroll: at.scrollWidth,
+          client: at.clientWidth,
+        }
+      : {
+          overflow: getComputedStyle(at).overflowY,
+          scroll: at.scrollHeight,
+          client: at.clientHeight,
+        }
+}
+
+/**
  * What scrolls when the list gets shorter: the nearest box around it that
  * has something to scroll, and otherwise the page. A box with `overflow:
  * hidden` that fits its content scrolls nothing, and gets shorter with the
  * list.
  */
 function scrollerOf(element: Element): Element | null {
+  const along = alongBlocks(element)
   for (let at = above(element); at; at = above(at)) {
     if (at === document.documentElement) break
-    const overflow = getComputedStyle(at).overflowY
+    const { overflow, scroll, client } = along(at)
     if (overflow === "visible" || overflow === "clip") continue
-    if (at.scrollHeight > at.clientHeight) return at
+    if (scroll > client) return at
   }
   return document.scrollingElement
 }
@@ -255,8 +277,9 @@ function hold(list: HTMLElement, entry: HTMLElement): (() => void) | null {
   // too tall by the margins, which scrolls nothing, and then let down by
   // what the page turned out to have grown.
   const scroller = scrollerOf(list)
-  const before = scroller?.scrollHeight ?? 0
-  const scrolls = scroller !== null && before > scroller.clientHeight
+  const along = alongBlocks(list)
+  const before = scroller ? along(scroller).scroll : 0
+  const scrolls = scroller !== null && before > along(scroller).client
   const style = getComputedStyle(entry)
   const margins = scrolls
     ? Math.max(0, Number.parseFloat(style.marginBlockStart) || 0) +
@@ -271,7 +294,7 @@ function hold(list: HTMLElement, entry: HTMLElement): (() => void) | null {
   keep(list, record)
   return () => {
     if (margins === 0 || !scroller) return
-    const grown = Math.min(margins, scroller.scrollHeight - before)
+    const grown = Math.min(margins, along(scroller).scroll - before)
     if (grown <= 0) return
     record.size = `${size + margins - grown}px`
     keep(list, record)

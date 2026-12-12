@@ -204,6 +204,11 @@ says so under "Breaking".
   gives the focus back to the button it was opened from.** The component
   read where the focus was from the document, which answers with the shadow
   host, so the focus was left on a button in the hidden popover.
+- **`lt-term` keeps the page still in a vertical writing mode.** It looked
+  for what scrolls, and measured it, along the height of the page. Where the
+  lines run downwards the glossary's height is its width, and a box at the
+  end of what it scrolls sideways moved by the margin of an entry that went
+  through the glossary when a card opened.
 - **`lt-tabs` registers many tabs in a time that grows with them, and not
   with their square.** It read each tab's name, which reads the style, right
   after writing the wiring for the tab before it, so the browser worked out

@@ -1029,6 +1029,47 @@ describe("lt-term", () => {
       expect(view("word-2"), "with the card closed again").toEqual(before)
     })
 
+    for (const mode of ["vertical-rl", "vertical-lr"] as const)
+      it(`leaves a box in ${mode} where it is when the entry's margin goes through the glossary`, async () => {
+        // The same, in a box whose lines run downwards: the list's height
+        // is its width there, and the box scrolls sideways.
+        mount(`
+          <style>#glossary { margin: 0; padding: 0; border: 0 } #glossary > div { margin-block-end: 1rem }</style>
+          <div id="box" style="writing-mode: ${mode}; inline-size: 300px; block-size: 400px; overflow: auto">
+            <div style="block-size: 600px"></div>
+            <p>A <lt-term><a ${attr(PATCH.word)} id="word-2">patch</a></lt-term> brings new markup.</p>
+            ${GLOSSARY}
+          </div>
+        `)
+        await paint()
+        const box = $("box")
+        // To the end of the block direction: the left in `vertical-rl`.
+        box.scrollLeft =
+          mode === "vertical-rl" ? -box.scrollWidth : box.scrollWidth
+        await paint()
+        expect(
+          Math.abs(box.scrollLeft),
+          "the box scrolls sideways",
+        ).toBeGreaterThan(100)
+        const seen = () => ({
+          scrolled: Math.round(box.scrollLeft),
+          word: Math.round($("word-2").getBoundingClientRect().left),
+          width: box.scrollWidth,
+        })
+        const before = seen()
+
+        await userEvent.click($("word-2"))
+        await paint()
+        await waitForPaint()
+        expect($("term-patch").matches(":popover-open")).toBe(true)
+        expect(seen(), "with the card open").toEqual(before)
+
+        await userEvent.keyboard("{Escape}")
+        await paint()
+        await waitForPaint()
+        expect(seen(), "with the card closed again").toEqual(before)
+      })
+
     for (const way of ["idiomorph", "Datastar"] as const)
       it(`is where it was after ${way} has written the glossary again under the open card`, async () => {
         endPage()
