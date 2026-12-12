@@ -418,6 +418,9 @@ export function takeSlot(options: Options = {}): Taken {
       slot.slot !== undefined &&
       slot.slot === env.LOTEK_TEST_SLOT
     ) {
+      // Asked again by the process that holds it, as vitest's setup is.
+      if (slot.holder?.pid === process.pid)
+        return { ...none, inherited: true, id: slot.slot }
       const path = companion(directory, slot.slot, mine.id)
       writeFileSync(path, JSON.stringify(mine, null, 2))
       let released = false

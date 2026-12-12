@@ -587,6 +587,15 @@ describe("a run inside a run", () => {
     expect(inner.out).toBe(`refused ${process.pid}`)
   })
 
+  test("the holder that asks again, as vitest's setup does, goes through and writes nothing more", () => {
+    const directory = folder()
+    const env: Record<string, string | undefined> = {}
+    const outer = take(directory, { env })
+    const again = take(directory, { env })
+    expect(outer.taken && again.taken && again.inherited).toBe(true)
+    expect(readdirSync(directory)).toEqual(["slot-0.json"])
+  })
+
   test("the holder puts its slot in the environment, for what it starts", () => {
     const directory = folder()
     const env: Record<string, string | undefined> = {}
