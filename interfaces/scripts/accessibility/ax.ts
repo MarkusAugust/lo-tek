@@ -418,8 +418,11 @@ export async function recorder(): Promise<
  * a web page" is on in Safari's settings, Advanced: then the two are
  * swapped. The setting is in Safari's container, which a terminal without
  * Full Disk Access cannot read, so `launch` asks Safari on a page of its
- * own which key it is (`tabKey`). With the setting on and Option-Tab
- * pressed, error-summary and popover went red (Safari 27.2, 2026-12-12).
+ * own which key it is (`tabKey`), the one that reaches a link and then a
+ * button. With the setting on and Option-Tab pressed, error-summary and
+ * popover went red; with macOS "Keyboard navigation" on as well, Option-Tab
+ * still reached a button but not a link, and error-summary went red again
+ * (Safari 27.2, 2026-12-12).
  */
 // WebDriver's codes for the keys that are not characters, from the table in
 // the WebDriver spec, "Keyboard actions".
@@ -643,27 +646,36 @@ export async function launch(): Promise<BrowserHandle> {
     })
 
   /*
-   * Which of Option-Tab and Tab goes from a text field to the button after
-   * it. The other one goes on to the next text field, so the focus stays in
-   * the page either way. A key that reaches neither is a failure of the
-   * setup, with what each key reached.
+   * Which of Option-Tab and Tab goes from a text field to the link after it
+   * and on to the button, as the contracts' Tab goes to links and buttons.
+   * A button alone is not enough: with "Keyboard navigation" on in macOS,
+   * a key that skips links still reaches buttons. The other key goes on to
+   * the next text field, so the focus stays in the page either way. A key
+   * that reaches neither is a failure of the setup, with where each went.
    */
   const tabKey = async (): Promise<boolean> => {
     const reached: string[] = []
     for (const option of [true, false]) {
       await call("POST", `${S}/url`, {
-        url: "data:text/html,<title>lotek-tab-key</title><input id=from><button id=to>Button</button><input id=after>",
+        url: "data:text/html,<title>lotek-tab-key</title><input id=from><a id=link href=%23x>Link</a><button id=button>Button</button><input id=after>",
       })
       await execute("document.getElementById('from').focus(); return null")
-      await keys([KEYS.Tab], option)
-      const id = await execute<string>(
-        "return document.activeElement ? document.activeElement.id || document.activeElement.localName : ''",
+      const went: string[] = []
+      for (let press = 0; press < 2; press++) {
+        await keys([KEYS.Tab], option)
+        went.push(
+          await execute<string>(
+            "return document.activeElement ? document.activeElement.id || document.activeElement.localName : ''",
+          ),
+        )
+      }
+      if (went.join() === "link,button") return option
+      reached.push(
+        `${option ? "Option-Tab" : "Tab"} went to ${went.map((id) => `"${id}"`).join(" and ")}`,
       )
-      if (id === "to") return option
-      reached.push(`${option ? "Option-Tab" : "Tab"} went to "${id}"`)
     }
     throw new SetupFailure(
-      `no-tab-key: neither Option-Tab nor Tab moved the focus from a text field to the button after it (${reached.join(", ")}). Safari must be in front, and the keyboard free`,
+      `no-tab-key: neither Option-Tab nor Tab moved the focus from a text field to the link and the button after it (${reached.join(", ")}). Safari must be in front, and the keyboard free`,
     )
   }
   try {
