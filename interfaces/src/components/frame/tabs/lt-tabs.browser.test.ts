@@ -1794,3 +1794,42 @@ describe("lt-tabs with many tabs", () => {
     expect(many).toBe(few)
   })
 })
+
+/*
+ * A disabled tab cannot be selected, as `tabs.mdx` says, also when the
+ * component picks the tab itself because the markup says nothing. It took
+ * the tab of the first panel whether that tab was disabled or not, in the
+ * usual order and with the tabs in another order than the panels.
+ */
+describe("lt-tabs and a disabled tab the markup would start on", () => {
+  beforeAll(() => {
+    defineLtTabs()
+  })
+
+  it("starts on the next tab when the first is disabled", async () => {
+    const { links, panels } = parts(TABS, [0])
+    mount(
+      `<lt-tabs><ul ${attr(TABS.list)}>${links}</ul>${panels.join("")}</lt-tabs>`,
+    )
+    await paint()
+
+    expect(selected()).toEqual([false, true, false])
+    expect(hidden()).toEqual([true, false, true])
+  })
+
+  it("starts on the tab of the next panel when the tab of the first panel is disabled and the tabs are in another order", async () => {
+    // The tabs lead to the second, the first and the third panel.
+    const { links, panels } = parts(TABS, [0])
+    const items = links.split("</li>").filter(Boolean)
+    const reordered = `${[items[1], items[0], items[2]].join("</li>")}</li>`
+    mount(
+      `<lt-tabs><ul ${attr(TABS.list)}>${reordered}</ul>${panels.join("")}</lt-tabs>`,
+    )
+    await paint()
+
+    // The tab of the first panel is disabled, so the second panel wins,
+    // and its tab stands first.
+    expect(selected()).toEqual([true, false, false])
+    expect(hidden()).toEqual([true, false, true])
+  })
+})

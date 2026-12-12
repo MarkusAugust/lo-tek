@@ -176,6 +176,10 @@ says so under "Breaking".
   swapped for another when the component was registered. Now the panel
   stays, and only the line under the tab moves from the first tab, which
   `tabs.css` marks before registration, to the selected one.
+- **`lt-tabs` does not start on a disabled tab.** When the markup said
+  nothing about which tab is selected, it took the tab of the first panel
+  even when that tab had `aria-disabled="true"`, which the page says cannot
+  be selected. It now starts on the first panel whose tab can be selected.
 - **Before `lt-tabs` is registered, the first tab does not look selected
   when the server has hidden a panel that lacks the class.** `tabs.css`
   looked for `hidden` only on `.lt-tabs__panel`, so the first tab turned

@@ -229,8 +229,8 @@ When the page loads, the web component looks for the selected tab in this order:
 
 1. The tab where the server has written `aria-selected="true"`, as `lt.tabs()` does in React.
 2. The tab of the panel the address points to, or points into.
-3. The tab of the first panel on the page without `hidden`, also when the tabs are in another order. The server can choose a tab by writing `hidden="until-found"` on the other panels.
-4. The first tab.
+3. The tab of the first panel on the page without `hidden` whose tab is not disabled, also when the tabs are in another order. The server can choose a tab by writing `hidden="until-found"` on the other panels.
+4. The first tab that is not disabled.
 
 After that, the user chooses, or your own code:
 
@@ -269,6 +269,7 @@ Until the script has run, the stylesheet shows only the panel that is going to b
 
 - the panel is outside `<lt-tabs>`
 - you have written `aria-selected` on the tabs yourself
+- the tab of the first panel is disabled
 
 ## Attributes and events
 

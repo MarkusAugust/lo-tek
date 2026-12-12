@@ -923,14 +923,20 @@ export class LtTabs extends HostElement {
    * not count, see `selectedOwn`. `aria-selected` first. When that is missing, as in
    * markup written without JavaScript, `hidden` on the panels says the same:
    * the first panel the server shows belongs to the selected tab. If the
-   * markup says nothing, or hides every panel, it is the first, which is what
-   * a tab list starts on anyway.
+   * markup says nothing, it is the first, which is what a tab list starts on
+   * anyway.
    *
    * The first panel in the document, not the panel of the first tab, and the
    * first tab that leads to it. That is the panel `tabs.css` shows before the
    * web component is registered, and the one the page says is selected. With
    * the tabs in another order than the panels, the panel of the first tab was
    * selected, and the panel shown changed at registration.
+   *
+   * A disabled tab is passed over, as `select()` passes it: the first panel
+   * whose tab can be selected wins, and when no shown panel has one, the
+   * first tab that can be selected. The tab of the first panel was taken
+   * whether it was disabled or not. `aria-selected` from the server is its
+   * word, and stays.
    */
   private get derivedIndex(): number {
     const tabs = this.tabs
@@ -938,8 +944,9 @@ export class LtTabs extends HostElement {
     if (marked >= 0) return marked
 
     let first: HTMLElement | undefined
-    let index = 0
+    let index = -1
     tabs.forEach((tab, at) => {
+      if (this.isDisabled(tab)) return
       const panel = this.panelFor(tab)
       if (panel === null || this.serverHidden(panel) !== null) return
       if (
@@ -950,7 +957,9 @@ export class LtTabs extends HostElement {
         index = at
       }
     })
-    return index
+    if (index >= 0) return index
+    const enabled = tabs.findIndex((tab) => !this.isDisabled(tab))
+    return enabled < 0 ? 0 : enabled
   }
 
   /**

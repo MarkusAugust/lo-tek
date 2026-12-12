@@ -469,20 +469,24 @@ const OTHERS: Case[] = [
 
 /*
  * Known limits, where the stylesheet shows another panel than the one the
- * component then selects. Both come from the same thing: a selector cannot
- * follow a link from a tab to its panel.
+ * component then selects. All three come from the same thing: a selector
+ * cannot follow a link from a tab to its panel.
  *
  * - With `aria-selected` and no `hidden`, the stylesheet cannot tell which
  *   panel belongs to the selected tab. `tabs.mdx` asks the server to write
  *   `hidden` then.
  * - With the address at the panel of a disabled tab, the stylesheet shows
  *   the panel, and the component does not select a tab that is disabled.
+ * - With the first tab disabled, the stylesheet shows the first panel, and
+ *   the component starts on the first panel whose tab can be selected.
+ *   `tabs.mdx` asks the server to write `hidden` then.
  *
  * When one of them passes, the limit is gone and `fails` comes off.
  */
 const SHOWN_LIMITS = [
   "aria-selected on the second tab and hidden nowhere",
   "the address at the panel of a tab that is disabled",
+  "a first tab that is disabled",
 ]
 
 /*
