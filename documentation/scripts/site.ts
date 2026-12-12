@@ -27,6 +27,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { type BrowserType, chromium, type Page } from "playwright"
 import { holdTestSlot } from "../../interfaces/scripts/test-slot"
+import { open as openQuietly } from "./quiet"
 
 /** The built site. */
 export const DIST = fileURLToPath(new URL("../dist/", import.meta.url))
@@ -158,9 +159,9 @@ export async function site({
     page,
     async open(path) {
       current = path
-      const response = await page.goto(
+      const response = await openQuietly(
+        page,
         `http://127.0.0.1:${server.port}${path}`,
-        { waitUntil: "networkidle" },
       )
       if (response?.status() !== 200)
         unanswered.push(`${path} answered ${response?.status() ?? "nothing"}`)
@@ -316,9 +317,9 @@ export async function everyPage({
                * by its nature.
                */
               try {
-                const response = await page.goto(
+                const response = await openQuietly(
+                  page,
                   `http://127.0.0.1:${server.port}${path}`,
-                  { waitUntil: "networkidle" },
                 )
                 const wanted = path === "/404.html" ? [200, 404] : [200]
                 if (!wanted.includes(response?.status() ?? 0)) {

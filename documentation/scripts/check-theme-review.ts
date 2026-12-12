@@ -29,6 +29,7 @@
 
 import { existsSync } from "node:fs"
 import { fileURLToPath } from "node:url"
+import { open as openQuietly } from "./quiet"
 import { site } from "./site"
 import {
   fieldOn,
@@ -515,7 +516,7 @@ const code = await s.run(async () => {
       refusedRequests += 1
       return route.fulfill({ status: 503, body: "" })
     })
-    await without.goto(`${origin}/theme-builder/`, { waitUntil: "networkidle" })
+    await openQuietly(without, `${origin}/theme-builder/`)
     let said: string[] = []
     for (let attempt = 0; attempt < 50; attempt++) {
       said = await without.evaluate(() =>

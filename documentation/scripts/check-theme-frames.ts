@@ -194,10 +194,7 @@ const code = await s.run(async () => {
   /*
    * Each frame loads its page once. The frames had `src` in the markup and
    * `data-attr:src` for Datastar, which set the same address again when it
-   * started and loaded both pages a second time. On a busy x64 Linux runner
-   * the second load came while the first was still loading, and the
-   * builder never reached `networkidle` in Playwright: check-mobile and
-   * others timed out on /theme-builder/ in CI.
+   * started and loaded both pages a second time.
    */
   const loads: string[] = []
   page.on("request", (request) => {

@@ -867,9 +867,7 @@ const dot = (color: string) =>
 					     which appearance it is, and the framed page takes it before
 					     it paints. Only Datastar writes the address: with `src` in
 					     the markup as well, it set the same address again when it
-					     started, and both pages loaded twice, the second time while
-					     the first was still loading on a busy runner, and the
-					     builder never reached networkidle in Playwright. -->
+					     started, and both pages loaded twice. -->
 					<div class="builder__frames">
 						{
 							APPEARANCES.map((appearance) => (
