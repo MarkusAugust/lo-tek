@@ -433,10 +433,11 @@ function keep(list: HTMLElement, holding: Hold): void {
   // The last height first, and only then what the entries reach: a patch
   // that took the hold with the list's `style` left it short, and reading
   // the layout so let the browser scroll a page at its end.
-  inline(list).setProperty(holding.property, holding.value)
+  const { property } = holding
+  inline(list).setProperty(property, holding.value)
   if (!holding.flow) return
   holding.value = `${sizeOf(list, holding)}px`
-  inline(list).setProperty(holding.property, holding.value)
+  inline(list).setProperty(property, holding.value)
 }
 
 function letGo(list: HTMLElement, entry: HTMLElement): void {

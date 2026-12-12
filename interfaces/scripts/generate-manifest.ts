@@ -1002,6 +1002,7 @@ function tokensOf({ tokens, components }: Input) {
  */
 function setByComponentOf(components: Input["components"]): Set<string> {
   const VARIABLE = /^--lt-[a-z0-9]+(-[a-z0-9]+)*$/
+  const METHODS = new Set(["setProperty", "getPropertyValue", "removeProperty"])
   const written = new Set<string>()
   for (const { name, sources } of components) {
     const writes = new Set<string>()
@@ -1014,16 +1015,75 @@ function setByComponentOf(components: Input["components"]): Set<string> {
         ts.ScriptTarget.Latest,
         true,
       )
-      const visit = (node: ts.Node): void => {
-        ts.forEachChild(node, visit)
-        const literal = ts.isStringLiteralLike(node)
-        if (!literal && !ts.isTemplateExpression(node)) return
-        if (!node.getText(source).includes("--lt-")) return
-        if (!literal || !VARIABLE.test(node.text))
-          throw new Error(
-            `${file} puts a variable's name together in ${node.getText(source)}, or names it among other text, so the manifest cannot tell which variables <lt-${name}> writes. Write each name out as a string of its own.`,
+      const said = (node: ts.Node) => node.getText(source).replace(/\s+/g, " ")
+      const together = (node: ts.Node) =>
+        new Error(
+          `${file} puts a variable's name together in ${said(node)}, or names it among other text, so the manifest cannot tell which variables <lt-${name}> writes. Write each name out as a string of its own.`,
+        )
+      // The constants of the file, so a name kept in one is read too.
+      const constants = new Map<string, ts.Expression | null>()
+      const collect = (node: ts.Node): void => {
+        ts.forEachChild(node, collect)
+        if (
+          ts.isVariableDeclaration(node) &&
+          ts.isIdentifier(node.name) &&
+          node.initializer &&
+          ts.isVariableDeclarationList(node.parent) &&
+          node.parent.flags & ts.NodeFlags.Const
+        )
+          // Declared twice: it cannot be told which one is meant.
+          constants.set(
+            node.name.text,
+            constants.has(node.name.text) ? null : node.initializer,
           )
-        const call = ts.isCallExpression(node.parent) ? node.parent : undefined
+      }
+      collect(source)
+      /**
+       * The text a string expression always has: a string, strings added
+       * together, a template whose parts are such, a constant holding one.
+       * `undefined` for anything that is only known when the code runs.
+       */
+      const fold = (
+        node: ts.Node,
+        seen = new Set<string>(),
+      ): string | undefined => {
+        if (ts.isStringLiteralLike(node)) return node.text
+        if (ts.isParenthesizedExpression(node))
+          return fold(node.expression, seen)
+        if (
+          ts.isBinaryExpression(node) &&
+          node.operatorToken.kind === ts.SyntaxKind.PlusToken
+        ) {
+          const left = fold(node.left, seen)
+          const right = fold(node.right, seen)
+          return left === undefined || right === undefined
+            ? undefined
+            : left + right
+        }
+        if (ts.isTemplateExpression(node)) {
+          let text = node.head.text
+          for (const span of node.templateSpans) {
+            const part = fold(span.expression, seen)
+            if (part === undefined) return undefined
+            text += part + span.literal.text
+          }
+          return text
+        }
+        if (ts.isIdentifier(node) && !seen.has(node.text)) {
+          const initializer = constants.get(node.text)
+          return initializer
+            ? fold(initializer, new Set([...seen, node.text]))
+            : undefined
+        }
+        return undefined
+      }
+      /** Notes a name, by the call it is the first argument of. */
+      const classify = (variable: string, at: ts.Node) => {
+        let outer: ts.Node = at
+        while (ts.isParenthesizedExpression(outer.parent)) outer = outer.parent
+        const call = ts.isCallExpression(outer.parent)
+          ? outer.parent
+          : undefined
         const callee = call?.expression
         const method =
           callee &&
@@ -1032,14 +1092,57 @@ function setByComponentOf(components: Input["components"]): Set<string> {
             : ts.isIdentifier(callee)
               ? callee.text
               : undefined)
-        if (call?.arguments[0] === node && method === "setProperty")
-          writes.add(node.text)
-        else if (call?.arguments[0] !== node || method !== "getPropertyValue")
-          others.push({
-            file,
-            variable: node.text,
-            where: (call ?? node).getText(source).replace(/\s+/g, " "),
-          })
+        if (call?.arguments[0] === outer && method === "setProperty")
+          writes.add(variable)
+        else if (call?.arguments[0] !== outer || method !== "getPropertyValue")
+          others.push({ file, variable, where: said(call ?? at) })
+      }
+      const stringy = (node: ts.Node) =>
+        ts.isStringLiteralLike(node) ||
+        ts.isTemplateExpression(node) ||
+        (ts.isBinaryExpression(node) &&
+          node.operatorToken.kind === ts.SyntaxKind.PlusToken)
+      const visit = (node: ts.Node): void => {
+        ts.forEachChild(node, visit)
+        // A string, or strings added together, as a whole: the largest
+        // such expression, not each of its parts.
+        if (
+          stringy(node) &&
+          !stringy(node.parent) &&
+          !ts.isParenthesizedExpression(node.parent) &&
+          !ts.isTemplateSpan(node.parent)
+        ) {
+          const value = fold(node)
+          if (value === undefined) {
+            if (node.getText(source).includes("--lt-")) throw together(node)
+          } else if (value.includes("--lt-")) {
+            if (!VARIABLE.test(value)) throw together(node)
+            classify(value, node)
+          }
+        }
+        // What a call that writes or reads a variable is given. A name the
+        // code passes on, as a helper's parameter or a loop's variable, is
+        // read where it is written out; anything else must be written out.
+        if (!ts.isCallExpression(node)) return
+        const callee = node.expression
+        if (!ts.isPropertyAccessExpression(callee)) return
+        if (!METHODS.has(callee.name.text)) return
+        const first = node.arguments[0]
+        if (!first) return
+        if (stringy(first)) {
+          if (fold(first) === undefined) throw together(node)
+          return
+        }
+        if (ts.isIdentifier(first)) {
+          if (!constants.has(first.text)) return
+          const value = fold(first)
+          if (value === undefined) throw together(node)
+          if (!value.includes("--lt-")) return
+          if (!VARIABLE.test(value)) throw together(node)
+          classify(value, first)
+          return
+        }
+        throw together(node)
       }
       visit(source)
     }
