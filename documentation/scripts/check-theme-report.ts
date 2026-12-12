@@ -91,18 +91,24 @@ function painted(hex: string): string {
 /** What a row must hold, worked out here. */
 type Wanted = {
   family: string
-  /** The colour given and the two fills, as text and as paint. */
-  colours: { text: string; paint: string }[]
+  /**
+   * The colour given and the two fills, as text and as paint, each with
+   * the word the row says it with: "given", "light" and "dark".
+   */
+  colours: { label: string; text: string; paint: string }[]
   sentences: string[]
 }
 function wanted(recipe: Record<string, string>): Wanted[] {
   const told = reasons(recipe)
   const rows = buildTheme(recipe).brands.map((brand) => ({
     family: brand.family,
-    colours: [brand.given, brand.light.fill, brand.dark.fill].map((hex) => ({
-      text: hex,
-      paint: painted(hex),
-    })),
+    colours: (
+      [
+        ["given", brand.given],
+        ["light", brand.light.fill],
+        ["dark", brand.dark.fill],
+      ] as const
+    ).map(([label, hex]) => ({ label, text: hex, paint: painted(hex) })),
     sentences: told[brand.family] ?? [],
   }))
   // The command and the package tell of the same families, or the check
@@ -164,11 +170,48 @@ function report({
         return width > 0 && height > 0
       })
       .map((element) => getComputedStyle(element).backgroundColor)
-    for (const { text: hex, paint } of colours) {
+    for (const { label, text: hex, paint } of colours) {
       if (!text.toLowerCase().includes(hex))
         wrong.push(`${family}: the row does not say ${hex}`)
       if (!swatches.includes(paint))
         wrong.push(`${family}: nothing in the row is painted ${hex}`)
+      /*
+       * And under its word. The light fill and the dark one, swapped, are
+       * both in the row as text and as paint, and a reader takes the
+       * light one for the dark. So the smallest part of the row that has
+       * the word and one colour must have this colour, as text and as
+       * paint.
+       */
+      const word = new RegExp(`\\b${label}\\b`, "i")
+      const own = [...row.querySelectorAll<HTMLElement>("*")].find(
+        (part) =>
+          word.test(part.innerText) &&
+          (part.innerText.match(/#[0-9a-f]{6}/gi) ?? []).length === 1 &&
+          // The smallest: no part inside it has both too.
+          ![...part.querySelectorAll<HTMLElement>("*")].some(
+            (inner) =>
+              word.test(inner.innerText) &&
+              /#[0-9a-f]{6}/i.test(inner.innerText),
+          ),
+      )
+      if (!own) {
+        wrong.push(
+          `${family}: no part of the row says "${label}" and one colour`,
+        )
+        continue
+      }
+      if (!own.innerText.toLowerCase().includes(hex))
+        wrong.push(
+          `${family}: "${label}" stands by ${own.innerText.match(/#[0-9a-f]{6}/i)?.[0]}, and the ${label} colour is ${hex}`,
+        )
+      if (
+        ![own, ...own.querySelectorAll<HTMLElement>("*")].some(
+          (part) =>
+            part.getClientRects().length > 0 &&
+            getComputedStyle(part).backgroundColor === paint,
+        )
+      )
+        wrong.push(`${family}: nothing painted ${hex} stands by "${label}"`)
     }
     /*
      * The reasons are not in plain sight: one `<details>` when the command
