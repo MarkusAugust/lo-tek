@@ -16,6 +16,7 @@ import {
   setText,
   warnAboutMarkup,
   watcher,
+  watchInView,
 } from "../../host-element.js"
 import {
   SUGGESTION_EMPTY_CLASS,
@@ -39,34 +40,6 @@ const COUNT_ATTRIBUTES = [
 ] as const
 
 export const LT_SUGGESTION_TAG = "lt-suggestion" as const
-
-/**
- * Follows whether any part of one element can be seen, and says so when it
- * changes. The observer is made the first time there is something to follow.
- * A replaced field keeps the last answer until the browser has given one for
- * the new field, so a list out of view does not flash up for a frame.
- */
-function watchInView(changed: (inView: boolean) => void) {
-  let observer: IntersectionObserver | undefined
-  let followed: Element | undefined
-  return {
-    follow(element: Element | undefined): void {
-      if (element === followed) return
-      if (followed) observer?.unobserve(followed)
-      followed = element
-      if (!element) return
-      observer ??= new IntersectionObserver((entries) => {
-        // The last word on the field followed now: entries for a field that
-        // was replaced can still be in the same batch.
-        let inView: boolean | undefined
-        for (const entry of entries)
-          if (entry.target === followed) inView = entry.isIntersecting
-        if (inView !== undefined) changed(inView)
-      })
-      observer.observe(element)
-    },
-  }
-}
 
 /**
  * The parts the suggestion field finds, as selectors relative to the element.

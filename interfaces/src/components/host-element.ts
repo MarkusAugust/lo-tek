@@ -1040,3 +1040,41 @@ export function place(
 
   return { top: Math.round(top), left: Math.round(left) }
 }
+
+/**
+ * Follows whether any part of one element can be seen, and says so when it
+ * changes. The observer is made the first time there is something to follow.
+ * A replaced element keeps the last answer until the browser has given one
+ * for the new element, so a panel out of view does not flash up for a frame.
+ *
+ * `<lt-suggestion>` follows its field and `<lt-popover>` its button: the
+ * panel lies in the top layer, nothing clips it, and it stayed on screen when
+ * what it is placed against was scrolled out of view. It lives here so a copy
+ * from `lotek takeover` has it in its own `host-element.ts`.
+ */
+export function watchInView(changed: (inView: boolean) => void) {
+  let observer: IntersectionObserver | undefined
+  let followed: Element | undefined
+  return {
+    follow(element: Element | undefined): void {
+      if (element === followed) return
+      if (followed) observer?.unobserve(followed)
+      followed = element
+      if (!element) return
+      observer ??= new IntersectionObserver((entries) => {
+        // The last word on the element followed now: entries for one that
+        // was replaced can still be in the same batch.
+        let inView: boolean | undefined
+        for (const entry of entries)
+          if (entry.target === followed)
+            // An element without a box of its own, as with
+            // `display: contents`, never intersects. What is placed against
+            // it was shown before, against an empty rectangle, and still is.
+            inView =
+              entry.isIntersecting || entry.target.getClientRects().length === 0
+        if (inView !== undefined) changed(inView)
+      })
+      observer.observe(element)
+    },
+  }
+}

@@ -154,6 +154,14 @@ says so under "Breaking".
   at the top of the window. It now stays open, with `aria-expanded` and what
   a screen reader is told unchanged, but is not shown until part of the field
   can be seen again. A field that is only partly cut off keeps its list.
+- **An open `lt-popover` panel is not shown while its button is out of
+  sight.** It had the same fault as the suggestion list: the panel stayed
+  over what was above a box that scrolls, or at the top of the window when
+  the page was scrolled past the button. It now stays open, with `open`,
+  `aria-expanded`, the focus and what a screen reader is told unchanged and
+  no `popover-toggle`, but is not shown until part of the button can be seen
+  again. While the focus is in the panel, it is shown as before, so a key
+  press never acts on something nobody sees.
 - **`lt-tabs` registers many tabs in a time that grows with them, and not
   with their square.** It read each tab's name, which reads the style, right
   after writing the wiring for the tab before it, so the browser worked out
