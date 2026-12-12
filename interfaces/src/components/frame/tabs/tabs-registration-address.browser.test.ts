@@ -442,7 +442,37 @@ const OTHERS: Case[] = [
   },
 ]
 
+/*
+ * Known limits, where the stylesheet shows another panel than the one the
+ * component then selects. All three come from the same thing: a selector
+ * cannot follow a link from a tab to its panel.
+ *
+ * - With `aria-selected` and no `hidden`, the stylesheet cannot tell which
+ *   panel belongs to the selected tab. `tabs.mdx` asks the server to write
+ *   `hidden` then.
+ * - With the address at the panel of a disabled tab, the stylesheet shows
+ *   the panel, and the component does not select a tab that is disabled.
+ * - With the tabs in another order than the panels, the stylesheet shows
+ *   the first panel and marks the first tab, and the component selects the
+ *   first tab, whose panel is another. Selecting the tab of the first panel
+ *   instead keeps the panel but marks a wrong tab before registration,
+ *   which `expectNoWrongTab` forbids, so which of the two gives way is
+ *   the owner's choice.
+ *
+ * When one of them passes, the limit is gone and `fails` comes off.
+ */
+const SHOWN_LIMITS = [
+  "aria-selected on the second tab and hidden nowhere",
+  "the address at the panel of a tab that is disabled",
+  "the tabs in another order than the panels",
+]
+
 describe("the transition from tabs.css to the component, page by page", () => {
+  it("knows every case it holds as a limit", () => {
+    const titles = OTHERS.map((each) => each.title)
+    expect(SHOWN_LIMITS.filter((title) => !titles.includes(title))).toEqual([])
+  })
+
   for (const [cases, kind] of [
     [RIGHT, "right"],
     [ADDRESSED, "addressed"],
@@ -456,10 +486,12 @@ describe("the transition from tabs.css to the component, page by page", () => {
           expectNoWrongTab(await seen())
         })
 
-        if (kind !== "other")
-          it("shows the same panel before and after registration", async () => {
+        ;(SHOWN_LIMITS.includes(each.title) ? it.fails : it)(
+          "shows the same panel before and after registration",
+          async () => {
             expectSamePanels(await seen())
-          })
+          },
+        )
 
         if (kind === "right")
           it("marks the same tab before and after registration, and moves nothing", async () => {
