@@ -32,6 +32,7 @@ import { randomUUID } from "node:crypto"
 import {
   linkSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   rmdirSync,
   statSync,
@@ -67,6 +68,13 @@ export type Options = {
   directory?: string
   env?: Env
   now?: () => number
+  /**
+   * For the tests: called where a process that stands still, as under a
+   * closed lid, or that is killed, could do harm. `clearing` is between the
+   * read of a file left behind and its removal, `linking` between writing
+   * the holder's file beside the slot and linking it into place.
+   */
+  pause?: (at: "clearing" | "linking") => void
 }
 
 export type Taken =
@@ -160,21 +168,15 @@ function slotsFrom(env: Env): number {
 
 type Read =
   | { state: "free" }
-  | { state: "held"; holder?: Holder }
+  /** `slot` is the id of the run that holds it, `holder` the process that still runs. */
+  | { state: "held"; holder?: Holder; slot?: string }
   | { state: "left"; raw: string }
 
-function read(path: string, now: number): Read {
-  let raw: string
-  try {
-    raw = readFileSync(path, "utf8")
-  } catch {
-    return { state: "free" }
-  }
-  let holder: Holder | undefined
+function parse(raw: string): Holder | undefined {
   try {
     const parsed = JSON.parse(raw)
     if (typeof parsed?.pid === "number" && typeof parsed?.id === "string")
-      holder = {
+      return {
         started: "",
         cwd: "",
         command: "",
@@ -183,8 +185,52 @@ function read(path: string, now: number): Read {
         ...parsed,
       }
   } catch {}
-  if (holder)
-    return holds(holder) ? { state: "held", holder } : { state: "left", raw }
+  return undefined
+}
+
+/**
+ * The file of a run that goes through on the slot of the run that started
+ * it (`with-<that run>-<this one>.json`). While one of them runs, the slot
+ * is held, also after the run that took it has been killed: `bun run check`
+ * ended by SIGTERM left vitest and its browsers running, and the slot free.
+ */
+const COMPANION = /^with-(.+)-([^-]+-[^-]+-[^-]+-[^-]+-[^-]+)\.json$/
+const companion = (directory: string, slot: string, id: string) =>
+  join(directory, `with-${slot}-${id}.json`)
+
+function companions(directory: string, slot: string): Holder[] {
+  let names: string[]
+  try {
+    names = readdirSync(directory)
+  } catch {
+    return []
+  }
+  return names.flatMap((name) => {
+    if (name.match(COMPANION)?.[1] !== slot) return []
+    try {
+      const holder = parse(readFileSync(join(directory, name), "utf8"))
+      return holder ? [holder] : []
+    } catch {
+      return []
+    }
+  })
+}
+
+function read(directory: string, path: string, now: number): Read {
+  let raw: string
+  try {
+    raw = readFileSync(path, "utf8")
+  } catch {
+    return { state: "free" }
+  }
+  const holder = parse(raw)
+  if (holder) {
+    if (holds(holder)) return { state: "held", holder, slot: holder.id }
+    const going = companions(directory, holder.id).find(holds)
+    return going
+      ? { state: "held", holder: going, slot: holder.id }
+      : { state: "left", raw }
+  }
   let age = Number.POSITIVE_INFINITY
   try {
     age = now - statSync(path).mtimeMs
@@ -193,30 +239,131 @@ function read(path: string, now: number): Read {
 }
 
 /**
+ * Takes away what dead processes left beside the slots: a file written and
+ * never linked, by a process killed between the two, and the file of a run
+ * inside a run. Nothing else reads them.
+ */
+function sweep(directory: string, now: number) {
+  let names: string[]
+  try {
+    names = readdirSync(directory)
+  } catch {
+    return
+  }
+  for (const name of names) {
+    if (!name.endsWith(".writing") && !COMPANION.test(name)) continue
+    const path = join(directory, name)
+    const holder = (() => {
+      try {
+        return parse(readFileSync(path, "utf8"))
+      } catch {
+        return undefined
+      }
+    })()
+    let left = holder ? !holds(holder) : false
+    if (!holder)
+      try {
+        left = now - statSync(path).mtimeMs > BEING_WRITTEN_MS
+      } catch {}
+    if (left)
+      try {
+        unlinkSync(path)
+      } catch {}
+  }
+}
+
+/**
  * Removes a file its holder left behind, if it is still that file. Two that
  * find it at once must not both remove: the second would remove the file the
  * first has just made its own. So one at a time, behind a folder, which
  * `mkdir` makes for one caller only.
+ *
+ * The one inside writes its own file in the folder, and the folder is its
+ * own for as long as that process runs, however long it stands still. The
+ * folder used to be taken away when it was five seconds old, and a process
+ * stopped in there, as under a closed lid, then removed the next holder's
+ * file. Now only a folder whose process is dead is taken away, or an empty
+ * one, five seconds old, of a process that died before it wrote; `rmdir`
+ * takes away only an empty folder.
  */
-function clear(directory: string, path: string, raw: string, now: number) {
+function clear(
+  directory: string,
+  path: string,
+  raw: string,
+  now: number,
+  pause: Options["pause"],
+) {
   const door = join(directory, "clearing")
+  const name = `${randomUUID()}.json`
+  const mine = join(door, name)
   try {
     mkdirSync(door)
   } catch {
-    // Someone is in there. If it died in there, the folder is old.
+    leftInTheDoor(door, now)
+    return
+  }
+  try {
+    writeFileSync(
+      mine,
+      JSON.stringify({
+        id: name,
+        pid: process.pid,
+        started: seen(process.pid).started,
+      }),
+      { flag: "wx" },
+    )
+    // A process that stood still between `mkdir` and the write can find
+    // the folder taken away and made again by another, who is then inside.
+    if (readdirSync(door).join() !== name) throw new Error("not alone")
+  } catch {
     try {
-      if (now - statSync(door).mtimeMs > BEING_WRITTEN_MS) rmdirSync(door)
+      unlinkSync(mine)
+    } catch {}
+    try {
+      rmdirSync(door)
     } catch {}
     return
   }
   try {
-    if (readFileSync(path, "utf8") === raw) unlinkSync(path)
+    if (readFileSync(path, "utf8") === raw) {
+      pause?.("clearing")
+      unlinkSync(path)
+    }
   } catch {
   } finally {
+    try {
+      unlinkSync(mine)
+    } catch {}
     try {
       rmdirSync(door)
     } catch {}
   }
+}
+
+/** Opens the folder of `clear()` again, if the one inside has died. */
+function leftInTheDoor(door: string, now: number) {
+  let names: string[]
+  try {
+    names = readdirSync(door)
+  } catch {
+    return
+  }
+  for (const name of names) {
+    const path = join(door, name)
+    let holder: Holder | undefined
+    try {
+      holder = parse(readFileSync(path, "utf8"))
+    } catch {}
+    // A file that cannot be read yet is one being written.
+    if (!holder || holds(holder)) return
+    try {
+      unlinkSync(path)
+    } catch {}
+  }
+  try {
+    if (names.length > 0 || now - statSync(door).mtimeMs > BEING_WRITTEN_MS)
+      rmdirSync(door)
+  } catch {}
 }
 
 /** Takes a slot if one is free, and says who holds them if none is. */
@@ -258,19 +405,33 @@ export function takeSlot(options: Options = {}): Taken {
   }
   // Every slot is read before one is taken: with two slots, the run that
   // started this one can hold the second while the first is free.
+  sweep(directory, now)
   const found = paths.map((path) => {
-    const first = read(path, now)
+    const first = read(directory, path, now)
     if (first.state !== "left") return first
-    clear(directory, path, first.raw, now)
-    return read(path, now)
+    clear(directory, path, first.raw, now, options.pause)
+    return read(directory, path, now)
   })
   for (const slot of found)
     if (
       slot.state === "held" &&
-      slot.holder &&
-      slot.holder.id === env.LOTEK_TEST_SLOT
-    )
-      return { ...none, inherited: true, id: slot.holder.id }
+      slot.slot !== undefined &&
+      slot.slot === env.LOTEK_TEST_SLOT
+    ) {
+      const path = companion(directory, slot.slot, mine.id)
+      writeFileSync(path, JSON.stringify(mine, null, 2))
+      let released = false
+      const release = () => {
+        if (released) return
+        released = true
+        process.off("exit", release)
+        try {
+          unlinkSync(path)
+        } catch {}
+      }
+      process.on("exit", release)
+      return { taken: true, inherited: true, id: slot.slot, release }
+    }
 
   const holders: Holder[] = []
   for (const [index, path] of paths.entries()) {
@@ -283,10 +444,11 @@ export function takeSlot(options: Options = {}): Taken {
     // `link` fails when the name is taken, so of two only one gets it.
     const beside = join(directory, `${mine.id}.writing`)
     writeFileSync(beside, JSON.stringify(mine, null, 2))
+    options.pause?.("linking")
     try {
       linkSync(beside, path)
     } catch {
-      const winner = read(path, now)
+      const winner = read(directory, path, now)
       if (winner.state === "held" && winner.holder) holders.push(winner.holder)
       continue
     } finally {
