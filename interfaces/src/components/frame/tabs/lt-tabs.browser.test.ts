@@ -1832,4 +1832,20 @@ describe("lt-tabs and a disabled tab the markup would start on", () => {
     expect(selected()).toEqual([true, false, false])
     expect(hidden()).toEqual([true, false, true])
   })
+
+  it("starts on the first tab that can be selected when the server shows only the panel of a disabled tab", async () => {
+    const { links, panels } = parts(TABS, [0])
+    const shown = panels.map((panel, i) =>
+      i === 0
+        ? panel
+        : panel.replace("<section ", '<section hidden="until-found" '),
+    )
+    mount(
+      `<lt-tabs><ul ${attr(TABS.list)}>${links}</ul>${shown.join("")}</lt-tabs>`,
+    )
+    await paint()
+
+    expect(selected()).toEqual([false, true, false])
+    expect(hidden()).toEqual([true, false, true])
+  })
 })
