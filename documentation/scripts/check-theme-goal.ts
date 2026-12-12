@@ -133,11 +133,18 @@ function taken(command: string) {
      * whose whole text it is. Not one that is hidden: the page also has the
      * command in the message for when the generator does not load, and the
      * check read that one, so a wrong command where the reader takes it was
-     * green.
+     * green. Seen, and not only laid out: `visibility: hidden`, a zero
+     * opacity, `content-visibility` and a hidden ancestor count as hidden.
      */
     command:
       [...document.querySelectorAll("code, pre, kbd, samp, output, p, span")]
-        .filter((element) => element.getClientRects().length > 0)
+        .filter((element) =>
+          element.checkVisibility({
+            visibilityProperty: true,
+            opacityProperty: true,
+            contentVisibilityAuto: true,
+          }),
+        )
         .map((element) => collapsed(element.textContent ?? ""))
         .find((text) => new RegExp(command).test(text)) ?? "",
     href: link && link.getClientRects().length > 0 ? href : "",
