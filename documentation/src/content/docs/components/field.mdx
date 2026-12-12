@@ -368,4 +368,4 @@ If the server has written `aria-invalid` on the input, the field is invalid also
 | The console says "has more than one control" | Only the first one is connected. Give each its own `<lt-field>` |
 | The console says "found no `<label>`", or "`<label>` is not connected to the field" | Write `for` on the label and the same `id` on the input. An input without a visible label needs `aria-label` |
 | The console says "for on the label pointed to a different id than the field's" | The web component corrected it, but the field has no name without JavaScript. Correct it in the template |
-| The label jumps or changes colour when the page loads | It is not a direct child of `<lt-field>`, so it gets its class when the script runs. Write `class="lt-label"` on it |
+| The label jumps or changes colour when the page loads | It is not a direct child of `<lt-field>`, so it gets its class when the script runs. Write `class="lt-label"` on it, and a marker as `data-required` or `data-optional` on the label, since `optional` on `<lt-field>` reaches it only then |

@@ -2592,7 +2592,11 @@
         "id",
         "aria-label",
         "<lt-field>",
-        "class=\"lt-label\""
+        "class=\"lt-label\"",
+        "data-required",
+        "data-optional",
+        "optional",
+        "<lt-field>"
       ]
     },
     {
