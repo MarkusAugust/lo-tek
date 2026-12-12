@@ -161,6 +161,12 @@ type Hold = {
   value: string
   /** In a grid or a flex list: its own end padding, and what each open entry took up in it. */
   shared?: { padding: number; took: Map<HTMLElement, number> }
+  /**
+   * In a block list: the height held, and how far the entries that are left
+   * reached then. A patch that takes entries out or puts new ones in moves
+   * the hold by as much as it moves their end.
+   */
+  flow?: { size: number; reach: number }
 }
 const held = new WeakMap<HTMLElement, Hold>()
 
@@ -275,7 +281,7 @@ function hold(list: HTMLElement, entry: HTMLElement): (() => void) | null {
   if (holding?.shared) return holdShared(list, entry, holding)
   if (holding) {
     holding.cards += 1
-    return () => {}
+    return () => rebase(list, holding)
   }
   const listStyle = getComputedStyle(list)
   if (/grid|flex/.test(listStyle.display))
@@ -303,7 +309,7 @@ function hold(list: HTMLElement, entry: HTMLElement): (() => void) | null {
     ? Math.max(0, Number.parseFloat(style.marginBlockStart) || 0) +
       Math.max(0, Number.parseFloat(style.marginBlockEnd) || 0)
     : 0
-  const record = {
+  const record: Hold = {
     cards: 1,
     property: "min-block-size",
     value: `${size + margins}px`,
@@ -311,12 +317,66 @@ function hold(list: HTMLElement, entry: HTMLElement): (() => void) | null {
   held.set(list, record)
   keep(list, record)
   return () => {
-    if (margins === 0 || !scroller) return
-    const grown = Math.min(margins, along(scroller).scroll - before)
-    if (grown <= 0) return
-    record.value = `${size + margins - grown}px`
+    const grown =
+      margins === 0 || !scroller
+        ? 0
+        : Math.min(margins, along(scroller).scroll - before)
+    const kept = size + margins - Math.max(0, grown)
+    record.value = `${kept}px`
     keep(list, record)
+    record.flow = { size: kept, reach: reachOf(list) }
   }
+}
+
+/**
+ * How far the entries of a block list reach along its block axis, from the
+ * start of its box: the end of the last one in the flow, with its margin.
+ * The list is held taller than that, and a block does not stretch them.
+ */
+function reachOf(list: HTMLElement): number {
+  const mode = getComputedStyle(list).writingMode
+  const box = list.getBoundingClientRect()
+  for (
+    let child = list.lastElementChild;
+    child;
+    child = child.previousElementSibling
+  ) {
+    const style = getComputedStyle(child)
+    if (
+      child.matches(":popover-open") ||
+      style.display === "none" ||
+      style.position === "absolute" ||
+      style.position === "fixed"
+    )
+      continue
+    const at = child.getBoundingClientRect()
+    const end =
+      mode === "horizontal-tb"
+        ? at.bottom - box.top
+        : mode.endsWith("rl")
+          ? box.right - at.left
+          : at.right - box.left
+    return end + Math.max(0, Number.parseFloat(style.marginBlockEnd) || 0)
+  }
+  return 0
+}
+
+/**
+ * Takes where the entries reach now as the new start, after an entry of the
+ * list's own has left the flow or come back: that is not a patch.
+ */
+function rebase(list: HTMLElement, holding: Hold): void {
+  if (!holding.flow) return
+  holding.flow = {
+    size: Number.parseFloat(holding.value),
+    reach: reachOf(list),
+  }
+}
+
+/** The height the hold has, with what a patch has moved the entries' end by. */
+function sizeOf(list: HTMLElement, holding: Hold): number {
+  const { flow } = holding
+  return flow ? flow.size + reachOf(list) - flow.reach : 0
 }
 
 /** The size of the element's border box along its block axis. */
@@ -368,6 +428,12 @@ function paddingOf(shared: NonNullable<Hold["shared"]>): number {
 
 /** Writes the hold on the list, again when a patch has taken it. */
 function keep(list: HTMLElement, holding: Hold): void {
+  // The last height first, and only then what the entries reach: a patch
+  // that took the hold with the list's `style` left it short, and reading
+  // the layout so let the browser scroll a page at its end.
+  inline(list).setProperty(holding.property, holding.value)
+  if (!holding.flow) return
+  holding.value = `${sizeOf(list, holding)}px`
   inline(list).setProperty(holding.property, holding.value)
 }
 
@@ -381,6 +447,7 @@ function letGo(list: HTMLElement, entry: HTMLElement): void {
       holding.value = `${paddingOf(holding.shared)}px`
       keep(list, holding)
     }
+    rebase(list, holding)
     return
   }
   held.delete(list)

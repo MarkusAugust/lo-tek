@@ -215,6 +215,12 @@ says so under "Breaking".
   `align-content: stretch` shared the room out among the entries that were
   left. A grid or flex list is now held with padding at its end, as much as
   the open entry took up in it, which is no room to share.
+- **A glossary with an open `lt-term` card follows a patch that takes
+  entries out or puts new ones in.** Its height was held as it was when the
+  card opened, so the list stayed too tall when entries went, and too short
+  by the open entry when entries came, until the card closed. A block list
+  now moves the height it holds by as much as the patch moves the end of
+  its entries.
 - **`lt-tabs` registers many tabs in a time that grows with them, and not
   with their square.** It read each tab's name, which reads the style, right
   after writing the wiring for the tab before it, so the browser worked out

@@ -1206,11 +1206,9 @@ describe("lt-term", () => {
      * list beside it, with the same entries and no card, is what that
      * height is: the same changes are made to it.
      *
-     * The known limit. The hold is the list's height, taken once when the
-     * card opens, so the list stays too tall when entries go and too short
-     * by the open entry when entries come. The tests set the page up as
-     * usual, and only the height is held to fail, wrapped so: when the hold
-     * follows the list, the wrapping comes off.
+     * The hold was the list's height, taken once when the card opened, so
+     * the list stayed too tall when entries went and too short by the open
+     * entry when entries came. A block list, and a grid.
      */
     const entries = (prefix: string, count: number) =>
       Array.from(
@@ -1235,39 +1233,38 @@ describe("lt-term", () => {
           ),
       ],
     ] as const)
-      it(`keeps the list as tall as its entries when a patch ${what} while the card is open`, async () => {
-        mount(`
+      for (const layout of ["block", "grid"] as const)
+        it(`keeps a ${layout} list as tall as its entries when a patch ${what} while the card is open`, async () => {
+          const list = `margin: 0; inline-size: 240px; display: ${layout}`
+          mount(`
           <p>Datastar keeps <lt-term><a href="#list-1" id="word">signals</a></lt-term>.</p>
           <div style="display: flex; gap: 16px; align-items: start">
-            <dl id="list" style="margin: 0; inline-size: 240px">${entries("list", 5)}</dl>
-            <dl id="twin" style="margin: 0; inline-size: 240px">${entries("twin", 5)}</dl>
+            <dl id="list" style="${list}">${entries("list", 5)}</dl>
+            <dl id="twin" style="${list}">${entries("twin", 5)}</dl>
           </div>
         `)
-        await paint()
-        const height = (id: string) => $(id).getBoundingClientRect().height
-        expect(height("list"), "the two lists are alike").toBe(height("twin"))
-        await userEvent.click($("word"))
-        await paint()
-        expect($("list-1").matches(":popover-open"), "the card opened").toBe(
-          true,
-        )
+          await paint()
+          const height = (id: string) => $(id).getBoundingClientRect().height
+          expect(height("list"), "the two lists are alike").toBe(height("twin"))
+          await userEvent.click($("word"))
+          await paint()
+          expect($("list-1").matches(":popover-open"), "the card opened").toBe(
+            true,
+          )
 
-        change("list")
-        change("twin")
-        await paint()
-        await waitForPaint()
+          change("list")
+          change("twin")
+          await paint()
+          await waitForPaint()
 
-        expect($("list-1").matches(":popover-open"), "the card is open").toBe(
-          true,
-        )
-        // The known limit, which fails today.
-        expect(() =>
+          expect($("list-1").matches(":popover-open"), "the card is open").toBe(
+            true,
+          )
           expect(
             Math.abs(height("list") - height("twin")),
             `the list is ${height("list")} pixels, and with its entries and the open one in its place ${height("twin")}`,
-          ).toBeLessThan(1),
-        ).toThrow()
-      })
+          ).toBeLessThan(1)
+        })
   })
 
   /*
