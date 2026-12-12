@@ -48,6 +48,25 @@ const STATE_CLASSES = [
   "lt-file-upload",
 ]
 
+/**
+ * Whether someone has written in the control since it was made from the
+ * markup: the text is not the one the markup gave, or the box is checked
+ * when the markup did not check it. A control fresh from the server's HTML
+ * holds what the markup says. A `<select>` is not read: the browser selects
+ * an option the markup did not mark, and that is not a choice.
+ */
+function written(control: HTMLElement): boolean {
+  if (!(control instanceof HTMLInputElement)) {
+    return (
+      control instanceof HTMLTextAreaElement &&
+      control.value !== control.defaultValue
+    )
+  }
+  return control.type === "checkbox" || control.type === "radio"
+    ? control.checked !== control.defaultChecked
+    : control.value !== control.defaultValue
+}
+
 type Marker = "none" | "symbol" | "text"
 
 function readMarker(value: string | null | undefined): Marker | undefined {
@@ -318,6 +337,12 @@ export class LtField extends HostElement {
     if (lost.isConnected || !lost.id || !control.id || lost.id === control.id)
       return
     if (lost.getAttribute("name") !== control.getAttribute("name")) return
+    // A control a script moved in from elsewhere on the page was not made
+    // from the server's HTML: a field has written on it, or it holds what
+    // someone wrote in it. No server update replaced the field's own, and
+    // the id is not the cause. Without `name` on either control, the
+    // comparison above did not tell the two apart.
+    if (this.own.knows(control, "aria-invalid") || written(control)) return
     if (!this.differs(lost, control)) return
 
     warnAboutMarkup(

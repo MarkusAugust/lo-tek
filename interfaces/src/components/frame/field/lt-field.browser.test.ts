@@ -1818,3 +1818,67 @@ describe("lt-field and a control moved from another lt-field", () => {
     }
   })
 })
+
+/*
+ * A control a script moves in from elsewhere on the page, in place of the
+ * field's own. The field's own is gone with what the user had typed in it,
+ * but no server update replaced it, and the id is not the cause: the
+ * warning that says so sent the developer after the wrong thing. Without
+ * `name` on either control, the comparison of names did not tell the two
+ * apart.
+ */
+describe("lt-field and a control moved in by a script", () => {
+  beforeAll(() => {
+    defineLtField()
+  })
+
+  async function settled() {
+    for (let frame = 0; frame < 3; frame++) await waitForPaint()
+  }
+  /** Every warning about a replaced control, from now on. */
+  function listen(): () => string[] {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    return () =>
+      warn.mock.calls
+        .map((call) => String(call[0]))
+        .filter((message) => message.includes("replaced the control"))
+  }
+
+  it("says nothing about a server update when a control the user typed in elsewhere replaces the field's own", async () => {
+    mount(`
+      <lt-field><label for="own">Fixer</label><input class="lt-input" id="own"></lt-field>
+      <p><input class="lt-input" id="other" aria-label="Runner"></p>`)
+    await settled()
+    const own = document.getElementById("own") as HTMLInputElement
+    const other = document.getElementById("other") as HTMLInputElement
+    own.value = "Molly"
+    other.value = "Case"
+    const said = listen()
+    try {
+      own.replaceWith(other)
+      await settled()
+
+      expect(said()).toEqual([])
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+
+  it("says nothing about a server update when the control of another field replaces the field's own", async () => {
+    mount(`
+      <lt-field><label for="own">Fixer</label><input class="lt-input" id="own"></lt-field>
+      <lt-field><label for="other">Runner</label><input class="lt-input" id="other"></lt-field>`)
+    await settled()
+    const own = document.getElementById("own") as HTMLInputElement
+    own.value = "Molly"
+    const said = listen()
+    try {
+      own.replaceWith(document.getElementById("other") as HTMLInputElement)
+      await settled()
+
+      expect(said()).toEqual([])
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+})

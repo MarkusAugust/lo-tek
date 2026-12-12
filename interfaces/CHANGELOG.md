@@ -155,6 +155,13 @@ says so under "Breaking".
 
 ### Fixed
 
+- **`<lt-field>` no longer blames a server update when a script puts
+  another control in place of its own.** A control moved in from elsewhere
+  on the page, after the user had typed in the field's own, gave the
+  warning that a server update had replaced the control because its id
+  changed. Without `name` on the two controls, nothing told the cases
+  apart. The warning is no longer given for a control a field had already
+  wired, or one someone has written in.
 - **An open `lt-suggestion` list is not shown while its field is out of
   sight.** The list lies on top of the page and follows the field, so when
   the field was scrolled out of a box with `overflow: auto`, or the page was
