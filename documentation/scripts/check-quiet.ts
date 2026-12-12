@@ -10,6 +10,8 @@
  * - the page on which Playwright's own `networkidle` never comes (a frame
  *   makes a request after it has been quiet, and another frame navigates
  *   after that) is opened once the late request is done;
+ * - a request in flight when the page changes its own address, with
+ *   `history.replaceState` or a hash, is still waited for;
  * - a request that never ends makes `open()` throw, naming it.
  *
  * Run with: bun documentation/scripts/check-quiet.ts
@@ -26,6 +28,7 @@ const html = (body: string) =>
     },
   )
 let lateEnded = 0
+let sameEnded = 0
 const server = Bun.serve({
   hostname: "127.0.0.1",
   port: 0,
@@ -47,11 +50,16 @@ const server = Bun.serve({
         `<script>setTimeout(() => fetch("/slow?ms=0&mark=late"), 900)</script>`,
       )
     if (path === "/never") return html(`<script>fetch("/hang")</script>`)
+    if (path === "/same-document")
+      return html(
+        `<p id="x">x</p><script>fetch("/slow?ms=2000&mark=same"); setTimeout(() => history.replaceState(null, "", "#moved"), 100); setTimeout(() => { location.hash = "x" }, 200)</script>`,
+      )
     if (path === "/hang") return new Promise<Response>(() => {})
     if (path === "/slow") {
       const url = new URL(request.url)
       await Bun.sleep(Number(url.searchParams.get("ms") ?? 0))
       if (url.searchParams.get("mark") === "late") lateEnded = performance.now()
+      if (url.searchParams.get("mark") === "same") sameEnded = performance.now()
       return new Response("slow")
     }
     return new Response("not found", { status: 404 })
@@ -108,6 +116,16 @@ try {
   }
   {
     const page = await browser.newPage()
+    await open(page, `${origin}/same-document`)
+    const returned = performance.now()
+    claim(
+      sameEnded > 0 && sameEnded < returned,
+      `a request in flight when the page changed its own address (replaceState, a hash) was not waited for: ${sameEnded === 0 ? "it had not ended" : "it ended after open() returned"}`,
+    )
+    await page.close()
+  }
+  {
+    const page = await browser.newPage()
     let error = ""
     await open(page, `${origin}/never`, 3000).catch((e) => {
       error = String(e)
@@ -124,12 +142,12 @@ try {
 }
 
 for (const finding of findings) console.error(`  - ${finding}`)
-if (findings.length > 0 || claims !== 4) {
+if (findings.length > 0 || claims !== 5) {
   console.error(
-    `✗ open() in quiet.ts does not wait for the network as it says (${claims} of 4 claims checked).`,
+    `✗ open() in quiet.ts does not wait for the network as it says (${claims} of 5 claims checked).`,
   )
   process.exit(1)
 }
 console.log(
-  `✓ open() in quiet.ts waits for a request after load, not for a page that is done, opens the page Playwright's networkidle never opens, and names a request that never ends (${claims} claims).`,
+  `✓ open() in quiet.ts waits for a request after load, not for a page that is done, opens the page Playwright's networkidle never opens, waits across a change of the page's own address, and names a request that never ends (${claims} claims).`,
 )

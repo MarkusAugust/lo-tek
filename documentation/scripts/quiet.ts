@@ -15,9 +15,11 @@
  * (2026-12-12, four runs in five); a page without LO-TEK hangs the same way
  * in Chromium and WebKit.
  *
- * A request of a frame that has since navigated, or been taken out, ends
- * with that document, and is not waited for: the browser reports no end
- * for a page that was still loading when its frame was given another.
+ * A request of a frame that has since been given another document, or been
+ * taken out, ends with that document, and is not waited for: the browser
+ * reports no end for a page that was still loading when its frame was
+ * given another. A page that changes only its own address keeps its
+ * requests.
  */
 import type { Frame, Page, Request, Response } from "playwright"
 
@@ -59,7 +61,20 @@ export function track(page: Page): Tracker {
   })
   page.on("requestfinished", end)
   page.on("requestfailed", end)
-  page.on("framenavigated", (frame) => dropOf(frame, document.get(frame)))
+  /*
+   * Only a new document ends the requests of the one before. Playwright
+   * also says `framenavigated` when a page changes its own address, with
+   * `history.replaceState` or a hash, and its requests go on: a fetch in
+   * flight then was dropped, and open() returned 1.4 s before it ended.
+   * A new document comes with a navigation request of its own.
+   */
+  const committed = new Map<Frame, Request>()
+  page.on("framenavigated", (frame) => {
+    const request = document.get(frame)
+    if (!request || committed.get(frame) === request) return
+    committed.set(frame, request)
+    dropOf(frame, request)
+  })
   page.on("framedetached", (frame) => dropOf(frame))
   trackers.set(page, tracker)
   return tracker
