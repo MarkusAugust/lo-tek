@@ -499,6 +499,48 @@ const code = await s.run(async () => {
   points += 1
 
   /*
+   * Without JavaScript there is no builder, and the page says so at the
+   * top. The preview must not stand there as an empty frame under "this is
+   * LO-TEK with the colours it comes with": in its place the page says that
+   * the preview needs JavaScript. In light and in dark.
+   */
+  {
+    const browser = page.context().browser()
+    if (!browser) throw new Error("the page has no browser")
+    for (const colorScheme of ["light", "dark"] as const) {
+      const context = await browser.newContext({
+        javaScriptEnabled: false,
+        colorScheme,
+      })
+      try {
+        const bare = await context.newPage()
+        await openQuietly(bare, `${new URL(page.url()).origin}/theme-builder/`)
+        const seen = await bare.evaluate(() => {
+          const shown = (e: Element) => e.getClientRects().length > 0
+          const text = (e: Element) =>
+            (e.textContent ?? "").replace(/\s+/g, " ").trim()
+          return {
+            frames: [...document.querySelectorAll("iframe")].filter(shown)
+              .length,
+            note: [...document.querySelectorAll(".builder__note")]
+              .filter(shown)
+              .map(text),
+          }
+        })
+        expect(
+          seen.frames === 0 &&
+            !seen.note.some((note) => /comes with/.test(note)) &&
+            seen.note.some((note) => /JavaScript/.test(note)),
+          `without JavaScript, in ${colorScheme}, the preview shows ${seen.frames} frames and says ${JSON.stringify(seen.note)}, where it should show no frame and say that it needs JavaScript`,
+        )
+      } finally {
+        await context.close()
+      }
+    }
+    points += 1
+  }
+
+  /*
    * The generator comes late, as on a slow runner. The frames load before
    * it, and call the page's actions when they do; those must be there,
    * or the page throws "UndefinedAction" and shows no theme. Another
@@ -695,10 +737,11 @@ if (code !== 0) {
   process.exit(code)
 }
 
-// The guard comes last. Eight points of its own, and one for each pasted
+// The guard comes last. Nine points of its own, and one for each pasted
 // recipe that is not text: the groups, the blocks, the keyboard, the null,
-// the copy, the report, the late generator and the missing one.
-const POINTS = 8 + NOT_TEXT.length
+// the copy, the report, the page without JavaScript, the late generator
+// and the missing one.
+const POINTS = 9 + NOT_TEXT.length
 if (points !== POINTS) {
   console.error(
     `✗ The check went through ${points} points where it has ${POINTS}. It has not looked at everything.`,
@@ -707,5 +750,5 @@ if (points !== POINTS) {
 }
 
 console.log(
-  `✓ The theme builder has a way past its frames for the keyboard, groups and names for what it shows, says what a paste or the clipboard refused, reports only what is in the recipe, works with the generator late and says so when it is missing (${points} points).`,
+  `✓ The theme builder has a way past its frames for the keyboard, groups and names for what it shows, says what a paste or the clipboard refused, reports only what is in the recipe, says what a preview without JavaScript is, works with the generator late and says so when it is missing (${points} points).`,
 )

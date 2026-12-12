@@ -443,6 +443,19 @@ const dot = (color: string) =>
 			})
 		}
 		<script type="module" src="/datastar.js" data-datastar is:inline></script>
+		<!-- Without JavaScript the frames get no address, and the sentence
+		     above them would describe a theme that is not there: both are
+		     taken away, and a line in the preview says why. -->
+		<noscript>
+			<!-- `:root` so the rule wins over the page's own, which comes after. -->
+			<style is:inline>
+				:root .builder__frames,
+				:root .builder__past,
+				:root .builder__preview .builder__note[data-text] {
+					display: none;
+				}
+			</style>
+		</noscript>
 	</head>
 	<body class="profile-grain" data-signals={JSON.stringify(signals)}>
 		<a class="lt-skip-link" href="#content">Skip to content</a>
@@ -832,6 +845,9 @@ const dot = (color: string) =>
 						<p class="builder__note" data-text="$shown === '' ? 'Nothing is set yet, so this is LO-TEK with the colours it comes with.' : $built.ok ? 'LO-TEK with the theme your recipe gives.' : 'The last theme that was built. The recipe as it stands is refused.'">
 							Nothing is set yet, so this is LO-TEK with the colours it comes with.
 						</p>
+						<noscript>
+							<p class="builder__note">The preview is drawn by the builder, which needs JavaScript.</p>
+						</noscript>
 					</div>
 					</div>
 					<!-- Each frame holds a whole page, and every control in it is a
