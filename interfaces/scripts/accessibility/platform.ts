@@ -653,7 +653,7 @@ export const KNOWN_DEVIATIONS: Deviation[] = [
     at: "tabs (aria-labelledby on the tab, pointing to a hidden element):select-the-second-tab",
     name: "Attachments",
     unstable: true,
-    seen: 'Safari 27.2 (macOS 27.2.1), 2026-12-05: in some runs the tab is named from its content and not from the hidden element its aria-labelledby points to, which AccName 1.2, step 2B, follows even when it is hidden. With the same page and the same rendered markup: wrong in every run one night, right in four of six the next morning. Chromium, Firefox and the core give "Enclosures"',
+    seen: 'Safari 27.2 (macOS 27.2.1), 2026-12-05: in some runs the tab is named from its content and not from the hidden element its aria-labelledby points to, which AccName 1.2, step 2B, follows even when it is hidden. With the same page and the same rendered markup: wrong in every run one night, right in four of six the next morning. Chromium, Firefox and the core give "Enclosures". The cause, found 2026-12-12 on a page without LO-TEK: when a script gives the link role="tab" after Safari has built the tree, Safari names it from its content, every time, until another attribute that points to an element changes on it. The component writes aria-controls after the role, which puts the name right in most runs; which comes first inside Safari depends on timing',
   },
   {
     engine: "safari",
