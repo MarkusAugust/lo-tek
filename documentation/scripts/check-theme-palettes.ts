@@ -448,7 +448,15 @@ let goals = 0
 
 const code = await s.run(async () => {
   await s.open("/theme-builder/")
-  const first = await now()
+  // The palettes come from the core, which is compiled after it has been
+  // fetched, so a quiet network is not yet a page that is ready: on x64 in
+  // the Playwright image the first read came before the core, and every
+  // palette was still "In use" and hidden. What follows reads the first
+  // visit once the buttons are shown, or after the wait, when they never are.
+  const first = await until(
+    (state) =>
+      state.palettes.shown && state.palettes.buttons.every((b) => b.shown),
+  )
 
   // Where they are and what they are: a group of six buttons under the
   // accent, shown without being asked for.
