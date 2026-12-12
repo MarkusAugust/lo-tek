@@ -330,6 +330,12 @@ says so under "Breaking".
   text up to the next `>` in it: a class in it was reported twice, and
   `<div <div <div … >>>` took time with the square of the text. A tag with
   many values took the same.
+- **`lotek check` leaves out a `//` comment after code in a `.jsx`, `.tsx`,
+  `.astro` or `.svelte` file,** as in `const a = 1 // the <form> below`. A
+  tag in it was read as markup, and gave a form inside a form. A `//` after
+  a tag, a slash, an open quote or a colon on its line is still read, since
+  it can be text, a regular expression or an address, and so is a `/*`
+  after code.
 
 ## 0.51.0 (2026-12-05)
 

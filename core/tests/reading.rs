@@ -542,17 +542,50 @@ fn svelte_takes_an_event_and_an_action_more_than_once() {
 }
 
 #[test]
-fn only_a_comment_that_begins_its_line_is_one() {
-    // What looks like the beginning of one is often something else, and
-    // hides nothing.
+fn what_looks_like_the_beginning_of_a_comment_hides_nothing() {
+    // A `/*` after code stays: only a reader of the whole language can tell
+    // where it begins, and a regular expression hid the file down to the
+    // next comment.
     for before in [
         "const a = b.replace(/\\/*$/, \"\")\nconst c = ",
         "const a = \"//x.example\"; ",
         "const a = 'src/*'; ",
+        "const a = b.replace(/\\/\\//g, \"\"); ",
+        "const u = `https://x.example`; ",
     ] {
         let text = format!("{before}<lt-fiel />\n/** The end. */");
         assert_eq!(one("a.tsx", &text).1, "lt-fiel", "{text}");
     }
+}
+
+#[test]
+fn a_line_comment_after_the_code_is_not_markup() {
+    // A `//` after code on its line, with no tag, slash, open quote or colon
+    // before it there, is a comment, and a tag in it is not markup.
+    for line in [
+        "const a = 1 // the <form> is below",
+        "const a = 1; // the <form> is below",
+        "save(); // the <form> is below",
+        "const a = \"x\" // the <form> is below",
+        "if (open) { close() } // the <form> closes",
+    ] {
+        clean("a.tsx", &format!("{line}\nreturn <form></form>"));
+    }
+    // In the text of an element it is text, and the tag after it closes the
+    // element.
+    clean(
+        "a.tsx",
+        "<a href=\"/jobs\">\n  {done(a)} // {total}</a>\n<a href=\"/\">Home</a>",
+    );
+    // A `/*` after code is read, as before.
+    assert_eq!(
+        one(
+            "a.tsx",
+            "const a = 1 /* the <form> */\nreturn <form></form>"
+        )
+        .0,
+        "invalid-nesting"
+    );
 }
 
 #[test]

@@ -335,12 +335,17 @@ fn blank_frontmatter(out: &mut [u16]) {
 }
 
 /// The comments in the script around the markup, as `// The <form> sends …`
-/// in a `.tsx` file. Only one that begins its line, or stands alone in braces
-/// as `{/* … */}` does in JSX: `//` and `/*` elsewhere can be part of an
-/// address, an expression or the text of an element, and only a reader of the
-/// whole language can tell.
+/// in a `.tsx` file: one that begins its line, one that stands alone in
+/// braces as `{/* … */}` does in JSX, and a `//` after code on its line.
+/// `//` and `/*` elsewhere can be part of an address, a regular expression,
+/// a string or the text of an element, and only a reader of the whole
+/// language can always tell. A `//` after code is taken for a comment only
+/// where nothing before it on the line can make it part of something else:
+/// see [`Line`]. A `/*` after code is read, since one in a regular
+/// expression, as `/\/*$/`, hid the file down to the next comment.
 fn blank_script_comments(out: &mut [u16]) {
     let mut line_start = true;
+    let mut line = Line::default();
     // Once no comment ends after a place, none does after a later one.
     let (mut ends, mut ends_in_braces) = (true, true);
     let mut i = 0;
@@ -356,6 +361,11 @@ fn blank_script_comments(out: &mut [u16]) {
             end
         } else if line_start && starts_at(out, i, "//") {
             Some(find_unit(out, i, b'\n' as u16).unwrap_or(out.len()))
+        } else if line.after_code() && starts_at(out, i, "//") {
+            let end = find_unit(out, i, b'\n' as u16).unwrap_or(out.len());
+            // `{done(a)} // {total}</a>` is text, and the tag closes the
+            // element.
+            (!contains_str(&out[i..end], "</")).then_some(end)
         } else {
             None
         };
@@ -365,7 +375,50 @@ fn blank_script_comments(out: &mut [u16]) {
             continue;
         }
         line_start = c == b'\n' as u16 || (line_start && is_space(c));
+        line.read(c);
         i += 1;
+    }
+}
+
+/// What stands before a place on its line in a script with markup, for a
+/// `//` after code.
+#[derive(Default)]
+struct Line {
+    /// A sign only code has: `=`, `;`, a parenthesis or a bracket.
+    code: bool,
+    /// A `<` or `>`: a tag, a type or a comparison, after which the line can
+    /// be the text of an element.
+    tag: bool,
+    /// A `/`, which can begin a regular expression the `//` is in.
+    slash: bool,
+    /// The quote that is open, if one is.
+    quote: Option<u16>,
+    last: u16,
+}
+
+impl Line {
+    fn read(&mut self, c: u16) {
+        if c == b'\n' as u16 {
+            *self = Line::default();
+            return;
+        }
+        match self.quote {
+            Some(q) if c == q && self.last != b'\\' as u16 => self.quote = None,
+            Some(_) => {}
+            None if matches!(c, DOUBLE_QUOTE | SINGLE_QUOTE | BACKTICK) => self.quote = Some(c),
+            None => {
+                self.tag |= c == LT || c == GT;
+                self.slash |= c == SLASH;
+                self.code |= c < 0x80 && b"=;()[]".contains(&(c as u8));
+            }
+        }
+        self.last = c;
+    }
+
+    /// Whether a `//` here follows code, and nothing on the line can make
+    /// it part of an address, a regular expression, a string or a text.
+    fn after_code(&self) -> bool {
+        self.code && !self.tag && !self.slash && self.quote.is_none() && self.last != b':' as u16
     }
 }
 

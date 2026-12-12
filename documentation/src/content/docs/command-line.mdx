@@ -105,6 +105,8 @@ The check knows the syntax from the name of the file.
 | `.vue` | The same, and only the markup in `<template>` is read |
 | All others | As the browser reads them, where `<button />` is a button that is still open |
 
+In the script of a `.jsx`, `.tsx`, `.astro` or `.svelte` file, a comment is left out when it begins its line, when it is `{/* … */}`, or when it is a `//` after code on the same line. A tag in a `/* … */` after code is read as markup, so write such a comment on a line of its own.
+
 ### With the stylesheets
 
 Markup can be right and still look wrong, because a stylesheet is not loaded or has no rule for a variant. With `--css` you give the check the stylesheets the page loads, and it reports what none of them style:
