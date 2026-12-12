@@ -842,3 +842,69 @@ describe("lt-tooltip in a wrapper wider than its trigger", () => {
       ).toEqual([])
     })
 })
+
+/*
+ * A bubble that lies over something the pointer moves on to, as the bars of
+ * the theme builder's sheet, each a tooltip over the one above. By default
+ * the bubble and the bridge to it take the pointer, so it can be moved into
+ * and stays (WCAG 1.4.13). `--lt-tooltip-pointer-events: none` lets the
+ * pointer through both to what lies under them.
+ */
+describe("lt-tooltip with --lt-tooltip-pointer-events", () => {
+  afterEach(async () => {
+    await userEvent.hover(document.documentElement, {
+      position: { x: 2, y: 2 },
+      force: true,
+    })
+  })
+
+  async function overTheBarAbove(style: string) {
+    mount(`
+      <div style="position: absolute; top: 120px; left: 40px; inline-size: 240px; ${style}">
+        <button class="lt-button" type="button" id="above" style="display: block; inline-size: 100%; block-size: 80px">Above</button>
+        <span class="lt-tooltip">
+          <button class="lt-button" type="button" aria-describedby="hint" id="trigger">Under</button>
+          <span class="lt-tooltip__bubble" role="tooltip" id="hint">The bar below</span>
+        </span>
+      </div>`)
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    const trigger = document.getElementById("trigger") as HTMLElement
+    const bubble = document.getElementById("hint") as HTMLElement
+    await userEvent.hover(trigger)
+    for (
+      let frame = 0;
+      frame < 60 && getComputedStyle(bubble).opacity !== "1";
+      frame++
+    )
+      await waitForPaint()
+    const shown = bubble.getBoundingClientRect()
+    const under = trigger.getBoundingClientRect()
+    const hit = (x: number, y: number) => document.elementFromPoint(x, y)
+    return {
+      bubble,
+      onBubble: hit(
+        (shown.left + shown.right) / 2,
+        (shown.top + shown.bottom) / 2,
+      ),
+      // In the gap between the trigger and the bubble, where the bridge is.
+      onBridge: hit((under.left + under.right) / 2, under.top - 3),
+      above: document.getElementById("above") as HTMLElement,
+    }
+  }
+
+  it("takes the pointer on the bubble and the bridge by default", async () => {
+    const { bubble, onBubble, onBridge, above } = await overTheBarAbove("")
+    expect(onBubble !== null && bubble.contains(onBubble), "the bubble").toBe(
+      true,
+    )
+    expect(onBridge, "the bridge").not.toBe(above)
+  })
+
+  it("lets the pointer through both with none", async () => {
+    const { onBubble, onBridge, above } = await overTheBarAbove(
+      "--lt-tooltip-pointer-events: none",
+    )
+    expect(onBubble, "under the bubble").toBe(above)
+    expect(onBridge, "under the bridge").toBe(above)
+  })
+})

@@ -151,6 +151,12 @@ says so under "Breaking".
   in Kotlin. A test in a project that has taken over components was told
   that every class of its own does not exist. Without the option, the
   manifest in the package applies, as before.
+- **`--lt-tooltip-pointer-events` lets the pointer through a tooltip's
+  bubble.** By default the bubble and the bridge to it take the pointer, so
+  the bubble can be moved into and stays, as WCAG 1.4.13 asks. With `none`,
+  set on the tooltip or an element around it, a bubble that lies over what
+  the pointer moves on to, and only repeats what can be seen, no longer
+  catches it.
 
 ### Changed
 

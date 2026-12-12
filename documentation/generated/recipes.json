@@ -7073,7 +7073,11 @@
         "var(--lt-spacing-1) var(--lt-spacing-2)",
         "--lt-tooltip-radius",
         "var(--lt-spacing-1)",
+        "--lt-tooltip-pointer-events",
+        "auto",
+        "none",
         "transform",
+        "--lt-tooltip-pointer-events: none",
         "isolation: isolate",
         "position: relative",
         "z-index"
