@@ -134,7 +134,7 @@ If the page should always have the same theme, set `data-theme` to `light` or `d
 
 A component that has `data-theme` itself, such as a card, keeps its own background. So does an element you have given one, unless your CSS is in a layer before `lotek`.
 
-A link, a button or a card you can click takes its theme from an element around it, with 4 pixels of room:
+A link, a button or a card you can click takes its theme from an element around it, with 4 pixels of room, the width and the offset of LO-TEK's own ring:
 
 ```html
 <div data-theme="dark" class="claim">
