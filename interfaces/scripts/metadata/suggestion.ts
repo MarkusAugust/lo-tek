@@ -190,7 +190,11 @@ export const suggestion: ComponentDoc = {
             {
               tag: "input",
               from: ["suggestion.control"],
-              attributes: { name: { hole: "name" } },
+              attributes: {
+                name: { hole: "name" },
+                // The marker on the label says it; the control must too.
+                required: { when: "required" },
+              },
             },
             {
               tag: "ul",

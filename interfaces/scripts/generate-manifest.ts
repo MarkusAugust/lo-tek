@@ -1245,7 +1245,7 @@ function anatomyCasesOf(
       for (const [group, { min }] of Object.entries(b.anatomy.repeats ?? {}))
         if (min === 0) base = withItem(b.anatomy, base, group, `${group}1`)
       const made: Omit<AnatomyCase, "builder" | "expected">[] = []
-      for (const variant of variantsOf(b.anatomy))
+      for (const variant of variantsOf(b.anatomy, manifest, b.name))
         made.push({ change: "variant", instance: { ...base, ...variant } })
       for (const group of Object.keys(b.anatomy.repeats ?? {}))
         for (const at of [0, base.repeats?.[group]?.length ?? 0])

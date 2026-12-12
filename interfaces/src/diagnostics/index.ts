@@ -32,6 +32,7 @@ export type {
   ManifestAnatomyHoleDeclaration,
   ManifestAnatomyNode,
   ManifestAnatomyOption,
+  ManifestAnatomyWhen,
   ManifestAttribute,
   ManifestBuilder,
   ManifestBuilderOptionType,

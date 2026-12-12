@@ -162,6 +162,14 @@ says so under "Breaking".
 
 ### Fixed
 
+- **A field, a suggestion or a radio group that an anatomy marks as required
+  gets `required` on its control.** The label or the legend showed the
+  marker, and the control did not say it, which `lotek check` notes. An
+  attribute in an anatomy can now follow an option or a setting,
+  `{ "when": "required" }` for an option of the anatomy's own builder
+  function and `{ "when": "legend.required" }` for a setting on a named
+  node, and `renderAnatomy()`, `Anatomies.render` in Kotlin and
+  `variantsOf()` read it. The anatomies are outside the 1.0 promise.
 - **Before `lt-tabs` is registered, the first tab does not look selected
   when the server has hidden a panel that lacks the class.** `tabs.css`
   looked for `hidden` only on `.lt-tabs__panel`, so the first tab turned

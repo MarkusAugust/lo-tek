@@ -492,6 +492,17 @@ export type ManifestAnatomyForbidden = {
 }
 
 /**
+ * An attribute written bare when an option is on, as required on the control
+ * of a field marked as required. when is an option of the anatomy's own
+ * builder function, as "required", or a setting the designer gives a named
+ * node, as "legend.required": the node's name, a dot and the option of a
+ * builder function it calls.
+ */
+export type ManifestAnatomyWhen = {
+  when: string
+}
+
+/**
  * A place with alternatives the designer chooses between, as a plain or a
  * sortable column heading. The first is the one a tool creates. With repeat,
  * each item in the group chooses for itself.
@@ -529,8 +540,11 @@ export type ManifestAnatomyNode = {
    */
   tag: string | readonly string[]
   from?: readonly string[]
-  /** Attributes no builder function writes: a fixed value, or a hole. */
-  attributes?: Record<string, string | ManifestAnatomyHole>
+  /**
+   * Attributes no builder function writes: a fixed value, a hole, or one that
+   * follows an option or a setting.
+   */
+  attributes?: Record<string, string | ManifestAnatomyHole | ManifestAnatomyWhen>
   children?: readonly ManifestAnatomyChild[]
   /**
    * Options for a builder function, by its name, as { tableSort: { link: true

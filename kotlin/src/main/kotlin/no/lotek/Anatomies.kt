@@ -188,12 +188,31 @@ object Anatomies {
     /**
      * The instances a tool can make from [instance] with one change each,
      * the instance itself first: every alternative of every choice, every
-     * optional part on and off, and every option a node is there with, on.
-     * Each change replaces the field it sets, as `variantsOf()` spread over
-     * an instance does in TypeScript.
+     * optional part on and off, every option a node is there with on, and
+     * every option or setting an attribute follows on. With [manifest] and
+     * the [builder]'s name, an option that takes values gets the first of
+     * them, as a tool offers it. Each change replaces the field it sets, as
+     * `variantsOf()` spread over an instance does in TypeScript.
      */
-    fun variants(anatomy: ManifestAnatomy, instance: AnatomyInstance): List<AnatomyInstance> {
+    fun variants(
+        anatomy: ManifestAnatomy,
+        instance: AnatomyInstance,
+        manifest: Manifest? = null,
+        builder: String? = null,
+    ): List<AnatomyInstance> {
         val out = mutableListOf(instance)
+        // An option several attributes follow, as required on every control
+        // of a choice, is one variant.
+        val followed = mutableSetOf<String>()
+
+        /** The first of the option's values, as a tool offers it, or true. */
+        fun onValue(builders: List<String>, option: String): Any {
+            for (name in builders) {
+                val type = manifest?.builders?.firstOrNull { it.name == name }?.options?.firstOrNull { it.name == option }?.type ?: continue
+                return if (type is ManifestBuilderOptionType.Values && type.values.isNotEmpty()) type.values.first() else true
+            }
+            return true
+        }
 
         fun walk(child: ManifestAnatomyChild) {
             when (child) {
@@ -211,6 +230,18 @@ object Anatomies {
                         }
                     }
                     child.whenOption?.let { out += instance.copy(options = mapOf(it to true)) }
+                    for (value in child.attributes.values) {
+                        if (value !is ManifestAnatomyAttribute.When || !followed.add(value.option)) continue
+                        val dot = value.option.indexOf('.')
+                        if (dot < 0) {
+                            out += instance.copy(options = mapOf(value.option to onValue(listOfNotNull(builder), value.option)))
+                            continue
+                        }
+                        val node = value.option.substring(0, dot)
+                        val setting = value.option.substring(dot + 1)
+                        val sources = named(anatomy.root, node)?.from?.map { it.substringBefore('.') } ?: emptyList()
+                        out += instance.copy(settings = mapOf(node to Keyed.Value(mapOf(setting to onValue(sources, setting)))))
+                    }
                     child.children.forEach(::walk)
                 }
             }
@@ -218,6 +249,45 @@ object Anatomies {
         walk(anatomy.root)
         return out
     }
+
+    /** The node, or the alternative of a choice, with the name. */
+    private fun named(child: ManifestAnatomyChild, name: String): ManifestAnatomyNode? =
+        when (child) {
+            is ManifestAnatomyHole -> null
+            is ManifestAnatomyChoice ->
+                child.oneOf.values.firstOrNull { (it.name ?: child.name) == name }
+                    ?: child.oneOf.values.firstNotNullOfOrNull { named(it, name) }
+            is ManifestAnatomyNode -> if (child.name == name) child else child.children.firstNotNullOfOrNull { named(it, name) }
+        }
+
+    /**
+     * The innermost group the node or the choice with the name repeats in,
+     * which its settings are keyed by in the instance.
+     */
+    internal fun groupOf(anatomy: ManifestAnatomy, name: String): String? {
+        fun walk(child: ManifestAnatomyChild, group: String?): Pair<Boolean, String?> =
+            when (child) {
+                is ManifestAnatomyHole -> false to null
+                is ManifestAnatomyChoice -> {
+                    val around = child.repeat ?: group
+                    child.oneOf.values.asSequence().map { alternative ->
+                        val inner = alternative.repeat ?: around
+                        if ((alternative.name ?: child.name) == name) true to inner else walkChildren(alternative, inner, ::walk)
+                    }.firstOrNull { it.first } ?: (false to null)
+                }
+                is ManifestAnatomyNode -> {
+                    val inner = child.repeat ?: group
+                    if (child.name == name) true to inner else walkChildren(child, inner, ::walk)
+                }
+            }
+        return walk(anatomy.root, null).second
+    }
+
+    private fun walkChildren(
+        node: ManifestAnatomyNode,
+        group: String?,
+        walk: (ManifestAnatomyChild, String?) -> Pair<Boolean, String?>,
+    ): Pair<Boolean, String?> = node.children.asSequence().map { walk(it, group) }.firstOrNull { it.first } ?: (false to null)
 }
 
 /** Whether a hole takes markup, other elements or a drawing, written as it is. */
@@ -371,6 +441,20 @@ private class Writer(
         return find(requires, anatomy.root)?.let(::there) ?: false
     }
 
+    /**
+     * Whether the option an attribute follows is on: an option of the
+     * anatomy's own builder function, or, as `legend.required`, what the
+     * designer set on the named node, read for the item the attribute stands
+     * in when that node repeats.
+     */
+    private fun on(option: String, place: Place): Boolean {
+        val dot = option.indexOf('.')
+        if (dot < 0) return truthy(options[option])
+        val named = option.substring(0, dot)
+        val settings = read(instance.settings[named], listOfNotNull(Anatomies.groupOf(anatomy, named)), place.keys) ?: emptyMap()
+        return truthy(settings[option.substring(dot + 1)])
+    }
+
     /** The node with the name, anywhere in the anatomy. */
     private fun find(name: String, child: ManifestAnatomyChild): ManifestAnatomyNode? =
         when (child) {
@@ -418,6 +502,10 @@ private class Writer(
         for ((attribute, value) in node.attributes) {
             if (value is ManifestAnatomyAttribute.Fixed) {
                 attributes[attribute] = value.value
+                continue
+            }
+            if (value is ManifestAnatomyAttribute.When) {
+                if (on(value.option, place)) attributes[attribute] = null
                 continue
             }
             val hole = value as ManifestAnatomyHole

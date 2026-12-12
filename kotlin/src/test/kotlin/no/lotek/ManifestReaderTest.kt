@@ -317,6 +317,7 @@ class ManifestReaderTest {
                             c.attributes.mapValues { (_, v) ->
                                 when (v) {
                                     is ManifestAnatomyAttribute.Fixed -> v.value
+                                    is ManifestAnatomyAttribute.When -> mapOf("when" to v.option)
                                     is ManifestAnatomyHole -> holeJson(v)
                                 }
                             },

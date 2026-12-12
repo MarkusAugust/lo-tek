@@ -46,7 +46,7 @@ class AnatomyCasesTest {
         for ((group, r) in anatomy.repeats) if (r.min == 0) base = Anatomies.withItem(anatomy, base, group, "${group}1")
         assertEquals(
             cases.filter { it["change"] == "variant" }.map { instance(anatomy, it["instance"].map()) },
-            Anatomies.variants(anatomy, base),
+            Anatomies.variants(anatomy, base, Lotek.manifest, builder),
             "$builder: created, and its variants",
         )
         for (case in cases.filter { it["change"] == "withItem" }) {

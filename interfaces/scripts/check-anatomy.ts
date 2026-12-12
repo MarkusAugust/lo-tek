@@ -448,7 +448,7 @@ const cases: Case[] = [
         checked: { "1": true },
       },
     },
-    expected: `<fieldset class="lt-fieldset"><legend class="lt-legend" data-required="symbol">Lease length</legend><div class="lt-radio-row"><input class="lt-radio" type="radio" id="lease-1" name="lease" value="1" checked><label class="lt-label" for="lease-1">One month</label></div><div class="lt-radio-row"><input class="lt-radio" type="radio" id="lease-6" name="lease" value="6"><label class="lt-label" for="lease-6">Six months</label></div></fieldset>`,
+    expected: `<fieldset class="lt-fieldset"><legend class="lt-legend" data-required="symbol">Lease length</legend><div class="lt-radio-row"><input class="lt-radio" type="radio" id="lease-1" name="lease" value="1" checked required><label class="lt-label" for="lease-1">One month</label></div><div class="lt-radio-row"><input class="lt-radio" type="radio" id="lease-6" name="lease" value="6" required><label class="lt-label" for="lease-6">Six months</label></div></fieldset>`,
   },
   {
     builder: "fieldset",
@@ -833,7 +833,7 @@ for (const b of manifest.builders) {
   )
   // As created, and with every choice, optional part and option a node
   // is there with. A render that throws is an error, not a skip.
-  for (const variant of variantsOf(b.anatomy)) {
+  for (const variant of variantsOf(b.anatomy, manifest, b.name)) {
     const instance = {
       ...createdInstance(b.anatomy, "c1"),
       ...variant,

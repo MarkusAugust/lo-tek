@@ -34,6 +34,7 @@ export type {
   ManifestAnatomyHoleDeclaration,
   ManifestAnatomyNode,
   ManifestAnatomyOption,
+  ManifestAnatomyWhen,
   ManifestAttribute,
   ManifestBuilder,
   ManifestBuilderOptionType,
@@ -301,6 +302,25 @@ class Writer {
     return required ? this.there(required) : false
   }
 
+  /**
+   * Whether the option an attribute follows is on: an option of the
+   * anatomy's own builder function, or, as `legend.required`, what the
+   * designer set on the named node, read for the item the attribute stands
+   * in when that node repeats.
+   */
+  private on(when: string, place: Place): boolean {
+    const dot = when.indexOf(".")
+    if (dot < 0) return Boolean(this.options[when])
+    const named = when.slice(0, dot)
+    const group = groupOf(this.anatomy, named)
+    const settings = this.read(
+      this.instance.settings?.[named],
+      group ? [group] : [],
+      place.keys,
+    )
+    return Boolean(settings?.[when.slice(dot + 1)])
+  }
+
   /** The node with the name, anywhere in the anatomy. */
   private find(name: string): ManifestAnatomyNode | undefined {
     for (const { node } of nodesOf(this.anatomy))
@@ -382,6 +402,10 @@ class Writer {
     for (const [attribute, value] of Object.entries(node.attributes ?? {})) {
       if (typeof value === "string") {
         attributes[attribute] = value
+        continue
+      }
+      if ("when" in value) {
+        if (this.on(value.when, place)) attributes[attribute] = true
         continue
       }
       const declaration = this.declared(value.hole)
@@ -586,16 +610,59 @@ export function withItem(
 }
 
 /**
+ * The innermost group the node or the choice with the name repeats in, which
+ * its settings are keyed by in the instance.
+ */
+function groupOf(anatomy: ManifestAnatomy, name: string): string | undefined {
+  for (const place of nodesOf(anatomy)) {
+    if ((place.node.name ?? place.choice?.name) !== name) continue
+    for (let at: typeof place | undefined = place; at; at = at.parent) {
+      const group = at.choice ? at.choice.repeat : at.node.repeat
+      if (group) return group
+    }
+    return undefined
+  }
+  return undefined
+}
+
+/**
+ * A value that turns `option` on for the builder functions named, as a tool
+ * would offer it: the first of its values, or true. Without the manifest,
+ * true.
+ */
+function onValue(
+  manifest: Pick<Manifest, "builders"> | undefined,
+  builders: readonly string[],
+  option: string,
+): unknown {
+  for (const name of builders) {
+    const type = manifest?.builders
+      .find((b) => b.name === name)
+      ?.options.find((o) => o.name === option)?.type
+    if (type?.kind === "values" && type.values?.length) return type.values[0]
+    if (type) return true
+  }
+  return true
+}
+
+/**
  * The instances a tool can make from a created one with one change each:
- * every alternative of every choice, every optional part on and off, and
- * every option a node is there with, on. The reference cases, the parser
- * witness and the page guard all try these.
+ * every alternative of every choice, every optional part on and off, every
+ * option a node is there with on, and every option or setting an attribute
+ * follows on. With the manifest and the builder function's name, an option
+ * that takes values gets the first of them, as a tool offers it. The
+ * reference cases, the parser witness and the page guard all try these.
  */
 export function variantsOf(
   anatomy: ManifestAnatomy,
+  manifest?: Pick<Manifest, "builders">,
+  builder?: string,
 ): Partial<AnatomyInstance>[] {
   const out: Partial<AnatomyInstance>[] = [{}]
   const choices = new Set<ManifestAnatomyChoice>()
+  // An option several attributes follow, as required on every control of a
+  // choice, is one variant.
+  const followed = new Set<string>()
   for (const { node, choice } of nodesOf(anatomy)) {
     // A choice comes with its first alternative, and is offered once.
     if (choice && !choices.has(choice)) {
@@ -612,6 +679,26 @@ export function variantsOf(
           },
         })
     if (node.when) out.push({ options: { [node.when]: true } })
+    for (const value of Object.values(node.attributes ?? {})) {
+      if (typeof value === "string" || !("when" in value)) continue
+      if (followed.has(value.when)) continue
+      followed.add(value.when)
+      const dot = value.when.indexOf(".")
+      if (dot < 0) {
+        const on = onValue(manifest, builder ? [builder] : [], value.when)
+        out.push({ options: { [value.when]: on } })
+        continue
+      }
+      const named = value.when.slice(0, dot)
+      const option = value.when.slice(dot + 1)
+      const around = [...nodesOf(anatomy)].find(
+        (at) => (at.node.name ?? at.choice?.name) === named,
+      )
+      const sources = (around?.node.from ?? []).map((s) => s.split(".")[0])
+      out.push({
+        settings: { [named]: { [option]: onValue(manifest, sources, option) } },
+      })
+    }
   }
   return out
 }
