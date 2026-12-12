@@ -255,7 +255,12 @@
 
   /* High contrast: the icon is painted into the image with a fixed colour,
      and can become invisible in a dark theme. The browser's own button
-     keeps its picture here, and ours is taken away. */
+     keeps its picture here, and ours is taken away.
+     Undocumented: Chromium 148's emulation of the mode (DevTools, or CDP
+     `Emulation.setEmulatedMedia`) with a light colour scheme paints that
+     picture white on white, on a page without LO-TEK too. Inside an SVG
+     image `WindowText` takes the dark palette while the page takes the
+     light one. With a dark scheme the picture shows. */
   @media (forced-colors: active) {
     .lt-input[type="date"],
     .lt-input[type="time"],
