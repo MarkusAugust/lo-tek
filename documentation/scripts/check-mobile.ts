@@ -20,10 +20,25 @@
  * Run with: bun run test:docs (build first)
  */
 
-import { everyPage, readCount } from "./site"
+import type { Page } from "playwright"
+import { everyPage, readCount, site } from "./site"
 
 /** iPhone SE, the narrowest screen worth taking into account. */
 const WIDTH = 375
+
+/*
+ * The narrowest window WCAG asks a page to reflow into (1.4.10), with the
+ * browser's text size at 200 % (1.4.4): 320 CSS pixels and 32-pixel text.
+ * It is the text size, and not zoom, that a person sets in the browser,
+ * and it is what a `rem` follows. Asked of the front page and the theme
+ * builder, whose layout is written here: the builder was 398 pixels wide
+ * there, and the front page 537. The pages inside Starlight are 321 to 738
+ * pixels wide there today, most of them 369 from Starlight's own header,
+ * and are not held to it yet.
+ */
+const NARROWEST = 320
+const LARGE_TEXT = 32
+const AT_LARGE_TEXT = ["/", "/theme-builder/"]
 
 /*
  * The pages are split across several tabs, because the check waits rather
@@ -35,78 +50,113 @@ const WIDTH = 375
  * number is eight and not four: 32 s with one tab, 8.7 with four, 5.0 with
  * eight, 4.3 with twelve. After eight there is little left to gain.
  */
+/** What makes the page wider than `width`, as findings. */
+async function outsideTheScreen(page: Page, width: number): Promise<string[]> {
+  const result = await page.evaluate((width) => {
+    /*
+     * `behavior: "instant"`, or we always read 0.
+     *
+     * Starlight sets `scroll-behavior: smooth` on `<html>`, so a plain
+     * `scrollTo` is animated and `window.scrollX` on the next line is
+     * still 0. This check was therefore dead on every single page, and it
+     * is the only one of the two that covers `body` itself and
+     * pseudo-elements, since `collect(document.body)` only collects
+     * descendants. A page with a wide `body::after` could be dragged 375
+     * pixels sideways and reported green.
+     */
+    window.scrollTo({ left: width, behavior: "instant" })
+    const scrolled = window.scrollX
+    window.scrollTo({ left: 0, behavior: "instant" })
+
+    // Every element, including those inside a shadow root.
+    const all: HTMLElement[] = []
+    const collect = (root: ParentNode) => {
+      for (const element of root.querySelectorAll<HTMLElement>("*")) {
+        all.push(element)
+        if (element.shadowRoot) collect(element.shadowRoot)
+      }
+    }
+    collect(document.body)
+
+    // What sticks out and is not inside something that can scroll on its
+    // own. A code block and a wide table have their own scrollbar, and are
+    // therefore fine. `hidden` and `clip` do not count: they clip without
+    // giving any way to the content, and are exactly the bug we are
+    // looking for.
+    const outside: string[] = []
+    for (const element of all) {
+      const box = element.getBoundingClientRect()
+      if (box.width === 0 || box.right <= width + 1) continue
+
+      let parent = element.parentElement
+      let ownScroll = false
+      while (parent) {
+        const overflow = getComputedStyle(parent).overflowX
+        if (overflow === "auto" || overflow === "scroll") {
+          ownScroll = true
+          break
+        }
+        parent = parent.parentElement
+      }
+      if (ownScroll) continue
+
+      const className = (element.className || "").toString().split(" ")[0]
+      const text = (element.textContent ?? "").trim().slice(0, 30)
+      outside.push(
+        `${element.tagName.toLowerCase()}${className ? `.${className}` : ""} is ${Math.round(box.width)} pixels wide${text ? ` ("${text}")` : ""}`,
+      )
+    }
+
+    return {
+      scrolled,
+      culprit: [...new Set(outside)].slice(0, 3).join("; "),
+    }
+  }, width)
+
+  if (result.scrolled === 0 && result.culprit === "") return []
+  return [
+    `${result.scrolled > 0 ? `the page can be dragged ${result.scrolled} pixels sideways. ` : ""}${result.culprit || "could not find which element"}`,
+  ]
+}
+
 const code = await everyPage({
   parallel: readCount("PAGES_IN_PARALLEL", 8),
   viewport: { width: WIDTH, height: 800 },
-  async check(page) {
-    const result = await page.evaluate((width) => {
-      /*
-       * `behavior: "instant"`, or we always read 0.
-       *
-       * Starlight sets `scroll-behavior: smooth` on `<html>`, so a plain
-       * `scrollTo` is animated and `window.scrollX` on the next line is
-       * still 0. This check was therefore dead on every single page, and it
-       * is the only one of the two that covers `body` itself and
-       * pseudo-elements, since `collect(document.body)` only collects
-       * descendants. A page with a wide `body::after` could be dragged 375
-       * pixels sideways and reported green.
-       */
-      window.scrollTo({ left: width, behavior: "instant" })
-      const scrolled = window.scrollX
-      window.scrollTo({ left: 0, behavior: "instant" })
-
-      // Every element, including those inside a shadow root.
-      const all: HTMLElement[] = []
-      const collect = (root: ParentNode) => {
-        for (const element of root.querySelectorAll<HTMLElement>("*")) {
-          all.push(element)
-          if (element.shadowRoot) collect(element.shadowRoot)
-        }
-      }
-      collect(document.body)
-
-      // What sticks out and is not inside something that can scroll on its
-      // own. A code block and a wide table have their own scrollbar, and are
-      // therefore fine. `hidden` and `clip` do not count: they clip without
-      // giving any way to the content, and are exactly the bug we are
-      // looking for.
-      const outside: string[] = []
-      for (const element of all) {
-        const box = element.getBoundingClientRect()
-        if (box.width === 0 || box.right <= width + 1) continue
-
-        let parent = element.parentElement
-        let ownScroll = false
-        while (parent) {
-          const overflow = getComputedStyle(parent).overflowX
-          if (overflow === "auto" || overflow === "scroll") {
-            ownScroll = true
-            break
-          }
-          parent = parent.parentElement
-        }
-        if (ownScroll) continue
-
-        const className = (element.className || "").toString().split(" ")[0]
-        const text = (element.textContent ?? "").trim().slice(0, 30)
-        outside.push(
-          `${element.tagName.toLowerCase()}${className ? `.${className}` : ""} is ${Math.round(box.width)} pixels wide${text ? ` ("${text}")` : ""}`,
-        )
-      }
-
-      return {
-        scrolled,
-        culprit: [...new Set(outside)].slice(0, 3).join("; "),
-      }
-    }, WIDTH)
-
-    if (result.scrolled === 0 && result.culprit === "") return []
-    return [
-      `${result.scrolled > 0 ? `the page can be dragged ${result.scrolled} pixels sideways. ` : ""}${result.culprit || "could not find which element"}`,
-    ]
-  },
+  check: (page) => outsideTheScreen(page, WIDTH),
 })
 if (code === 0) console.log(`Everything stays within ${WIDTH} pixels.`)
 else if (code === 1)
   console.error(`\nContent stands outside the screen at ${WIDTH} pixels.`)
-process.exit(code)
+
+const large = await site({ pages: AT_LARGE_TEXT.length })
+const largeCode = await large.run(async () => {
+  await large.page.setViewportSize({ width: NARROWEST, height: 800 })
+  const cdp = await large.page.context().newCDPSession(large.page)
+  for (const path of AT_LARGE_TEXT) {
+    await large.open(path)
+    // After the page has loaded: the setting is the browser's, and a load
+    // does not reset it, but it is set again for each page to be sure.
+    await cdp.send("Page.setFontSizes", {
+      fontSizes: { standard: LARGE_TEXT, fixed: LARGE_TEXT * 0.8125 },
+    })
+    // Read back, so a setting that did not take is not a green run.
+    const root = await large.page.evaluate(
+      () => getComputedStyle(document.documentElement).fontSize,
+    )
+    if (root !== `${LARGE_TEXT}px`)
+      throw new Error(
+        `the text size on ${path} is ${root}, not ${LARGE_TEXT}px`,
+      )
+    for (const finding of await outsideTheScreen(large.page, NARROWEST))
+      large.fail(`${path}: ${finding}`)
+  }
+})
+if (largeCode === 0)
+  console.log(
+    `${AT_LARGE_TEXT.join(" and ")} stay within ${NARROWEST} pixels with the text at ${LARGE_TEXT} pixels.`,
+  )
+else if (largeCode === 1)
+  console.error(
+    `\nContent stands outside the screen at ${NARROWEST} pixels with the text at ${LARGE_TEXT} pixels.`,
+  )
+process.exit(Math.max(code, largeCode))

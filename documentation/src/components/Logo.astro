@@ -57,11 +57,15 @@ const { size = "sm", className = "", subtitle = true } = Astro.props
     --logo-name: 1.25rem;
   }
 
+  /* Sized against the width of the sheet, not the window, so the name never
+     breaks. With the text at 200 % in a narrow window, the smallest name,
+     2rem, was wider than the sheet: the mark then goes over the name, and
+     the name is no wider than the sheet, about 4.9em at 19cqi. */
   .logo--lg {
+    flex-wrap: wrap;
     --logo-gap: var(--lt-spacing-2);
-    /* Sized against the width of the sheet, not the window, so the name never breaks. */
     --logo-mark: clamp(3.5rem, 15cqi, 7rem);
-    --logo-name: clamp(2rem, 11cqi, 5rem);
+    --logo-name: min(clamp(2rem, 11cqi, 5rem), 19cqi);
   }
 
   .logo__mark {
