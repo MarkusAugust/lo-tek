@@ -170,6 +170,12 @@ says so under "Breaking".
   function and `{ "when": "legend.required" }` for a setting on a named
   node, and `renderAnatomy()`, `Anatomies.render` in Kotlin and
   `variantsOf()` read it. The anatomies are outside the 1.0 promise.
+- **`lt-tabs` selects the tab of the first panel when the tabs are in
+  another order than the panels,** as the page says. It selected the first
+  tab, whose panel is another, so the panel shown before registration was
+  swapped for another when the component was registered. Now the panel
+  stays, and only the line under the tab moves from the first tab, which
+  `tabs.css` marks before registration, to the selected one.
 - **Before `lt-tabs` is registered, the first tab does not look selected
   when the server has hidden a panel that lacks the class.** `tabs.css`
   looked for `hidden` only on `.lt-tabs__panel`, so the first tab turned

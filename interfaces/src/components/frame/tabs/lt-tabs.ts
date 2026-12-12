@@ -925,17 +925,32 @@ export class LtTabs extends HostElement {
    * the first panel the server shows belongs to the selected tab. If the
    * markup says nothing, or hides every panel, it is the first, which is what
    * a tab list starts on anyway.
+   *
+   * The first panel in the document, not the panel of the first tab, and the
+   * first tab that leads to it. That is the panel `tabs.css` shows before the
+   * web component is registered, and the one the page says is selected. With
+   * the tabs in another order than the panels, the panel of the first tab was
+   * selected, and the panel shown changed at registration.
    */
   private get derivedIndex(): number {
     const tabs = this.tabs
     const marked = tabs.findIndex((tab) => this.serverSelected(tab) === "true")
     if (marked >= 0) return marked
 
-    const shown = tabs.findIndex((tab) => {
+    let first: HTMLElement | undefined
+    let index = 0
+    tabs.forEach((tab, at) => {
       const panel = this.panelFor(tab)
-      return panel !== null && this.serverHidden(panel) === null
+      if (panel === null || this.serverHidden(panel) !== null) return
+      if (
+        first === undefined ||
+        panel.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING
+      ) {
+        first = panel
+        index = at
+      }
     })
-    return shown < 0 ? 0 : shown
+    return index
   }
 
   /**
