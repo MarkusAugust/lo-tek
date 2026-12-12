@@ -1331,7 +1331,9 @@
         "var(--lt-spacing-4)",
         "--lt-card-radius",
         "var(--lt-spacing-2)",
-        "<ul>"
+        "<ul>",
+        "data-theme",
+        "data-theme"
       ]
     },
     {
@@ -7158,6 +7160,18 @@
           "section": "Light and dark"
         },
         {
+          "lang": "html",
+          "meta": null,
+          "code": "<div data-theme=\"dark\" class=\"claim\">\n\t<a class=\"lt-card\" data-interactive href=\"/claims/av-2079-0481\">Claim AV-2079-0481</a>\n</div>",
+          "section": "Light and dark"
+        },
+        {
+          "lang": "css",
+          "meta": null,
+          "code": ".claim {\n\tpadding: 4px;\n}",
+          "section": "Light and dark"
+        },
+        {
           "lang": "css",
           "meta": null,
           "code": ":root {\n\t--lt-color-accent-fill: #7c3aed;\n}\n\n/* The system is dark, and the page has not chosen the light theme. */\n@media screen and (prefers-color-scheme: dark) {\n\t:root:not([data-theme=\"light\"]) {\n\t\t--lt-color-accent-fill: #c4b5fd;\n\t}\n}\n\n/* The page, or a part of it, has chosen a theme.\n   .lt-theme-control is for a theme picker.\n   Leave that selector out if you do not have one. */\n[data-theme=\"light\"],\n:root:has(.lt-theme-control[value=\"light\"]:checked) {\n\t--lt-color-accent-fill: #7c3aed;\n}\n\n@media screen {\n\t[data-theme=\"dark\"],\n\t:root:has(.lt-theme-control[value=\"dark\"]:checked) {\n\t\t--lt-color-accent-fill: #c4b5fd;\n\t}\n}",
@@ -7204,6 +7218,7 @@
         "<html>",
         "data-theme",
         "lotek",
+        "data-theme",
         ":root",
         "data-theme",
         "screen",
