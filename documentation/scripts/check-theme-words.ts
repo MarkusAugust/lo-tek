@@ -249,7 +249,9 @@ if (start >= 0) {
     [
       "the weights",
       (key) => key.startsWith("typography.weights."),
-      [/\bweights?\b/i],
+      // Plural: "the weight of the button text" is another group, and with
+      // "weights?" its sentence alone kept this group green.
+      [/\bweights\b/i],
     ],
     [
       "the line heights",
