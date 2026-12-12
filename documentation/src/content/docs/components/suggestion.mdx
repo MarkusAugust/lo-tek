@@ -322,7 +322,7 @@ See [Customising](../../customising/).
 
 ## Accessibility
 
-- Write `for` on the label and `id` on the field, or put the label around the field. `lt.suggestion()` writes both. The list gets the same name as the field.
+- Write `for` on the label and `id` on the field, or put the label around the field when it has no marker. `lt.suggestion()` writes both. The list gets the same name as the field.
 - Keep the empty element with `role="status"`. Without it, a user who cannot see the screen is not told that the list has changed.
 - A suggestion with `aria-disabled="true"` is shown, but the arrow keys skip it and it cannot be chosen.
 

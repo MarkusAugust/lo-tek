@@ -163,4 +163,5 @@ The variables apply to [Fieldset](../fieldset/) too. See [Translation](../../tra
 | What you see | Why, and what to do |
 | --- | --- |
 | `lotek check` reports `marker-without-required` | The label marks the field as required, and the field has no `required`. Write it there, or take `data-required` off the label |
+| The marker stands under the field, and not after the text | The label is around the field, and the marker is drawn at the end of the label. Put a marked label beside its field, with `for` and an `id` on the field |
 | Every field in a Razor view is marked as required | A `.cshtml` view leaves out an attribute that is `null`, but not one that begins with `data-`, and an empty `data-required` still marks the field. Write the whole attribute in the expression: `@(Model.Required ? Html.Raw("data-required=\"symbol\"") : null)`. If the label has `asp-for`, put an `@if` around it instead. A `.razor` component leaves the attribute out |

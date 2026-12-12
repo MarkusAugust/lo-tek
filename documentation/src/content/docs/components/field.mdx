@@ -282,7 +282,7 @@ const field = lt.field({ id: "fixer", required: "text", help: true, error: true,
 
 ## A required or an optional field
 
-Mark the required fields, or mark the optional ones when almost everything in the form has to be filled in. The marker is part of the label, and [you can translate it](../label/#classes-you-can-style).
+Mark the required fields, or mark the optional ones when almost everything in the form has to be filled in. The marker is part of the label, and [you can translate it](../label/#classes-you-can-style). It is drawn at the end of the label, so a marked label goes beside the input, with `for`, and not around it.
 
 | On the label | `lt.field()` | What is shown |
 | --- | --- | --- |
@@ -347,7 +347,7 @@ If the server has written `aria-invalid` on the input, the field is invalid also
 
 ## Accessibility
 
-- Write `for` on the label and `id` on the input, or put the label around the input. The field then has its name before the script has run.
+- Write `for` on the label and `id` on the input, or put the label around the input when it has no marker. The field then has its name before the script has run.
 - Write `required` on the input too. The marker on the label is only something to look at.
 - Show the error text when the user has left the field, and not while they type. An error text or a warning is read when the field gets the focus, and is not announced when it appears. After a submission, an [Error Summary](../error-summary/) takes the user to the fields that failed.
 - Use one `<lt-field>` for each input. Checkboxes and radio buttons that belong together go in a [Fieldset](../fieldset/).
