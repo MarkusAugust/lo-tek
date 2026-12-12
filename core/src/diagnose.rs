@@ -639,31 +639,71 @@ fn forward(t: &[u16], from: usize) -> Forward {
 /// and the classes in it were reported once for every tag around them.
 #[derive(Default)]
 pub(crate) struct Inside {
-    /// The tags read that have a `<` in them: where each ends, and the
-    /// attributes in it, in order.
-    open: Vec<(usize, Vec<(usize, usize)>)>,
+    /// The tags read that have a `<` in them, the innermost last.
+    open: Vec<OpenTag>,
+}
+
+/// A tag with a `<` in it.
+struct OpenTag {
+    /// Where its name is.
+    name: (usize, usize),
+    /// Its `>`.
+    end: usize,
+    /// Its attributes, in order.
+    spans: Vec<(usize, usize)>,
 }
 
 impl Inside {
-    /// Whether the tag at `at` stands in a tag read before, outside its
-    /// attributes.
-    pub(crate) fn skips(&mut self, at: usize) -> bool {
-        while self.open.last().is_some_and(|(end, _)| at > *end) {
+    /// The name of the tag read before that the tag at `at` stands in,
+    /// outside its attributes, if it does.
+    pub(crate) fn around(&mut self, at: usize) -> Option<(usize, usize)> {
+        while self.open.last().is_some_and(|tag| at > tag.end) {
             self.open.pop();
         }
-        self.open.last().is_some_and(|(_, spans)| {
-            let k = spans.partition_point(|&(start, _)| start <= at);
-            k == 0 || at >= spans[k - 1].1
-        })
+        let tag = self.open.last()?;
+        let k = tag.spans.partition_point(|&(start, _)| start <= at);
+        (k == 0 || at >= tag.spans[k - 1].1).then_some(tag.name)
     }
 
-    /// A tag that was read, which ends at `end`, with a `<` in its body.
-    pub(crate) fn read(&mut self, end: usize, attributes: &[ReadAttribute]) {
-        self.open.push((
+    /// A tag that was read, with its name at `name`, which ends at `end`,
+    /// with a `<` in its body.
+    pub(crate) fn read(&mut self, name: (usize, usize), end: usize, attributes: &[ReadAttribute]) {
+        self.open.push(OpenTag {
+            name,
             end,
-            attributes.iter().map(|a| (a.start, a.value_end)).collect(),
-        ));
+            spans: attributes.iter().map(|a| (a.start, a.value_end)).collect(),
+        });
     }
+}
+
+/// `tag-in-tag`: a tag that begins in another tag, outside its attributes,
+/// after a blank, as when the `>` of the tag before is missing. HTML calls
+/// it a parse error (unexpected-character-in-attribute-name): the browser
+/// reads `<p` as the name of an attribute of the tag around it, and the
+/// element is not there. A `<` straight after a value is the value's, and a
+/// name with a colon, as JSP's `<c:if>`, is not a tag here.
+fn tag_in_tag(
+    source: &[u16],
+    at: usize,
+    name_end: usize,
+    outer: (usize, usize),
+) -> Option<Finding> {
+    if !at.checked_sub(1).is_some_and(|b| is_space(source[b])) {
+        return None;
+    }
+    let inner = lossy(&source[at + 1..name_end]);
+    let outer = lossy(&source[outer.0..outer.1]);
+    Some(Finding {
+        start: at + 1,
+        end: name_end,
+        severity: Severity::Error,
+        link: "https://lo-tek.sobernetics.no/markup-and-behaviour/".into(),
+        message: format!(
+            "<{inner}> begins inside the tag <{outer}>, which has no > before it. The browser reads <{inner} as the name of an attribute of <{outer}>, so there is no <{inner}> element. End the tag <{outer} with >."
+        ),
+        fix: None,
+        rule: "tag-in-tag",
+    })
 }
 
 /// [`tag_end`] for each tag of one text, in order: forward while that is
@@ -2120,11 +2160,13 @@ pub fn diagnose_visible(
             i += 1;
             continue;
         };
-        if inside.skips(i) {
+        if let Some(outer) = inside.around(i) {
+            findings.extend(tag_in_tag(&source, i, name_end, outer));
             in_tags.push(i);
             i = name_end;
             continue;
         }
+        let tag_start = i + 1;
         let tag = &source[i + 1..name_end];
         i = name_end;
         let Some(end) = ends.at(&source, name_end) else {
@@ -2141,7 +2183,7 @@ pub fn diagnose_visible(
         }
         let attributes = read_attributes(b, name_end);
         if nested {
-            inside.read(end, &attributes);
+            inside.read((tag_start, name_end), end, &attributes);
         }
         if !global && !has_class_attribute(b) {
             continue;
@@ -2321,7 +2363,8 @@ pub fn check_styles_visible(
             i += 1;
             continue;
         };
-        let skip = inside.skips(i);
+        let skip = inside.around(i).is_some();
+        let tag_start = i + 1;
         i = name_end;
         if skip {
             continue;
@@ -2336,7 +2379,7 @@ pub fn check_styles_visible(
         }
         let attributes = read_attributes(b, name_end);
         if nested {
-            inside.read(end, &attributes);
+            inside.read((tag_start, name_end), end, &attributes);
         }
         let Some(class_attribute) = attributes.iter().find(|a| equals(&a.name, "class")) else {
             continue;

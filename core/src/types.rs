@@ -289,6 +289,7 @@ pub const RULES: &[&str] = &[
     "invalid-class-value",
     "unread-attribute",
     "duplicate-attribute",
+    "tag-in-tag",
     "class-on-wrong-tag",
     "invalid-nesting",
     "disabled-with-href",

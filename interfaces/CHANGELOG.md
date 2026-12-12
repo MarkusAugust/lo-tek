@@ -139,6 +139,13 @@ says so under "Breaking".
 
 ### Added
 
+- **`lotek check` reports a tag that begins inside another tag**, with the
+  rule `tag-in-tag`, as when the `>` of the tag before is missing: in
+  `<input class="lt-input"` followed by `<p>` on the next line, the browser
+  reads `<p` as the name of an attribute of the `<input>`, and there is no
+  `<p>`. HTML calls it a parse error. A tag in an attribute, as
+  `render={() => <b />}` in JSX, in a template block or in a quoted value is
+  not reported.
 - **`diagnoseMarkup`, `diagnosePage` and `diagnoseRendered` take the
   project's own manifest,** as text in the option `manifest`, as `Lotek` does
   in Kotlin. A test in a project that has taken over components was told

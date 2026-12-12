@@ -769,6 +769,28 @@ const cases: Case[] = [
     mentions: ["Did you mean described-by?"],
   },
   {
+    name: "a tag that begins in another tag, where a > is missing",
+    html: `<lt-field>
+  <label class="lt-label" for="c">Codename</label>
+  <input class="lt-input" id="c" name="c"
+  <p>Help</p>
+</lt-field>`,
+    count: 1,
+    mentions: [
+      "<p> begins inside the tag <input>",
+      "End the tag <input with >",
+    ],
+    severity: "error",
+    covers: "p",
+    coversAt: 107,
+    rule: "tag-in-tag",
+  },
+  {
+    name: "a tag in an attribute, a template block or a value is not one in a tag",
+    html: `<input title="<b>bold</b>" {{if lt .A .B}}checked{{end}}><a href="/" title=x<y>Home</a>`,
+    count: 0,
+  },
+  {
     name: "an unterminated control does not read the rest as its attributes",
     html: `<lt-field><input placeholder=it's><span aria-label="x"></span></lt-field>`,
     count: 1,
@@ -2519,6 +2541,7 @@ const ON_THE_PAGES = [
   "unread-attribute",
   "removed-attribute",
   "duplicate-attribute",
+  "tag-in-tag",
 ]
 const wrongTags = () =>
   pages.flatMap((page) =>

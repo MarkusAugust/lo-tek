@@ -888,10 +888,14 @@ fn tags_that_end_far_away_are_read_in_a_time_that_grows_with_the_text() {
 #[test]
 fn a_tag_in_another_tag_is_a_tag_only_in_an_attribute() {
     // HTML reads `<span` here as the name of an attribute of the <div>, and
-    // the class was reported twice, once for each.
+    // the class was reported twice, once for each. Now once, and the place
+    // where the `>` is missing.
     assert_eq!(
-        one("a.html", "<div <span class=\"lt-buton\">x</span>").0,
-        "unknown-class"
+        marks("a.html", "<div <span class=\"lt-buton\">x</span>"),
+        [
+            ("tag-in-tag".to_string(), "span".to_string()),
+            ("unknown-class".to_string(), "lt-buton".to_string())
+        ]
     );
     // In an expression it is a tag of its own.
     assert_eq!(
@@ -958,4 +962,44 @@ fn fields_in_fields_are_read_in_a_time_that_grows_with_them() {
         }
     }
     assert!(slow.is_empty(), "{}", slow.join("\n"));
+}
+
+#[test]
+fn a_tag_that_begins_in_another_tag_is_where_a_greater_than_is_missing() {
+    // While the `>` is missing, the browser reads `<p` as the name of an
+    // attribute of the tag before it, and the element is not there. The
+    // place is reported, rather than nothing at all.
+    assert_eq!(
+        one(
+            "a.html",
+            "<div class=\"lt-card\"\n<lt-field>x</lt-field></div>"
+        ),
+        ("tag-in-tag".into(), "lt-field".into())
+    );
+    let typing = marks(
+        "a.html",
+        "<input class=\"lt-input\" id=\"c\"\n<p class=\"lt-help-text\">Help</p>",
+    );
+    assert!(
+        typing.contains(&("tag-in-tag".into(), "p".into())),
+        "{typing:?}"
+    );
+    // A tag in an attribute is one of its own, in the languages that have
+    // them, and a `<` that is not a tag's is not one.
+    for (file, html) in [
+        ("a.tsx", "<Foo render={() => <div className=\"x\" />} />"),
+        ("a.astro", "<Card title={<b>Jobs</b>} />"),
+        ("a.svelte", "<Card render={(a) => a<b ? 1 : 2} />"),
+        ("a.vue", "<div v-if=\"a<b && c\">x</div>"),
+        ("a.html", "<input title=\"<b>bold</b>\">"),
+        ("a.twig", "<input {% if a<b %}checked{% endif %}>"),
+        ("a.blade.php", "<input @if($a < $b) disabled @endif>"),
+        ("a.html", "<input {{if lt .A .B}}checked{{end}}>"),
+        // A tag of the template language, as JSP's, is the template's.
+        ("a.jsp", "<input <c:if test=\"${a}\">checked</c:if>>"),
+        // In an unquoted value the browser keeps the `<` in the value.
+        ("a.html", "<a href=\"/\" title=x<y>Home</a>"),
+    ] {
+        clean(file, html);
+    }
 }
