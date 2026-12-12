@@ -193,7 +193,7 @@ fn each_host(
         let Some((own, range)) = host_content(source, nodes, h, &is_host) else {
             continue;
         };
-        if templated_node(&nodes[h]) || templated_host(source, nodes, &own, range) {
+        if templated_node(&nodes[h]) || templated_host(source, nodes, &own, &range) {
             continue;
         }
         f(&Host {

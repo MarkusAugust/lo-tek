@@ -128,9 +128,23 @@ function taken(command: string) {
   const href = link?.getAttribute("href") ?? ""
   return {
     recipe: document.querySelector("[data-recipe]")?.textContent ?? "",
-    /** The command as the page shows it, the first element whose whole text it is. */
+    /**
+     * The command as the page shows it: the first element the reader can see
+     * whose whole text it is. Not one that is hidden: the page also has the
+     * command in the message for when the generator does not load, and the
+     * check read that one, so a wrong command where the reader takes it was
+     * green. Seen, and not only laid out: `visibility: hidden`, a zero
+     * opacity, `content-visibility` and a hidden ancestor count as hidden.
+     */
     command:
       [...document.querySelectorAll("code, pre, kbd, samp, output, p, span")]
+        .filter((element) =>
+          element.checkVisibility({
+            visibilityProperty: true,
+            opacityProperty: true,
+            contentVisibilityAuto: true,
+          }),
+        )
         .map((element) => collapsed(element.textContent ?? ""))
         .find((text) => new RegExp(command).test(text)) ?? "",
     href: link && link.getClientRects().length > 0 ? href : "",

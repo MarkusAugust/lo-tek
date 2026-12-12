@@ -110,9 +110,16 @@ function created(anatomy: ManifestAnatomy): AnatomyInstance {
  * rewritten, for one item when it is per item. An id the designer sets is
  * left out: it is the element's identity, and a new one is a new element.
  */
-function changes(anatomy: ManifestAnatomy): [string, AnatomyInstance][] {
+function changes(
+  anatomy: ManifestAnatomy,
+  name: string,
+): [string, AnatomyInstance][] {
   const base = created(anatomy)
-  const out: [string, AnatomyInstance][] = variantsOf(anatomy)
+  const out: [string, AnatomyInstance][] = variantsOf(
+    anatomy,
+    manifest as unknown as Manifest,
+    name,
+  )
     .slice(1)
     .map((v) => [JSON.stringify(v), { ...base, ...v }])
   for (const group of Object.keys(anatomy.repeats ?? {}))
@@ -167,7 +174,7 @@ describe("a Datastar patch of every component", () => {
       const anatomy = b.anatomy as ManifestAnatomy
       const before = rendered(b.name, created(anatomy))
       for (const way of WAYS)
-        for (const [what, instance] of changes(anatomy)) {
+        for (const [what, instance] of changes(anatomy, b.name)) {
           const lost = await replaced(
             way,
             before,

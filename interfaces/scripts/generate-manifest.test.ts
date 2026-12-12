@@ -787,3 +787,55 @@ test("an id option meets the flag it belongs to in the build cases, also with in
   expect(pairs).toBeGreaterThanOrEqual(6)
   expect(missing).toEqual([])
 })
+
+test("an anatomy whose when names no option, or no setting of a node it has, stops the build", () => {
+  const option = (name: string): Builder["options"][number] => ({
+    name,
+    required: false,
+    type: { kind: "values", values: ["symbol", "text"] },
+    description: "",
+  })
+  const anatomyWith = (when: string, onNode = false): ManifestAnatomy => ({
+    holes: {},
+    nodes: [
+      {
+        tag: "fieldset",
+        from: ["box"],
+        ...(onNode ? { when } : {}),
+        children: [
+          { tag: "legend", name: "legend", settings: ["required"] },
+          onNode
+            ? { tag: "input" }
+            : { tag: "input", attributes: { required: { when } } },
+        ],
+      },
+    ],
+  })
+  const run = (anatomy: ManifestAnatomy) =>
+    files(
+      input({
+        builders: [builder("box", { options: [option("required")] })],
+        lt: {
+          box: ({ required }: { required?: string }) => ({
+            class: "lt-box",
+            "data-required": required,
+          }),
+        },
+        anatomies: { box: anatomy },
+      }),
+    )
+  expect(() => run(anatomyWith("required"))).not.toThrow()
+  expect(() => run(anatomyWith("legend.required"))).not.toThrow()
+  expect(() => run(anatomyWith("requird"))).toThrow(
+    "lt.box: the attribute required follows requird, and lt.box has no such option.",
+  )
+  expect(() => run(anatomyWith("legnd.required"))).toThrow(
+    "lt.box: the attribute required follows legnd.required, and the anatomy has no node named legnd.",
+  )
+  expect(() => run(anatomyWith("legend.optional"))).toThrow(
+    "lt.box: the attribute required follows legend.optional, and the node legend has no setting optional.",
+  )
+  expect(() => run(anatomyWith("helpp", true))).toThrow(
+    "lt.box: a node is there when helpp, and lt.box has no such option.",
+  )
+})

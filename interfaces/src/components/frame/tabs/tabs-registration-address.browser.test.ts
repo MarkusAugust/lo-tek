@@ -477,25 +477,37 @@ const OTHERS: Case[] = [
  *   `hidden` then.
  * - With the address at the panel of a disabled tab, the stylesheet shows
  *   the panel, and the component does not select a tab that is disabled.
- * - With the tabs in another order than the panels, the stylesheet shows
- *   the first panel and marks the first tab, and the component selects the
- *   first tab, whose panel is another. Selecting the tab of the first panel
- *   instead keeps the panel but marks a wrong tab before registration,
- *   which `expectNoWrongTab` forbids, so which of the two gives way is
- *   the owner's choice.
+ * - With the first tab disabled, the stylesheet shows the first panel, and
+ *   the component starts on the first panel whose tab can be selected.
+ *   `tabs.mdx` asks the server to write `hidden` then.
  *
  * When one of them passes, the limit is gone and `fails` comes off.
  */
 const SHOWN_LIMITS = [
   "aria-selected on the second tab and hidden nowhere",
   "the address at the panel of a tab that is disabled",
-  "the tabs in another order than the panels",
+  "a first tab that is disabled",
 ]
+
+/*
+ * The one case where a tab looks selected before registration and another
+ * is selected after, by the owner's choice (2026-12-12). With the tabs in
+ * another order than the panels, the stylesheet shows the first panel and
+ * marks the first tab, since it cannot follow a link. The component selects
+ * the tab of the first panel, as `tabs.mdx` says, so the panel stays where
+ * it is and only the line under the tab moves. Selecting the first tab
+ * instead kept its look but swapped the panel shown at registration.
+ */
+const FIRST_TAB_MARKED = "the tabs in another order than the panels"
 
 describe("the transition from tabs.css to the component, page by page", () => {
   it("knows every case it holds as a limit", () => {
     const titles = OTHERS.map((each) => each.title)
-    expect(SHOWN_LIMITS.filter((title) => !titles.includes(title))).toEqual([])
+    expect(
+      [...SHOWN_LIMITS, FIRST_TAB_MARKED].filter(
+        (title) => !titles.includes(title),
+      ),
+    ).toEqual([])
   })
 
   for (const [cases, kind] of [
@@ -507,9 +519,18 @@ describe("the transition from tabs.css to the component, page by page", () => {
       describe(each.title, () => {
         const seen = seenIn(each)
 
-        it("marks no tab before registration but the one that is selected after it", async () => {
-          expectNoWrongTab(await seen())
-        })
+        if (each.title === FIRST_TAB_MARKED)
+          it("marks the first tab before registration, and the tab of the first panel after it", async () => {
+            for (const tabs of await seen()) {
+              expect(tabs.looksSelectedBefore).toEqual(["#t-p3"])
+              expect(tabs.selectedAfter).toEqual(["#t-p1"])
+              expect(tabs.looksSelectedAfter).toEqual(tabs.selectedAfter)
+            }
+          })
+        else
+          it("marks no tab before registration but the one that is selected after it", async () => {
+            expectNoWrongTab(await seen())
+          })
 
         ;(SHOWN_LIMITS.includes(each.title) ? it.fails : it)(
           "shows the same panel before and after registration",

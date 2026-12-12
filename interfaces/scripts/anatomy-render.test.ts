@@ -8,7 +8,7 @@
  */
 
 import { expect, test } from "bun:test"
-import { renderAnatomy } from "../src/anatomy/index.js"
+import { renderAnatomy, variantsOf } from "../src/anatomy/index.js"
 import type { Manifest, ManifestAnatomy } from "../src/vocabulary/types.js"
 
 /** A manifest with one builder function, `box`, and its anatomy. */
@@ -228,4 +228,115 @@ test("an option bound to a choice no node has is off", () => {
   expect(
     renderAnatomy(manifestWith(nowhere), "box", { id: "c1" }, disabledBox),
   ).toBe('<a data-disabled="false"></a>')
+})
+
+/*
+ * An attribute that follows an option: required on the control of a field
+ * marked as required, from the field's own option or from a setting the
+ * designer gives the legend of a group.
+ */
+const marked: ManifestAnatomy = {
+  holes: {},
+  nodes: [
+    {
+      tag: "fieldset",
+      children: [
+        {
+          tag: "legend",
+          from: ["legend"],
+          name: "legend",
+          settings: ["required"],
+        },
+        { tag: "input", attributes: { required: { when: "legend.required" } } },
+        { tag: "input", attributes: { required: { when: "required" } } },
+      ],
+    },
+  ],
+}
+const markedBuilders = {
+  box: () => ({}),
+  legend: ({ required }: { required?: string }) => ({
+    "data-required": required,
+  }),
+}
+const marking = (instance: Record<string, unknown>) =>
+  renderAnatomy(
+    manifestWith(marked),
+    "box",
+    { id: "c1", ...instance },
+    markedBuilders,
+  )
+
+test("an attribute that follows an option of the anatomy's own builder function is there exactly when the option is on", () => {
+  expect(marking({})).toBe(
+    "<fieldset><legend></legend><input><input></fieldset>",
+  )
+  expect(marking({ options: { required: "symbol" } })).toBe(
+    "<fieldset><legend></legend><input><input required></fieldset>",
+  )
+  expect(marking({ options: { required: false } })).toBe(
+    "<fieldset><legend></legend><input><input></fieldset>",
+  )
+})
+
+test("an attribute that follows a node's setting is there exactly when the designer set it", () => {
+  expect(marking({ settings: { legend: { required: "text" } } })).toBe(
+    '<fieldset><legend data-required="text"></legend><input required><input></fieldset>',
+  )
+})
+
+test("the variants turn on every option and setting an attribute follows, with a value the option takes", () => {
+  const manifest = manifestWith(marked)
+  const builders = manifest.builders as Manifest["builders"][number][]
+  builders.push({
+    name: "legend",
+    options: [
+      {
+        name: "required",
+        required: false,
+        type: { kind: "values", values: ["symbol", "text"] },
+      },
+    ],
+    returns: { kind: "attributes" },
+  } as Manifest["builders"][number])
+  manifest.builders[0].options = [
+    {
+      name: "required",
+      required: false,
+      type: { kind: "values", values: ["symbol", "text"] },
+    },
+  ] as Manifest["builders"][number]["options"]
+  expect(variantsOf(marked, manifest, "box")).toEqual([
+    {},
+    { settings: { legend: { required: "symbol" } } },
+    { options: { required: "symbol" } },
+  ])
+})
+
+test("an attribute follows only a value the option has, not any value", () => {
+  const manifest = manifestWith(marked)
+  const values = {
+    name: "required",
+    required: false,
+    type: { kind: "values", values: ["symbol", "text"] },
+  }
+  manifest.builders[0].options = [
+    values,
+  ] as Manifest["builders"][number]["options"]
+  ;(manifest.builders as Manifest["builders"][number][]).push({
+    name: "legend",
+    options: [values],
+    returns: { kind: "attributes" },
+  } as Manifest["builders"][number])
+  const render = (instance: Record<string, unknown>) =>
+    renderAnatomy(manifest, "box", { id: "c1", ...instance }, markedBuilders)
+  expect(render({ options: { required: "none" } })).toBe(
+    "<fieldset><legend></legend><input><input></fieldset>",
+  )
+  expect(render({ settings: { legend: { required: "none" } } })).toBe(
+    '<fieldset><legend data-required="none"></legend><input><input></fieldset>',
+  )
+  expect(render({ options: { required: "text" } })).toBe(
+    "<fieldset><legend></legend><input><input required></fieldset>",
+  )
 })

@@ -60,6 +60,7 @@ const CHECKS = [
   "check-markdown-pages",
   "check-links",
   "check-length",
+  "check-quiet",
 ]
 
 /**

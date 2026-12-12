@@ -217,7 +217,11 @@ data class Manifest(
                 attributes =
                     (n["attributes"]?.obj("$at.attributes") ?: emptyMap()).mapValues { (name, v) ->
                         val path = "$at.attributes.$name"
-                        if (v is String) ManifestAnatomyAttribute.Fixed(v) else hole(v.obj(path), path)
+                        when {
+                            v is String -> ManifestAnatomyAttribute.Fixed(v)
+                            "when" in v.obj(path) -> ManifestAnatomyAttribute.When(v.obj(path)["when"].str("$path.when"))
+                            else -> hole(v.obj(path), path)
+                        }
                     },
                 children = (n["children"] as? List<*> ?: emptyList<Any?>()).mapIndexed { i, c -> child(c, "$at.children[$i]") },
                 options =
@@ -802,9 +806,21 @@ enum class ManifestHoleKind { TEXT, ID, NAME, VALUE, URL, FLAG }
 /** What can stand among the children of a node. */
 sealed interface ManifestAnatomyChild
 
-/** An attribute no builder function writes: a fixed value, or a [ManifestAnatomyHole]. */
+/**
+ * An attribute no builder function writes: a fixed value, a
+ * [ManifestAnatomyHole], or one that follows an option.
+ */
 sealed interface ManifestAnatomyAttribute {
     data class Fixed(val value: String) : ManifestAnatomyAttribute
+
+    /**
+     * Written bare when an option is on, as `required` on the control of a
+     * field marked as required. [option] is an option of the anatomy's own
+     * builder function, as `required`, or a setting the designer gives a
+     * named node, as `legend.required`: the node's name, a dot and the
+     * option of a builder function it calls.
+     */
+    data class When(val option: String) : ManifestAnatomyAttribute
 }
 
 /**

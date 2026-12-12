@@ -335,12 +335,17 @@ fn blank_frontmatter(out: &mut [u16]) {
 }
 
 /// The comments in the script around the markup, as `// The <form> sends …`
-/// in a `.tsx` file. Only one that begins its line, or stands alone in braces
-/// as `{/* … */}` does in JSX: `//` and `/*` elsewhere can be part of an
-/// address, an expression or the text of an element, and only a reader of the
-/// whole language can tell.
+/// in a `.tsx` file: one that begins its line, one that stands alone in
+/// braces as `{/* … */}` does in JSX, and a `//` after code on its line.
+/// `//` and `/*` elsewhere can be part of an address, a regular expression,
+/// a string or the text of an element, and only a reader of the whole
+/// language can always tell. A `//` after code is taken for a comment only
+/// where nothing before it on the line can make it part of something else:
+/// see [`Line`]. A `/*` after code is read, since one in a regular
+/// expression, as `/\/*$/`, hid the file down to the next comment.
 fn blank_script_comments(out: &mut [u16]) {
     let mut line_start = true;
+    let mut line = Line::default();
     // Once no comment ends after a place, none does after a later one.
     let (mut ends, mut ends_in_braces) = (true, true);
     let mut i = 0;
@@ -356,6 +361,11 @@ fn blank_script_comments(out: &mut [u16]) {
             end
         } else if line_start && starts_at(out, i, "//") {
             Some(find_unit(out, i, b'\n' as u16).unwrap_or(out.len()))
+        } else if line.after_code() && starts_at(out, i, "//") {
+            let end = find_unit(out, i, b'\n' as u16).unwrap_or(out.len());
+            // `{done(a)} // {total}</a>` is text, and the tag closes the
+            // element.
+            (!contains_str(&out[i..end], "</")).then_some(end)
         } else {
             None
         };
@@ -365,7 +375,50 @@ fn blank_script_comments(out: &mut [u16]) {
             continue;
         }
         line_start = c == b'\n' as u16 || (line_start && is_space(c));
+        line.read(c);
         i += 1;
+    }
+}
+
+/// What stands before a place on its line in a script with markup, for a
+/// `//` after code.
+#[derive(Default)]
+struct Line {
+    /// A sign only code has: `=`, `;`, a parenthesis or a bracket.
+    code: bool,
+    /// A `<` or `>`: a tag, a type or a comparison, after which the line can
+    /// be the text of an element.
+    tag: bool,
+    /// A `/`, which can begin a regular expression the `//` is in.
+    slash: bool,
+    /// The quote that is open, if one is.
+    quote: Option<u16>,
+    last: u16,
+}
+
+impl Line {
+    fn read(&mut self, c: u16) {
+        if c == b'\n' as u16 {
+            *self = Line::default();
+            return;
+        }
+        match self.quote {
+            Some(q) if c == q && self.last != b'\\' as u16 => self.quote = None,
+            Some(_) => {}
+            None if matches!(c, DOUBLE_QUOTE | SINGLE_QUOTE | BACKTICK) => self.quote = Some(c),
+            None => {
+                self.tag |= c == LT || c == GT;
+                self.slash |= c == SLASH;
+                self.code |= c < 0x80 && b"=;()[]".contains(&(c as u8));
+            }
+        }
+        self.last = c;
+    }
+
+    /// Whether a `//` here follows code, and nothing on the line can make
+    /// it part of an address, a regular expression, a string or a text.
+    fn after_code(&self) -> bool {
+        self.code && !self.tag && !self.slash && self.quote.is_none() && self.last != b':' as u16
     }
 }
 
@@ -586,31 +639,71 @@ fn forward(t: &[u16], from: usize) -> Forward {
 /// and the classes in it were reported once for every tag around them.
 #[derive(Default)]
 pub(crate) struct Inside {
-    /// The tags read that have a `<` in them: where each ends, and the
-    /// attributes in it, in order.
-    open: Vec<(usize, Vec<(usize, usize)>)>,
+    /// The tags read that have a `<` in them, the innermost last.
+    open: Vec<OpenTag>,
+}
+
+/// A tag with a `<` in it.
+struct OpenTag {
+    /// Where its name is.
+    name: (usize, usize),
+    /// Its `>`.
+    end: usize,
+    /// Its attributes, in order.
+    spans: Vec<(usize, usize)>,
 }
 
 impl Inside {
-    /// Whether the tag at `at` stands in a tag read before, outside its
-    /// attributes.
-    pub(crate) fn skips(&mut self, at: usize) -> bool {
-        while self.open.last().is_some_and(|(end, _)| at > *end) {
+    /// The name of the tag read before that the tag at `at` stands in,
+    /// outside its attributes, if it does.
+    pub(crate) fn around(&mut self, at: usize) -> Option<(usize, usize)> {
+        while self.open.last().is_some_and(|tag| at > tag.end) {
             self.open.pop();
         }
-        self.open.last().is_some_and(|(_, spans)| {
-            let k = spans.partition_point(|&(start, _)| start <= at);
-            k == 0 || at >= spans[k - 1].1
-        })
+        let tag = self.open.last()?;
+        let k = tag.spans.partition_point(|&(start, _)| start <= at);
+        (k == 0 || at >= tag.spans[k - 1].1).then_some(tag.name)
     }
 
-    /// A tag that was read, which ends at `end`, with a `<` in its body.
-    pub(crate) fn read(&mut self, end: usize, attributes: &[ReadAttribute]) {
-        self.open.push((
+    /// A tag that was read, with its name at `name`, which ends at `end`,
+    /// with a `<` in its body.
+    pub(crate) fn read(&mut self, name: (usize, usize), end: usize, attributes: &[ReadAttribute]) {
+        self.open.push(OpenTag {
+            name,
             end,
-            attributes.iter().map(|a| (a.start, a.value_end)).collect(),
-        ));
+            spans: attributes.iter().map(|a| (a.start, a.value_end)).collect(),
+        });
     }
+}
+
+/// `tag-in-tag`: a tag that begins in another tag, outside its attributes,
+/// after a blank, as when the `>` of the tag before is missing. HTML calls
+/// it a parse error (unexpected-character-in-attribute-name): the browser
+/// reads `<p` as the name of an attribute of the tag around it, and the
+/// element is not there. A `<` straight after a value is the value's, and a
+/// name with a colon, as JSP's `<c:if>`, is not a tag here.
+fn tag_in_tag(
+    source: &[u16],
+    at: usize,
+    name_end: usize,
+    outer: (usize, usize),
+) -> Option<Finding> {
+    if !at.checked_sub(1).is_some_and(|b| is_space(source[b])) {
+        return None;
+    }
+    let inner = lossy(&source[at + 1..name_end]);
+    let outer = lossy(&source[outer.0..outer.1]);
+    Some(Finding {
+        start: at + 1,
+        end: name_end,
+        severity: Severity::Error,
+        link: "https://lo-tek.sobernetics.no/markup-and-behaviour/".into(),
+        message: format!(
+            "<{inner}> begins inside the tag <{outer}>, which has no > before it. The browser reads <{inner} as the name of an attribute of <{outer}>, so there is no <{inner}> element. End the tag <{outer} with >."
+        ),
+        fix: None,
+        rule: "tag-in-tag",
+    })
 }
 
 /// [`tag_end`] for each tag of one text, in order: forward while that is
@@ -1990,14 +2083,56 @@ fn has_class_attribute(b: &[u16]) -> bool {
     })
 }
 
-/// `/<\/name\b/gi` from `from`.
-fn closing_tag(t: &[u16], from: usize, name: &str) -> Option<usize> {
-    (from..t.len()).find(|&i| {
-        t[i] == LT
-            && starts_at(t, i + 1, "/")
-            && starts_at_ci(t, i + 2, name)
-            && t.get(i + 2 + name.len()).is_none_or(|&c| !is_word(c))
-    })
+/// `field-without-control` and `timeout-without-dialog`, on the text of each
+/// host that is its own: up to the closing tag that closes it, matched by
+/// nesting, and without what is in a host of the same kind inside it, as
+/// the component takes its parts. A field whose only control is in a field
+/// inside it has none, as the component warns. A session timeout is read
+/// only when its closing tag is written.
+fn check_own_text(
+    source: &[u16],
+    vocabulary: &Vocabulary,
+    nodes: &[crate::references::Node],
+    reading: Reading,
+) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    for (h, node) in nodes.iter().enumerate() {
+        let tag = node.name.as_str();
+        let timeout = tag == "lt-session-timeout";
+        if tag != "lt-field" && !timeout {
+            continue;
+        }
+        if timeout && node.after == node.close {
+            continue;
+        }
+        let Some(element) = vocabulary.elements.iter().find(|e| e.tag == tag) else {
+            continue;
+        };
+        let is_host = |n: &crate::references::Node| n.name == tag;
+        // An empty host has no nodes of its own, and its text is all there is.
+        let text = crate::parts::host_content(source, nodes, h, &is_host).map_or_else(
+            || vec![(node.end + 1, node.close.max(node.end + 1))],
+            |(_, text)| text,
+        );
+        let content: Utf16 = text
+            .iter()
+            .flat_map(|&(a, b)| source[a..b].iter().copied())
+            .collect();
+        let check = if timeout {
+            check_session_timeout
+        } else {
+            check_field
+        };
+        findings.extend(check(
+            tag,
+            node.name_start,
+            node.name_end,
+            &content,
+            &element.link,
+            reading,
+        ));
+    }
+    findings
 }
 
 /// All findings in the text, in the order they appear.
@@ -2025,11 +2160,13 @@ pub fn diagnose_visible(
             i += 1;
             continue;
         };
-        if inside.skips(i) {
+        if let Some(outer) = inside.around(i) {
+            findings.extend(tag_in_tag(&source, i, name_end, outer));
             in_tags.push(i);
             i = name_end;
             continue;
         }
+        let tag_start = i + 1;
         let tag = &source[i + 1..name_end];
         i = name_end;
         let Some(end) = ends.at(&source, name_end) else {
@@ -2046,7 +2183,7 @@ pub fn diagnose_visible(
         }
         let attributes = read_attributes(b, name_end);
         if nested {
-            inside.read(end, &attributes);
+            inside.read((tag_start, name_end), end, &attributes);
         }
         if !global && !has_class_attribute(b) {
             continue;
@@ -2145,32 +2282,6 @@ pub fn diagnose_visible(
                 reading,
             ));
         }
-
-        if tag == "lt-session-timeout" {
-            if let Some(close) = closing_tag(&source, end, "lt-session-timeout") {
-                findings.extend(check_session_timeout(
-                    &tag,
-                    name_start,
-                    name_end,
-                    &source[end + 1..close.max(end + 1)],
-                    &element.link,
-                    reading,
-                ));
-            }
-        }
-
-        if tag == "lt-field" {
-            let close = closing_tag(&source, end, "lt-field").unwrap_or(source.len());
-            let content = &source[(end + 1).min(close.max(end + 1))..close.max(end + 1)];
-            findings.extend(check_field(
-                &tag,
-                name_start,
-                name_end,
-                content,
-                &element.link,
-                reading,
-            ));
-        }
     }
     // The tree is built once and shared by the rules that need it. Only when
     // there is something from LO-TEK in the text, or a button or a link,
@@ -2194,6 +2305,7 @@ pub fn diagnose_visible(
         || built
     {
         let nodes = crate::references::tree(&source, reading);
+        findings.extend(check_own_text(&source, vocabulary, &nodes, reading));
         findings.extend(crate::nesting::check_nesting(&source, &nodes));
         findings.extend(crate::duplicates::check_duplicates(
             &source, &nodes, reading,
@@ -2251,7 +2363,8 @@ pub fn check_styles_visible(
             i += 1;
             continue;
         };
-        let skip = inside.skips(i);
+        let skip = inside.around(i).is_some();
+        let tag_start = i + 1;
         i = name_end;
         if skip {
             continue;
@@ -2266,7 +2379,7 @@ pub fn check_styles_visible(
         }
         let attributes = read_attributes(b, name_end);
         if nested {
-            inside.read(end, &attributes);
+            inside.read((tag_start, name_end), end, &attributes);
         }
         let Some(class_attribute) = attributes.iter().find(|a| equals(&a.name, "class")) else {
             continue;

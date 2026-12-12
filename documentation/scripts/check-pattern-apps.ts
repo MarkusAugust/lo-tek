@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url"
 import { type Browser, chromium, type Page } from "playwright"
 import { holdTestSlot } from "../../interfaces/scripts/test-slot"
 import * as steps from "./pattern-steps"
+import { open as openQuietly } from "./quiet"
 
 const path = (from: string) => fileURLToPath(new URL(from, import.meta.url))
 const JARS = path("../../kotlin/patterns/build/app/")
@@ -228,7 +229,7 @@ async function check(
       say(`the console says ${message.text()}`)
   })
   const open = async () => {
-    await page.goto(origin + at, { waitUntil: "networkidle" })
+    await openQuietly(page, origin + at)
   }
   await open()
   const links = await page

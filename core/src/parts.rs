@@ -340,18 +340,6 @@ fn has_directive(node: &Node) -> bool {
         .any(|a| DIRECTIVES.iter().any(|d| equals(&a.name, d)))
 }
 
-/// Whether the node is inside a `<template>`.
-fn in_template(nodes: &[Node], n: usize) -> bool {
-    let mut p = nodes[n].parent;
-    while let Some(i) = p {
-        if nodes[i].name == "template" {
-            return true;
-        }
-        p = nodes[i].parent;
-    }
-    false
-}
-
 /// A host: an element or a class with parts.
 struct Host<'a> {
     name: String,
@@ -372,28 +360,35 @@ fn first_sentence(description: &str) -> String {
     }
 }
 
-/// The nodes that belong to the host `h`, and its content in the text.
+/// The text of a host that is its own, as ranges of the source in order.
+pub(crate) type OwnText = Vec<(usize, usize)>;
+
+/// The nodes that belong to the host `h`, and its own text.
 ///
 /// The nodes are the descendants whose nearest host of the same kind is `h`,
 /// apart from what is inside a `<template>`: a field inside a field belongs
 /// to the inner field, like `part.closest(host.localName) === host` in the
-/// components. The content runs from the end of the opening tag to the
-/// closing tag, not the host's own attributes and not the text after it.
-/// `None` when the host is empty: when there is nothing in it but text, and
-/// no template to write the rest.
+/// components. The text runs from the end of the opening tag to the closing
+/// tag that closes it, matched by nesting, and leaves out what is in a host
+/// of the same kind inside it, as the nodes do; the opening tag of that host
+/// stays, since it is one of the nodes. It is given as ranges of the source,
+/// in order. Each host read its text to its end, through the hosts in it, so
+/// fields that never close, each in the one before, took the square of
+/// their number. `None` when the host is empty: when there is nothing in it
+/// but text, and no template to write the rest.
 pub(crate) fn host_content(
     source: &[u16],
     nodes: &[Node],
     h: usize,
     is_host: &dyn Fn(&Node) -> bool,
-) -> Option<(Vec<usize>, (usize, usize))> {
+) -> Option<(Vec<usize>, OwnText)> {
     // The nodes in the host whose nearest host it is, outside a <template>.
     // Another host in it is its own, and what is in that host or in a
     // <template> is passed over at once: each host looked at every node in
     // it, and up from each, so thousands of fields in fields took the cube.
     let mut own = Vec::new();
     let last = nodes[h].last;
-    let in_a_template = in_template(nodes, h);
+    let in_a_template = nodes[h].in_template;
     let mut n = h + 1;
     while n <= last {
         if !in_a_template {
@@ -405,19 +400,17 @@ pub(crate) fn host_content(
             n + 1
         };
     }
-    let from = nodes[h].end + 1;
-    let next = nodes
-        .get(last + 1)
-        .map_or(source.len(), |n| n.name_start.saturating_sub(1));
-    let close = format!("</{}", nodes[h].name);
-    let to = (from..next.max(from))
-        .rev()
-        .find(|&i| starts_at_ci(source, i, &close))
-        .unwrap_or(next.max(from));
-    if own.is_empty() && !decides_markup(&source[from..to]) {
+    let mut text = Vec::new();
+    let mut from = nodes[h].end + 1;
+    for &m in own.iter().filter(|&&m| is_host(&nodes[m])) {
+        text.push((from, nodes[m].end + 1));
+        from = nodes[m].after.max(nodes[m].end + 1);
+    }
+    text.push((from, nodes[h].close.max(from)));
+    if own.is_empty() && !text.iter().any(|&(a, b)| decides_markup(&source[a..b])) {
         return None;
     }
-    Some((own, (from, to)))
+    Some((own, text))
 }
 
 /// Whether the template decides the markup in the host: template syntax in
@@ -426,9 +419,10 @@ pub(crate) fn templated_host(
     source: &[u16],
     nodes: &[Node],
     own: &[usize],
-    (from, to): (usize, usize),
+    text: &[(usize, usize)],
 ) -> bool {
-    decides_markup(&source[from..to]) || own.iter().any(|&n| has_directive(&nodes[n]))
+    text.iter().any(|&(a, b)| decides_markup(&source[a..b]))
+        || own.iter().any(|&n| has_directive(&nodes[n]))
 }
 
 pub(crate) fn check_parts(source: &[u16], vocabulary: &Vocabulary, nodes: &[Node]) -> Vec<Finding> {
@@ -480,7 +474,7 @@ pub(crate) fn check_parts(source: &[u16], vocabulary: &Vocabulary, nodes: &[Node
             let Some((own, range)) = host_content(source, nodes, h, &*host.is) else {
                 continue;
             };
-            if templated_host(source, nodes, &own, range) {
+            if templated_host(source, nodes, &own, &range) {
                 continue;
             }
             for (k, part) in host.parts.iter().enumerate() {

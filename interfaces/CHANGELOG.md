@@ -139,11 +139,24 @@ says so under "Breaking".
 
 ### Added
 
+- **`lotek check` reports a tag that begins inside another tag**, with the
+  rule `tag-in-tag`, as when the `>` of the tag before is missing: in
+  `<input class="lt-input"` followed by `<p>` on the next line, the browser
+  reads `<p` as the name of an attribute of the `<input>`, and there is no
+  `<p>`. HTML calls it a parse error. A tag in an attribute, as
+  `render={() => <b />}` in JSX, in a template block or in a quoted value is
+  not reported.
 - **`diagnoseMarkup`, `diagnosePage` and `diagnoseRendered` take the
   project's own manifest,** as text in the option `manifest`, as `Lotek` does
   in Kotlin. A test in a project that has taken over components was told
   that every class of its own does not exist. Without the option, the
   manifest in the package applies, as before.
+- **`--lt-tooltip-pointer-events` lets the pointer through a tooltip's
+  bubble.** By default the bubble and the bridge to it take the pointer, so
+  the bubble can be moved into and stays, as WCAG 1.4.13 asks. With `none`,
+  set on the tooltip or an element around it, a bubble that lies over what
+  the pointer moves on to, and only repeats what can be seen, no longer
+  catches it.
 
 ### Changed
 
@@ -155,6 +168,24 @@ says so under "Breaking".
 
 ### Fixed
 
+- **A field, a suggestion or a radio group that an anatomy marks as required
+  gets `required` on its control.** The label or the legend showed the
+  marker, and the control did not say it, which `lotek check` notes. An
+  attribute in an anatomy can now follow an option or a setting,
+  `{ "when": "required" }` for an option of the anatomy's own builder
+  function and `{ "when": "legend.required" }` for a setting on a named
+  node, and `renderAnatomy()`, `Anatomies.render` in Kotlin and
+  `variantsOf()` read it. The anatomies are outside the 1.0 promise.
+- **`lt-tabs` selects the tab of the first panel when the tabs are in
+  another order than the panels,** as the page says. It selected the first
+  tab, whose panel is another, so the panel shown before registration was
+  swapped for another when the component was registered. Now the panel
+  stays, and only the line under the tab moves from the first tab, which
+  `tabs.css` marks before registration, to the selected one.
+- **`lt-tabs` does not start on a disabled tab.** When the markup said
+  nothing about which tab is selected, it took the tab of the first panel
+  even when that tab had `aria-disabled="true"`, which the page says cannot
+  be selected. It now starts on the first panel whose tab can be selected.
 - **Before `lt-tabs` is registered, the first tab does not look selected
   when the server has hidden a panel that lacks the class.** `tabs.css`
   looked for `hidden` only on `.lt-tabs__panel`, so the first tab turned
@@ -330,6 +361,21 @@ says so under "Breaking".
   text up to the next `>` in it: a class in it was reported twice, and
   `<div <div <div … >>>` took time with the square of the text. A tag with
   many values took the same.
+- **`lotek check` leaves out a `//` comment after code in a `.jsx`, `.tsx`,
+  `.astro` or `.svelte` file,** as in `const a = 1 // the <form> below`. A
+  tag in it was read as markup, and gave a form inside a form. A `//` after
+  a tag, a slash, an open quote or a colon on its line is still read, since
+  it can be text, a regular expression or an address, and so is a `/*`
+  after code.
+- **`lotek check` reads the text of each `<lt-field>` and
+  `<lt-session-timeout>` up to the closing tag that closes it, without what
+  is in another one inside it,** as the components take their parts. A
+  field whose only control is in a field inside it now gets
+  `field-without-control`, as the component warns in the console; before,
+  its text ran to the first `</lt-field>`, and the inner field's control
+  counted for it. Thousands of fields that never close, each in the one
+  before, took the square of their number, and now take a time that grows
+  with them.
 
 ## 0.51.0 (2026-12-05)
 

@@ -5180,6 +5180,9 @@
                     "attributes": {
                       "name": {
                         "hole": "name"
+                      },
+                      "required": {
+                        "when": "required"
                       }
                     }
                   },
@@ -5196,6 +5199,9 @@
                     "attributes": {
                       "name": {
                         "hole": "name"
+                      },
+                      "required": {
+                        "when": "required"
                       }
                     }
                   },
@@ -5208,6 +5214,9 @@
                     "attributes": {
                       "name": {
                         "hole": "name"
+                      },
+                      "required": {
+                        "when": "required"
                       }
                     }
                   },
@@ -5220,6 +5229,9 @@
                     "attributes": {
                       "name": {
                         "hole": "name"
+                      },
+                      "required": {
+                        "when": "required"
                       }
                     },
                     "children": [
@@ -7253,6 +7265,9 @@
                       },
                       "disabled": {
                         "hole": "disabled"
+                      },
+                      "required": {
+                        "when": "legend.required"
                       }
                     }
                   },
@@ -8567,6 +8582,9 @@
                 "attributes": {
                   "name": {
                     "hole": "name"
+                  },
+                  "required": {
+                    "when": "required"
                   }
                 }
               },
@@ -10482,7 +10500,8 @@
       "tooltip": {
         "--lt-tooltip-width": "16rem",
         "--lt-tooltip-padding": "var(--lt-spacing-1) var(--lt-spacing-2)",
-        "--lt-tooltip-radius": "var(--lt-spacing-1)"
+        "--lt-tooltip-radius": "var(--lt-spacing-1)",
+        "--lt-tooltip-pointer-events": "auto"
       }
     }
   }

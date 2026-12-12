@@ -542,17 +542,50 @@ fn svelte_takes_an_event_and_an_action_more_than_once() {
 }
 
 #[test]
-fn only_a_comment_that_begins_its_line_is_one() {
-    // What looks like the beginning of one is often something else, and
-    // hides nothing.
+fn what_looks_like_the_beginning_of_a_comment_hides_nothing() {
+    // A `/*` after code stays: only a reader of the whole language can tell
+    // where it begins, and a regular expression hid the file down to the
+    // next comment.
     for before in [
         "const a = b.replace(/\\/*$/, \"\")\nconst c = ",
         "const a = \"//x.example\"; ",
         "const a = 'src/*'; ",
+        "const a = b.replace(/\\/\\//g, \"\"); ",
+        "const u = `https://x.example`; ",
     ] {
         let text = format!("{before}<lt-fiel />\n/** The end. */");
         assert_eq!(one("a.tsx", &text).1, "lt-fiel", "{text}");
     }
+}
+
+#[test]
+fn a_line_comment_after_the_code_is_not_markup() {
+    // A `//` after code on its line, with no tag, slash, open quote or colon
+    // before it there, is a comment, and a tag in it is not markup.
+    for line in [
+        "const a = 1 // the <form> is below",
+        "const a = 1; // the <form> is below",
+        "save(); // the <form> is below",
+        "const a = \"x\" // the <form> is below",
+        "if (open) { close() } // the <form> closes",
+    ] {
+        clean("a.tsx", &format!("{line}\nreturn <form></form>"));
+    }
+    // In the text of an element it is text, and the tag after it closes the
+    // element.
+    clean(
+        "a.tsx",
+        "<a href=\"/jobs\">\n  {done(a)} // {total}</a>\n<a href=\"/\">Home</a>",
+    );
+    // A `/*` after code is read, as before.
+    assert_eq!(
+        one(
+            "a.tsx",
+            "const a = 1 /* the <form> */\nreturn <form></form>"
+        )
+        .0,
+        "invalid-nesting"
+    );
 }
 
 #[test]
@@ -855,10 +888,14 @@ fn tags_that_end_far_away_are_read_in_a_time_that_grows_with_the_text() {
 #[test]
 fn a_tag_in_another_tag_is_a_tag_only_in_an_attribute() {
     // HTML reads `<span` here as the name of an attribute of the <div>, and
-    // the class was reported twice, once for each.
+    // the class was reported twice, once for each. Now once, and the place
+    // where the `>` is missing.
     assert_eq!(
-        one("a.html", "<div <span class=\"lt-buton\">x</span>").0,
-        "unknown-class"
+        marks("a.html", "<div <span class=\"lt-buton\">x</span>"),
+        [
+            ("tag-in-tag".to_string(), "span".to_string()),
+            ("unknown-class".to_string(), "lt-buton".to_string())
+        ]
     );
     // In an expression it is a tag of its own.
     assert_eq!(
@@ -873,4 +910,96 @@ fn a_tag_in_another_tag_is_a_tag_only_in_an_attribute() {
         one("a.tsx", "<Foo render={() => <lt-fiel />} />").1,
         "lt-fiel"
     );
+}
+
+#[test]
+fn a_field_has_only_its_own_parts() {
+    // The component takes the parts whose nearest field it is, as
+    // `ownParts` does: a control in a field inside it is that field's.
+    let nested = |inner: &str| {
+        format!("<lt-field><label class=\"lt-label\">Outer</label><lt-field><label class=\"lt-label\">Inner</label>{inner}</lt-field></lt-field>")
+    };
+    for inner in ["<input name=\"a\">", "{{if .A}}<input name=\"a\">{{end}}"] {
+        assert_eq!(
+            marks("a.html", &nested(inner))
+                .iter()
+                .filter(|(rule, _)| rule == "field-without-control")
+                .count(),
+            1,
+            "{inner}"
+        );
+    }
+    // With its own control, and each field closed, nothing is wrong.
+    clean(
+        "a.html",
+        "<lt-field><label class=\"lt-label\" for=\"o\">Outer</label><input id=\"o\" name=\"o\"><lt-field><label class=\"lt-label\" for=\"i\">Inner</label><input id=\"i\" name=\"i\"></lt-field></lt-field>",
+    );
+    // A field closed by the end of what holds it has the text up to there.
+    clean(
+        "a.html",
+        "<div><lt-field><label class=\"lt-label\" for=\"a\">A</label><input id=\"a\" name=\"a\"></div><p>After</p>",
+    );
+}
+
+#[test]
+fn fields_in_fields_are_read_in_a_time_that_grows_with_them() {
+    // A loop that forgets </lt-field> nests each field in the one before.
+    // Each field read its text to its end, through the fields in it: the
+    // square of their number. Now each reads only its own.
+    let vocabulary = vocabulary();
+    let mut slow = Vec::new();
+    for (piece, reading) in [
+        ("<lt-field><label>A</label><input>", Reading::Template),
+        ("<lt-field><label>A</label><input>", Reading::Page),
+        ("<lt-field>", Reading::Template),
+        ("<lt-session-timeout><dialog>", Reading::Template),
+    ] {
+        let growth = growth(&vocabulary, reading, &|n| piece.repeat(n));
+        if growth >= 20.0 {
+            slow.push(format!(
+                "{piece:?} as {reading:?}: eight times the fields took {growth:.1} times as long"
+            ));
+        }
+    }
+    assert!(slow.is_empty(), "{}", slow.join("\n"));
+}
+
+#[test]
+fn a_tag_that_begins_in_another_tag_is_where_a_greater_than_is_missing() {
+    // While the `>` is missing, the browser reads `<p` as the name of an
+    // attribute of the tag before it, and the element is not there. The
+    // place is reported, rather than nothing at all.
+    assert_eq!(
+        one(
+            "a.html",
+            "<div class=\"lt-card\"\n<lt-field>x</lt-field></div>"
+        ),
+        ("tag-in-tag".into(), "lt-field".into())
+    );
+    let typing = marks(
+        "a.html",
+        "<input class=\"lt-input\" id=\"c\"\n<p class=\"lt-help-text\">Help</p>",
+    );
+    assert!(
+        typing.contains(&("tag-in-tag".into(), "p".into())),
+        "{typing:?}"
+    );
+    // A tag in an attribute is one of its own, in the languages that have
+    // them, and a `<` that is not a tag's is not one.
+    for (file, html) in [
+        ("a.tsx", "<Foo render={() => <div className=\"x\" />} />"),
+        ("a.astro", "<Card title={<b>Jobs</b>} />"),
+        ("a.svelte", "<Card render={(a) => a<b ? 1 : 2} />"),
+        ("a.vue", "<div v-if=\"a<b && c\">x</div>"),
+        ("a.html", "<input title=\"<b>bold</b>\">"),
+        ("a.twig", "<input {% if a<b %}checked{% endif %}>"),
+        ("a.blade.php", "<input @if($a < $b) disabled @endif>"),
+        ("a.html", "<input {{if lt .A .B}}checked{{end}}>"),
+        // A tag of the template language, as JSP's, is the template's.
+        ("a.jsp", "<input <c:if test=\"${a}\">checked</c:if>>"),
+        // In an unquoted value the browser keeps the `<` in the value.
+        ("a.html", "<a href=\"/\" title=x<y>Home</a>"),
+    ] {
+        clean(file, html);
+    }
 }

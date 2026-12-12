@@ -47,9 +47,9 @@ const AT_LARGE_TEXT = ["/", "/theme-builder/"]
  * than computes.
  *
  * With one tab the 59 pages took 32 seconds, and only 5 seconds of that was
- * CPU time: 19 per cent of one core. The rest was waiting for
- * `networkidle`. That is why it scales past the core count, and why the
- * number is eight and not four: 32 s with one tab, 8.7 with four, 5.0 with
+ * CPU time: 19 per cent of one core. The rest was waiting for the network
+ * to be quiet (`quiet.ts`). That is why it scales past the core count, and
+ * why the number is eight and not four: 32 s with one tab, 8.7 with four, 5.0 with
  * eight, 4.3 with twelve. After eight there is little left to gain.
  */
 /** What makes the page wider than `width`, as findings. */

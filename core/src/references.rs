@@ -132,6 +132,16 @@ pub(crate) struct Node {
     /// The nodes come in document order, so those in it are the ones after
     /// it up to this one.
     pub(crate) last: usize,
+    /// Where the element's content ends: at the `<` of its closing tag, of
+    /// the closing tag of an element around it that closes it too, or at
+    /// the end of the text. A void element has none.
+    pub(crate) close: usize,
+    /// Just after the element: after its closing tag, or where `close` is
+    /// when another tag closed it.
+    pub(crate) after: usize,
+    /// Whether an element around it is a `<template>`, whose content is not
+    /// on the page.
+    pub(crate) in_template: bool,
     pub(crate) attributes: Vec<ReadAttribute>,
     pub(crate) parent: Option<usize>,
 }
@@ -485,6 +495,7 @@ pub(crate) fn walk(source: &[u16], reading: Reading) -> (Vec<Node>, Vec<Item>) {
     let mut stack: Vec<usize> = Vec::new();
     let mut text_start = 0;
     let mut ends = TagEnds::default();
+    let mut in_foreign: Vec<bool> = Vec::new();
     let mut i = 0;
     while i < source.len() {
         let Some((closer, name_start, name_end)) = tag_at(source, i) else {
@@ -501,14 +512,19 @@ pub(crate) fn walk(source: &[u16], reading: Reading) -> (Vec<Node>, Vec<Item>) {
                 end: i,
             });
         }
+        let lt = i;
         text_start = end + 1;
         i = end + 1;
         let name = name_of(&source[name_start..name_end], reading);
         if closer {
+            // The closing tag closes the nearest open element of its name,
+            // and every element opened in it that is still open.
             if let Some(at) = stack.iter().rposition(|&n| nodes[n].name == name) {
                 let last = nodes.len() - 1;
-                for &open in &stack[at..] {
+                for (k, &open) in stack[at..].iter().enumerate() {
                     nodes[open].last = last;
+                    nodes[open].close = lt;
+                    nodes[open].after = if k == 0 { end + 1 } else { lt };
                 }
                 stack.truncate(at);
             }
@@ -518,11 +534,11 @@ pub(crate) fn walk(source: &[u16], reading: Reading) -> (Vec<Node>, Vec<Item>) {
         // A compiler closes every tag with a slash, also right after an
         // attribute: `<button {...props}/>`.
         let self_closes = self_closing(b) || (reading.compiled() && b.last() == Some(&SLASH));
-        let foreign = name == "svg"
-            || name == "math"
-            || stack
-                .iter()
-                .any(|&n| nodes[n].name == "svg" || nodes[n].name == "math");
+        // In SVG or MathML: the element, or one it is in. Kept for each
+        // node, since looking through the open elements for each was the
+        // square of how deep they nest.
+        let foreign =
+            name == "svg" || name == "math" || stack.last().is_some_and(|&p| in_foreign[p]);
         let mut attributes =
             read_attributes(if self_closes { &b[..b.len() - 1] } else { b }, name_end);
         if reading == Reading::Jsx {
@@ -537,17 +553,27 @@ pub(crate) fn walk(source: &[u16], reading: Reading) -> (Vec<Node>, Vec<Item>) {
             name_end: name_start + (name_end - name_start),
             end,
             last: nodes.len(),
+            close: source.len(),
+            after: source.len(),
+            in_template: stack
+                .last()
+                .is_some_and(|&p| nodes[p].in_template || nodes[p].name == "template"),
             attributes,
             parent: stack.last().copied(),
             name,
         });
         let index = nodes.len() - 1;
+        in_foreign.push(foreign);
         items.push(Item::Element(index));
         if !VOID.contains(&nodes[index].name.as_str())
             // A browser closes a tag with a slash only in SVG and MathML.
             && !(self_closes && (foreign || reading.compiled()))
         {
             stack.push(index);
+        } else {
+            // Nothing in it: its content ends where it does.
+            nodes[index].close = end + 1;
+            nodes[index].after = end + 1;
         }
     }
     // What is still open holds everything after it.

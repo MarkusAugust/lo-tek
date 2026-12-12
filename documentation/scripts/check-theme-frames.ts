@@ -191,7 +191,21 @@ async function choose(choice: Choice) {
 let compared = 0
 
 const code = await s.run(async () => {
+  /*
+   * Each frame loads its page once. The frames had `src` in the markup and
+   * `data-attr:src` for Datastar, which set the same address again when it
+   * started and loaded both pages a second time.
+   */
+  const loads: string[] = []
+  page.on("request", (request) => {
+    if (request.isNavigationRequest() && request.frame().parentFrame())
+      loads.push(new URL(request.url()).pathname)
+  })
   await s.open("/theme-builder/")
+  expect(
+    loads.length === APPEARANCES.length,
+    `the ${APPEARANCES.length} frames load their page once each, not ${loads.length} times in all: ${loads.join(", ")}`,
+  )
   // The builder opens with the dark frame alone, and this is about both.
   await showAppearances(page, "both")
 
