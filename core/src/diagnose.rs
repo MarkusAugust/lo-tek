@@ -998,10 +998,12 @@ fn has_tag(t: &[u16], name: &str) -> bool {
 }
 
 /// Whether something in the content is given by another file, which can give
-/// the control or the dialog: a component, and where a compiler reads the tags
-/// also anything else that [`is_filled_elsewhere`], an expression, as
-/// `{children}`, and the names with a dot or a colon, `<form.Field />` and
-/// `<svelte:element>`. An expression in a `<label>` is its text.
+/// the control or the dialog: a component, and in a template also a custom
+/// element and the names with a dot or a colon, as `<form.Field />`,
+/// `<svelte:element>`, Blade's `<x-input />` and `<livewire:email />`, and
+/// where a compiler reads the tags anything else that [`is_filled_elsewhere`]. Where a compiler reads the tags, an expression, as
+/// `{children}`, is one too. An expression in a `<label>` is its text. On the
+/// page the server sent, an element is what it is.
 fn has_unknown_markup(content: &[u16], reading: Reading) -> bool {
     let mut label = false;
     let mut i = 0;
@@ -1018,8 +1020,14 @@ fn has_unknown_markup(content: &[u16], reading: Reading) -> bool {
                 && content
                     .get(end)
                     .is_some_and(|&c| c == b'.' as u16 || c == b':' as u16);
-            if is_component(&name) || (reading.compiled() && (dotted || is_filled_elsewhere(&name)))
-            {
+            // `<slot>`, `<component>` and `<fragment>` are Vue's, Svelte's
+            // and Astro's; in any other template they are what they are.
+            let elsewhere = if reading.compiled() {
+                is_filled_elsewhere(&name)
+            } else {
+                name.contains('-') && !name.starts_with("lt-")
+            };
+            if is_component(&name) || (!reading.page() && (dotted || elsewhere)) {
                 return true;
             }
             if name == "label" {

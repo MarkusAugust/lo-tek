@@ -24,7 +24,7 @@
 //! finding it cannot stand behind.
 
 use crate::diagnose::{has_own_class, is_templated_content, is_templated_value, tag_end};
-use crate::references::{value, Node};
+use crate::references::{ancestors, value, Node};
 use crate::text::*;
 use crate::types::*;
 
@@ -568,8 +568,14 @@ pub(crate) fn check_part_values(
                     continue;
                 };
                 for &n in own.iter().filter(|&&n| matches(nodes, n, h, &list)) {
-                    // A class of the app's own can be what reads the value.
-                    if has_own_class(&nodes[n].attributes) {
+                    // A class of the app's own can be what reads the value:
+                    // on the part, on the host, or on what is between them,
+                    // as `.jobs td[data-align="center"]` reads it.
+                    if ancestors(nodes, n)
+                        .take_while(|&a| a != h)
+                        .chain([h])
+                        .any(|a| has_own_class(&nodes[a].attributes))
+                    {
                         continue;
                     }
                     for (name, takes) in &part.attributes {

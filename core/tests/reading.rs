@@ -685,3 +685,45 @@ fn a_dialog_can_have_its_host_in_another_piece() {
         "without-name"
     );
 }
+
+#[test]
+fn a_component_of_a_server_template_can_be_the_control() {
+    // Blade's components and Livewire's are rendered on the server, and
+    // what they render is in another file.
+    for inner in [
+        "<x-input name=\"email\" />",
+        "<x-forms.input name=\"email\" />",
+        "<livewire:email-input />",
+    ] {
+        let field = format!("<lt-field><label class=\"lt-label\">Email</label>{inner}</lt-field>");
+        clean("a.blade.php", &field);
+        clean(
+            "a.blade.php",
+            &format!("<lt-session-timeout><p>Ends soon</p>{inner}</lt-session-timeout>"),
+        );
+        // On the page the server sent, the element is what it is.
+        assert_eq!(one("page", &field).0, "field-without-control", "{field}");
+    }
+    // Vue's <component> is an element of no meaning in any other template.
+    assert_eq!(
+        one(
+            "a.blade.php",
+            "<lt-field><label class=\"lt-label\">Email</label><component></component></lt-field>"
+        )
+        .0,
+        "field-without-control"
+    );
+}
+
+#[test]
+fn a_class_of_its_own_on_the_table_can_read_the_value_of_a_cell() {
+    let table = |class: &str, row: &str| {
+        format!("<table class=\"{class}\"><caption>Jobs</caption><tr{row}><td data-align=\"center\">2</td></tr></table>")
+    };
+    clean("a.html", &table("lt-table jobs", ""));
+    clean("a.html", &table("lt-table", " class=\"total\""));
+    assert_eq!(
+        one("a.html", &table("lt-table", "")).0,
+        "invalid-class-value"
+    );
+}

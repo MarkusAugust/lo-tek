@@ -247,6 +247,15 @@ says so under "Breaking".
   next line.** A compound with no space to break at, as German has, ran out
   of its box and let a page on a phone scroll sideways. It breaks only when
   it does not fit on a line of its own, so other headings look as before.
+- **`lotek check`: a component of a server template in `<lt-field>` can be
+  its control,** such as `<x-input />` in Blade or `<livewire:email />`. The
+  field was told it had no control, though the server renders one. On a
+  whole page an element is still what it is.
+- **`lotek check`: a class of the app's own on an `lt-table` can read a
+  value on a cell,** as `.jobs td[data-align="center"]` does. Only a class
+  on the cell itself was taken into account, so `data-align="center"` in
+  `<table class="lt-table jobs">` was reported as a value the table does not
+  have.
 
 ## 0.51.0 (2026-12-05)
 
