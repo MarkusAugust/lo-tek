@@ -2043,14 +2043,56 @@ fn has_class_attribute(b: &[u16]) -> bool {
     })
 }
 
-/// `/<\/name\b/gi` from `from`.
-fn closing_tag(t: &[u16], from: usize, name: &str) -> Option<usize> {
-    (from..t.len()).find(|&i| {
-        t[i] == LT
-            && starts_at(t, i + 1, "/")
-            && starts_at_ci(t, i + 2, name)
-            && t.get(i + 2 + name.len()).is_none_or(|&c| !is_word(c))
-    })
+/// `field-without-control` and `timeout-without-dialog`, on the text of each
+/// host that is its own: up to the closing tag that closes it, matched by
+/// nesting, and without what is in a host of the same kind inside it, as
+/// the component takes its parts. A field whose only control is in a field
+/// inside it has none, as the component warns. A session timeout is read
+/// only when its closing tag is written.
+fn check_own_text(
+    source: &[u16],
+    vocabulary: &Vocabulary,
+    nodes: &[crate::references::Node],
+    reading: Reading,
+) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    for (h, node) in nodes.iter().enumerate() {
+        let tag = node.name.as_str();
+        let timeout = tag == "lt-session-timeout";
+        if tag != "lt-field" && !timeout {
+            continue;
+        }
+        if timeout && node.after == node.close {
+            continue;
+        }
+        let Some(element) = vocabulary.elements.iter().find(|e| e.tag == tag) else {
+            continue;
+        };
+        let is_host = |n: &crate::references::Node| n.name == tag;
+        // An empty host has no nodes of its own, and its text is all there is.
+        let text = crate::parts::host_content(source, nodes, h, &is_host).map_or_else(
+            || vec![(node.end + 1, node.close.max(node.end + 1))],
+            |(_, text)| text,
+        );
+        let content: Utf16 = text
+            .iter()
+            .flat_map(|&(a, b)| source[a..b].iter().copied())
+            .collect();
+        let check = if timeout {
+            check_session_timeout
+        } else {
+            check_field
+        };
+        findings.extend(check(
+            tag,
+            node.name_start,
+            node.name_end,
+            &content,
+            &element.link,
+            reading,
+        ));
+    }
+    findings
 }
 
 /// All findings in the text, in the order they appear.
@@ -2198,32 +2240,6 @@ pub fn diagnose_visible(
                 reading,
             ));
         }
-
-        if tag == "lt-session-timeout" {
-            if let Some(close) = closing_tag(&source, end, "lt-session-timeout") {
-                findings.extend(check_session_timeout(
-                    &tag,
-                    name_start,
-                    name_end,
-                    &source[end + 1..close.max(end + 1)],
-                    &element.link,
-                    reading,
-                ));
-            }
-        }
-
-        if tag == "lt-field" {
-            let close = closing_tag(&source, end, "lt-field").unwrap_or(source.len());
-            let content = &source[(end + 1).min(close.max(end + 1))..close.max(end + 1)];
-            findings.extend(check_field(
-                &tag,
-                name_start,
-                name_end,
-                content,
-                &element.link,
-                reading,
-            ));
-        }
     }
     // The tree is built once and shared by the rules that need it. Only when
     // there is something from LO-TEK in the text, or a button or a link,
@@ -2247,6 +2263,7 @@ pub fn diagnose_visible(
         || built
     {
         let nodes = crate::references::tree(&source, reading);
+        findings.extend(check_own_text(&source, vocabulary, &nodes, reading));
         findings.extend(crate::nesting::check_nesting(&source, &nodes));
         findings.extend(crate::duplicates::check_duplicates(
             &source, &nodes, reading,

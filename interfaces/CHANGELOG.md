@@ -336,6 +336,15 @@ says so under "Breaking".
   a tag, a slash, an open quote or a colon on its line is still read, since
   it can be text, a regular expression or an address, and so is a `/*`
   after code.
+- **`lotek check` reads the text of each `<lt-field>` and
+  `<lt-session-timeout>` up to the closing tag that closes it, without what
+  is in another one inside it,** as the components take their parts. A
+  field whose only control is in a field inside it now gets
+  `field-without-control`, as the component warns in the console; before,
+  its text ran to the first `</lt-field>`, and the inner field's control
+  counted for it. Thousands of fields that never close, each in the one
+  before, took the square of their number, and now take a time that grows
+  with them.
 
 ## 0.51.0 (2026-12-05)
 

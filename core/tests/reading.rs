@@ -907,3 +907,55 @@ fn a_tag_in_another_tag_is_a_tag_only_in_an_attribute() {
         "lt-fiel"
     );
 }
+
+#[test]
+fn a_field_has_only_its_own_parts() {
+    // The component takes the parts whose nearest field it is, as
+    // `ownParts` does: a control in a field inside it is that field's.
+    let nested = |inner: &str| {
+        format!("<lt-field><label class=\"lt-label\">Outer</label><lt-field><label class=\"lt-label\">Inner</label>{inner}</lt-field></lt-field>")
+    };
+    for inner in ["<input name=\"a\">", "{{if .A}}<input name=\"a\">{{end}}"] {
+        assert_eq!(
+            marks("a.html", &nested(inner))
+                .iter()
+                .filter(|(rule, _)| rule == "field-without-control")
+                .count(),
+            1,
+            "{inner}"
+        );
+    }
+    // With its own control, and each field closed, nothing is wrong.
+    clean(
+        "a.html",
+        "<lt-field><label class=\"lt-label\" for=\"o\">Outer</label><input id=\"o\" name=\"o\"><lt-field><label class=\"lt-label\" for=\"i\">Inner</label><input id=\"i\" name=\"i\"></lt-field></lt-field>",
+    );
+    // A field closed by the end of what holds it has the text up to there.
+    clean(
+        "a.html",
+        "<div><lt-field><label class=\"lt-label\" for=\"a\">A</label><input id=\"a\" name=\"a\"></div><p>After</p>",
+    );
+}
+
+#[test]
+fn fields_in_fields_are_read_in_a_time_that_grows_with_them() {
+    // A loop that forgets </lt-field> nests each field in the one before.
+    // Each field read its text to its end, through the fields in it: the
+    // square of their number. Now each reads only its own.
+    let vocabulary = vocabulary();
+    let mut slow = Vec::new();
+    for (piece, reading) in [
+        ("<lt-field><label>A</label><input>", Reading::Template),
+        ("<lt-field><label>A</label><input>", Reading::Page),
+        ("<lt-field>", Reading::Template),
+        ("<lt-session-timeout><dialog>", Reading::Template),
+    ] {
+        let growth = growth(&vocabulary, reading, &|n| piece.repeat(n));
+        if growth >= 20.0 {
+            slow.push(format!(
+                "{piece:?} as {reading:?}: eight times the fields took {growth:.1} times as long"
+            ));
+        }
+    }
+    assert!(slow.is_empty(), "{}", slow.join("\n"));
+}

@@ -236,6 +236,16 @@ struct Dom {
     /// The elements whose name is written with a capital letter, like
     /// `<Label />`: a component of a framework, which renders what it likes.
     cased: std::collections::HashSet<usize>,
+    /// For each node, once asked: whether it or a node around it has
+    /// `aria-hidden="true"`, is a `<noscript>` or an `<svg>`, and whether it
+    /// is rendered. Each is
+    /// the node's own answer or its parent's, and was asked again up through
+    /// every parent for every node, which took the square of how deep the
+    /// elements nest.
+    hidden_above: std::cell::RefCell<Vec<Option<bool>>>,
+    noscript_above: std::cell::RefCell<Vec<Option<bool>>>,
+    svg_above: std::cell::RefCell<Vec<Option<bool>>>,
+    rendered: std::cell::RefCell<Vec<Option<bool>>>,
 }
 
 impl Dom {
@@ -331,6 +341,7 @@ impl Dom {
             .filter(|(_, e)| is_component(&e.name))
             .map(|(i, _)| i + 1)
             .collect();
+        let count = nodes.len();
         let mut dom = Dom {
             nodes,
             facts,
@@ -338,6 +349,10 @@ impl Dom {
             starts,
             labels: std::collections::HashMap::new(),
             cased,
+            hidden_above: std::cell::RefCell::new(vec![None; count]),
+            noscript_above: std::cell::RefCell::new(vec![None; count]),
+            svg_above: std::cell::RefCell::new(vec![None; count]),
+            rendered: std::cell::RefCell::new(vec![None; count]),
         };
         // HTML: a label with `for` labels the first element with that id,
         // when it is labelable; one without labels its first labelable
@@ -685,9 +700,7 @@ const SVG_UNRENDERED: &[&str] = &[
 ];
 
 fn in_svg(dom: &Dom, n: usize) -> bool {
-    std::iter::once(n)
-        .chain(dom.ancestors(n))
-        .any(|a| dom.name(a) == Some("svg"))
+    above(dom, &dom.svg_above, n, |i| dom.name(i) == Some("svg"))
 }
 
 /// A value from a template, like `${id}` or `{id}`.
@@ -1170,12 +1183,41 @@ fn has_name_attribute(dom: &Dom, n: usize) -> bool {
         .any(|a| dom.attribute(n, a).is_some_and(|v| !v.trim().is_empty()))
 }
 
+/// Whether the node or a node around it answers yes, with the answers kept
+/// in `cache`: a node's answer is its own or its parent's.
+fn above(
+    dom: &Dom,
+    cache: &std::cell::RefCell<Vec<Option<bool>>>,
+    n: usize,
+    own: impl Fn(usize) -> bool,
+) -> bool {
+    // Up to the first node with an answer, then down again with it.
+    let mut path = Vec::new();
+    let mut at = Some(n);
+    let mut answer = false;
+    while let Some(i) = at {
+        if let Some(known) = cache.borrow()[i] {
+            answer = known;
+            break;
+        }
+        path.push(i);
+        at = dom.nodes[i].parent;
+    }
+    let mut cache = cache.borrow_mut();
+    for &i in path.iter().rev() {
+        answer = answer || own(i);
+        cache[i] = Some(answer);
+    }
+    answer
+}
+
 /// Whether the element is rendered. Text is rendered when its parent is.
 fn visible(dom: &Dom, n: usize) -> Result<bool, String> {
     // With scripting on, `<noscript>` is raw text that `outerHTML` writes out
     // as markup: none of it is rendered, and none of it has facts.
-    if dom.name(n) == Some("noscript") || dom.ancestors(n).any(|a| dom.name(a) == Some("noscript"))
-    {
+    if above(dom, &dom.noscript_above, n, |i| {
+        dom.name(i) == Some("noscript")
+    }) {
         return Ok(false);
     }
     rendered(dom, n)
@@ -1187,11 +1229,16 @@ fn visible(dom: &Dom, n: usize) -> Result<bool, String> {
 /// thousands deep, each node took the square of its depth, and a page the
 /// cube.
 fn rendered(dom: &Dom, n: usize) -> Result<bool, String> {
-    match dom.name(n) {
+    if let Some(known) = dom.rendered.borrow()[n] {
+        return Ok(known);
+    }
+    let answer = match dom.name(n) {
         None => dom.nodes[n].parent.map_or(Ok(true), |p| rendered(dom, p)),
         Some("#document") => Ok(true),
         Some(_) => dom.facts.visible(dom, n),
-    }
+    }?;
+    dom.rendered.borrow_mut()[n] = Some(answer);
+    Ok(answer)
 }
 
 fn missing(tag: &str, fact: &str) -> String {
@@ -1206,9 +1253,7 @@ fn block(dom: &Dom, n: usize) -> Result<bool, String> {
 
 /// Hidden from the tree: not rendered, or `aria-hidden="true"` on it or above it.
 fn excluded(dom: &Dom, n: usize) -> Result<bool, String> {
-    let aria_hidden = std::iter::once(n)
-        .chain(dom.ancestors(n))
-        .any(|a| dom.is_true(a, "aria-hidden"));
+    let aria_hidden = above(dom, &dom.hidden_above, n, |i| dom.is_true(i, "aria-hidden"));
     Ok(aria_hidden || !visible(dom, n)?)
 }
 
@@ -1572,9 +1617,13 @@ fn native_label(
 /// The first labelable element inside a label, in tree order.
 fn first_labelable(dom: &Dom, label: usize) -> Option<usize> {
     // The elements come in tree order, before the text nodes, so the label's
-    // descendants are the elements right after it.
+    // descendants are the elements right after it: each has its parent
+    // between the label and itself. Looked up through all the ancestors of
+    // the element after a label, labels nested deep took the square.
     (label + 1..dom.nodes.len())
-        .take_while(|&c| dom.name(c).is_some() && dom.ancestors(c).any(|a| a == label))
+        .take_while(|&c| {
+            dom.name(c).is_some() && dom.nodes[c].parent.is_some_and(|p| p >= label && p < c)
+        })
         .find(|&c| match dom.name(c) {
             Some("button" | "meter" | "output" | "progress" | "select" | "textarea") => true,
             Some("input") => !dom
@@ -1913,10 +1962,10 @@ impl MarkupNames {
     /// `aria-hidden="true"` on it or above it. A `hidden` element is not: it
     /// can be shown, and then needs its name.
     pub fn aria_hidden(&self, i: usize) -> bool {
-        let n = i + 1;
-        std::iter::once(n)
-            .chain(self.dom.ancestors(n))
-            .any(|a| self.dom.is_true(a, "aria-hidden"))
+        let dom = &self.dom;
+        above(dom, &dom.hidden_above, i + 1, |a| {
+            dom.is_true(a, "aria-hidden")
+        })
     }
 
     /// The text the element gives what `aria-labelledby` points at it: its
