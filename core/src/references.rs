@@ -10,8 +10,8 @@ use std::collections::{HashMap, HashSet};
 
 use crate::accessibility::is_known_role;
 use crate::diagnose::{
-    attribute, class_from_elsewhere, followed_by_end, read_attributes, spread, tag_end,
-    ReadAttribute,
+    attribute, class_from_elsewhere, followed_by_end, read_attributes, spread, ReadAttribute,
+    TagEnds,
 };
 use crate::text::*;
 use crate::types::*;
@@ -126,6 +126,8 @@ pub(crate) struct Node {
     pub(crate) name: String,
     pub(crate) name_start: usize,
     pub(crate) name_end: usize,
+    /// The index of the `>` that ends the tag.
+    pub(crate) end: usize,
     pub(crate) attributes: Vec<ReadAttribute>,
     pub(crate) parent: Option<usize>,
 }
@@ -367,6 +369,7 @@ pub fn page_source_with_comments(text: &[u16]) -> Utf16 {
 /// The text with what is not part of the page blanked out, and the comments
 /// too when `comments` is true.
 fn hidden(text: &[u16], comments: bool) -> Utf16 {
+    let mut ends = TagEnds::default();
     let mut ranges: Vec<(usize, usize)> = Vec::new();
     let mut i = 0;
     while i < text.len() {
@@ -385,7 +388,7 @@ fn hidden(text: &[u16], comments: bool) -> Utf16 {
             i = lt + 1;
             continue;
         };
-        let Some(end) = tag_end(text, name_end) else {
+        let Some(end) = ends.at(text, name_end) else {
             break;
         };
         i = end + 1;
@@ -477,13 +480,14 @@ pub(crate) fn walk(source: &[u16], reading: Reading) -> (Vec<Node>, Vec<Item>) {
     let mut items: Vec<Item> = Vec::new();
     let mut stack: Vec<usize> = Vec::new();
     let mut text_start = 0;
+    let mut ends = TagEnds::default();
     let mut i = 0;
     while i < source.len() {
         let Some((closer, name_start, name_end)) = tag_at(source, i) else {
             i += 1;
             continue;
         };
-        let Some(end) = tag_end(source, name_end) else {
+        let Some(end) = ends.at(source, name_end) else {
             break;
         };
         if i > text_start {
@@ -523,6 +527,7 @@ pub(crate) fn walk(source: &[u16], reading: Reading) -> (Vec<Node>, Vec<Item>) {
         nodes.push(Node {
             name_start,
             name_end: name_start + (name_end - name_start),
+            end,
             attributes,
             parent: stack.last().copied(),
             name,

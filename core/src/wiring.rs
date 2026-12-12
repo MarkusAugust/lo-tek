@@ -25,7 +25,7 @@ use std::collections::HashMap;
 
 use crate::diagnose::{
     attribute, class_from_elsewhere, flag_as_written, is_spread, is_templated, is_templated_value,
-    shorthand, spread, tag_end,
+    shorthand, spread,
 };
 use crate::parts::{host_content, matches, parse, templated_host};
 use crate::references::{decode, fragment, has_class, non_empty, value, within, Node};
@@ -711,7 +711,7 @@ impl Host<'_> {
         }
         // The template decides it: syntax in the tag, a spread, or a binding
         // next to the written attribute.
-        let end = tag_end(self.source, host.name_end)?;
+        let end = host.end;
         if is_templated(&self.source[host.name_end..end])
             || spread(&host.attributes)
             || bound(host, "disabled")

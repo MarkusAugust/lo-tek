@@ -727,3 +727,43 @@ fn a_class_of_its_own_on_the_table_can_read_the_value_of_a_cell() {
         "invalid-class-value"
     );
 }
+
+#[test]
+fn tags_that_never_end_are_read_in_a_time_that_grows_with_the_text() {
+    // Several hundred kB of `{` that never close in tags took over twelve
+    // seconds: every tag looked for its end through the rest of the text,
+    // and at every brace for the brace that closes it. An absolute limit
+    // fails on a loaded machine, so each text is read at two sizes, eight
+    // times apart, as in `a_long_form_is_read_in_time` in names.rs. Linear
+    // work grows about eight times, quadratic 64 and cubic 512.
+    let vocabulary = vocabulary();
+    let mut slow = Vec::new();
+    for (piece, reading) in [
+        ("<div {", Reading::Template),
+        ("<div {", Reading::Jsx),
+        ("<div {>", Reading::Template),
+        ("<a b={", Reading::Jsx),
+        ("<div { ", Reading::Template),
+        ("<div ", Reading::Template),
+        ("<div title=\"x ", Reading::Template),
+        ("<lt-field {", Reading::Page),
+    ] {
+        let text = |n: usize| utf16(&piece.repeat(n));
+        let time = |source: &[u16]| {
+            let started = std::time::Instant::now();
+            diagnose(source, &vocabulary, None, reading);
+            started.elapsed()
+        };
+        let (small, large) = (text(250), text(2000));
+        let (mut once, mut eight_times) = (std::time::Duration::MAX, std::time::Duration::MAX);
+        for _ in 0..2 {
+            once = once.min(time(&small)).min(time(&small));
+            eight_times = eight_times.min(time(&large));
+        }
+        let growth = eight_times.as_secs_f64() / once.as_secs_f64();
+        if growth >= 20.0 {
+            slow.push(format!("{piece:?} as {reading:?}: eight times the text took {growth:.1} times as long: {once:?} and {eight_times:?}"));
+        }
+    }
+    assert!(slow.is_empty(), "{}", slow.join("\n"));
+}

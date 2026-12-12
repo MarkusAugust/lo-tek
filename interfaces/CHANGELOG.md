@@ -256,6 +256,12 @@ says so under "Breaking".
   on the cell itself was taken into account, so `data-align="center"` in
   `<table class="lt-table jobs">` was reported as a value the table does not
   have.
+- **`lotek check` and the editors read a text with many tags that never end
+  in a time that grows with the text.** Each tag looked for its end through
+  the rest of the text, and at each `{` that never closes for the brace that
+  closes it, so 400 kB of `<div {`, `<input value={` or `<div ` took more
+  than twenty seconds, and of `<div {>` eleven. Each now takes a few
+  hundredths of a second.
 
 ## 0.51.0 (2026-12-05)
 

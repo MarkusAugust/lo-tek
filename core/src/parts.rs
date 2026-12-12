@@ -23,7 +23,7 @@
 //! comma. A selector it does not understand is skipped rather than giving a
 //! finding it cannot stand behind.
 
-use crate::diagnose::{has_own_class, is_templated_content, is_templated_value, tag_end};
+use crate::diagnose::{has_own_class, is_templated_content, is_templated_value};
 use crate::references::{ancestors, value, Node};
 use crate::text::*;
 use crate::types::*;
@@ -418,7 +418,7 @@ pub(crate) fn host_content(
             own.push(n);
         }
     }
-    let from = tag_end(source, nodes[h].name_end).map_or(nodes[h].name_end, |e| e + 1);
+    let from = nodes[h].end + 1;
     let next = nodes
         .get(last + 1)
         .map_or(source.len(), |n| n.name_start.saturating_sub(1));
