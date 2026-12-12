@@ -1668,12 +1668,22 @@ describe("lt-term", () => {
   })
 
   it("marks the word whose card is open", async () => {
+    // The test before clicked the word, and this one mounts a new word under
+    // the mouse. WebKit sends it `pointerenter` about 90 ms later, and where
+    // `paint()` took longer than that and the hover delay, the card was open
+    // when the closed look was read.
+    await parkMouse()
     page1()
     await paint()
     const word = $("word")
+    expect(word.getAttribute("aria-expanded"), "closed at first").not.toBe(
+      "true",
+    )
     const closed = getComputedStyle(word).backgroundColor
     await userEvent.click(word)
-    await paint()
+    expect(word.getAttribute("aria-expanded"), "open after the click").toBe(
+      "true",
+    )
     expect(getComputedStyle(word).backgroundColor).not.toBe(closed)
   })
 
