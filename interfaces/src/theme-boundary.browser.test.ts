@@ -174,4 +174,30 @@ describe("a theme boundary", () => {
       style.remove()
     }
   })
+
+  it("lets a ring of the page's own for a theme reach what is in a section", () => {
+    // "A colour for each theme" on the customising page writes
+    // `--lt-focus-ring` in the page's own `[data-theme="dark"]` rule. A
+    // change that set the ring on the children of a theme from LO-TEK's own
+    // copy gave a button in a dark section LO-TEK's ring and not this one.
+    const style = document.createElement("style")
+    style.textContent = `
+      :root { --lt-focus-ring: 2px solid rgb(0, 128, 0); }
+      [data-theme="light"] { --lt-focus-ring: 2px solid rgb(0, 128, 0); }
+      [data-theme="dark"] { --lt-focus-ring: 2px solid rgb(255, 0, 255); }`
+    document.head.append(style)
+    try {
+      page(`
+        <section data-theme="dark">
+          <button class="lt-button" id="button" type="button">Button</button>
+          <div><a class="lt-link" href="#top" id="link">Link</a></div>
+        </section>`)
+      for (const id of ["button", "link"])
+        expect(ringIn(document.getElementById(id) as HTMLElement)).toBe(
+          "rgb(255, 0, 255)",
+        )
+    } finally {
+      style.remove()
+    }
+  })
 })

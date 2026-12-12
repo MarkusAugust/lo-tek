@@ -38,9 +38,10 @@
  * So it leaves alone two elements with no text beside them outside a
  * paragraph, text next to an input or an image, and text next to a block.
  * It also leaves alone the first text inside an element and the last before
- * its closing tag, punctuation after an element, and everything that is not
- * markup: the frontmatter, the code around the JSX, and what `<script>` and
- * `<style>` hold.
+ * its closing tag, the text that ends an Astro template, which the compiler
+ * keeps with its line break, punctuation after an element, and everything
+ * that is not markup: the frontmatter, the code around the JSX, and what
+ * `<script>` and `<style>` hold.
  */
 
 export type Language = "astro" | "jsx"
@@ -245,6 +246,24 @@ export function gluedWords(source: string, language: Language): Glued[] {
   const found: Glued[] = []
   const lineAt = (index: number) => code.slice(0, index).split("\n").length
 
+  /*
+   * The text that ends an Astro template keeps what it is written with,
+   * its line break first, so the line break stays a space there. Elsewhere
+   * at the top level the compiler takes the line break away as in any
+   * element. A `<style>` after the text does not count, since the compiler
+   * moves it out of the template; a comment or a `<script>` does, and is
+   * read in `source`, where the comments are not blanked. Seen in
+   * `@astrojs/compiler-rs` 0.5.2.
+   */
+  const endsTheTemplate = (parent: Element, node: Node) =>
+    language === "astro" &&
+    parent === root &&
+    node.kind === "text" &&
+    source
+      .slice(node.start + node.raw.trimEnd().length)
+      .replace(/<style\b[\s\S]*?<\/style>/gi, "")
+      .trim() === ""
+
   /** Looks at what stands side by side among the children of `parent`. */
   const look = (parent: Element) => {
     const running =
@@ -291,7 +310,12 @@ export function gluedWords(source: string, language: Language): Glued[] {
         child.kind === "text"
           ? child.raw.slice(0, child.raw.length - child.raw.trimStart().length)
           : ""
-      if (before && (gap + lead).includes("\n") && glued(before, child))
+      if (
+        before &&
+        (gap + lead).includes("\n") &&
+        !endsTheTemplate(parent, child) &&
+        glued(before, child)
+      )
         found.push({
           line: lineAt(
             before.kind === "text"
@@ -605,6 +629,30 @@ export function selfTest(): string[] {
       "jsx",
       'const [open, setOpen] = useState<boolean>(false)\nconst small = a < b\n// A link\nconst link = <a href="#x">act</a>\nconst next = 1\nexport function Page() {\n  return open ? <b>yes</b> : null\n}',
       [],
+    ],
+    [
+      "at the top level of a template, as in any element",
+      "astro",
+      'The death was an\n<a href="#x">act</a>\nHello\n{name}',
+      ["anact", "actHello", "Hello{name}"],
+    ],
+    [
+      "the text that ends a template, after an element",
+      "astro",
+      '<a href="#x">act of God</a>\nis not covered.\n<style>\n  a { color: red }\n</style>\n',
+      [],
+    ],
+    [
+      "the text that ends a template, after an expression",
+      "astro",
+      "{name}\n  is here.",
+      [],
+    ],
+    [
+      "text with a comment after it, at the end of a template",
+      "astro",
+      '<a href="#x">act of God</a>\nis not covered.\n<!-- the term -->',
+      ["Godis"],
     ],
     [
       "script and style in a template",

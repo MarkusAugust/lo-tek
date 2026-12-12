@@ -531,6 +531,150 @@ describe("lt-term", () => {
     expect($("panel").matches(":popover-open")).toBe(false)
   })
 
+  describe("a word in a popover's panel", () => {
+    // The recipe's panel, which the browser closes on a press outside it,
+    // and a panel the component makes manual, which the component closes.
+    const panels = {
+      auto: `<lt-popover id="menu">
+          <button class="lt-button" type="button" popovertarget="panel" aria-controls="panel" aria-expanded="false">Policy</button>
+          <div class="lt-popover" id="panel" popover="auto">
+            <p>Paid unless an <lt-term><a ${attr(SIGNAL.word)} id="word">act of God</a></lt-term>.</p>
+          </div>
+        </lt-popover>`,
+      manual: `<lt-popover id="menu">
+          <button class="lt-button" type="button">Policy</button>
+          <div class="lt-popover" id="panel">
+            <p>Paid unless an <lt-term><a ${attr(SIGNAL.word)} id="word">act of God</a></lt-term>.</p>
+          </div>
+        </lt-popover>`,
+    }
+
+    async function openPanel(kind: keyof typeof panels) {
+      defineLtPopover()
+      mount(
+        `<button class="lt-button" type="button" id="outside">Outside</button>${panels[kind]}${GLOSSARY}`,
+      )
+      await paint()
+      ;(document.getElementById("menu") as LtPopover).show()
+      await paint()
+    }
+
+    async function openCard(kind: keyof typeof panels) {
+      await openPanel(kind)
+      await userEvent.click($("word"))
+      await paint()
+      expect($("term-signal").matches(":popover-open")).toBe(true)
+      expect($("panel").matches(":popover-open")).toBe(true)
+    }
+
+    const state = () => ({
+      panel: $("panel").matches(":popover-open"),
+      card: $("term-signal").matches(":popover-open"),
+      host: $("menu").hasAttribute("open"),
+      expanded: $("word").getAttribute("aria-expanded"),
+    })
+
+    for (const kind of ["auto", "manual"] as const) {
+      describe(`that is ${kind}`, () => {
+        afterEach(parkMouse)
+
+        it("keeps the panel and the card open on a press in the card", async () => {
+          await openCard(kind)
+          await userEvent.click($("term-signal").querySelector("dt") as Element)
+          await rest()
+          expect(state()).toEqual({
+            panel: true,
+            card: true,
+            host: true,
+            expanded: "true",
+          })
+        })
+
+        it("keeps the panel open while the focus is on a link in the card", async () => {
+          await openCard(kind)
+          $("in-card").focus()
+          await rest()
+          expect(state()).toEqual({
+            panel: true,
+            card: true,
+            host: true,
+            expanded: "true",
+          })
+        })
+
+        it("closes only the card on a second press on the word", async () => {
+          await openCard(kind)
+          await userEvent.click($("word"))
+          await rest()
+          expect(state()).toEqual({
+            panel: true,
+            card: false,
+            host: true,
+            expanded: "false",
+          })
+          expect($("term-signal").hasAttribute("popover")).toBe(false)
+        })
+
+        it("closes the card and the panel on a press outside both", async () => {
+          await openCard(kind)
+          await userEvent.click($("outside"))
+          await rest()
+          expect(state()).toEqual({
+            panel: false,
+            card: false,
+            host: false,
+            expanded: "false",
+          })
+          expect($("term-signal").hasAttribute("popover")).toBe(false)
+        })
+
+        it("keeps a second popover from the panel open while the mouse rests on the word", async () => {
+          await openPanel(kind)
+          $("panel").insertAdjacentHTML(
+            "beforeend",
+            `<button class="lt-button" type="button" id="more" popovertarget="more-panel">More</button>
+            <div id="more-panel" popover="auto" style="inset: auto auto 0 0"><p>More terms.</p></div>`,
+          )
+          await userEvent.click($("more"))
+          await rest()
+          expect($("more-panel").matches(":popover-open")).toBe(true)
+
+          try {
+            await userEvent.hover($("word"))
+            await rest(800)
+            expect({
+              ...state(),
+              more: $("more-panel").matches(":popover-open"),
+            }).toEqual({
+              panel: true,
+              card: true,
+              host: true,
+              expanded: "true",
+              more: true,
+            })
+          } finally {
+            $("more-panel").hidePopover()
+          }
+        })
+
+        it("keeps the panel and the card open on a press in a card the mouse opened", async () => {
+          await openPanel(kind)
+          await userEvent.hover($("word"))
+          await rest(800)
+          expect($("term-signal").matches(":popover-open")).toBe(true)
+          await userEvent.click($("term-signal").querySelector("dt") as Element)
+          await rest()
+          expect(state()).toEqual({
+            panel: true,
+            card: true,
+            host: true,
+            expanded: "true",
+          })
+        })
+      })
+    }
+  })
+
   it("leaves the focus in a field outside its shadow root on Escape", async () => {
     mount(
       `<div id="shadow-host"></div><input id="field" aria-label="Claim number" />`,
@@ -933,6 +1077,47 @@ describe("lt-term", () => {
       expect(view("word-2"), "with the card closed again").toEqual(before)
     })
 
+    for (const mode of ["vertical-rl", "vertical-lr"] as const)
+      it(`leaves a box in ${mode} where it is when the entry's margin goes through the glossary`, async () => {
+        // The same, in a box whose lines run downwards: the list's height
+        // is its width there, and the box scrolls sideways.
+        mount(`
+          <style>#glossary { margin: 0; padding: 0; border: 0 } #glossary > div { margin-block-end: 1rem }</style>
+          <div id="box" style="writing-mode: ${mode}; inline-size: 300px; block-size: 400px; overflow: auto">
+            <div style="block-size: 600px"></div>
+            <p>A <lt-term><a ${attr(PATCH.word)} id="word-2">patch</a></lt-term> brings new markup.</p>
+            ${GLOSSARY}
+          </div>
+        `)
+        await paint()
+        const box = $("box")
+        // To the end of the block direction: the left in `vertical-rl`.
+        box.scrollLeft =
+          mode === "vertical-rl" ? -box.scrollWidth : box.scrollWidth
+        await paint()
+        expect(
+          Math.abs(box.scrollLeft),
+          "the box scrolls sideways",
+        ).toBeGreaterThan(100)
+        const seen = () => ({
+          scrolled: Math.round(box.scrollLeft),
+          word: Math.round($("word-2").getBoundingClientRect().left),
+          width: box.scrollWidth,
+        })
+        const before = seen()
+
+        await userEvent.click($("word-2"))
+        await paint()
+        await waitForPaint()
+        expect($("term-patch").matches(":popover-open")).toBe(true)
+        expect(seen(), "with the card open").toEqual(before)
+
+        await userEvent.keyboard("{Escape}")
+        await paint()
+        await waitForPaint()
+        expect(seen(), "with the card closed again").toEqual(before)
+      })
+
     for (const way of ["idiomorph", "Datastar"] as const)
       it(`is where it was after ${way} has written the glossary again under the open card`, async () => {
         endPage()
@@ -1069,11 +1254,9 @@ describe("lt-term", () => {
      * list beside it, with the same entries and no card, is what that
      * height is: the same changes are made to it.
      *
-     * The known limit. The hold is the list's height, taken once when the
-     * card opens, so the list stays too tall when entries go and too short
-     * by the open entry when entries come. The tests set the page up as
-     * usual, and only the height is held to fail, wrapped so: when the hold
-     * follows the list, the wrapping comes off.
+     * The hold was the list's height, taken once when the card opened, so
+     * the list stayed too tall when entries went and too short by the open
+     * entry when entries came. A block list, and a grid.
      */
     const entries = (prefix: string, count: number) =>
       Array.from(
@@ -1098,39 +1281,38 @@ describe("lt-term", () => {
           ),
       ],
     ] as const)
-      it(`keeps the list as tall as its entries when a patch ${what} while the card is open`, async () => {
-        mount(`
+      for (const layout of ["block", "grid"] as const)
+        it(`keeps a ${layout} list as tall as its entries when a patch ${what} while the card is open`, async () => {
+          const list = `margin: 0; inline-size: 240px; display: ${layout}`
+          mount(`
           <p>Datastar keeps <lt-term><a href="#list-1" id="word">signals</a></lt-term>.</p>
           <div style="display: flex; gap: 16px; align-items: start">
-            <dl id="list" style="margin: 0; inline-size: 240px">${entries("list", 5)}</dl>
-            <dl id="twin" style="margin: 0; inline-size: 240px">${entries("twin", 5)}</dl>
+            <dl id="list" style="${list}">${entries("list", 5)}</dl>
+            <dl id="twin" style="${list}">${entries("twin", 5)}</dl>
           </div>
         `)
-        await paint()
-        const height = (id: string) => $(id).getBoundingClientRect().height
-        expect(height("list"), "the two lists are alike").toBe(height("twin"))
-        await userEvent.click($("word"))
-        await paint()
-        expect($("list-1").matches(":popover-open"), "the card opened").toBe(
-          true,
-        )
+          await paint()
+          const height = (id: string) => $(id).getBoundingClientRect().height
+          expect(height("list"), "the two lists are alike").toBe(height("twin"))
+          await userEvent.click($("word"))
+          await paint()
+          expect($("list-1").matches(":popover-open"), "the card opened").toBe(
+            true,
+          )
 
-        change("list")
-        change("twin")
-        await paint()
-        await waitForPaint()
+          change("list")
+          change("twin")
+          await paint()
+          await waitForPaint()
 
-        expect($("list-1").matches(":popover-open"), "the card is open").toBe(
-          true,
-        )
-        // The known limit, which fails today.
-        expect(() =>
+          expect($("list-1").matches(":popover-open"), "the card is open").toBe(
+            true,
+          )
           expect(
             Math.abs(height("list") - height("twin")),
             `the list is ${height("list")} pixels, and with its entries and the open one in its place ${height("twin")}`,
-          ).toBeLessThan(1),
-        ).toThrow()
-      })
+          ).toBeLessThan(1)
+        })
   })
 
   /*
@@ -1313,6 +1495,19 @@ describe("lt-term", () => {
         "a row that wraps",
         "display: flex; flex-flow: row wrap; gap: 8px",
         "flex: 0 0 100%; box-sizing: border-box;",
+      ],
+      // Layouts that share out room they are given among the entries: the
+      // list held taller than what is left in it stretched them.
+      ["a grid with rows of 1fr", "display: grid; grid-auto-rows: 1fr", ""],
+      [
+        "a column whose entries grow",
+        "display: flex; flex-direction: column; gap: 8px",
+        "flex-grow: 1;",
+      ],
+      [
+        "a grid with align-content: stretch",
+        "display: grid; gap: 8px; align-content: stretch",
+        "",
       ],
     ] as const)
       it(`leaves the entries that are left as tall as they were in a glossary that is ${layout}, and the page where it is`, async () => {
@@ -1668,12 +1863,22 @@ describe("lt-term", () => {
   })
 
   it("marks the word whose card is open", async () => {
+    // The test before clicked the word, and this one mounts a new word under
+    // the mouse. WebKit sends it `pointerenter` about 90 ms later, and where
+    // `paint()` took longer than that and the hover delay, the card was open
+    // when the closed look was read.
+    await parkMouse()
     page1()
     await paint()
     const word = $("word")
+    expect(word.getAttribute("aria-expanded"), "closed at first").not.toBe(
+      "true",
+    )
     const closed = getComputedStyle(word).backgroundColor
     await userEvent.click(word)
-    await paint()
+    expect(word.getAttribute("aria-expanded"), "open after the click").toBe(
+      "true",
+    )
     expect(getComputedStyle(word).backgroundColor).not.toBe(closed)
   })
 

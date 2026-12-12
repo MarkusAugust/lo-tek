@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import {
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -288,6 +289,193 @@ describe("a script that is interrupted", () => {
   })
 })
 
+/** Waits until a process is stopped, as `ps` says it. */
+async function stopped(pid: number) {
+  for (let i = 0; i < 200; i++) {
+    const state = Bun.spawnSync(["ps", "-o", "stat=", "-p", String(pid)])
+      .stdout.toString()
+      .trim()
+    if (state.startsWith("T")) return
+    await Bun.sleep(25)
+  }
+  throw new Error(`process ${pid} did not stop`)
+}
+
+/** Lines from a process's output, one at a time. */
+function lines(child: { stdout: ReadableStream<Uint8Array> }) {
+  const reader = child.stdout.getReader()
+  let buffer = ""
+  return async () => {
+    for (;;) {
+      const at = buffer.indexOf("\n")
+      if (at >= 0) {
+        const line = buffer.slice(0, at)
+        buffer = buffer.slice(at + 1)
+        return line
+      }
+      const { value, done } = await reader.read()
+      if (done) return buffer
+      buffer += new TextDecoder().decode(value)
+    }
+  }
+}
+
+describe("a process that stands still or is killed at the wrong moment", () => {
+  const environment = (directory: string) => ({
+    PATH: process.env.PATH ?? "",
+    HOME: process.env.HOME ?? "",
+    LOTEK_TEST_SLOT_DIR: directory,
+  })
+
+  test("one that stops between reading a file left behind and removing it, for longer than a file takes to write, removes no one else's file", async () => {
+    const directory = folder()
+    writeFileSync(
+      join(directory, "slot-0.json"),
+      JSON.stringify({ id: "left-behind", pid: deadPid(), started: "" }),
+    )
+    // Stops itself where a closed lid could stop it.
+    const child = Bun.spawn(
+      [
+        "bun",
+        "-e",
+        `const { takeSlot } = await import(${JSON.stringify(MODULE)})
+         const taken = takeSlot({ pause: (at) => { if (at === "clearing") process.kill(process.pid, "SIGSTOP") } })
+         console.log(taken.taken ? "took " + taken.id : "refused")
+         await new Promise((done) => setTimeout(done, 60000))`,
+      ],
+      { env: environment(directory), stdout: "pipe", stderr: "inherit" },
+    )
+    started.push(child)
+    await stopped(child.pid)
+    // Six seconds later, as the others see it, two others ask.
+    const later = () => Date.now() + 6_000
+    const others = [
+      take(directory, { now: later }),
+      take(directory, { now: later }),
+    ]
+    child.kill("SIGCONT")
+    const said = await lines(child)()
+    const holders = [
+      ...others.flatMap((one) => (one.taken ? [one.id] : [])),
+      ...(said.startsWith("took ") ? [said.slice(5)] : []),
+    ]
+    expect(holders).toHaveLength(1)
+    const file = JSON.parse(
+      readFileSync(join(directory, "slot-0.json"), "utf8"),
+    ) as Holder
+    expect(file.id).toBe(holders[0])
+  })
+
+  test("an empty file left in the folder of clear(), as by a kill between its open and its write, does not block the slot for good", () => {
+    const directory = folder()
+    writeFileSync(
+      join(directory, "slot-0.json"),
+      JSON.stringify({ id: "left-behind", pid: deadPid(), started: "" }),
+    )
+    mkdirSync(join(directory, "clearing"))
+    writeFileSync(join(directory, "clearing", "a-door-file.json"), "")
+    // Young, it may be one being written, and holds the folder.
+    expect(take(directory).taken).toBe(false)
+    // Old, it is left.
+    const later = () => Date.now() + 60_000
+    take(directory, { now: later })
+    expect(take(directory, { now: later }).taken).toBe(true)
+  })
+
+  test("one that is killed between writing its file and linking it leaves nothing behind for long", async () => {
+    const directory = folder()
+    const child = Bun.spawn(
+      [
+        "bun",
+        "-e",
+        `const { takeSlot } = await import(${JSON.stringify(MODULE)})
+         takeSlot({ pause: (at) => { if (at === "linking") process.kill(process.pid, "SIGKILL") } })`,
+      ],
+      { env: environment(directory), stdout: "pipe", stderr: "inherit" },
+    )
+    await child.exited
+    expect(child.signalCode).toBe("SIGKILL")
+    expect(
+      readdirSync(directory).some((name) => name.endsWith(".writing")),
+    ).toBe(true)
+    const next = take(directory)
+    expect(next.taken).toBe(true)
+    expect(readdirSync(directory)).toEqual(["slot-0.json"])
+  })
+
+  test("a run whose holder is killed still holds the slot while the run it started goes on", async () => {
+    const directory = folder()
+    // As \`bun run check\` holds the slot and runs vitest, which goes through on it.
+    const inner = `const { holdTestSlot } = await import(${JSON.stringify(MODULE)})
+      await holdTestSlot("the inner run")
+      console.log("inner holds")
+      await new Promise((done) => setTimeout(done, 60000))`
+    const outer = Bun.spawn(
+      [
+        "bun",
+        "-e",
+        `const { holdTestSlot } = await import(${JSON.stringify(MODULE)})
+         await holdTestSlot("the outer run")
+         const inner = Bun.spawn(["bun", "-e", ${JSON.stringify(inner)}], { env: { ...process.env }, stdout: "inherit" })
+         console.log("inner " + inner.pid)
+         await new Promise((done) => setTimeout(done, 60000))`,
+      ],
+      { env: environment(directory), stdout: "pipe", stderr: "inherit" },
+    )
+    started.push(outer)
+    const next = lines(outer)
+    const innerPid = Number((await next()).replace("inner ", ""))
+    started.push({
+      kill: (signal) => {
+        try {
+          process.kill(innerPid, signal)
+        } catch {}
+      },
+    })
+    expect(await next()).toBe("inner holds")
+    outer.kill("SIGTERM")
+    await outer.exited
+
+    const asked = take(directory)
+    expect(asked.taken ? "taken" : asked.holders.map((h) => h.pid)).toEqual([
+      innerPid,
+    ])
+    process.kill(innerPid, "SIGKILL")
+    await Bun.sleep(300)
+    expect(take(directory).taken).toBe(true)
+    expect(readdirSync(directory)).toEqual(["slot-0.json"])
+  })
+
+  test("without ps, a holder that runs still holds, and one that is dead does not", async () => {
+    const directory = folder()
+    const mine = take(directory)
+    if (!mine.taken) throw new Error("refused")
+    const ask = async () => {
+      const child = Bun.spawn(
+        [
+          process.execPath,
+          "-e",
+          `const { takeSlot } = await import(${JSON.stringify(MODULE)}); console.log(takeSlot().taken ? "took" : "refused")`,
+        ],
+        {
+          // No folder on the PATH, so ps cannot be started.
+          env: { ...environment(directory), PATH: "/nowhere" },
+          stdout: "pipe",
+          stderr: "pipe",
+        },
+      )
+      return (await ended(child as ReturnType<typeof other>)).out
+    }
+    expect(await ask()).toBe("refused")
+    mine.release()
+    writeFileSync(
+      join(directory, "slot-0.json"),
+      JSON.stringify({ id: "left-behind", pid: deadPid(), started: "" }),
+    )
+    expect(await ask()).toBe("took")
+  })
+})
+
 describe("who holds", () => {
   const written = (directory: string, holder: Partial<Holder>) =>
     writeFileSync(
@@ -414,6 +602,15 @@ describe("a run inside a run", () => {
       other(directory, { env: { LOTEK_TEST_SLOT: "an-older-run" } }),
     )
     expect(inner.out).toBe(`refused ${process.pid}`)
+  })
+
+  test("the holder that asks again, as vitest's setup does, goes through and writes nothing more", () => {
+    const directory = folder()
+    const env: Record<string, string | undefined> = {}
+    const outer = take(directory, { env })
+    const again = take(directory, { env })
+    expect(outer.taken && again.taken && again.inherited).toBe(true)
+    expect(readdirSync(directory)).toEqual(["slot-0.json"])
   })
 
   test("the holder puts its slot in the environment, for what it starts", () => {

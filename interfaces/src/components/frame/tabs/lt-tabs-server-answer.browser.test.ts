@@ -9,7 +9,7 @@ import {
 } from "vitest"
 import { userEvent } from "vitest/browser"
 
-import { mount, waitForPaint } from "../../../testing/a11y"
+import { mount } from "../../../testing/a11y"
 import { setAddress } from "../../../testing/address"
 import { attr } from "../../../testing/markup"
 import { REPLACEMENTS, replace } from "../../../testing/update"
@@ -141,13 +141,52 @@ const SCRIPTS: Record<string, (from: number, to: number) => void> = {
 const WHEN = ["at once", "in a microtask", "in the next task", "later"] as const
 type When = (typeof WHEN)[number]
 
+/*
+ * The frames and the timers are the test's own. What is asked is whether a
+ * warning comes, and the component checks for one after the page has
+ * settled (`whenSettled` in `host-element.ts`: two frames, or a timer of a
+ * second where frames do not come). Real frames made every click wait six
+ * of them, which was a minute per browser and on a busy machine longer than
+ * a test may take. With both faked, `settled()` waits for what the frames
+ * stood in for: every task already queued, such as an answer "in the next
+ * task", and then every frame and every timer anyone has asked for,
+ * including the ones those ask for, until none is left. Timers as well as
+ * frames, so the test does not hang on how the component waits: with the
+ * check moved to a timer, a version that ran only the frames returned
+ * before the warning came (the c2 review, 2026-12-12).
+ */
+const task = globalThis.setTimeout.bind(globalThis)
+
 async function settled(): Promise<void> {
-  await waitForPaint()
-  await waitForPaint()
-  await waitForPaint()
+  await new Promise((done) => task(done))
+  for (let round = 0; vi.getTimerCount() > 0; round++) {
+    if (round === 20)
+      throw new Error("the frames and timers do not stop asking for more")
+    vi.runOnlyPendingTimers()
+    // What they started: the observers' answers, and a task they queued.
+    await new Promise((done) => task(done))
+  }
+}
+
+function useFrames(): void {
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: [
+        "requestAnimationFrame",
+        "cancelAnimationFrame",
+        "setTimeout",
+        "clearTimeout",
+      ],
+    })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
 }
 
 describe("lt-tabs server-controlled, and the answer to a click", () => {
+  useFrames()
+
   beforeAll(() => {
     defineLtTabs()
   })
@@ -505,6 +544,8 @@ describe("lt-tabs server-controlled, and the answer to a click", () => {
  * one tab selected, the one the server chose, and one tab stop.
  */
 describe("lt-tabs with the whole state, and a bare link added to the row", () => {
+  useFrames()
+
   beforeAll(() => {
     defineLtTabs()
   })

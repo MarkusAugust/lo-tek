@@ -3,10 +3,12 @@ import {
   defineElement,
   HostElement,
   hearStyleTaken,
+  noteShownFrom,
   ownership,
   ownParts,
   place,
   setAttr,
+  shownFrom,
   warnAboutMarkup,
   watcher,
 } from "../../host-element.js"
@@ -154,8 +156,104 @@ function restoreInline(element: HTMLElement): void {
  * scrolled to its end was scrolled by the browser: the word moved away from
  * the pointer, the card closed, the entry came back, and so on.
  */
-type Hold = { cards: number; size: string; packed: boolean }
+type Hold = {
+  cards: number
+  /** `min-block-size` for a block list, and `padding-block-end` for a grid or a flex list. */
+  property: string
+  value: string
+  /** In a grid or a flex list: its own end padding, and what each open entry took up in it. */
+  shared?: { padding: number; took: Map<HTMLElement, number> }
+  /**
+   * In a block list: the height held, and how far the entries that are left
+   * reached then. A patch that takes entries out or puts new ones in moves
+   * the hold by as much as it moves their end.
+   */
+  flow?: { size: number; reach: number }
+}
 const held = new WeakMap<HTMLElement, Hold>()
+
+/**
+ * The element above, in the tree as it is laid out: into the slot the
+ * element is given to, and out of a shadow root to its host.
+ */
+function above(at: Element): Element | null {
+  if (at.assignedSlot) return at.assignedSlot
+  if (at.parentElement) return at.parentElement
+  const root = at.getRootNode()
+  return root instanceof ShadowRoot ? root.host : null
+}
+
+/**
+ * Whether the word stands in an open `auto` popover, such as the panel of
+ * an `<lt-popover>`, and the browser can show the card as one opened from
+ * there. A card of its own beside the panel was, to the browser, a press
+ * outside the panel: a press in the card closed the panel, the word was
+ * hidden, and the card closed with it.
+ *
+ * Shown with `source`, the card joins the chain of `auto` popovers above
+ * the one the word is in, as a popover opened from a button in it does: a
+ * press in the card is a press in the chain, and a press outside closes
+ * them all. A browser without `source` would show an `auto` card as a
+ * chain of its own and close the panel at once, so the card is then
+ * `manual`, as before.
+ * Documented: https://html.spec.whatwg.org/multipage/popover.html#dom-showpopover
+ * (`source`, and "topmost popover ancestor", which follows it).
+ */
+function inOpenPopover(word: Element): boolean {
+  if (!showTakesSource()) return false
+  for (let at = above(word); at; at = above(at))
+    if (
+      at instanceof HTMLElement &&
+      at.popover === "auto" &&
+      at.matches(":popover-open")
+    )
+      return true
+  return false
+}
+
+let takesSource: boolean | undefined
+/**
+ * Whether `showPopover()` knows `source`. The browser reads only the members
+ * of the options it knows, before it throws on an element that is not a
+ * popover, so a getter tells without showing anything.
+ */
+function showTakesSource(): boolean {
+  if (takesSource === undefined) {
+    takesSource = false
+    try {
+      document.createElement("div").showPopover({
+        get source() {
+          takesSource = true
+          return undefined
+        },
+      })
+    } catch {
+      // Not a popover: what was asked is answered already.
+    }
+  }
+  return takesSource
+}
+
+/**
+ * How a box scrolls along the list's block axis, the way its height goes:
+ * down in a horizontal writing mode, and sideways in a vertical one, where
+ * the list's height is its width.
+ */
+function alongBlocks(list: Element) {
+  const vertical = getComputedStyle(list).writingMode !== "horizontal-tb"
+  return (at: Element) =>
+    vertical
+      ? {
+          overflow: getComputedStyle(at).overflowX,
+          scroll: at.scrollWidth,
+          client: at.clientWidth,
+        }
+      : {
+          overflow: getComputedStyle(at).overflowY,
+          scroll: at.scrollHeight,
+          client: at.clientHeight,
+        }
+}
 
 /**
  * What scrolls when the list gets shorter: the nearest box around it that
@@ -164,19 +262,12 @@ const held = new WeakMap<HTMLElement, Hold>()
  * list.
  */
 function scrollerOf(element: Element): Element | null {
-  // Up through the tree as it is laid out: into the slot the element is
-  // given to, and out of a shadow root to its host.
-  const above = (at: Element): Element | null => {
-    if (at.assignedSlot) return at.assignedSlot
-    if (at.parentElement) return at.parentElement
-    const root = at.getRootNode()
-    return root instanceof ShadowRoot ? root.host : null
-  }
+  const along = alongBlocks(element)
   for (let at = above(element); at; at = above(at)) {
     if (at === document.documentElement) break
-    const overflow = getComputedStyle(at).overflowY
+    const { overflow, scroll, client } = along(at)
     if (overflow === "visible" || overflow === "clip") continue
-    if (at.scrollHeight > at.clientHeight) return at
+    if (scroll > client) return at
   }
   return document.scrollingElement
 }
@@ -189,11 +280,22 @@ function scrollerOf(element: Element): Element | null {
  */
 function hold(list: HTMLElement, entry: HTMLElement): (() => void) | null {
   const holding = held.get(list)
+  if (holding?.shared) return holdShared(list, entry, holding)
   if (holding) {
     holding.cards += 1
-    return () => {}
+    return () => rebase(list, holding)
   }
   const listStyle = getComputedStyle(list)
+  if (/grid|flex/.test(listStyle.display))
+    return holdShared(list, entry, {
+      cards: 0,
+      property: "padding-block-end",
+      value: "",
+      shared: {
+        padding: Number.parseFloat(listStyle.paddingBlockEnd) || 0,
+        took: new Map(),
+      },
+    })
   const size = Number.parseFloat(listStyle.blockSize)
   if (Number.isNaN(size)) return null
   // A margin of the entry's that collapsed through the list is outside the
@@ -201,40 +303,156 @@ function hold(list: HTMLElement, entry: HTMLElement): (() => void) | null {
   // too tall by the margins, which scrolls nothing, and then let down by
   // what the page turned out to have grown.
   const scroller = scrollerOf(list)
-  const before = scroller?.scrollHeight ?? 0
-  const scrolls = scroller !== null && before > scroller.clientHeight
+  const along = alongBlocks(list)
+  const before = scroller ? along(scroller).scroll : 0
+  const scrolls = scroller !== null && before > along(scroller).client
   const style = getComputedStyle(entry)
   const margins = scrolls
     ? Math.max(0, Number.parseFloat(style.marginBlockStart) || 0) +
       Math.max(0, Number.parseFloat(style.marginBlockEnd) || 0)
     : 0
-  // A grid or a wrapping flex list shares room it has left between its
-  // rows, and the entries that are left grew into the held height.
-  const packed =
-    /grid|flex/.test(listStyle.display) && listStyle.alignContent === "normal"
-  const record = { cards: 1, size: `${size + margins}px`, packed }
+  const record: Hold = {
+    cards: 1,
+    property: "min-block-size",
+    value: `${size + margins}px`,
+  }
   held.set(list, record)
   keep(list, record)
   return () => {
-    if (margins === 0 || !scroller) return
-    const grown = Math.min(margins, scroller.scrollHeight - before)
-    if (grown <= 0) return
-    record.size = `${size + margins - grown}px`
+    const grown =
+      margins === 0 || !scroller
+        ? 0
+        : Math.min(margins, along(scroller).scroll - before)
+    const kept = size + margins - Math.max(0, grown)
+    record.value = `${kept}px`
+    keep(list, record)
+    record.flow = { size: kept, reach: reachOf(list) }
+  }
+}
+
+/**
+ * How far the entries of a block list reach along its block axis, from the
+ * start of its box: the end of the last one in the flow, with its margin.
+ * The list is held taller than that, and a block does not stretch them.
+ */
+function reachOf(list: HTMLElement): number {
+  const mode = getComputedStyle(list).writingMode
+  const box = list.getBoundingClientRect()
+  for (
+    let child = list.lastElementChild;
+    child;
+    child = child.previousElementSibling
+  ) {
+    const style = getComputedStyle(child)
+    if (
+      child.matches(":popover-open") ||
+      style.display === "none" ||
+      style.position === "absolute" ||
+      style.position === "fixed"
+    )
+      continue
+    const at = child.getBoundingClientRect()
+    const end =
+      mode === "horizontal-tb"
+        ? at.bottom - box.top
+        : mode.endsWith("rl")
+          ? box.right - at.left
+          : at.right - box.left
+    return end + Math.max(0, Number.parseFloat(style.marginBlockEnd) || 0)
+  }
+  return 0
+}
+
+/**
+ * Takes where the entries reach now as the new start, after an entry of the
+ * list's own has left the flow or come back: that is not a patch.
+ */
+function rebase(list: HTMLElement, holding: Hold): void {
+  if (!holding.flow) return
+  holding.flow = {
+    size: Number.parseFloat(holding.value),
+    reach: reachOf(list),
+  }
+}
+
+/** The height the hold has, with what a patch has moved the entries' end by. */
+function sizeOf(list: HTMLElement, holding: Hold): number {
+  const { flow } = holding
+  return flow ? flow.size + reachOf(list) - flow.reach : 0
+}
+
+/** The size of the element's border box along its block axis. */
+function blockSizeOf(element: Element): number {
+  const box = element.getBoundingClientRect()
+  return getComputedStyle(element).writingMode === "horizontal-tb"
+    ? box.height
+    : box.width
+}
+
+/**
+ * A grid or a flex list is held by the padding at its end, as much as the
+ * entry took up in it, and not by its height. Held taller than what was left
+ * in it, it shared the room out among the entries that were left: rows of
+ * `1fr`, entries that grow and `align-content: stretch` stretched them while
+ * the card was open. Padding is no room to share. What the entry took up is
+ * not its own size when it shared a row, so it is measured: the list is
+ * first given padding as tall as itself, so it is never shorter than it was
+ * while the entry leaves, and then the padding a list whose height is set
+ * does not grow by, or what the list turned out to have lost. The rest of
+ * the list follows a patch that takes entries out or puts new ones in, and
+ * a margin does not go through a grid or a flex list.
+ */
+function holdShared(list: HTMLElement, entry: HTMLElement, record: Hold) {
+  const shared = record.shared as NonNullable<Hold["shared"]>
+  record.cards += 1
+  held.set(list, record)
+  const size = blockSizeOf(list)
+  const pad = (more: number) => {
+    record.value = `${paddingOf(shared) + more}px`
     keep(list, record)
   }
+  pad(size)
+  return () => {
+    const padded = blockSizeOf(list)
+    pad(2 * size)
+    const set = blockSizeOf(list) - padded < size / 2
+    shared.took.set(entry, set ? 0 : Math.max(0, size - (padded - size)))
+    pad(0)
+  }
+}
+
+/** The list's own end padding and the room of every entry open from it. */
+function paddingOf(shared: NonNullable<Hold["shared"]>): number {
+  let padding = shared.padding
+  for (const took of shared.took.values()) padding += took
+  return padding
 }
 
 /** Writes the hold on the list, again when a patch has taken it. */
 function keep(list: HTMLElement, holding: Hold): void {
-  inline(list).setProperty("min-block-size", holding.size)
-  if (holding.packed) inline(list).setProperty("align-content", "start")
+  // The last height first, and only then what the entries reach: a patch
+  // that took the hold with the list's `style` left it short, and reading
+  // the layout so let the browser scroll a page at its end.
+  const { property } = holding
+  inline(list).setProperty(property, holding.value)
+  if (!holding.flow) return
+  holding.value = `${sizeOf(list, holding)}px`
+  inline(list).setProperty(property, holding.value)
 }
 
-function letGo(list: HTMLElement): void {
+function letGo(list: HTMLElement, entry: HTMLElement): void {
   const holding = held.get(list)
   if (!holding) return
   holding.cards -= 1
-  if (holding.cards > 0) return
+  if (holding.cards > 0) {
+    // Back in a grid or a flex list, the entry takes up its room again.
+    if (holding.shared?.took.delete(entry)) {
+      holding.value = `${paddingOf(holding.shared)}px`
+      keep(list, holding)
+    }
+    rebase(list, holding)
+    return
+  }
   held.delete(list)
   restoreInline(list)
 }
@@ -246,7 +464,8 @@ function letGo(list: HTMLElement): void {
  * The markup is a link to the entry, and that is all it is without
  * JavaScript: a click goes to the glossary. The web component makes the
  * entry itself the card. It sets `popover="manual"` on the entry while the
- * card is open, so the entry goes into the top layer by the word, and takes
+ * card is open, or `auto` when the word is in an open popover's panel, so
+ * the entry goes into the top layer by the word, and takes
  * it off again when it closes, so the entry is back in its place in the
  * glossary. Nothing is copied: the text is sent once, the links in it are
  * the real ones, and the component writes no id, since the server wrote the
@@ -518,6 +737,8 @@ export class LtTerm extends HostElement {
       this.addedClass = false
       entry.addEventListener("pointerenter", this.handleCardEnter)
       entry.addEventListener("pointerleave", this.handleCardLeave)
+      entry.addEventListener("toggle", this.handleCardToggle)
+      entry.addEventListener("pointerdown", this.handleCardPress, true)
     }
     shownBy.set(entry, this)
 
@@ -527,7 +748,7 @@ export class LtTerm extends HostElement {
     // A patch moved the open entry to another list: the one it left has
     // nothing to keep room for.
     if (this.list && this.list !== list) {
-      letGo(this.list)
+      letGo(this.list, entry)
       this.list = undefined
     }
     const settle =
@@ -535,15 +756,25 @@ export class LtTerm extends HostElement {
         ? hold(list, entry)
         : null
     if (settle && list) this.list = list
+    // `auto` only for a card the reader pinned, or pressed in: an `auto`
+    // card the mouse opened beside the panel closed a second popover the
+    // reader had open from the panel, as any popover opened from it does.
+    const word = this.word
+    const nested =
+      word !== undefined && this.shown === "pinned" && inOpenPopover(word)
     if (!entry.hasAttribute("popover")) {
-      setAttr(entry, "popover", "manual")
+      setAttr(entry, "popover", nested ? "auto" : "manual")
       this.addedPopover = true
-    }
+    } else if (nested) this.chain(entry)
     if (!entry.classList.contains(TERM_ENTRY_CLASS)) {
       addClass(entry, TERM_ENTRY_CLASS)
       this.addedClass = true
     }
-    if (!entry.matches(":popover-open")) entry.showPopover()
+    if (!entry.matches(":popover-open"))
+      entry.showPopover(
+        entry.popover === "auto" && word ? { source: word } : undefined,
+      )
+    if (word) noteShownFrom(entry, word)
     settle?.()
     // A patch that rewrote the list's `style` took the height with it.
     const holding = this.list && held.get(this.list)
@@ -582,12 +813,15 @@ export class LtTerm extends HostElement {
   private release(entry: HTMLElement): void {
     entry.removeEventListener("pointerenter", this.handleCardEnter)
     entry.removeEventListener("pointerleave", this.handleCardLeave)
+    entry.removeEventListener("toggle", this.handleCardToggle)
+    entry.removeEventListener("pointerdown", this.handleCardPress, true)
     if (shownBy.get(entry) === this) shownBy.delete(entry)
+    if (this.word && shownFrom(entry) === this.word) noteShownFrom(entry, null)
     if (entry.matches(":popover-open")) entry.hidePopover()
     if (this.addedPopover) setAttr(entry, "popover", null)
     // After `popover` is off and the entry is back in the flow, so the list
     // is never too short.
-    if (this.list) letGo(this.list)
+    if (this.list) letGo(this.list, entry)
     this.list = undefined
     if (this.addedClass && entry.classList.contains(TERM_ENTRY_CLASS)) {
       const rest = [...entry.classList]
@@ -675,6 +909,54 @@ export class LtTerm extends HostElement {
   private handleCardLeave = (event: PointerEvent): void => {
     if (event.pointerType === "mouse" && this.shown === "hover")
       this.closeSoon()
+  }
+
+  /**
+   * Makes a `manual` card the component wrote `auto`, so the browser shows
+   * it in the chain above the popover its word is in. The attribute is
+   * changed on a hidden popover, and the caller shows it again with the word
+   * as its `source`.
+   */
+  private chain(entry: HTMLElement): void {
+    if (!this.addedPopover || entry.popover !== "manual") return
+    if (entry.matches(":popover-open")) entry.hidePopover()
+    setAttr(entry, "popover", "auto")
+  }
+
+  /**
+   * A press in a card the mouse opened, with the word in an open popover:
+   * the card joins the chain before the press is over. The browser decides
+   * whether a press closes the popovers when it ends, by where it began and
+   * where it ended, so a press that began in a `manual` card and ends in an
+   * `auto` one closes nothing.
+   * Documented: https://html.spec.whatwg.org/multipage/popover.html#popover-light-dismiss
+   */
+  private handleCardPress = (): void => {
+    const entry = this.entry
+    const word = this.word
+    if (this.shown !== "hover" || !entry || !word || !inOpenPopover(word))
+      return
+    if (entry.popover !== "manual" || !this.addedPopover) return
+    this.chain(entry)
+    entry.showPopover({ source: word })
+    this.reposition()
+  }
+
+  /**
+   * The browser closed an `auto` card itself: the panel the word is in
+   * closed, or a press fell outside the chain. The rest of the card is put
+   * back as on any close. A press on the word closes the card before its
+   * click, which then finds it pinned and closes it, as it would anyway: the
+   * event comes in a task of its own, after the click.
+   */
+  private handleCardToggle = (event: Event): void => {
+    const entry = event.currentTarget as HTMLElement
+    if (
+      (event as ToggleEvent).newState === "closed" &&
+      entry === this.entry &&
+      !entry.matches(":popover-open")
+    )
+      this.close()
   }
 
   private handleOutsideClick = (event: Event): void => {

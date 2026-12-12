@@ -24,6 +24,7 @@
  */
 
 import { chromium, webkit } from "playwright"
+import { holdTestSlot } from "../../interfaces/scripts/test-slot"
 import { site } from "./site"
 import { showAppearances, untilOn } from "./theme-page"
 
@@ -317,8 +318,12 @@ const BROWSERS =
   process.platform === "darwin" ? { chromium, webkit } : { chromium }
 const [, , only] = process.argv
 if (only === undefined) {
+  // One run to the machine, as under test-docs.ts: each browser's process
+  // finds the slot in its environment, and no other run gets in between.
+  await holdTestSlot("the colour vision check")
   for (const name of Object.keys(BROWSERS)) {
     const child = Bun.spawnSync(["bun", import.meta.path, name], {
+      env: { ...process.env },
       stdout: "inherit",
       stderr: "inherit",
     })

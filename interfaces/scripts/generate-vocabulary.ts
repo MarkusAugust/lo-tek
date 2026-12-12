@@ -625,7 +625,7 @@ const STRUCTURAL = [":not(", ":has("]
  * otherwise never report. A text in `SHOWN_IN_A_STATE` is left out, since
  * no markup says where it is.
  */
-function textsInCss(
+export function textsInCss(
   css: string,
   file: string,
 ): { name: string; text: ManifestCssText }[] {

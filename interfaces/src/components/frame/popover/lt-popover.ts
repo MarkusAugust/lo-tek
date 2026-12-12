@@ -8,6 +8,7 @@ import {
   SERVER_CONTROLLED,
   setAttr,
   setFlag,
+  shownFrom,
   warnAboutMarkup,
   watcher,
   watchInView,
@@ -680,19 +681,31 @@ export class LtPopover extends HostElement {
    * The browser keeps only one chain of `auto` popovers open, each opened from
    * the one before it, so one that is open at the same time as this panel, and
    * was not when the panel opened, came after it. However it was opened, and
-   * wherever on the page it stands.
+   * wherever on the page it stands. Or a popover a component showed from
+   * an element in the panel (`shownFrom()`).
    */
   private isOpenedFromPanel(node: unknown): boolean {
-    return (
-      node instanceof HTMLElement &&
-      node !== this.panel &&
-      node.popover === "auto" &&
-      node.matches(":popover-open") &&
-      !node.contains(this) &&
-      !this.below.has(node) &&
-      this.panel?.popover === "auto" &&
-      this.panel.matches(":popover-open")
+    if (
+      !(node instanceof HTMLElement) ||
+      node === this.panel ||
+      !node.matches(":popover-open") ||
+      node.contains(this) ||
+      !this.panel?.matches(":popover-open")
     )
+      return false
+    if (
+      node.popover === "auto" &&
+      !this.below.has(node) &&
+      this.panel.popover === "auto"
+    )
+      return true
+    // Or it was shown from an element in the panel, as the card of an
+    // `<lt-term>` is from its word: an entry in a glossary elsewhere on the
+    // page, and a `manual` popover beside a panel that is `manual` too. Not
+    // a popover a control in the panel only names with `aria-expanded`,
+    // which the server can have left there.
+    const from = shownFrom(node)
+    return from !== undefined && this.panel.contains(from)
   }
 
   /**
@@ -737,7 +750,13 @@ export class LtPopover extends HostElement {
    * last place the reader was that is still shown, or else to the button.
    */
   private returnAfterOpened = (): void => {
-    const active = document.activeElement
+    // The element itself, inside the shadow roots it is in. The document
+    // answers with the outermost shadow host, which is shown while the
+    // focus is on a button in a hidden panel inside it, and the focus was
+    // left there.
+    let active = document.activeElement
+    while (active?.shadowRoot?.activeElement)
+      active = active.shadowRoot.activeElement
     if (active && active !== document.body && active.checkVisibility()) return
     const last = this.visited.filter((node) => node.checkVisibility()).pop()
     if (this.open) (last ?? this.triggerElement)?.focus()

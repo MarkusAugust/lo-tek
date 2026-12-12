@@ -540,6 +540,9 @@
         "info",
         "assertLotek",
         "lotek check --rendered",
+        "manifest",
+        "diagnosePage(html, { manifest: readFileSync(\"build/lotek/manifest.json\", \"utf8\") })",
+        "diagnoseRendered(page, { manifest })",
         "diagnoseRendered",
         "Access-Control-Allow-Origin",
         "assertLotekRendered",
@@ -1908,6 +1911,7 @@
         "dialog-toggle",
         "open",
         "open",
+        "open",
         "showModal()",
         "<lt-dialog>",
         "open",
@@ -2589,7 +2593,11 @@
         "id",
         "aria-label",
         "<lt-field>",
-        "class=\"lt-label\""
+        "class=\"lt-label\"",
+        "data-required",
+        "data-optional",
+        "optional",
+        "<lt-field>"
       ]
     },
     {
@@ -4219,6 +4227,9 @@
         "popover=\"auto\"",
         "popover=\"auto\"",
         "<lt-term>",
+        "showPopover()",
+        "source",
+        "popover=\"auto\"",
         "<iframe>",
         "open",
         "server-controlled",

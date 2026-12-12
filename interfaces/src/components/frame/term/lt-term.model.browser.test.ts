@@ -43,6 +43,7 @@ import {
   exploreSequences,
   exploreStates,
   type Model,
+  pointer,
   settle,
   unchecked,
 } from "../../../testing/model"
@@ -457,14 +458,14 @@ async function apply(step: Step): Promise<void> {
       if (a) a.innerHTML = INFO[step.send].inner
     } else replace(step.way, ARTICLE_ID, VERSIONS[step.send])
     if (under && (step.way === "innerHTML" || step.way === "outerHTML"))
-      await userEvent.hover(outside())
+      await pointer.hover(outside())
     return
   }
   expectation = expectAction(current, step.user)
   const word = wordOf()
   switch (step.user) {
     case "click word":
-      if (word) await userEvent.click(word)
+      if (word) await pointer.click(word)
       break
     case "tap word":
       // A finger: `pointerType` "touch", and the tap's click.
@@ -474,25 +475,25 @@ async function apply(step: Step): Promise<void> {
       word?.click()
       break
     case "click outside":
-      await userEvent.click(outside())
+      await pointer.click(outside())
       break
     case "click in card": {
       const card = openEntries()[0] ?? targetOf()
       const dt = card?.querySelector("dt")
-      if (dt) await userEvent.click(dt)
-      else await userEvent.click(outside())
+      if (dt) await pointer.click(dt)
+      else await pointer.click(outside())
       break
     }
     case "hover word":
-      if (word) await userEvent.hover(word)
+      if (word) await pointer.hover(word)
       break
     case "hover card": {
       const card = openEntries()[0] ?? targetOf()
-      await userEvent.hover(card?.querySelector("dt") ?? outside())
+      await pointer.hover(card?.querySelector("dt") ?? outside())
       break
     }
     case "hover outside":
-      await userEvent.hover(outside())
+      await pointer.hover(outside())
       break
     case "Enter":
       await userEvent.keyboard("{Enter}")
@@ -836,7 +837,7 @@ const model: Model<Step, Snapshot, Context> = {
     document.body.innerHTML =
       '<div id="lt-park" style="position: fixed; inset-block-end: 0; inset-inline-end: 0; inline-size: 8px; block-size: 8px"></div>'
     vi.useRealTimers()
-    await userEvent.hover(document.getElementById("lt-park") as HTMLElement)
+    await pointer.hover(document.getElementById("lt-park") as HTMLElement)
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
     current = INITIAL
   },

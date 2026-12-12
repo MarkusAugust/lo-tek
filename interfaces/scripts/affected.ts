@@ -124,6 +124,15 @@ export function joined(
   ].sort()
 }
 
+/**
+ * What the narrowed run adds to the command: the files, as vitest's file
+ * filters, and `--passWithNoTests`, since a shard can be left without a
+ * file when the files are few.
+ */
+export function narrowed(files: string[]): string[] {
+  return ["--passWithNoTests", ...files]
+}
+
 export type Comparison =
   /** Compare with `from`. `merged`: HEAD is GitHub's merge of the pull request. */
   { from: string; merged: boolean } | { changed: undefined; why: string }
@@ -246,8 +255,7 @@ if (import.meta.main) {
       } else {
         say(`${files.length} test files with ${config}:`)
         for (const file of files) say(`  ${file}`)
-        // A shard can be left without a file when the files are few.
-        run(["--passWithNoTests", ...files])
+        run(narrowed(files))
       }
     }
   }

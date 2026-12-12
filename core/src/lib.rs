@@ -96,7 +96,9 @@ pub fn diagnose(
             &visible, vocabulary, styles, reading,
         ));
     }
-    findings.extend(diagnose::diagnose_visible(visible, vocabulary, reading));
+    findings.extend(diagnose::diagnose_visible(
+        visible, vocabulary, styles, reading,
+    ));
     if reading.page() {
         findings.extend(references::check_references(&source));
     }

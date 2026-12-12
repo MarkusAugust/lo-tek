@@ -1042,6 +1042,29 @@ export function place(
 }
 
 /**
+ * The element each popover was shown from, when a component shows one from
+ * an element elsewhere on the page: `<lt-term>` shows its card, an entry in
+ * the glossary, from the word. The browser keeps it as the popover's
+ * `source` only when the popover is `auto`, and has no way to ask for it.
+ * `<lt-popover>` reads it, so a card shown from a word in its panel is part
+ * of the panel, and a popover a stale `aria-expanded` in the panel names is
+ * not. It lives here so a copy from `lotek takeover` has it in its own
+ * `host-element.ts`.
+ */
+const sources = new WeakMap<Element, Element>()
+
+/** Notes that `popover` is shown from `source`, or, with `null`, no longer. */
+export function noteShownFrom(popover: Element, source: Element | null): void {
+  if (source) sources.set(popover, source)
+  else sources.delete(popover)
+}
+
+/** The element `popover` was shown from, as `noteShownFrom` noted it. */
+export function shownFrom(popover: Element): Element | undefined {
+  return sources.get(popover)
+}
+
+/**
  * Follows whether any part of one element can be seen, and says so when it
  * changes. The observer is made the first time there is something to follow.
  * A replaced element keeps the last answer until the browser has given one

@@ -301,6 +301,132 @@ test("a variable the component sets itself is not one the consumer overrides", (
   expect(components).toEqual({ popover: { "--lt-popover-gap": "4px" } })
 })
 
+test("a variable written through a helper of the component's own is not one the consumer overrides", () => {
+  const css =
+    ".p { top: var(--lt-popover-top, 0); gap: var(--lt-popover-gap, 4px); }"
+  // The name reaches `setProperty` through the helper, and is written once
+  // more where the helper is called: that is where it is read.
+  for (const source of [
+    'inline(panel).setProperty("--lt-popover-top", "1px")',
+    'const differs = (n) => true; if (differs("--lt-popover-top", v)) panel.style.setProperty("--lt-popover-top", v)',
+  ]) {
+    const { components } = manifestOf(
+      input({ components: [folder("popover", css, source)] }),
+    ).tokens
+    expect(components).toEqual({ popover: { "--lt-popover-gap": "4px" } })
+  }
+})
+
+test("a variable named in the source of a component and not written with setProperty stops the build", () => {
+  const css =
+    ".p { top: var(--lt-popover-top, 0); gap: var(--lt-popover-gap, 4px); }"
+  // A helper by another name: the generator cannot tell a write from a read.
+  expect(() =>
+    files(
+      input({
+        components: [
+          folder(
+            "popover",
+            css,
+            'const put = (e, n, v) => e.style.setProperty(n, v)\nput(panel, "--lt-popover-top", "1px")',
+          ),
+        ],
+      }),
+    ),
+  ).toThrow(
+    'popover.ts names --lt-popover-top in put(panel, "--lt-popover-top", "1px"), but never writes it with setProperty("--lt-popover-top", …) or reads it with getPropertyValue("--lt-popover-top")',
+  )
+  // A name put together: the generator cannot say which variable it is.
+  expect(() =>
+    files(
+      input({
+        components: [
+          folder(
+            "popover",
+            css,
+            "panel.style.setProperty('--lt-popover-' + edge, '1px')",
+          ),
+        ],
+      }),
+    ),
+  ).toThrow("popover.ts puts a variable's name together in '--lt-popover-'")
+})
+
+test("a name added together from strings is read as the name it makes", () => {
+  const css =
+    ".p { top: var(--lt-popover-top, 0); gap: var(--lt-popover-gap, 4px); }"
+  for (const source of [
+    'panel.style.setProperty("--" + "lt-popover-top", "1px")',
+    'const name = "--lt-popover-" + "top"\npanel.style.setProperty(name, "1px")',
+    'const edge = "top"\npanel.style.setProperty("--lt-popover-" + edge, "1px")',
+  ]) {
+    const { components } = manifestOf(
+      input({ components: [folder("popover", css, source)] }),
+    ).tokens
+    expect(components).toEqual({ popover: { "--lt-popover-gap": "4px" } })
+  }
+  // Added together and handed to a helper by another name: not a write.
+  expect(() =>
+    files(
+      input({
+        components: [
+          folder(
+            "popover",
+            css,
+            'const put = (n) => panel.style.setProperty(n, "1px")\nput("--" + "lt-popover-top")',
+          ),
+        ],
+      }),
+    ),
+  ).toThrow("popover.ts names --lt-popover-top in put(")
+})
+
+test("a call that writes or reads a variable by a name only known when it runs stops the build", () => {
+  for (const call of [
+    "panel.style.setProperty(this.edge, '1px')",
+    "panel.style.setProperty(edge.toLowerCase(), '1px')",
+    "panel.style.removeProperty('--' + edge)",
+    "const name = prefix + 'top'\npanel.style.getPropertyValue(name)",
+  ])
+    expect(() =>
+      files(
+        input({
+          components: [
+            folder("popover", ".p { gap: var(--lt-popover-gap, 4px); }", call),
+          ],
+        }),
+      ),
+    ).toThrow("popover.ts puts a variable's name together in")
+  // A name passed on, as a helper's parameter, is read where it is written.
+  const { components } = manifestOf(
+    input({
+      components: [
+        folder(
+          "popover",
+          ".p { top: var(--lt-popover-top, 0); }",
+          'function setProperty(name, value) { panel.style.setProperty(name, value) }\nsetProperty("--lt-popover-top", "1px")',
+        ),
+      ],
+    }),
+  ).tokens
+  expect(components).toEqual({})
+})
+
+test("a variable the component only reads, or names in a comment, is still the consumer's", () => {
+  const { components } = manifestOf(
+    input({
+      components: [
+        folder(
+          "popover",
+          ".p { gap: var(--lt-popover-gap, 4px); }",
+          'const gap = style.getPropertyValue("--lt-popover-gap")\n// setProperty("--lt-popover-gap", x) was tried',
+        ),
+      ],
+    }),
+  ).tokens
+  expect(components).toEqual({ popover: { "--lt-popover-gap": "4px" } })
+})
+
 test("a token read with a fallback is not a component variable", () => {
   const { components } = manifestOf(
     input({

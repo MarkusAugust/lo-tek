@@ -121,19 +121,28 @@ fn always_written(reading: Reading, a: &ReadAttribute, value: &[u16]) -> bool {
 /// what turns the flag on. A condition inside the value does not help: the
 /// attribute is there regardless.
 fn has_condition(body: &[u16], offset: usize, attributes: &[ReadAttribute]) -> bool {
-    let inside = |i: usize| {
-        attributes.iter().any(|a| {
-            a.value.as_ref().is_some_and(|v| {
-                i + offset >= a.value_start && i + offset < a.value_start + v.len()
-            })
-        })
-    };
-    let compact: Utf16 = body
+    // The values, in the order of the text: read alongside it, and not each
+    // for every character, which made a tag with many values quadratic.
+    let values: Vec<(usize, usize)> = attributes
         .iter()
-        .enumerate()
-        .filter(|&(i, &c)| !is_space(c) && !inside(i))
-        .map(|(_, &c)| c)
+        .filter_map(|a| {
+            a.value
+                .as_ref()
+                .map(|v| (a.value_start, a.value_start + v.len()))
+        })
         .collect();
+    let mut k = 0;
+    let mut compact: Utf16 = Vec::new();
+    for (i, &c) in body.iter().enumerate() {
+        let at = i + offset;
+        while values.get(k).is_some_and(|&(_, end)| end <= at) {
+            k += 1;
+        }
+        let inside = values.get(k).is_some_and(|&(start, _)| start <= at);
+        if !is_space(c) && !inside {
+            compact.push(c);
+        }
+    }
     [
         "{{if",
         "{{-if",
@@ -382,13 +391,15 @@ fn read_vue(out: &mut Utf16) {
     // The markup, as ranges, and where the one that is open begins.
     let mut markup: Vec<(usize, usize)> = Vec::new();
     let mut from: Option<usize> = None;
+    // Only the name of a `<template>` changes below, which no end depends on.
+    let mut ends = TagEnds::default();
     let mut i = 0;
     while i < out.len() {
         let Some((closes, start, end)) = crate::references::tag_at(out, i) else {
             i += 1;
             continue;
         };
-        let Some(tag) = tag_end(out, end) else {
+        let Some(tag) = ends.at(out, end) else {
             break;
         };
         let at = std::mem::replace(&mut i, tag + 1);
@@ -506,7 +517,27 @@ pub fn without_hidden(text: &[u16], reading: Reading) -> Utf16 {
 /// A `>` in braces is part of an expression, as in `onClick={() => save()}`
 /// and `{{ if gt .Count 1 }}`. A brace that never closes, as while it is
 /// being typed, is a character like any other.
+///
+/// It reads forward from `from`, which is quick when the end is near. When it
+/// has to read the rest of the text, the answer comes from [`Ends`], which
+/// does that once. A loop over the tags of one text uses [`TagEnds`].
 pub fn tag_end(t: &[u16], from: usize) -> Option<usize> {
+    match forward(t, from) {
+        Forward::Found(end) => end,
+        Forward::Slow => Ends::new(t, from).tag(from),
+    }
+}
+
+/// What reading a tag forward found.
+enum Forward {
+    /// The end, or that there is none, before the rest of the text was read.
+    Found(Option<usize>),
+    /// It read to the end of the text: for a brace that never closes, for a
+    /// `<?` or `<%` that never closes, or for a `>` that never comes.
+    Slow,
+}
+
+fn forward(t: &[u16], from: usize) -> Forward {
     let mut quote: Option<u16> = None;
     let mut i = from;
     while i < t.len() {
@@ -522,24 +553,209 @@ pub fn tag_end(t: &[u16], from: usize) -> Option<usize> {
             quote = Some(c);
         } else if c == LT && (starts_at(t, i + 1, "?") || starts_at(t, i + 1, "%")) {
             let close = [t[i + 1], GT];
-            let found = (i + 2..t.len().saturating_sub(1)).find(|&k| t[k..k + 2] == close)?;
+            let Some(found) = (i + 2..t.len().saturating_sub(1)).find(|&k| t[k..k + 2] == close)
+            else {
+                return Forward::Slow;
+            };
             i = found + 1;
-        } else if c == b'{' as u16 && (is_space(t[i - 1]) || t[i - 1] == EQUALS) {
-            if let Some(end) = braces_close(t, i) {
-                i = end;
-                continue;
-            }
+        } else if opens_expression(t, i) {
+            let Some(end) = braces_close(t, i) else {
+                return Forward::Slow;
+            };
+            i = end;
+            continue;
         } else if c == b'@' as u16 && is_space(t[i - 1]) {
             if let Some(end) = expression_end(t, i) {
                 i = end;
                 continue;
             }
         } else if c == GT {
-            return Some(i);
+            return Forward::Found(Some(i));
         }
         i += 1;
     }
-    None
+    Forward::Slow
+}
+
+/// The tags that stand in another tag, in a loop over the tags of one text.
+///
+/// A `<` in a tag begins a tag only in an attribute, as `render={() => <b />}`
+/// in JSX does. Anywhere else in the tag, HTML reads `<div` as the name of an
+/// attribute, and the tree in `references.rs` goes on after the `>`. Read as
+/// tags, `<div <div <div … >>>` gave each one all the text up to the `>`,
+/// and the classes in it were reported once for every tag around them.
+#[derive(Default)]
+pub(crate) struct Inside {
+    /// The tags read that have a `<` in them: where each ends, and the
+    /// attributes in it, in order.
+    open: Vec<(usize, Vec<(usize, usize)>)>,
+}
+
+impl Inside {
+    /// Whether the tag at `at` stands in a tag read before, outside its
+    /// attributes.
+    pub(crate) fn skips(&mut self, at: usize) -> bool {
+        while self.open.last().is_some_and(|(end, _)| at > *end) {
+            self.open.pop();
+        }
+        self.open.last().is_some_and(|(_, spans)| {
+            let k = spans.partition_point(|&(start, _)| start <= at);
+            k == 0 || at >= spans[k - 1].1
+        })
+    }
+
+    /// A tag that was read, which ends at `end`, with a `<` in its body.
+    pub(crate) fn read(&mut self, end: usize, attributes: &[ReadAttribute]) {
+        self.open.push((
+            end,
+            attributes.iter().map(|a| (a.start, a.value_end)).collect(),
+        ));
+    }
+}
+
+/// [`tag_end`] for each tag of one text, in order: forward while that is
+/// quick, and from the first tag that reads to the end of the text, from
+/// [`Ends`], worked out once for the rest. A text with many tags that never
+/// end, or with many braces that never close, then costs one reading and not
+/// one per tag, and any other text costs nothing more.
+///
+/// The text is the same at every call, from where the table begins, in what
+/// decides an end: quotes, braces, `<`, `>`, `?`, `%`, `@`, `=` and blanks.
+#[derive(Default)]
+pub(crate) struct TagEnds {
+    ends: Option<Ends>,
+}
+
+impl TagEnds {
+    pub(crate) fn at(&mut self, t: &[u16], from: usize) -> Option<usize> {
+        if let Some(ends) = self.ends.as_ref().filter(|e| from >= e.from) {
+            return ends.tag(from);
+        }
+        // A tag whose end is far away, as one after a brace that closes at
+        // the end of the text, says that the next can be as far.
+        const FAR: usize = 4096;
+        match forward(t, from) {
+            Forward::Found(end) if end.is_none_or(|e| e - from <= FAR) => end,
+            _ => {
+                let ends = Ends::new(t, from);
+                let end = ends.tag(from);
+                self.ends = Some(ends);
+                end
+            }
+        }
+    }
+}
+
+/// Whether the brace at `i` in a tag begins an expression, as `{...props}`
+/// or `onClick={…}`, and not a brace in a value or a name.
+fn opens_expression(t: &[u16], i: usize) -> bool {
+    t[i] == b'{' as u16 && i > 0 && (is_space(t[i - 1]) || t[i - 1] == EQUALS)
+}
+
+/// [`tag_end`] and [`braces_close`] for every place in a text from `from`,
+/// worked out once from the end of the text backwards.
+///
+/// Each of the two reads forward from one place, and a tag that never ends,
+/// or a brace that never closes, is read to the end of the text. A loop over
+/// every tag of a text with many of them, or a tag with many such braces,
+/// then read the rest of the text once for each: several hundred kB of `{`
+/// that never close took over twelve seconds. Read from the end, the answer
+/// at a place is the answer at a place after it, so each is one step.
+pub(crate) struct Ends {
+    from: usize,
+    /// The index of the `>` that ends a tag read from each place.
+    tag: Vec<u32>,
+    /// Just after the `}` that closes the level of braces open at each
+    /// place, as [`braces_close`] reads it from the brace before.
+    level: Vec<u32>,
+}
+
+const NOWHERE: u32 = u32::MAX;
+
+impl Ends {
+    pub(crate) fn new(t: &[u16], from: usize) -> Ends {
+        let n = t.len();
+        let from = from.min(n);
+        let size = n - from + 1;
+        let (mut tag, mut level) = (vec![NOWHERE; size], vec![NOWHERE; size]);
+        // The nearest of each quote after the place, and the nearest `?>`
+        // and `%>` that begins two or more after it.
+        let mut quotes = [NOWHERE; 3];
+        let mut closes = [NOWHERE; 2];
+        let at = |table: &[u32], k: u32| -> u32 {
+            if k == NOWHERE {
+                NOWHERE
+            } else {
+                table[k as usize - from]
+            }
+        };
+        for p in (from..n).rev() {
+            for (q, &mark) in [DOUBLE_QUOTE, SINGLE_QUOTE, BACKTICK].iter().enumerate() {
+                if t.get(p + 1) == Some(&mark) {
+                    quotes[q] = (p + 1) as u32;
+                }
+            }
+            for (k, mark) in [b'?' as u16, b'%' as u16].into_iter().enumerate() {
+                if t.get(p + 2) == Some(&mark) && t.get(p + 3) == Some(&GT) {
+                    closes[k] = (p + 2) as u32;
+                }
+            }
+            let quote = |c: u16| match c {
+                DOUBLE_QUOTE => Some(quotes[0]),
+                SINGLE_QUOTE => Some(quotes[1]),
+                BACKTICK => Some(quotes[2]),
+                _ => None,
+            };
+            let after = |k: u32| if k == NOWHERE { NOWHERE } else { k + 1 };
+            let c = t[p];
+            level[p - from] = if c == b'}' as u16 {
+                (p + 1) as u32
+            } else if let Some(k) = quote(c) {
+                at(&level, after(k))
+            } else if c == b'{' as u16 {
+                at(&level, at(&level, (p + 1) as u32))
+            } else {
+                level[p + 1 - from]
+            };
+            let next = tag[p + 1 - from];
+            tag[p - from] = if c == DOUBLE_QUOTE || c == SINGLE_QUOTE {
+                at(&tag, after(quote(c).unwrap()))
+            } else if c == LT
+                && matches!(t.get(p + 1), Some(&m) if m == b'?' as u16 || m == b'%' as u16)
+            {
+                let k = closes[usize::from(t[p + 1] == b'%' as u16)];
+                if k == NOWHERE {
+                    NOWHERE
+                } else {
+                    at(&tag, k + 2)
+                }
+            } else if opens_expression(t, p) {
+                match level[p + 1 - from] {
+                    NOWHERE => next,
+                    end => at(&tag, end),
+                }
+            } else if c == b'@' as u16 && p > 0 && is_space(t[p - 1]) {
+                expression_end(t, p).map_or(next, |end| at(&tag, end as u32))
+            } else if c == GT {
+                p as u32
+            } else {
+                next
+            };
+        }
+        Ends { from, tag, level }
+    }
+
+    /// [`tag_end`] from `from`, which is at or after where the table begins.
+    pub(crate) fn tag(&self, from: usize) -> Option<usize> {
+        let k = self.tag[from - self.from];
+        (k != NOWHERE).then_some(k as usize)
+    }
+
+    /// [`braces_close`] for the brace at `at`.
+    fn braces_close(&self, at: usize) -> Option<usize> {
+        let k = self.level[at + 1 - self.from];
+        (k != NOWHERE).then_some(k as usize)
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -566,6 +782,8 @@ impl ReadAttribute {
 /// The attributes in a tag, read from the text between the name and `>`.
 pub fn read_attributes(body: &[u16], offset: usize) -> Vec<ReadAttribute> {
     let mut out = Vec::new();
+    // Made at the first brace that never closes, which reads the rest.
+    let mut ends: Option<Ends> = None;
     let mut i = 0;
     let skip_space = |i: &mut usize| {
         while *i < body.len() && is_space(body[*i]) {
@@ -581,8 +799,15 @@ pub fn read_attributes(body: &[u16], offset: usize) -> Vec<ReadAttribute> {
         // not close in the tag, as while it is being typed, is read as a
         // plain name, so it does not swallow the attributes after it.
         if body.get(i) == Some(&(b'{' as u16)) {
-            if let Some(end) = braces_close(body, i) {
-                i = end;
+            let close = match &ends {
+                Some(ends) => ends.braces_close(i),
+                None => braces_close(body, i),
+            };
+            match close {
+                Some(end) => i = end,
+                None => {
+                    ends.get_or_insert_with(|| Ends::new(body, i));
+                }
             }
         }
         // `@Html.Raw("…")`, `@(…)` and Blade's `@disabled(…)` the same way.
@@ -953,6 +1178,7 @@ true,
 /// `/<(input|textarea|select)(?=[\s/>])/gi`, and the first control that is
 /// not `type="hidden"`.
 fn find_control(content: &[u16]) -> Option<Vec<ReadAttribute>> {
+    let mut ends = TagEnds::default();
     let mut i = 0;
     while i < content.len() {
         if content[i] != LT {
@@ -968,7 +1194,7 @@ fn find_control(content: &[u16]) -> Option<Vec<ReadAttribute>> {
         };
         let from = i + 1 + name.len();
         i = from;
-        let Some(to) = tag_end(content, from) else {
+        let Some(to) = ends.at(content, from) else {
             continue;
         };
         let attributes = read_attributes(&content[from..to], 0);
@@ -998,11 +1224,15 @@ fn has_tag(t: &[u16], name: &str) -> bool {
 }
 
 /// Whether something in the content is given by another file, which can give
-/// the control or the dialog: a component, and where a compiler reads the tags
-/// also anything else that [`is_filled_elsewhere`], an expression, as
-/// `{children}`, and the names with a dot or a colon, `<form.Field />` and
-/// `<svelte:element>`. An expression in a `<label>` is its text.
+/// the control or the dialog: a component, and in a template the names with a
+/// dot or a colon, which the template language reads itself, as
+/// `<form.Field />`, `<svelte:element>`, JSP's `<c:if>`, Razor's `<vc:email>`
+/// and `<livewire:email />`. In Blade also `<x-input />`, and where a
+/// compiler reads the tags anything else that [`is_filled_elsewhere`]. Where a compiler reads the tags, an expression, as
+/// `{children}`, is one too. An expression in a `<label>` is its text. On the
+/// page the server sent, an element is what it is.
 fn has_unknown_markup(content: &[u16], reading: Reading) -> bool {
+    let mut ends = TagEnds::default();
     let mut label = false;
     let mut i = 0;
     while i < content.len() {
@@ -1018,14 +1248,20 @@ fn has_unknown_markup(content: &[u16], reading: Reading) -> bool {
                 && content
                     .get(end)
                     .is_some_and(|&c| c == b'.' as u16 || c == b':' as u16);
-            if is_component(&name) || (reading.compiled() && (dotted || is_filled_elsewhere(&name)))
-            {
+            // A custom element is filled by the compiler, and in Blade
+            // `<x-input />`; in any other template it is sent as it is.
+            // `<slot>`, `<component>` and `<fragment>` are the compilers'.
+            let elsewhere = match reading {
+                Reading::Blade => name.starts_with("x-"),
+                _ => reading.compiled() && is_filled_elsewhere(&name),
+            };
+            if is_component(&name) || (!reading.page() && (dotted || elsewhere)) {
                 return true;
             }
             if name == "label" {
                 label = from == i + 1;
             }
-            i = tag_end(content, end).map_or(end.max(i + 1), |e| e + 1);
+            i = ends.at(content, end).map_or(end.max(i + 1), |e| e + 1);
             continue;
         }
         if c == b'{' as u16 && reading.compiled() && !label {
@@ -1769,9 +2005,18 @@ fn closing_tag(t: &[u16], from: usize, name: &str) -> Option<usize> {
 /// `source` is the text as [`without_hidden`] gives it. On a whole page the
 /// ids the components create themselves are correct; in a template they have
 /// been copied in from DevTools.
-pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, reading: Reading) -> Vec<Finding> {
+pub fn diagnose_visible(
+    source: Utf16,
+    vocabulary: &Vocabulary,
+    styles: Option<&Styles>,
+    reading: Reading,
+) -> Vec<Finding> {
     let mut findings = Vec::new();
     let mut cache = Cache::new();
+    let mut ends = TagEnds::default();
+    let mut inside = Inside::default();
+    // Where a `<` stands in another tag, and is not a tag.
+    let mut in_tags: Vec<usize> = Vec::new();
 
     // The classes, and the attributes any element can have, on every tag.
     let mut i = 0;
@@ -1780,20 +2025,32 @@ pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, reading: Reading
             i += 1;
             continue;
         };
+        if inside.skips(i) {
+            in_tags.push(i);
+            i = name_end;
+            continue;
+        }
         let tag = &source[i + 1..name_end];
         i = name_end;
-        let Some(end) = tag_end(&source, name_end) else {
+        let Some(end) = ends.at(&source, name_end) else {
             continue;
         };
         let b = tag_body(&source, name_end, end);
+        let nested = b.contains(&LT);
         let global = vocabulary
             .attributes
             .iter()
             .any(|a| contains_str(b, &a.name));
-        if !global && !has_class_attribute(b) {
+        if !global && !nested && !has_class_attribute(b) {
             continue;
         }
         let attributes = read_attributes(b, name_end);
+        if nested {
+            inside.read(end, &attributes);
+        }
+        if !global && !has_class_attribute(b) {
+            continue;
+        }
         findings.extend(check_global(vocabulary, &attributes));
         findings.extend(check_classes(
             vocabulary,
@@ -1817,7 +2074,7 @@ pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, reading: Reading
         while j < source.len() && is_name_char(source[j]) {
             j += 1;
         }
-        if !followed_by_end(&source, j) {
+        if !followed_by_end(&source, j) || in_tags.binary_search(&i).is_ok() {
             i += 1;
             continue;
         }
@@ -1840,7 +2097,7 @@ pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, reading: Reading
             });
             continue;
         };
-        let Some(end) = tag_end(&source, name_end) else {
+        let Some(end) = ends.at(&source, name_end) else {
             continue;
         };
         let b = tag_body(&source, name_end, end);
@@ -1943,7 +2200,9 @@ pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, reading: Reading
         ));
         if ours {
             findings.extend(crate::parts::check_parts(&source, vocabulary, &nodes));
-            findings.extend(crate::parts::check_part_values(&source, vocabulary, &nodes));
+            findings.extend(crate::parts::check_part_values(
+                &source, vocabulary, &nodes, styles,
+            ));
             findings.extend(crate::wiring::check_wiring(
                 &source,
                 vocabulary,
@@ -1984,21 +2243,31 @@ pub fn check_styles_visible(
     reading: Reading,
 ) -> Vec<Finding> {
     let mut findings = Vec::new();
+    let mut ends = TagEnds::default();
+    let mut inside = Inside::default();
     let mut i = 0;
     while i < source.len() {
         let Some(name_end) = tag_name_end(source, i) else {
             i += 1;
             continue;
         };
+        let skip = inside.skips(i);
         i = name_end;
-        let Some(end) = tag_end(source, name_end) else {
+        if skip {
+            continue;
+        }
+        let Some(end) = ends.at(source, name_end) else {
             continue;
         };
         let b = tag_body(source, name_end, end);
-        if !has_class_attribute(b) {
+        let nested = b.contains(&LT);
+        if !nested && !has_class_attribute(b) {
             continue;
         }
         let attributes = read_attributes(b, name_end);
+        if nested {
+            inside.read(end, &attributes);
+        }
         let Some(class_attribute) = attributes.iter().find(|a| equals(&a.name, "class")) else {
             continue;
         };
@@ -2099,4 +2368,84 @@ pub fn check_styles_visible(
         ));
     }
     findings
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `tag_end` as it was before [`Ends`]: forward from the place, and
+    /// past a brace that never closes, to the end of the text.
+    fn read_forward(t: &[u16], from: usize) -> Option<usize> {
+        let mut quote: Option<u16> = None;
+        let mut i = from;
+        while i < t.len() {
+            let c = t[i];
+            if let Some(q) = quote {
+                if c == q {
+                    quote = None;
+                }
+                i += 1;
+                continue;
+            }
+            if c == DOUBLE_QUOTE || c == SINGLE_QUOTE {
+                quote = Some(c);
+            } else if c == LT && (starts_at(t, i + 1, "?") || starts_at(t, i + 1, "%")) {
+                let close = [t[i + 1], GT];
+                let found = (i + 2..t.len().saturating_sub(1)).find(|&k| t[k..k + 2] == close)?;
+                i = found + 1;
+            } else if opens_expression(t, i) {
+                if let Some(end) = braces_close(t, i) {
+                    i = end;
+                    continue;
+                }
+            } else if c == b'@' as u16 && i > 0 && is_space(t[i - 1]) {
+                if let Some(end) = expression_end(t, i) {
+                    i = end;
+                    continue;
+                }
+            } else if c == GT {
+                return Some(i);
+            }
+            i += 1;
+        }
+        None
+    }
+
+    #[test]
+    fn the_ends_worked_out_backwards_are_those_read_forwards() {
+        // Texts of the characters that decide an end, with a fixed seed.
+        const PIECES: &[&str] = &[
+            "<", ">", "{", "}", "\"", "'", "`", " ", "=", "@", "(", ")", "?", "%", "a", "<?", "?>",
+            "%>", "@if(", "{{", "}}",
+        ];
+        let mut seed: u64 = 0x2079_0112;
+        let mut next = |n: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed % n as u64) as usize
+        };
+        for _ in 0..3000 {
+            let length = next(40);
+            let text: String = (0..length).map(|_| PIECES[next(PIECES.len())]).collect();
+            let t = utf16(&text);
+            let from = next(t.len() + 1);
+            let ends = Ends::new(&t, from);
+            // As a loop over the tags reads them: in order, the same text.
+            let mut in_order = TagEnds::default();
+            for p in from.max(1)..t.len() {
+                assert_eq!(in_order.at(&t, p), read_forward(&t, p), "{text:?} at {p}");
+            }
+            for p in from..t.len() {
+                assert_eq!(ends.tag(p), read_forward(&t, p), "{text:?} at {p}");
+                if p > 0 {
+                    assert_eq!(tag_end(&t, p), read_forward(&t, p), "{text:?} at {p}");
+                }
+                if t[p] == b'{' as u16 {
+                    assert_eq!(ends.braces_close(p), braces_close(&t, p), "{text:?} at {p}");
+                }
+            }
+        }
+    }
 }

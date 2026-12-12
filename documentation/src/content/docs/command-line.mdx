@@ -151,6 +151,8 @@ expect(diagnosePage(html)).toEqual([]) // a whole page, with the connections
 
 Each finding has `start`, `end`, `line`, `column`, `severity`, `rule` and `message`, and some have a `fix`. `severity` is `error`, `warning` or `info`, so you can leave out the last one. On the JVM you use [`assertLotek`](../kotlin/#check-the-html-in-your-tests). In other languages, let the test send the HTML to `lotek check --rendered` and look at the exit code.
 
+If you have [taken over](#takeover) components, give the three functions the manifest that [`manifest`](#manifest) writes, as text, and they check against it instead of the one in the package: `diagnosePage(html, { manifest: readFileSync("build/lotek/manifest.json", "utf8") })`, and `diagnoseRendered(page, { manifest })` in the same way.
+
 ### The rendered page
 
 The web components and your scripts change the page after it has arrived. `diagnoseRendered` checks it as it is in the browser, and against the stylesheets the browser has loaded. It takes a page from Playwright:

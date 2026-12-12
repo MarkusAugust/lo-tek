@@ -76,10 +76,18 @@
        step at a time, WebKit did the same for every `role` written anywhere
        on the page, and a thousand suggestions took eight seconds to
        register. `aria-selected` costs the same, and stays until the owner
-       decides, since only `:has()` can see it on another tab. */
+       decides, since only `:has()` can see it on another tab.
+
+       `hidden` on any child with an id, not only on one with the class: a
+       panel the server hid without the class left the first tab semibold,
+       and the component then selected another. A panel always has an id,
+       since a tab points to it, so a hidden child without one, as a `<p>`
+       or an `<input>`, leaves the look alone. Measured in WebKit with a
+       thousand records in `lt-rows`, a thousand tabs and a thousand fields,
+       whose help texts get ids: as fast as with the class. */
     lt-tabs:not(:defined):has(> .lt-tabs__panel):not(
         :has(
-          > .lt-tabs__panel[hidden],
+          > [id][hidden],
           .lt-tabs__panel:target,
           .lt-tabs__panel :target,
           .lt-tabs__list [aria-selected="true"]
@@ -88,7 +96,7 @@
       > li:first-child:not([role])
       > a[href^="#"]:not([href="#"], [aria-disabled="true"], [role]),
     lt-tabs:not(:defined)[server-controlled]:has(> .lt-tabs__panel):not(
-        :has(> .lt-tabs__panel[hidden], .lt-tabs__list [aria-selected="true"])
+        :has(> [id][hidden], .lt-tabs__list [aria-selected="true"])
       )
       > .lt-tabs__list
       > li:first-child:not([role])
@@ -186,7 +194,7 @@
     @media (scripting: enabled) {
       lt-tabs:not(:defined):has(> .lt-tabs__panel):not(
           :has(
-            > .lt-tabs__panel[hidden],
+            > [id][hidden],
             .lt-tabs__panel:target,
             .lt-tabs__panel :target,
             .lt-tabs__list [aria-selected="true"]
@@ -196,7 +204,7 @@
         > li:first-child:not([role])
         > a[href^="#"]:not([href="#"], [aria-disabled="true"], [role]),
       lt-tabs:not(:defined)[server-controlled]:has(> .lt-tabs__panel):not(
-          :has(> .lt-tabs__panel[hidden], .lt-tabs__list [aria-selected="true"])
+          :has(> [id][hidden], .lt-tabs__list [aria-selected="true"])
         )
         > .lt-tabs__list
         > li:first-child:not([role])

@@ -910,6 +910,16 @@ const runsIn = (thing: { engines?: Engine[] }, engine: Engine) =>
   !thing.engines || thing.engines.includes(engine)
 
 /** The runs a set of contracts makes in one engine: each recipe and each of its mutations. */
+/**
+ * The steps of the recipes as written where the contract names the focused
+ * node. The core's tree is compared with the platform's on each of them at
+ * least, so the count of comparisons is held to this number, not to zero.
+ */
+export const focusSteps = (contracts: Contract[], engine: Engine) =>
+  contracts
+    .filter((c) => runsIn(c, engine))
+    .reduce((n, c) => n + c.steps.filter((s) => s.focus).length, 0)
+
 export const runsOf = (contracts: Contract[], engine: Engine) =>
   contracts
     .filter((c) => runsIn(c, engine))

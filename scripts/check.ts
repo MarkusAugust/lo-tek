@@ -68,7 +68,14 @@ type Part = Record<string, string>
 /** The same step, skipped in each of the jobs named, for the same reason. */
 const inJobs = (jobs: string[], step: string, reason: string) =>
   Object.fromEntries(jobs.map((job) => [`${job}/${step}`, reason]))
-const CONTAINER_JOBS = ["browsers", "hosts", "accessibility", "docs", "model"]
+const CONTAINER_JOBS = [
+  "browsers",
+  "hosts",
+  "accessibility",
+  "docs",
+  "patterns",
+  "model",
+]
 
 /** Jobs and steps that are not run locally, with the reason. */
 const SKIPPED = new Map<string, string>(
@@ -177,14 +184,18 @@ const parse = async (file: string) =>
   ) as Workflow
 
 /*
- * What the branch changes against master, committed or not, as the path
- * filter on a pull request sees it. Without a master to compare with, every
+ * What the branch changes against the branch it goes into, committed or
+ * not, as the path filter on a pull request sees it: `origin/master`, or
+ * what `--affected=<branch>` names. Against master alone, a branch for a
+ * release branch ran the IntelliJ workflow for everything the release
+ * branch had and master did not. Without a branch to compare with, every
  * filtered workflow runs: running too much is safe, and too little is not.
  */
+const into = process.env.LOTEK_AFFECTED ?? "origin/master"
 function changedFiles(): string[] | undefined {
   const git = (...args: string[]) =>
     Bun.spawnSync(["git", ...args], { cwd: ROOT })
-  const base = git("merge-base", "HEAD", "origin/master")
+  const base = git("merge-base", "HEAD", into)
   if (base.exitCode !== 0) return undefined
   return [
     // Both sides of a rename: a file moved out of a filtered folder still
@@ -211,11 +222,13 @@ for (const file of FILTERED) {
   const globs = paths.map((path) => new Bun.Glob(path))
   const hit = changed?.find((path) => globs.some((glob) => glob.match(path)))
   if (changed && !hit) {
-    console.log(`${file} does not run: the branch changes none of its paths.`)
+    console.log(
+      `${file} does not run: the branch changes none of its paths against ${into}.`,
+    )
     continue
   }
   console.log(
-    `${file} runs: ${hit ? `the branch changes ${hit}` : "found no origin/master to compare with"}.`,
+    `${file} runs: ${hit ? `the branch changes ${hit}` : `found no ${into} to compare with`}.`,
   )
   workflows.push([file, workflow])
 }

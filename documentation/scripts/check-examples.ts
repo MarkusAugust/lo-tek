@@ -40,15 +40,19 @@
  * it is one the reader would get too. Its types are held by
  * `check-astro-tabs.ts`.
  *
- * Markup the pages show in other ways is not held, and today that is: the
+ * The `code` of every `<TailwindExample>` is held as a page too. It is
+ * read from the pages, since `generated/recipes.json` does not have it.
+ * A `code` with `${…}` in it, of either component, stops the check: the
+ * page shows the value, and this would hold the text.
+ *
+ * Markup the pages show in other ways is not held, and today that is the
  * fences without a language, 7 of them, one of which, in
- * `markup-and-behaviour.mdx`, shows a tab without its panel; and the two
- * `<TailwindExample code=…>` in `tailwind.mdx`. A fence for HTML or Astro
- * in a form this does not read stops the check and says so, since a block
- * nobody holds looks the same on the page as one that is held: a fence of
- * tildes, one in a blockquote, one with a space before the language or
- * with more in the language than its name, one inside another fence, in a
- * comment, or inside an `<Example>`.
+ * `markup-and-behaviour.mdx`, shows a tab without its panel. A fence for
+ * HTML or Astro in a form this does not read stops the check and says so,
+ * since a block nobody holds looks the same on the page as one that is
+ * held: a fence of tildes, one in a blockquote, one with a space before the
+ * language or with more in the language than its name, one inside another
+ * fence, in a comment, or inside an `<Example>`.
  *
  * An example that shows a part on its own, on purpose, is named in
  * `ON_THEIR_OWN` with the reason: the variants of a help text are shown
@@ -248,12 +252,16 @@ type Written = {
   to: number
 }
 
-/** The `<Example>`s a page has, read from the page itself, in its order. */
-function written(page: string, text: string): Written[] {
+/**
+ * The `<Example>`s a page has, or the elements of another component that
+ * shows markup in `code`, read from the page itself, in its order.
+ */
+function written(page: string, text: string, tag = "Example"): Written[] {
   const found: Written[] = []
-  let from = text.search(/<Example\b/)
+  const start = new RegExp(`<${tag}\\b`)
+  let from = text.search(start)
   while (from !== -1) {
-    const later = text.slice(from + 1).search(/<Example\b/)
+    const later = text.slice(from + 1).search(start)
     const next = later === -1 ? -1 : from + 1 + later
     const span = text.slice(from, next === -1 ? text.length : next)
     const open = span.indexOf("code={`")
@@ -262,7 +270,13 @@ function written(page: string, text: string): Written[] {
       close += span[close] === "\\" ? 2 : 1
     if (open === -1 || close >= span.length) {
       findings.push(
-        `${page}:${lineAt(text, from)}: an <Example> whose code is not a template literal, which this check cannot read`,
+        `${page}:${lineAt(text, from)}: the code of this <${tag}> is not a template literal, which this check cannot read`,
+      )
+    } else if (/(^|[^\\])\$\{/.test(span.slice(open + 7, close))) {
+      // The page shows the value of `${…}`, and this reads its text: the
+      // code would be held as something other than what the reader sees.
+      findings.push(
+        `${page}:${lineAt(text, from + open + 7)}: the code of this <${tag}> has \${…} in it, which this check would read as text and not as what the page shows. Write the markup out.`,
       )
     } else {
       // The attributes: before the code, and after it to the end of the tag.
@@ -270,9 +284,9 @@ function written(page: string, text: string): Written[] {
       const end = rest.search(/\/?>/)
       const attributes =
         span.slice(0, open) + rest.slice(0, end === -1 ? rest.length : end)
-      // The element ends with its tag, or with `</Example>`.
+      // The element ends with its tag, or with its closing tag.
       const closes = end !== -1 && rest[end] === "/"
-      const closing = span.indexOf("</Example>")
+      const closing = span.indexOf(`</${tag}>`)
       found.push({
         code: span
           .slice(open + 7, close)
@@ -282,7 +296,9 @@ function written(page: string, text: string): Written[] {
         from,
         to:
           from +
-          (closes || closing === -1 ? close + 1 + end + 2 : closing + 10),
+          (closes || closing === -1
+            ? close + 1 + end + 2
+            : closing + tag.length + 3),
       })
     }
     from = next
@@ -601,6 +617,36 @@ for (const path of pages(DOCS)) {
 if (examples === 0)
   findings.push(`read no example from generated/recipes.json. ${BEHIND}`)
 
+/*
+ * The `<TailwindExample>`s, read from the pages themselves: the file does
+ * not have them, and the page is where they are written. Each is held as a
+ * page, as an `<Example>` is. The count is held against the tags in the
+ * text, so one this cannot read is not left out without a word.
+ */
+const TAILWIND = "TailwindExample"
+let tailwind = 0
+let tailwindTags = 0
+for (const path of pages(DOCS)) {
+  const page = relative(DOCS, path)
+  const text = readFileSync(path, "utf8")
+  tailwindTags += (text.match(new RegExp(`<${TAILWIND}\\b`, "g")) ?? []).length
+  for (const [index, example] of written(page, text, TAILWIND).entries()) {
+    findings.push(
+      ...read(
+        page,
+        `the <${TAILWIND}> ${index + 1} on the page`,
+        example.code,
+        example.line,
+      ).map((finding) => finding.said),
+    )
+    tailwind += 1
+  }
+}
+if (tailwind === 0 || tailwind !== tailwindTags)
+  findings.push(
+    `read ${tailwind} <${TAILWIND}> of the ${tailwindTags} in the pages. ${tailwindTags === 0 ? `If the pages no longer use it, take the part that reads it out of check-examples.ts.` : "The rest are named above."}`,
+  )
+
 if (findings.length > 0) {
   console.error(
     `Found ${findings.length} problems in the examples:\n${findings.map((f) => `  - ${f}`).join("\n")}`,
@@ -615,5 +661,7 @@ console.log(
       (kind) =>
         `${NOT_A_PAGE.filter((each) => each.kind === kind).length} ${kind}`,
     )
-    .join(", ")}. Each gives exactly the findings it is named for.`,
+    .join(
+      ", ",
+    )}. Each gives exactly the findings it is named for. ${tailwind} <${TAILWIND}> are read as a page too.`,
 )

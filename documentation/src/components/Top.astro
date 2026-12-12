@@ -61,10 +61,13 @@ const MENU = [
 		border-block-end: var(--profile-rule);
 	}
 
+	/* The badge goes under the mark when the two do not fit side by side, as
+	   in a window 320 pixels wide with the text at 200 %. */
 	.top__mark {
 		display: inline-flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--lt-spacing-4);
+		gap: var(--lt-spacing-2) var(--lt-spacing-4);
 	}
 
 	.top__home {

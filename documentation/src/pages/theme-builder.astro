@@ -1010,10 +1010,22 @@ const dot = (color: string) =>
 		font-family: var(--profile-font-data);
 	}
 
+	/* A word wider than its column breaks, rather than pushing the page
+	   sideways, as "builder" and a file name did in a window
+	   320 pixels wide with the text at 200 %. A legend is as wide as its
+	   longest word, and a label beside its buttons is a flex item, and
+	   `break-word` leaves the smallest width of both alone. They break
+	   `anywhere`: "TYPOGRAPHY" and "buttonBorderWidth" did not. */
 	.builder {
 		max-inline-size: 104rem;
 		margin-inline: auto;
 		padding: var(--lt-spacing-5) var(--lt-spacing-5) var(--lt-spacing-12);
+		overflow-wrap: break-word;
+	}
+
+	.builder__group > legend,
+	.builder__label > .lt-label {
+		overflow-wrap: anywhere;
 	}
 
 	@media (min-width: 48rem) {
@@ -1438,7 +1450,10 @@ const dot = (color: string) =>
 		margin: 0;
 	}
 
+	/* The border inside the width, or the frame stood 2 pixels out of a
+	   narrow column. */
 	.builder__frame iframe {
+		box-sizing: border-box;
 		display: block;
 		inline-size: 100%;
 		block-size: min(44rem, 72dvh);

@@ -388,11 +388,15 @@ form.html:3:13: warning: The class "lt-modal"
     z-index: 10;
   }
 
+  /* A word wider than its column breaks, rather than pushing the page
+     sideways: an attribute in code did, in a window 320 pixels wide with
+     the text at 200 %. */
   .sheet {
     container-type: inline-size;
     max-inline-size: 72rem;
     margin-inline: auto;
     padding: var(--lt-spacing-5) var(--lt-spacing-5) var(--lt-spacing-12);
+    overflow-wrap: break-word;
   }
 
   @media (min-width: 48rem) {
@@ -669,6 +673,42 @@ form.html:3:13: warning: The class "lt-modal"
 
   .ladder--prose .node__what + .node__pre + .node__what {
     grid-area: after;
+  }
+
+  /* Where the sheet is narrow in letters, with the text at 200 % in a
+     narrow window, the number stands over the node and not beside it. Its
+     column, 3.5rem, left the rest a third of the sheet, and an example
+     stood out of it. */
+  @container (inline-size < 12rem) {
+    .node {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "index" "name" "what" "code" "examples";
+    }
+
+    .ladder--prose .node {
+      grid-template-areas: "index" "name" "what" "code" "after";
+    }
+  }
+
+  /* A plate's count goes under its title where the two do not fit side by
+     side, and the title breaks where it is wider than the plate:
+     "ARCHITECTURE" was. The widest plate needs 14rem, whatever the text
+     size, since everything in it is set in rem and em: at 320 pixels and
+     20-pixel text, and at 414 and 28, the count stood out of the window.
+     An ordinary text size reaches under 15rem only in a window narrower
+     than 280 pixels. */
+  @container (inline-size < 15rem) {
+    .profile-plate {
+      flex-wrap: wrap;
+    }
+
+    .profile-plate__title {
+      overflow-wrap: anywhere;
+    }
+
+    .profile-plate__count {
+      flex-basis: 100%;
+    }
   }
 
   .node__examples {

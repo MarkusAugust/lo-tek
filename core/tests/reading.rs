@@ -63,6 +63,9 @@ fn a_file_is_read_in_the_language_its_name_or_the_editor_says() {
     assert_eq!(Reading::of("a.astro"), Reading::Astro);
     assert_eq!(Reading::of("a.vue"), Reading::Vue);
     assert_eq!(Reading::of("a.svelte"), Reading::Svelte);
+    for name in ["views/a.blade.php", "blade"] {
+        assert_eq!(Reading::of(name), Reading::Blade, "{name}");
+    }
     for name in ["a.html", "a.tsx.html", "stdin", "go-template", "a.ts", ""] {
         assert_eq!(Reading::of(name), Reading::Template, "{name}");
     }
@@ -683,5 +686,191 @@ fn a_dialog_can_have_its_host_in_another_piece() {
         )
         .0,
         "without-name"
+    );
+}
+
+#[test]
+fn a_component_of_a_server_template_can_be_the_control() {
+    // Blade's components and Livewire's are rendered on the server, and
+    // what they render is in another file.
+    for inner in [
+        "<x-input name=\"email\" />",
+        "<x-forms.input name=\"email\" />",
+        "<livewire:email-input />",
+    ] {
+        let field = format!("<lt-field><label class=\"lt-label\">Email</label>{inner}</lt-field>");
+        clean("a.blade.php", &field);
+        clean(
+            "a.blade.php",
+            &format!("<lt-session-timeout><p>Ends soon</p>{inner}</lt-session-timeout>"),
+        );
+        // On the page the server sent, the element is what it is.
+        assert_eq!(one("page", &field).0, "field-without-control", "{field}");
+    }
+    // Vue's <component> is an element of no meaning in any other template.
+    assert_eq!(
+        one(
+            "a.blade.php",
+            "<lt-field><label class=\"lt-label\">Email</label><component></component></lt-field>"
+        )
+        .0,
+        "field-without-control"
+    );
+    // A custom element is sent as it is in a template language without
+    // components of the server's, and in Blade one that is not Blade's own.
+    let custom =
+        "<lt-field><label class=\"lt-label\">Codename</label><fancy-input name=\"codename\"></fancy-input></lt-field>";
+    for file in ["a.html", "a.twig", "a.jinja", "a.erb", "a.blade.php"] {
+        assert_eq!(one(file, custom).0, "field-without-control", "{file}");
+    }
+    // A name with a colon is a tag the template language reads itself, as
+    // JSP's <c:if>, Razor's <vc:email> and Livewire's.
+    clean(
+        "Views/a.cshtml",
+        "<lt-field><label class=\"lt-label\">Email</label><vc:email-input /></lt-field>",
+    );
+}
+
+#[test]
+fn a_value_on_a_cell_is_read_by_what_the_style_sheets_say() {
+    let table = |class: &str, row: &str| {
+        format!("<table class=\"{class}\"><caption>Jobs</caption><tr{row}><td data-align=\"center\">2</td></tr></table>")
+    };
+    // A class on the table or a row says nothing about a cell: `w-full`
+    // styles the table, and a value no rule reads is still a mistake.
+    for (class, row) in [
+        ("lt-table w-full", ""),
+        ("lt-table", " class=\"odd:bg-gray-50\""),
+        ("lt-table jobs", ""),
+        ("lt-table", ""),
+    ] {
+        assert_eq!(
+            one("a.html", &table(class, row)).0,
+            "invalid-class-value",
+            "{class} {row}"
+        );
+    }
+    // A style sheet with a rule for the value bears witness that something
+    // reads it, as `.jobs td[data-align="center"]` does.
+    let styles =
+        lotek_core::styles::read_styles(".jobs td[data-align=\"center\"] { text-align: center }");
+    let found = diagnose(
+        &utf16(&table("lt-table jobs", "")),
+        &vocabulary(),
+        Some(&styles),
+        Reading::Template,
+    );
+    assert!(
+        found.iter().all(|f| f.rule != "invalid-class-value"),
+        "{found:?}"
+    );
+    // A rule for another value does not.
+    let other = lotek_core::styles::read_styles(".jobs td[data-align=\"middle\"] { }");
+    let found = diagnose(
+        &utf16(&table("lt-table jobs", "")),
+        &vocabulary(),
+        Some(&other),
+        Reading::Template,
+    );
+    assert!(
+        found.iter().any(|f| f.rule == "invalid-class-value"),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn tags_that_never_end_are_read_in_a_time_that_grows_with_the_text() {
+    // Several hundred kB of `{` that never close in tags took over twelve
+    // seconds: every tag looked for its end through the rest of the text,
+    // and at every brace for the brace that closes it. An absolute limit
+    // fails on a loaded machine, so each text is read at two sizes, eight
+    // times apart, as in `a_long_form_is_read_in_time` in names.rs. Linear
+    // work grows about eight times, quadratic 64 and cubic 512.
+    let vocabulary = vocabulary();
+    let mut slow = Vec::new();
+    for (piece, reading) in [
+        ("<div {", Reading::Template),
+        ("<div {", Reading::Jsx),
+        ("<div {>", Reading::Template),
+        ("<a b={", Reading::Jsx),
+        ("<div { ", Reading::Template),
+        ("<div ", Reading::Template),
+        ("<div title=\"x ", Reading::Template),
+        ("<lt-field {", Reading::Page),
+    ] {
+        let growth = growth(&vocabulary, reading, &|n| piece.repeat(n));
+        if growth >= 20.0 {
+            slow.push(format!(
+                "{piece:?} as {reading:?}: eight times the text took {growth:.1} times as long"
+            ));
+        }
+    }
+    assert!(slow.is_empty(), "{}", slow.join("\n"));
+}
+
+/// How many times as long the text made with 2000 takes as with 250: about
+/// eight for linear work, 64 for quadratic and 512 for cubic. An absolute
+/// limit fails on a loaded machine, so the sizes are compared, as in
+/// `a_long_form_is_read_in_time` in names.rs. The runs take turns, and the
+/// fastest of each counts, so a spike of load lands on both sizes alike.
+fn growth(vocabulary: &Vocabulary, reading: Reading, text: &dyn Fn(usize) -> String) -> f64 {
+    let time = |source: &[u16]| {
+        let started = std::time::Instant::now();
+        diagnose(source, vocabulary, None, reading);
+        started.elapsed()
+    };
+    let (small, large) = (utf16(&text(250)), utf16(&text(2000)));
+    let (mut once, mut eight_times) = (std::time::Duration::MAX, std::time::Duration::MAX);
+    for _ in 0..2 {
+        once = once.min(time(&small)).min(time(&small));
+        eight_times = eight_times.min(time(&large));
+    }
+    eight_times.as_secs_f64() / once.as_secs_f64()
+}
+
+#[test]
+fn tags_that_end_far_away_are_read_in_a_time_that_grows_with_the_text() {
+    // `<div <div <div … >>>`: each `<div` after the first is in the first
+    // tag, where HTML reads it as the name of an attribute, and every one
+    // was read as a tag with all the text up to the `>` in it.
+    let vocabulary = vocabulary();
+    let mut slow = Vec::new();
+    for (piece, reading) in [
+        ("<div ", Reading::Template),
+        ("<div class=\"lt-card\" ", Reading::Template),
+        ("<div ", Reading::Jsx),
+    ] {
+        let growth = growth(&vocabulary, reading, &|n| {
+            format!("{}{}", piece.repeat(n), ">".repeat(n))
+        });
+        if growth >= 20.0 {
+            slow.push(format!(
+                "{piece:?} as {reading:?}: eight times the text took {growth:.1} times as long"
+            ));
+        }
+    }
+    assert!(slow.is_empty(), "{}", slow.join("\n"));
+}
+
+#[test]
+fn a_tag_in_another_tag_is_a_tag_only_in_an_attribute() {
+    // HTML reads `<span` here as the name of an attribute of the <div>, and
+    // the class was reported twice, once for each.
+    assert_eq!(
+        one("a.html", "<div <span class=\"lt-buton\">x</span>").0,
+        "unknown-class"
+    );
+    // In an expression it is a tag of its own.
+    assert_eq!(
+        one(
+            "a.tsx",
+            "<Foo render={() => <div className=\"x\" class=\"lt-buton\" />} />"
+        )
+        .1,
+        "lt-buton"
+    );
+    assert_eq!(
+        one("a.tsx", "<Foo render={() => <lt-fiel />} />").1,
+        "lt-fiel"
     );
 }

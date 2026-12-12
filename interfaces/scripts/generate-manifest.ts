@@ -913,20 +913,7 @@ function tokensOf({ tokens, components }: Input) {
     // colour of their own.
     "surface",
   ])
-  /*
-   * The variables a web component writes itself, such as `--lt-popover-top`,
-   * are not something the consumer overrides: the inline style beats a
-   * stylesheet. They are read with a fallback in the CSS like all the others,
-   * and are recognised by `setProperty` in the component's own source.
-   */
-  const setByComponent = new Set<string>()
-  for (const { sources } of components)
-    for (const [file, text] of Object.entries(sources))
-      if (file.endsWith(".ts"))
-        for (const m of text.matchAll(
-          /setProperty\(\s*["'](--lt-[a-z0-9-]+)["']/g,
-        ))
-          setByComponent.add(m[1])
+  const setByComponent = setByComponentOf(components)
   const componentVariables: Record<string, Record<string, string>> = {}
   /** The variables whose default is from the stylesheet of their own component. */
   const fromOwner = new Set<string>()
@@ -994,6 +981,179 @@ function tokensOf({ tokens, components }: Input) {
       Object.entries(componentVariables).sort(([a], [b]) => a.localeCompare(b)),
     ),
   }
+}
+
+/*
+ * The variables a web component writes itself, such as `--lt-popover-top`.
+ * They are not something the consumer overrides, since the inline style
+ * beats a stylesheet, but the CSS reads them with a fallback like all the
+ * others.
+ *
+ * They are read from the syntax tree of the component's own source, not
+ * from its text. Every string there that names an `--lt-` variable is the
+ * first argument of a call to `setProperty`, which writes it, or of one to
+ * `getPropertyValue`, which reads it, or else names a variable the folder
+ * writes in such a call, as a helper that compares before it writes. Any
+ * other string with `--lt-` in it stops the build. The name was once found
+ * by the text `setProperty("--lt-`: a helper by another name got a
+ * variable the component writes into the manifest as the theme's, and so
+ * would a name put together from parts, while a comment with the text in it
+ * took a variable out. A comment is no string, and names nothing.
+ */
+function setByComponentOf(components: Input["components"]): Set<string> {
+  const VARIABLE = /^--lt-[a-z0-9]+(-[a-z0-9]+)*$/
+  const METHODS = new Set(["setProperty", "getPropertyValue", "removeProperty"])
+  const written = new Set<string>()
+  for (const { name, sources } of components) {
+    const writes = new Set<string>()
+    const others: { file: string; variable: string; where: string }[] = []
+    for (const [file, text] of Object.entries(sources)) {
+      if (!file.endsWith(".ts")) continue
+      const source = ts.createSourceFile(
+        file,
+        text,
+        ts.ScriptTarget.Latest,
+        true,
+      )
+      const said = (node: ts.Node) => node.getText(source).replace(/\s+/g, " ")
+      const together = (node: ts.Node) =>
+        new Error(
+          `${file} puts a variable's name together in ${said(node)}, or names it among other text, so the manifest cannot tell which variables <lt-${name}> writes. Write each name out as a string of its own.`,
+        )
+      // The constants of the file, so a name kept in one is read too.
+      const constants = new Map<string, ts.Expression | null>()
+      const collect = (node: ts.Node): void => {
+        ts.forEachChild(node, collect)
+        if (
+          ts.isVariableDeclaration(node) &&
+          ts.isIdentifier(node.name) &&
+          node.initializer &&
+          ts.isVariableDeclarationList(node.parent) &&
+          node.parent.flags & ts.NodeFlags.Const
+        )
+          // Declared twice: it cannot be told which one is meant.
+          constants.set(
+            node.name.text,
+            constants.has(node.name.text) ? null : node.initializer,
+          )
+      }
+      collect(source)
+      /**
+       * The text a string expression always has: a string, strings added
+       * together, a template whose parts are such, a constant holding one.
+       * `undefined` for anything that is only known when the code runs.
+       */
+      const fold = (
+        node: ts.Node,
+        seen = new Set<string>(),
+      ): string | undefined => {
+        if (ts.isStringLiteralLike(node)) return node.text
+        if (ts.isParenthesizedExpression(node))
+          return fold(node.expression, seen)
+        if (
+          ts.isBinaryExpression(node) &&
+          node.operatorToken.kind === ts.SyntaxKind.PlusToken
+        ) {
+          const left = fold(node.left, seen)
+          const right = fold(node.right, seen)
+          return left === undefined || right === undefined
+            ? undefined
+            : left + right
+        }
+        if (ts.isTemplateExpression(node)) {
+          let text = node.head.text
+          for (const span of node.templateSpans) {
+            const part = fold(span.expression, seen)
+            if (part === undefined) return undefined
+            text += part + span.literal.text
+          }
+          return text
+        }
+        if (ts.isIdentifier(node) && !seen.has(node.text)) {
+          const initializer = constants.get(node.text)
+          return initializer
+            ? fold(initializer, new Set([...seen, node.text]))
+            : undefined
+        }
+        return undefined
+      }
+      /** Notes a name, by the call it is the first argument of. */
+      const classify = (variable: string, at: ts.Node) => {
+        let outer: ts.Node = at
+        while (ts.isParenthesizedExpression(outer.parent)) outer = outer.parent
+        const call = ts.isCallExpression(outer.parent)
+          ? outer.parent
+          : undefined
+        const callee = call?.expression
+        const method =
+          callee &&
+          (ts.isPropertyAccessExpression(callee)
+            ? callee.name.text
+            : ts.isIdentifier(callee)
+              ? callee.text
+              : undefined)
+        if (call?.arguments[0] === outer && method === "setProperty")
+          writes.add(variable)
+        else if (call?.arguments[0] !== outer || method !== "getPropertyValue")
+          others.push({ file, variable, where: said(call ?? at) })
+      }
+      const stringy = (node: ts.Node) =>
+        ts.isStringLiteralLike(node) ||
+        ts.isTemplateExpression(node) ||
+        (ts.isBinaryExpression(node) &&
+          node.operatorToken.kind === ts.SyntaxKind.PlusToken)
+      const visit = (node: ts.Node): void => {
+        ts.forEachChild(node, visit)
+        // A string, or strings added together, as a whole: the largest
+        // such expression, not each of its parts.
+        if (
+          stringy(node) &&
+          !stringy(node.parent) &&
+          !ts.isParenthesizedExpression(node.parent) &&
+          !ts.isTemplateSpan(node.parent)
+        ) {
+          const value = fold(node)
+          if (value === undefined) {
+            if (node.getText(source).includes("--lt-")) throw together(node)
+          } else if (value.includes("--lt-")) {
+            if (!VARIABLE.test(value)) throw together(node)
+            classify(value, node)
+          }
+        }
+        // What a call that writes or reads a variable is given. A name the
+        // code passes on, as a helper's parameter or a loop's variable, is
+        // read where it is written out; anything else must be written out.
+        if (!ts.isCallExpression(node)) return
+        const callee = node.expression
+        if (!ts.isPropertyAccessExpression(callee)) return
+        if (!METHODS.has(callee.name.text)) return
+        const first = node.arguments[0]
+        if (!first) return
+        if (stringy(first)) {
+          if (fold(first) === undefined) throw together(node)
+          return
+        }
+        if (ts.isIdentifier(first)) {
+          if (!constants.has(first.text)) return
+          const value = fold(first)
+          if (value === undefined) throw together(node)
+          if (!value.includes("--lt-")) return
+          if (!VARIABLE.test(value)) throw together(node)
+          classify(value, first)
+          return
+        }
+        throw together(node)
+      }
+      visit(source)
+    }
+    for (const { file, variable, where } of others)
+      if (!writes.has(variable))
+        throw new Error(
+          `${file} names ${variable} in ${where}, but never writes it with setProperty("${variable}", …) or reads it with getPropertyValue("${variable}"), so the manifest cannot tell whether a consumer is to set it. Call setProperty with the name written out.`,
+        )
+    for (const variable of writes) written.add(variable)
+  }
+  return written
 }
 
 /*

@@ -354,8 +354,11 @@ const cases: Case[] = [
     count: 0,
   },
   {
+    // On the page, since in a template a custom element can be a component
+    // of the server's, as Blade's <x-input />, which renders the control.
     name: "a web component whose name starts with select is not a control",
     html: `<lt-field><label-x>N</label-x><select-all></select-all></lt-field>`,
+    page: true,
     count: 1,
     mentions: ["found no control"],
   },

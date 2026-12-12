@@ -35,6 +35,7 @@ import { CONTRACTS } from "./accessibility/contracts"
 import { serve } from "./accessibility/fixture"
 import {
   comparedWithCore,
+  focusSteps,
   report,
   runEngine,
   runsOf,
@@ -80,8 +81,13 @@ try {
   ran = result.ran
   failures.push(...result.failures)
   // As the AT-SPI conductor requires: a comparison that never ran is no check.
-  if (comparedWithCore() === 0)
-    failures.push("safari: the core's tree was compared with AX on no step")
+  // At least once on every step that names the focused node, as in the
+  // AT-SPI conductor.
+  const wanted = focusSteps(chosen, "safari")
+  if (comparedWithCore() < wanted)
+    failures.push(
+      `safari: the core's tree was compared with AX on ${comparedWithCore()} steps, where the contracts name the focused node on ${wanted}`,
+    )
   console.log(`safari: ${Math.round(performance.now() - t0)} ms`)
 } catch (error) {
   if (!(error instanceof SetupFailure)) throw error

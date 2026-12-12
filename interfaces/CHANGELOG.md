@@ -137,6 +137,14 @@ says so under "Breaking".
   Versions up to 0.51.0 stay on Maven Central under the old group. The
   Kotlin packages `no.lotek` and `no.lotek.html` are unchanged.
 
+### Added
+
+- **`diagnoseMarkup`, `diagnosePage` and `diagnoseRendered` take the
+  project's own manifest,** as text in the option `manifest`, as `Lotek` does
+  in Kotlin. A test in a project that has taken over components was told
+  that every class of its own does not exist. Without the option, the
+  manifest in the package applies, as before.
+
 ### Changed
 
 - **The top of this changelog says more exactly what 1.0 promises.** The
@@ -147,6 +155,19 @@ says so under "Breaking".
 
 ### Fixed
 
+- **Before `lt-tabs` is registered, the first tab does not look selected
+  when the server has hidden a panel that lacks the class.** `tabs.css`
+  looked for `hidden` only on `.lt-tabs__panel`, so the first tab turned
+  semibold and the component then selected another one. It now looks for
+  `hidden` on any element with an id directly in `<lt-tabs>`, as a panel
+  has, which WebKit checks as fast.
+- **`<lt-field>` no longer blames a server update when a script puts
+  another control in place of its own.** A control moved in from elsewhere
+  on the page, after the user had typed in the field's own, gave the
+  warning that a server update had replaced the control because its id
+  changed. Without `name` on the two controls, nothing told the cases
+  apart. The warning is no longer given for a control a field had already
+  wired, or one someone has written in.
 - **An open `lt-suggestion` list is not shown while its field is out of
   sight.** The list lies on top of the page and follows the field, so when
   the field was scrolled out of a box with `overflow: auto`, or the page was
@@ -162,6 +183,44 @@ says so under "Breaking".
   no `popover-toggle`, but is not shown until part of the button can be seen
   again. While the focus is in the panel, it is shown as before, so a key
   press never acts on something nobody sees.
+- **A press in the card of an `lt-term` whose word is in an `lt-popover`
+  panel leaves the panel and the card open.** The card was a popover of its
+  own beside the panel, so the browser, or the component for a `manual`
+  panel, took the press for one outside the panel and closed it, the word
+  was hidden, and the card closed with it. The reader could not select the
+  text of the card. When the word is in an open `auto` popover, a card the
+  reader pinned or pressed in is now shown as `popover="auto"` with the word
+  as its `source`, and `lt-popover` takes a card shown from a word in its
+  panel as part of the panel. A card the mouse opened stays `manual`, so it
+  does not close a second popover opened from the panel. In a browser whose
+  `showPopover()` does not take `source`, the card is `manual` as before.
+- **An `lt-dialog` closed with `close()` without a value stays closed when
+  `open` is written on the host before the close is reported.** The browser
+  sends `close` a task later, and a framework that wrote the same `open`
+  again in between had the component open the dialog again, with no
+  `dialog-toggle`. A close with a button that has a `value` was already
+  kept; now any close of the dialog the component reported open is.
+- **Escape in a popover opened from an `lt-popover` panel in a shadow root
+  gives the focus back to the button it was opened from.** The component
+  read where the focus was from the document, which answers with the shadow
+  host, so the focus was left on a button in the hidden popover.
+- **`lt-term` keeps the page still in a vertical writing mode.** It looked
+  for what scrolls, and measured it, along the height of the page. Where the
+  lines run downwards the glossary's height is its width, and a box at the
+  end of what it scrolls sideways moved by the margin of an entry that went
+  through the glossary when a card opened.
+- **The entries left in a grid or flex glossary are not stretched while an
+  `lt-term` card is open.** The list was held as tall as it was with
+  `min-block-size`, and rows of `1fr`, entries that grow and
+  `align-content: stretch` shared the room out among the entries that were
+  left. A grid or flex list is now held with padding at its end, as much as
+  the open entry took up in it, which is no room to share.
+- **A glossary with an open `lt-term` card follows a patch that takes
+  entries out or puts new ones in.** Its height was held as it was when the
+  card opened, so the list stayed too tall when entries went, and too short
+  by the open entry when entries came, until the card closed. A block list
+  now moves the height it holds by as much as the patch moves the end of
+  its entries.
 - **`lt-tabs` registers many tabs in a time that grows with them, and not
   with their square.** It read each tab's name, which reads the style, right
   after writing the wiring for the tab before it, so the browser worked out
@@ -247,6 +306,30 @@ says so under "Breaking".
   next line.** A compound with no space to break at, as German has, ran out
   of its box and let a page on a phone scroll sideways. It breaks only when
   it does not fit on a line of its own, so other headings look as before.
+- **`lotek check`: a component of a server template in `<lt-field>` can be
+  its control,** such as `<x-input />` in a `.blade.php` file, and in any
+  template a tag with a colon, as `<livewire:email />` or Razor's
+  `<vc:email>`. The field was told it had no control, though the server
+  renders one. Any other custom element is sent as it is, and on a whole
+  page an element is what it is.
+- **`lotek check --css` takes a value on a cell that a style sheet reads,**
+  as `.jobs td[data-align="center"]` does. `data-align="center"` in
+  `<table class="lt-table jobs">` was reported as a value the table does not
+  have, also when the page's own style sheet has a rule for it. Without the
+  style sheets it is still reported, since a class on the table, as
+  `w-full`, does not say that anything reads the cell.
+- **`lotek check` and the editors read a text with many tags that never end
+  in a time that grows with the text.** Each tag looked for its end through
+  the rest of the text, and at each `{` that never closes for the brace that
+  closes it, so 400 kB of `<div {`, `<input value={` or `<div ` took more
+  than twenty seconds, and of `<div {>` eleven. Each now takes a few
+  hundredths of a second.
+- **`lotek check` reads a `<` in a tag as a tag only in an attribute,** as
+  `render={() => <b />}` in JSX. Elsewhere in a tag the browser reads `<div`
+  as the name of an attribute, and the check took it for a tag with all the
+  text up to the next `>` in it: a class in it was reported twice, and
+  `<div <div <div … >>>` took time with the square of the text. A tag with
+  many values took the same.
 
 ## 0.51.0 (2026-12-05)
 
