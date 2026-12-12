@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
-import { comparison, joined, sorted } from "./affected"
+import { comparison, joined, narrowed, sorted } from "./affected"
 import { readers, sourceFiles } from "./import-graph"
 
 const here = () => true
@@ -197,6 +197,90 @@ describe("the tests vitest finds for a file", () => {
     const recipes = related("vitest.config.ts", "src/testing/recipe-pages.ts")
     expect(recipes.length).toBeGreaterThan(3)
     expect(recipes.length).toBeLessThan(every)
+  }, 60_000)
+})
+
+/*
+ * The narrowed run appends `--passWithNoTests` and the files to the command,
+ * which may carry `--shard`. With `--passWithNoTests` a filter that picks
+ * no file is green, so a vitest that read the files otherwise would run
+ * nothing without a word. Here vitest is asked, as the run asks it, which
+ * files each shard gets.
+ *
+ * Undocumented: `getRelevantTestSpecifications(filters)` and the
+ * sequencer's `shard()` are what `vitest run --shard` uses, read in vitest
+ * 4.1.12 (`createPool` in `cli-api`).
+ */
+describe("the narrowed run", () => {
+  const SHARDS = `
+    import { relative } from "node:path"
+    import { createVitest } from "vitest/node"
+    const [config, project, count, ...files] = process.argv.slice(1)
+    const shards = []
+    for (let index = 1; index <= Number(count); index++) {
+      const vitest = await createVitest("test", {
+        config, project, watch: false, run: true, passWithNoTests: true,
+        shard: index + "/" + count,
+      }, {}, {})
+      try {
+        const specifications = await vitest.getRelevantTestSpecifications(files)
+        const sequencer = new vitest.config.sequence.sequencer(vitest)
+        shards.push((await sequencer.shard(specifications))
+          .map((one) => relative(process.cwd(), one.moduleId)).sort())
+      } finally {
+        await vitest.close()
+      }
+    }
+    console.log(JSON.stringify(shards))
+  `
+  const shards = (
+    config: string,
+    project: string,
+    count: number,
+    files: string[],
+  ) => {
+    const found = Bun.spawnSync(
+      [
+        "node",
+        "--input-type=module",
+        "-e",
+        SHARDS,
+        config,
+        project,
+        String(count),
+        ...files,
+      ],
+      { cwd: join(import.meta.dir, "..") },
+    )
+    expect(found.stderr.toString() + found.exitCode).toEndWith("0")
+    return JSON.parse(found.stdout.toString()) as string[][]
+  }
+
+  test("runs the files it appends, each in one shard, and no other", () => {
+    const files = [
+      "src/components/css/tag/tag.browser.test.ts",
+      "src/components/css/steps/steps.browser.test.ts",
+      "src/theme.browser.test.ts",
+      "src/components/frame/tabs/lt-tabs-server-answer.browser.test.ts",
+    ]
+    for (const count of [1, 3, 5]) {
+      const got = shards(
+        "vitest.config.ts",
+        "firefox",
+        count,
+        narrowed(files).filter((one) => !one.startsWith("--")),
+      )
+      expect(got.length).toBe(count)
+      // Each file once, in one of the shards, and nothing else.
+      expect(got.flat().sort()).toEqual([...files].sort())
+    }
+  }, 120_000)
+
+  test("runs the model test it appends with the model config, and not its ordinary test", () => {
+    const model = "src/components/frame/tabs/lt-tabs.model.browser.test.ts"
+    expect(
+      shards("vitest.model.config.ts", "webkit", 1, [model]).flat(),
+    ).toEqual([model])
   }, 60_000)
 })
 
