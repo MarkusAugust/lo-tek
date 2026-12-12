@@ -128,6 +128,10 @@ pub(crate) struct Node {
     pub(crate) name_end: usize,
     /// The index of the `>` that ends the tag.
     pub(crate) end: usize,
+    /// The last node in the element, the element itself when it is empty.
+    /// The nodes come in document order, so those in it are the ones after
+    /// it up to this one.
+    pub(crate) last: usize,
     pub(crate) attributes: Vec<ReadAttribute>,
     pub(crate) parent: Option<usize>,
 }
@@ -502,6 +506,10 @@ pub(crate) fn walk(source: &[u16], reading: Reading) -> (Vec<Node>, Vec<Item>) {
         let name = name_of(&source[name_start..name_end], reading);
         if closer {
             if let Some(at) = stack.iter().rposition(|&n| nodes[n].name == name) {
+                let last = nodes.len() - 1;
+                for &open in &stack[at..] {
+                    nodes[open].last = last;
+                }
                 stack.truncate(at);
             }
             continue;
@@ -528,6 +536,7 @@ pub(crate) fn walk(source: &[u16], reading: Reading) -> (Vec<Node>, Vec<Item>) {
             name_start,
             name_end: name_start + (name_end - name_start),
             end,
+            last: nodes.len(),
             attributes,
             parent: stack.last().copied(),
             name,
@@ -540,6 +549,10 @@ pub(crate) fn walk(source: &[u16], reading: Reading) -> (Vec<Node>, Vec<Item>) {
         {
             stack.push(index);
         }
+    }
+    // What is still open holds everything after it.
+    for &open in &stack {
+        nodes[open].last = nodes.len() - 1;
     }
     if source.len() > text_start {
         items.push(Item::Text {

@@ -304,18 +304,6 @@ pub(crate) fn matches(nodes: &[Node], n: usize, host: usize, list: &[Complex]) -
         .any(|c| matches_at(nodes, n, host, c, c.compounds.len() - 1))
 }
 
-/// Whether `a` is an ancestor of `n`.
-fn is_ancestor(nodes: &[Node], a: usize, n: usize) -> bool {
-    let mut p = nodes[n].parent;
-    while let Some(i) = p {
-        if i == a {
-            return true;
-        }
-        p = nodes[i].parent;
-    }
-    false
-}
-
 /// Template syntax in the content that can give different markup on the page
 /// than in the source: what `is_templated_content` knows, and an expression
 /// in `{…}` in the text outside the tags, as in Astro and JSX. A `{` in an
@@ -398,25 +386,23 @@ pub(crate) fn host_content(
     h: usize,
     is_host: &dyn Fn(&Node) -> bool,
 ) -> Option<(Vec<usize>, (usize, usize))> {
+    // The nodes in the host whose nearest host it is, outside a <template>.
+    // Another host in it is its own, and what is in that host or in a
+    // <template> is passed over at once: each host looked at every node in
+    // it, and up from each, so thousands of fields in fields took the cube.
     let mut own = Vec::new();
-    let mut last = h;
-    for n in h + 1..nodes.len() {
-        if !is_ancestor(nodes, h, n) {
-            break;
-        }
-        last = n;
-        let mut p = nodes[n].parent;
-        let mut nearest = None;
-        while let Some(i) = p {
-            if is_host(&nodes[i]) {
-                nearest = Some(i);
-                break;
-            }
-            p = nodes[i].parent;
-        }
-        if nearest == Some(h) && !in_template(nodes, n) {
+    let last = nodes[h].last;
+    let in_a_template = in_template(nodes, h);
+    let mut n = h + 1;
+    while n <= last {
+        if !in_a_template {
             own.push(n);
         }
+        n = if is_host(&nodes[n]) || nodes[n].name == "template" {
+            nodes[n].last + 1
+        } else {
+            n + 1
+        };
     }
     let from = nodes[h].end + 1;
     let next = nodes
@@ -624,6 +610,36 @@ pub(crate) fn check_part_values(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_hosts_in_hosts_are_gone_through_in_a_time_that_grows_with_their_square() {
+        // Each host looked at every node in it, and up from each to the
+        // host: for fields that never close, each in the one before, the
+        // cube of their number. Now each host goes through what is its own
+        // and passes over what is in the hosts in it. Its text is still read
+        // to its end, which takes in the hosts in it: the square. Eight times
+        // the hosts take about 64 times as long; the cube took 300 and more.
+        let time = |n: usize| {
+            let source = utf16(&"<lt-field>".repeat(n));
+            let nodes = crate::references::tree(&source, Reading::Template);
+            let is_host = |node: &Node| node.name == "lt-field";
+            let started = std::time::Instant::now();
+            for h in 0..nodes.len() {
+                std::hint::black_box(host_content(&source, &nodes, h, &is_host));
+            }
+            started.elapsed()
+        };
+        let (mut once, mut eight_times) = (std::time::Duration::MAX, std::time::Duration::MAX);
+        for _ in 0..2 {
+            once = once.min(time(500)).min(time(500));
+            eight_times = eight_times.min(time(4000));
+        }
+        let growth = eight_times.as_secs_f64() / once.as_secs_f64();
+        assert!(
+            growth < 150.0,
+            "eight times the hosts took {growth:.1} times as long: {once:?} and {eight_times:?}"
+        );
+    }
 
     #[test]
     fn reads_every_selector_in_the_manifest() {
