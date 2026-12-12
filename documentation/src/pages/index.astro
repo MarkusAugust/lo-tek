@@ -688,9 +688,16 @@ form.html:3:13: warning: The class "lt-modal"
     .ladder--prose .node {
       grid-template-areas: "index" "name" "what" "code" "after";
     }
+  }
 
-    /* And a plate's count goes under its title, which breaks where it is
-       wider than the plate: "ARCHITECTURE" was. */
+  /* A plate's count goes under its title where the two do not fit side by
+     side, and the title breaks where it is wider than the plate:
+     "ARCHITECTURE" was. The widest plate needs 14rem, whatever the text
+     size, since everything in it is set in rem and em: at 320 pixels and
+     20-pixel text, and at 414 and 28, the count stood out of the window.
+     An ordinary text size reaches under 15rem only in a window narrower
+     than 280 pixels. */
+  @container (inline-size < 15rem) {
     .profile-plate {
       flex-wrap: wrap;
     }

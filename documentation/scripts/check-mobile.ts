@@ -32,12 +32,14 @@ const WIDTH = 375
  * It is the text size, and not zoom, that a person sets in the browser,
  * and it is what a `rem` follows. Asked of the front page and the theme
  * builder, whose layout is written here: the builder was 398 pixels wide
- * there, and the front page 537. The pages inside Starlight are 321 to 738
- * pixels wide there today, most of them 369 from Starlight's own header,
- * and are not held to it yet.
+ * there, and the front page 537. The sizes in between are asked too: a
+ * plate on the front page fitted at 32 pixels and stood out at 20 to 28,
+ * in windows of 320 to 414. The pages inside Starlight are 321 to 738
+ * pixels wide at 320 and 32 today, most of them 369 from Starlight's own
+ * header, and are not held to it yet.
  */
-const NARROWEST = 320
-const LARGE_TEXT = 32
+const WINDOWS = [320, 375, 414]
+const TEXT_SIZES = [20, 24, 28, 32]
 const AT_LARGE_TEXT = ["/", "/theme-builder/"]
 
 /*
@@ -129,34 +131,43 @@ else if (code === 1)
   console.error(`\nContent stands outside the screen at ${WIDTH} pixels.`)
 
 const large = await site({ pages: AT_LARGE_TEXT.length })
+let sizes = 0
 const largeCode = await large.run(async () => {
-  await large.page.setViewportSize({ width: NARROWEST, height: 800 })
   const cdp = await large.page.context().newCDPSession(large.page)
   for (const path of AT_LARGE_TEXT) {
     await large.open(path)
-    // After the page has loaded: the setting is the browser's, and a load
-    // does not reset it, but it is set again for each page to be sure.
-    await cdp.send("Page.setFontSizes", {
-      fontSizes: { standard: LARGE_TEXT, fixed: LARGE_TEXT * 0.8125 },
-    })
-    // Read back, so a setting that did not take is not a green run.
-    const root = await large.page.evaluate(
-      () => getComputedStyle(document.documentElement).fontSize,
-    )
-    if (root !== `${LARGE_TEXT}px`)
-      throw new Error(
-        `the text size on ${path} is ${root}, not ${LARGE_TEXT}px`,
-      )
-    for (const finding of await outsideTheScreen(large.page, NARROWEST))
-      large.fail(`${path}: ${finding}`)
+    for (const width of WINDOWS)
+      for (const text of TEXT_SIZES) {
+        await large.page.setViewportSize({ width, height: 800 })
+        // After the page has loaded: the setting is the browser's, and the
+        // page lays itself out again.
+        await cdp.send("Page.setFontSizes", {
+          fontSizes: { standard: text, fixed: Math.round(text * 0.8125) },
+        })
+        // Read back, so a setting that did not take is not a green run.
+        const root = await large.page.evaluate(
+          () => getComputedStyle(document.documentElement).fontSize,
+        )
+        if (root !== `${text}px`)
+          throw new Error(`the text size on ${path} is ${root}, not ${text}px`)
+        for (const finding of await outsideTheScreen(large.page, width))
+          large.fail(`${path} at ${width} pixels, text ${text}: ${finding}`)
+        sizes++
+      }
   }
 })
+// Every size was asked, so a loop cut short is not a green run.
+const asked = AT_LARGE_TEXT.length * WINDOWS.length * TEXT_SIZES.length
+if (largeCode === 0 && sizes !== asked) {
+  console.error(`Checked ${sizes} sizes, where the check says ${asked}.`)
+  process.exit(2)
+}
 if (largeCode === 0)
   console.log(
-    `${AT_LARGE_TEXT.join(" and ")} stay within ${NARROWEST} pixels with the text at ${LARGE_TEXT} pixels.`,
+    `${AT_LARGE_TEXT.join(" and ")} stay within ${WINDOWS.join(", ")} pixels with the text at ${TEXT_SIZES.join(", ")} pixels: ${sizes} sizes.`,
   )
 else if (largeCode === 1)
   console.error(
-    `\nContent stands outside the screen at ${NARROWEST} pixels with the text at ${LARGE_TEXT} pixels.`,
+    "\nContent stands outside the screen with large text in a narrow window.",
   )
 process.exit(Math.max(code, largeCode))
