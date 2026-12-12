@@ -412,10 +412,14 @@ export async function recorder(): Promise<
 /* The browser */
 
 /*
- * Tab is Option-Tab. Safari's Tab moves only between text fields and pop-up
- * menus, unless "Press Tab to highlight each item" is on in its settings,
- * and a keyboard user reaches buttons and links with Option-Tab, which is
- * what the contracts' Tab means.
+ * The contracts' Tab is the key that takes a keyboard user to the next
+ * button or link. In Safari that is Option-Tab, and Tab moves only between
+ * text fields and pop-up menus, unless "Press Tab to highlight each item on
+ * a web page" is on in Safari's settings, Advanced: then the two are
+ * swapped. The setting is in Safari's container, which a terminal without
+ * Full Disk Access cannot read, so `launch` asks Safari on a page of its
+ * own which key it is (`tabKey`). With the setting on and Option-Tab
+ * pressed, error-summary and popover went red (Safari 27.2, 2026-12-12).
  */
 // WebDriver's codes for the keys that are not characters, from the table in
 // the WebDriver spec, "Keyboard actions".
@@ -613,14 +617,16 @@ export async function launch(): Promise<BrowserHandle> {
 
   const execute = <R>(script: string, args: unknown[] = []) =>
     call("POST", `${S}/execute/sync`, { script, args }) as Promise<R>
-  const keys = (values: string[]) =>
+  // Until `tabKey` has asked, the key of Safari's own settings.
+  let tabWithOption = true
+  const keys = (values: string[], option = tabWithOption) =>
     call("POST", `${S}/actions`, {
       actions: [
         {
           type: "key",
           id: "keyboard",
           actions: values.flatMap((value) =>
-            value === KEYS.Tab
+            value === KEYS.Tab && option
               ? [
                   { type: "keyDown", value: OPTION },
                   { type: "keyDown", value },
@@ -635,6 +641,41 @@ export async function launch(): Promise<BrowserHandle> {
         },
       ],
     })
+
+  /*
+   * Which of Option-Tab and Tab goes from a text field to the button after
+   * it. The other one goes on to the next text field, so the focus stays in
+   * the page either way. A key that reaches neither is a failure of the
+   * setup, with what each key reached.
+   */
+  const tabKey = async (): Promise<boolean> => {
+    const reached: string[] = []
+    for (const option of [true, false]) {
+      await call("POST", `${S}/url`, {
+        url: "data:text/html,<title>lotek-tab-key</title><input id=from><button id=to>Button</button><input id=after>",
+      })
+      await execute("document.getElementById('from').focus(); return null")
+      await keys([KEYS.Tab], option)
+      const id = await execute<string>(
+        "return document.activeElement ? document.activeElement.id || document.activeElement.localName : ''",
+      )
+      if (id === "to") return option
+      reached.push(`${option ? "Option-Tab" : "Tab"} went to "${id}"`)
+    }
+    throw new SetupFailure(
+      `no-tab-key: neither Option-Tab nor Tab moved the focus from a text field to the button after it (${reached.join(", ")}). Safari must be in front, and the keyboard free`,
+    )
+  }
+  try {
+    tabWithOption = await tabKey()
+    console.log(
+      `Tab is ${tabWithOption ? "Option-Tab" : "Tab"} in this Safari, as its settings have it`,
+    )
+  } catch (error) {
+    await call("DELETE", S).catch(() => {})
+    driver.kill()
+    throw error
+  }
 
   const act = async (action: Action, clock: boolean) => {
     if ("focus" in action) {
