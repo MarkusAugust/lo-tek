@@ -440,6 +440,14 @@ const OTHERS: Case[] = [
     body: tabList({ panels: "wrapped" }),
     hash: "#t-p2",
   },
+  {
+    title: "a first panel without the class, which the server hid",
+    body: tabList({ panel: { 1: " hidden" } }).replace(
+      'id="t-p1" class="lt-tabs__panel"',
+      'id="t-p1"',
+    ),
+    hash: "",
+  },
 ]
 
 /*
