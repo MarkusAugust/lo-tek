@@ -154,6 +154,12 @@ jobs:
       - name: Lint
         run: bun run lint
 
+      # The manifest as it was committed, against what the generator writes
+      # from the sources. Not in the build, where `generate` has just
+      # written the files and the check could find nothing.
+      - name: The manifest is what the generator writes
+        run: bun --filter @lo-tek/interfaces check:manifest
+
       - name: Type check
         run: bun run typecheck
 

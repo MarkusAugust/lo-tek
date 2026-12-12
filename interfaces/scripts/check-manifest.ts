@@ -3,11 +3,12 @@
  * write now.
  *
  * The generator gives its files as a value, so they are compared here in
- * memory, byte for byte, and nothing is written. In the build, `generate`
- * has just written the files, so this finds nothing; run on its own, it
- * says whether the files on disk are out of date.
+ * memory, byte for byte, and nothing is written. It runs in CI before
+ * anything is built, on the files as they were committed. It was in the
+ * build, after `generate` had written the files, where it could find
+ * nothing: a manifest planted out of date was green there.
  *
- * Run with: bun scripts/check-manifest.ts, or as part of `bun run build`.
+ * Run with: bun run check:manifest, as the job "Lint and types" does.
  */
 
 import { files, ROOT } from "./generate-manifest"
