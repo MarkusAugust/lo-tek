@@ -50,21 +50,34 @@ const STATE_CLASSES = [
 
 /**
  * Whether someone has written in the control since it was made from the
- * markup: the text is not the one the markup gave, or the box is checked
+ * markup: the value is not the one the markup gives, or the box is checked
  * when the markup did not check it. A control fresh from the server's HTML
  * holds what the markup says. A `<select>` is not read: the browser selects
  * an option the markup did not mark, and that is not a choice.
+ *
+ * The browser fills or cleans the value of many inputs itself: a colour is
+ * `#000000` without a value, a range the middle, and a number, an email
+ * address, an address or a date loses what it cannot hold. Compared with
+ * `defaultValue`, the attribute as written, a fresh colour looked written
+ * in, and a server update that replaced one gave no warning. The value is
+ * compared with that of the same markup parsed again, which the browser
+ * fills and cleans the same way.
  */
 function written(control: HTMLElement): boolean {
-  if (!(control instanceof HTMLInputElement)) {
-    return (
-      control instanceof HTMLTextAreaElement &&
-      control.value !== control.defaultValue
-    )
-  }
-  return control.type === "checkbox" || control.type === "radio"
-    ? control.checked !== control.defaultChecked
-    : control.value !== control.defaultValue
+  if (control instanceof HTMLTextAreaElement)
+    return control.value !== control.defaultValue
+  if (!(control instanceof HTMLInputElement)) return false
+  if (control.type === "checkbox" || control.type === "radio")
+    return control.checked !== control.defaultChecked
+  // Parsed, not built with `setAttribute`: the order the attributes are
+  // set in changes the cleaning, and `multiple` set before `value` left an
+  // email input empty in Chromium and WebKit.
+  const parsed = control.ownerDocument.createElement("template")
+  parsed.innerHTML = control.outerHTML
+  return (
+    control.value !==
+    (parsed.content.firstElementChild as HTMLInputElement).value
+  )
 }
 
 type Marker = "none" | "symbol" | "text"

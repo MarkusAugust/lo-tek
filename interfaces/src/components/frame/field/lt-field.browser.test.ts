@@ -1882,3 +1882,150 @@ describe("lt-field and a control moved in by a script", () => {
     }
   })
 })
+
+/*
+ * The other side of the test above: a control a server update made in
+ * place of the one the user had changed, for every kind of control. The
+ * browser fills or cleans the value of many inputs itself, as `#000000`
+ * for a colour and the middle for a range, so a fresh control's `value`
+ * is not its `defaultValue`, and the check that tells a control someone
+ * wrote in from a fresh one took such a control for one someone had
+ * written in, and the warning never came.
+ */
+describe("lt-field and a control a server update replaced", () => {
+  beforeAll(() => {
+    defineLtField()
+  })
+
+  /** The type, what the markup adds, and what the user enters. */
+  const INPUTS: [string, string, string][] = [
+    ["text", "", "Molly"],
+    ["search", "", "Molly"],
+    ["password", "", "hunter2"],
+    ["tel", "", "555 0123"],
+    ["email", "", "molly@sprawl.example"],
+    ["email", ' value=" case@sprawl.example "', "molly@sprawl.example"],
+    ["email", ' multiple value="a@b.example , c@d.example"', "e@f.example"],
+    ["url", "", "https://sprawl.example"],
+    ["url", ' value=" https://sprawl.example "', "https://chiba.example"],
+    ["number", "", "7"],
+    ["number", ' value="seven"', "7"],
+    ["range", "", "10"],
+    ["range", ' min="0" max="10" value="50"', "3"],
+    ["color", "", "#ff0000"],
+    // The browser reads a colour name: "red" is "#ff0000".
+    ["color", ' value="red"', "#00ff00"],
+    ["date", "", "2079-12-12"],
+    ["date", ' value="12.12.2079"', "2079-12-12"],
+    ["time", "", "12:30"],
+    ["datetime-local", "", "2079-12-12T12:30"],
+    ["month", "", "2079-12"],
+    ["week", "", "2079-W50"],
+  ]
+
+  async function settled() {
+    for (let frame = 0; frame < 3; frame++) await waitForPaint()
+  }
+  function listen(): () => string[] {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    return () =>
+      warn.mock.calls
+        .map((call) => String(call[0]))
+        .filter((message) => message.includes("replaced the control"))
+  }
+  const region = (control: (id: string) => string, id: string) =>
+    `<div id="region"><lt-field><label for="${id}">Fixer</label>${control(id)}</lt-field></div>`
+
+  /**
+   * Mounts the control, lets `change` act on it, and sends it with a new
+   * id: idiomorph on the region, or `innerHTML` on the field, whose host
+   * stays.
+   */
+  async function swapped(
+    control: (id: string) => string,
+    change: (element: HTMLElement) => void,
+    way: "idiomorph" | "innerHTML",
+  ) {
+    mount(region(control, "c-1"))
+    await settled()
+    change(document.getElementById("c-1") as HTMLElement)
+    await settled()
+    const said = listen()
+    try {
+      if (way === "idiomorph")
+        replace("idiomorph", "region", region(control, "c-2"))
+      else
+        (document.querySelector("#region lt-field") as HTMLElement).innerHTML =
+          `<label for="c-2">Fixer</label>${control("c-2")}`
+      await settled()
+      return said()
+    } finally {
+      vi.restoreAllMocks()
+    }
+  }
+
+  for (const way of ["idiomorph", "innerHTML"] as const) {
+    for (const [type, extra, entered] of INPUTS)
+      it(`warns when ${way} replaces an input of type ${type}${extra} the user changed`, async () => {
+        const said = await swapped(
+          (id) =>
+            `<input class="lt-input" type="${type}" name="x" id="${id}"${extra}>`,
+          (element) => {
+            const input = element as HTMLInputElement
+            input.value = entered
+            expect(input.value, "the browser took the value").toBe(entered)
+          },
+          way,
+        )
+        expect(said).toHaveLength(1)
+      })
+
+    for (const type of ["checkbox", "radio"])
+      it(`warns when ${way} replaces a ${type} the user checked`, async () => {
+        const said = await swapped(
+          (id) =>
+            `<input class="lt-checkbox" type="${type}" name="x" id="${id}">`,
+          (element) => {
+            ;(element as HTMLInputElement).checked = true
+          },
+          way,
+        )
+        expect(said).toHaveLength(1)
+      })
+
+    it(`warns when ${way} replaces a textarea the user wrote in`, async () => {
+      const said = await swapped(
+        (id) =>
+          `<textarea class="lt-textarea" name="x" id="${id}">Draft</textarea>`,
+        (element) => {
+          ;(element as HTMLTextAreaElement).value = "Molly"
+        },
+        way,
+      )
+      expect(said).toHaveLength(1)
+    })
+
+    it(`warns when ${way} replaces a select the user changed`, async () => {
+      const said = await swapped(
+        (id) =>
+          `<select class="lt-select" name="x" id="${id}"><option>Molly</option><option>Case</option></select>`,
+        (element) => {
+          ;(element as HTMLSelectElement).value = "Case"
+        },
+        way,
+      )
+      expect(said).toHaveLength(1)
+    })
+
+    it(`says nothing when ${way} replaces a colour and a range the user left alone`, async () => {
+      for (const type of ["color", "range"]) {
+        const said = await swapped(
+          (id) => `<input class="lt-input" type="${type}" name="x" id="${id}">`,
+          () => {},
+          way,
+        )
+        expect(said, type).toEqual([])
+      }
+    })
+  }
+})
