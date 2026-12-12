@@ -511,7 +511,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       # The core and the package, built from this commit, as the tarball the
-      # apps are built against.
+      # apps are built against. With the image's npm, as in `core`: the
+      # tarball only feeds Gradle here. What npm itself makes of the package
+      # is held in `hosts`, with the npm that publishes.
       - name: Pack the npm package
         run: bun --filter @lo-tek/interfaces pack
 
