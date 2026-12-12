@@ -42,6 +42,8 @@
  *
  * The `code` of every `<TailwindExample>` is held as a page too. It is
  * read from the pages, since `generated/recipes.json` does not have it.
+ * A `code` with `${…}` in it, of either component, stops the check: the
+ * page shows the value, and this would hold the text.
  *
  * Markup the pages show in other ways is not held, and today that is the
  * fences without a language, 7 of them, one of which, in
@@ -269,6 +271,12 @@ function written(page: string, text: string, tag = "Example"): Written[] {
     if (open === -1 || close >= span.length) {
       findings.push(
         `${page}:${lineAt(text, from)}: the code of this <${tag}> is not a template literal, which this check cannot read`,
+      )
+    } else if (/(^|[^\\])\$\{/.test(span.slice(open + 7, close))) {
+      // The page shows the value of `${…}`, and this reads its text: the
+      // code would be held as something other than what the reader sees.
+      findings.push(
+        `${page}:${lineAt(text, from + open + 7)}: the code of this <${tag}> has \${…} in it, which this check would read as text and not as what the page shows. Write the markup out.`,
       )
     } else {
       // The attributes: before the code, and after it to the end of the tag.
