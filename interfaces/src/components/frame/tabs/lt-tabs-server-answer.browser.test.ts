@@ -9,7 +9,7 @@ import {
 } from "vitest"
 import { userEvent } from "vitest/browser"
 
-import { mount, waitForPaint } from "../../../testing/a11y"
+import { mount } from "../../../testing/a11y"
 import { setAddress } from "../../../testing/address"
 import { attr } from "../../../testing/markup"
 import { REPLACEMENTS, replace } from "../../../testing/update"
@@ -141,13 +141,40 @@ const SCRIPTS: Record<string, (from: number, to: number) => void> = {
 const WHEN = ["at once", "in a microtask", "in the next task", "later"] as const
 type When = (typeof WHEN)[number]
 
+/*
+ * The frames are the test's own. What is asked is whether a warning comes,
+ * and the component checks for one two frames after what it saw
+ * (`whenSettled` in `host-element.ts`). Real frames made every click wait
+ * six of them, which was a minute per browser and on a busy machine longer
+ * than a test may take. With the frames faked, `settled()` waits for what
+ * the frames were standing in for: every task already queued, such as an
+ * answer "in the next task", and then every frame anyone has asked for,
+ * including the ones those frames ask for, until none is left.
+ */
 async function settled(): Promise<void> {
-  await waitForPaint()
-  await waitForPaint()
-  await waitForPaint()
+  await new Promise((done) => setTimeout(done))
+  for (let round = 0; vi.getTimerCount() > 0; round++) {
+    if (round === 20) throw new Error("the frames do not stop asking for more")
+    vi.runOnlyPendingTimers()
+    // What a frame started: the observers' answers, and a task it queued.
+    await new Promise((done) => setTimeout(done))
+  }
+}
+
+function useFrames(): void {
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: ["requestAnimationFrame", "cancelAnimationFrame"],
+    })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
 }
 
 describe("lt-tabs server-controlled, and the answer to a click", () => {
+  useFrames()
+
   beforeAll(() => {
     defineLtTabs()
   })
@@ -505,6 +532,8 @@ describe("lt-tabs server-controlled, and the answer to a click", () => {
  * one tab selected, the one the server chose, and one tab stop.
  */
 describe("lt-tabs with the whole state, and a bare link added to the row", () => {
+  useFrames()
+
   beforeAll(() => {
     defineLtTabs()
   })
