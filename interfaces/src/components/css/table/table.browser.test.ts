@@ -9,6 +9,9 @@ import {
   mount,
   waitForPaint,
 } from "../../../testing/a11y"
+import { attr } from "../../../testing/markup"
+import { defineLtSuggestion } from "../../frame/suggestion/lt-suggestion"
+import { suggestion } from "../../frame/suggestion/suggestion"
 import { table, tableScroll, tableSort, tableSortDirections } from "./table"
 
 import "../../../tokens/tokens.css"
@@ -18,6 +21,7 @@ import "../sr-only/sr-only.css"
 import "../tooltip/tooltip.css"
 import "../../frame/dialog/dialog.css"
 import "../../frame/popover/popover.css"
+import "../../frame/suggestion/suggestion.css"
 
 describe("lt-table", () => {
   beforeEach(() => {
@@ -546,6 +550,74 @@ describe("headings that stay in view", () => {
         box(`#r${i}`).right,
       )
     }
+  })
+
+  it("brings what a link to the page leads to out from behind the headings", () => {
+    // A link to `#…` scrolls its target to the top of what is in view, as
+    // scrollIntoView with block "start" does: a row, a row's heading or a
+    // record, none of which gets focus.
+    const container = register()
+    get("#r20").closest("tr")?.setAttribute("id", "row20")
+    // The rows from the tenth on are a record of their own.
+    const record = document.createElement("tbody")
+    record.id = "record"
+    record.append(
+      ...[...(get("tbody") as HTMLTableSectionElement).rows].slice(10),
+    )
+    get("table").append(record)
+    for (const id of ["row20", "r31", "record"]) {
+      container.scrollTo(0, 0)
+      get(`#${id}`).scrollIntoView({ block: "start" })
+      expect(Math.round(box(`#${id}`).top), id).toBeGreaterThanOrEqual(
+        Math.round(box("#headings").bottom),
+      )
+    }
+  })
+
+  /*
+   * The margin that keeps a link clear of the headings is for what the
+   * table's own rows hold. A component in a cell that scrolls a list of its
+   * own, as a suggestion does on every arrow key, must scroll as it does in
+   * any table. A margin on each option made the list jump on every key.
+   */
+  it("leaves the scrolling in a suggestion's list to the suggestion", async () => {
+    defineLtSuggestion()
+    const keys = Array.from({ length: 12 }, (_, i) => `b${i}`)
+    const walk = async (sticky: boolean) => {
+      const field = suggestion({ id: "breaker", keys })
+      mount(`
+        <table class="lt-table" ${sticky ? "data-sticky" : ""}>
+          <thead><tr><th scope="col">Breaker</th></tr></thead>
+          <tbody><tr><td>
+            <lt-suggestion>
+              <label ${attr(field.label)}>Breaker</label>
+              <input ${attr(field.control)} name="breaker">
+              <ul ${attr(field.list)}>${field.options.map((o, i) => `<li ${attr(o)}>Breaker ${i}</li>`).join("")}</ul>
+              <p ${attr(field.empty)}>No matches</p><span ${attr(field.status)}></span>
+            </lt-suggestion>
+          </td></tr></tbody>
+        </table>`)
+      await waitForPaint()
+      const input = get("input")
+      const list = get("[role='listbox']")
+      input.focus()
+      for (let i = 0; i < 12; i++) await userEvent.keyboard("{ArrowDown}")
+      const seen: number[] = []
+      for (let i = 0; i < 6; i++) {
+        await userEvent.keyboard("{ArrowUp}")
+        await waitForPaint()
+        const active = get(`#${input.getAttribute("aria-activedescendant")}`)
+        seen.push(
+          Math.round(
+            active.getBoundingClientRect().top -
+              list.getBoundingClientRect().top,
+          ),
+        )
+      }
+      return seen
+    }
+    const plain = await walk(false)
+    expect(await walk(true)).toEqual(plain)
   })
 
   it("lets go in a window too small for both headings and rows", async () => {

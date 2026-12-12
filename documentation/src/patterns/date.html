@@ -48,7 +48,7 @@
             class="lt-input" id="deliver-by" name="deliver-by" required
             type="date" min="2079-01-01" max="2079-12-31"
           >
-          <p class="lt-help-text">Type the date as 31/05/2079, or pick it in the calendar.</p>
+          <p class="lt-help-text">Type the day, the month and the year in the order the field shows them, or pick the date in the calendar.</p>
           <p class="lt-error-text" hidden></p>
         </lt-field>
         <button class="lt-button" type="submit">Set the date</button>
@@ -65,7 +65,7 @@
       function faultIn({ value, validity }) {
         // Not a date to the browser, such as 31/02, or 31052079 in Safari. The
         // value is then empty, and a server would not see that something was typed.
-        if (validity.badInput) return "Type the date as 31/05/2079"
+        if (validity.badInput) return "Type a date that exists, with the day, the month and the year"
         if (value === "") return "Enter the delivery date"
         // Safari on an iPhone lets the user pick a date outside min and max.
         return validity.rangeUnderflow || validity.rangeOverflow

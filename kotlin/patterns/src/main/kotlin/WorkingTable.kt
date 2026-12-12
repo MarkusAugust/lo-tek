@@ -264,9 +264,17 @@ function chooseRows(table, changed) {
     changed(chosen)
   }
 
-  // Shift and Space on a box give a click with shiftKey too, so the range
-  // works from the keyboard without a line of its own.
+  // Shift and Space on a box give a click with shiftKey in Chromium and
+  // WebKit. Firefox gives the click none, so Shift is read from the key,
+  // which comes just before it on the same box.
+  let shiftSpaceOn
+  table.addEventListener("keyup", (event) => {
+    shiftSpaceOn = event.key === " " && event.shiftKey ? event.target : undefined
+  })
+
   table.addEventListener("click", (event) => {
+    const shift = event.shiftKey || event.target === shiftSpaceOn
+    shiftSpaceOn = undefined
     // Firefox does nothing with a press on a label while Shift is held. So
     // the label passes the press on to its box, in every browser.
     const label = event.target.closest(".lt-table__select")
@@ -281,7 +289,7 @@ function chooseRows(table, changed) {
     const to = every.indexOf(event.target)
     if (to < 0) return
     const start = every.indexOf(from)
-    if (event.shiftKey && start >= 0) {
+    if (shift && start >= 0) {
       const range = every.slice(Math.min(start, to), Math.max(start, to) + 1)
       for (const box of range) box.checked = event.target.checked
     }

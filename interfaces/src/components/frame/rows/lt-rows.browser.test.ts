@@ -497,6 +497,50 @@ describe("lt-rows", () => {
     expect(shown("A")).toBe(true)
   })
 
+  /*
+   * The browser reveals a match from the inside out: it sends `beforematch` to
+   * the record's content, removes `hidden` itself, and goes on to what is
+   * around the table, a closed `<details>` or a panel hidden with
+   * `until-found`, such as a tab's. Chromium and WebKit stop when `hidden` is
+   * already gone when the event is done. The component removed it in the
+   * event, so the record opened inside something that stayed closed, and the
+   * match was not seen. A real click on a link reveals as find in page does;
+   * `hashchange` is stopped, as find in page sends none, so it is
+   * `beforematch` that has to open the record.
+   */
+  for (const [around, before, after] of [
+    [
+      "a closed <details>",
+      '<details class="lt-accordion" id="around"><summary>Recoveries</summary><div class="lt-accordion__content">',
+      "</div></details>",
+    ],
+    [
+      'a panel hidden with hidden="until-found"',
+      '<section id="around" hidden="until-found">',
+      "</section>",
+    ],
+  ])
+    it(`lets find in page open ${around} around the table too`, async () => {
+      const stop = (e: Event) => e.stopImmediatePropagation()
+      window.addEventListener("hashchange", stop, true)
+      try {
+        mount(
+          `${before}<lt-rows>${list(record("A"), record("B"))}</lt-rows>${after}<a href="#A-field" id="to-field">The note on A</a>`,
+        )
+        await settled()
+        await userEvent.click(get("#to-field"))
+        await settled()
+      } finally {
+        window.removeEventListener("hashchange", stop, true)
+        history.replaceState(null, "", location.pathname + location.search)
+      }
+      expect({
+        record: opener("A").open,
+        other: opener("B").open,
+        seen: get("#A-field").checkVisibility(),
+      }).toEqual({ record: true, other: false, seen: true })
+    })
+
   describe("a form that stops on a field in a closed record", () => {
     const field = (id: string, attributes = "") =>
       `<input id="${id}" required aria-label="${id}" ${attributes}>`

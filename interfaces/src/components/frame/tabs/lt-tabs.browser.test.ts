@@ -1726,3 +1726,71 @@ describe("lt-tabs and a tab moved from another lt-tabs", () => {
     }
   })
 })
+
+/*
+ * Registering a thousand tabs took twelve seconds in Chromium and eighteen in
+ * WebKit (forms-b4 on 2026-12-11). Each tab's name was read with
+ * `getComputedStyle` right after the writes for the tab before it, so every
+ * read made the browser work out the style of the whole page again: a cost
+ * per tab that grows with the tabs. What is counted here is that cause, not
+ * the time: a read of the style that comes after a write. It must not grow
+ * with the number of tabs.
+ */
+describe("lt-tabs with many tabs", () => {
+  beforeAll(() => {
+    defineLtTabs()
+  })
+
+  async function readsAfterWrites(count: number): Promise<number> {
+    const keys = Array.from({ length: count }, (_, i) => `k${i}`)
+    const built = tabs({ id: "many", keys, label: "Parts of the claim" })
+    const links = built.tabs
+      .map((tab, i) => `<li><a ${attr(tab)}>Part ${i}</a></li>`)
+      .join("")
+    const panels = built.panels
+      .map((panel, i) => `<section ${attr(panel)}><h2>Part ${i}</h2></section>`)
+      .join("")
+
+    let wrote = false
+    let reads = 0
+    const read = window.getComputedStyle.bind(window)
+    const set = Element.prototype.setAttribute
+    const remove = Element.prototype.removeAttribute
+    const style = vi
+      .spyOn(window, "getComputedStyle")
+      .mockImplementation((element, pseudo) => {
+        if (wrote) reads += 1
+        wrote = false
+        return read(element, pseudo)
+      })
+    const write = vi
+      .spyOn(Element.prototype, "setAttribute")
+      .mockImplementation(function (this: Element, name, value) {
+        wrote = true
+        set.call(this, name, value)
+      })
+    const unwrite = vi
+      .spyOn(Element.prototype, "removeAttribute")
+      .mockImplementation(function (this: Element, name) {
+        wrote = true
+        remove.call(this, name)
+      })
+    try {
+      mount(`<lt-tabs><ul ${attr(built.list)}>${links}</ul>${panels}</lt-tabs>`)
+      await paint()
+      await paint()
+    } finally {
+      style.mockRestore()
+      write.mockRestore()
+      unwrite.mockRestore()
+    }
+    expect(allTabs()).toHaveLength(count)
+    return reads
+  }
+
+  it("reads the style after a write as often for 40 tabs as for 10", async () => {
+    const few = await readsAfterWrites(10)
+    const many = await readsAfterWrites(40)
+    expect(many).toBe(few)
+  })
+})

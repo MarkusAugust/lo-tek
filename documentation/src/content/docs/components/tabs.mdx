@@ -219,9 +219,9 @@ A row of tabs that shows one part of the content at a time. If the parts are to 
   </TabItem>
 </Tabs>
 
-- Each tab is a link to the id of its panel. If JavaScript is turned off, the tabs are a list of links, and all the panels are shown below it.
+- Each tab is a link to the id of its panel. If JavaScript is turned off, the tabs are a list of links, and the panels are shown below it, unless the server has hidden them, as `lt.tabs()` in React does.
 - `lt.tabs()` makes the ids from `id` and `keys`, as in `file-attachments`. Take the keys from the data, so a panel [has the same id every time](../../when-the-server-updates-the-page/#an-id-in-a-loop).
-- In React, import `lt` from `@lo-tek/interfaces/react`. It also writes the roles and which tab is selected, so React finds the HTML it expects.
+- In React, import `lt` from `@lo-tek/interfaces/react`. It also writes the roles, which tab is selected and `hidden` on the other panels, so React finds the HTML it expects. Without JavaScript those panels stay hidden.
 
 ## Which tab is selected
 

@@ -51,7 +51,7 @@ export const field: ComponentDoc = {
     },
     help: {
       description:
-        "The help text, which is read out together with the control.",
+        "The help text, which is read out together with the control while it is shown.",
       content: "text",
       unique: true,
       optional: true,

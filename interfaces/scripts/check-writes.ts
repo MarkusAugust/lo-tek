@@ -306,6 +306,11 @@ const UNOBSERVED: Record<
       reason:
         "read when a link is followed, and for the warning about a link to nothing",
     },
+    {
+      attribute: "open",
+      reason:
+        "written once on a closed <details> around the field a link goes to, outside the box, as the browser opens it when it follows a link",
+    },
   ],
   "field/lt-field.ts": [
     {

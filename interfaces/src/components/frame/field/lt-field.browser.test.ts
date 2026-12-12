@@ -1627,6 +1627,82 @@ describe("lt-field with a warning", () => {
 })
 
 /*
+ * A help text the page hides is not read either. A screen reader reads a
+ * text that aria-describedby points to also when it is hidden, so a help
+ * text that only applies sometimes, hidden with `hidden`, or with
+ * `data-show` in Datastar, which writes `display: none`, was read to the
+ * user while nobody could see it. The error text and the warning were
+ * already left out while hidden.
+ */
+describe("lt-field with a hidden help text", () => {
+  beforeAll(() => {
+    defineLtField()
+  })
+
+  beforeEach(() => {
+    document.body.innerHTML = ""
+  })
+
+  const field = (help: string) => `
+    <style>.gone { display: none }</style>
+    <lt-field>
+      <label for="deposit">Deposit</label>
+      <input id="deposit" class="lt-input" />
+      <p class="lt-help-text"${help}>In EB, without the code.</p>
+      <p class="lt-error-text" id="deposit-error">Enter the deposit.</p>
+    </lt-field>`
+  const input = () => document.getElementById("deposit") as HTMLInputElement
+  const help = () => document.querySelector(".lt-help-text") as HTMLElement
+  const describedBy = () => input().getAttribute("aria-describedby")
+
+  for (const [how, written] of [
+    ["hidden", ' id="deposit-help" hidden'],
+    ["display: none in its style", ' id="deposit-help" style="display: none"'],
+    ["a class that hides it", ' id="deposit-help" class="gone"'],
+  ] as const)
+    it(`leaves a help text with ${how} out of aria-describedby`, async () => {
+      // A second class attribute is dropped by the parser, so the class is
+      // added to the element.
+      mount(field(written.replace(' class="gone"', "")))
+      if (written.includes("gone")) help().classList.add("gone")
+      await waitForPaint()
+
+      expect(describedBy()).toBe("deposit-error")
+    })
+
+  it("names a help text that comes to be shown, with the same id, and takes it out when it is hidden again", async () => {
+    mount(field(" hidden"))
+    await waitForPaint()
+    const id = help().id
+    expect(id, "the hidden help text has an id already").not.toBe("")
+    expect(describedBy()).toBe("deposit-error")
+
+    help().hidden = false
+    await waitForPaint()
+    expect(describedBy()).toBe(`${id} deposit-error`)
+
+    help().hidden = true
+    await waitForPaint()
+    expect(describedBy()).toBe("deposit-error")
+    expect(help().id).toBe(id)
+  })
+
+  it("follows display: none written in the style while the page is open, as data-show does", async () => {
+    mount(field(' id="deposit-help"'))
+    await waitForPaint()
+    expect(describedBy()).toBe("deposit-help deposit-error")
+
+    help().style.display = "none"
+    await waitForPaint()
+    expect(describedBy()).toBe("deposit-error")
+
+    help().style.removeProperty("display")
+    await waitForPaint()
+    expect(describedBy()).toBe("deposit-help deposit-error")
+  })
+})
+
+/*
  * A control moved from one `<lt-field>` into another, as an app moves a
  * control between fields. What the first field wrote on it is the first
  * field's, not the server's word: the second field writes what it says

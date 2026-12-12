@@ -70,28 +70,29 @@
        The panels directly in the element too. With `hidden` on a descendant
        in `:has()`, WebKit looked through the whole document each time
        `hidden` changed on any element, also on a page without tabs, and
-       filtering a table of 400 rows took a third of a second longer. */
+       filtering a table of 400 rows took a third of a second longer. The
+       roles from the server are therefore read on the first item and its
+       link, and not in `:has()`: with `[role]` there, also one child
+       step at a time, WebKit did the same for every `role` written anywhere
+       on the page, and a thousand suggestions took eight seconds to
+       register. `aria-selected` costs the same, and stays until the owner
+       decides, since only `:has()` can see it on another tab. */
     lt-tabs:not(:defined):has(> .lt-tabs__panel):not(
         :has(
           > .lt-tabs__panel[hidden],
           .lt-tabs__panel:target,
           .lt-tabs__panel :target,
-          .lt-tabs__list [aria-selected="true"],
-          .lt-tabs__list [role]
+          .lt-tabs__list [aria-selected="true"]
         )
       ) > .lt-tabs__list
-      > li:first-child
-      > a[href^="#"]:not([href="#"], [aria-disabled="true"]),
+      > li:first-child:not([role])
+      > a[href^="#"]:not([href="#"], [aria-disabled="true"], [role]),
     lt-tabs:not(:defined)[server-controlled]:has(> .lt-tabs__panel):not(
-        :has(
-          > .lt-tabs__panel[hidden],
-          .lt-tabs__list [aria-selected="true"],
-          .lt-tabs__list [role]
-        )
+        :has(> .lt-tabs__panel[hidden], .lt-tabs__list [aria-selected="true"])
       )
       > .lt-tabs__list
-      > li:first-child
-      > a[href^="#"]:not([href="#"], [aria-disabled="true"]) {
+      > li:first-child:not([role])
+      > a[href^="#"]:not([href="#"], [aria-disabled="true"], [role]) {
       color: var(--lt-color-neutral-text-strong);
       font-weight: var(--lt-font-weight-semibold);
       border-block-end-color: var(--lt-color-accent-border);
@@ -188,23 +189,18 @@
             > .lt-tabs__panel[hidden],
             .lt-tabs__panel:target,
             .lt-tabs__panel :target,
-            .lt-tabs__list [aria-selected="true"],
-            .lt-tabs__list [role]
+            .lt-tabs__list [aria-selected="true"]
           )
         )
         > .lt-tabs__list
-        > li:first-child
-        > a[href^="#"]:not([href="#"], [aria-disabled="true"]),
+        > li:first-child:not([role])
+        > a[href^="#"]:not([href="#"], [aria-disabled="true"], [role]),
       lt-tabs:not(:defined)[server-controlled]:has(> .lt-tabs__panel):not(
-          :has(
-            > .lt-tabs__panel[hidden],
-            .lt-tabs__list [aria-selected="true"],
-            .lt-tabs__list [role]
-          )
+          :has(> .lt-tabs__panel[hidden], .lt-tabs__list [aria-selected="true"])
         )
         > .lt-tabs__list
-        > li:first-child
-        > a[href^="#"]:not([href="#"], [aria-disabled="true"]) {
+        > li:first-child:not([role])
+        > a[href^="#"]:not([href="#"], [aria-disabled="true"], [role]) {
         border-block-end-color: Highlight;
         color: Highlight;
       }

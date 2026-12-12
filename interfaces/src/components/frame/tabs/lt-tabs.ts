@@ -797,7 +797,7 @@ export class LtTabs extends HostElement {
      * each of them gave the panel its name in every round, and the observer
      * called itself forever.
      */
-    const named = new Set<HTMLElement>()
+    const named = new Map<HTMLElement, HTMLElement>()
     for (const tab of this.tabs) {
       if (!tab.hasAttribute("role")) {
         this.roledByMe.write(tab, "role", "tab")
@@ -809,10 +809,25 @@ export class LtTabs extends HostElement {
       if (!panel.hasAttribute("role")) {
         this.roledByMe.write(panel, "role", "tabpanel")
       }
-      if (named.has(panel)) continue
-      named.add(panel)
-      this.name(panel, tab)
+      if (!named.has(panel)) named.set(panel, tab)
     }
+    /*
+     * Every name is read before any is written. A name reads the style, to
+     * leave out what is hidden, and a read after a write makes the browser
+     * work out the style of the page again: once per tab, when the names
+     * were read and written tab by tab. A thousand tabs took twelve seconds
+     * to register in Chromium.
+     */
+    const names = [...named].map(([panel, tab]) => {
+      const heading = panel.querySelector<HTMLElement>(HEADING_SELECTOR)
+      return {
+        panel,
+        heading,
+        tabName: accessibleName(tab),
+        headingName: heading ? nameAsReferenced(heading) : null,
+      }
+    })
+    for (const name of names) this.name(name)
   }
 
   /**
@@ -831,12 +846,21 @@ export class LtTabs extends HostElement {
    * without a match is ignored when the name is computed, and then
    * `aria-label` applies.
    */
-  private name(panel: HTMLElement, tab: HTMLElement): void {
+  private name({
+    panel,
+    heading,
+    tabName,
+    headingName,
+  }: {
+    panel: HTMLElement
+    heading: HTMLElement | null
+    tabName: string
+    headingName: string | null
+  }): void {
     const ownLabel = this.labelOwn.written(panel, "aria-label")
     const label = panel.getAttribute("aria-label")
     if (label !== null && label !== ownLabel) return
 
-    const tabName = accessibleName(tab)
     const named = panel.getAttribute("aria-labelledby")
     const remembered = this.headingIds.get(panel)
     if (named !== null && named !== remembered) {
@@ -851,8 +875,7 @@ export class LtTabs extends HostElement {
       this.dropOwnLabel(panel)
       return
     }
-    const heading = panel.querySelector<HTMLElement>(HEADING_SELECTOR)
-    if (heading && nameAsReferenced(heading) === tabName) {
+    if (heading && headingName === tabName) {
       this.dropOwnLabel(panel)
       // If the reference is the web component's, and the heading lost its id
       // in a morph, it gets the same one back.

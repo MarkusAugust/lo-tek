@@ -147,9 +147,78 @@ says so under "Breaking".
 
 ### Fixed
 
+- **`lt-tabs` registers many tabs in a time that grows with them, and not
+  with their square.** It read each tab's name, which reads the style, right
+  after writing the wiring for the tab before it, so the browser worked out
+  the style of the page once per tab: a thousand tabs took twelve seconds in
+  Chromium. It now reads every name before it writes, and they take less
+  than a tenth of a second. In WebKit a thousand tabs still take about
+  eighteen seconds, for another reason: the rules in `tabs.css` that show
+  one panel before registration.
+- **`tabs.css` no longer makes WebKit slow at every `role` written on the
+  page.** The look of the first tab before registration checked for roles
+  from the server with `:has()`, and WebKit checked that rule again for
+  every `role` anywhere, also on a page without tabs: a thousand
+  suggestions took eight seconds to register, and now take less than one.
+  The roles are now read on the first tab itself.
+- **The rulebook for React says to register `lt-rows` after hydration on a
+  page rendered on a server,** as the pages for rows and frameworks do. It
+  said that every `defineLt*()` runs at the top of the module, and
+  `defineLt()` there makes React report the attributes `lt-rows` writes on
+  the closed records.
+- **A link to a row or a record in an `lt-table` with `data-sticky` brings
+  it out from under the headings.** Only a link or a field that got focus
+  was kept clear of them. A link to the page, such as `#LR-2079-0112`,
+  scrolled the record to the top, behind the heading row.
+- **The script on the page for a working table chooses a range with Shift
+  and Space in Firefox too.** It took Shift from the click that Space gives
+  a checkbox, and Firefox gives that click no `shiftKey`, so only the one box
+  was chosen. It now reads Shift from the key, in the HTML and in the Kotlin
+  app.
+- **Find in page opens what is around a table with `lt-rows` too.** A
+  match in a closed record inside a hidden tab panel or a closed
+  `<details>` opened the record, but not the panel or the `<details>`, so it
+  was not seen. `lt-rows` removed the content's `hidden` during
+  `beforematch`, and Chromium and WebKit then stop revealing. It now leaves
+  that to the browser, as `lt-tabs` does.
+- **The page of `tabs` says that `lt.tabs()` from
+  `@lo-tek/interfaces/react` hides the other panels without JavaScript.**
+  It said that every panel is shown then, which holds for the plain HTML and
+  for `lt.tabs()` from `@lo-tek/interfaces`, but not for the React one,
+  which writes `hidden` on them so that React hydrates without mismatches.
 - **The line down an open record in `lt-table` stays in its first row while
   the mouse is over the opener.** An opener in the first cell fills it, and
   its surface under the mouse covered the line.
+- **A long address in an error text, a help text or an error summary breaks
+  onto the next line.** An error that repeated what the user typed, as
+  `fixer.on.call@relaystation.example`, ran out of its box and let a page on
+  a phone, or with large text, scroll sideways.
+- **`<lt-field>` connects a help text only while it is shown,** as it does
+  the error text and the warning. A help text hidden with `hidden`,
+  `display: none` or `data-show` stayed in `aria-describedby`, and a screen
+  reader read it while nobody could see it.
+- **A link in `<lt-error-summary>` opens what hides the field,** as the
+  browser does for a link: a closed `<details>`, a closed record in
+  `lt-rows`, and anything with `hidden="until-found"`, such as a tab panel
+  `<lt-tabs>` has hidden. The focus then goes to the field. Before, nothing
+  happened, and the focus stayed on the link. A panel with plain `hidden`, as
+  `lt.tabs()` writes it, stays closed, as it does for the browser.
+- **Every line of a toggle-group option that wraps is in the middle,** as
+  the options on one line are. At large text on a phone the lines of
+  "When it changes" stood at the start.
+- **The date pattern no longer tells the user to type the date as
+  31/05/2079.** The browser decides the order of the day and the month, and
+  Safari set to American English took that example as 5 December, without an
+  error. The help text now says to type them in the order the field shows.
+- **`lt-badge` has an edge in high contrast mode.** Its surface was its only
+  edge, and the mode forces it to the colour of the page, so a badge was
+  bold text in the sentence around it.
+- **A menu opened by a Datastar signal keeps the focus through a patch.**
+  With `server-controlled` and `data-attr:open`, as in the Datastar tabs of
+  the popover and menu pages, a patch takes `open` from `lt-popover` and
+  Datastar writes it back in the next microtask. The component closed the
+  panel on the first half, and the focus went from the action to the
+  button. A close for a removed `open` now waits until the update is done.
 
 ## 0.51.0 (2026-12-05)
 

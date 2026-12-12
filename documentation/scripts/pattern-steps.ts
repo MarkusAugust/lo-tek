@@ -567,6 +567,17 @@ export async function workingTable(page: Page, open: Open, expect: Expect) {
   await page.locator("thead .lt-table__select").click()
   await is("none", 24, ref(23), 0)
 
+  // A range from the keyboard: Space on one box, and Shift and Space on
+  // another. Firefox gives the click that Space makes no `shiftKey`.
+  await at(10).locator("input").focus()
+  await page.keyboard.press("Space")
+  await at(13).locator("input").focus()
+  await page.keyboard.press("Shift+Space")
+  await is("a range with Shift and Space", 24, ref(23), 4)
+  await page.locator("thead .lt-table__select").click()
+  await page.locator("thead .lt-table__select").click()
+  await is("none again", 24, ref(23), 0)
+
   // Releasing says so, and the focus has somewhere to be.
   await box(ref(23)).check()
   await button("Release the chosen").click()
@@ -620,6 +631,14 @@ export async function date(page: Page, open: Open, expect: Expect) {
 
   await open()
   await is("on arrival", "")
+  // The browser decides the order of the day and the month, and the page
+  // cannot know it. An example such as 31/05/2079, typed as written, became
+  // 5 December in Safari set to American English, without an error.
+  const help = await page.locator(".lt-help-text").innerText()
+  expect(
+    !/\b\d{1,2}[/.-]\d{1,2}[/.-]\d{4}\b/.test(help),
+    `the help text gives the day and the month in an order of its own: "${help}"`,
+  )
   await set.click()
   await is("nothing typed", "Enter the delivery date")
   await becomes(

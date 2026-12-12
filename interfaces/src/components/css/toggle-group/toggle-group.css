@@ -29,6 +29,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    /* And the lines of a text that wraps, at large text on a phone, which
+       otherwise stood at the start under options in the middle. */
+    text-align: center;
     /* 40 pixels high, like the buttons, so a row of them lines up. */
     min-block-size: var(--lt-toggle-group-height, var(--lt-spacing-10));
     padding: var(--lt-toggle-group-padding, 0 var(--lt-spacing-4));

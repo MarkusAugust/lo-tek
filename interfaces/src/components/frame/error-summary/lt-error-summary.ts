@@ -6,6 +6,7 @@ import {
   nameFromHeading,
   ownership,
   setAttr,
+  setFlag,
   warnAboutMarkup,
   watcher,
 } from "../../host-element.js"
@@ -442,6 +443,10 @@ export class LtErrorSummary extends HostElement {
           target)
         : target
 
+    // What hides the field is opened first, as the browser does when it
+    // follows a link: `focus()` does nothing in a closed section.
+    reveal(focusable)
+
     // A target that cannot take focus, such as a heading, gets a `tabindex`
     // for this one jump. It is a write on markup that comes from the server,
     // and a patch may remove it again; by then the jump has happened.
@@ -455,6 +460,41 @@ export class LtErrorSummary extends HostElement {
     // `prefers-reduced-motion`, so that is up to the page, and "Accessibility"
     // in the documentation says so.
     focusable.scrollIntoView({ block: "center" })
+  }
+}
+
+/**
+ * Opens what hides `target`, as the browser does when it follows a link to
+ * it: an element with `hidden="until-found"` gets `beforematch` and then
+ * loses `hidden`, and a closed `<details>` opens, unless the target is in its
+ * first `<summary>`, which shows anyway. `beforematch` is how a tab or a record
+ * opens itself. The web component follows the link itself, so without this a
+ * link to a field in a closed section, another tab or a closed record did
+ * nothing, where the same link without the web component worked.
+ * Documented: https://html.spec.whatwg.org/multipage/interaction.html#ancestor-revealing-algorithm
+ */
+function reveal(target: Element): void {
+  let child: Element = target
+  let node: Element | null = target
+  while (node) {
+    // The value is not case-sensitive, as `[hidden="until-found" i]` in
+    // tabs.css says.
+    if (node.getAttribute("hidden")?.toLowerCase() === "until-found") {
+      node.dispatchEvent(new Event("beforematch", { bubbles: true }))
+      setFlag(node, "hidden", false)
+    }
+    // Only the first <summary> child is the summary; a second one is
+    // content the <details> hides.
+    if (
+      node instanceof HTMLDetailsElement &&
+      !node.open &&
+      child !== node.querySelector(":scope > summary")
+    ) {
+      setFlag(node, "open", true)
+    }
+    child = node
+    const root: Node | null = node.parentNode
+    node = node.parentElement ?? (root instanceof ShadowRoot ? root.host : null)
   }
 }
 
