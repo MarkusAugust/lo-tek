@@ -481,20 +481,25 @@ export class LtDialog extends HostElement {
     const modal = dialog.matches(":modal")
 
     /*
-     * The user has just closed the dialog with a button, and `close` has not
-     * arrived yet. The browser removes `open` at once and sends the event in a
-     * later task, and the host still says "open" until `handleClose` gets to
-     * run. When something wrote `open` on the host in the meantime, such as a
+     * The user has just closed the dialog, and `close` has not arrived yet.
+     * The browser removes `open` at once and sends the event in a later
+     * task, and the host still says "open" until `handleClose` gets to run.
+     * When something wrote `open` on the host in the meantime, such as a
      * framework setting the same value again, the component opened the dialog
-     * again and cleared `returnValue`, and a listener on `close` read an empty
-     * value instead of "cancel". `returnValue` is cleared every time the
-     * dialog opens, so a value here comes from a button in this round.
+     * again: after a button it cleared `returnValue`, and a listener on
+     * `close` read an empty value instead of "cancel", and after Escape or
+     * `close()` without a value the user's close was lost, without a
+     * `dialog-toggle`. `returnValue` is cleared every time the dialog opens,
+     * so a value here comes from a button in this round. Without one, the
+     * same dialog the component reported open, neither modal nor open, has
+     * been closed since: a dialog moved while open keeps `open`, and one
+     * the server sends in its place is not the same.
      */
     if (
       this.open &&
       !modal &&
       this.lastNotified === true &&
-      dialog.returnValue !== ""
+      (dialog.returnValue !== "" || (!first && !dialog.open))
     ) {
       return
     }

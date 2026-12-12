@@ -578,6 +578,67 @@ describe("lt-dialog", () => {
     expect(host.hasAttribute("open")).toBe(false)
   })
 
+  it("stays closed after Escape when open is written on the host before close has arrived", async () => {
+    // The same as above, closed by a way that leaves no value: Escape, or
+    // `close()` without one. Before, the component opened the dialog again,
+    // and the user's close was lost without a `dialog-toggle`.
+    const { host, d } = await mountDialog(true)
+    const reported: boolean[] = []
+    host.addEventListener("dialog-toggle", (e) =>
+      reported.push((e as CustomEvent<{ open: boolean }>).detail.open),
+    )
+    const closed = new Promise((done) =>
+      d.addEventListener("close", done, { once: true }),
+    )
+    // A listener on the press writes `open` back, as a framework that sets
+    // the same value again.
+    d.addEventListener("cancel", () => host.setAttribute("open", ""), {
+      once: true,
+    })
+
+    d.focus()
+    await userEvent.keyboard("{Escape}")
+    await closed
+    await settled()
+
+    expect(state(d)).toEqual({ open: false, modal: false, seen: false })
+    expect(host.hasAttribute("open")).toBe(false)
+    expect(reported).toEqual([false])
+  })
+
+  it("stays closed after close() without a value when open is written on the host before close has arrived", async () => {
+    const { host, d } = await mountDialog(true)
+    const reported: boolean[] = []
+    host.addEventListener("dialog-toggle", (e) =>
+      reported.push((e as CustomEvent<{ open: boolean }>).detail.open),
+    )
+    const closed = new Promise((done) =>
+      d.addEventListener("close", done, { once: true }),
+    )
+
+    d.close()
+    host.setAttribute("open", "")
+    await closed
+    await settled()
+
+    expect(state(d)).toEqual({ open: false, modal: false, seen: false })
+    expect(host.hasAttribute("open")).toBe(false)
+    expect(reported).toEqual([false])
+  })
+
+  it("opens a dialog the server sends in place of the open one, without open on it", async () => {
+    // A new `<dialog>` while the host says open: the component's to open,
+    // also with nothing on it, and also right after the old one was open.
+    const { host } = await mountDialog(true)
+    const fresh = document.createElement("dialog")
+    fresh.innerHTML = "<h2>Job 222-0482</h2>"
+    host.replaceChildren(fresh)
+    await settled()
+
+    expect(state(fresh)).toEqual(SHOWN)
+    expect(host.hasAttribute("open")).toBe(true)
+  })
+
   it("opens a dialog that is moved into a new host", async () => {
     // A dialog closed with a button, moved into a new host the server sends
     // open. Before, the new host believed the user had closed it before the

@@ -194,6 +194,12 @@ says so under "Breaking".
   by `aria-expanded` and `aria-controls` or `aria-details`, as part of the
   panel. In a browser whose `showPopover()` does not take `source`, the
   card is `manual` as before.
+- **An `lt-dialog` closed with `close()` without a value stays closed when
+  `open` is written on the host before the close is reported.** The browser
+  sends `close` a task later, and a framework that wrote the same `open`
+  again in between had the component open the dialog again, with no
+  `dialog-toggle`. A close with a button that has a `value` was already
+  kept; now any close of the dialog the component reported open is.
 - **`lt-tabs` registers many tabs in a time that grows with them, and not
   with their square.** It read each tab's name, which reads the style, right
   after writing the wiring for the tab before it, so the browser worked out
