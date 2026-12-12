@@ -913,20 +913,7 @@ function tokensOf({ tokens, components }: Input) {
     // colour of their own.
     "surface",
   ])
-  /*
-   * The variables a web component writes itself, such as `--lt-popover-top`,
-   * are not something the consumer overrides: the inline style beats a
-   * stylesheet. They are read with a fallback in the CSS like all the others,
-   * and are recognised by `setProperty` in the component's own source.
-   */
-  const setByComponent = new Set<string>()
-  for (const { sources } of components)
-    for (const [file, text] of Object.entries(sources))
-      if (file.endsWith(".ts"))
-        for (const m of text.matchAll(
-          /setProperty\(\s*["'](--lt-[a-z0-9-]+)["']/g,
-        ))
-          setByComponent.add(m[1])
+  const setByComponent = setByComponentOf(components)
   const componentVariables: Record<string, Record<string, string>> = {}
   /** The variables whose default is from the stylesheet of their own component. */
   const fromOwner = new Set<string>()
@@ -994,6 +981,76 @@ function tokensOf({ tokens, components }: Input) {
       Object.entries(componentVariables).sort(([a], [b]) => a.localeCompare(b)),
     ),
   }
+}
+
+/*
+ * The variables a web component writes itself, such as `--lt-popover-top`.
+ * They are not something the consumer overrides, since the inline style
+ * beats a stylesheet, but the CSS reads them with a fallback like all the
+ * others.
+ *
+ * They are read from the syntax tree of the component's own source, not
+ * from its text. Every string there that names an `--lt-` variable is the
+ * first argument of a call to `setProperty`, which writes it, or of one to
+ * `getPropertyValue`, which reads it, or else names a variable the folder
+ * writes in such a call, as a helper that compares before it writes. Any
+ * other string with `--lt-` in it stops the build. The name was once found
+ * by the text `setProperty("--lt-`: a helper by another name got a
+ * variable the component writes into the manifest as the theme's, and so
+ * would a name put together from parts, while a comment with the text in it
+ * took a variable out. A comment is no string, and names nothing.
+ */
+function setByComponentOf(components: Input["components"]): Set<string> {
+  const VARIABLE = /^--lt-[a-z0-9]+(-[a-z0-9]+)*$/
+  const written = new Set<string>()
+  for (const { name, sources } of components) {
+    const writes = new Set<string>()
+    const others: { file: string; variable: string; where: string }[] = []
+    for (const [file, text] of Object.entries(sources)) {
+      if (!file.endsWith(".ts")) continue
+      const source = ts.createSourceFile(
+        file,
+        text,
+        ts.ScriptTarget.Latest,
+        true,
+      )
+      const visit = (node: ts.Node): void => {
+        ts.forEachChild(node, visit)
+        const literal = ts.isStringLiteralLike(node)
+        if (!literal && !ts.isTemplateExpression(node)) return
+        if (!node.getText(source).includes("--lt-")) return
+        if (!literal || !VARIABLE.test(node.text))
+          throw new Error(
+            `${file} puts a variable's name together in ${node.getText(source)}, or names it among other text, so the manifest cannot tell which variables <lt-${name}> writes. Write each name out as a string of its own.`,
+          )
+        const call = ts.isCallExpression(node.parent) ? node.parent : undefined
+        const callee = call?.expression
+        const method =
+          callee &&
+          (ts.isPropertyAccessExpression(callee)
+            ? callee.name.text
+            : ts.isIdentifier(callee)
+              ? callee.text
+              : undefined)
+        if (call?.arguments[0] === node && method === "setProperty")
+          writes.add(node.text)
+        else if (call?.arguments[0] !== node || method !== "getPropertyValue")
+          others.push({
+            file,
+            variable: node.text,
+            where: (call ?? node).getText(source).replace(/\s+/g, " "),
+          })
+      }
+      visit(source)
+    }
+    for (const { file, variable, where } of others)
+      if (!writes.has(variable))
+        throw new Error(
+          `${file} names ${variable} in ${where}, but never writes it with setProperty("${variable}", …) or reads it with getPropertyValue("${variable}"), so the manifest cannot tell whether a consumer is to set it. Call setProperty with the name written out.`,
+        )
+    for (const variable of writes) written.add(variable)
+  }
+  return written
 }
 
 /*
