@@ -307,7 +307,7 @@ The browser chooses the form from `lang` on the page. See [Translation](../../tr
 
 | Class | What it is |
 | --- | --- |
-| `.lt-suggestion__list` | The list. It lies on top of the page, below the field, or above it when there is no room below. It has `hidden` when it is closed |
+| `.lt-suggestion__list` | The list. It lies on top of the page, below the field, or above it when there is no room below. It has `hidden` when it is closed. While the field is scrolled out of sight, the list stays open but is not shown |
 | `.lt-suggestion__option` | A suggestion. The highlighted one has `aria-selected="true"` |
 | `.lt-suggestion__empty` | The text when nothing matches, in the same place as the list. Write it after the list |
 | `.lt-suggestion__value` | The hidden field for the code |
@@ -345,6 +345,7 @@ See [Customising](../../customising/).
 | The console says "found no `[role="status"]`" | Write `<span class="lt-sr-only" role="status"></span>` in `<lt-suggestion>` |
 | The console says "found no list" | The suggestions must be in an element with the class `lt-suggestion__list` |
 | The console says "found no field" | There is no `<input>` in `<lt-suggestion>` |
+| A page with hundreds of suggestions is slow to show | Write an id on each label and `aria-labelledby` with it on the list, as `lt.suggestion()` does. `defineLt()` then does not look the label up for each field, which makes the registration two to three times faster in Chromium and Firefox |
 | The console says "found no `<label>`", or "`<label>` is not connected to the field" | Write `for` on the label and the same `id` on the field |
 | The console says "for on the label pointed to a different id than the field's" | The web component corrected it, but the field has no name without JavaScript. Correct it in the template |
 | The console says "a server update replaced the field and lost what the user had typed" | The field had another id than last time. [Make the id from a key in the data](../../when-the-server-updates-the-page/#an-id-in-a-loop) |

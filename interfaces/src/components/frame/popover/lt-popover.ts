@@ -10,6 +10,7 @@ import {
   setFlag,
   warnAboutMarkup,
   watcher,
+  watchInView,
 } from "../../host-element.js"
 import {
   isPopoverPlacement,
@@ -166,6 +167,41 @@ export class LtPopover extends HostElement {
   private told = false
   /** A close for a removed `open` waits for the next microtask. */
   private closing = false
+  /**
+   * Whether any part of the button can be seen, as the browser works it out
+   * against every box that scrolls around it and against the window.
+   *
+   * The panel lies in the top layer and nothing clips it. When the button was
+   * scrolled out of a box with `overflow: auto`, the panel stood over what
+   * lay above the box, and when the page was scrolled past the button,
+   * `place()` held it at the top of the window. The panel is then not shown,
+   * and comes back with the button. It is still open: `open` is the server's
+   * and the user's, and a scroll is neither of theirs to close it. Closing
+   * would also move the focus to the button, and the browser would scroll
+   * back what the reader had scrolled. A button half cut off is in view.
+   *
+   * Not `position-visibility: anchors-visible`, which hides the panel only
+   * when the browser places it against an anchor, as the stylesheet does
+   * before registration, and not after.
+   * Documented: https://drafts.csswg.org/css-anchor-position-1/#position-visibility
+   */
+  private triggerInView = true
+  /**
+   * Whether the focus last went into the panel, or into a popover opened
+   * from it. The panel is then shown with the button out of view, since a
+   * key press acts on what the reader must see, and Tab from the button goes
+   * into the panel wherever the button is. It holds until the focus lands
+   * somewhere else or the panel closes: a press on text in the panel, and in
+   * Safari on any button, leaves the focus nowhere, and a panel hidden then
+   * let the release fall on what lay under it. Not `:focus-within`, which in
+   * WebKit does not reach a popover opened from the panel.
+   */
+  private focusIn = false
+  private readonly sight = watchInView((inView) => {
+    if (inView === this.triggerInView) return
+    this.triggerInView = inView
+    this.reposition()
+  })
   /** The waiting close runs now: `open` is still gone after the update. */
   private closeDue = false
 
@@ -220,6 +256,11 @@ export class LtPopover extends HostElement {
     this.watch.stop()
     this.triggerElement?.removeEventListener("click", this.handleTriggerClick)
     this.panel?.removeEventListener("toggle", this.handlePanelToggle)
+    this.sight.follow(undefined)
+    // The browser hides a popover that leaves the page, and the focus in it
+    // goes to the page. Moved open into a box where the button is out of
+    // view, it stood over the page again.
+    this.focusIn = false
     // The reference must be reset, or `sync()` sees that the button is the
     // same when the element is inserted again, and skips attaching the listener
     // again. Then the panel can no longer be opened.
@@ -352,8 +393,10 @@ export class LtPopover extends HostElement {
        */
       this.triggerElement?.removeEventListener("click", this.handleTriggerClick)
       this.triggerElement = undefined
+      this.sight.follow(undefined)
       this.panel?.removeEventListener("toggle", this.handlePanelToggle)
       this.panel = undefined
+      this.focusIn = false
       this.stopListening()
       return
     }
@@ -362,6 +405,7 @@ export class LtPopover extends HostElement {
       this.triggerElement?.removeEventListener("click", this.handleTriggerClick)
       trigger.addEventListener("click", this.handleTriggerClick)
       this.triggerElement = trigger
+      this.sight.follow(trigger)
     }
     if (this.panel !== panel) {
       if (this.panel) this.warnAboutReplacedPanel(this.panel, panel)
@@ -375,6 +419,13 @@ export class LtPopover extends HostElement {
       this.panel?.removeEventListener("toggle", this.handlePanelToggle)
       panel.addEventListener("toggle", this.handlePanelToggle)
       this.panel = panel
+      // Read again for the new panel. Not `false`: a morph can keep the
+      // action that has the focus and put it in the new panel. From the
+      // panel's own root, since in a shadow root the document's
+      // `activeElement` is the shadow host.
+      this.focusIn = panel.contains(
+        (panel.getRootNode() as Document | ShadowRoot).activeElement,
+      )
       // The reader pressed the button before the component was there, and the
       // browser opened the panel. It stays open, and is the component's now.
       // Not a panel waiting to close: a move while it waits connects the
@@ -462,6 +513,7 @@ export class LtPopover extends HostElement {
       }
       if (this.entered) this.returnAfterDialog()
       this.entered = false
+      this.focusIn = false
       this.visited = []
       this.stopListening()
     }
@@ -659,6 +711,13 @@ export class LtPopover extends HostElement {
     // does so without a `toggle` event. The dialog can stand in the host too,
     // beside the panel.
     const under = path.some((node) => isModalOver(node, this))
+    const focusIn =
+      (this.panel !== undefined && path.includes(this.panel)) ||
+      path.some((node) => this.isOpenedFromPanel(node))
+    if (focusIn !== this.focusIn) {
+      this.focusIn = focusIn
+      this.reposition()
+    }
     if (under && !this.panel?.matches(":popover-open")) this.hide()
     else if (
       path.includes(this) ||
@@ -775,6 +834,14 @@ export class LtPopover extends HostElement {
 
     this.panel.style.setProperty("--lt-popover-top", `${top}px`)
     this.panel.style.setProperty("--lt-popover-left", `${left}px`)
+    // Shrunk to nothing, as `.lt-sr-only` is, while the button is out of
+    // view: a screen reader is told what it was told before, and a press
+    // there goes to what lies under it. Not while the focus is in the panel
+    // (`focusIn`). An empty value removes it, and it is compared first,
+    // since the component observes the panel's `style`.
+    const clip = this.triggerInView || this.focusIn ? "" : "inset(50%)"
+    if (this.panel.style.getPropertyValue("--lt-popover-clip") !== clip)
+      this.panel.style.setProperty("--lt-popover-clip", clip)
     hearStyleTaken(this.panel)
   }
 

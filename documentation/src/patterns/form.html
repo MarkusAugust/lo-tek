@@ -122,39 +122,33 @@
 
       /**
        * The summary is read from the fields, so it cannot say something else.
-       * It is an alert, and every change in it is announced: it is only
-       * written when it says something new, and only a submission shows it.
+       * It is an alert, and a screen reader reads out every change in it, so
+       * it is written only when the form is sent, and left alone while the
+       * user corrects the fields.
        */
-      function summarise(submitted = false) {
+      function summarise() {
         const faulty = fields.filter((field) => !errorText(field).hidden)
-        const list = summary.querySelector("ul")
-        const says = (texts) => texts.map((t) => t.textContent).join("\n")
-        const news = says([...list.children]) !== says(faulty.map(errorText))
-
-        if (submitted || news) {
-          list.replaceChildren(
-            ...faulty.map((field) => {
-              const link = document.createElement("a")
-              link.href = `#${field.id}`
-              link.textContent = errorText(field).textContent
-              const item = document.createElement("li")
-              item.append(link)
-              return item
-            }),
-          )
-          if (faulty.length > 0) {
-            summary.querySelector("h2").textContent =
-              faulty.length === 1
-                ? "The form has one error"
-                : `The form has ${faulty.length} errors`
-          }
+        summary.querySelector("ul").replaceChildren(
+          ...faulty.map((field) => {
+            const link = document.createElement("a")
+            link.href = `#${field.id}`
+            link.textContent = errorText(field).textContent
+            const item = document.createElement("li")
+            item.append(link)
+            return item
+          }),
+        )
+        if (faulty.length > 0) {
+          summary.querySelector("h2").textContent =
+            faulty.length === 1
+              ? "The form has one error"
+              : `The form has ${faulty.length} errors`
         }
 
         // Hidden and shown again, the box takes focus, also the second time.
-        const right = faulty.length === 0
-        if (submitted) summary.hidden = true
-        if (submitted || right) summary.hidden = right
-        return right
+        summary.hidden = true
+        summary.hidden = faulty.length === 0
+        return faulty.length === 0
       }
 
       const typedIn = new Set()
@@ -165,14 +159,12 @@
           typedIn.add(field)
           if (errorText(field).hidden || faultIn(field)) return
           show(field, "")
-          summarise()
         })
 
         // They are done with it, and the message interrupts nobody.
         field.addEventListener("blur", () => {
           if (!typedIn.has(field)) return
           show(field, faultIn(field))
-          summarise()
         })
       }
 
@@ -187,14 +179,14 @@
         receipt.hidden = true
 
         for (const field of fields) show(field, faultIn(field))
-        if (!summarise(true)) return
+        if (!summarise()) return
 
         // The server has the last word, and its faults go to the same place.
         const { reference, errors } = await orderJob(new FormData(form))
         for (const { field, message } of errors) {
           show(form.elements[field], message)
         }
-        if (!summarise(true)) return
+        if (!summarise()) return
 
         receipt.querySelector("p").textContent =
           `Job ${reference} has been ordered.`

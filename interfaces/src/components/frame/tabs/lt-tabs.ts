@@ -1136,14 +1136,22 @@ export class LtTabs extends HostElement {
     const panel = event.target
     const index = this.tabs.findIndex((tab) => this.panelFor(tab) === panel)
     if (index < 0 || !(panel instanceof Element)) return
+    // After an event from a script the browser reveals nothing, and the web
+    // component shows the panel as it selects the tab. A script that sends
+    // the event, as `<lt-error-summary>` does before it moves the focus into
+    // the panel, then finds it shown, also when the server wrote plain
+    // `hidden`, which the browser never reveals. The panel used to be left
+    // to the next round, and the focus came too early.
+    if (!event.isTrusted) {
+      this.select(index)
+      return
+    }
     // The browser removes `hidden` on the panel itself, see `revealing`.
     this.revealing = panel
     try {
       this.select(index)
     } finally {
-      // After an event from a script, the browser reveals nothing.
-      if (event.isTrusted) setTimeout(() => this.revealed(panel), 0)
-      else this.revealing = undefined
+      setTimeout(() => this.revealed(panel), 0)
     }
   }
 

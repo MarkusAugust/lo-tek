@@ -177,10 +177,14 @@ export async function form(page: Page, open: Open, expect: Expect) {
   await focusIs("submitted empty again", "summary")
 
   // One fault corrected: the other one stands, and focus stays with the user.
+  // The summary is an alert, and a screen reader reads out every change in
+  // it, so it is left as it was until the form is sent again. It was sent
+  // again at every check of a field, and the user heard the whole list each
+  // time they left one.
   await fixer.click()
   await fixer.pressSequentially("fixer@relay.example")
   await holds("the address is complete, and the field not left", {
-    summary: ["The form has one error", NO_DATE],
+    summary: BOTH.summary,
     invalid: ["deliver-by"],
     described: [NO_DATE],
   })
@@ -188,14 +192,14 @@ export async function form(page: Page, open: Open, expect: Expect) {
   await focusIs("the corrected field was left", "deliver-by")
   await date.fill("2079-03-14")
   await page.keyboard.press("Tab")
-  await holds("both are corrected", NOTHING)
+  await holds("both are corrected", { ...NOTHING, summary: BOTH.summary })
 
   // A field that goes wrong again says so beside itself. Only a submission
-  // shows the summary.
+  // writes the summary.
   await fixer.fill("fixer@relay")
   await order.focus()
   await holds("the address lost its end", {
-    summary: [],
+    summary: BOTH.summary,
     invalid: ["fixer"],
     described: [HALF],
   })
@@ -203,6 +207,13 @@ export async function form(page: Page, open: Open, expect: Expect) {
     "the address lost its end",
     (await order.getAttribute("id")) ?? "",
   )
+  await order.click()
+  await holds("sent with the address that lost its end", {
+    summary: ["The form has one error", HALF],
+    invalid: ["fixer"],
+    described: [HALF],
+  })
+  await focusIs("sent with the address that lost its end", "summary")
 
   // Nothing is said while the user types, and nothing about what they have
   // not touched.

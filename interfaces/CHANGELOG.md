@@ -147,6 +147,21 @@ says so under "Breaking".
 
 ### Fixed
 
+- **An open `lt-suggestion` list is not shown while its field is out of
+  sight.** The list lies on top of the page and follows the field, so when
+  the field was scrolled out of a box with `overflow: auto`, or the page was
+  scrolled past it, the list stayed on screen over what was above the box or
+  at the top of the window. It now stays open, with `aria-expanded` and what
+  a screen reader is told unchanged, but is not shown until part of the field
+  can be seen again. A field that is only partly cut off keeps its list.
+- **An open `lt-popover` panel is not shown while its button is out of
+  sight.** It had the same fault as the suggestion list: the panel stayed
+  over what was above a box that scrolls, or at the top of the window when
+  the page was scrolled past the button. It now stays open, with `open`,
+  `aria-expanded`, the focus and what a screen reader is told unchanged and
+  no `popover-toggle`, but is not shown until part of the button can be seen
+  again. While the focus is in the panel, it is shown as before, so a key
+  press never acts on something nobody sees.
 - **`lt-tabs` registers many tabs in a time that grows with them, and not
   with their square.** It read each tab's name, which reads the style, right
   after writing the wiring for the tab before it, so the browser worked out
@@ -166,10 +181,17 @@ says so under "Breaking".
   said that every `defineLt*()` runs at the top of the module, and
   `defineLt()` there makes React report the attributes `lt-rows` writes on
   the closed records.
-- **A link to a row or a record in an `lt-table` with `data-sticky` brings
-  it out from under the headings.** Only a link or a field that got focus
-  was kept clear of them. A link to the page, such as `#LR-2079-0112`,
-  scrolled the record to the top, behind the heading row.
+- **A link to a row or a record in an `lt-table` with `data-sticky`, or to
+  an element with an id deeper in a cell, brings it out from under the
+  headings.** Only a link or a field that got focus was kept clear of them.
+  A link to the page, such as `#LR-2079-0112`, scrolled the record to the
+  top, behind the heading row.
+- **The demos on the page for a form leave the error summary alone while
+  the user corrects the fields,** as the page says. The HTML and the Kotlin
+  app wrote it again at every check of a field, and the summary is an alert,
+  so a screen reader read the whole list out each time the user left a
+  field. It is now written when the form is sent, and the page no longer
+  says the opposite about Datastar.
 - **The script on the page for a working table chooses a range with Shift
   and Space in Firefox too.** It took Shift from the click that Space gives
   a checkbox, and Firefox gives that click no `shiftKey`, so only the one box
@@ -202,7 +224,9 @@ says so under "Breaking".
   `lt-rows`, and anything with `hidden="until-found"`, such as a tab panel
   `<lt-tabs>` has hidden. The focus then goes to the field. Before, nothing
   happened, and the focus stayed on the link. A panel with plain `hidden`, as
-  `lt.tabs()` writes it, stays closed, as it does for the browser.
+  `lt.tabs()` writes it in React, gets `beforematch` too, and `lt-tabs`
+  selects its tab and shows it before the focus moves. Anything else with
+  plain `hidden` stays hidden, as it does for the browser.
 - **Every line of a toggle-group option that wraps is in the middle,** as
   the options on one line are. At large text on a phone the lines of
   "When it changes" stood at the start.
@@ -219,6 +243,10 @@ says so under "Breaking".
   Datastar writes it back in the next microtask. The component closed the
   panel on the first half, and the focus went from the action to the
   button. A close for a removed `open` now waits until the update is done.
+- **A long word in a heading, a card title or an alert title breaks onto the
+  next line.** A compound with no space to break at, as German has, ran out
+  of its box and let a page on a phone scroll sideways. It breaks only when
+  it does not fit on a line of its own, so other headings look as before.
 
 ## 0.51.0 (2026-12-05)
 

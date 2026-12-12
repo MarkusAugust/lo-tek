@@ -471,17 +471,26 @@ export class LtErrorSummary extends HostElement {
  * opens itself. The web component follows the link itself, so without this a
  * link to a field in a closed section, another tab or a closed record did
  * nothing, where the same link without the web component worked.
+ *
+ * An element with plain `hidden` gets `beforematch` too, which the browser
+ * does not send, but keeps its `hidden`. `lt.tabs()` in React writes plain
+ * `hidden` on the panels that are not selected, since React cannot write
+ * `until-found`, and the browser reaches such a panel through the address
+ * instead, which the web component does not change. With the event
+ * `<lt-tabs>` selects the tab and shows the panel before `focus()`, and
+ * anything else hidden that way, such as a step of a form, stays hidden.
  * Documented: https://html.spec.whatwg.org/multipage/interaction.html#ancestor-revealing-algorithm
  */
 function reveal(target: Element): void {
   let child: Element = target
   let node: Element | null = target
   while (node) {
-    // The value is not case-sensitive, as `[hidden="until-found" i]` in
-    // tabs.css says.
-    if (node.getAttribute("hidden")?.toLowerCase() === "until-found") {
+    const hidden = node.getAttribute("hidden")
+    if (hidden !== null) {
       node.dispatchEvent(new Event("beforematch", { bubbles: true }))
-      setFlag(node, "hidden", false)
+      // The value is not case-sensitive, as `[hidden="until-found" i]` in
+      // tabs.css says.
+      if (hidden.toLowerCase() === "until-found") setFlag(node, "hidden", false)
     }
     // Only the first <summary> child is the summary; a second one is
     // content the <details> hides.

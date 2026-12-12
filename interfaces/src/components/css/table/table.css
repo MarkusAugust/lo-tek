@@ -515,19 +515,21 @@
     }
 
     /* A link or a field that gets focus behind the headings is scrolled out
-       from under them, and so is what a link to the page leads to in the
-       table itself: a record, a row or a cell. Two rows of headings fit in
-       6rem, and too much only puts it a little further down. The fields reach
+       from under them, and so is what a link to the page leads to: a
+       record, a row, a cell, or what the address points at deeper in a
+       cell, as a paragraph in a record. Two rows of headings fit in 6rem,
+       and too much only puts it a little further down. The fields reach
        into a table in a cell on purpose: what is there is hidden behind the
-       same headings. The rows and cells go one step at a time, so a list
-       that a component in a cell scrolls by itself, as the options of a
-       suggestion, gets no margin and does not jump. */
+       same headings. The rows and cells go one step at a time, and deeper
+       only `:target`, so a list that a component in a cell scrolls by
+       itself, as the options of a suggestion, gets no margin and does not
+       jump. */
     .lt-table[data-sticky] > :is(tbody, tfoot),
     .lt-table[data-sticky] > :is(tbody, tfoot) > tr,
     .lt-table[data-sticky] > :is(tbody, tfoot) > tr > :is(th, td),
     .lt-table[data-sticky]
       > :is(tbody, tfoot)
-      :is(a, button, input, select, textarea, summary, [tabindex]) {
+      :is(a, button, input, select, textarea, summary, [tabindex], :target) {
       scroll-margin-block-start: calc(
         var(--lt-table-sticky-offset, 0px) +
         6rem

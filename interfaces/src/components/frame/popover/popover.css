@@ -12,6 +12,12 @@
     inset-block-start: var(--lt-popover-top, 0);
     inset-inline-start: var(--lt-popover-left, 0);
     margin: 0;
+    /* While no part of the button can be seen, because it is scrolled out of
+       its box or out of the window, the component sets `--lt-popover-clip`
+       and the panel is shrunk away as `.lt-sr-only` is. It is still open,
+       and a screen reader is told what it was told before.
+       `visibility: hidden` would take it from the screen reader too. */
+    clip-path: var(--lt-popover-clip, none);
     /* The panel is often a `<ul>` of actions. The reset belongs here and
        not with the consumer: `data-variant="plain"` matched no rule on
        `.lt-popover`, so the list kept the browser's bullets. The indent was

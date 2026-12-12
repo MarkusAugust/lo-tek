@@ -155,6 +155,44 @@ describe("tabs.css before the component is registered", () => {
     expect(shown("ya", "yb", "ia", "ib")).toEqual([false, true, true, false])
   })
 
+  /*
+   * The three below are where a cheaper form of the rule for the address
+   * went wrong (8c39f71d, forms-b7): a rule for the outer tab list reached
+   * the panels of the inner one, and of panels in a `<div>`, and no panel
+   * was left.
+   */
+  it("keeps the server's hidden in an inner tab list with the address in it", async () => {
+    mount(TABS_IN_TABS().replace('id="ib">Inner b', 'id="ib" hidden>Inner b'))
+    await goTo("#deep")
+    await waitForPaint()
+
+    expect(shown("ya", "yb", "ia", "ib")).toEqual([false, true, true, false])
+  })
+
+  it("keeps the server's hidden on panels in a div with the address at one of them", async () => {
+    mount(
+      BARE.replace(
+        '<section class="lt-tabs__panel" id="claim"',
+        '<div><section class="lt-tabs__panel" id="claim"',
+      )
+        .replace("Messages</section>", "Messages</section></div>")
+        .replace('id="attachments">', 'id="attachments" hidden>')
+        .replace('id="messages">', 'id="messages" hidden>'),
+    )
+    await goTo("#messages")
+    await waitForPaint()
+
+    expect(displays()).toEqual(["shown", "none", "none"])
+  })
+
+  it("shows the panel the address points at when the server hid only the first", async () => {
+    mount(BARE.replace('id="claim">Claim', 'id="claim" hidden>Claim'))
+    await goTo("#messages")
+    await waitForPaint()
+
+    expect(displays()).toEqual(["none", "none", "shown"])
+  })
+
   it("shows the panel a link in the tab list leads to, even when the component is never registered", async () => {
     mount(BARE)
     await waitForPaint()

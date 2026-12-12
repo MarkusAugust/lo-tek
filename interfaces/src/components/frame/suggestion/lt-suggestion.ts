@@ -16,6 +16,7 @@ import {
   setText,
   warnAboutMarkup,
   watcher,
+  watchInView,
 } from "../../host-element.js"
 import {
   SUGGESTION_EMPTY_CLASS,
@@ -185,6 +186,31 @@ export class LtSuggestion extends HostElement {
   private control?: HTMLInputElement
   private list?: HTMLElement
   private empty?: HTMLElement
+  /**
+   * Whether any part of the field can be seen, as the browser works it out
+   * against every box that scrolls around it and against the window.
+   *
+   * The list lies in the top layer and nothing clips it. When the field was
+   * scrolled out of a box with `overflow: auto`, or the page past it, the
+   * list stayed on screen over what lay above the box, or at the top of the
+   * window, with the focus in a field nobody could see. The list is then not
+   * shown, and comes back with the field. It is still open: `hidden` and
+   * `aria-expanded` are the server's and the user's, and a scroll is
+   * neither of theirs to close it. A field half cut off is in view.
+   *
+   * `IntersectionObserver` and not `position-visibility: anchors-visible`:
+   * that needs the list placed against an anchor, and the list's
+   * `visibility` then computes to `force-hidden`, which takes it from the
+   * screen reader as `hidden` does, while `aria-activedescendant` on the
+   * field points into it.
+   * Documented: https://drafts.csswg.org/css-anchor-position-1/#position-visibility
+   */
+  private fieldInView = true
+  private readonly sight = watchInView((inView) => {
+    if (inView === this.fieldInView) return
+    this.fieldInView = inView
+    this.reposition()
+  })
   /** The options that already have their listener. */
   private readonly bound = new WeakSet<HTMLElement>()
   /** The ids the web component created, per node, so a patch gets the same ones back. */
@@ -449,6 +475,12 @@ export class LtSuggestion extends HostElement {
       shown.style.setProperty("--lt-suggestion-left", start)
     if (differs("--lt-suggestion-width", width))
       shown.style.setProperty("--lt-suggestion-width", width)
+    // Shrunk to nothing, as `.lt-sr-only` is, while the field is out of
+    // view: a screen reader is told what it was told before, and a press
+    // there goes to what lies under it. An empty value removes it.
+    const clip = this.fieldInView ? "" : "inset(50%)"
+    if (differs("--lt-suggestion-clip", clip))
+      shown.style.setProperty("--lt-suggestion-clip", clip)
     hearStyleTaken(shown)
   }
 
@@ -903,6 +935,7 @@ export class LtSuggestion extends HostElement {
       control.removeEventListener("focus", this.handleFocus)
       this.control = undefined
     }
+    this.sight.follow(undefined)
     this.boundForm?.removeEventListener("reset", this.handleReset)
     this.boundForm = undefined
     this.list?.removeEventListener("mousedown", this.handleListMouseDown)
@@ -1009,6 +1042,7 @@ export class LtSuggestion extends HostElement {
       control.addEventListener("keydown", this.handleKeydown)
       control.addEventListener("focus", this.handleFocus)
       this.control = control
+      this.sight.follow(control)
     }
     // The form is read every time: `form` on the field can point to another
     // one without anything moving.

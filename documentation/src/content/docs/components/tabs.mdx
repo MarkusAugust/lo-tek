@@ -333,4 +333,5 @@ See [Customising](../../customising/).
 | The focus moves to another tab when the server adds one | The links have no ids. `lt.tabs()` writes them. By hand, make each from a key in the data |
 | In React, a new `selected` does nothing after the user has chosen a tab | The user's choice counts. Write `server-controlled` on `<lt-tabs>` |
 | After an update, a panel is shown that should be hidden | It is outside `<lt-tabs>`, where the web component does not notice that the update took `hidden` away. Write `hidden="until-found"` on it in the update |
+| In Safari, a tab list with several hundred tabs is slow to register | The rules that [show one panel before registration](#before-the-component-is-registered) make WebKit check the panels after it again each time the web component hides one. One list of 100 tabs registers in about 50 milliseconds, 300 in more than half a second and 1,000 in about 18 seconds |
 | The tabs move a little when the page loads | The selected tab becomes bold, and wider, when the script runs. It looks right from the start when it is the first one, or when the server has written `aria-selected="true"` on it |
