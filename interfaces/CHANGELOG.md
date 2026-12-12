@@ -137,6 +137,14 @@ says so under "Breaking".
   Versions up to 0.51.0 stay on Maven Central under the old group. The
   Kotlin packages `no.lotek` and `no.lotek.html` are unchanged.
 
+### Added
+
+- **`diagnoseMarkup`, `diagnosePage` and `diagnoseRendered` take the
+  project's own manifest,** as text in the option `manifest`, as `Lotek` does
+  in Kotlin. A test in a project that has taken over components was told
+  that every class of its own does not exist. Without the option, the
+  manifest in the package applies, as before.
+
 ### Changed
 
 - **The top of this changelog says more exactly what 1.0 promises.** The

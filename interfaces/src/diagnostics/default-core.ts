@@ -18,6 +18,12 @@ const CONTRACT = new URL(
 
 let core: Core | undefined
 
+/** The package's own manifest, as against one given as text. */
+const PACKAGE_MANIFEST = Symbol("the package's manifest")
+
+/** The core, after the manifest is loaded that the call wants. */
+let checking: (manifest?: string) => Core = () => defaultCore()
+
 /*
  * Loaded the first time it is needed, not when the module is imported:
  * anyone who only wants the types, or `loadCore`, should not pay for it.
@@ -55,13 +61,28 @@ export function defaultCore(): Core {
   // The manifest is only needed by the check, and the colour contract only
   // by the theme. Each is read the first time a call needs it.
   const loaded = loadCore(bytes)
-  let manifest = false
+  // The manifest the core has now. It keeps it from one call to the next, so
+  // the same one is read only once, and the package's applies again after a
+  // call with one of a project's own, as `use` does in Kotlin.
+  let manifest: string | typeof PACKAGE_MANIFEST | undefined
   let contract = false
-  const withManifest = () => {
-    if (!manifest) loaded.loadManifest(fs.readFileSync(MANIFEST, "utf8"))
-    manifest = true
+  const withManifest = (
+    wanted: string | typeof PACKAGE_MANIFEST = PACKAGE_MANIFEST,
+  ) => {
+    if (manifest !== wanted) {
+      // The core keeps the one it had when it cannot read the new one, so
+      // the next call loads the one it wants again.
+      manifest = undefined
+      loaded.loadManifest(
+        wanted === PACKAGE_MANIFEST
+          ? fs.readFileSync(MANIFEST, "utf8")
+          : wanted,
+      )
+      manifest = wanted
+    }
     return loaded
   }
+  checking = (wanted) => withManifest(wanted ?? PACKAGE_MANIFEST)
   const withContract = () => {
     if (!contract) loaded.loadContract(fs.readFileSync(CONTRACT, "utf8"))
     contract = true
@@ -82,4 +103,13 @@ export function defaultCore(): Core {
     inspectTheme: (css) => withContract().inspectTheme(css),
   }
   return core
+}
+
+/**
+ * The core from the package, checking against `manifest`, the text of a
+ * `manifest.json`, or against the package's own without it.
+ */
+export function checkingCore(manifest?: string): Core {
+  defaultCore()
+  return checking(manifest)
 }
