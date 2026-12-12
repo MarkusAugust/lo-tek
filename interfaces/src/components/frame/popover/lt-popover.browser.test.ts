@@ -1682,6 +1682,38 @@ describe("lt-popover under something opened from its panel", () => {
     expect(shown("menu")).toBe(false)
   })
 
+  it("gives the focus back one step at a time on Escape in a shadow root", async () => {
+    // `document.activeElement` is the shadow host there, wherever in the
+    // root the focus is, and it is always shown.
+    mount(`<div id="shadow-host"></div>`)
+    const root = id("shadow-host").attachShadow({ mode: "open" })
+    root.innerHTML = `<lt-popover ${attr(box.host)} id="host">
+        <button ${attr(box.trigger)} id="button">Actions</button>
+        <div ${attr(box.panel)}>${SHARE}</div>
+      </lt-popover>
+      ${PANELS}`
+    await paint()
+    const get = (name: string) => root.getElementById(name) as HTMLElement
+    get("button").focus()
+    await userEvent.keyboard("{Enter}")
+    await settled()
+    for (const name of ["share-button", "more-button"]) {
+      get(name).focus()
+      await userEvent.keyboard("{Enter}")
+    }
+    get("mail").focus()
+    await settled()
+    expect(get("more").matches(":popover-open")).toBe(true)
+    const steps: (string | undefined)[] = []
+    for (let i = 0; i < 3; i++) {
+      await userEvent.keyboard("{Escape}")
+      await settled()
+      steps.push(root.activeElement?.id)
+    }
+    expect(steps).toEqual(["more-button", "share-button", "button"])
+    expect(get("menu").matches(":popover-open")).toBe(false)
+  })
+
   it("gives the focus back to the button of a popover inside one opened from an item", async () => {
     const inner = popover({ id: "inner" })
     await opened(

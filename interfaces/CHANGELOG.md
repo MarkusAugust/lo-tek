@@ -200,6 +200,10 @@ says so under "Breaking".
   again in between had the component open the dialog again, with no
   `dialog-toggle`. A close with a button that has a `value` was already
   kept; now any close of the dialog the component reported open is.
+- **Escape in a popover opened from an `lt-popover` panel in a shadow root
+  gives the focus back to the button it was opened from.** The component
+  read where the focus was from the document, which answers with the shadow
+  host, so the focus was left on a button in the hidden popover.
 - **`lt-tabs` registers many tabs in a time that grows with them, and not
   with their square.** It read each tab's name, which reads the style, right
   after writing the wiring for the tab before it, so the browser worked out

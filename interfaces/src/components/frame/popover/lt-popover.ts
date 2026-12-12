@@ -755,7 +755,13 @@ export class LtPopover extends HostElement {
    * last place the reader was that is still shown, or else to the button.
    */
   private returnAfterOpened = (): void => {
-    const active = document.activeElement
+    // The element itself, inside the shadow roots it is in. The document
+    // answers with the outermost shadow host, which is shown while the
+    // focus is on a button in a hidden panel inside it, and the focus was
+    // left there.
+    let active = document.activeElement
+    while (active?.shadowRoot?.activeElement)
+      active = active.shadowRoot.activeElement
     if (active && active !== document.body && active.checkVisibility()) return
     const last = this.visited.filter((node) => node.checkVisibility()).pop()
     if (this.open) (last ?? this.triggerElement)?.focus()
