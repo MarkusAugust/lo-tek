@@ -320,6 +320,23 @@ const RIGHT: Case[] = [
     body: tabList(SERVER_SECOND),
     hash: "",
   },
+  // A hidden child that is not a panel says nothing about the selection.
+  {
+    title: "the plain recipe with a hidden paragraph in the element",
+    body: tabList().replace(
+      '<section id="t-p1"',
+      '<p hidden>Loading the parts.</p><section id="t-p1"',
+    ),
+    hash: "",
+  },
+  {
+    title: "the plain recipe with a hidden input in the element",
+    body: tabList().replace(
+      '<section id="t-p1"',
+      '<input type="hidden" name="part" value="1" hidden><section id="t-p1"',
+    ),
+    hash: "",
+  },
 ]
 
 /*

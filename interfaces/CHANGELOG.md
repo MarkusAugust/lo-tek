@@ -159,8 +159,8 @@ says so under "Breaking".
   when the server has hidden a panel that lacks the class.** `tabs.css`
   looked for `hidden` only on `.lt-tabs__panel`, so the first tab turned
   semibold and the component then selected another one. It now looks for
-  `hidden` on any element directly in `<lt-tabs>`, which WebKit checks as
-  fast.
+  `hidden` on any element with an id directly in `<lt-tabs>`, as a panel
+  has, which WebKit checks as fast.
 - **`<lt-field>` no longer blames a server update when a script puts
   another control in place of its own.** A control moved in from elsewhere
   on the page, after the user had typed in the field's own, gave the
