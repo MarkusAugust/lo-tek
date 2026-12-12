@@ -68,7 +68,14 @@ type Part = Record<string, string>
 /** The same step, skipped in each of the jobs named, for the same reason. */
 const inJobs = (jobs: string[], step: string, reason: string) =>
   Object.fromEntries(jobs.map((job) => [`${job}/${step}`, reason]))
-const CONTAINER_JOBS = ["browsers", "hosts", "accessibility", "docs", "model"]
+const CONTAINER_JOBS = [
+  "browsers",
+  "hosts",
+  "accessibility",
+  "docs",
+  "patterns",
+  "model",
+]
 
 /** Jobs and steps that are not run locally, with the reason. */
 const SKIPPED = new Map<string, string>(

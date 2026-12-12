@@ -294,6 +294,24 @@ jobs:
       - name: Build
         run: bun run build
 
+      # The generated files must be what the generator would write now.
+      #
+      # `build` runs `generate` before any check reads the files, so the
+      # guards always compare against what was just written, and an outdated
+      # file on disk cannot fail them. Here git is asked instead: if there is
+      # something to commit after the build, a generated file was merged
+      # without being regenerated, and the files on GitHub are what agents
+      # and npm readers actually get. Right after the build, before a later
+      # step leaves files of its own.
+      - name: Generated files are up to date
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "The build changed tracked files. Run bun run build and commit:"
+            git status --porcelain
+            git diff
+            exit 1
+          fi
+
       # The CLI written in Rust must answer the same as the one in the
       # package, byte for byte, on every run in check-cli.ts.
       - name: The Rust CLI answers like the package
@@ -395,8 +413,15 @@ jobs:
         run: bun interfaces/scripts/check-accessibility-tree.ts
 
   # The documentation as Netlify builds it, and its checks.
+  #
+  # It used to build everything with `bun run build` first, as `hosts` does,
+  # and to run the pattern apps after the checks: eleven minutes, and the
+  # longest job of a pull request. The build and the check of the generated
+  # files are in `hosts`, and the pattern apps in `patterns`. Netlify's
+  # command builds what the checks read, the package and the site, from a
+  # checkout, as Netlify does.
   docs:
-    name: Build and documentation
+    name: Documentation
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
     runs-on: ubuntu-latest
@@ -424,35 +449,12 @@ jobs:
 
       - uses: ./.github/actions/prepare
 
-      # As in `hosts`.
+      # As in `hosts`: the package's build packs it with npm.
       - name: Update npm
         run: npm install --global npm@latest
 
-      # Builds the package and the documentation.
-      - name: Build
-        run: bun run build
-
-      # The generated files must be what the generator would write now.
-      #
-      # `build` runs `generate` before any check reads the files, so the
-      # guards always compare against what was just written, and an outdated
-      # file on disk cannot fail them. Here git is asked instead: if there is
-      # something to commit after the build, a generated file was merged
-      # without being regenerated, and the files on GitHub are what agents
-      # and npm readers actually get.
-      - name: Generated files are up to date
-        run: |
-          if [ -n "$(git status --porcelain)" ]; then
-            echo "The build changed tracked files. Run bun run build and commit:"
-            git status --porcelain
-            git diff
-            exit 1
-          fi
-
-      # The site again, with the command in `netlify.toml`, on Node, so the
-      # checks below read the pages Netlify would publish. It comes after the
-      # step above, since the command runs `bun install` without a frozen
-      # lockfile.
+      # The package and the site, with the command in `netlify.toml`, on
+      # Node, so the checks below read the pages Netlify would publish.
       - name: The site as Netlify builds it
         run: bun scripts/netlify-build.ts
 
@@ -461,9 +463,40 @@ jobs:
       - name: Documentation
         run: bun run test:docs
 
-      # The patterns as Ktor apps, each used in a browser the way its demo is.
-      # Here and not in `core`, which has Java: the browser is in this image,
-      # and Playwright does not install one on the newest Ubuntu.
+  # The patterns as Ktor apps, each used in a browser the way its demo is.
+  # They need the package packed and the apps built, and not the site, so
+  # they run beside `docs`. Here and not in `core`, which has Java: the
+  # browser is in this image, and Playwright does not install one on the
+  # newest Ubuntu.
+  patterns:
+    name: The pattern apps
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The same image as `browsers`.
+    container:
+      image: mcr.microsoft.com/playwright:v1.60.0-noble
+
+    steps:
+      # As in `browsers`: a C linker, unzip and Rust, and a home folder
+      # Firefox will start in as root.
+      - name: Container tools
+        run: |
+          export HOME=/root
+          echo "HOME=/root" >> "$GITHUB_ENV"
+          apt-get update
+          apt-get install --yes --no-install-recommends gcc libc6-dev unzip
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/checkout@v7
+
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - uses: ./.github/actions/prepare
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -471,6 +504,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # The core and the package, built from this commit, as the tarball the
+      # apps are built against.
       - name: Pack the npm package
         run: bun --filter @lo-tek/interfaces pack
 
@@ -552,7 +587,7 @@ jobs:
   # passed: its step says so and ends well.
   check:
     name: Lint, types and tests
-    needs: [changes, lint, browsers, hosts, accessibility, docs, model]
+    needs: [changes, lint, browsers, hosts, accessibility, docs, patterns, model]
     if: ${{ !cancelled() && needs.changes.outputs.only-presentation != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30

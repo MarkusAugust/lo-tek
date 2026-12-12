@@ -32,7 +32,8 @@ from day one. The jobs run one after another:
 | `browsers` | the browser tests in Chromium, Firefox and WebKit |
 | `hosts` | the build, the CLI and the language server in every host, the rendered page, the VS Code extension, and that nothing is left ungenerated |
 | `accessibility` | what a screen reader is given, through AT-SPI in Chromium and Firefox |
-| `docs` | the site built with Netlify's command, the checks of it, axe included, and the pattern apps used in a browser |
+| `docs` | the site built with Netlify's command, and the checks of it, axe included |
+| `patterns` | the pattern apps, built in Kotlin and used in a browser |
 | `model` | the model tests, see below |
 | `core` | Rust formatting and clippy, the Rust tests, the WASI module, the core against the expected results, and the Kotlin tests |
 | `check` | in CI only: that all of the above passed. It is the one `master` requires |
