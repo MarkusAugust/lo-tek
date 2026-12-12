@@ -1911,6 +1911,7 @@
         "dialog-toggle",
         "open",
         "open",
+        "open",
         "showModal()",
         "<lt-dialog>",
         "open",

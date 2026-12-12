@@ -302,7 +302,7 @@ const box = lt.dialog({ titleId: "order-title", open: true })
 ```
 
 - **Give every button that closes the dialog a `value`.** If it is pressed before the script has run, the value is how the web component knows, and does not open the dialog again.
-- When the user closes the dialog, the web component removes `open` from the host and sends `dialog-toggle`. Tell the server: if it sends `open` again, the dialog opens again.
+- When the user closes the dialog, the web component removes `open` from the host and sends `dialog-toggle`. Tell the server: if it sends `open` again, the dialog opens again. An update that arrives before the browser has reported the close, a moment after it, still carries the old `open`, and the dialog stays closed.
 - Without JavaScript the dialog is a box on the page, and the buttons close it.
 
 ## A dialog in a region the server morphs
