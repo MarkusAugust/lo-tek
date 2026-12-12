@@ -50,14 +50,7 @@ const ROOT = resolve(PACKAGE, "..")
 
 /* Where this runs */
 
-function inContainer(): never {
-  const engine = Bun.which("podman") ?? Bun.which("docker")
-  if (!engine) {
-    console.error(
-      "✗ The accessibility tree is read through AT-SPI, which only Linux has. Outside Linux the check runs in the Playwright image, and needs podman or docker.",
-    )
-    process.exit(1)
-  }
+function inContainer(engine: string): never {
   const playwright = JSON.parse(
     readFileSync(join(PACKAGE, "package.json"), "utf8"),
   ).devDependencies.playwright.replace(/^\^/, "")
@@ -104,16 +97,27 @@ function inContainer(): never {
   process.exit(run.exitCode ?? 1)
 }
 
-// The container runs browsers too, on this machine.
-await holdTestSlot("the accessibility tree")
-if (process.platform !== "linux") inContainer()
-
+// What is missing is said before the wait for the slot, which can be long.
 if (!existsSync(join(PACKAGE, "dist/register.js"))) {
   console.error(
     "✗ interfaces/dist is missing: run bun run build first. The recipes load the package from there.",
   )
   process.exit(1)
 }
+const engine =
+  process.platform === "linux"
+    ? undefined
+    : (Bun.which("podman") ?? Bun.which("docker"))
+if (process.platform !== "linux" && !engine) {
+  console.error(
+    "✗ The accessibility tree is read through AT-SPI, which only Linux has. Outside Linux the check runs in the Playwright image, and needs podman or docker.",
+  )
+  process.exit(1)
+}
+
+// The container runs browsers too, on this machine.
+await holdTestSlot("the accessibility tree")
+if (engine) inContainer(engine)
 
 /* The run */
 
