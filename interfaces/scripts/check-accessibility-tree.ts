@@ -140,6 +140,10 @@ const failures: string[] = []
 // says so at the bottom: it is not the check.
 const only = process.env.LOTEK_A11Y_ONLY
 const chosen = CONTRACTS.filter((c) => !only || c.component === only)
+// The core is compared on the focused node. A run of contracts where nothing
+// has focus, as LOTEK_A11Y_ONLY=connection-status, compares nothing, and
+// went red for it on every run.
+const comparable = chosen.some((c) => c.steps.some((s) => s.focus))
 // Counted from every contract, not from the queue, unless a filter is set.
 const expected = ENGINES.reduce(
   (n, engine) => n + runsOf(only ? chosen : CONTRACTS, engine),
@@ -227,7 +231,7 @@ if (!process.env.LOTEK_A11Y_SESSION) {
         result.failures.push(
           `${engine}: the session exited with ${child.exitCode}`,
         )
-      if (result.compared === 0)
+      if (result.compared === 0 && comparable)
         result.failures.push(
           `${engine}: the core's tree was compared with AT-SPI on no step`,
         )
