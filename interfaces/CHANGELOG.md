@@ -270,6 +270,12 @@ says so under "Breaking".
   closes it, so 400 kB of `<div {`, `<input value={` or `<div ` took more
   than twenty seconds, and of `<div {>` eleven. Each now takes a few
   hundredths of a second.
+- **`lotek check` reads a `<` in a tag as a tag only in an attribute,** as
+  `render={() => <b />}` in JSX. Elsewhere in a tag the browser reads `<div`
+  as the name of an attribute, and the check took it for a tag with all the
+  text up to the next `>` in it: a class in it was reported twice, and
+  `<div <div <div … >>>` took time with the square of the text. A tag with
+  many values took the same.
 
 ## 0.51.0 (2026-12-05)
 

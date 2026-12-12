@@ -748,22 +748,79 @@ fn tags_that_never_end_are_read_in_a_time_that_grows_with_the_text() {
         ("<div title=\"x ", Reading::Template),
         ("<lt-field {", Reading::Page),
     ] {
-        let text = |n: usize| utf16(&piece.repeat(n));
-        let time = |source: &[u16]| {
-            let started = std::time::Instant::now();
-            diagnose(source, &vocabulary, None, reading);
-            started.elapsed()
-        };
-        let (small, large) = (text(250), text(2000));
-        let (mut once, mut eight_times) = (std::time::Duration::MAX, std::time::Duration::MAX);
-        for _ in 0..2 {
-            once = once.min(time(&small)).min(time(&small));
-            eight_times = eight_times.min(time(&large));
-        }
-        let growth = eight_times.as_secs_f64() / once.as_secs_f64();
+        let growth = growth(&vocabulary, reading, &|n| piece.repeat(n));
         if growth >= 20.0 {
-            slow.push(format!("{piece:?} as {reading:?}: eight times the text took {growth:.1} times as long: {once:?} and {eight_times:?}"));
+            slow.push(format!(
+                "{piece:?} as {reading:?}: eight times the text took {growth:.1} times as long"
+            ));
         }
     }
     assert!(slow.is_empty(), "{}", slow.join("\n"));
+}
+
+/// How many times as long the text made with 2000 takes as with 250: about
+/// eight for linear work, 64 for quadratic and 512 for cubic. An absolute
+/// limit fails on a loaded machine, so the sizes are compared, as in
+/// `a_long_form_is_read_in_time` in names.rs. The runs take turns, and the
+/// fastest of each counts, so a spike of load lands on both sizes alike.
+fn growth(vocabulary: &Vocabulary, reading: Reading, text: &dyn Fn(usize) -> String) -> f64 {
+    let time = |source: &[u16]| {
+        let started = std::time::Instant::now();
+        diagnose(source, vocabulary, None, reading);
+        started.elapsed()
+    };
+    let (small, large) = (utf16(&text(250)), utf16(&text(2000)));
+    let (mut once, mut eight_times) = (std::time::Duration::MAX, std::time::Duration::MAX);
+    for _ in 0..2 {
+        once = once.min(time(&small)).min(time(&small));
+        eight_times = eight_times.min(time(&large));
+    }
+    eight_times.as_secs_f64() / once.as_secs_f64()
+}
+
+#[test]
+fn tags_that_end_far_away_are_read_in_a_time_that_grows_with_the_text() {
+    // `<div <div <div … >>>`: each `<div` after the first is in the first
+    // tag, where HTML reads it as the name of an attribute, and every one
+    // was read as a tag with all the text up to the `>` in it.
+    let vocabulary = vocabulary();
+    let mut slow = Vec::new();
+    for (piece, reading) in [
+        ("<div ", Reading::Template),
+        ("<div class=\"lt-card\" ", Reading::Template),
+        ("<div ", Reading::Jsx),
+    ] {
+        let growth = growth(&vocabulary, reading, &|n| {
+            format!("{}{}", piece.repeat(n), ">".repeat(n))
+        });
+        if growth >= 20.0 {
+            slow.push(format!(
+                "{piece:?} as {reading:?}: eight times the text took {growth:.1} times as long"
+            ));
+        }
+    }
+    assert!(slow.is_empty(), "{}", slow.join("\n"));
+}
+
+#[test]
+fn a_tag_in_another_tag_is_a_tag_only_in_an_attribute() {
+    // HTML reads `<span` here as the name of an attribute of the <div>, and
+    // the class was reported twice, once for each.
+    assert_eq!(
+        one("a.html", "<div <span class=\"lt-buton\">x</span>").0,
+        "unknown-class"
+    );
+    // In an expression it is a tag of its own.
+    assert_eq!(
+        one(
+            "a.tsx",
+            "<Foo render={() => <div className=\"x\" class=\"lt-buton\" />} />"
+        )
+        .1,
+        "lt-buton"
+    );
+    assert_eq!(
+        one("a.tsx", "<Foo render={() => <lt-fiel />} />").1,
+        "lt-fiel"
+    );
 }

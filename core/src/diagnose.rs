@@ -121,19 +121,28 @@ fn always_written(reading: Reading, a: &ReadAttribute, value: &[u16]) -> bool {
 /// what turns the flag on. A condition inside the value does not help: the
 /// attribute is there regardless.
 fn has_condition(body: &[u16], offset: usize, attributes: &[ReadAttribute]) -> bool {
-    let inside = |i: usize| {
-        attributes.iter().any(|a| {
-            a.value.as_ref().is_some_and(|v| {
-                i + offset >= a.value_start && i + offset < a.value_start + v.len()
-            })
-        })
-    };
-    let compact: Utf16 = body
+    // The values, in the order of the text: read alongside it, and not each
+    // for every character, which made a tag with many values quadratic.
+    let values: Vec<(usize, usize)> = attributes
         .iter()
-        .enumerate()
-        .filter(|&(i, &c)| !is_space(c) && !inside(i))
-        .map(|(_, &c)| c)
+        .filter_map(|a| {
+            a.value
+                .as_ref()
+                .map(|v| (a.value_start, a.value_start + v.len()))
+        })
         .collect();
+    let mut k = 0;
+    let mut compact: Utf16 = Vec::new();
+    for (i, &c) in body.iter().enumerate() {
+        let at = i + offset;
+        while values.get(k).is_some_and(|&(_, end)| end <= at) {
+            k += 1;
+        }
+        let inside = values.get(k).is_some_and(|&(start, _)| start <= at);
+        if !is_space(c) && !inside {
+            compact.push(c);
+        }
+    }
     [
         "{{if",
         "{{-if",
@@ -566,6 +575,42 @@ fn forward(t: &[u16], from: usize) -> Forward {
         i += 1;
     }
     Forward::Slow
+}
+
+/// The tags that stand in another tag, in a loop over the tags of one text.
+///
+/// A `<` in a tag begins a tag only in an attribute, as `render={() => <b />}`
+/// in JSX does. Anywhere else in the tag, HTML reads `<div` as the name of an
+/// attribute, and the tree in `references.rs` goes on after the `>`. Read as
+/// tags, `<div <div <div … >>>` gave each one all the text up to the `>`,
+/// and the classes in it were reported once for every tag around them.
+#[derive(Default)]
+pub(crate) struct Inside {
+    /// The tags read that have a `<` in them: where each ends, and the
+    /// attributes in it, in order.
+    open: Vec<(usize, Vec<(usize, usize)>)>,
+}
+
+impl Inside {
+    /// Whether the tag at `at` stands in a tag read before, outside its
+    /// attributes.
+    pub(crate) fn skips(&mut self, at: usize) -> bool {
+        while self.open.last().is_some_and(|(end, _)| at > *end) {
+            self.open.pop();
+        }
+        self.open.last().is_some_and(|(_, spans)| {
+            let k = spans.partition_point(|&(start, _)| start <= at);
+            k == 0 || at >= spans[k - 1].1
+        })
+    }
+
+    /// A tag that was read, which ends at `end`, with a `<` in its body.
+    pub(crate) fn read(&mut self, end: usize, attributes: &[ReadAttribute]) {
+        self.open.push((
+            end,
+            attributes.iter().map(|a| (a.start, a.value_end)).collect(),
+        ));
+    }
 }
 
 /// [`tag_end`] for each tag of one text, in order: forward while that is
@@ -1963,6 +2008,9 @@ pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, reading: Reading
     let mut findings = Vec::new();
     let mut cache = Cache::new();
     let mut ends = TagEnds::default();
+    let mut inside = Inside::default();
+    // Where a `<` stands in another tag, and is not a tag.
+    let mut in_tags: Vec<usize> = Vec::new();
 
     // The classes, and the attributes any element can have, on every tag.
     let mut i = 0;
@@ -1971,20 +2019,32 @@ pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, reading: Reading
             i += 1;
             continue;
         };
+        if inside.skips(i) {
+            in_tags.push(i);
+            i = name_end;
+            continue;
+        }
         let tag = &source[i + 1..name_end];
         i = name_end;
         let Some(end) = ends.at(&source, name_end) else {
             continue;
         };
         let b = tag_body(&source, name_end, end);
+        let nested = b.contains(&LT);
         let global = vocabulary
             .attributes
             .iter()
             .any(|a| contains_str(b, &a.name));
-        if !global && !has_class_attribute(b) {
+        if !global && !nested && !has_class_attribute(b) {
             continue;
         }
         let attributes = read_attributes(b, name_end);
+        if nested {
+            inside.read(end, &attributes);
+        }
+        if !global && !has_class_attribute(b) {
+            continue;
+        }
         findings.extend(check_global(vocabulary, &attributes));
         findings.extend(check_classes(
             vocabulary,
@@ -2008,7 +2068,7 @@ pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, reading: Reading
         while j < source.len() && is_name_char(source[j]) {
             j += 1;
         }
-        if !followed_by_end(&source, j) {
+        if !followed_by_end(&source, j) || in_tags.binary_search(&i).is_ok() {
             i += 1;
             continue;
         }
@@ -2176,21 +2236,30 @@ pub fn check_styles_visible(
 ) -> Vec<Finding> {
     let mut findings = Vec::new();
     let mut ends = TagEnds::default();
+    let mut inside = Inside::default();
     let mut i = 0;
     while i < source.len() {
         let Some(name_end) = tag_name_end(source, i) else {
             i += 1;
             continue;
         };
+        let skip = inside.skips(i);
         i = name_end;
+        if skip {
+            continue;
+        }
         let Some(end) = ends.at(source, name_end) else {
             continue;
         };
         let b = tag_body(source, name_end, end);
-        if !has_class_attribute(b) {
+        let nested = b.contains(&LT);
+        if !nested && !has_class_attribute(b) {
             continue;
         }
         let attributes = read_attributes(b, name_end);
+        if nested {
+            inside.read(end, &attributes);
+        }
         let Some(class_attribute) = attributes.iter().find(|a| equals(&a.name, "class")) else {
             continue;
         };
