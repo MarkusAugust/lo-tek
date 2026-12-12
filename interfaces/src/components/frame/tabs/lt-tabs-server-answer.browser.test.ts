@@ -142,29 +142,41 @@ const WHEN = ["at once", "in a microtask", "in the next task", "later"] as const
 type When = (typeof WHEN)[number]
 
 /*
- * The frames are the test's own. What is asked is whether a warning comes,
- * and the component checks for one two frames after what it saw
- * (`whenSettled` in `host-element.ts`). Real frames made every click wait
- * six of them, which was a minute per browser and on a busy machine longer
- * than a test may take. With the frames faked, `settled()` waits for what
- * the frames were standing in for: every task already queued, such as an
- * answer "in the next task", and then every frame anyone has asked for,
- * including the ones those frames ask for, until none is left.
+ * The frames and the timers are the test's own. What is asked is whether a
+ * warning comes, and the component checks for one after the page has
+ * settled (`whenSettled` in `host-element.ts`: two frames, or a timer of a
+ * second where frames do not come). Real frames made every click wait six
+ * of them, which was a minute per browser and on a busy machine longer than
+ * a test may take. With both faked, `settled()` waits for what the frames
+ * stood in for: every task already queued, such as an answer "in the next
+ * task", and then every frame and every timer anyone has asked for,
+ * including the ones those ask for, until none is left. Timers as well as
+ * frames, so the test does not hang on how the component waits: with the
+ * check moved to a timer, a version that ran only the frames returned
+ * before the warning came (the c2 review, 2026-12-12).
  */
+const task = globalThis.setTimeout.bind(globalThis)
+
 async function settled(): Promise<void> {
-  await new Promise((done) => setTimeout(done))
+  await new Promise((done) => task(done))
   for (let round = 0; vi.getTimerCount() > 0; round++) {
-    if (round === 20) throw new Error("the frames do not stop asking for more")
+    if (round === 20)
+      throw new Error("the frames and timers do not stop asking for more")
     vi.runOnlyPendingTimers()
-    // What a frame started: the observers' answers, and a task it queued.
-    await new Promise((done) => setTimeout(done))
+    // What they started: the observers' answers, and a task they queued.
+    await new Promise((done) => task(done))
   }
 }
 
 function useFrames(): void {
   beforeEach(() => {
     vi.useFakeTimers({
-      toFake: ["requestAnimationFrame", "cancelAnimationFrame"],
+      toFake: [
+        "requestAnimationFrame",
+        "cancelAnimationFrame",
+        "setTimeout",
+        "clearTimeout",
+      ],
     })
   })
   afterEach(() => {
