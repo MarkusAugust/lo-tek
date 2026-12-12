@@ -716,15 +716,49 @@ fn a_component_of_a_server_template_can_be_the_control() {
 }
 
 #[test]
-fn a_class_of_its_own_on_the_table_can_read_the_value_of_a_cell() {
+fn a_value_on_a_cell_is_read_by_what_the_style_sheets_say() {
     let table = |class: &str, row: &str| {
         format!("<table class=\"{class}\"><caption>Jobs</caption><tr{row}><td data-align=\"center\">2</td></tr></table>")
     };
-    clean("a.html", &table("lt-table jobs", ""));
-    clean("a.html", &table("lt-table", " class=\"total\""));
-    assert_eq!(
-        one("a.html", &table("lt-table", "")).0,
-        "invalid-class-value"
+    // A class on the table or a row says nothing about a cell: `w-full`
+    // styles the table, and a value no rule reads is still a mistake.
+    for (class, row) in [
+        ("lt-table w-full", ""),
+        ("lt-table", " class=\"odd:bg-gray-50\""),
+        ("lt-table jobs", ""),
+        ("lt-table", ""),
+    ] {
+        assert_eq!(
+            one("a.html", &table(class, row)).0,
+            "invalid-class-value",
+            "{class} {row}"
+        );
+    }
+    // A style sheet with a rule for the value bears witness that something
+    // reads it, as `.jobs td[data-align="center"]` does.
+    let styles =
+        lotek_core::styles::read_styles(".jobs td[data-align=\"center\"] { text-align: center }");
+    let found = diagnose(
+        &utf16(&table("lt-table jobs", "")),
+        &vocabulary(),
+        Some(&styles),
+        Reading::Template,
+    );
+    assert!(
+        found.iter().all(|f| f.rule != "invalid-class-value"),
+        "{found:?}"
+    );
+    // A rule for another value does not.
+    let other = lotek_core::styles::read_styles(".jobs td[data-align=\"middle\"] { }");
+    let found = diagnose(
+        &utf16(&table("lt-table jobs", "")),
+        &vocabulary(),
+        Some(&other),
+        Reading::Template,
+    );
+    assert!(
+        found.iter().any(|f| f.rule == "invalid-class-value"),
+        "{found:?}"
     );
 }
 

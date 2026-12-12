@@ -2004,7 +2004,12 @@ fn closing_tag(t: &[u16], from: usize, name: &str) -> Option<usize> {
 /// `source` is the text as [`without_hidden`] gives it. On a whole page the
 /// ids the components create themselves are correct; in a template they have
 /// been copied in from DevTools.
-pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, reading: Reading) -> Vec<Finding> {
+pub fn diagnose_visible(
+    source: Utf16,
+    vocabulary: &Vocabulary,
+    styles: Option<&Styles>,
+    reading: Reading,
+) -> Vec<Finding> {
     let mut findings = Vec::new();
     let mut cache = Cache::new();
     let mut ends = TagEnds::default();
@@ -2194,7 +2199,9 @@ pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, reading: Reading
         ));
         if ours {
             findings.extend(crate::parts::check_parts(&source, vocabulary, &nodes));
-            findings.extend(crate::parts::check_part_values(&source, vocabulary, &nodes));
+            findings.extend(crate::parts::check_part_values(
+                &source, vocabulary, &nodes, styles,
+            ));
             findings.extend(crate::wiring::check_wiring(
                 &source,
                 vocabulary,

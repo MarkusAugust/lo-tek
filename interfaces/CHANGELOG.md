@@ -259,11 +259,12 @@ says so under "Breaking".
   its control,** such as `<x-input />` in Blade or `<livewire:email />`. The
   field was told it had no control, though the server renders one. On a
   whole page an element is still what it is.
-- **`lotek check`: a class of the app's own on an `lt-table` can read a
-  value on a cell,** as `.jobs td[data-align="center"]` does. Only a class
-  on the cell itself was taken into account, so `data-align="center"` in
+- **`lotek check --css` takes a value on a cell that a style sheet reads,**
+  as `.jobs td[data-align="center"]` does. `data-align="center"` in
   `<table class="lt-table jobs">` was reported as a value the table does not
-  have.
+  have, also when the page's own style sheet has a rule for it. Without the
+  style sheets it is still reported, since a class on the table, as
+  `w-full`, does not say that anything reads the cell.
 - **`lotek check` and the editors read a text with many tags that never end
   in a time that grows with the text.** Each tag looked for its end through
   the rest of the text, and at each `{` that never closes for the brace that

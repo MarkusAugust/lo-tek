@@ -24,7 +24,8 @@
 //! finding it cannot stand behind.
 
 use crate::diagnose::{has_own_class, is_templated_content, is_templated_value};
-use crate::references::{ancestors, value, Node};
+use crate::references::{value, Node};
+use crate::styles::Styles;
 use crate::text::*;
 use crate::types::*;
 
@@ -533,10 +534,16 @@ pub(crate) fn check_parts(source: &[u16], vocabulary: &Vocabulary, nodes: &[Node
 /// `invalid-class-value` on a part: a value the stylesheet does not have, for
 /// an attribute it reads on the part itself, as `data-align="right"` on a
 /// cell in `lt-table`.
+///
+/// A class of the app's own on the part can be what reads the value. A class
+/// on the host or a row cannot be told from one that styles the table, as
+/// `w-full` does, so only the style sheets, when they are given, can say that
+/// something reads the value there: a selector that asks for it.
 pub(crate) fn check_part_values(
     source: &[u16],
     vocabulary: &Vocabulary,
     nodes: &[Node],
+    styles: Option<&Styles>,
 ) -> Vec<Finding> {
     let mut out = Vec::new();
     for class in &vocabulary.classes {
@@ -554,14 +561,7 @@ pub(crate) fn check_part_values(
                     continue;
                 };
                 for &n in own.iter().filter(|&&n| matches(nodes, n, h, &list)) {
-                    // A class of the app's own can be what reads the value:
-                    // on the part, on the host, or on what is between them,
-                    // as `.jobs td[data-align="center"]` reads it.
-                    if ancestors(nodes, n)
-                        .take_while(|&a| a != h)
-                        .chain([h])
-                        .any(|a| has_own_class(&nodes[a].attributes))
-                    {
+                    if has_own_class(&nodes[n].attributes) {
                         continue;
                     }
                     for (name, takes) in &part.attributes {
@@ -571,12 +571,18 @@ pub(crate) fn check_part_values(
                         let Some(written) = a.non_empty_value() else {
                             continue;
                         };
+                        let read_by_the_page = || {
+                            styles.is_some_and(|s| {
+                                s.values.contains(&(name.clone(), Some(lossy(written))))
+                            })
+                        };
                         if is_templated_value(written)
                             || takes
                                 .values
                                 .iter()
                                 .chain(&takes.default_value)
                                 .any(|v| equals(written, v))
+                            || read_by_the_page()
                         {
                             continue;
                         }
