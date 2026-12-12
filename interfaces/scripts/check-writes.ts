@@ -327,6 +327,13 @@ const UNOBSERVED: Record<
         "read only for the warning about a control replaced with another id",
     },
   ],
+  "popover/lt-popover.ts": [
+    {
+      attribute: "aria-details",
+      reason:
+        "read when a press, the focus or Escape comes from a popover outside the panel, to know a term's card opened from a word in it",
+    },
+  ],
   "rows/lt-rows.ts": [
     {
       attribute: "href",

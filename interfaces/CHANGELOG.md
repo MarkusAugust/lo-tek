@@ -183,6 +183,17 @@ says so under "Breaking".
   no `popover-toggle`, but is not shown until part of the button can be seen
   again. While the focus is in the panel, it is shown as before, so a key
   press never acts on something nobody sees.
+- **A press in the card of an `lt-term` whose word is in an `lt-popover`
+  panel leaves the panel and the card open.** The card was a popover of its
+  own beside the panel, so the browser, or the component for a `manual`
+  panel, took the press for one outside the panel and closed it, the word
+  was hidden, and the card closed with it. The reader could not select the
+  text of the card. The card is now shown as `popover="auto"` with the word
+  as its `source` when the word is in an open `auto` popover, and
+  `lt-popover` takes a popover that a control in its panel has expanded,
+  by `aria-expanded` and `aria-controls` or `aria-details`, as part of the
+  panel. In a browser whose `showPopover()` does not take `source`, the
+  card is `manual` as before.
 - **`lt-tabs` registers many tabs in a time that grows with them, and not
   with their square.** It read each tab's name, which reads the style, right
   after writing the wiring for the tab before it, so the browser worked out

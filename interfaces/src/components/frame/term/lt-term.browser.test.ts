@@ -531,6 +531,102 @@ describe("lt-term", () => {
     expect($("panel").matches(":popover-open")).toBe(false)
   })
 
+  describe("a word in a popover's panel", () => {
+    // The recipe's panel, which the browser closes on a press outside it,
+    // and a panel the component makes manual, which the component closes.
+    const panels = {
+      auto: `<lt-popover id="menu">
+          <button class="lt-button" type="button" popovertarget="panel" aria-controls="panel" aria-expanded="false">Policy</button>
+          <div class="lt-popover" id="panel" popover="auto">
+            <p>Paid unless an <lt-term><a ${attr(SIGNAL.word)} id="word">act of God</a></lt-term>.</p>
+          </div>
+        </lt-popover>`,
+      manual: `<lt-popover id="menu">
+          <button class="lt-button" type="button">Policy</button>
+          <div class="lt-popover" id="panel">
+            <p>Paid unless an <lt-term><a ${attr(SIGNAL.word)} id="word">act of God</a></lt-term>.</p>
+          </div>
+        </lt-popover>`,
+    }
+
+    async function openCard(kind: keyof typeof panels) {
+      defineLtPopover()
+      mount(
+        `<button class="lt-button" type="button" id="outside">Outside</button>${panels[kind]}${GLOSSARY}`,
+      )
+      await paint()
+      ;(document.getElementById("menu") as LtPopover).show()
+      await paint()
+      await userEvent.click($("word"))
+      await paint()
+      expect($("term-signal").matches(":popover-open")).toBe(true)
+      expect($("panel").matches(":popover-open")).toBe(true)
+    }
+
+    const state = () => ({
+      panel: $("panel").matches(":popover-open"),
+      card: $("term-signal").matches(":popover-open"),
+      host: $("menu").hasAttribute("open"),
+      expanded: $("word").getAttribute("aria-expanded"),
+    })
+
+    for (const kind of ["auto", "manual"] as const) {
+      describe(`that is ${kind}`, () => {
+        afterEach(parkMouse)
+
+        it("keeps the panel and the card open on a press in the card", async () => {
+          await openCard(kind)
+          await userEvent.click($("term-signal").querySelector("dt") as Element)
+          await rest()
+          expect(state()).toEqual({
+            panel: true,
+            card: true,
+            host: true,
+            expanded: "true",
+          })
+        })
+
+        it("keeps the panel open while the focus is on a link in the card", async () => {
+          await openCard(kind)
+          $("in-card").focus()
+          await rest()
+          expect(state()).toEqual({
+            panel: true,
+            card: true,
+            host: true,
+            expanded: "true",
+          })
+        })
+
+        it("closes only the card on a second press on the word", async () => {
+          await openCard(kind)
+          await userEvent.click($("word"))
+          await rest()
+          expect(state()).toEqual({
+            panel: true,
+            card: false,
+            host: true,
+            expanded: "false",
+          })
+          expect($("term-signal").hasAttribute("popover")).toBe(false)
+        })
+
+        it("closes the card and the panel on a press outside both", async () => {
+          await openCard(kind)
+          await userEvent.click($("outside"))
+          await rest()
+          expect(state()).toEqual({
+            panel: false,
+            card: false,
+            host: false,
+            expanded: "false",
+          })
+          expect($("term-signal").hasAttribute("popover")).toBe(false)
+        })
+      })
+    }
+  })
+
   it("leaves the focus in a field outside its shadow root on Escape", async () => {
     mount(
       `<div id="shadow-host"></div><input id="field" aria-label="Claim number" />`,

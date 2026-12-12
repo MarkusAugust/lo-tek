@@ -158,20 +158,74 @@ type Hold = { cards: number; size: string; packed: boolean }
 const held = new WeakMap<HTMLElement, Hold>()
 
 /**
+ * The element above, in the tree as it is laid out: into the slot the
+ * element is given to, and out of a shadow root to its host.
+ */
+function above(at: Element): Element | null {
+  if (at.assignedSlot) return at.assignedSlot
+  if (at.parentElement) return at.parentElement
+  const root = at.getRootNode()
+  return root instanceof ShadowRoot ? root.host : null
+}
+
+/**
+ * Whether the word stands in an open `auto` popover, such as the panel of
+ * an `<lt-popover>`, and the browser can show the card as one opened from
+ * there. A card of its own beside the panel was, to the browser, a press
+ * outside the panel: a press in the card closed the panel, the word was
+ * hidden, and the card closed with it.
+ *
+ * Shown with `source`, the card joins the chain of `auto` popovers above
+ * the one the word is in, as a popover opened from a button in it does: a
+ * press in the card is a press in the chain, and a press outside closes
+ * them all. A browser without `source` would show an `auto` card as a
+ * chain of its own and close the panel at once, so the card is then
+ * `manual`, as before.
+ * Documented: https://html.spec.whatwg.org/multipage/popover.html#dom-showpopover
+ * (`source`, and "topmost popover ancestor", which follows it).
+ */
+function inOpenPopover(word: Element): boolean {
+  if (!showTakesSource()) return false
+  for (let at = above(word); at; at = above(at))
+    if (
+      at instanceof HTMLElement &&
+      at.popover === "auto" &&
+      at.matches(":popover-open")
+    )
+      return true
+  return false
+}
+
+let takesSource: boolean | undefined
+/**
+ * Whether `showPopover()` knows `source`. The browser reads only the members
+ * of the options it knows, before it throws on an element that is not a
+ * popover, so a getter tells without showing anything.
+ */
+function showTakesSource(): boolean {
+  if (takesSource === undefined) {
+    takesSource = false
+    try {
+      document.createElement("div").showPopover({
+        get source() {
+          takesSource = true
+          return undefined
+        },
+      })
+    } catch {
+      // Not a popover: what was asked is answered already.
+    }
+  }
+  return takesSource
+}
+
+/**
  * What scrolls when the list gets shorter: the nearest box around it that
  * has something to scroll, and otherwise the page. A box with `overflow:
  * hidden` that fits its content scrolls nothing, and gets shorter with the
  * list.
  */
 function scrollerOf(element: Element): Element | null {
-  // Up through the tree as it is laid out: into the slot the element is
-  // given to, and out of a shadow root to its host.
-  const above = (at: Element): Element | null => {
-    if (at.assignedSlot) return at.assignedSlot
-    if (at.parentElement) return at.parentElement
-    const root = at.getRootNode()
-    return root instanceof ShadowRoot ? root.host : null
-  }
   for (let at = above(element); at; at = above(at)) {
     if (at === document.documentElement) break
     const overflow = getComputedStyle(at).overflowY
@@ -246,7 +300,8 @@ function letGo(list: HTMLElement): void {
  * The markup is a link to the entry, and that is all it is without
  * JavaScript: a click goes to the glossary. The web component makes the
  * entry itself the card. It sets `popover="manual"` on the entry while the
- * card is open, so the entry goes into the top layer by the word, and takes
+ * card is open, or `auto` when the word is in an open popover's panel, so
+ * the entry goes into the top layer by the word, and takes
  * it off again when it closes, so the entry is back in its place in the
  * glossary. Nothing is copied: the text is sent once, the links in it are
  * the real ones, and the component writes no id, since the server wrote the
@@ -518,6 +573,7 @@ export class LtTerm extends HostElement {
       this.addedClass = false
       entry.addEventListener("pointerenter", this.handleCardEnter)
       entry.addEventListener("pointerleave", this.handleCardLeave)
+      entry.addEventListener("toggle", this.handleCardToggle)
     }
     shownBy.set(entry, this)
 
@@ -535,15 +591,18 @@ export class LtTerm extends HostElement {
         ? hold(list, entry)
         : null
     if (settle && list) this.list = list
+    const word = this.word
+    const nested = word !== undefined && inOpenPopover(word)
     if (!entry.hasAttribute("popover")) {
-      setAttr(entry, "popover", "manual")
+      setAttr(entry, "popover", nested ? "auto" : "manual")
       this.addedPopover = true
     }
     if (!entry.classList.contains(TERM_ENTRY_CLASS)) {
       addClass(entry, TERM_ENTRY_CLASS)
       this.addedClass = true
     }
-    if (!entry.matches(":popover-open")) entry.showPopover()
+    if (!entry.matches(":popover-open"))
+      entry.showPopover(nested ? { source: word } : undefined)
     settle?.()
     // A patch that rewrote the list's `style` took the height with it.
     const holding = this.list && held.get(this.list)
@@ -582,6 +641,7 @@ export class LtTerm extends HostElement {
   private release(entry: HTMLElement): void {
     entry.removeEventListener("pointerenter", this.handleCardEnter)
     entry.removeEventListener("pointerleave", this.handleCardLeave)
+    entry.removeEventListener("toggle", this.handleCardToggle)
     if (shownBy.get(entry) === this) shownBy.delete(entry)
     if (entry.matches(":popover-open")) entry.hidePopover()
     if (this.addedPopover) setAttr(entry, "popover", null)
@@ -675,6 +735,23 @@ export class LtTerm extends HostElement {
   private handleCardLeave = (event: PointerEvent): void => {
     if (event.pointerType === "mouse" && this.shown === "hover")
       this.closeSoon()
+  }
+
+  /**
+   * The browser closed an `auto` card itself: the panel the word is in
+   * closed, or a press fell outside the chain. The rest of the card is put
+   * back as on any close. A press on the word closes the card before its
+   * click, which then finds it pinned and closes it, as it would anyway: the
+   * event comes in a task of its own, after the click.
+   */
+  private handleCardToggle = (event: Event): void => {
+    const entry = event.currentTarget as HTMLElement
+    if (
+      (event as ToggleEvent).newState === "closed" &&
+      entry === this.entry &&
+      !entry.matches(":popover-open")
+    )
+      this.close()
   }
 
   private handleOutsideClick = (event: Event): void => {

@@ -680,18 +680,36 @@ export class LtPopover extends HostElement {
    * The browser keeps only one chain of `auto` popovers open, each opened from
    * the one before it, so one that is open at the same time as this panel, and
    * was not when the panel opened, came after it. However it was opened, and
-   * wherever on the page it stands.
+   * wherever on the page it stands. Or a popover a control in the panel has
+   * open, by `aria-expanded` and what the control names.
    */
   private isOpenedFromPanel(node: unknown): boolean {
-    return (
-      node instanceof HTMLElement &&
-      node !== this.panel &&
+    if (
+      !(node instanceof HTMLElement) ||
+      node === this.panel ||
+      !node.matches(":popover-open") ||
+      node.contains(this) ||
+      !this.panel?.matches(":popover-open")
+    )
+      return false
+    if (
       node.popover === "auto" &&
-      node.matches(":popover-open") &&
-      !node.contains(this) &&
       !this.below.has(node) &&
-      this.panel?.popover === "auto" &&
-      this.panel.matches(":popover-open")
+      this.panel.popover === "auto"
+    )
+      return true
+    // Or a control in the panel says it has it open, as the word of an
+    // `<lt-term>` does for its card: an entry in a glossary elsewhere on the
+    // page, and a `manual` popover beside a panel that is `manual` too.
+    const names = (list: string | null) =>
+      (list ?? "").split(/\s+/).includes(node.id)
+    return (
+      node.id !== "" &&
+      [...this.panel.querySelectorAll('[aria-expanded="true"]')].some(
+        (control) =>
+          names(control.getAttribute("aria-controls")) ||
+          names(control.getAttribute("aria-details")),
+      )
     )
   }
 
