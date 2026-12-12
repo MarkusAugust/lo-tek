@@ -310,15 +310,33 @@ class Writer {
    */
   private on(when: string, place: Place): boolean {
     const dot = when.indexOf(".")
-    if (dot < 0) return Boolean(this.options[when])
+    if (dot < 0) return this.isOn([this.builder], when, this.options[when])
     const named = when.slice(0, dot)
+    const option = when.slice(dot + 1)
     const group = groupOf(this.anatomy, named)
     const settings = this.read(
       this.instance.settings?.[named],
       group ? [group] : [],
       place.keys,
     )
-    return Boolean(settings?.[when.slice(dot + 1)])
+    return this.isOn(sourcesOf(this.anatomy, named), option, settings?.[option])
+  }
+
+  /**
+   * Whether a value turns the option on: one of its values, for an option
+   * that has a list of them, and otherwise any value but `false`, `""` and
+   * none. A value the option does not have, as `"none"` for a marker, is
+   * not on, though the builder function may write it.
+   */
+  private isOn(
+    builders: readonly string[],
+    option: string,
+    value: unknown,
+  ): boolean {
+    const type = optionTypeOf(this.manifest, builders, option)
+    if (type?.kind === "values")
+      return (type.values ?? []).includes(String(value))
+    return Boolean(value)
   }
 
   /** The node with the name, anywhere in the anatomy. */
@@ -625,6 +643,29 @@ function groupOf(anatomy: ManifestAnatomy, name: string): string | undefined {
   return undefined
 }
 
+/** The builder functions the node or the choice with the name calls. */
+function sourcesOf(anatomy: ManifestAnatomy, name: string): string[] {
+  const place = [...nodesOf(anatomy)].find(
+    (at) => (at.node.name ?? at.choice?.name) === name,
+  )
+  return (place?.node.from ?? []).map((source) => source.split(".")[0])
+}
+
+/** The type of `option` in the first of the builder functions that has it. */
+function optionTypeOf(
+  manifest: Pick<Manifest, "builders"> | undefined,
+  builders: readonly string[],
+  option: string,
+) {
+  for (const name of builders) {
+    const type = manifest?.builders
+      .find((b) => b.name === name)
+      ?.options.find((o) => o.name === option)?.type
+    if (type) return type
+  }
+  return undefined
+}
+
 /**
  * A value that turns `option` on for the builder functions named, as a tool
  * would offer it: the first of its values, or true. Without the manifest,
@@ -635,14 +676,8 @@ function onValue(
   builders: readonly string[],
   option: string,
 ): unknown {
-  for (const name of builders) {
-    const type = manifest?.builders
-      .find((b) => b.name === name)
-      ?.options.find((o) => o.name === option)?.type
-    if (type?.kind === "values" && type.values?.length) return type.values[0]
-    if (type) return true
-  }
-  return true
+  const type = optionTypeOf(manifest, builders, option)
+  return type?.kind === "values" && type.values?.length ? type.values[0] : true
 }
 
 /**
@@ -691,10 +726,7 @@ export function variantsOf(
       }
       const named = value.when.slice(0, dot)
       const option = value.when.slice(dot + 1)
-      const around = [...nodesOf(anatomy)].find(
-        (at) => (at.node.name ?? at.choice?.name) === named,
-      )
-      const sources = (around?.node.from ?? []).map((s) => s.split(".")[0])
+      const sources = sourcesOf(anatomy, named)
       out.push({
         settings: { [named]: { [option]: onValue(manifest, sources, option) } },
       })

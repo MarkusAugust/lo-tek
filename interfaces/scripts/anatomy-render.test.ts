@@ -287,7 +287,8 @@ test("an attribute that follows a node's setting is there exactly when the desig
 
 test("the variants turn on every option and setting an attribute follows, with a value the option takes", () => {
   const manifest = manifestWith(marked)
-  manifest.builders.push({
+  const builders = manifest.builders as Manifest["builders"][number][]
+  builders.push({
     name: "legend",
     options: [
       {
@@ -310,4 +311,32 @@ test("the variants turn on every option and setting an attribute follows, with a
     { settings: { legend: { required: "symbol" } } },
     { options: { required: "symbol" } },
   ])
+})
+
+test("an attribute follows only a value the option has, not any value", () => {
+  const manifest = manifestWith(marked)
+  const values = {
+    name: "required",
+    required: false,
+    type: { kind: "values", values: ["symbol", "text"] },
+  }
+  manifest.builders[0].options = [
+    values,
+  ] as Manifest["builders"][number]["options"]
+  ;(manifest.builders as Manifest["builders"][number][]).push({
+    name: "legend",
+    options: [values],
+    returns: { kind: "attributes" },
+  } as Manifest["builders"][number])
+  const render = (instance: Record<string, unknown>) =>
+    renderAnatomy(manifest, "box", { id: "c1", ...instance }, markedBuilders)
+  expect(render({ options: { required: "none" } })).toBe(
+    "<fieldset><legend></legend><input><input></fieldset>",
+  )
+  expect(render({ settings: { legend: { required: "none" } } })).toBe(
+    '<fieldset><legend data-required="none"></legend><input><input></fieldset>',
+  )
+  expect(render({ options: { required: "text" } })).toBe(
+    "<fieldset><legend></legend><input><input required></fieldset>",
+  )
 })

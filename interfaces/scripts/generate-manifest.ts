@@ -799,8 +799,53 @@ function fillIn(
         `BUILDER_ANATOMIES has ${name}, and lt has no builder function by that name.`,
       )
   for (const b of builderFunctions)
-    if (anatomies[b.name])
+    if (anatomies[b.name]) {
+      checkWhens(b, anatomies[b.name])
       b.anatomy = withForbidden(b.name, anatomies[b.name], anatomies)
+    }
+}
+
+/**
+ * Every `when` in an anatomy names something that is there: an option of
+ * the builder function, for a node and for an attribute, or, as
+ * `legend.required`, a setting a named node lets the designer give. A name
+ * that is not was caught only by what it did not do, as a marker on a label
+ * whose control never said required, and stops the build here with the
+ * component and the name.
+ */
+function checkWhens(b: BuilderFunction, anatomy: ManifestAnatomy): void {
+  const options = new Set(b.options.map((option) => option.name))
+  const named = new Map<string, ManifestAnatomyNode>()
+  for (const { node, choice } of nodesOf(anatomy)) {
+    const name = node.name ?? choice?.name
+    if (name !== undefined && !named.has(name)) named.set(name, node)
+  }
+  for (const { node } of nodesOf(anatomy)) {
+    if (node.when !== undefined && !options.has(node.when))
+      throw new Error(
+        `lt.${b.name}: a node is there when ${node.when}, and lt.${b.name} has no such option.`,
+      )
+    for (const [attribute, value] of Object.entries(node.attributes ?? {})) {
+      if (typeof value === "string" || !("when" in value)) continue
+      const { when } = value
+      const said = `lt.${b.name}: the attribute ${attribute} follows ${when}`
+      const dot = when.indexOf(".")
+      if (dot < 0) {
+        if (!options.has(when))
+          throw new Error(`${said}, and lt.${b.name} has no such option.`)
+        continue
+      }
+      const name = when.slice(0, dot)
+      const setting = when.slice(dot + 1)
+      const target = named.get(name)
+      if (!target)
+        throw new Error(`${said}, and the anatomy has no node named ${name}.`)
+      if (!(target.settings ?? []).includes(setting))
+        throw new Error(
+          `${said}, and the node ${name} has no setting ${setting}.`,
+        )
+    }
+  }
 }
 
 /*

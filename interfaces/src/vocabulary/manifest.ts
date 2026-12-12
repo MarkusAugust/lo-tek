@@ -496,7 +496,9 @@ export type ManifestAnatomyForbidden = {
  * of a field marked as required. when is an option of the anatomy's own
  * builder function, as "required", or a setting the designer gives a named
  * node, as "legend.required": the node's name, a dot and the option of a
- * builder function it calls.
+ * builder function it calls. The option is on with one of its values, for an
+ * option that has a list of them, and otherwise with any value but false, the
+ * empty text and none.
  */
 export type ManifestAnatomyWhen = {
   when: string

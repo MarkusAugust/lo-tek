@@ -445,7 +445,9 @@ private class Writer(
      * Whether the option an attribute follows is on: an option of the
      * anatomy's own builder function, or, as `legend.required`, what the
      * designer set on the named node, read for the item the attribute stands
-     * in when that node repeats.
+     * in when that node repeats. Truthy is enough here: a value the option
+     * does not have, as `"none"` for a marker, never gets this far, since the
+     * builder function in Kotlin refuses it.
      */
     private fun on(option: String, place: Place): Boolean {
         val dot = option.indexOf('.')
