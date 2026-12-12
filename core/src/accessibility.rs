@@ -698,13 +698,14 @@ fn templated(value: &str) -> bool {
 impl Facts for Markup {
     fn visible(&self, dom: &Dom, n: usize) -> Result<bool, String> {
         let tag = dom.name(n).unwrap_or("");
+        // `in_svg` goes up through the ancestors, so it is asked last.
         let unrendered = dom.has(n, "hidden")
             || matches!(tag, "script" | "style" | "template")
-            || (in_svg(dom, n) && tag != "svg" && SVG_UNRENDERED.contains(&tag));
+            || (tag != "svg" && SVG_UNRENDERED.contains(&tag) && in_svg(dom, n));
         if unrendered {
             return Ok(false);
         }
-        dom.nodes[n].parent.map_or(Ok(true), |p| visible(dom, p))
+        dom.nodes[n].parent.map_or(Ok(true), |p| rendered(dom, p))
     }
 
     fn block(&self, _dom: &Dom, _n: usize) -> Result<bool, String> {
@@ -1177,8 +1178,17 @@ fn visible(dom: &Dom, n: usize) -> Result<bool, String> {
     {
         return Ok(false);
     }
+    rendered(dom, n)
+}
+
+/// [`visible`] for a node with no `<noscript>` at or above it. The facts go
+/// up through the parents with this, and not with `visible`, which looked
+/// for a `<noscript>` above each of them again: in elements nested
+/// thousands deep, each node took the square of its depth, and a page the
+/// cube.
+fn rendered(dom: &Dom, n: usize) -> Result<bool, String> {
     match dom.name(n) {
-        None => dom.nodes[n].parent.map_or(Ok(true), |p| visible(dom, p)),
+        None => dom.nodes[n].parent.map_or(Ok(true), |p| rendered(dom, p)),
         Some("#document") => Ok(true),
         Some(_) => dom.facts.visible(dom, n),
     }
@@ -1985,6 +1995,40 @@ pub fn names_json(names: &[&str]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn whether_an_element_is_rendered_takes_the_depth_of_it() {
+        // `visible` went up through the parents, and looked for a
+        // <noscript> above each of them again: each node took the square of
+        // its depth, so fields nested a thousand deep, as a loop that
+        // forgets </lt-field> writes them, took the cube. Four times the
+        // depth now takes about 16 times as long for all the nodes, and
+        // took 64.
+        let time = |n: usize| {
+            let source = utf16(&"<div>".repeat(n));
+            let markup = Markup {
+                reading: Reading::Template,
+                elements: Vec::new(),
+                attributes: Vec::new(),
+            };
+            let dom = Dom::parse(&source, Box::new(markup), Reading::Template);
+            let started = std::time::Instant::now();
+            for node in 0..dom.nodes.len() {
+                std::hint::black_box(visible(&dom, node).unwrap());
+            }
+            started.elapsed()
+        };
+        let (mut once, mut four_times) = (std::time::Duration::MAX, std::time::Duration::MAX);
+        for _ in 0..2 {
+            once = once.min(time(250)).min(time(250));
+            four_times = four_times.min(time(1000));
+        }
+        let growth = four_times.as_secs_f64() / once.as_secs_f64();
+        assert!(
+            growth < 32.0,
+            "four times the depth took {growth:.1} times as long: {once:?} and {four_times:?}"
+        );
+    }
 
     /// Markup as the host gives it: every element with the facts a browser
     /// would compute for this small set of elements.
