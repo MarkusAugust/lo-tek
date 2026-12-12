@@ -8,6 +8,7 @@ import {
   SERVER_CONTROLLED,
   setAttr,
   setFlag,
+  shownFrom,
   warnAboutMarkup,
   watcher,
   watchInView,
@@ -680,8 +681,8 @@ export class LtPopover extends HostElement {
    * The browser keeps only one chain of `auto` popovers open, each opened from
    * the one before it, so one that is open at the same time as this panel, and
    * was not when the panel opened, came after it. However it was opened, and
-   * wherever on the page it stands. Or a popover a control in the panel has
-   * open, by `aria-expanded` and what the control names.
+   * wherever on the page it stands. Or a popover a component showed from
+   * an element in the panel (`shownFrom()`).
    */
   private isOpenedFromPanel(node: unknown): boolean {
     if (
@@ -698,19 +699,13 @@ export class LtPopover extends HostElement {
       this.panel.popover === "auto"
     )
       return true
-    // Or a control in the panel says it has it open, as the word of an
-    // `<lt-term>` does for its card: an entry in a glossary elsewhere on the
-    // page, and a `manual` popover beside a panel that is `manual` too.
-    const names = (list: string | null) =>
-      (list ?? "").split(/\s+/).includes(node.id)
-    return (
-      node.id !== "" &&
-      [...this.panel.querySelectorAll('[aria-expanded="true"]')].some(
-        (control) =>
-          names(control.getAttribute("aria-controls")) ||
-          names(control.getAttribute("aria-details")),
-      )
-    )
+    // Or it was shown from an element in the panel, as the card of an
+    // `<lt-term>` is from its word: an entry in a glossary elsewhere on the
+    // page, and a `manual` popover beside a panel that is `manual` too. Not
+    // a popover a control in the panel only names with `aria-expanded`,
+    // which the server can have left there.
+    const from = shownFrom(node)
+    return from !== undefined && this.panel.contains(from)
   }
 
   /**

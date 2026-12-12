@@ -1906,3 +1906,37 @@ describe("lt-popover in React", () => {
     root.unmount()
   })
 })
+
+/*
+ * A control in the panel that says it has a popover elsewhere open, as
+ * `aria-expanded` with `aria-controls` does, did not open it: the server
+ * left the attributes, or a script opened the popover. Only a popover shown
+ * from an element in the panel, as the card of an `<lt-term>` whose word is
+ * in it, is part of the panel.
+ */
+describe("lt-popover and an open popover a control in its panel names", () => {
+  beforeAll(() => {
+    defineLtPopover()
+  })
+
+  const id = (name: string) => document.getElementById(name) as HTMLElement
+
+  it("closes on a press in it when the control did not open it", async () => {
+    mount(`<lt-popover id="host">
+        <button class="lt-button" type="button" id="button">Actions</button>
+        <div class="lt-popover" id="menu"><button type="button" id="stale" aria-expanded="true" aria-controls="other">Details</button></div>
+      </lt-popover>
+      <div id="other" popover="manual"><button type="button" id="inside">Inside</button></div>`)
+    await paint()
+    ;(id("host") as LtPopover).show()
+    await settled()
+    id("other").showPopover()
+    await settled()
+    expect(id("menu").matches(":popover-open")).toBe(true)
+
+    await userEvent.click(id("inside"))
+    await settled()
+    expect(id("menu").matches(":popover-open")).toBe(false)
+    id("other").hidePopover()
+  })
+})

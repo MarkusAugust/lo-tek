@@ -549,7 +549,7 @@ describe("lt-term", () => {
         </lt-popover>`,
     }
 
-    async function openCard(kind: keyof typeof panels) {
+    async function openPanel(kind: keyof typeof panels) {
       defineLtPopover()
       mount(
         `<button class="lt-button" type="button" id="outside">Outside</button>${panels[kind]}${GLOSSARY}`,
@@ -557,6 +557,10 @@ describe("lt-term", () => {
       await paint()
       ;(document.getElementById("menu") as LtPopover).show()
       await paint()
+    }
+
+    async function openCard(kind: keyof typeof panels) {
+      await openPanel(kind)
       await userEvent.click($("word"))
       await paint()
       expect($("term-signal").matches(":popover-open")).toBe(true)
@@ -622,6 +626,50 @@ describe("lt-term", () => {
             expanded: "false",
           })
           expect($("term-signal").hasAttribute("popover")).toBe(false)
+        })
+
+        it("keeps a second popover from the panel open while the mouse rests on the word", async () => {
+          await openPanel(kind)
+          $("panel").insertAdjacentHTML(
+            "beforeend",
+            `<button class="lt-button" type="button" id="more" popovertarget="more-panel">More</button>
+            <div id="more-panel" popover="auto" style="inset: auto auto 0 0"><p>More terms.</p></div>`,
+          )
+          await userEvent.click($("more"))
+          await rest()
+          expect($("more-panel").matches(":popover-open")).toBe(true)
+
+          try {
+            await userEvent.hover($("word"))
+            await rest(800)
+            expect({
+              ...state(),
+              more: $("more-panel").matches(":popover-open"),
+            }).toEqual({
+              panel: true,
+              card: true,
+              host: true,
+              expanded: "true",
+              more: true,
+            })
+          } finally {
+            $("more-panel").hidePopover()
+          }
+        })
+
+        it("keeps the panel and the card open on a press in a card the mouse opened", async () => {
+          await openPanel(kind)
+          await userEvent.hover($("word"))
+          await rest(800)
+          expect($("term-signal").matches(":popover-open")).toBe(true)
+          await userEvent.click($("term-signal").querySelector("dt") as Element)
+          await rest()
+          expect(state()).toEqual({
+            panel: true,
+            card: true,
+            host: true,
+            expanded: "true",
+          })
         })
       })
     }

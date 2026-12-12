@@ -188,12 +188,12 @@ says so under "Breaking".
   own beside the panel, so the browser, or the component for a `manual`
   panel, took the press for one outside the panel and closed it, the word
   was hidden, and the card closed with it. The reader could not select the
-  text of the card. The card is now shown as `popover="auto"` with the word
-  as its `source` when the word is in an open `auto` popover, and
-  `lt-popover` takes a popover that a control in its panel has expanded,
-  by `aria-expanded` and `aria-controls` or `aria-details`, as part of the
-  panel. In a browser whose `showPopover()` does not take `source`, the
-  card is `manual` as before.
+  text of the card. When the word is in an open `auto` popover, a card the
+  reader pinned or pressed in is now shown as `popover="auto"` with the word
+  as its `source`, and `lt-popover` takes a card shown from a word in its
+  panel as part of the panel. A card the mouse opened stays `manual`, so it
+  does not close a second popover opened from the panel. In a browser whose
+  `showPopover()` does not take `source`, the card is `manual` as before.
 - **An `lt-dialog` closed with `close()` without a value stays closed when
   `open` is written on the host before the close is reported.** The browser
   sends `close` a task later, and a framework that wrote the same `open`

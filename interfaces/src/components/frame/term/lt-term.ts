@@ -3,10 +3,12 @@ import {
   defineElement,
   HostElement,
   hearStyleTaken,
+  noteShownFrom,
   ownership,
   ownParts,
   place,
   setAttr,
+  shownFrom,
   warnAboutMarkup,
   watcher,
 } from "../../host-element.js"
@@ -735,6 +737,7 @@ export class LtTerm extends HostElement {
       entry.addEventListener("pointerenter", this.handleCardEnter)
       entry.addEventListener("pointerleave", this.handleCardLeave)
       entry.addEventListener("toggle", this.handleCardToggle)
+      entry.addEventListener("pointerdown", this.handleCardPress, true)
     }
     shownBy.set(entry, this)
 
@@ -752,18 +755,25 @@ export class LtTerm extends HostElement {
         ? hold(list, entry)
         : null
     if (settle && list) this.list = list
+    // `auto` only for a card the reader pinned, or pressed in: an `auto`
+    // card the mouse opened beside the panel closed a second popover the
+    // reader had open from the panel, as any popover opened from it does.
     const word = this.word
-    const nested = word !== undefined && inOpenPopover(word)
+    const nested =
+      word !== undefined && this.shown === "pinned" && inOpenPopover(word)
     if (!entry.hasAttribute("popover")) {
       setAttr(entry, "popover", nested ? "auto" : "manual")
       this.addedPopover = true
-    }
+    } else if (nested) this.chain(entry)
     if (!entry.classList.contains(TERM_ENTRY_CLASS)) {
       addClass(entry, TERM_ENTRY_CLASS)
       this.addedClass = true
     }
     if (!entry.matches(":popover-open"))
-      entry.showPopover(nested ? { source: word } : undefined)
+      entry.showPopover(
+        entry.popover === "auto" && word ? { source: word } : undefined,
+      )
+    if (word) noteShownFrom(entry, word)
     settle?.()
     // A patch that rewrote the list's `style` took the height with it.
     const holding = this.list && held.get(this.list)
@@ -803,7 +813,9 @@ export class LtTerm extends HostElement {
     entry.removeEventListener("pointerenter", this.handleCardEnter)
     entry.removeEventListener("pointerleave", this.handleCardLeave)
     entry.removeEventListener("toggle", this.handleCardToggle)
+    entry.removeEventListener("pointerdown", this.handleCardPress, true)
     if (shownBy.get(entry) === this) shownBy.delete(entry)
+    if (this.word && shownFrom(entry) === this.word) noteShownFrom(entry, null)
     if (entry.matches(":popover-open")) entry.hidePopover()
     if (this.addedPopover) setAttr(entry, "popover", null)
     // After `popover` is off and the entry is back in the flow, so the list
@@ -896,6 +908,37 @@ export class LtTerm extends HostElement {
   private handleCardLeave = (event: PointerEvent): void => {
     if (event.pointerType === "mouse" && this.shown === "hover")
       this.closeSoon()
+  }
+
+  /**
+   * Makes a `manual` card the component wrote `auto`, so the browser shows
+   * it in the chain above the popover its word is in. The attribute is
+   * changed on a hidden popover, and the caller shows it again with the word
+   * as its `source`.
+   */
+  private chain(entry: HTMLElement): void {
+    if (!this.addedPopover || entry.popover !== "manual") return
+    if (entry.matches(":popover-open")) entry.hidePopover()
+    setAttr(entry, "popover", "auto")
+  }
+
+  /**
+   * A press in a card the mouse opened, with the word in an open popover:
+   * the card joins the chain before the press is over. The browser decides
+   * whether a press closes the popovers when it ends, by where it began and
+   * where it ended, so a press that began in a `manual` card and ends in an
+   * `auto` one closes nothing.
+   * Documented: https://html.spec.whatwg.org/multipage/popover.html#popover-light-dismiss
+   */
+  private handleCardPress = (): void => {
+    const entry = this.entry
+    const word = this.word
+    if (this.shown !== "hover" || !entry || !word || !inOpenPopover(word))
+      return
+    if (entry.popover !== "manual" || !this.addedPopover) return
+    this.chain(entry)
+    entry.showPopover({ source: word })
+    this.reposition()
   }
 
   /**
