@@ -297,7 +297,7 @@ These are the mistakes that are easiest to make the first time.
 | --- | --- |
 | The elements have no styling | Check that the page loads `lotek.css` |
 | The text is almost invisible on a computer in dark mode | [Give `body` a background](#give-the-page-its-background-and-font) |
-| The arrow keys do nothing in the tabs, or a method "is not a function" | Call `defineLt()` once, at the top of the script that starts the app. In React, do not call it in a `useEffect`, since that is too late |
+| The arrow keys do nothing in the tabs, or a method "is not a function" | Call `defineLt()` once, at the top of the script that starts the app. In React, do not call it in a `useEffect`, since that is too late. With server rendering, register `<lt-rows>` and `<lt-dialog>` after hydration, as [Framework notes](../frameworks/#register-the-web-components) says |
 | React warns about "Invalid DOM property `class`" | Import `lt` from `@lo-tek/interfaces/react`, which uses `className` |
 | TypeScript does not know `<lt-tabs>` | [Import the types](../type-safe-use/#the-web-components) for the web components |
 
