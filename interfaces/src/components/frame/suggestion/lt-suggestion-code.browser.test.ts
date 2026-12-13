@@ -8,7 +8,8 @@
  * The component takes any code it did not write as the server's word for the
  * text in the field. So an update that writes an old code back after the
  * user has typed past a choice, or chosen another option, pairs the old code
- * with the user's text: idiomorph keeps the text of a field with focus, and
+ * with the user's text: idiomorph with `ignoreActiveValue` keeps the text of
+ * a field with focus, Datastar keeps a text whose `value` it sent before, and
  * React writes `defaultValue` again on every render. Three fixes were tried,
  * and each broke a case the one before held: a script that writes the code
  * before its text, a server that looks up a name the user typed, two options
@@ -16,7 +17,7 @@
  * today, and the others must stay as they are.
  */
 
-import { createElement as h } from "react"
+import { createElement as h, useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
 import { beforeAll, describe, expect, it } from "vitest"
@@ -294,5 +295,128 @@ describe("lt-suggestion and a code written by someone else", () => {
     await later()
     await settle()
     expect(sent()).toEqual({ breaker: "Needle", "breaker-code": "LDG-042" })
+  })
+
+  /*
+   * The React code on the page, "Text and code": the text and the code in
+   * state, the code from `suggestion-select`, and emptied when the text
+   * changes. Without the emptying, React's `value` put the old code back
+   * when the user typed past a choice, and the form sent "Needlex" with the
+   * code for Needle.
+   */
+  function pageApp(rerender: { now: (n: number) => void }) {
+    return function BreakerOrder() {
+      const [breaker, setBreaker] = useState("Crowbar")
+      const [code, setCode] = useState("LDG-117")
+      const [n, setN] = useState(0)
+      rerender.now = setN
+      const ref = useRef<HTMLElement>(null)
+      useEffect(() => {
+        const element = ref.current
+        if (!element) return
+        const chosen = (e: Event) =>
+          setCode((e as CustomEvent<{ value: string }>).detail.value)
+        element.addEventListener("suggestion-select", chosen)
+        return () => element.removeEventListener("suggestion-select", chosen)
+      }, [])
+      return h("form", { id: "order", "data-n": n }, [
+        h("lt-suggestion", { key: "s", ref }, [
+          h("label", { key: "l", htmlFor: "breaker" }, "Breaker"),
+          h("input", {
+            key: "t",
+            className: "lt-input",
+            id: "breaker",
+            name: "breaker",
+            value: breaker,
+            onChange: (e: { target: HTMLInputElement }) => {
+              setBreaker(e.target.value)
+              setCode("")
+            },
+          }),
+          h("input", {
+            key: "c",
+            type: "hidden",
+            className: "lt-suggestion__value",
+            name: "breaker-code",
+            value: code,
+          }),
+          h("ul", { key: "u", className: "lt-suggestion__list" }, [
+            h("li", { key: "a", "data-value": "LDG-117" }, "Crowbar"),
+            h("li", { key: "b", "data-value": "LDG-042" }, "Needle"),
+          ]),
+          h("span", { key: "st", className: "lt-sr-only", role: "status" }),
+        ]),
+      ])
+    }
+  }
+
+  /** Types as a user does, past React's own record of the value. */
+  const typeInReact = (text: string) => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )?.set?.call(field(), text)
+    field().dispatchEvent(new Event("input", { bubbles: true }))
+  }
+
+  async function inReact(
+    steps: (rerender: () => Promise<void>) => Promise<void>,
+  ) {
+    const surface = mount("")
+    const rerender = { now: (_: number) => {} }
+    let n = 0
+    const root = createRoot(surface)
+    flushSync(() => root.render(h(pageApp(rerender))))
+    await settle()
+    try {
+      await steps(async () => {
+        flushSync(() => rerender.now(++n))
+        await settle()
+      })
+    } finally {
+      root.unmount()
+    }
+  }
+
+  it("React as the page shows it: a choice stays through a render", async () => {
+    await inReact(async (rerender) => {
+      field().focus()
+      pick(1)
+      await settle()
+      expect(sent()).toEqual({ breaker: "Needle", "breaker-code": "LDG-042" })
+      await rerender()
+      expect(sent()).toEqual({ breaker: "Needle", "breaker-code": "LDG-042" })
+    })
+  })
+
+  it("React as the page shows it: typing past a choice empties the code", async () => {
+    await inReact(async (rerender) => {
+      field().focus()
+      pick(1)
+      await settle()
+      typeInReact("Needlex")
+      await settle()
+      expect(sent()).toEqual({ breaker: "Needlex", "breaker-code": "" })
+      await rerender()
+      expect(sent()).toEqual({ breaker: "Needlex", "breaker-code": "" })
+      field().blur()
+      await settle()
+      expect(sent()).toEqual({ breaker: "Needlex", "breaker-code": "" })
+    })
+  })
+
+  it("React as the page shows it: the server's pair, typed past, then a new choice", async () => {
+    await inReact(async (rerender) => {
+      field().focus()
+      typeInReact("Crowbarx")
+      await settle()
+      expect(sent()).toEqual({ breaker: "Crowbarx", "breaker-code": "" })
+      typeInReact("Ne")
+      await settle()
+      pick(1)
+      await settle()
+      await rerender()
+      expect(sent()).toEqual({ breaker: "Needle", "breaker-code": "LDG-042" })
+    })
   })
 })

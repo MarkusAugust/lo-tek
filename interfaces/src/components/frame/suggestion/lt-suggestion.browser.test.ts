@@ -14,7 +14,12 @@ import {
 import { attr } from "../../../testing/markup"
 import { recipePage } from "../../../testing/recipe-pages"
 import { blocks } from "../../../testing/recipes"
-import { datastarPatch, REPLACEMENTS, replace } from "../../../testing/update"
+import {
+  datastarPatch,
+  morph,
+  REPLACEMENTS,
+  replace,
+} from "../../../testing/update"
 import { defineLtSuggestion, type LtSuggestion } from "./lt-suggestion"
 import { suggestion } from "./suggestion"
 
@@ -1582,9 +1587,11 @@ const BREAKER_OPTIONS =
 /**
  * A code an update writes back after the user has typed past the choice.
  * The page says the code is empty when the text is not in the list, and the
- * form sends "Crowbarx" with the code for Crowbar: idiomorph leaves the text
- * of a field with focus and writes the server's code, and React writes the
- * hidden field's `defaultValue` again on every render. An open problem
+ * form sends "Crowbarx" with the code for Crowbar. idiomorph with
+ * `ignoreActiveValue` leaves the text of a field with focus, Datastar leaves
+ * a text whose `value` it sent before, and both write the server's code.
+ * React writes the hidden field's `defaultValue` again on every render.
+ * An open problem
  * (h4-7): the cases marked `it.fails` are wrong today, and
  * `lt-suggestion-code.browser.test.ts` has the rest of them.
  */
@@ -1671,7 +1678,7 @@ describe("lt-suggestion with a code from an update the user has typed past", () 
     })
   })
 
-  it("keeps the text and the code a Datastar patch sends together", async () => {
+  it("keeps a new text and its code a Datastar patch sends together", async () => {
     mount(form())
     await chooseThenTypePast()
     datastarPatch(form("Needle", "LDG-042"))
@@ -1679,6 +1686,122 @@ describe("lt-suggestion with a code from an update the user has typed past", () 
 
     expect(sent()).toEqual({ breaker: "Needle", "breaker-code": "LDG-042" })
   })
+
+  /**
+   * The three updates "Text and code" in `suggestion.mdx` names, each of a
+   * whole element by its id. idiomorph is htmx's morph, with
+   * `ignoreActiveValue` off as both have it by default, and on.
+   */
+  const STACKS = {
+    Datastar: (_root: Element, html: string) => datastarPatch(html),
+    idiomorph: (root: Element, html: string) =>
+      morph(root, html, { ignoreActiveValue: false }),
+    "idiomorph with ignoreActiveValue": (root: Element, html: string) =>
+      morph(root, html),
+  }
+  type Stack = keyof typeof STACKS
+  const update = (stack: Stack, html: string) =>
+    STACKS[stack](document.getElementById("order") as Element, html)
+  const pick = async (n: number) => {
+    field().focus()
+    ;(document.querySelectorAll("li")[n] as HTMLElement).click()
+    await settle()
+  }
+
+  // What the page tells a server: while the user types, update only the list.
+  for (const stack of Object.keys(STACKS) as Stack[]) {
+    it(`keeps the pair when ${stack} updates only the list while the user types`, async () => {
+      mount(form("Crowbar", "LDG-117"))
+      const list = (items: string) => {
+        const html = `<ul class="lt-suggestion__list" id="breakers">${items}</ul>`
+        STACKS[stack](document.getElementById("breakers") as Element, html)
+      }
+      ;(document.querySelector("ul") as HTMLElement).id = "breakers"
+      await chooseThenTypePast()
+      list('<li data-value="LDG-117">Crowbar</li>')
+      await settle()
+      expect(sent()).toEqual(typedPast)
+      type("Ne")
+      list('<li data-value="LDG-042">Needle</li>')
+      await settle()
+      ;(document.querySelector("li") as HTMLElement).click()
+      await settle()
+      list(BREAKER_OPTIONS)
+      await settle()
+      expect(sent()).toEqual({ breaker: "Needle", "breaker-code": "LDG-042" })
+      field().blur()
+      await settle()
+      expect(sent()).toEqual({ breaker: "Needle", "breaker-code": "LDG-042" })
+    })
+  }
+
+  // The page's table: an update of the whole field writes its code, and its
+  // text as shown here. The server sends the pair the page was loaded with,
+  // after the user chose Needle and typed past it.
+  const oldPair = { breaker: "Needlex", "breaker-code": "LDG-117" }
+  const serversPair = { breaker: "Crowbar", "breaker-code": "LDG-117" }
+  const written: Record<Stack, { focus: object; blur: object }> = {
+    Datastar: { focus: oldPair, blur: oldPair },
+    idiomorph: { focus: serversPair, blur: serversPair },
+    "idiomorph with ignoreActiveValue": { focus: oldPair, blur: serversPair },
+  }
+  for (const stack of Object.keys(STACKS) as Stack[])
+    for (const where of ["focus", "blur"] as const)
+      it(`writes the code, and the text as the page says, when ${stack} updates the field (${where})`, async () => {
+        mount(form("Crowbar", "LDG-117"))
+        await settle()
+        await pick(1)
+        type("Needlex")
+        if (where === "blur") field().blur()
+        await settle()
+        update(stack, form("Crowbar", "LDG-117"))
+        await settle()
+
+        expect(sent()).toEqual(written[stack][where])
+      })
+
+  // The page's rule: send the field with the text and the code the request
+  // carried. That is right in every stack while the user waits, and can be
+  // wrong with Datastar and with ignoreActiveValue when the user typed while
+  // the answer was on its way.
+  for (const stack of Object.keys(STACKS) as Stack[]) {
+    it(`keeps the pair the request carried when ${stack} sends it back`, async () => {
+      mount(form("Crowbar", "LDG-117"))
+      await settle()
+      await pick(1)
+      type("Needlex")
+      await settle()
+      const request = sent()
+      expect(request).toEqual({ breaker: "Needlex", "breaker-code": "" })
+      update(stack, form("Needlex", ""))
+      await settle()
+      expect(sent()).toEqual(request)
+
+      await pick(1)
+      const chosen = sent()
+      expect(chosen).toEqual({ breaker: "Needle", "breaker-code": "LDG-042" })
+      update(stack, form("Needle", "LDG-042"))
+      await settle()
+      expect(sent()).toEqual(chosen)
+    })
+
+    const raced =
+      stack === "idiomorph"
+        ? serversPair
+        : { ...serversPair, breaker: "Crowbarx" }
+    it(`sends ${raced.breaker} with LDG-117 when the user typed while ${stack} brought the pair back`, async () => {
+      mount(form("Crowbar", "LDG-117"))
+      await settle()
+      await pick(0)
+      expect(sent()).toEqual(serversPair)
+      type("Crowbarx")
+      await settle()
+      update(stack, form("Crowbar", "LDG-117"))
+      await settle()
+
+      expect(sent()).toEqual(raced)
+    })
+  }
 
   it("keeps a code the server sends for a text that is in the list", async () => {
     // The user typed a whole name without choosing it, and the server looked

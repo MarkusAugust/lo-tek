@@ -5653,6 +5653,12 @@
         {
           "lang": "tsx",
           "meta": null,
+          "code": "const [breaker, setBreaker] = useState(\"\")\nconst [code, setCode] = useState(\"\")\nconst ref = useRef<HTMLElement>(null)\n\nuseEffect(() => {\n  const element = ref.current\n  const chosen = (event: CustomEvent<{ value: string }>) => setCode(event.detail.value)\n  element?.addEventListener(\"suggestion-select\", chosen)\n  return () => element?.removeEventListener(\"suggestion-select\", chosen)\n}, [])\n\n<lt-suggestion ref={ref}>\n  <label {...suggestion.label}>Breaker</label>\n  <input {...suggestion.control} name=\"breaker-text\" value={breaker}\n         onChange={(event) => { setBreaker(event.target.value); setCode(\"\") }} />\n  <input {...suggestion.value} name=\"breaker\" value={code} />\n  …\n</lt-suggestion>",
+          "section": "Text and code"
+        },
+        {
+          "lang": "tsx",
+          "meta": null,
           "code": "// Finds Crowbar on its code too.\nconst matches = breakers.filter((b) => [b.name, b.code].some((n) => n.toLowerCase().includes(query.toLowerCase())))\n// The keys of the matches, and not of the whole list.\n// \"No matches\" is hidden when there are any.\nconst suggestion = lt.suggestion({ id: \"breaker\", keys: matches.map((b) => b.code) })\n\n<lt-suggestion prefiltered>\n  …\n  <ul {...suggestion.list}>\n    {matches.map((b, i) => <li {...suggestion.options[i]} key={b.code}>{b.name}</li>)}\n  </ul>\n  <p {...suggestion.empty}>No matches</p>\n  …\n</lt-suggestion>",
           "section": "When you filter the list yourself"
         },
@@ -5678,6 +5684,11 @@
         "lt.suggestion()",
         "suggestion.value",
         "name",
+        "value",
+        "ignoreActiveValue",
+        "ignoreActiveValue",
+        "defaultValue",
+        "suggestion-select",
         "suggestion-select",
         "name",
         "prefiltered",
