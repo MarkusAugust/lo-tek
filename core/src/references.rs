@@ -112,16 +112,18 @@ const REFERENCES: &[(&str, &str)] = &[
 ];
 
 /// The ids an attribute names, with where each starts in the value. The ARIA
-/// attributes and `for` on an `<output>` are lists split on whitespace. `for`
+/// attributes and `for` on an `<output>` are lists, split as HTML splits
+/// them: on space, tab, line feed, form feed and carriage return, so a
+/// no-break space is part of an id. `for`
 /// on a label and `popovertarget` name one id, the whole value, which is how
 /// the browser looks them up: `for="a b"` labels the field with `id="a b"`.
 /// Split, it was reported as two missing ids, "a" and "b".
 fn targets<'a>(node: &Node, name: &str, v: &'a [u16]) -> Vec<(usize, &'a [u16])> {
     let one = name == "popovertarget" || (name == "for" && node.name != "output");
     if !one {
-        return words(v);
+        return id_words(v);
     }
-    if v.iter().all(|&c| is_space(c)) {
+    if v.iter().all(|&c| is_html_space(c)) {
         Vec::new()
     } else {
         vec![(0, v)]
@@ -936,7 +938,7 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
         // What <lt-field> adds to aria-describedby on its control.
         if node.name == "lt-field" {
             if let Some(v) = value(node, "described-by").and_then(|a| a.value.as_deref()) {
-                described_by.extend(words(&decode(v)).into_iter().map(|(_, id)| id.to_vec()));
+                described_by.extend(id_words(&decode(v)).into_iter().map(|(_, id)| id.to_vec()));
             }
         }
         // A link is an <a> or an <area>. <use href> in SVG is not one.

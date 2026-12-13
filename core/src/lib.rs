@@ -1440,6 +1440,39 @@ mod tests {
     }
 
     #[test]
+    fn an_id_list_is_split_on_the_whitespace_html_splits_on() {
+        // HTML splits aria-describedby, aria-labelledby, aria-controls and
+        // for on an <output> on space, tab, line feed, form feed and
+        // carriage return only. A no-break space, U+3000 or a BOM is part of
+        // the id, which the builder functions take.
+        let missing = |html: &str| -> Vec<String> {
+            diagnose_page(&utf16(html), &manifest::for_tests())
+                .into_iter()
+                .filter(|f| f.rule == "id-not-found")
+                .map(|f| f.message)
+                .collect()
+        };
+        for id in ["a\u{a0}b", "a\u{3000}b", "a\u{feff}b"] {
+            for html in [
+                format!(
+                    r#"<label class="lt-label" for="c">Name</label><input id="c" aria-describedby="{id}"><p id="{id}">Help</p>"#
+                ),
+                format!(
+                    r#"<input id="c" aria-label="Name" aria-controls="{id} c"><div id="{id}">List</div>"#
+                ),
+                format!(
+                    r#"<input id="c" aria-label="Name"><output for="{id}">1</output><p id="{id}">x</p>"#
+                ),
+            ] {
+                assert_eq!(missing(&html), Vec::<String>::new(), "{html:?}");
+            }
+        }
+        // A tab or a line break still separates two ids.
+        let found = missing("<input id=\"c\" aria-label=\"Name\" aria-describedby=\"x\ty\">");
+        assert_eq!(found.len(), 2, "{found:?}");
+    }
+
+    #[test]
     fn for_on_a_label_and_popovertarget_name_one_id_each() {
         // Only for on an <output> is a list. On a label, and in
         // popovertarget, the browser looks the whole value up as one id: a

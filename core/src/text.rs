@@ -173,6 +173,32 @@ pub fn trimmed(t: &[u16]) -> &[u16] {
     &t[from..to]
 }
 
+/// Whitespace as HTML counts it, in an id and between the ids of a list:
+/// space, tab, line feed, form feed and carriage return. A no-break space is
+/// part of an id.
+pub fn is_html_space(c: u16) -> bool {
+    matches!(c, 0x09 | 0x0A | 0x0C | 0x0D | 0x20)
+}
+
+/// The ids in a list such as `aria-describedby`, split as HTML splits it,
+/// with the position of each.
+pub fn id_words(t: &[u16]) -> Vec<(usize, &[u16])> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < t.len() {
+        if is_html_space(t[i]) {
+            i += 1;
+            continue;
+        }
+        let from = i;
+        while i < t.len() && !is_html_space(t[i]) {
+            i += 1;
+        }
+        out.push((from, &t[from..i]));
+    }
+    out
+}
+
 /// The parts of `t` separated by whitespace, with the position of each: `/\S+/g`.
 pub fn words(t: &[u16]) -> Vec<(usize, &[u16])> {
     let mut out = Vec::new();

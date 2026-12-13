@@ -195,7 +195,10 @@ says so under "Breaking".
   id.** It split them on whitespace, as the lists in `aria-describedby`,
   and said that `for="a b"` points at the ids "a" and "b", which do not
   exist, while the browser labels the field with `id="a b"`. Only `for` on
-  an `<output>` is a list.
+  an `<output>` is a list, and a list of ids, as in `aria-describedby`, is
+  split only on space, tab, line feed, form feed and carriage return, as
+  HTML splits it. A no-break space is part of an id, as the builder
+  functions take it.
 - **`lotek check` says what happens to a suggestion's
   `.lt-suggestion__value` when no option has `data-value`.** It said the
   field stays empty, while the component writes the text of the chosen
