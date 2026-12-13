@@ -332,10 +332,6 @@ const UNOBSERVED: Record<
       attribute: "href",
       reason: "read when a link is pressed",
     },
-    {
-      attribute: "type",
-      reason: "read when a button is pressed",
-    },
   ],
   "session-timeout/lt-session-timeout.ts": [
     {
