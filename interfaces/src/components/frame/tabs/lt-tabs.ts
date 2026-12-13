@@ -1045,7 +1045,16 @@ export class LtTabs extends HostElement {
       // The server marked a tab itself. Then that applies, and the panels and
       // the tab stop are written to match it, even when nothing else gave the
       // observer another round.
+      //
+      // What stands now is the server's word, read afresh as `releasePending()`
+      // does. The memory held the first render's `aria-selected="true"` on the
+      // first tab, since the component's own `"false"` there was still marked,
+      // and an answer written as attributes, as React's commit writes only
+      // what changed, landed on the first tab. A morph strips the mark, and
+      // was right.
       if (this.markedIndex >= 0) {
+        this.selectedOwn = ownership(this)
+        this.hiddenOwn = ownership(this)
         const marked = this.derivedIndex
         this.apply(marked)
         this.alignAddress(marked)

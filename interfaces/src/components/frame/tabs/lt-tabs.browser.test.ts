@@ -2009,3 +2009,76 @@ describe("a form that stops on a field in a panel that is not selected", () => {
     expect(document.activeElement?.id).toBe("street")
   })
 })
+
+/*
+ * An update removes the tab the user chose and marks another, written as
+ * attributes, the way React's commit writes only what changed. Markup that
+ * came with `aria-selected`, as `lt.tabs()` from `/react` writes it, landed
+ * on the first tab: the component's memory still held the first tab's
+ * `aria-selected="true"` from the first render as the server's word, since
+ * its own `"false"` there was still marked. A morph strips the mark, and was
+ * right.
+ */
+describe("lt-tabs when an update removes the user's tab and marks another", () => {
+  beforeAll(() => {
+    defineLtTabs()
+  })
+
+  const KEYS3 = ["c1", "c2", "c3"]
+  function markup(withState: boolean, keys = KEYS3): string {
+    const built = tabsWithState({
+      id: "f",
+      keys,
+      label: "Claims",
+      selected: keys.indexOf("c2") >= 0 && keys.length === 2 ? 1 : 0,
+    })
+    const tab = (i: number) => {
+      const { "aria-selected": _s, tabindex: _t, ...bare } = built.tabs[i]
+      return attr(withState ? built.tabs[i] : bare)
+    }
+    return `<lt-tabs id="claims"><ul ${attr(built.list)}>${keys
+      .map((k, i) => `<li role="presentation"><a ${tab(i)}>${k}</a></li>`)
+      .join("")}</ul>${built.panels
+      .map((p, i) => `<section ${attr(p)}>${keys[i]}</section>`)
+      .join("")}</lt-tabs>`
+  }
+  const state = () => ({
+    selected: [...document.querySelectorAll("lt-tabs [role='tab']")]
+      .filter((t) => t.getAttribute("aria-selected") === "true")
+      .map((t) => t.textContent),
+    shown: [...document.querySelectorAll<HTMLElement>("lt-tabs section")]
+      .filter((p) => !p.hidden)
+      .map((p) => p.textContent),
+  })
+  const C2 = { selected: ["c2"], shown: ["c2"] }
+
+  for (const withState of [true, false])
+    for (const way of ["attributes", "idiomorph"] as const)
+      it(`lands on the tab the server marks, by ${way}, markup ${withState ? "with" : "without"} aria-selected`, async () => {
+        mount(markup(withState))
+        await paint()
+        document.querySelector<HTMLElement>("#f-c3-tab")?.click()
+        await paint()
+        expect(state().selected).toEqual(["c3"])
+
+        if (way === "attributes") {
+          // What React's commit writes when the app closes c3 and selects c2.
+          document.querySelector("#f-c3-tab")?.closest("li")?.remove()
+          document.querySelector("#f-c3")?.remove()
+          document
+            .querySelector("#f-c2-tab")
+            ?.setAttribute("aria-selected", "true")
+          document.querySelector("#f-c2")?.removeAttribute("hidden")
+        } else replace("idiomorph", "claims", markup(withState, ["c1", "c2"]))
+        await paint()
+        expect(state()).toEqual(C2)
+
+        // A later update that says nothing new about the selection.
+        document.querySelector("#f-c2")?.append(" more")
+        await paint()
+        expect({
+          selected: state().selected,
+          shown: state().shown.map((text) => text?.replace(" more", "")),
+        }).toEqual(C2)
+      })
+})
