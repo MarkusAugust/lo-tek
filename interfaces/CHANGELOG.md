@@ -546,6 +546,14 @@ says so under "Breaking".
   and said the word was expanded. Now the link opens the section and goes
   to the entry, as it does without JavaScript, and the next click shows the
   card. A rest of the mouse on the word opens nothing there.
+- **A long word in a toast no longer pushes its close button out of the
+  window, and a long word in an alert's message breaks.** The text of a
+  toast kept the width of its longest word, such as an address at 200 %
+  text on a phone, and the button went past the edge of a window the toast
+  is fixed in. The alert broke a long word only in its title, and the page
+  could be dragged sideways. The text beside the button, also the bare
+  `<span>` a server writes, can now shrink, and breaks a word that does not
+  fit.
 
 ## 0.51.0 (2026-12-05)
 

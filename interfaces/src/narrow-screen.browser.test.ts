@@ -628,6 +628,86 @@ describe(`the components in a window ${NARROW} pixels wide`, () => {
 })
 
 /*
+ * A word wider than the window in a message. The text of a toast is a flex
+ * item beside the close button, and kept the width of its longest word, so
+ * the button was pushed out of a window it is fixed in, and the message
+ * could not be closed. The message of an alert ran out of its box, and the
+ * page could be dragged sideways. The cases above have no such word.
+ */
+describe(`a word wider than the window, in a window ${NARROW} pixels wide`, () => {
+  beforeAll(async () => {
+    defineLt()
+    await page.viewport(NARROW, 640)
+  })
+
+  afterAll(async () => {
+    document.body.innerHTML = ""
+    await page.viewport(414, 896)
+  })
+
+  const CASES: [string, string, (() => void)?][] = [
+    [
+      "a toast from show()",
+      `<lt-toast></lt-toast>`,
+      () =>
+        element<HTMLElement & { show(text: string, options: object): void }>(
+          "lt-toast",
+        ).show(`The receipt went to ${ADDRESS}`, { duration: 0 }),
+    ],
+    [
+      "a toast the server writes",
+      `<lt-toast>
+        <div class="lt-toast__message" data-color="success">
+          <span>The receipt went to ${ADDRESS}</span>
+          <button class="lt-toast__close" type="button" aria-label="Close message">×</button>
+        </div>
+      </lt-toast>`,
+    ],
+    [
+      "the message of an alert",
+      `<div class="lt-alert" data-color="success">
+        <p class="lt-alert__title">Receipt sent</p>
+        <p>The receipt went to ${ADDRESS}</p>
+      </div>`,
+    ],
+  ]
+
+  it.each(
+    CASES,
+  )("%s keeps its parts in the window", async (_name, markup, open) => {
+    mount(markup)
+    await waitForPaint()
+    open?.()
+    await waitForPaint()
+    await waitForPaint()
+
+    const root = document.documentElement
+    expect(
+      root.scrollWidth,
+      "the page is wider than the window",
+    ).toBeLessThanOrEqual(root.clientWidth)
+    const out: string[] = []
+    let checked = 0
+    for (const node of document.querySelectorAll(
+      ".lt-toast__message, .lt-toast__message > *, .lt-alert, .lt-alert > *",
+    )) {
+      const box = node.getBoundingClientRect()
+      if (
+        box.left < -0.5 ||
+        box.right > NARROW + 0.5 ||
+        node.scrollWidth > node.clientWidth + 1
+      )
+        out.push(
+          `${node.localName}.${node.className}: ${Math.round(box.left)}..${Math.round(box.right)}, content ${node.scrollWidth} in ${node.clientWidth}`,
+        )
+      checked += 1
+    }
+    expect(out).toEqual([])
+    expect(checked).toBe(3)
+  })
+})
+
+/*
  * A word that fits is not broken. The texts under a field and the error
  * summary may break a word that does not fit on its own line, such as an
  * address, but that must not make them narrower where the page lets them

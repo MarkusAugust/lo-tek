@@ -39,6 +39,15 @@
     pointer-events: auto;
   }
 
+  /* The text beside the button. A flex item is as wide as its longest word
+     at the least, and a long address pushed the button out of a window the
+     toast is fixed in, where the message could no longer be closed. Any
+     child, since the server writes a bare `<span>`. */
+  .lt-toast__message > :not(.lt-toast__close) {
+    min-inline-size: 0;
+    overflow-wrap: break-word;
+  }
+
   .lt-toast__message[data-color="success"] {
     border-inline-start-color: var(--lt-color-success-text);
   }
