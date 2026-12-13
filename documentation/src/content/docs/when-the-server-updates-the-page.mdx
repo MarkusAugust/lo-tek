@@ -39,7 +39,7 @@ They can only do this when the update keeps the element instead of replacing it,
 | `<lt-error-summary>` | Its name and its role | Each link, when another error can come before it |
 | `<lt-term>` | The card that is open | The link, when another word can come before it |
 
-The builder functions write these ids for you, except the one on `<tbody>`. If the label is around the field, the field works without an id, but then htmx cannot find it again to give it the focus.
+The builder functions write these ids for you, except the ones on `<tbody>`, on the links in an error summary and on the word of a term. If the label is around the field, the field works without an id, but then htmx cannot find it again to give it the focus.
 
 If an update replaces an element anyway, and something the user did is lost, the component writes a warning in the console.
 
@@ -47,7 +47,7 @@ If an update replaces an element anyway, and something the user did is lost, the
 
 `<lt-toast>`, `<lt-connection-status>` and `<lt-session-timeout>` are different, since they write content of their own. Put them outside the part of the page that is updated, for example last in `<body>`.
 
-If they have to be inside it, write `data-ignore-morph` on them, both in the page and in the answer. This is an attribute from Datastar that tells it to leave an element alone, and the builder functions write it for you. Without it, a message is taken out and put back, and a screen reader may read it once more. htmx does not know the attribute. Its ordinary swaps replace the part they are in, and the message is gone.
+If they have to be inside it, write `data-ignore-morph` on them, both in the page and in the answer. This is an attribute from Datastar that tells it to leave an element alone, and the builder functions write it for you. Without it, a toast loses the focus it had, and the connection status may be read again. htmx does not know the attribute. Its ordinary swaps replace the part they are in, and the message is gone.
 
 ## An id in a loop
 

@@ -91,8 +91,8 @@ export type ShowOptions = {
  * `data-ignore-morph`. Without it the Datastar morph takes the messages out
  * at the next patch, because the server's version of the region is empty.
  * The component puts them back (see `restoreMessages`), but that is a
- * repair: Firefox passes a message put back to the screen reader again,
- * and it has lost focus.
+ * repair: a message put back has lost the focus it had. It is not read
+ * again, since `announce` skips a text it has said.
  *
  * Each message is announced through a `role="status"` element of the
  * component's own, hidden from sight, which gets the text of the message
