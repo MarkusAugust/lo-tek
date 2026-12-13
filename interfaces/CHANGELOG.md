@@ -317,16 +317,20 @@ says so under "Breaking".
 - **The page for the suggestion field says how a server sends text and
   code.** The web component takes a code it did not write as the code of
   the text in the field at that moment. While the user types, a server
-  updates only the list. An update of the whole field always writes the
-  code. Datastar keeps the text when its `value` is the one the server
-  sent before, and idiomorph with `ignoreActiveValue` keeps the text of the
-  field with focus, so the form can send the user's text with an old code.
-  A server sends back the text and the code the request carried. With
-  Datastar and with `ignoreActiveValue`, the pair can still be wrong if
-  the user typed while the answer was on its way, which is not solved yet.
-  React keeps the text and the code in state, sets the code from
-  `suggestion-select` and empties it when the text changes, rather than
-  writing an old `defaultValue` on every render.
+  updates only the list. An update of the whole field writes the code,
+  except an empty one while the chosen text is in the field: the web
+  component then writes the choice's code again. Datastar keeps the text
+  when its `value` is the one the server sent before, and idiomorph with
+  `ignoreActiveValue` keeps the text of the field with focus, so the form
+  can send the user's text with an old code. A server sends back the text
+  and the code the request carried. With Datastar and with
+  `ignoreActiveValue`, the pair can still be wrong if the user typed while
+  the answer was on its way, which is not solved yet. To take a choice
+  back, a server sends the field with an empty text and code through
+  idiomorph, or patches it with Datastar's `mode replace`. React keeps the
+  text and the code in state, sets the code from `suggestion-select` and
+  empties it when the text changes, rather than writing an old
+  `defaultValue` on every render.
 - **The frame components do not report a missing part that a script puts
   in an empty element later.** An Astro `client:only` island, or a widget
   that loads late, leaves an empty element where its part comes, and the

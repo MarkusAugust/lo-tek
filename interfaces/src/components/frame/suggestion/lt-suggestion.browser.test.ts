@@ -1803,6 +1803,49 @@ describe("lt-suggestion with a code from an update the user has typed past", () 
     })
   }
 
+  // The page: an empty code does not take a choice back. While the chosen
+  // text is in the field, the web component writes its code again, since a
+  // morph of a region rendered without the choice sends an empty code too.
+  // A server takes the choice back, as when the item is sold out, with an
+  // empty text through idiomorph, or with Datastar's `mode replace`.
+  async function chooseAndLeave() {
+    mount(form())
+    await settle()
+    await pick(0)
+    field().blur()
+    await settle()
+    expect(sent()).toEqual({ breaker: "Crowbar", "breaker-code": "LDG-117" })
+  }
+  const chosenPair = { breaker: "Crowbar", "breaker-code": "LDG-117" }
+  for (const stack of ["Datastar", "idiomorph"] as const)
+    it(`writes the chosen code again when ${stack} sends the text with an empty code`, async () => {
+      await chooseAndLeave()
+      update(stack, form("Crowbar", ""))
+      await settle()
+      expect(sent()).toEqual(chosenPair)
+    })
+
+  it("writes the chosen code again when Datastar sends an empty text, which it does not write", async () => {
+    await chooseAndLeave()
+    update("Datastar", form("", ""))
+    await settle()
+    expect(sent()).toEqual(chosenPair)
+  })
+
+  it("takes the choice back when idiomorph sends an empty text and an empty code", async () => {
+    await chooseAndLeave()
+    update("idiomorph", form("", ""))
+    await settle()
+    expect(sent()).toEqual({ breaker: "", "breaker-code": "" })
+  })
+
+  it("takes the choice back when Datastar replaces the field with an empty code", async () => {
+    await chooseAndLeave()
+    datastarPatch(form("Crowbar", ""), { selector: "#order", mode: "replace" })
+    await settle()
+    expect(sent()).toEqual({ breaker: "Crowbar", "breaker-code": "" })
+  })
+
   it("keeps a code the server sends for a text that is in the list", async () => {
     // The user typed a whole name without choosing it, and the server looked
     // it up.
