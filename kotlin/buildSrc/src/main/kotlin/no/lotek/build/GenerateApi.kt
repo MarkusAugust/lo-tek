@@ -109,6 +109,7 @@ class Generator(manifest: Map<String, Any?>) {
         val raw: Map<String, Any?>,
         val description: String?,
         val default: String?,
+        val stableId: Boolean,
     )
 
     @Suppress("UNCHECKED_CAST")
@@ -122,6 +123,7 @@ class Generator(manifest: Map<String, Any?>) {
                 type,
                 it["description"] as String?,
                 it["default"] as String?,
+                it["stableId"] == true,
             )
         }
 
@@ -351,6 +353,14 @@ class Generator(manifest: Map<String, Any?>) {
                 out.append("        Handwritten.${identifier(name)}($arguments)\n\n")
             } else {
                 out.append("    fun ${identifier(name)}($parameters): ${returnType(b)} {\n")
+                // An id with whitespace throws before the table is read, as
+                // `checkedIds` in TypeScript: the table was read from the
+                // cases that did not throw.
+                val ids = options(b).filter { it.stableId && it.kind == "text" }
+                if (ids.isNotEmpty()) {
+                    val pairs = ids.joinToString(", ") { "${literal(it.name)} to ${identifier(it.name)}" }
+                    out.append("        requireIds(${literal(name)}, $pairs)\n")
+                }
                 @Suppress("UNCHECKED_CAST")
                 if (table["kind"] == "attributes") {
                     out.append(tableBody(b, table["table"] as Map<String, Any?>, "a", "        "))

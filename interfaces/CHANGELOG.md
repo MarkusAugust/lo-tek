@@ -168,6 +168,25 @@ says so under "Breaking".
 
 ### Fixed
 
+- **Every builder function that writes an id now throws on an id with
+  whitespace, where it wrote broken markup.** `lt.field({ id: "a b", help:
+  true })` gave `aria-describedby="a b-help"`, which names "a" and
+  "b-help", so the help text was never read, and `lt.suggestion()`,
+  `lt.popover()`, `lt.navigation()`, `lt.dialog({ titleId })`,
+  `lt.sessionTimeout({ titleId })` and `lt.term()` did the same in
+  `aria-controls`, `aria-labelledby` and `aria-details`. They now throw
+  `Error`, and `Lt` in Kotlin `IllegalArgumentException`, as `lt.tabs()`
+  already did, also for `helpId`, `errorId` and `warningId`. A call that
+  returned markup before can throw now; the markup it returned did not
+  work. `lt.tabs()` and `lt.errorSummary()` say it with the same message as
+  the others. An empty id, or one only of whitespace, still counts as none.
+  `computeFieldAttributes`, which `<lt-field>` applies to the server's
+  markup, does not throw. The manifest says it under `stableId`.
+- **`lotek check` reads `for` on a `<label>` and `popovertarget` as one
+  id.** It split them on whitespace, as the lists in `aria-describedby`,
+  and said that `for="a b"` points at the ids "a" and "b", which do not
+  exist, while the browser labels the field with `id="a b"`. Only `for` on
+  an `<output>` is a list.
 - **A field, a suggestion or a radio group that an anatomy marks as required
   gets `required` on its control.** The label or the legend showed the
   marker, and the control did not say it, which `lotek check` notes. An

@@ -258,8 +258,15 @@ type BuilderFunction = Base & {
  * each kind are `TRIAL_VALUES` in `builder-sample.ts`.
  */
 const trialValues = (v: Option) => {
-  const values =
+  const trial =
     v.type.kind === "values" ? v.type.values : TRIAL_VALUES[v.type.kind]
+  // An id is also tried with a second value without whitespace, last so the
+  // base cases stay as they were. "a b" throws, and with "x" alone a table
+  // that writes `href="#x"` could not be told from one that writes the id.
+  const values =
+    v.type.kind === "text" && /^id$|Id$/.test(v.name)
+      ? [...trial, "a-b"]
+      : trial
   // An empty required id makes TypeScript create a random id and warn in the
   // console. The result then differs from run to run, and a typed language
   // stops it before it runs. It is not tried.
@@ -496,9 +503,36 @@ function tableFor(
   return table
 }
 
+/*
+ * Whether the case throws because an id contains whitespace: an option with
+ * `stableId` that is text, as `checkedIds` in `shared.ts` refuses. The
+ * builder functions with a table refuse it too, and the table is read from
+ * the other cases. Another language checks every such option itself before
+ * it reads the table, as `Lt` in Kotlin does, and the build cases hold it to
+ * the same message.
+ */
+function refusesAnId(b: BuilderFunction, t: Case): boolean {
+  return b.options.some((v) => {
+    const value = t.options[v.name]
+    return (
+      v.stableId === true &&
+      v.type.kind === "text" &&
+      typeof value === "string" &&
+      value.trim() !== "" &&
+      /\s/.test(value)
+    )
+  })
+}
+
 function tables(b: BuilderFunction, cases: Case[]): ManifestTables | undefined {
-  const own = cases.filter((t) => t.builder === b.name)
-  if (own.length === 0 || own.some((t) => t.throws)) return undefined
+  const all = cases.filter((t) => t.builder === b.name)
+  // Only a case that throws on an id with whitespace may throw, and every
+  // such case must: one that does not is a builder function that does not
+  // check, and the table would say it writes the id.
+  if (all.some((t) => (t.throws !== undefined) !== refusesAnId(b, t)))
+    return undefined
+  const own = all.filter((t) => t.throws === undefined)
+  if (own.length === 0) return undefined
   // The base is the required options, and no others. A value is told by what
   // it is, so two required texts get a trial value each: with the same one,
   // the label of `navigation` was read as its id, and it got no table.

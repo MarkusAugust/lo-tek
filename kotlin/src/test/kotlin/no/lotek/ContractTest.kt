@@ -100,6 +100,41 @@ class ContractTest {
     }
 
     @Test
+    fun `every builder function refuses an id with whitespace, with the same message`() {
+        // The build cases hold this too, from TypeScript. Here it is said by name, for the
+        // generated builder functions as well as the handwritten ones: `Lt.field(id = "a b")`
+        // wrote `aria-describedby="a b-help"`, which names "a" and "b-help".
+        val refuses: List<Triple<String, String, () -> Any>> = listOf(
+            Triple("field", "id", { Lt.field(id = "a b", help = true) }),
+            Triple("field", "helpId", { Lt.field(id = "a", helpId = "a b") }),
+            Triple("field", "errorId", { Lt.field(id = "a", errorId = "a b") }),
+            Triple("field", "warningId", { Lt.field(id = "a", warningId = "a b") }),
+            Triple("suggestion", "id", { Lt.suggestion(id = "a b") }),
+            Triple("suggestion", "helpId", { Lt.suggestion(id = "a", helpId = "a b") }),
+            Triple("popover", "id", { Lt.popover(id = "a b") }),
+            Triple("navigation", "id", { Lt.navigation(id = "a b", label = "Main") }),
+            Triple("dialog", "titleId", { Lt.dialog(titleId = "a b") }),
+            Triple("sessionTimeout", "titleId", { Lt.sessionTimeout(titleId = "a b") }),
+            Triple("tabs", "id", { Lt.tabs(id = "a b", keys = listOf("x"), label = "Tabs") }),
+            Triple("errorSummary", "id", { Lt.errorSummary(count = 1, id = "a b") }),
+            Triple("errorSummary", "titleId", { Lt.errorSummary(titleId = "a b") }),
+            Triple("term", "id", { Lt.term(id = "a b") }),
+        )
+        val wrong = refuses.mapNotNull { (builder, option, build) ->
+            val message = runCatching { build() }.fold(
+                { "returned $it" },
+                { if (it is IllegalArgumentException) it.message else "threw $it" },
+            )
+            val expected = "Lt.$builder: the $option \"a b\" contains whitespace. An id cannot contain whitespace, " +
+                "and an attribute that lists ids, such as aria-describedby, reads it as several."
+            if (message == expected) null else "Lt.$builder($option = \"a b\"): $message"
+        }
+        assertEquals(emptyList(), wrong)
+        // Whitespace as JavaScript counts it.
+        for (id in listOf("a\tb", "a b", "a﻿b")) assertFailsWith<IllegalArgumentException>(id) { Lt.popover(id = id) }
+    }
+
+    @Test
     fun `numbers are written as in JavaScript`() {
         assertEquals("3", jsNumber(3))
         assertEquals("3", jsNumber(3.0))

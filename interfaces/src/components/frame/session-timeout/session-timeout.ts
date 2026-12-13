@@ -1,4 +1,4 @@
-import { attributes, idOrFallback } from "../../css/shared.js"
+import { attributes, checkedIds, idOrFallback } from "../../css/shared.js"
 
 export const SESSION_TIMEOUT_CLASS = "lt-session-timeout" as const
 export const SESSION_TIMEOUT_DIALOG_CLASS =
@@ -103,6 +103,7 @@ export const sessionTimeout = Object.assign(
   }: SessionTimeoutOptions): SessionTimeoutAttributes => {
     // The fallback only matters to someone without a type check.
     const titleId = idOrFallback("lt.sessionTimeout()", givenId, "titleId")
+    checkedIds("lt.sessionTimeout()", { titleId })
 
     return {
       host: attributes({

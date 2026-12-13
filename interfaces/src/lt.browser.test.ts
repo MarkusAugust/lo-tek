@@ -328,6 +328,70 @@ describe("lt.field", () => {
   })
 })
 
+describe("an id with whitespace", () => {
+  // `aria-describedby`, `aria-labelledby` and `aria-controls` split on
+  // whitespace, so `lt.field({ id: "a b", help: true })` wrote
+  // `aria-describedby="a b-help"`, which names "a" and "b-help", and the help
+  // text was never read. `lt.tabs()` already refused such an id; every
+  // builder function that writes an id now does, with the same message.
+  const refuses: Array<[string, string, () => unknown]> = [
+    ["lt.field()", "id", () => lt.field({ id: "a b", help: true })],
+    ["lt.field()", "helpId", () => lt.field({ id: "a", helpId: "a b" })],
+    ["lt.field()", "errorId", () => lt.field({ id: "a", errorId: "a b" })],
+    ["lt.field()", "warningId", () => lt.field({ id: "a", warningId: "a b" })],
+    ["lt.suggestion()", "id", () => lt.suggestion({ id: "a b" })],
+    [
+      "lt.suggestion()",
+      "helpId",
+      () => lt.suggestion({ id: "a", helpId: "a b" }),
+    ],
+    ["lt.popover()", "id", () => lt.popover({ id: "a b" })],
+    [
+      "lt.navigation()",
+      "id",
+      () => lt.navigation({ id: "a b", label: "Main" }),
+    ],
+    ["lt.dialog()", "titleId", () => lt.dialog({ titleId: "a b" })],
+    [
+      "lt.sessionTimeout()",
+      "titleId",
+      () => lt.sessionTimeout({ titleId: "a b" }),
+    ],
+    [
+      "lt.tabs()",
+      "id",
+      () => lt.tabs({ id: "a b", keys: ["x"], label: "Tabs" }),
+    ],
+    ["lt.errorSummary()", "id", () => lt.errorSummary({ count: 1, id: "a b" })],
+    ["lt.errorSummary()", "titleId", () => lt.errorSummary({ titleId: "a b" })],
+    ["lt.term()", "id", () => lt.term({ id: "a b" })],
+  ]
+
+  for (const [builder, option, build] of refuses) {
+    it(`${builder} refuses it in ${option}`, () => {
+      expect(build).toThrow(
+        `${builder}: the ${option} "a b" contains whitespace. An id cannot contain whitespace, and an attribute that lists ids, such as aria-describedby, reads it as several.`,
+      )
+    })
+  }
+
+  it("is whitespace as JavaScript counts it, as for the keys", () => {
+    for (const id of ["a\tb", "a b", "a﻿b"])
+      expect(() => lt.popover({ id }), JSON.stringify(id)).toThrow(/whitespace/)
+  })
+
+  it("leaves an id without whitespace as it was", () => {
+    expect(lt.field({ id: "a-b", help: true }).control).toEqual({
+      id: "a-b",
+      "aria-describedby": "a-b-help",
+    })
+    // `describedBy` is a list of ids, and is split as it always was.
+    expect(
+      lt.field({ id: "a", describedBy: ["x y"] }).control["aria-describedby"],
+    ).toBe("x y")
+  })
+})
+
 describe("lt.field together with the field functions", () => {
   it("does not overlap with input(), so no attribute is set twice", () => {
     const field = lt.field({

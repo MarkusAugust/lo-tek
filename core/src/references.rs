@@ -111,6 +111,23 @@ const REFERENCES: &[(&str, &str)] = &[
     ("popovertarget", ""),
 ];
 
+/// The ids an attribute names, with where each starts in the value. The ARIA
+/// attributes and `for` on an `<output>` are lists split on whitespace. `for`
+/// on a label and `popovertarget` name one id, the whole value, which is how
+/// the browser looks them up: `for="a b"` labels the field with `id="a b"`.
+/// Split, it was reported as two missing ids, "a" and "b".
+fn targets<'a>(node: &Node, name: &str, v: &'a [u16]) -> Vec<(usize, &'a [u16])> {
+    let one = name == "popovertarget" || (name == "for" && node.name != "output");
+    if !one {
+        return words(v);
+    }
+    if v.iter().all(|&c| is_space(c)) {
+        Vec::new()
+    } else {
+        vec![(0, v)]
+    }
+}
+
 const LABELABLE: &[&str] = &[
     "button", "input", "meter", "output", "progress", "select", "textarea",
 ];
@@ -904,7 +921,8 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
         }
         for (kind, name) in POINTERS.iter().enumerate().take(4) {
             if let Some(v) = value(node, name).and_then(|a| a.value.as_deref()) {
-                for (_, part) in words(&decode(v)) {
+                let decoded = decode(v);
+                for (_, part) in targets(node, name, &decoded) {
                     pointed.entry(part.to_vec()).or_default()[kind] = true;
                     if *name == "aria-describedby" && is_field(node) {
                         described_by.insert(part.to_vec());
@@ -977,7 +995,7 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                 continue;
             };
             let v = a.value.as_ref().unwrap();
-            for (offset, target) in words(v) {
+            for (offset, target) in targets(node, name, v) {
                 let at = a.value_start + offset;
                 match ids.get(&decode(target)) {
                     None => out.push(findings(
