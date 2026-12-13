@@ -284,6 +284,8 @@ export class LtSuggestion extends HostElement {
    * not news. See `announceFiltered`.
    */
   private announcedCount?: number
+  /** The count changed while the list was closed, and is said when it opens. */
+  private countUnsaid = false
   /**
    * The text last written in the status element.
    *
@@ -1277,17 +1279,30 @@ export class LtSuggestion extends HostElement {
    * news, and it is often 0 because the app has not rendered the list yet.
    * And only over an open list: a closed list the server sent again, as a
    * failed form is answered, said "3 matches" to a search nobody had made.
-   * Its count is still taken as the starting point for the next search.
+   * A count that changed while the list was closed takes the old one away,
+   * which stood beside a list of another length, and is said when the list
+   * opens. An app whose `input` listener runs before the web component's
+   * and filters at once changes the list just before it opens, and its first
+   * count was otherwise never said.
    */
   private announceFiltered(): void {
     if (!this.prefiltered) return
 
     const hits = this.visible.length
-    if (hits === this.announcedCount) return
+    const open = this.listElement?.hidden === false
+    if (hits === this.announcedCount && !(open && this.countUnsaid)) return
 
     const first = this.announcedCount === undefined
     this.announcedCount = hits
-    if (!first && this.listElement?.hidden === false) this.announce(hits)
+    if (first) return
+    this.countUnsaid = !open
+    if (open) {
+      this.announce(hits)
+      return
+    }
+    const status = this.querySelector<HTMLElement>(LT_SUGGESTION_PARTS.status)
+    if (status) setText(status, "")
+    this.announcedText = undefined
   }
 
   /**

@@ -242,8 +242,8 @@ says so under "Breaking".
   list.** When the server sent the field again with other options, as a
   failed form is answered, a screen reader heard "3 matches" for a search
   nobody had made. A count is announced only over an open list, as 0.38.0
-  promised, and the new count is the starting point for the
-  next search.
+  promised. A count that changed while the list was closed takes the old
+  one away, and is said when the list opens.
 - **`<lt-suggestion>` warns when one of its parts has an id another
   element on the page has too.** A field copied with `cloneNode(true)`
   after the component had wired it kept the ids it wrote on the list, the

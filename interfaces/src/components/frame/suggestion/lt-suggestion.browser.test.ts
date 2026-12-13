@@ -305,6 +305,16 @@ describe("lt-suggestion", () => {
  * its `data-on:`, since the test is the server and Datastar would ask this
  * one for the matches.
  */
+/** The server's answer to the Datastar tab: the list and the message, by their ids. */
+const answerFor = (field: Element) => (names: string[]) => {
+  const list = field.querySelector(".lt-suggestion__list") as HTMLElement
+  const empty = field.querySelector(".lt-suggestion__empty") as HTMLElement
+  datastarPatch(
+    `<ul class="lt-suggestion__list" id="${list.id}">${names.map((n) => `<li>${n}</li>`).join("")}</ul>` +
+      `<p class="lt-suggestion__empty" id="${empty.id}"${names.length > 0 ? " hidden" : ""}>No matches</p>`,
+  )
+}
+
 const DATASTAR_TAB = (() => {
   const field = blocks(recipePage("suggestion"), {
     tab: "Datastar",
@@ -397,6 +407,56 @@ describe("lt-suggestion waiting for the first answer", () => {
     expect(status.textContent).toBe("")
   })
 
+  it("counts each answer to what the user typed", async () => {
+    const field = await paint()
+    const input = field.querySelector("input") as HTMLInputElement
+    const status = () =>
+      (field.querySelector("[role='status']") as HTMLElement).textContent
+    const answer = answerFor(field)
+
+    await userEvent.click(input)
+    await userEvent.keyboard("c")
+    answer(["Crowbar", "Crowfoot"])
+    await paint()
+    expect(status()).toBe("2 matches")
+    await userEvent.keyboard("r")
+    answer(["Crowbar"])
+    await paint()
+    expect(status()).toBe("One match")
+    await userEvent.keyboard("zzz")
+    answer([])
+    await paint()
+    expect(status()).toBe("No matches")
+  })
+
+  it("says a count that came while the list was closed when it opens", async () => {
+    // The user typed, and pressed Escape before the answer came. The status
+    // said "3 matches" beside a list of one, also when it was opened again.
+    const field = await paint()
+    const input = field.querySelector("input") as HTMLInputElement
+    const status = () =>
+      (field.querySelector("[role='status']") as HTMLElement).textContent
+    const answer = answerFor(field)
+
+    await userEvent.click(input)
+    await userEvent.keyboard("c")
+    answer(["Crowbar", "Crowfoot", "Corkscrew"])
+    await paint()
+    expect(status()).toBe("3 matches")
+    await userEvent.keyboard("r")
+    await userEvent.keyboard("{Escape}")
+    await paint()
+    answer(["Crowbar"])
+    await paint()
+    const closed = status()
+    await userEvent.keyboard("{ArrowDown}")
+    await paint()
+
+    // Emptied while the list was closed, and said when it opens again.
+    expect(input.getAttribute("aria-expanded")).toBe("true")
+    expect([closed, status()]).toEqual(["", "One match"])
+  })
+
   it('shows "No matches" when the server answers with none', async () => {
     const field = await paint()
     const input = field.querySelector("input") as HTMLInputElement
@@ -484,6 +544,43 @@ describe("lt-suggestion prefiltered, a list the server sends again", () => {
       expect(status(), "a count over a closed list nobody searched").toBe("")
     })
   }
+
+  for (const way of ["Datastar", "idiomorph"] as const)
+    it(`says nothing when the form comes again after a search, by ${way}`, async () => {
+      mount(
+        `${form(["Okoro"])}<input id="elsewhere" aria-label="Another field">`,
+      )
+      await paint()
+      const input = document.querySelector(
+        "#handler-search input",
+      ) as HTMLInputElement
+      await userEvent.click(input)
+      await userEvent.keyboard("{Control>}a{/Control}V")
+      ;(document.querySelector("[role='listbox']") as HTMLElement).innerHTML =
+        NAMES.map(
+          (n, i) =>
+            `<li class="lt-suggestion__option" id="handler-option-${i}" role="option" aria-selected="false">${n}</li>`,
+        ).join("")
+      await paint()
+      expect(status()).toBe("3 matches")
+      await userEvent.keyboard("{Escape}")
+      ;(document.getElementById("elsewhere") as HTMLInputElement).focus()
+      await paint()
+
+      const heard: string[] = []
+      const watch = new MutationObserver(() => heard.push(status() ?? ""))
+      watch.observe(document.querySelector("#handler-search") as Node, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+      })
+      replace(way, "handler-search", form(NAMES))
+      await paint()
+      await waitForPaint()
+      watch.disconnect()
+
+      expect(heard.filter((text) => text !== "")).toEqual([])
+    })
 
   it("announces the count when the server opens the list in the same answer", async () => {
     mount(
@@ -1227,6 +1324,110 @@ describe("the empty message when the app filters itself", () => {
     const { empty } = await field({ keys: ["a", "b"] })
     expect(empty.hasAttribute("hidden")).toBe(true)
   })
+})
+
+/*
+ * The recipe in suggestion.mdx, "When you filter the list yourself": the app
+ * searches on every value of the field and renders only the matches. Its
+ * listener can run before the web component's, or after it, and can answer
+ * at once or later.
+ */
+describe("lt-suggestion prefiltered by the app's own input listener", () => {
+  beforeAll(() => {
+    defineLtSuggestion()
+  })
+
+  const ALL = [
+    "Crowbar Ndiaye",
+    "Crowbar Halvard",
+    "Needle Morrow",
+    "Ash Quill",
+  ]
+
+  /** Mounts the field with the app's listener added before or after the component's. */
+  async function field(delay: number, first: boolean) {
+    const built = suggestion({ id: "breaker", keys: [] })
+    const holder = document.createElement("div")
+    holder.innerHTML = `
+      <lt-suggestion prefiltered>
+        <label ${attr(built.label)}>Breaker</label>
+        <input ${attr(built.control)} name="breaker">
+        <ul ${attr(built.list)}></ul>
+        <p ${attr(built.empty)}>No matches</p>
+        <span ${attr(built.status)}></span>
+      </lt-suggestion>`
+    const input = holder.querySelector("input") as HTMLInputElement
+    const list = holder.querySelector("ul") as HTMLElement
+    const search = () => {
+      const query = input.value.trim().toLowerCase()
+      const answer = () => {
+        const names = query
+          ? ALL.filter((n) => n.toLowerCase().includes(query))
+          : []
+        const keyed = suggestion({
+          id: "breaker",
+          keys: names.map((n) => n.toLowerCase().replace(" ", "-")),
+        })
+        list.innerHTML = keyed.options
+          .map((o, i) => `<li ${attr(o)}>${names[i]}</li>`)
+          .join("")
+      }
+      if (delay) setTimeout(answer, delay)
+      else answer()
+    }
+    if (first) input.addEventListener("input", search)
+    mount("").append(holder)
+    const host = await paint()
+    if (!first) input.addEventListener("input", search)
+    const status = host.querySelector("[role=status]") as HTMLElement
+    const writes: string[] = []
+    new MutationObserver(() =>
+      writes.push(`${status.textContent} (list hidden ${list.hidden})`),
+    ).observe(status, { childList: true, characterData: true, subtree: true })
+    return { input, list, status, writes }
+  }
+
+  for (const first of [true, false])
+    for (const delay of [0, 50]) {
+      const how = `the app's listener ${first ? "first" : "last"}, answering ${delay ? `${delay} ms later` : "at once"}`
+
+      it(`says the count while the user types, never over a closed list, ${how}`, async () => {
+        const { input, list, status, writes } = await field(delay, first)
+
+        input.focus()
+        await userEvent.keyboard("cro")
+        await new Promise((resolve) => setTimeout(resolve, delay + 50))
+        await paint()
+
+        expect(list.hidden, "the list did not open").toBe(false)
+        expect(status.textContent).toBe("2 matches")
+        expect(
+          writes.filter(
+            (w) => !w.startsWith(" ") && w.endsWith("(list hidden true)"),
+          ),
+          "said over a closed list",
+        ).toEqual([])
+      })
+
+      it(`announces no count after the choice, ${how}`, async () => {
+        // The choice writes the option's text in the field, which is a new
+        // search, and its answer has one match while the list is closed.
+        const { input, list, writes } = await field(delay, first)
+        input.focus()
+        await userEvent.keyboard("cro")
+        await new Promise((resolve) => setTimeout(resolve, delay + 50))
+        await paint()
+        writes.length = 0
+
+        await userEvent.keyboard("{ArrowDown}{Enter}")
+        await new Promise((resolve) => setTimeout(resolve, delay + 50))
+        await paint()
+
+        expect(input.value).toBe("Crowbar Ndiaye")
+        expect(list.hidden, "the list did not close on the choice").toBe(true)
+        expect(writes.filter((w) => !w.startsWith(" "))).toEqual([])
+      })
+    }
 })
 
 describe("lt-suggestion when a patch replaces the field or the list", () => {

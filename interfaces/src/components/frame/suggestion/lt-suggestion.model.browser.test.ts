@@ -1158,7 +1158,14 @@ function violations(
   }
   if (prefiltered) {
     seen.quiet++
-    if (e.keystroke && after.status !== before.status)
+    // A keystroke cannot know the answer it asks for, so it says nothing,
+    // except the count of a list it opens that changed while it was closed.
+    const listOpened = after.open && !before.open
+    if (
+      e.keystroke &&
+      after.status !== before.status &&
+      !(listOpened && after.status === countText(h, shown.length))
+    )
       problems.push(
         `under prefiltered ${label(step)} changed the status from "${before.status}" to "${after.status}"`,
       )
