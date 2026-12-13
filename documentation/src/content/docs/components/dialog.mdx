@@ -275,7 +275,7 @@ Enter presses the first button that submits the field's form. In the footer abov
 
 ## When the server opens the dialog
 
-`lt.dialog({ titleId, open: true })` and `Lt.dialog(titleId, open = true)` write `open` in both places:
+`lt.dialog({ titleId, open: true })` and `Lt.dialog(titleId, open = true)` write `open` in both places.
 
 ```ts
 // src/lotek.d.ts, gives <lt-dialog> types in JSX
@@ -286,6 +286,8 @@ import "@lo-tek/interfaces/react-jsx"
 import { lt } from "@lo-tek/interfaces/react"
 import { defineLtDialog } from "@lo-tek/interfaces/dialog"
 
+// In an app rendered on the server, call it in a useEffect at the root,
+// as Framework notes says.
 defineLtDialog()
 
 const box = lt.dialog({ titleId: "order-title", open: true })
@@ -416,6 +418,7 @@ See [Customising](../../customising/).
 | What you see | Why, and what to do |
 | --- | --- |
 | The console says the dialog "cannot be shown" | It is open inside something hidden that cannot be opened, as an element with `hidden` or `display: none`, or something closes what it is in each time it is opened. A closed `<details>`, a closed record and the panel of another tab are opened first. The dialog stays closed until an element it is in changes `open` or `hidden`, or the server sends `open` on the `<dialog>` again. Shown by a class or by `data-show`, it waits for the server. Put the dialog where it can be seen, or show what it is in |
+| The console says "found no `<dialog>` as a direct child" | There is no `<dialog>` in `<lt-dialog>`, or it is inside another element there. Write it directly in `<lt-dialog>`. `lotek check` reports it |
 | The dialog opens again when it has been closed | The button has no `value`, or the server still sends `open` |
 | After an update the dialog is gone and nothing on the page can be clicked | The server [morphed the region](#a-dialog-in-a-region-the-server-morphs) |
 | `showModal()` throws `InvalidStateError` | The `<dialog>` has `open` already. Leave `open` out of `lt.dialog()` when you open it yourself |
