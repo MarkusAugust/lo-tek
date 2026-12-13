@@ -8,6 +8,7 @@ import {
   mount,
   waitForPaint,
 } from "../../../testing/a11y"
+import { goTo, setAddress } from "../../../testing/address"
 import { recipePage } from "../../../testing/recipe-pages"
 import { blocks } from "../../../testing/recipes"
 import { REPLACEMENTS, replace } from "../../../testing/update"
@@ -729,4 +730,104 @@ describe("lt-rows", () => {
       expect(performance.now() - start).toBeLessThan(1500)
     },
   )
+})
+
+/*
+ * The page is opened at a record, or at something in one, and the user goes
+ * on to a field further down and types before the record can open: the
+ * script comes late, or the table is filled in later. The record opened,
+ * and the page was scrolled back up to it, away from the field. It scrolls
+ * only when nobody has acted: the focus is on `<body>`, or on a field the
+ * page gave it with `autofocus`. The record opens either way.
+ */
+describe("lt-rows and an address read after the user has acted", () => {
+  afterEach(() => setAddress(""))
+
+  let count = 0
+  const records = (id: string) => `
+    <table>
+      <tbody id="${id}">
+        <tr><th><details class="lt-table__opener"><summary>${id}</summary></details></th></tr>
+        <tr><td><div class="lt-table__content"><p id="${id}-kin">Next of kin: not found.</p></div></td></tr>
+      </tbody>
+    </table>`
+  function arrived(field = "", filled = true) {
+    const tag = `late-rows-${++count}`
+    const id = `R${count}`
+    mount(`
+      <${tag}>${filled ? records(id) : ""}</${tag}>
+      <div style="block-size: 3000px">The rest.</div>
+      <label for="note">Note</label> <input id="note"${field}>`)
+    return {
+      tag,
+      id,
+      host: () => document.querySelector(tag) as HTMLElement,
+      note: document.getElementById("note") as HTMLInputElement,
+    }
+  }
+  const inView = (element: Element) => {
+    const box = element.getBoundingClientRect()
+    return box.top >= 0 && box.bottom <= innerHeight
+  }
+  const opened = () =>
+    (document.querySelector("details") as HTMLDetailsElement).open
+  const later = () => new Promise((resolve) => setTimeout(resolve, 300))
+
+  it("opens the record and shows it when nobody has acted", async () => {
+    const { tag, id } = arrived()
+    await goTo(`#${id}-kin`)
+    scrollTo(0, 2000)
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    defineLtRows(tag)
+    await later()
+
+    expect(opened()).toBe(true)
+    expect(inView(document.getElementById(`${id}-kin`) as HTMLElement)).toBe(
+      true,
+    )
+  })
+
+  it("opens the record and shows it when the focus is where the page put it with autofocus", async () => {
+    const { tag, id, note } = arrived(" autofocus")
+    await goTo(`#${id}-kin`)
+    // The browser gives the field the focus at a rendering of its own, as it
+    // does on a page that loads.
+    await waitForPaint()
+    await waitForPaint()
+    scrollTo(0, 2000)
+    note.focus({ preventScroll: true })
+    defineLtRows(tag)
+    await later()
+
+    expect(opened()).toBe(true)
+    expect(inView(document.getElementById(`${id}-kin`) as HTMLElement)).toBe(
+      true,
+    )
+  })
+
+  for (const how of ["the script comes late", "the table is filled in later"])
+    it(`opens the record and leaves the user at the field when ${how}`, async () => {
+      const filled = how === "the script comes late"
+      const { tag, id, host, note } = arrived("", filled)
+      if (!filled) defineLtRows(tag)
+      await goTo(`#${id}-kin`)
+      note.scrollIntoView({ block: "center" })
+      await userEvent.click(note)
+      await userEvent.keyboard("ma")
+      const before = Math.round(scrollY)
+
+      if (filled) defineLtRows(tag)
+      else host().innerHTML = records(id)
+      await later()
+      // Read before the typing, which scrolls the field into view again.
+      const after = Math.round(scrollY)
+      await userEvent.keyboard("sk")
+
+      expect(opened()).toBe(true)
+      expect(document.activeElement).toBe(note)
+      expect(note.value).toBe("mask")
+      // WebKit has no scroll anchoring, so a record that opens above can
+      // push the field down a little: a margin, and not the field in view.
+      expect(after).toBeGreaterThanOrEqual(before - 50)
+    })
 })

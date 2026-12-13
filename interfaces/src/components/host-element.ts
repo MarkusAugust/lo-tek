@@ -814,6 +814,24 @@ export function documentOf(node: Node): Document {
   return node.ownerDocument ?? (node as Document)
 }
 
+/**
+ * Whether nobody has acted on the page yet: the focus is on `<body>`, or on
+ * an element the page gave it with `autofocus`.
+ *
+ * A component that meets what the page arrived with later, when its script
+ * comes after the page or the content after the script, may move the focus
+ * or the view only then. Before, an error summary took the focus from the
+ * field the user was typing in, and a record a link pointed to scrolled the
+ * page away from it. A focus the page gave with `autofocus` is the page's: a
+ * failed sign-in with `autofocus` on its e-mail field must still move the
+ * focus to the message, and a shared link still show its record.
+ */
+export function nobodyActed(node: Node): boolean {
+  const page = documentOf(node)
+  const active = page.activeElement
+  return !active || active === page.body || active.hasAttribute("autofocus")
+}
+
 /** The window of the document a node is in. See `documentOf()`. */
 export function windowOf(node: Node): Window {
   return documentOf(node).defaultView ?? window

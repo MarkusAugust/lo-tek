@@ -688,6 +688,19 @@ says so under "Breaking".
   card opened and could not be read by a screen reader, focused or
   clicked, without a word. The component warns once in the console, and
   the Term and Dialog pages say to put the entry inside the dialog.
+- **What the page arrived with no longer takes the user away from a field
+  when the script comes late.** An error summary in the page took the
+  focus from the field the user was typing in, and `lt-rows` scrolled the
+  page back up to the record the address pointed to. Both now act only
+  while nobody has acted: the focus is on `<body>`, or on a field the page
+  gave it with `autofocus`, so a failed sign-in still moves the focus to its
+  message. The record opens either way, and a link the user follows still
+  scrolls to it.
+- **An error summary shown again in place of a shown one carries on where
+  it was,** as with a morph. An `outerHTML` or out-of-band swap of the
+  shown box, as live validation with htmx does, took the focus from the
+  field the user was correcting. A hidden box replaced by a shown one is a
+  new message, and takes the focus as before.
 
 ## 0.51.0 (2026-12-05)
 

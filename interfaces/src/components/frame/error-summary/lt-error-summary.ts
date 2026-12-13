@@ -5,6 +5,7 @@ import {
   HostElement,
   hasName,
   nameFromHeading,
+  nobodyActed,
   ownership,
   setAttr,
   setFlag,
@@ -75,6 +76,19 @@ export class LtErrorSummary extends HostElement {
 
   private hasFocused = false
   /**
+   * Whether the box was in the page when the component was defined: the
+   * page arrived with it, and the script came later. The user may then be in
+   * a field already, and the first attempt takes the focus only while nobody
+   * has acted, see `nobodyActed()`. Until the box is hidden again.
+   *
+   * Not `isConnected` in the constructor: a box an update puts in with
+   * `innerHTML` or `outerHTML` is also made as it is connected, and is a new
+   * message, which takes the focus as before.
+   */
+  private arrived = defining
+  /** The parent the box was put in, to know the box that takes its place. */
+  private placedIn: Node | null = null
+  /**
    * Whether the component has tried to move focus since the box last became
    * visible.
    *
@@ -135,6 +149,9 @@ export class LtErrorSummary extends HostElement {
     // memory.
     this.addEventListener("click", this.handleLinkClick)
     trackFocus(documentOf(this))
+    this.carryOn()
+    this.placedIn = this.parentNode
+    boxes.add(this)
     // The errors come and go while the user corrects them, and `slotchange`
     // does not fire in plain DOM. The attributes are the ones the component
     // fills in itself, so a patch that removes them gets them back. Every
@@ -177,6 +194,7 @@ export class LtErrorSummary extends HostElement {
       this.blurInside()
       this.hasFocused = false
       this.focusAttempted = false
+      this.arrived = false
     }
     // One round for a turn, however many times `hidden` changed in it. With
     // a round for each change the first one forgot where focus had been,
@@ -199,6 +217,50 @@ export class LtErrorSummary extends HostElement {
   disconnectedCallback(): void {
     this.watch.stop()
     this.removeEventListener("click", this.handleLinkClick)
+    boxes.delete(this)
+    const { id } = this
+    if (this.hidden || !id) return
+    departed.set(id, {
+      parent: this.placedIn,
+      hasFocused: this.hasFocused,
+      focusAttempted: this.focusAttempted,
+    })
+    queueMicrotask(() => departed.delete(id))
+  }
+
+  /**
+   * A shown box that takes the place of a shown box with the same id, in the
+   * same parent and the same turn, carries on where that one was.
+   *
+   * The server sends the shown box again while the user corrects a field,
+   * as live validation does, and the page says a change in the list does
+   * not move the focus. A morph keeps the box, but htmx's `outerHTML` and
+   * an out-of-band swap make a new one, which took the focus as for a new
+   * submission. The new box is connected before the old one is told it has
+   * left, also by a plain `outerHTML`, which has taken it out already; a
+   * box that left in an earlier step of the same turn is remembered too. A
+   * hidden box that is replaced by a shown one is a new message, as before.
+   */
+  private carryOn(): void {
+    const { id } = this
+    if (this.hidden || !id) return
+    const parent = this.parentNode
+    // Where the other box was put, not where it is: a plain `outerHTML`
+    // has taken it out before this one is connected, and before it is told.
+    const twin = [...boxes].find(
+      (box) =>
+        box !== this && box.id === id && !box.hidden && box.placedIn === parent,
+    )
+    const left = departed.get(id)
+    const was: Carried | undefined = twin
+      ? { hasFocused: twin.hasFocused, focusAttempted: twin.focusAttempted }
+      : left?.parent === parent
+        ? left
+        : undefined
+    if (!was) return
+    this.hasFocused = was.hasFocused
+    this.focusAttempted = was.focusAttempted
+    this.arrived = false
   }
 
   /**
@@ -336,6 +398,10 @@ export class LtErrorSummary extends HostElement {
       const active = page.activeElement
       const nobodyTyping = !active || active === page.body
       if (this.focusAttempted && !nobodyTyping) return
+      if (this.arrived && !nobodyActed(this)) {
+        this.focusAttempted = true
+        return
+      }
       const movedByScript =
         this.focusBefore !== undefined &&
         active !== this.focusBefore &&
@@ -529,6 +595,16 @@ function isFocusable(element: Element): boolean {
  * That the field has left the page is how the box knows where focus was.
  */
 let lastFocused: Element | null = null
+
+/** Whether the element is being defined: the boxes made now were in the page. */
+let defining = false
+
+/** What a box carries on to the one that takes its place. */
+type Carried = { hasFocused: boolean; focusAttempted: boolean }
+/** The boxes in a page, to find the one a new box takes the place of. */
+const boxes = new Set<LtErrorSummary>()
+/** Shown boxes that left the page in this turn, by id, with where they were. */
+const departed = new Map<string, Carried & { parent: Node | null }>()
 /** The documents `lastFocused` is followed in: each the box has been in. */
 const tracked = new WeakSet<Document>()
 
@@ -549,5 +625,11 @@ export function defineLtErrorSummary(
 ): void {
   // On a server there is no document, and `defineElement` does nothing.
   if (typeof document !== "undefined") trackFocus(document)
-  defineElement(tagName, LtErrorSummary)
+  // The boxes already in the page are made now, as the element is defined.
+  defining = true
+  try {
+    defineElement(tagName, LtErrorSummary)
+  } finally {
+    defining = false
+  }
 }

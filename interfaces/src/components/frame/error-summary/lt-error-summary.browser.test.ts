@@ -14,7 +14,7 @@ import { setAddress } from "../../../testing/address"
 import { attr } from "../../../testing/markup"
 import { recipePage } from "../../../testing/recipe-pages"
 import { blocks } from "../../../testing/recipes"
-import { datastarPatch, replace } from "../../../testing/update"
+import { datastarPatch, REPLACEMENTS, replace } from "../../../testing/update"
 import { defineLtTabs } from "../tabs/lt-tabs"
 import { tabsWithState } from "../tabs/tabs"
 import { errorSummary } from "./error-summary"
@@ -1758,5 +1758,149 @@ describe("lt-error-summary with a React 19 form action", () => {
     )
     expect(heard).toEqual(["The form has 2 errors", "The form has one error"])
     root.unmount()
+  })
+})
+
+/*
+ * A box the page arrived with, when the script comes later: the user may be
+ * in a field already, typing, and the box took the focus from there, and
+ * the rest of the typing went nowhere. It takes the focus when nobody has
+ * acted: the focus is on `<body>`, or on a field the page gave it with
+ * `autofocus`, as on a failed sign-in, where the message must still be
+ * heard. A box put in after the script, as an update does, takes it as
+ * before. Each test has a tag of its own, so the box is in the page before
+ * it is defined.
+ */
+describe("lt-error-summary that was in the page before the script", () => {
+  // Not `settle()`, which waits for `lt-error-summary`: each test defines a
+  // tag of its own.
+  let count = 0
+  function arrived(field = "") {
+    const tag = `late-summary-${++count}`
+    mount(`
+      <${tag} ${attr(ERRORS.host)}>
+        <h2 ${attr(ERRORS.title)}>The form has one error</h2>
+        <ul><li><a href="#codename">Enter a codename</a></li></ul>
+      </${tag}>
+      <label for="codename">Codename</label><input id="codename" aria-invalid="true">
+      <label for="fixer">Fixer</label><input id="fixer"${field}>`)
+    return {
+      tag,
+      box: () => document.querySelector(tag) as HTMLElement,
+      fixer: document.getElementById("fixer") as HTMLInputElement,
+    }
+  }
+
+  it("takes the focus when nobody has put it anywhere", async () => {
+    const { tag, box } = arrived()
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    defineLtErrorSummary(tag)
+    await waitForPaint()
+    await waitForPaint()
+
+    expect(document.activeElement).toBe(box())
+  })
+
+  it("leaves the focus, and what the user types, in the field the user went into", async () => {
+    const { tag, fixer } = arrived()
+    await userEvent.click(fixer)
+    await userEvent.keyboard("ma")
+    defineLtErrorSummary(tag)
+    await waitForPaint()
+    await waitForPaint()
+    await userEvent.keyboard("sk")
+
+    expect(document.activeElement).toBe(fixer)
+    expect(fixer.value).toBe("mask")
+  })
+
+  it("takes the focus from a field the page gave it with autofocus", async () => {
+    const { tag, box, fixer } = arrived(" autofocus")
+    // The browser gives the field the focus at a rendering of its own, as it
+    // does on a page that loads.
+    await waitForPaint()
+    await waitForPaint()
+    fixer.focus()
+    defineLtErrorSummary(tag)
+    await waitForPaint()
+    await waitForPaint()
+
+    expect(document.activeElement).toBe(box())
+  })
+
+  it("takes the focus when it is put in after the script, while a field has it", async () => {
+    const { tag, fixer } = arrived()
+    defineLtErrorSummary(tag)
+    await waitForPaint()
+    await waitForPaint()
+    // No box now: the update brings one, as when a form fails.
+    ;(document.querySelector(tag) as HTMLElement).remove()
+    await waitForPaint()
+    await waitForPaint()
+    fixer.focus()
+    fixer.insertAdjacentHTML(
+      "afterend",
+      `<${tag} ${attr(ERRORS.host)}><h2 ${attr(ERRORS.title)}>The form has one error</h2>
+        <ul><li><a href="#codename">Enter a codename</a></li></ul></${tag}>`,
+    )
+    await waitForPaint()
+    await waitForPaint()
+
+    expect(document.activeElement).toBe(document.querySelector(tag))
+  })
+})
+
+/*
+ * The box is shown, the user has gone to a field to correct it, and the
+ * server sends the shown box again, with one error fewer, as live
+ * validation does. The page says a change in the list does not move the
+ * focus. A morph keeps the box; htmx's `outerHTML` makes a new one, which
+ * took the focus as for a new submission. A shown box that takes the place
+ * of a shown box with the same id now carries on where that one was.
+ */
+describe("lt-error-summary sent again while the user corrects a field", () => {
+  beforeAll(() => {
+    defineLtErrorSummary()
+  })
+
+  const box = (ids: string[], hidden = false) =>
+    `<lt-error-summary id="errors" aria-labelledby="errors-title"${hidden ? " hidden" : ""}>` +
+    `<h2 id="errors-title">The form has ${ids.length} errors</h2><ul>` +
+    ids.map((id) => `<li><a href="#${id}">Correct ${id}</a></li>`).join("") +
+    `</ul></lt-error-summary>`
+  const form = () =>
+    mount(
+      `<form>${box([], true)}` +
+        `<label for="fixer">Fixer's address</label><input id="fixer">` +
+        `<label for="date">Date</label><input id="date"></form>`,
+    )
+
+  for (const way of REPLACEMENTS)
+    it(`leaves the focus and the typing in the field: ${way}`, async () => {
+      form()
+      await settle()
+      replace(way, "errors", box(["fixer", "date"]))
+      await settle()
+      expect(document.activeElement?.id).toBe("errors")
+      await userEvent.click(document.getElementById("fixer") as HTMLElement)
+      await userEvent.keyboard("vex@stack")
+      replace(way, "errors", box(["date"]))
+      await settle()
+      await userEvent.keyboard(".example")
+
+      expect(document.activeElement?.id).toBe("fixer")
+      expect((document.getElementById("fixer") as HTMLInputElement).value).toBe(
+        "vex@stack.example",
+      )
+    })
+
+  it("takes the focus when a hidden box is replaced by a shown one with outerHTML", async () => {
+    form()
+    await settle()
+    await userEvent.click(document.getElementById("fixer") as HTMLElement)
+    replace("outerHTML", "errors", box(["fixer"]))
+    await settle()
+
+    expect(document.activeElement?.id).toBe("errors")
   })
 })
