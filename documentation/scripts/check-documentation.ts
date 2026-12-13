@@ -650,6 +650,41 @@ for (const file of [
   }
 }
 
+/*
+ * What `lotek takeover` writes for a web component is TypeScript that imports
+ * the package by name. A browser runs none of it as written, and a Kotlin app,
+ * or any app without a bundler, has nothing that compiles it and resolves
+ * the names. The Kotlin page sends its readers to the takeover section, which
+ * only described an npm project. The section must say what the copy is, that
+ * it needs a build step, and what works without one.
+ */
+{
+  const webComponents = componentFolders().filter((f) =>
+    [...new Bun.Glob("lt-*.ts").scanSync(f.path)].some(
+      (file) => !file.includes(".test."),
+    ),
+  )
+  const page = read(`${DOCUMENTATION}content/docs/command-line.mdx`)
+  const start = page.indexOf("\n## takeover\n")
+  const section = page.slice(start, page.indexOf("\n## ", start + 1))
+  const says = {
+    "that the copy of a web component is TypeScript": /TypeScript/,
+    "that it needs a build step": /build step/,
+    "that the stylesheet works without one": /stylesheet/,
+  }
+  if (webComponents.length === 0 || start < 0)
+    problems.push({
+      where: "command-line.mdx",
+      what: `found ${webComponents.length} web components and ${start < 0 ? "no" : "a"} takeover section to hold to them`,
+    })
+  for (const [what, pattern] of Object.entries(says))
+    if (!pattern.test(section))
+      problems.push({
+        where: "command-line.mdx#takeover",
+        what: `does not say ${what}, as takeover writes it for ${webComponents.length} web components`,
+      })
+}
+
 // A contract for a component that has no folder is shown on no page.
 const folders = new Set(componentFolders().map((f) => f.name))
 for (const contract of CONTRACTS)

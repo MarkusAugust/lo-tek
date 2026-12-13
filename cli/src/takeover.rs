@@ -505,6 +505,41 @@ fn listed(items: &[String]) -> String {
     }
 }
 
+/// What the output says about putting the copy to use, after the files.
+///
+/// In a project with the package in `node_modules`, the entry points that
+/// load the original can go. Without it, as in a Kotlin app running the JVM
+/// command line or a Go app running npx, there are no such imports: the
+/// original comes from `defineLt()`. There the copy of a web component is
+/// TypeScript the project has nothing to build, and the output says so, and
+/// what works as it is. Only `lt-*.ts` is a web component.
+fn using_the_copy(plan: &Plan, installed: bool, package_name: &str) -> Vec<String> {
+    let mut lines = Vec::new();
+    if installed {
+        if !plan.replaced_entries.is_empty() {
+            lines.push(String::new());
+            lines.push(
+                "These imports load the original, and can be removed when nothing uses it:".into(),
+            );
+            lines.extend(plan.replaced_entries.iter().map(|e| format!("  {e}")));
+        }
+        return lines;
+    }
+    let web_component = plan
+        .files
+        .iter()
+        .any(|f| f.name.starts_with("lt-") && f.name.ends_with(".ts"));
+    if web_component {
+        lines.push(String::new());
+        lines.push(format!(
+            "The web component in the copy is TypeScript, and can import {package_name} by name."
+        ));
+        lines.push("It runs once a build step has compiled it and resolved those imports.".into());
+        lines.push("The stylesheet works beside LO-TEK's own, and the fragment as it is.".into());
+    }
+    lines
+}
+
 pub fn run(arguments: &[String]) {
     let mut parsed = Arguments::read(arguments);
     let overwrite = parsed.switch("overwrite");
@@ -676,13 +711,11 @@ pub fn run(arguments: &[String]) {
         lines.extend(rewrites.iter().map(|r| format!("  {} → {}", r.from, r.to)));
     }
 
-    if !plan.replaced_entries.is_empty() {
-        lines.push(String::new());
-        lines.push(
-            "These imports load the original, and can be removed when nothing uses it:".into(),
-        );
-        lines.extend(plan.replaced_entries.iter().map(|e| format!("  {e}")));
-    }
+    lines.extend(using_the_copy(
+        &plan,
+        crate::package::installed_here(),
+        package_name,
+    ));
 
     if !plan.dependencies.is_empty() {
         lines.push(String::new());
@@ -880,6 +913,46 @@ mod tests {
         assert_eq!(plan.dependencies, ["a-library"]);
         assert_eq!(plan.kept_imports, ["@lo-tek/interfaces/input"]);
         assert_eq!(plan.replaced_entries, ["@lo-tek/interfaces/suggestion"]);
+    }
+
+    #[test]
+    fn says_what_the_copy_needs_where_the_package_is_not_installed() {
+        // A Kotlin app runs the JVM command line, and a Go app may run npx,
+        // without node_modules. They load the original with defineLt(), not
+        // with the package's entry points, and the copy of a web component
+        // is TypeScript they have nothing to build.
+        let plan = plan_takeover(
+            &[file(
+                "src/components/frame/suggestion/lt-suggestion.ts",
+                "import { input } from \"../../css/input/input.js\"\n",
+            )],
+            &entries(),
+            &support(),
+        );
+        let without = using_the_copy(&plan, false, "@lo-tek/interfaces").join("\n");
+        assert!(
+            !without.contains("@lo-tek/interfaces/suggestion"),
+            "{without}"
+        );
+        assert!(without.contains("TypeScript"), "{without}");
+        assert!(without.contains("build step"), "{without}");
+        assert!(without.contains("stylesheet"), "{without}");
+        // In an npm project the imports of the original are there to remove.
+        let with = using_the_copy(&plan, true, "@lo-tek/interfaces").join("\n");
+        assert!(with.contains("These imports load the original"), "{with}");
+        // A CSS component has nothing to build.
+        let css = plan_takeover(
+            &[file(
+                "src/components/css/button/button.css",
+                "@layer lotek {}\n",
+            )],
+            &entries(),
+            &support(),
+        );
+        assert_eq!(
+            using_the_copy(&css, false, "@lo-tek/interfaces"),
+            Vec::<String>::new()
+        );
     }
 
     fn support() -> Vec<SourceFile> {

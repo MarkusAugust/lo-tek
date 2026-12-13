@@ -201,6 +201,12 @@ says so under "Breaking".
   takes. Any unit, any function such as `calc()` or `var()`, and the
   keywords CSS has for the key are taken, so a recipe the schema describes
   still builds.
+- **`lotek takeover` and the page about it say what the copy of a web
+  component is: TypeScript, which runs once a build step has compiled it and
+  resolved its imports of the package.** Without the package in
+  `node_modules`, as in a Kotlin app, the command no longer lists imports
+  of the original to remove, since there are none. It says that the
+  stylesheet works beside LO-TEK's own and the fragment as it is.
 - **The Kotlin source of `Lt` in the sources jar has no empty branches.**
   The generator wrote an `if` for every option in every part, also where
   the option adds nothing, so `Lt.sessionTimeout` had 24 empty ones and

@@ -574,6 +574,8 @@
         "src/ui/lotek-shared.ts",
         "lotek-host-element.ts",
         "lotek-default-texts.ts",
+        "popover",
+        "@lo-tek/interfaces",
         "lt-",
         "--overwrite",
         ".old",
