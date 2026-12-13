@@ -25,7 +25,7 @@ The commands also run [without Node](#without-node), with Java or as a program o
 
 ## check
 
-`check` finds classes, elements, attributes and values that LO-TEK does not have, and markup that a component needs and does not find. You can give it files, an address, or a page on standard input:
+`check` finds classes, elements, attributes and values that LO-TEK does not have, and markup a component cannot work without, such as a popover without a panel. A part a component only prefers, it names in the browser console. You can give it files, an address, or a page on standard input:
 
 ```bash
 npx @lo-tek/interfaces check templates/*.html

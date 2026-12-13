@@ -146,6 +146,15 @@ says so under "Breaking".
   `<p>`. HTML calls it a parse error. A tag in an attribute, as
   `render={() => <b />}` in JSX, in a template block or in a quoted value is
   not reported.
+- **`lotek check` reports five faults a component cannot work with,** which
+  the component only said in the console: `<lt-suggestion>` without its list
+  (`suggestion-without-list`), `<lt-dialog>` without a `<dialog>` as a
+  direct child (`dialog-without-dialog`), `<lt-popover>` without a panel or
+  without a button (`popover-without-panel`, `popover-without-button`), and
+  `<lt-session-timeout>` whose `warn-at` is not less than `expires-at`
+  (`warning-after-expiry`). They are warnings, and say nothing about an
+  empty host, or one whose content the template or another file decides. A
+  run that passed can now fail on them.
 - **`diagnoseMarkup`, `diagnosePage` and `diagnoseRendered` take the
   project's own manifest,** as text in the option `manifest`, as `Lotek` does
   in Kotlin. A test in a project that has taken over components was told

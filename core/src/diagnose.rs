@@ -2135,6 +2135,208 @@ fn check_own_text(
     findings
 }
 
+/// Whether something in the node can give it an attribute the source does
+/// not show: a spread, a binding of one of `names` (`:class`, `[attr.role]`,
+/// `data-attr:popover`), or a value with template syntax. Then only the page
+/// says whether the node is the part.
+fn may_be_given(node: &crate::references::Node, names: &[&str]) -> bool {
+    spread(&node.attributes)
+        || node
+            .attributes
+            .iter()
+            .any(|a| is_templated(&a.name) || a.value.as_deref().is_some_and(is_templated_value))
+        || names
+            .iter()
+            .any(|name| attribute(&node.attributes, name).is_some_and(|a| !equals(&a.name, name)))
+}
+
+/// A number of seconds as `<lt-session-timeout>` reads it, when the
+/// attribute is written as one: `None` when it is something else, which the
+/// component replaces with its default and `not-a-number` reports.
+fn seconds(value: &[u16]) -> Option<f64> {
+    let text = lossy(value);
+    let n: f64 = text.trim().parse().ok()?;
+    (n.is_finite() && n >= 0.0).then_some(n)
+}
+
+/// What `<lt-dialog>`, `<lt-popover>` and `<lt-suggestion>` cannot work
+/// without, found in the host's own nodes as the component finds its parts,
+/// and a `<lt-session-timeout>` whose warning cannot come before the session
+/// ends. Each component says the same in the console: these are the faults
+/// where it cannot do its job at all, certain from the host's own text, as
+/// for `field-without-control` and `timeout-without-dialog`. A part LO-TEK
+/// only prefers, such as the status of a suggestion, is the console's.
+///
+/// Silent when the host is empty, a region the server has not filled yet as
+/// the components see it, when it has no closing tag, when the template
+/// decides its content, when another file can give a part, and when a part
+/// can get its attribute from a spread or a binding.
+fn check_needed_parts(
+    source: &[u16],
+    vocabulary: &Vocabulary,
+    nodes: &[crate::references::Node],
+    reading: Reading,
+) -> Vec<Finding> {
+    use crate::parts::{host_content, matches, parse, templated_host};
+    let mut findings = Vec::new();
+    for (h, node) in nodes.iter().enumerate() {
+        let tag = node.name.as_str();
+        if ![
+            "lt-dialog",
+            "lt-popover",
+            "lt-suggestion",
+            "lt-session-timeout",
+        ]
+        .contains(&tag)
+        {
+            continue;
+        }
+        let Some(element) = vocabulary.elements.iter().find(|e| e.tag == tag) else {
+            continue;
+        };
+        let warn = |rule: &'static str, message: String| Finding {
+            start: node.name_start,
+            end: node.name_end,
+            severity: Severity::Warning,
+            link: element.link.clone(),
+            message,
+            fix: None,
+            rule,
+        };
+        if tag == "lt-session-timeout" {
+            // The warning can never come: certain from the tag when both
+            // numbers are written out, or one is and the other is left to
+            // its default, 1500 and 1800 seconds.
+            if spread(&node.attributes) || may_be_given(node, &["warn-at", "expires-at"]) {
+                continue;
+            }
+            let read = |name: &str, default: f64| match crate::references::value(node, name) {
+                None => Some(default),
+                Some(a) => a.value.as_deref().and_then(seconds),
+            };
+            if let (Some(warn_at), Some(expires_at)) =
+                (read("warn-at", 1500.0), read("expires-at", 1800.0))
+            {
+                if warn_at >= expires_at {
+                    // A number left out is named with its default.
+                    let shown = |name: &str, n: f64| match crate::references::value(node, name) {
+                        Some(_) => format!("{name}=\"{}\"", crate::theme::js_number(n)),
+                        None => {
+                            format!("{name}, {} when it is left out", crate::theme::js_number(n))
+                        }
+                    };
+                    findings.push(warn(
+                        "warning-after-expiry",
+                        format!(
+                            "<{tag}> has {}, which is not less than {}. The warning never comes before the session expires. Make warn-at smaller than expires-at.",
+                            shown("warn-at", warn_at),
+                            shown("expires-at", expires_at)
+                        ),
+                    ));
+                }
+            }
+            continue;
+        }
+        if node.after == node.close {
+            continue;
+        }
+        let is_host = |n: &crate::references::Node| n.name == tag;
+        let Some((own, text)) = host_content(source, nodes, h, &is_host) else {
+            continue;
+        };
+        let content: Utf16 = text
+            .iter()
+            .flat_map(|&(a, b)| source[a..b].iter().copied())
+            .collect();
+        if own.is_empty()
+            || templated_host(source, nodes, &own, &text)
+            || is_templated_content(&content)
+            || has_unknown_markup(&content, reading)
+        {
+            continue;
+        }
+        let part = |name: &str| -> Vec<usize> {
+            let Some(p) = element.parts.iter().find(|p| p.name == name) else {
+                return Vec::new();
+            };
+            let Some(list) = parse(&p.selector) else {
+                return Vec::new();
+            };
+            own.iter()
+                .copied()
+                .filter(|&n| matches(nodes, n, h, &list))
+                .collect()
+        };
+        let unsure = |names: &[&str]| own.iter().any(|&n| may_be_given(&nodes[n], names));
+        match tag {
+            "lt-suggestion" => {
+                if !part("control").is_empty()
+                    && part("list").is_empty()
+                    && !unsure(&["role", "class"])
+                {
+                    findings.push(warn(
+                        "suggestion-without-list",
+                        format!(
+                            "<{tag}> found no list: neither a [role=\"listbox\"] nor a .lt-suggestion__list. The options cannot be shown, filtered or chosen with the keyboard. Write the list in the field, as lt.suggestion() gives it."
+                        ),
+                    ));
+                }
+            }
+            "lt-dialog" => {
+                if part("dialog").is_empty() {
+                    let deeper = own.iter().any(|&n| nodes[n].name == "dialog");
+                    findings.push(warn(
+                        "dialog-without-dialog",
+                        if deeper {
+                            format!("<{tag}> found no <dialog> as a direct child: the <dialog> is inside another element. Nothing can open as a modal, and the content stays on the page as a plain box. Put the <dialog> directly in <{tag}>.")
+                        } else {
+                            format!("<{tag}> found no <dialog>. Nothing can open as a modal, and the content stays on the page as a plain box. Write a <dialog> directly in <{tag}>.")
+                        },
+                    ));
+                }
+            }
+            "lt-popover" => {
+                let panels = part("panel");
+                let Some(&panel) = panels.first() else {
+                    if !unsure(&["popover", "class"]) {
+                        findings.push(warn(
+                            "popover-without-panel",
+                            format!("<{tag}> found no panel: an element with popover or the class lt-popover. Without one there is nothing to open or position. Write the panel in <{tag}>, with an id the button points at."),
+                        ));
+                    }
+                    continue;
+                };
+                // As the component finds its button: one that points at the
+                // panel with aria-controls or popovertarget, otherwise a
+                // button outside the panel that points at nothing else.
+                let inside = |n: usize| n > panel && n <= nodes[panel].last;
+                let id = crate::references::non_empty(&nodes[panel], "id")
+                    .map(|v| crate::references::decode(v));
+                let points = |n: usize, name: &str| {
+                    id.as_ref().is_some_and(|id| {
+                        crate::references::non_empty(&nodes[n], name)
+                            .is_some_and(|v| &crate::references::decode(v) == id)
+                    })
+                };
+                let found = own.iter().any(|&n| points(n, "aria-controls"))
+                    || part("trigger").into_iter().any(|n| {
+                        !inside(n)
+                            && (points(n, "popovertarget")
+                                || crate::references::value(&nodes[n], "aria-controls").is_none())
+                    });
+                if !found && !unsure(&["role", "aria-controls", "popovertarget"]) {
+                    findings.push(warn(
+                        "popover-without-button",
+                        format!("<{tag}> found no button: neither one with aria-controls pointing to the panel nor a <button> outside the panel. Nothing opens the popover. Write a <button> in <{tag}> with aria-controls and popovertarget set to the panel's id."),
+                    ));
+                }
+            }
+            _ => {}
+        }
+    }
+    findings
+}
+
 /// All findings in the text, in the order they appear.
 ///
 /// `source` is the text as [`without_hidden`] gives it. On a whole page the
@@ -2306,6 +2508,7 @@ pub fn diagnose_visible(
     {
         let nodes = crate::references::tree(&source, reading);
         findings.extend(check_own_text(&source, vocabulary, &nodes, reading));
+        findings.extend(check_needed_parts(&source, vocabulary, &nodes, reading));
         findings.extend(crate::nesting::check_nesting(&source, &nodes));
         findings.extend(crate::duplicates::check_duplicates(
             &source, &nodes, reading,

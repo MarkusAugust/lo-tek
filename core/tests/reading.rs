@@ -1024,3 +1024,99 @@ fn a_value_field_without_codes_receives_the_text_and_the_check_says_so() {
         "{message}"
     );
 }
+
+/// What a component cannot work without, found in the host's own text, as
+/// `field-without-control` and `timeout-without-dialog` are: a suggestion
+/// without its list, a dialog without a `<dialog>` as a direct child, a
+/// popover without a panel or without a button, and a session timeout whose
+/// warning can never come before the session ends. The component says so in
+/// the console; the check said nothing, as a template or as a page. Silent
+/// where the host is empty or the template decides.
+#[test]
+fn a_host_without_what_its_component_needs_is_found() {
+    let cases = [
+        (
+            "<lt-suggestion><label for=\"b\">Breaker</label><input id=\"b\" name=\"b\"><div role=\"status\"></div></lt-suggestion>",
+            "suggestion-without-list",
+            "lt-suggestion",
+        ),
+        (
+            "<lt-dialog><div><dialog aria-label=\"Delete the job\"><p>Delete the job?</p></dialog></div></lt-dialog>",
+            "dialog-without-dialog",
+            "lt-dialog",
+        ),
+        (
+            "<lt-dialog><div><p>Delete the job?</p></div></lt-dialog>",
+            "dialog-without-dialog",
+            "lt-dialog",
+        ),
+        (
+            "<lt-popover><button type=\"button\">Actions</button><ul><li>Archive</li></ul></lt-popover>",
+            "popover-without-panel",
+            "lt-popover",
+        ),
+        (
+            "<lt-popover><a href=\"#actions\">Actions</a><div id=\"actions\" popover>Archive</div></lt-popover>",
+            "popover-without-button",
+            "lt-popover",
+        ),
+        (
+            "<lt-session-timeout warn-at=\"1800\" expires-at=\"1500\"><dialog><h2>Ends soon</h2></dialog></lt-session-timeout>",
+            "warning-after-expiry",
+            "lt-session-timeout",
+        ),
+        (
+            "<lt-session-timeout warn-at=\"1800\"><dialog><h2>Ends soon</h2></dialog></lt-session-timeout>",
+            "warning-after-expiry",
+            "lt-session-timeout",
+        ),
+    ];
+    for (html, rule, tag) in cases {
+        for file in ["a.html", "page"] {
+            assert_eq!(
+                one(file, html),
+                (rule.to_string(), tag.to_string()),
+                "{file}: {html}"
+            );
+        }
+        let message = &found("a.html", html)[0];
+        assert_eq!(message.severity, lotek_core::types::Severity::Warning);
+    }
+}
+
+#[test]
+fn a_host_the_template_or_another_file_fills_is_not_found_wanting() {
+    for (file, html) in [
+        // Empty: a region the server has not filled yet.
+        ("a.html", "<lt-dialog></lt-dialog>"),
+        ("a.html", "<lt-popover></lt-popover>"),
+        ("a.html", "<lt-suggestion></lt-suggestion>"),
+        // What the docs show.
+        ("a.html", "<lt-dialog><dialog class=\"lt-dialog\"><h2>Delete?</h2></dialog></lt-dialog>"),
+        ("a.html", "<lt-popover><button type=\"button\" aria-controls=\"m\" popovertarget=\"m\">Actions</button><div id=\"m\" class=\"lt-popover\" popover>Archive</div></lt-popover>"),
+        ("a.html", "<lt-suggestion><label for=\"b\">Breaker</label><input id=\"b\"><ul class=\"lt-suggestion__list\" role=\"listbox\"><li>Crowbar</li></ul><div role=\"status\"></div></lt-suggestion>"),
+        ("a.html", "<lt-session-timeout warn-at=\"1500\" expires-at=\"1800\"><dialog><h2>Ends soon</h2></dialog></lt-session-timeout>"),
+        ("a.html", "<lt-session-timeout><dialog><h2>Ends soon</h2></dialog></lt-session-timeout>"),
+        // The trigger as the component finds it: a [role=button], or any
+        // element with aria-controls at the panel.
+        ("a.html", "<lt-popover><span role=\"button\" tabindex=\"0\">Actions</span><div id=\"m\" popover>Archive</div></lt-popover>"),
+        ("a.html", "<lt-popover><a href=\"#m\" aria-controls=\"m\">Actions</a><div id=\"m\" popover>Archive</div></lt-popover>"),
+        // A loop, a condition or bound content decides.
+        ("a.html", "<lt-dialog>{% if open %}<dialog><h2>Delete?</h2></dialog>{% endif %}</lt-dialog>"),
+        ("a.html", "<lt-popover>{{ template \"menu\" . }}</lt-popover>"),
+        ("a.tsx", "<lt-suggestion><label htmlFor=\"b\">B</label><input id=\"b\" />{list}</lt-suggestion>"),
+        ("a.tsx", "<lt-popover><button type=\"button\">Actions</button><div {...box.panel}>Archive</div></lt-popover>"),
+        ("a.tsx", "<lt-suggestion><label htmlFor=\"b\">B</label><input id=\"b\" /><ul {...s.list}></ul></lt-suggestion>"),
+        ("a.vue", "<lt-popover><button type=\"button\">Actions</button><div :class=\"panel\">Archive</div></lt-popover>"),
+        // Another file gives the part.
+        ("a.astro", "<lt-dialog><ConfirmDialog /></lt-dialog>"),
+        ("a.tsx", "<lt-popover><MenuButton /><div id=\"m\" popover>Archive</div></lt-popover>"),
+        ("a.vue", "<lt-suggestion><label for=\"b\">B</label><input id=\"b\" /><suggestion-list /></lt-suggestion>"),
+        // A value the template writes.
+        ("a.astro", "<lt-session-timeout warn-at={warnAt}><dialog><h2>Ends soon</h2></dialog></lt-session-timeout>"),
+        ("a.vue", "<lt-session-timeout :warn-at=\"warnAt\" expires-at=\"60\"><dialog><h2>Ends soon</h2></dialog></lt-session-timeout>"),
+        ("a.html", "<lt-session-timeout warn-at=\"{{ .WarnAt }}\" expires-at=\"60\"><dialog><h2>Ends soon</h2></dialog></lt-session-timeout>"),
+    ] {
+        clean(file, html);
+    }
+}
