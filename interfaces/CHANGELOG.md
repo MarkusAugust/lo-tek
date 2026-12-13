@@ -615,6 +615,11 @@ says so under "Breaking".
   components had written in it: a record stays open until the next update,
   and a field warns about `data-lt-written`. The page, and a row on the
   Field page, say to write `hx-history="false"` on such a page.
+- **`lt-term` says when its word is in a modal dialog and the entry is
+  not.** The browser makes everything outside a modal dialog inert, so the
+  card opened and could not be read by a screen reader, focused or
+  clicked, without a word. The component warns once in the console, and
+  the Term and Dialog pages say to put the entry inside the dialog.
 
 ## 0.51.0 (2026-12-05)
 

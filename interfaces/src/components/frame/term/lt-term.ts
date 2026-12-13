@@ -97,6 +97,35 @@ function canShow(entry: HTMLElement): boolean {
   return around === null || around.checkVisibility()
 }
 
+/** Whether `node` is `ancestor` or inside it, also across shadow roots. */
+function composedWithin(node: Node, ancestor: Node): boolean {
+  for (let at: Node | null = node; at; ) {
+    if (at === ancestor) return true
+    at = at.parentNode ?? (at instanceof ShadowRoot ? at.host : null)
+  }
+  return false
+}
+
+/**
+ * The open modal dialog the word is in, when the entry is outside it. The
+ * browser makes everything outside a modal dialog inert, the top layer
+ * included, so the card is drawn and cannot be read, focused or clicked.
+ * The component cannot move the entry, which is the server's markup. A
+ * `<dialog>` opened with `show()` is not modal and leaves the page alone.
+ * Documented: https://html.spec.whatwg.org/multipage/interaction.html#modal-dialogs-and-inert-subtrees
+ */
+function modalLeavingOut(
+  word: Element,
+  entry: Element,
+): HTMLDialogElement | null {
+  for (let at: Node | null = word; at; ) {
+    if (at instanceof HTMLDialogElement && at.matches(":modal"))
+      return composedWithin(entry, at) ? null : at
+    at = at.parentNode ?? (at instanceof ShadowRoot ? at.host : null)
+  }
+  return null
+}
+
 type Shown = "no" | "hover" | "pinned"
 
 /**
@@ -780,6 +809,21 @@ export class LtTerm extends HostElement {
     this.shown = mode
     this.display(entry)
     setAttr(this.word, "aria-expanded", "true")
+    // Modality is known only when the card opens, not in `sync()`.
+    if (modalLeavingOut(this.word, entry))
+      warnAboutMarkup(
+        this,
+        `the word is in a modal dialog, and its entry #${entry.id} is outside it. The browser makes everything outside a modal dialog inert, so the card cannot be read by a screen reader or used. Put the entry inside the dialog.`,
+        () => {
+          const now = this.findWord()
+          const target = now ? this.findTarget(now) : null
+          return (
+            now !== null &&
+            target !== null &&
+            modalLeavingOut(now, target) !== null
+          )
+        },
+      )
   }
 
   /** Puts the entry in the top layer by the word, and keeps it there. */

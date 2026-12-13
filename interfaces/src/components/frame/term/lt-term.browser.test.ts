@@ -760,6 +760,89 @@ describe("lt-term", () => {
     expect(said).toBe(0)
   })
 
+  /*
+   * A modal dialog makes everything outside it inert, the top layer
+   * included. A card from an entry outside the dialog is drawn, and cannot
+   * be read by a screen reader, focused or clicked. The component cannot
+   * move the entry, so it opens the card as before and says once what to do.
+   */
+  describe("with the word in a modal dialog", () => {
+    const KIN = term({ id: "term-kin" })
+    const ENTRY = `<dl><div ${attr(KIN.entry)}><dt>Next of kin</dt>
+      <dd>The person who is told first.</dd></div></dl>`
+    const dialogWith = (inside: string) => `
+      <dialog id="cover" aria-labelledby="cover-title">
+        <h2 id="cover-title">The cover in full</h2>
+        <p>The <lt-term><a ${attr(KIN.word)} id="kin">next of kin</a></lt-term> is told within one day.</p>
+        ${inside}
+      </dialog>`
+
+    afterEach(() => {
+      for (const dialog of document.querySelectorAll("dialog")) dialog.close()
+    })
+
+    async function openAndClick(markup: string, modal: boolean) {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+      mount(markup)
+      await paint()
+      const dialog = $("cover") as HTMLDialogElement
+      if (modal) dialog.showModal()
+      else dialog.show()
+      await paint()
+      // Twice open and once closed: the warning still comes once.
+      await userEvent.click($("kin"))
+      await paint()
+      await userEvent.click($("kin"))
+      await paint()
+      await userEvent.click($("kin"))
+      await rest(100)
+      const said = warn.mock.calls.map((call) => String(call[0]))
+      warn.mockRestore()
+      return said
+    }
+
+    it("opens the card from an entry outside the dialog, and says once that it is inert there", async () => {
+      const said = await openAndClick(`${dialogWith("")}${ENTRY}`, true)
+      expect($("term-kin").matches(":popover-open")).toBe(true)
+      const inert = said.filter((text) => text.includes("modal dialog"))
+      expect(inert).toHaveLength(1)
+      expect(inert[0]).toContain("term-kin")
+      expect(said).toHaveLength(1)
+    })
+
+    it("says nothing when the entry is in the dialog", async () => {
+      const said = await openAndClick(dialogWith(ENTRY), true)
+      expect($("term-kin").matches(":popover-open")).toBe(true)
+      expect(said).toEqual([])
+    })
+
+    it("says nothing when the dialog is not modal", async () => {
+      const said = await openAndClick(`${dialogWith("")}${ENTRY}`, false)
+      expect($("term-kin").matches(":popover-open")).toBe(true)
+      expect(said).toEqual([])
+    })
+  })
+
+  it("leaves the card to a modal dialog opened over it on Escape", async () => {
+    page1()
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<dialog id="over"><button type="button" id="in-dialog">Close</button></dialog>`,
+    )
+    await paint()
+    await userEvent.click($("word"))
+    await paint()
+    const dialog = $("over") as HTMLDialogElement
+    dialog.showModal()
+    await paint()
+    await userEvent.keyboard("{Escape}")
+    await rest(100)
+    expect(dialog.open).toBe(false)
+    expect($("term-signal").matches(":popover-open")).toBe(true)
+    await userEvent.click($("word"))
+    await paint()
+  })
+
   it("leaves a click with a modifier key to the browser", async () => {
     page1()
     await paint()

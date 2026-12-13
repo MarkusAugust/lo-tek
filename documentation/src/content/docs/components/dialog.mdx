@@ -423,4 +423,5 @@ See [Customising](../../customising/).
 | `data-color` does nothing | The colour is on the header. Put the heading in a `<div class="lt-dialog__header">`, which is `box.header` from `lt.dialog()` |
 | The heading and the buttons scroll with the text | `.lt-dialog__body` is not a direct child of `.lt-dialog` |
 | The dialog jumps as the page loads | It is inside an element with `transform`, `filter` or `contain: layout`. Move it out |
+| A [Term](../term/) in the dialog opens a card that cannot be read or clicked | Everything outside a modal dialog is inert, and the card is the glossary entry it points to. Put the entry inside the dialog |
 | The focus is at the top of the page after closing | The focus goes back to the button that opened the dialog, unless your page moved `<lt-dialog>` while it was open. Then give it back yourself |
