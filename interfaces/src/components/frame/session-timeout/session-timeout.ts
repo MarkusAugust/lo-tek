@@ -24,17 +24,21 @@ export type SessionTimeoutOptions = {
    * render.
    */
   titleId: string
-  /**
-   * Id of the hidden element with the time left in words, which the dialog
-   * points at with `aria-describedby`. Derived from `titleId` if left out.
-   */
-  descriptionId?: string
   /** Seconds without activity before the warning appears. Default: 25 minutes. */
   warnAt?: number
   /** Seconds without activity before the session expires. Default: 30 minutes. */
   expiresAt?: number
   /** Seconds between each `session-activity` while the user is active. Default: 60. */
   activityInterval?: number
+  /**
+   * Id of the hidden element with the time left in words, which the dialog
+   * points at with `aria-describedby`. Derived from `titleId` if left out.
+   *
+   * Last, after the options 0.51.0 had: `Lt` in Java and Kotlin takes the
+   * options by position, and a new option anywhere else moves the ones after
+   * it. `scripts/check-option-order.ts` holds the order.
+   */
+  descriptionId?: string
 }
 
 export type SessionTimeoutAttributes = {

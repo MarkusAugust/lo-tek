@@ -52,11 +52,19 @@ breaking. Adding is not: a new component, attribute, value, option, flag,
 operation on `Core` or field in a result comes in a minor version, as do
 fixes that do not change the markup. So code that implements `Core` itself
 must expect a new operation in a minor version, and code that reads a
-result must accept a field it does not know. A result is for reading: a new
-field changes the constructor of its class in Kotlin. A new value grows
-the closed type that lists the values, a union in TypeScript and an enum in
-Kotlin, so code that goes through every value, with a `when` without
-`else` or a `switch` that ends in `never`, must expect one more.
+result must accept a field it does not know. A new option of a builder
+function is optional and comes after the options it had, so `Lt` in Java
+and Kotlin keeps each option in its place and type, and a call that passes
+them by position means what it meant. A class compiled from Java keeps
+running, since `@JvmOverloads` leaves a method for each number of options.
+Kotlin code is compiled again after an upgrade, as after any new parameter
+with a default in Kotlin: a call that leaves out an option goes through a
+method that takes them all, and the new option changes it. A result is
+for reading: a new field changes the constructor of its class in Kotlin. A
+new value grows the closed type that lists the values, a union in
+TypeScript and an enum in Kotlin, so code that goes through every value,
+with a `when` without `else` or a `switch` that ends in `never`, must
+expect one more.
 
 Not covered: the rule ids of `lotek check` and what each rule reports, since
 a check gets better by finding more, and the wording of a message, which is
@@ -114,9 +122,11 @@ says so under "Breaking".
   checker, so `Lt.suggestion("breaker", true)` set `warning` where
   `Lt.field("breaker", true)` sets `help`. The options of every builder
   function now come in the order the source declares them. What to do: a
-  call with named arguments, as in Kotlin, needs nothing; a call from Java
-  that passes the suggestion's options by position must put them in the new
-  order.
+  call with named arguments, as in Kotlin, keeps its meaning; a call from
+  Java that passes the suggestion's options by position must put them in
+  the new order. Compile both again: a Java class compiled against 0.51.0
+  can call a method that is still there, as `Lt.suggestion(String,
+  Boolean)`, and set another option without an error.
 - **Every builder function that writes an id throws on an id with
   whitespace,** as `lt.tabs()` already did. `lt.field({ id: "a b",
   help: true })` gave `aria-describedby="a b-help"`, which names "a" and
@@ -180,7 +190,10 @@ says so under "Breaking".
   happened to allow the same values, so a value added to one of them later
   would have renamed it for all. `Size` is now `AvatarSize`, `ParagraphSize`
   and `SpinnerSize`, and `SurfaceVariant` is `CardVariant` and `TagVariant`.
-  `FieldState` and `RequiredMarker` keep their names.
+  `FieldState` and `RequiredMarker` keep their names. `Lt.avatar()`,
+  `Lt.paragraph()`, `Lt.spinner()`, `Lt.card()` and `Lt.tag()` take the
+  new types. What to do: write the new name where your code names the
+  enum, and compile the code that calls them again.
 - **The Maven group is `no.sobernetics`, and the Gradle plugin id is
   `no.sobernetics.lo-tek`.** Change `io.github.markusaugust:lo-tek-…` to
   `no.sobernetics:lo-tek-…` in your build files, and
@@ -211,10 +224,10 @@ says so under "Breaking".
   Firefox and VoiceOver said the warning's name and not how much time was
   left. `lt.sessionTimeout()` now gives `description`, a hidden
   `lt-session-timeout__description`, and `aria-describedby` on `dialog`
-  pointing at it, with the id from the new option `descriptionId`, or
-  `<titleId>-description`. `<lt-session-timeout>` fills it with the
-  paragraph and the time in words when the warning opens and at each
-  announcement, and an alertdialog is read with its description as the
+  pointing at it, with the id from the new option `descriptionId`, the
+  last one, or `<titleId>-description`. `<lt-session-timeout>` fills it
+  with the paragraph and the time in words when the warning opens and at
+  each announcement, and an alertdialog is read with its description as the
   focus moves into it. The status is then left empty as the warning opens,
   so Chromium does not say the sentence twice, and says it from 2 minutes
   as before. It is not the status, since Firefox gives no description from
@@ -271,6 +284,19 @@ says so under "Breaking".
 
 ### Changed
 
+- **A new option of a builder function comes after the ones it had,** and
+  the build stops on one declared anywhere else, on a new one that is
+  required, and on a released one with another type or made optional or
+  required. `Lt` in Java and Kotlin takes the options by position, with the
+  required ones first, so one in the middle moves those after it:
+  `Lt.sessionTimeout("session-title", null, 600)`, written for 0.51.0 to set
+  `expiresAt`, set `warnAt` once `descriptionId` was declared second. It is
+  now the last option, and the call means what it meant, in Java and in
+  Kotlin. A class compiled from Java against 0.51.0 also runs, and Kotlin
+  code is compiled again, since a call that leaves out an option goes
+  through a method that now takes `descriptionId` too. The top of this
+  changelog says so for 1.0. The options of `lt` in TypeScript are named,
+  so their order means nothing there.
 - **The top of this changelog says more exactly what 1.0 promises.** The
   `--lt-*` variables it covers are those the manifest and the pages name,
   what a web component writes for its own use is left out, a closed type

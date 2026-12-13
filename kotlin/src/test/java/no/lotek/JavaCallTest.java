@@ -48,6 +48,18 @@ class JavaCallTest {
     }
 
     @Test
+    void aCallWrittenForTheVersionBeforeMeansWhatItMeant() {
+        // 0.51.0 took (titleId, warnAt, expiresAt, activityInterval), and
+        // the Kotlin page says to write null for the options before the one
+        // you need. A new option is not breaking, so it comes last, and this
+        // call still sets expiresAt. `descriptionId` was once added second,
+        // and the 600 went to warnAt without a word.
+        SessionTimeoutParts session = Lt.sessionTimeout("session-title", null, 600);
+        assertEquals("600", session.getHost().get("expires-at"));
+        assertNull(session.getHost().get("warn-at"));
+    }
+
+    @Test
     void anEmptyIdThrowsAsInKotlin() {
         assertThrows(IllegalArgumentException.class, () -> Lt.field(""));
     }
