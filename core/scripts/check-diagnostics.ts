@@ -1258,6 +1258,23 @@ cases.push(
     notMentions: ["for on the label", "lt.field(", "the field"],
   },
   {
+    // lt.sessionTimeout() writes aria-describedby on the dialog since 0.52.0,
+    // and a page from before has no description for it to point at.
+    name: "page: a session timeout's dialog without its description is told to write the part",
+    html: `<lt-session-timeout><dialog class="lt-session-timeout__dialog" role="alertdialog" aria-labelledby="session-title" aria-describedby="session-title-description"><h2 class="lt-session-timeout__title" id="session-title">Your session is ending</h2><form class="lt-session-timeout__actions" method="dialog"><button class="lt-button" value="extend">Stay connected</button></form></dialog></lt-session-timeout>`,
+    count: 1,
+    page: true,
+    severity: "error",
+    rule: "id-not-found",
+    covers: "session-title-description",
+    link: "https://lo-tek.sobernetics.no/components/session-timeout/",
+    mentions: [
+      '<span class="lt-session-timeout__description" id="session-title-description" hidden></span>',
+      "session.description",
+    ],
+    notMentions: ["Write that id on the text that describes this element"],
+  },
+  {
     name: "page: aria-labelledby points at an id that does not exist",
     html: `<input class="lt-input" id="sok" aria-labelledby="sok-tittel">`,
     count: 1,

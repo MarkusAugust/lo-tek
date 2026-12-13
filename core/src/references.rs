@@ -21,6 +21,7 @@ const LABEL_LINK: &str = "https://lo-tek.sobernetics.no/components/label/";
 const FIELDSET_LINK: &str = "https://lo-tek.sobernetics.no/components/fieldset/";
 const SUMMARY_LINK: &str = "https://lo-tek.sobernetics.no/components/error-summary/";
 const IDS_LINK: &str = "https://lo-tek.sobernetics.no/markup-and-behaviour/";
+const SESSION_TIMEOUT_LINK: &str = "https://lo-tek.sobernetics.no/components/session-timeout/";
 
 /// What can point at an id, in the order a message names them. A link is
 /// `href="#…"`, and the last.
@@ -179,6 +180,36 @@ pub(crate) fn has_class(node: &Node, test: impl Fn(&[u16]) -> bool) -> bool {
     value(node, "class")
         .and_then(|a| a.value.as_deref())
         .is_some_and(|v| words(v).iter().any(|(_, t)| test(t)))
+}
+
+/// Whether the node is the dialog of an `<lt-session-timeout>`: the first
+/// `<dialog>` in it, as the component finds it.
+fn session_dialog(nodes: &[Node], n: usize) -> bool {
+    nodes[n].name == "dialog"
+        && ancestors(nodes, n)
+            .skip(1)
+            .find(|&a| nodes[a].name == "lt-session-timeout")
+            .is_some_and(|t| {
+                (t + 1..=nodes[t].last).find(|&d| nodes[d].name == "dialog") == Some(n)
+            })
+}
+
+/// Whether a missing `id` in the session timeout's dialog `n` is meant for
+/// its description: the id the builder functions write,
+/// `<titleId>-description`, or, when no id in `aria-describedby` is that
+/// one, any id while the dialog has no description.
+fn session_description(nodes: &[Node], n: usize, describedby: &[u16], id: &[u16]) -> bool {
+    const DESCRIPTION: &str = "lt-session-timeout__description";
+    let built = |id: &[u16]| {
+        non_empty(&nodes[n], "aria-labelledby").is_some_and(|by| {
+            words(by)
+                .iter()
+                .any(|(_, title)| decode(id) == [decode(title), utf16("-description")].concat())
+        })
+    };
+    built(id)
+        || (!words(describedby).iter().any(|(_, other)| built(other))
+            && !(n + 1..=nodes[n].last).any(|d| has_class(&nodes[d], |c| equals(c, DESCRIPTION))))
 }
 
 /// The node itself and its ancestors, nearest first.
@@ -1012,9 +1043,25 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                 continue;
             };
             let v = a.value.as_ref().unwrap();
+            // The dialog of a session timeout is described by a part the
+            // builder functions give, `description`, since 0.52.0, and
+            // markup from before has the attribute without the part.
+            let session = *name == "aria-describedby" && session_dialog(&nodes, n);
             for (offset, target) in targets(node, name, v) {
                 let at = a.value_start + offset;
                 match ids.get(&decode(target)) {
+                    None if session && session_description(&nodes, n, v, target) => out.push(findings(
+                        "id-not-found",
+                        at,
+                        at + target.len(),
+                        Severity::Error,
+                        SESSION_TIMEOUT_LINK,
+                        format!(
+                            "aria-describedby=\"{}\" points at the id \"{id}\", which does not exist on the page. The screen reader loses the description, which says the time left as the warning of <lt-session-timeout> opens. Write the hidden description in the dialog, <span class=\"lt-session-timeout__description\" id=\"{id}\" hidden></span>, as session.description gives it, or take the id out of aria-describedby.",
+                            lossy(v),
+                            id = lossy(target),
+                        ),
+                    )),
                     None => out.push(findings(
                     "id-not-found",
                         at,

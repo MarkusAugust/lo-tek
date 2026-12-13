@@ -1355,3 +1355,77 @@ fn a_boundary_in_a_template_is_a_comment_of_its_own() {
         }
     }
 }
+
+/// `lt.sessionTimeout()` writes `aria-describedby` on the dialog since
+/// 0.52.0, pointing at `session.description`. A page that leaves the
+/// description out has an id that is not there, which is an error as
+/// before, and the message names the part to write, not only the id.
+#[test]
+fn a_session_timeout_without_its_description_is_told_what_to_write() {
+    let page = |description: &str| {
+        format!("<lt-session-timeout class=\"lt-session-timeout\" data-ignore-morph><dialog class=\"lt-session-timeout__dialog\" role=\"alertdialog\" aria-labelledby=\"session-title\" aria-describedby=\"session-title-description\"><h2 class=\"lt-session-timeout__title\" id=\"session-title\">Your session is ending</h2><p class=\"lt-session-timeout__text\">Your session ends in <span class=\"lt-session-timeout__count\" aria-hidden=\"true\"></span>.</p><span class=\"lt-sr-only\" role=\"status\"></span>{description}<form class=\"lt-session-timeout__actions\" method=\"dialog\"><button class=\"lt-button\" value=\"extend\">Stay connected</button><button class=\"lt-button\" data-variant=\"secondary\" value=\"logout\">Log out</button></form></dialog></lt-session-timeout>")
+    };
+    let all = found("page", &page(""));
+    assert_eq!(all.len(), 1, "{all:?}");
+    let f = &all[0];
+    assert_eq!(f.rule, "id-not-found");
+    assert_eq!(f.severity, lotek_core::types::Severity::Error);
+    for words in [
+        "aria-describedby=\"session-title-description\"",
+        "<lt-session-timeout>",
+        "<span class=\"lt-session-timeout__description\" id=\"session-title-description\" hidden></span>",
+        "session.description",
+    ] {
+        assert!(f.message.contains(words), "{words}: {}", f.message);
+    }
+    clean(
+        "page",
+        &page("<span class=\"lt-session-timeout__description\" id=\"session-title-description\" hidden></span>"),
+    );
+    // Another dialog keeps the message about any description.
+    let other = found(
+        "page",
+        "<dialog aria-label=\"Archive\" aria-describedby=\"gone\"><p>Archive?</p></dialog>",
+    );
+    assert!(
+        other
+            .iter()
+            .all(|f| !f.message.contains("lt-session-timeout")),
+        "{other:?}"
+    );
+}
+
+/// The session timeout's hint is for its description only: the id the
+/// builder writes, `<titleId>-description`, or any id while the dialog has
+/// no description. Another id in the same `aria-describedby`, and a dialog
+/// in the warning that is not its own, keep the message about any
+/// description.
+#[test]
+fn the_session_timeout_hint_is_for_its_description() {
+    let timeout = |describedby: &str, inside: &str| {
+        format!("<lt-session-timeout><dialog class=\"lt-session-timeout__dialog\" role=\"alertdialog\" aria-labelledby=\"session-title\" aria-describedby=\"{describedby}\"><h2 class=\"lt-session-timeout__title\" id=\"session-title\">Your session is ending</h2>{inside}<form method=\"dialog\"><button class=\"lt-button\" value=\"extend\">Stay connected</button></form></dialog></lt-session-timeout>")
+    };
+    let hinted = |page: &str| -> Vec<bool> {
+        found("page", page)
+            .iter()
+            .filter(|f| f.rule == "id-not-found")
+            .map(|f| f.message.contains("lt-session-timeout__description"))
+            .collect()
+    };
+    let description = "<span class=\"lt-session-timeout__description\" id=\"sd\" hidden></span>";
+    // The description is there, and the other id is the author's own text.
+    assert_eq!(hinted(&timeout("own-text sd", description)), [false]);
+    // The id the builder writes is missing, beside the author's.
+    assert_eq!(
+        hinted(&timeout("own-text session-title-description", "")),
+        [false, true]
+    );
+    // No description at all: any missing id may be the one meant for it.
+    assert_eq!(hinted(&timeout("sd", "")), [true]);
+    // A dialog inside the warning's dialog is not the warning's.
+    let nested = timeout(
+        "sd",
+        &format!("{description}<dialog aria-label=\"Help\" aria-describedby=\"gone\"></dialog>"),
+    );
+    assert_eq!(hinted(&nested), [false]);
+}

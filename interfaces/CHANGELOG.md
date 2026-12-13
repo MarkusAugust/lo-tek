@@ -305,6 +305,14 @@ says so under "Breaking".
   whose name does not begin with `lt-`, and the comments `$?`, `$~` and
   `$!` React writes before such a boundary. An empty `<fancy-input>` in a
   field is therefore no longer reported; an icon font's empty `<i>` is.
+- **`lotek check` names the session timeout's description when it is
+  missing.** A page from `lt.sessionTimeout()` or `Lt.sessionTimeout()`
+  without `session.description` has `aria-describedby` on the dialog
+  pointing at an id that is not there, which is `id-not-found`, an error,
+  as before. The message said only to write the id on some text. It now
+  says to write the hidden `<span class="lt-session-timeout__description">`
+  with that id in the dialog, as `session.description` gives it, and links
+  to the session timeout's page.
 - **`lotek check` reads `for` on a `<label>` and `popovertarget` as one
   id.** It split them on whitespace, as the lists in `aria-describedby`,
   and said that `for="a b"` points at the ids "a" and "b", which do not
