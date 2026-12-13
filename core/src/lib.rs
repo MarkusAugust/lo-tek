@@ -90,6 +90,10 @@ pub fn diagnose(
         html.to_vec()
     };
     let visible = diagnose::without_hidden(&source, reading);
+    // React's comments before a boundary still to come, which the blanking
+    // takes away with the other comments. Only those that are comments in
+    // the markup: in a template too, one in a value or a script is text.
+    let boundaries = parts::boundaries_to_come(&references::page_source_with_comments(html));
     let mut findings = Vec::new();
     if let Some(styles) = styles {
         findings.extend(diagnose::check_styles_visible(
@@ -97,7 +101,11 @@ pub fn diagnose(
         ));
     }
     findings.extend(diagnose::diagnose_visible(
-        visible, vocabulary, styles, reading,
+        visible,
+        &boundaries,
+        vocabulary,
+        styles,
+        reading,
     ));
     if reading.page() {
         findings.extend(references::check_references(&source));

@@ -7568,15 +7568,6 @@
           "stableId": true
         },
         {
-          "name": "descriptionId",
-          "required": false,
-          "type": {
-            "kind": "text"
-          },
-          "description": "Id of the hidden element with the time left in words, which the dialog points at with `aria-describedby`. Derived from `titleId` if left out.",
-          "stableId": true
-        },
-        {
           "name": "warnAt",
           "required": false,
           "type": {
@@ -7599,6 +7590,15 @@
             "kind": "number"
           },
           "description": "Seconds between each `session-activity` while the user is active. Default: 60."
+        },
+        {
+          "name": "descriptionId",
+          "required": false,
+          "type": {
+            "kind": "text"
+          },
+          "description": "Id of the hidden element with the time left in words, which the dialog points at with `aria-describedby`. Derived from `titleId` if left out.",
+          "stableId": true
         }
       ],
       "returns": {

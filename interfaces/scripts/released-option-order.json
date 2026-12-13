@@ -1,0 +1,190 @@
+{
+  "accordion": [
+    { "name": "variant", "type": "AccordionVariant", "required": false }
+  ],
+  "alert": [{ "name": "color", "type": "AlertColor", "required": false }],
+  "avatar": [
+    { "name": "size", "type": "AvatarSize", "required": false },
+    { "name": "variant", "type": "AvatarVariant", "required": false }
+  ],
+  "badge": [{ "name": "color", "type": "BadgeColor", "required": false }],
+  "breadcrumbs": [],
+  "button": [
+    { "name": "variant", "type": "ButtonVariant", "required": false },
+    { "name": "size", "type": "ButtonSize", "required": false },
+    { "name": "iconOnly", "type": "Boolean", "required": false }
+  ],
+  "card": [
+    { "name": "variant", "type": "CardVariant", "required": false },
+    { "name": "interactive", "type": "Boolean", "required": false }
+  ],
+  "checkbox": [{ "name": "state", "type": "FieldState", "required": false }],
+  "connectionStatus": [
+    { "name": "offlineText", "type": "String", "required": false },
+    { "name": "onlineText", "type": "String", "required": false }
+  ],
+  "descriptionList": [
+    { "name": "variant", "type": "DescriptionListVariant", "required": false }
+  ],
+  "dialog": [
+    { "name": "titleId", "type": "String", "required": true },
+    { "name": "open", "type": "Boolean", "required": false },
+    { "name": "color", "type": "DialogColor", "required": false }
+  ],
+  "divider": [
+    { "name": "variant", "type": "DividerVariant", "required": false }
+  ],
+  "errorSummary": [
+    { "name": "count", "type": "Number", "required": false },
+    { "name": "id", "type": "String", "required": false },
+    { "name": "titleId", "type": "String", "required": false }
+  ],
+  "errorText": [
+    { "name": "variant", "type": "ErrorTextVariant", "required": false }
+  ],
+  "field": [
+    { "name": "id", "type": "String", "required": true },
+    { "name": "help", "type": "Boolean", "required": false },
+    { "name": "error", "type": "Boolean", "required": false },
+    { "name": "warning", "type": "Boolean", "required": false },
+    { "name": "helpId", "type": "String", "required": false },
+    { "name": "errorId", "type": "String", "required": false },
+    { "name": "warningId", "type": "String", "required": false },
+    { "name": "required", "type": "RequiredMarker", "required": false },
+    { "name": "optional", "type": "Boolean", "required": false },
+    { "name": "invalid", "type": "Boolean", "required": false },
+    { "name": "disabled", "type": "Boolean", "required": false },
+    { "name": "describedBy", "type": "List<String>", "required": false }
+  ],
+  "fieldset": [
+    { "name": "state", "type": "FieldState", "required": false },
+    { "name": "disabled", "type": "Boolean", "required": false }
+  ],
+  "fileUpload": [
+    { "name": "state", "type": "FieldState", "required": false },
+    { "name": "multiple", "type": "Boolean", "required": false },
+    { "name": "accept", "type": "String", "required": false }
+  ],
+  "heading": [{ "name": "size", "type": "HeadingSize", "required": false }],
+  "helpText": [
+    { "name": "variant", "type": "HelpTextVariant", "required": false }
+  ],
+  "icon": [{ "name": "label", "type": "String", "required": false }],
+  "input": [
+    { "name": "type", "type": "InputType", "required": false },
+    { "name": "state", "type": "FieldState", "required": false }
+  ],
+  "label": [
+    { "name": "required", "type": "RequiredMarker", "required": false },
+    { "name": "optional", "type": "Boolean", "required": false },
+    { "name": "disabled", "type": "Boolean", "required": false }
+  ],
+  "legend": [
+    { "name": "required", "type": "RequiredMarker", "required": false },
+    { "name": "optional", "type": "Boolean", "required": false },
+    { "name": "disabled", "type": "Boolean", "required": false }
+  ],
+  "link": [{ "name": "disabled", "type": "Boolean", "required": false }],
+  "list": [{ "name": "variant", "type": "ListVariant", "required": false }],
+  "menu": [],
+  "navigation": [
+    { "name": "id", "type": "String", "required": true },
+    { "name": "label", "type": "String", "required": true },
+    {
+      "name": "orientation",
+      "type": "NavigationOrientation",
+      "required": false
+    },
+    { "name": "fold", "type": "NavigationFold", "required": false }
+  ],
+  "pagination": [],
+  "paragraph": [
+    { "name": "size", "type": "ParagraphSize", "required": false },
+    { "name": "variant", "type": "ParagraphVariant", "required": false }
+  ],
+  "popover": [
+    { "name": "id", "type": "String", "required": true },
+    { "name": "open", "type": "Boolean", "required": false },
+    { "name": "placement", "type": "PopoverPlacement", "required": false },
+    { "name": "menu", "type": "Boolean", "required": false }
+  ],
+  "progress": [
+    { "name": "value", "type": "Number", "required": false },
+    { "name": "max", "type": "Number", "required": false },
+    { "name": "color", "type": "ProgressColor", "required": false },
+    { "name": "label", "type": "String", "required": false },
+    { "name": "valueText", "type": "String", "required": false }
+  ],
+  "radio": [{ "name": "state", "type": "FieldState", "required": false }],
+  "search": [{ "name": "state", "type": "FieldState", "required": false }],
+  "select": [
+    { "name": "state", "type": "FieldState", "required": false },
+    { "name": "picker", "type": "SelectPicker", "required": false }
+  ],
+  "sessionTimeout": [
+    { "name": "titleId", "type": "String", "required": true },
+    { "name": "warnAt", "type": "Number", "required": false },
+    { "name": "expiresAt", "type": "Number", "required": false },
+    { "name": "activityInterval", "type": "Number", "required": false },
+    { "name": "descriptionId", "type": "String", "required": false }
+  ],
+  "skeleton": [
+    { "name": "variant", "type": "SkeletonVariant", "required": false }
+  ],
+  "skipLink": [],
+  "spinner": [
+    { "name": "size", "type": "SpinnerSize", "required": false },
+    { "name": "label", "type": "String", "required": false }
+  ],
+  "srOnly": [],
+  "steps": [],
+  "suggestion": [
+    { "name": "id", "type": "String", "required": true },
+    { "name": "help", "type": "Boolean", "required": false },
+    { "name": "error", "type": "Boolean", "required": false },
+    { "name": "warning", "type": "Boolean", "required": false },
+    { "name": "helpId", "type": "String", "required": false },
+    { "name": "errorId", "type": "String", "required": false },
+    { "name": "warningId", "type": "String", "required": false },
+    { "name": "required", "type": "RequiredMarker", "required": false },
+    { "name": "optional", "type": "Boolean", "required": false },
+    { "name": "invalid", "type": "Boolean", "required": false },
+    { "name": "disabled", "type": "Boolean", "required": false },
+    { "name": "describedBy", "type": "List<String>", "required": false },
+    { "name": "keys", "type": "List<String>", "required": false },
+    { "name": "activeIndex", "type": "Number", "required": false },
+    { "name": "open", "type": "Boolean", "required": false },
+    { "name": "pending", "type": "Boolean", "required": false }
+  ],
+  "switchControl": [
+    { "name": "disabled", "type": "Boolean", "required": false }
+  ],
+  "table": [
+    { "name": "variant", "type": "TableVariant", "required": false },
+    { "name": "hoverable", "type": "Boolean", "required": false },
+    { "name": "density", "type": "TableDensity", "required": false },
+    { "name": "sticky", "type": "Boolean", "required": false }
+  ],
+  "tableScroll": [
+    { "name": "label", "type": "String", "required": true },
+    { "name": "axis", "type": "TableScrollAxis", "required": false }
+  ],
+  "tableSort": [
+    { "name": "direction", "type": "TableSortDirection", "required": false },
+    { "name": "link", "type": "Boolean", "required": false }
+  ],
+  "tabs": [
+    { "name": "id", "type": "String", "required": true },
+    { "name": "keys", "type": "List<String>", "required": true },
+    { "name": "label", "type": "String", "required": true }
+  ],
+  "tag": [
+    { "name": "variant", "type": "TagVariant", "required": false },
+    { "name": "selectable", "type": "Boolean", "required": false }
+  ],
+  "term": [{ "name": "id", "type": "String", "required": true }],
+  "textarea": [{ "name": "state", "type": "FieldState", "required": false }],
+  "toast": [{ "name": "closeLabel", "type": "String", "required": false }],
+  "toggleGroup": [],
+  "tooltip": []
+}

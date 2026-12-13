@@ -1657,7 +1657,7 @@ fn without_comments(t: &[u16]) -> Vec<u16> {
     let mut i = 0;
     while i < t.len() {
         if starts_at(t, i, "<!--") {
-            i = find_at(t, i + 4, "-->").map_or(t.len(), |e| e + 3);
+            i = comment_end(t, i).1;
             continue;
         }
         out.push(t[i]);

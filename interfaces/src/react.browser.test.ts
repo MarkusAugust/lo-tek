@@ -464,4 +464,27 @@ describe("the host of a web component from /react", () => {
     }
     expect(said).toEqual([])
   })
+
+  /*
+   * A `className` beside the spread is written by React 19 as a second
+   * `class`, and the browser keeps the first. The page on frameworks and the
+   * changelog join the class into `class`, which this holds.
+   */
+  it("takes a class of one's own joined into class, as the page on frameworks shows", async () => {
+    const { createElement } = await import("react")
+    const { renderToString } = await import("react-dom/server")
+    const host = ltReact.toast().host
+    const html = renderToString(
+      createElement("lt-toast", {
+        ...host,
+        class: `${host.class} app-toast`,
+      } as never),
+    )
+    expect(html.match(/ class=/g)).toHaveLength(1)
+    const template = document.createElement("template")
+    template.innerHTML = html
+    expect(template.content.firstElementChild?.className).toBe(
+      "lt-toast app-toast",
+    )
+  })
 })

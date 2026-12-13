@@ -2264,6 +2264,7 @@
         "focus()",
         "<lt-error-summary>",
         "hidden",
+        "autofocus",
         "data-autofocus=\"false\"",
         ".lt-error-summary",
         "<lt-error-summary>",
@@ -5702,8 +5703,9 @@
         "value",
         "ignoreActiveValue",
         "ignoreActiveValue",
+        "ignoreActiveValue",
+        "mode replace",
         "defaultValue",
-        "suggestion-select",
         "suggestion-select",
         "name",
         "prefiltered",
@@ -5799,7 +5801,8 @@
         "<label>",
         "<label>",
         "for",
-        "id"
+        "id",
+        "hx-history=\"false\""
       ]
     },
     {
@@ -6678,6 +6681,11 @@
         "<dt>",
         "the word is in a modal dialog",
         "lotek check",
+        "term-without-expanded",
+        "aria-expanded",
+        "aria-expanded=\"false\"",
+        "lt.term()",
+        "lotek check",
         "lotek check --rendered"
       ]
     },
@@ -6919,6 +6927,10 @@
         "<lt-toast>",
         "lt.toast().message",
         "lt.toast().close",
+        "mode replace",
+        "outer",
+        "inner",
+        "data-ignore-morph",
         "<lt-toast>",
         "duration",
         "6000",
@@ -7554,6 +7566,9 @@
         "className",
         "className",
         "classname",
+        "className",
+        "class",
+        "class",
         "popoverTarget",
         "popovertarget",
         "popoverTarget",

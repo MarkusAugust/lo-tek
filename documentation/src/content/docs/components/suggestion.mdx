@@ -211,9 +211,9 @@ The form sends the text in the field. If it has to send a code as well, such as 
 </lt-suggestion>
 ```
 
-The code is empty when the user has written something that is not in the list, or has turned JavaScript off. The server then has to look up the text. With `lt.suggestion()`, the hidden field is `suggestion.value`, and you write `name` on it yourself.
+The code is empty when the user typed something not in the list, or has no JavaScript, and the server then looks up the text. With `lt.suggestion()`, the hidden field is `suggestion.value`, and you write `name` on it yourself.
 
-A code the web component did not write belongs to the text in the field at that moment. While the user types, update only the list, as the Datastar tab does. An update of the whole field writes its code, but not always its text:
+While the user types, update only the list, as the Datastar tab does. An update of the whole field does not always write its text:
 
 | Update | The text in the field |
 | --- | --- |
@@ -221,9 +221,11 @@ A code the web component did not write belongs to the text in the field at that 
 | idiomorph, as htmx morphs by default | Written |
 | idiomorph with `ignoreActiveValue` | Kept while the field has focus |
 
-Where it is kept, the user's text goes with the server's code. Send the field back with the text and code the request carried. With Datastar and `ignoreActiveValue`, the pair can still be wrong if the user typed meanwhile, which is not solved yet.
+Where the text is kept, it goes with the server's code. Send back the text and code the request carried. With Datastar and `ignoreActiveValue`, the pair can still be wrong if the user typed meanwhile.
 
-In React, a render writes `defaultValue` on the hidden field again. Keep the text and the code in state instead, set the code from `suggestion-select`, and empty it when the text changes:
+An empty code does not take a choice back: while the chosen text is in the field, the web component writes its code again. To take a choice back, send the field with an empty text and code through idiomorph without `ignoreActiveValue`, or patch it with Datastar's `mode replace`.
+
+In React, a render writes `defaultValue` on the hidden field again. Keep the text and code in state instead:
 
 ```tsx
 const [breaker, setBreaker] = useState("")
@@ -246,7 +248,7 @@ useEffect(() => {
 </lt-suggestion>
 ```
 
-If your script takes the choice from the event `suggestion-select` instead, for example because the user can choose several, leave out the hidden field and `name`.
+If your script takes the choice from `suggestion-select` instead, for example because the user can choose several, leave out the hidden field and `name`.
 
 ## When you filter the list yourself
 
@@ -383,4 +385,5 @@ See [Customising](../../customising/).
 | A page with hundreds of suggestions is slow to show | Write an id on each label and `aria-labelledby` with it on the list, as `lt.suggestion()` does. `defineLt()` then does not look the label up for each field, which makes the registration two to three times faster in Chromium and Firefox |
 | The console says "found no `<label>`", or "`<label>` is not connected to the field" | Write `for` on the label and the same `id` on the field |
 | The console says "for on the label pointed to a different id than the field's" | The web component corrected it, but the field has no name without JavaScript. Correct it in the template |
+| After Back with htmx, the field is empty and the form still sends the old code | htmx showed a copy of the page it saved, which has the code but not the text. Write `hx-history="false"` on the page, as in [When the server updates the page](../../when-the-server-updates-the-page/) |
 | The console says "a server update replaced the field and lost what the user had typed" | The field had another id than last time. [Make the id from a key in the data](../../when-the-server-updates-the-page/#an-id-in-a-loop) |

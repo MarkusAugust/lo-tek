@@ -737,7 +737,16 @@ fn a_component_of_a_server_template_can_be_the_control() {
             "a.blade.php",
             &format!("<lt-session-timeout><p>Ends soon</p>{inner}</lt-session-timeout>"),
         );
-        // On the page the server sent, the element is what it is.
+    }
+    // On the page the server sent, the element is what it is: a name with a
+    // dot or a colon is no element the check reads, and the field has no
+    // control. `<x-input />` opens an empty custom element, which is a place
+    // a script may fill, as `<lt-field>` itself counts it (below).
+    for inner in [
+        "<x-forms.input name=\"email\" />",
+        "<livewire:email-input />",
+    ] {
+        let field = format!("<lt-field><label class=\"lt-label\">Email</label>{inner}</lt-field>");
         assert_eq!(one("page", &field).0, "field-without-control", "{field}");
     }
     // Vue's <component> is an element of no meaning in any other template.
@@ -751,10 +760,24 @@ fn a_component_of_a_server_template_can_be_the_control() {
     );
     // A custom element is sent as it is in a template language without
     // components of the server's, and in Blade one that is not Blade's own.
+    // Empty, it is a place a script fills later, as an Astro island is, and
+    // `<lt-field>` says nothing about it (`awaitsContent` in
+    // `host-element.ts`, since 0.52.0): the check says the same. With
+    // content of its own and no control, it is an element like any other.
     let custom =
         "<lt-field><label class=\"lt-label\">Codename</label><fancy-input name=\"codename\"></fancy-input></lt-field>";
-    for file in ["a.html", "a.twig", "a.jinja", "a.erb", "a.blade.php"] {
-        assert_eq!(one(file, custom).0, "field-without-control", "{file}");
+    let filled =
+        "<lt-field><label class=\"lt-label\">Codename</label><fancy-input name=\"codename\">Codename</fancy-input></lt-field>";
+    for file in [
+        "a.html",
+        "a.twig",
+        "a.jinja",
+        "a.erb",
+        "a.blade.php",
+        "page",
+    ] {
+        clean(file, custom);
+        assert_eq!(one(file, filled).0, "field-without-control", "{file}");
     }
     // A name with a colon is a tag the template language reads itself, as
     // JSP's <c:if>, Razor's <vc:email> and Livewire's.
@@ -1179,4 +1202,351 @@ fn a_fragment_named_in_a_value_gives_no_part() {
     ] {
         assert_eq!(one("a.html", html).0, "dialog-without-dialog", "{html}");
     }
+}
+
+/// A part a script puts in later is not missing: an empty custom element
+/// that is not LO-TEK's, as the `<astro-island>` of a `client:only` island,
+/// and a React Suspense boundary not yet shown, whose opening comment is
+/// `$?`, `$~` or `$!`. The components say nothing about either
+/// (`awaitsContent` in `host-element.ts`), and the check says the same, in
+/// every reading. An icon font's empty `<i>`, an empty `<span>` and an empty
+/// element in SVG are never filled, and the part is still missing.
+#[test]
+fn a_part_still_to_come_is_not_missing() {
+    let island =
+        "<astro-island uid=\"Z1\" component-url=\"/DateIsland.js\" client=\"only\"></astro-island>";
+    let label = "<label class=\"lt-label\">Deliver by</label>";
+    let help = "<p class=\"lt-help-text\">A day's warning.</p>";
+    for file in ["page", "a.html", "a.twig"] {
+        clean(file, &format!("<lt-field>{label}{island}{help}</lt-field>"));
+        clean(
+            file,
+            &format!("<lt-field>{label}<div class=\"slot\">{island}</div></lt-field>"),
+        );
+        for marker in ["$?", "$~", "$!"] {
+            clean(
+                file,
+                &format!("<lt-field>{label}<!--{marker}--><template id=\"B:0\"></template><!--/$-->{help}</lt-field>"),
+            );
+        }
+        for tag in ["lt-dialog", "lt-popover", "lt-session-timeout"] {
+            clean(file, &format!("<{tag}><p>Soon</p>{island}</{tag}>"));
+        }
+        clean(
+            file,
+            &format!("<lt-popover><button type=\"button\">Actions</button>{island}</lt-popover>"),
+        );
+    }
+    // A boundary that has been shown is `$`, and its content is all there is.
+    assert_eq!(
+        one(
+            "page",
+            &format!("<lt-field>{label}<!--$--><span>Soon</span><!--/$--></lt-field>")
+        )
+        .0,
+        "field-without-control"
+    );
+    for (inner, rule) in [
+        ("<i class=\"icon\"></i>", "field-without-control"),
+        ("<span></span>", "field-without-control"),
+        ("<lt-rows></lt-rows>", "field-without-control"),
+        (
+            "<svg aria-hidden=\"true\"><font-face></font-face></svg>",
+            "field-without-control",
+        ),
+        (
+            "<astro-island>Loading</astro-island>",
+            "field-without-control",
+        ),
+        (
+            "<astro-island><span></span></astro-island>",
+            "field-without-control",
+        ),
+        (
+            "<template><astro-island></astro-island></template>",
+            "field-without-control",
+        ),
+    ] {
+        let field = format!("<lt-field>{label}{inner}</lt-field>");
+        assert_eq!(one("page", &field).0, rule, "{field}");
+    }
+    assert_eq!(
+        one(
+            "page",
+            "<lt-dialog><span class=\"spacer\"></span><h2>Confirm</h2></lt-dialog>"
+        )
+        .0,
+        "dialog-without-dialog"
+    );
+    // The comment is the framework's only in the host's own markup: in a
+    // value or a script it is text.
+    assert_eq!(
+        one(
+            "page",
+            &format!("<lt-field>{label}<p title=\"<!--$?-->\">Soon</p></lt-field>")
+        )
+        .0,
+        "field-without-control"
+    );
+}
+
+/// Whether an element is empty is `textContent.trim()` in the component, so
+/// the check decodes the character references and takes away what
+/// JavaScript's `trim()` takes away, and nothing else: `&nbsp;`, `&#32;` and
+/// U+3000 are blank, U+0085 is text.
+#[test]
+fn a_place_still_to_come_is_empty_as_trim_sees_it() {
+    let label = "<label class=\"lt-label\">Deliver by</label>";
+    for blank in [
+        "&nbsp;", "&#32;", "&#x20;", "&ensp;", "\u{3000}", "\u{feff}", " \n\t",
+    ] {
+        clean(
+            "page",
+            &format!("<lt-field>{label}<my-x>{blank}</my-x></lt-field>"),
+        );
+    }
+    for text in ["\u{85}", "&#133;", "&hellip;", "x"] {
+        let field = format!("<lt-field>{label}<my-x>{text}</my-x></lt-field>");
+        assert_eq!(one("page", &field).0, "field-without-control", "{field}");
+    }
+}
+
+/// What the component sees in a real DOM decides: an element in an SVG
+/// `<foreignObject>` or a MathML `<mi>` is HTML, what is in a `<noscript>`
+/// is text with scripting on, and `--!>` ends a comment.
+#[test]
+fn a_place_still_to_come_is_what_the_browser_parses() {
+    let label = "<label class=\"lt-label\">Deliver by</label>";
+    for inner in [
+        "<svg><foreignObject><my-x></my-x></foreignObject></svg>",
+        "<svg><g><foreignObject><div><my-x></my-x></div></foreignObject></g></svg>",
+        "<math><mi><my-x></my-x></mi></math>",
+        "<!--$?--!><template id=\"B:0\"></template><!--/$-->",
+    ] {
+        clean("page", &format!("<lt-field>{label}{inner}</lt-field>"));
+    }
+    for inner in [
+        "<noscript><my-x></my-x></noscript>",
+        "<noscript><!--$?--><template></template><!--/$--></noscript>",
+        "<svg><foreignObject><svg><my-x></my-x></svg></foreignObject></svg>",
+        "<svg><mi><my-x></my-x></mi></svg>",
+    ] {
+        let field = format!("<lt-field>{label}{inner}</lt-field>");
+        assert_eq!(one("page", &field).0, "field-without-control", "{field}");
+    }
+}
+
+/// In a template too, React's comment counts only where it is a comment, not
+/// in a value or a script.
+#[test]
+fn a_boundary_in_a_template_is_a_comment_of_its_own() {
+    let label = "<label class=\"lt-label\">X</label>";
+    for file in ["page", "a.html"] {
+        for inner in [
+            "<p title=\"<!--$?-->\">x</p>",
+            "<script>const a = \"<!--$?-->\"</script>",
+        ] {
+            let field = format!("<lt-field>{label}{inner}</lt-field>");
+            assert_eq!(
+                one(file, &field).0,
+                "field-without-control",
+                "{file}: {field}"
+            );
+        }
+    }
+}
+
+/// `lt.sessionTimeout()` writes `aria-describedby` on the dialog since
+/// 0.52.0, pointing at `session.description`. A page that leaves the
+/// description out has an id that is not there, which is an error as
+/// before, and the message names the part to write, not only the id.
+#[test]
+fn a_session_timeout_without_its_description_is_told_what_to_write() {
+    let page = |description: &str| {
+        format!("<lt-session-timeout class=\"lt-session-timeout\" data-ignore-morph><dialog class=\"lt-session-timeout__dialog\" role=\"alertdialog\" aria-labelledby=\"session-title\" aria-describedby=\"session-title-description\"><h2 class=\"lt-session-timeout__title\" id=\"session-title\">Your session is ending</h2><p class=\"lt-session-timeout__text\">Your session ends in <span class=\"lt-session-timeout__count\" aria-hidden=\"true\"></span>.</p><span class=\"lt-sr-only\" role=\"status\"></span>{description}<form class=\"lt-session-timeout__actions\" method=\"dialog\"><button class=\"lt-button\" value=\"extend\">Stay connected</button><button class=\"lt-button\" data-variant=\"secondary\" value=\"logout\">Log out</button></form></dialog></lt-session-timeout>")
+    };
+    let all = found("page", &page(""));
+    assert_eq!(all.len(), 1, "{all:?}");
+    let f = &all[0];
+    assert_eq!(f.rule, "id-not-found");
+    assert_eq!(f.severity, lotek_core::types::Severity::Error);
+    for words in [
+        "aria-describedby=\"session-title-description\"",
+        "<lt-session-timeout>",
+        "<span class=\"lt-session-timeout__description\" id=\"session-title-description\" hidden></span>",
+        "session.description",
+    ] {
+        assert!(f.message.contains(words), "{words}: {}", f.message);
+    }
+    clean(
+        "page",
+        &page("<span class=\"lt-session-timeout__description\" id=\"session-title-description\" hidden></span>"),
+    );
+    // Another dialog keeps the message about any description.
+    let other = found(
+        "page",
+        "<dialog aria-label=\"Archive\" aria-describedby=\"gone\"><p>Archive?</p></dialog>",
+    );
+    assert!(
+        other
+            .iter()
+            .all(|f| !f.message.contains("lt-session-timeout")),
+        "{other:?}"
+    );
+}
+
+/// The session timeout's hint is for its description only: the id the
+/// builder writes, `<titleId>-description`, or any id while the dialog has
+/// no description. Another id in the same `aria-describedby`, and a dialog
+/// in the warning that is not its own, keep the message about any
+/// description.
+#[test]
+fn the_session_timeout_hint_is_for_its_description() {
+    let timeout = |describedby: &str, inside: &str| {
+        format!("<lt-session-timeout><dialog class=\"lt-session-timeout__dialog\" role=\"alertdialog\" aria-labelledby=\"session-title\" aria-describedby=\"{describedby}\"><h2 class=\"lt-session-timeout__title\" id=\"session-title\">Your session is ending</h2>{inside}<form method=\"dialog\"><button class=\"lt-button\" value=\"extend\">Stay connected</button></form></dialog></lt-session-timeout>")
+    };
+    let hinted = |page: &str| -> Vec<bool> {
+        found("page", page)
+            .iter()
+            .filter(|f| f.rule == "id-not-found")
+            .map(|f| f.message.contains("lt-session-timeout__description"))
+            .collect()
+    };
+    let description = "<span class=\"lt-session-timeout__description\" id=\"sd\" hidden></span>";
+    // The description is there, and the other id is the author's own text.
+    assert_eq!(hinted(&timeout("own-text sd", description)), [false]);
+    // The id the builder writes is missing, beside the author's.
+    assert_eq!(
+        hinted(&timeout("own-text session-title-description", "")),
+        [false, true]
+    );
+    // No description at all: any missing id may be the one meant for it.
+    assert_eq!(hinted(&timeout("sd", "")), [true]);
+    // A dialog inside the warning's dialog is not the warning's.
+    let nested = timeout(
+        "sd",
+        &format!("{description}<dialog aria-label=\"Help\" aria-describedby=\"gone\"></dialog>"),
+    );
+    assert_eq!(hinted(&nested), [false]);
+}
+
+/// r3-4: `lt.term()`, `Lt.term()` and the recipes write
+/// `aria-expanded="false"` on the word from the start, since Safari exposes no
+/// state for an `aria-expanded` that only a script writes, and VoiceOver then
+/// says neither collapsed nor expanded. A word written by hand without it is a
+/// warning, in a template and on a page.
+#[test]
+fn a_term_word_without_aria_expanded_is_a_warning() {
+    let entry = "<dl><div class=\"lt-term__entry\" id=\"t\"><dt>Act of God</dt><dd>Not covered.</dd></div></dl>";
+    let old = format!("<p>An <lt-term><a class=\"lt-term\" href=\"#t\" aria-details=\"t\">act of God</a></lt-term>.</p>{entry}");
+    for file in ["page", "a.html", "a.tsx", "a.astro", "a.vue"] {
+        let all = found(file, &old);
+        assert_eq!(all.len(), 1, "{file}: {all:?}");
+        let f = &all[0];
+        assert_eq!(f.rule, "term-without-expanded", "{file}");
+        assert_eq!(f.severity, lotek_core::types::Severity::Warning);
+        assert!(
+            f.message.contains("aria-expanded=\"false\""),
+            "{}",
+            f.message
+        );
+        assert!(f.message.contains("Safari"), "{}", f.message);
+        assert!(f.link.ends_with("/components/term/"), "{}", f.link);
+        let fix = f.fix.as_ref().expect("a fix");
+        assert_eq!(fix.edits.len(), 1);
+        let text = utf16(&written(file, &old));
+        let e = &fix.edits[0];
+        let mut fixed = text[..e.start].to_vec();
+        fixed.extend(utf16(&e.text));
+        fixed.extend(&text[e.end..]);
+        assert_eq!(
+            found(file, &lossy(&fixed)[..]).len(),
+            0,
+            "{file}: {}",
+            lossy(&fixed)
+        );
+    }
+    // A template without the glossary is reported too: the link is all it needs.
+    assert_eq!(
+        one("a.html", "<lt-term><a href=\"#t\">act of God</a></lt-term>").0,
+        "term-without-expanded"
+    );
+
+    // What the builder and the recipes write, and what a template binds.
+    let new = old.replace(
+        "aria-details=\"t\"",
+        "aria-details=\"t\" aria-expanded=\"false\"",
+    );
+    for file in ["page", "a.html"] {
+        clean(file, &new);
+    }
+    for (file, word) in [
+        ("a.tsx", "<a {...signal.word}>act of God</a>"),
+        (
+            "a.tsx",
+            "<a className=\"lt-term\" href=\"#t\" aria-expanded={open}>act of God</a>",
+        ),
+        ("a.astro", "<a {...term.word}>act of God</a>"),
+        ("a.vue", "<a v-bind=\"term.word\">act of God</a>"),
+        (
+            "a.vue",
+            "<a href=\"#t\" :aria-expanded=\"open\">act of God</a>",
+        ),
+        (
+            "a.html",
+            "<a href=\"#t\" th:aria-expanded=\"${open}\">act of God</a>",
+        ),
+        (
+            "a.html",
+            "<a href=\"#t\" th:attr=\"aria-expanded=${open}\">act of God</a>",
+        ),
+        (
+            "a.html",
+            "<a href=\"#t\" [attr.aria-expanded]=\"open\">act of God</a>",
+        ),
+        (
+            "a.html",
+            "<a href=\"#t\" data-attr:aria-expanded=\"$open\">act of God</a>",
+        ),
+        (
+            "a.html",
+            "<a href=\"#t\" data-attr-aria-expanded=\"$open\">act of God</a>",
+        ),
+        (
+            "a.html",
+            "<a href=\"#t\" data-th-aria-expanded=\"${open}\">act of God</a>",
+        ),
+        (
+            "a.html",
+            "<a href=\"#t\" data-th-attr=\"aria-expanded=${open}\">act of God</a>",
+        ),
+        (
+            "a.html",
+            "<a href=\"#t\" aria-expanded=\"@open\">act of God</a>",
+        ),
+        (
+            "a.html",
+            "<a href=\"#t\" aria-expanded=\"{{ .Open }}\">act of God</a>",
+        ),
+        ("a.html", "<a href=\"#{{ .Id }}\">act of God</a>"),
+        ("a.html", "<a href=\"{{ .Href }}\">act of God</a>"),
+    ] {
+        clean(file, &format!("<lt-term>{word}</lt-term>"));
+    }
+
+    // A link that points at something that is not an entry expands nothing,
+    // and the component takes aria-expanded away: term-without-entry says what
+    // is wrong.
+    let dt = "<lt-term><a href=\"#t\">act of God</a></lt-term><dl><div><dt id=\"t\">Act</dt><dd>Not.</dd></div></dl>";
+    assert_eq!(one("page", dt).0, "term-without-entry");
+    clean("a.html", dt);
+    assert_eq!(
+        one("page", "<lt-term><a href=\"#t\">act of God</a></lt-term>").0,
+        "term-without-entry"
+    );
+    // A link with the class and no <lt-term> has no card to expand.
+    clean(
+        "a.html",
+        "<a class=\"lt-term\" href=\"#t\" aria-details=\"t\">act of God</a>",
+    );
 }

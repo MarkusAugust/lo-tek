@@ -356,8 +356,9 @@ const cases: Case[] = [
   {
     // On the page, since in a template a custom element can be a component
     // of the server's, as Blade's <x-input />, which renders the control.
+    // With text in it, since an empty one is a place a script fills later.
     name: "a web component whose name starts with select is not a control",
-    html: `<lt-field><label-x>N</label-x><select-all></select-all></lt-field>`,
+    html: `<lt-field><label-x>N</label-x><select-all>All</select-all></lt-field>`,
     page: true,
     count: 1,
     mentions: ["found no control"],
@@ -545,6 +546,23 @@ const cases: Case[] = [
     mentions: ["found no control", "<input>, <textarea> or <select>"],
     severity: "warning",
     covers: "lt-field",
+  },
+  {
+    name: "page: a field whose control an Astro island or a React boundary still has to give",
+    html: `<lt-field><label class="lt-label">Deliver by</label><astro-island uid="Z1" client="only"></astro-island></lt-field>
+<lt-field><label class="lt-label">Deliver by</label><!--$?--><template id="B:0"></template><!--/$--></lt-field>
+<lt-dialog><astro-island></astro-island></lt-dialog>
+<lt-popover><astro-island></astro-island></lt-popover>
+<lt-session-timeout><astro-island></astro-island></lt-session-timeout>`,
+    count: 0,
+    page: true,
+  },
+  {
+    name: "page: an icon font's empty <i> is no place a control comes later",
+    html: `<lt-field><label class="lt-label">Deliver by</label><i class="icon"></i></lt-field>`,
+    count: 1,
+    page: true,
+    rule: "field-without-control",
   },
   {
     name: "a hidden input is not a control, as in the component",
@@ -1238,6 +1256,23 @@ cases.push(
       "Write that id on the text that describes this element, or take it out of aria-describedby.",
     ],
     notMentions: ["for on the label", "lt.field(", "the field"],
+  },
+  {
+    // lt.sessionTimeout() writes aria-describedby on the dialog since 0.52.0,
+    // and a page from before has no description for it to point at.
+    name: "page: a session timeout's dialog without its description is told to write the part",
+    html: `<lt-session-timeout><dialog class="lt-session-timeout__dialog" role="alertdialog" aria-labelledby="session-title" aria-describedby="session-title-description"><h2 class="lt-session-timeout__title" id="session-title">Your session is ending</h2><form class="lt-session-timeout__actions" method="dialog"><button class="lt-button" value="extend">Stay connected</button></form></dialog></lt-session-timeout>`,
+    count: 1,
+    page: true,
+    severity: "error",
+    rule: "id-not-found",
+    covers: "session-title-description",
+    link: "https://lo-tek.sobernetics.no/components/session-timeout/",
+    mentions: [
+      '<span class="lt-session-timeout__description" id="session-title-description" hidden></span>',
+      "session.description",
+    ],
+    notMentions: ["Write that id on the text that describes this element"],
   },
   {
     name: "page: aria-labelledby points at an id that does not exist",
@@ -2241,9 +2276,40 @@ cases.push(
   },
   {
     name: "a term with its glossary entry",
-    html: `<p><lt-term><a class="lt-term" href="#term-signal">signals</a></lt-term></p><dl><div class="lt-term__entry" id="term-signal"><dt>Signal</dt><dd>A value.</dd></div></dl>`,
+    html: `<p><lt-term><a class="lt-term" href="#term-signal" aria-expanded="false">signals</a></lt-term></p><dl><div class="lt-term__entry" id="term-signal"><dt>Signal</dt><dd>A value.</dd></div></dl>`,
     count: 0,
     page: true,
+  },
+  {
+    name: "a term written by hand without aria-expanded, on a page",
+    html: `<p><lt-term><a class="lt-term" href="#term-signal" aria-details="term-signal">signals</a></lt-term></p><dl><div class="lt-term__entry" id="term-signal"><dt>Signal</dt><dd>A value.</dd></div></dl>`,
+    count: 1,
+    page: true,
+    rule: "term-without-expanded",
+    severity: "warning",
+    link: "https://lo-tek.sobernetics.no/components/term/",
+    mentions: ['aria-expanded="false"', "lt.term()", "Safari", "VoiceOver"],
+    covers: "a",
+    fixed: `<p><lt-term><a aria-expanded="false" class="lt-term" href="#term-signal" aria-details="term-signal">signals</a></lt-term></p><dl><div class="lt-term__entry" id="term-signal"><dt>Signal</dt><dd>A value.</dd></div></dl>`,
+    fixPreferred: true,
+  },
+  {
+    name: "a term written by hand without aria-expanded, in a template",
+    html: `<p><lt-term><a href="#term-signal">signals</a></lt-term></p>`,
+    count: 1,
+    rule: "term-without-expanded",
+    severity: "warning",
+    fixed: `<p><lt-term><a aria-expanded="false" href="#term-signal">signals</a></lt-term></p>`,
+  },
+  {
+    name: "a term whose aria-expanded the template binds",
+    html: `<p><lt-term><a href="#term-signal" th:aria-expanded="\${open}">a</a></lt-term><lt-term><a href="#term-signal" :aria-expanded="open">b</a></lt-term><lt-term><a href="#term-signal" [attr.aria-expanded]="open">c</a></lt-term><lt-term><a href="#term-signal" data-attr:aria-expanded="$open">d</a></lt-term><lt-term><a href="#term-signal" aria-expanded="@open">e</a></lt-term><lt-term><a href="#term-signal" aria-expanded="{{ .Open }}">f</a></lt-term><lt-term><a {...signal.word}>g</a></lt-term><lt-term><a href="#term-signal" data-th-aria-expanded="\${open}">h</a></lt-term><lt-term><a href="#term-signal" data-th-attr="aria-expanded=\${open}">i</a></lt-term><lt-term><a href="#term-signal" data-attr-aria-expanded="$open">j</a></lt-term></p>`,
+    count: 0,
+  },
+  {
+    name: "a link with lt-term outside <lt-term> expands nothing",
+    html: `<p><a class="lt-term" href="#term-signal">signals</a></p>`,
+    count: 0,
   },
   {
     name: "a term pointing at an id the page does not have",
@@ -2277,7 +2343,7 @@ cases.push(
   },
   {
     name: "a term in a template, where the glossary can be in another file",
-    html: `<p><lt-term><a class="lt-term" href="#term-signal">signals</a></lt-term></p>`,
+    html: `<p><lt-term><a class="lt-term" href="#term-signal" aria-expanded="false">signals</a></lt-term></p>`,
     count: 0,
   },
   {

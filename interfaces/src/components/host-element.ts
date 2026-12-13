@@ -872,7 +872,8 @@ export function parentAcross(node: Element): Element | null {
 
 /**
  * Whether nobody has acted on the page yet: the focus is on `<body>`, or on
- * an element the page gave it with `autofocus`.
+ * an element the page gave it with `autofocus` and the user has not typed
+ * in.
  *
  * A component that meets what the page arrived with later, when its script
  * comes after the page or the content after the script, may move the focus
@@ -880,12 +881,136 @@ export function parentAcross(node: Element): Element | null {
  * field the user was typing in, and a record a link pointed to scrolled the
  * page away from it. A focus the page gave with `autofocus` is the page's: a
  * failed sign-in with `autofocus` on its e-mail field must still move the
- * focus to the message, and a shared link still show its record.
+ * focus to the message, and a shared link still show its record. Until the
+ * user types there: the rest of what they typed went to the message.
  */
 export function nobodyActed(node: Node): boolean {
   const page = documentOf(node)
   const active = page.activeElement
-  return !active || active === page.body || active.hasAttribute("autofocus")
+  if (!active || active === page.body) return true
+  return active.hasAttribute("autofocus") && !typedIn(active)
+}
+
+/**
+ * Whether the user has typed in a field: its value is not the one the page
+ * arrived with, and the page has had a gesture, a key or a click.
+ *
+ * Both, because neither is enough. A screen reader user who moves in the
+ * field with the arrow keys before the message comes has made a gesture and
+ * changed nothing, and must still hear it. A password manager that fills the
+ * user name changes the value without a gesture, and must not keep the
+ * message from the user. A late script has no other way to know: the events
+ * came before it, and nothing listens from import.
+ *
+ * Chromium, Firefox and WebKit have `navigator.userActivation`, and the
+ * tests of `nobodyActed` ask each of them. Where it is missing, the value
+ * alone decides, and a fill counts as typing.
+ *
+ * A field the browser has filled matches `:autofill` until the user edits
+ * it, and is not typed in either: Chromium can keep a filled value from
+ * script until the first key or click, which would then look like typing.
+ *
+ * A server that writes the `value` attribute of a field nobody has typed in
+ * changes the value too, so the field is still the page's. What this cannot
+ * see, the focus is taken as before: typing that leaves the value as it was
+ * (written and deleted again, or a number not finished, which reads as
+ * empty), and content that can be edited (`contenteditable`), which has no
+ * value the page arrived with. Nor a React input whose `value` comes from
+ * state, since React writes the same in the `value` attribute, but only when
+ * the user typed after hydration and the component was defined after it.
+ * Typing before hydration leaves the server's attribute, and the components
+ * `frameworks.mdx` defines at the top of the module see it.
+ *
+ * The other way, and narrow, after any gesture of the user the field counts
+ * as typed in and the focus stays there: a field a script filled when the
+ * page loaded, as Datastar's `data-bind` does from another signal, and in
+ * WebKit a list without `selected` whose first option is in a disabled
+ * `<optgroup>`. WebKit's parser chooses that option, and its reset the
+ * first that can be chosen (WebKit 26.4, 2026-12-13).
+ */
+function typedIn(field: Element): boolean {
+  const activation: UserActivation | undefined =
+    windowOf(field).navigator.userActivation
+  if (activation && !activation.hasBeenActive) return false
+  try {
+    if (field.matches(":autofill")) return false
+  } catch {
+    // A browser that does not know the selector says so with an error.
+  }
+  return changedFromMarkup(field)
+}
+
+/**
+ * Whether a field's value, choice or tick is not what its markup gives. A
+ * copy of the field is made from what its markup says, in a `<form>` that is
+ * not in the page, and the form is reset, so the browser's own rules decide:
+ * the first option of a list without `selected`, black in a colour field and
+ * the middle of a range without `value`.
+ *
+ * Not the markup read again from `outerHTML`: a page that requires Trusted
+ * Types throws on that string. Not `cloneNode()` either: a clone of a list
+ * makes again what its options contain, and runs the constructor of a
+ * component there. Not a document without a window, where Chromium and
+ * WebKit do not reset a form.
+ */
+function changedFromMarkup(field: Element): boolean {
+  const kind = field.localName
+  if (kind !== "input" && kind !== "textarea" && kind !== "select") return false
+  const page = documentOf(field)
+  const form = page.createElement("form")
+  const fresh = form.appendChild(page.createElement(kind))
+  if (kind === "select") {
+    copyAttributes(field, fresh, ["multiple", "size"])
+    // A group is copied as a group, so its `disabled` is the browser's.
+    const groups = new Map<Element, Element>()
+    for (const option of (field as HTMLSelectElement).options) {
+      const group = option.parentElement
+      let into: Element = fresh
+      if (group?.localName === "optgroup") {
+        into =
+          groups.get(group) ?? fresh.appendChild(page.createElement("optgroup"))
+        copyAttributes(group, into, ["disabled"])
+        groups.set(group, into)
+      }
+      copyAttributes(option, into.appendChild(page.createElement("option")), [
+        "selected",
+        "disabled",
+      ])
+    }
+  } else if (kind === "textarea") {
+    fresh.textContent = (field as HTMLTextAreaElement).defaultValue
+  } else {
+    // What the value of a fresh input is made from: its type, the limits a
+    // range or a date is held to, the list of an e-mail field, and the
+    // alpha and colour space of a colour field.
+    copyAttributes(field, fresh, [
+      "type",
+      "min",
+      "max",
+      "step",
+      "multiple",
+      "alpha",
+      "colorspace",
+      "value",
+      "checked",
+    ])
+  }
+  form.reset()
+  if (kind === "select") {
+    const chosen = (list: Element) =>
+      Array.from((list as HTMLSelectElement).options, (o) => o.selected).join()
+    return chosen(fresh) !== chosen(field)
+  }
+  const [live, markup] = [field, fresh] as HTMLInputElement[]
+  return markup.value !== live.value || markup.checked !== live.checked
+}
+
+/** Copies those of `names` that `from` has to `to`. */
+function copyAttributes(from: Element, to: Element, names: string[]): void {
+  for (const name of names) {
+    const value = from.getAttribute(name)
+    if (value !== null) to.setAttribute(name, value)
+  }
 }
 
 /** The window of the document a node is in. See `documentOf()`. */

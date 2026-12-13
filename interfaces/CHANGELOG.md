@@ -52,11 +52,19 @@ breaking. Adding is not: a new component, attribute, value, option, flag,
 operation on `Core` or field in a result comes in a minor version, as do
 fixes that do not change the markup. So code that implements `Core` itself
 must expect a new operation in a minor version, and code that reads a
-result must accept a field it does not know. A result is for reading: a new
-field changes the constructor of its class in Kotlin. A new value grows
-the closed type that lists the values, a union in TypeScript and an enum in
-Kotlin, so code that goes through every value, with a `when` without
-`else` or a `switch` that ends in `never`, must expect one more.
+result must accept a field it does not know. A new option of a builder
+function is optional and comes after the options it had, so `Lt` in Java
+and Kotlin keeps each option in its place and type, and a call that passes
+them by position means what it meant. A class compiled from Java keeps
+running, since `@JvmOverloads` leaves a method for each number of options.
+Kotlin code is compiled again after an upgrade, as after any new parameter
+with a default in Kotlin: a call that leaves out an option goes through a
+method that takes them all, and the new option changes it. A result is
+for reading: a new field changes the constructor of its class in Kotlin. A
+new value grows the closed type that lists the values, a union in
+TypeScript and an enum in Kotlin, so code that goes through every value,
+with a `when` without `else` or a `switch` that ends in `never`, must
+expect one more.
 
 Not covered: the rule ids of `lotek check` and what each rule reports, since
 a check gets better by finding more, and the wording of a message, which is
@@ -98,8 +106,13 @@ says so under "Breaking".
   component started, and its server rendering wrote `className="lt-toast"`.
   React 18 and 19 both write `class` on a custom element as `class`. The JSX
   types of the web components take `class`. What to do: read `host.class`
-  where you read `host.className`, and join a class of your own with it, as
-  the page on frameworks shows. The other sets from `/react` keep `className`.
+  where you read `host.className`. A class of your own written as
+  `className` beside `{...host}` must now be joined into `class`, as in
+  ``class={`${host.class} app-toast`}``: on a page rendered on the
+  server, React 19 writes `class` and `className` as two `class`
+  attributes, the browser keeps the first, and hydration reports a
+  mismatch. The other sets from `/react` keep
+  `className`.
 - **`lt.table.scroll` and `Lt.table.scroll` are gone.** The constant gave
   the class `lt-table-scroll` alone, and the box around a wide table needs
   `tabindex="0"`, a role and a name as well: without them WebKit's Tab skips
@@ -114,9 +127,11 @@ says so under "Breaking".
   checker, so `Lt.suggestion("breaker", true)` set `warning` where
   `Lt.field("breaker", true)` sets `help`. The options of every builder
   function now come in the order the source declares them. What to do: a
-  call with named arguments, as in Kotlin, needs nothing; a call from Java
-  that passes the suggestion's options by position must put them in the new
-  order.
+  call with named arguments, as in Kotlin, keeps its meaning; a call from
+  Java that passes the suggestion's options by position must put them in
+  the new order. Compile both again: a Java class compiled against 0.51.0
+  can call a method that is still there, as `Lt.suggestion(String,
+  Boolean)`, and set another option without an error.
 - **Every builder function that writes an id throws on an id with
   whitespace,** as `lt.tabs()` already did. `lt.field({ id: "a b",
   help: true })` gave `aria-describedby="a b-help"`, which names "a" and
@@ -180,7 +195,10 @@ says so under "Breaking".
   happened to allow the same values, so a value added to one of them later
   would have renamed it for all. `Size` is now `AvatarSize`, `ParagraphSize`
   and `SpinnerSize`, and `SurfaceVariant` is `CardVariant` and `TagVariant`.
-  `FieldState` and `RequiredMarker` keep their names.
+  `FieldState` and `RequiredMarker` keep their names. `Lt.avatar()`,
+  `Lt.paragraph()`, `Lt.spinner()`, `Lt.card()` and `Lt.tag()` take the
+  new types. What to do: write the new name where your code names the
+  enum, and compile the code that calls them again.
 - **The Maven group is `no.sobernetics`, and the Gradle plugin id is
   `no.sobernetics.lo-tek`.** Change `io.github.markusaugust:lo-tek-…` to
   `no.sobernetics:lo-tek-…` in your build files, and
@@ -195,7 +213,9 @@ says so under "Breaking".
   hidden status element of its own, `.lt-toast__status`, made with the
   first message so that React hydrates the region without a mismatch; that
   message is read a tenth of a second after it shows. A new text written
-  into a message is announced too. `lt.toast()` and
+  into a message is announced too. With Datastar, send the whole message
+  with `mode replace`, since `outer` and `inner` skip what is inside
+  `data-ignore-morph`. `lt.toast()` and
   `Lt.toast()` no longer write `role`, `aria-live` and `aria-atomic` on
   `<lt-toast>`. Markup written by hand or kept from before must take the
   three away: a live `<lt-toast>` has each message read twice, the second
@@ -211,10 +231,10 @@ says so under "Breaking".
   Firefox and VoiceOver said the warning's name and not how much time was
   left. `lt.sessionTimeout()` now gives `description`, a hidden
   `lt-session-timeout__description`, and `aria-describedby` on `dialog`
-  pointing at it, with the id from the new option `descriptionId`, or
-  `<titleId>-description`. `<lt-session-timeout>` fills it with the
-  paragraph and the time in words when the warning opens and at each
-  announcement, and an alertdialog is read with its description as the
+  pointing at it, with the id from the new option `descriptionId`, the
+  last one, or `<titleId>-description`. `<lt-session-timeout>` fills it
+  with the paragraph and the time in words when the warning opens and at
+  each announcement, and an alertdialog is read with its description as the
   focus moves into it. The status is then left empty as the warning opens,
   so Chromium does not say the sentence twice, and says it from 2 minutes
   as before. It is not the status, since Firefox gives no description from
@@ -224,9 +244,12 @@ says so under "Breaking".
   derives it, so a morph does not change it. It is written again after a
   morph sent it empty. What to
   do: write `<span {...session.description}></span>` in the dialog, beside
-  the status. Markup without it works as before, with the status said as
-  the warning opens, and the web component says in the console that the
-  part is missing.
+  the status. In the browser, markup without it works as before, with the
+  status said as the warning opens, and the web component says in the
+  console that the part is missing. Markup from `lt.sessionTimeout()` or
+  `Lt.sessionTimeout()` without it has an `aria-describedby` that points
+  at an id nobody writes, and `lotek check` on the rendered page reports
+  it as `id-not-found`, an error.
 
 ### Added
 
@@ -246,6 +269,17 @@ says so under "Breaking".
   (`warning-after-expiry`). They are warnings, and say nothing about an
   empty host, or one whose content the template or another file decides. A
   run that passed can now fail on them.
+- **`lotek check` reports the word in `<lt-term>` without
+  `aria-expanded`,** with the rule `term-without-expanded`, a warning, and a
+  fix that writes `aria-expanded="false"`. Safari exposes no state for an
+  `aria-expanded` that only the web component writes, so VoiceOver says
+  neither collapsed nor expanded on a link written by hand from before this
+  version; `lt.term()`, `Lt.term()` and the recipes write it. It applies in a
+  template and on a whole page, and not where the attribute is bound, as
+  `th:aria-expanded` or `aria-expanded={open}`, comes from a spread such as
+  `{...term.word}`, or where the link points at something that is not an
+  entry, which `term-without-entry` reports. A run that passed can now fail
+  on it.
 - **`diagnoseMarkup`, `diagnosePage` and `diagnoseRendered` take the
   project's own manifest,** as text in the option `manifest`, as `Lotek` does
   in Kotlin. A test in a project that has taken over components was told
@@ -260,6 +294,19 @@ says so under "Breaking".
 
 ### Changed
 
+- **A new option of a builder function comes after the ones it had,** and
+  the build stops on one declared anywhere else, on a new one that is
+  required, and on a released one with another type or made optional or
+  required. `Lt` in Java and Kotlin takes the options by position, with the
+  required ones first, so one in the middle moves those after it:
+  `Lt.sessionTimeout("session-title", null, 600)`, written for 0.51.0 to set
+  `expiresAt`, set `warnAt` once `descriptionId` was declared second. It is
+  now the last option, and the call means what it meant, in Java and in
+  Kotlin. A class compiled from Java against 0.51.0 also runs, and Kotlin
+  code is compiled again, since a call that leaves out an option goes
+  through a method that now takes `descriptionId` too. The top of this
+  changelog says so for 1.0. The options of `lt` in TypeScript are named,
+  so their order means nothing there.
 - **The top of this changelog says more exactly what 1.0 promises.** The
   `--lt-*` variables it covers are those the manifest and the pages name,
   what a web component writes for its own use is left out, a closed type
@@ -271,16 +318,20 @@ says so under "Breaking".
 - **The page for the suggestion field says how a server sends text and
   code.** The web component takes a code it did not write as the code of
   the text in the field at that moment. While the user types, a server
-  updates only the list. An update of the whole field always writes the
-  code. Datastar keeps the text when its `value` is the one the server
-  sent before, and idiomorph with `ignoreActiveValue` keeps the text of the
-  field with focus, so the form can send the user's text with an old code.
-  A server sends back the text and the code the request carried. With
-  Datastar and with `ignoreActiveValue`, the pair can still be wrong if
-  the user typed while the answer was on its way, which is not solved yet.
-  React keeps the text and the code in state, sets the code from
-  `suggestion-select` and empties it when the text changes, rather than
-  writing an old `defaultValue` on every render.
+  updates only the list. An update of the whole field writes the code,
+  except an empty one while the chosen text is in the field: the web
+  component then writes the choice's code again. Datastar keeps the text
+  when its `value` is the one the server sent before, and idiomorph with
+  `ignoreActiveValue` keeps the text of the field with focus, so the form
+  can send the user's text with an old code. A server sends back the text
+  and the code the request carried. With Datastar and with
+  `ignoreActiveValue`, the pair can still be wrong if the user typed while
+  the answer was on its way, which is not solved yet. To take a choice
+  back, a server sends the field with an empty text and code through
+  idiomorph, or patches it with Datastar's `mode replace`. React keeps the
+  text and the code in state, sets the code from `suggestion-select` and
+  empties it when the text changes, rather than writing an old
+  `defaultValue` on every render.
 - **The frame components do not report a missing part that a script puts
   in an empty element later.** An Astro `client:only` island, or a widget
   that loads late, leaves an empty element where its part comes, and the
@@ -296,6 +347,34 @@ says so under "Breaking".
   the link in the term and the links in the error summary. The other
   messages still come, as those of the session timeout about the parts in
   its dialog.
+- **`lotek check` counts a part still to come as the components do.** A
+  field whose control is in an empty `<astro-island>`, or in a React
+  Suspense boundary not yet shown, gave `field-without-control`, and a
+  dialog, a popover and a session timeout the same, on a page and in a
+  template, so a built Astro site failed the check. The check now leaves
+  them alone, on the same rule as the components: an empty custom element
+  whose name does not begin with `lt-`, and the comments `$?`, `$~` and
+  `$!` React writes before such a boundary. An empty `<fancy-input>` in a
+  field is therefore no longer reported; an icon font's empty `<i>` is.
+- **`lotek check` names the session timeout's description when it is
+  missing.** A page from `lt.sessionTimeout()` or `Lt.sessionTimeout()`
+  without `session.description` has `aria-describedby` on the dialog
+  pointing at an id that is not there, which is `id-not-found`, an error,
+  as before. The message said only to write the id on some text. It now
+  says to write the hidden `<span class="lt-session-timeout__description">`
+  with that id in the dialog, as `session.description` gives it, and links
+  to the session timeout's page.
+  boundary that has not been shown on a page rendered on the server now
+  count as a place still to be filled, as an empty component already did.
+  A boundary React renders in the browser leaves nothing in the page, so
+  its part is still reported once and then connected. Any other empty
+  element, as an icon font's `<i>`, does not count. This holds for the
+  message about the part a component cannot work without: the control in
+  the field and the suggestion field, the `<dialog>` in the dialog and the
+  session timeout, the panel and its button in the popover, the table in
+  the rows, the tabs, the link in the term and the links in the error
+  summary. The other messages still come, as those of the session timeout
+  about the parts in its dialog.
 - **`lotek check` reads `for` on a `<label>` and `popovertarget` as one
   id.** It split them on whitespace, as the lists in `aria-describedby`,
   and said that `for="a b"` points at the ids "a" and "b", which do not
@@ -693,9 +772,11 @@ says so under "Breaking".
   focus from the field the user was typing in, and `lt-rows` scrolled the
   page back up to the record the address pointed to. Both now act only
   while nobody has acted: the focus is on `<body>`, or on a field the page
-  gave it with `autofocus`, so a failed sign-in still moves the focus to its
-  message. The record opens either way, and a link the user follows still
-  scrolls to it.
+  gave it with `autofocus` and the user has not typed in, so a failed
+  sign-in still moves the focus to its message. Typing is a value other
+  than the page's after a key or a click: moving in the field with the
+  arrow keys, and a password manager's fill, are not. The record opens
+  either way, and a link the user follows still scrolls to it.
 - **An error summary shown again in place of a shown one carries on where
   it was,** as with a morph. An `outerHTML` or out-of-band swap of the
   shown box, as live validation with htmx does, took the focus from the

@@ -24,6 +24,8 @@ dependencies {
     implementation("com.dylibso.chicory:runtime:1.7.5")
     testImplementation(kotlin("test"))
     testImplementation("org.junit.jupiter:junit-jupiter-params:5.13.4")
+    // `ReleasedParametersTest` reads the names and defaults of `Lt`'s parameters.
+    testImplementation(kotlin("reflect"))
 }
 
 /*
@@ -180,6 +182,7 @@ tasks.test {
     inputs.file(interfaces.resolve("manifest/build-cases.json")).withPathSensitivity(PathSensitivity.NONE)
     inputs.file(interfaces.resolve("manifest/anatomy-cases.json")).withPathSensitivity(PathSensitivity.NONE)
     inputs.file(interfaces.resolve("src/to-html.cases.json")).withPathSensitivity(PathSensitivity.NONE)
+    inputs.file(interfaces.resolve("scripts/released-option-order.json")).withPathSensitivity(PathSensitivity.NONE)
     inputs.file(manifestFile).withPathSensitivity(PathSensitivity.NONE)
     // The schema next to it, which ManifestReaderTest holds its field lists to.
     inputs.file(manifestFile.map { it.asFile.resolveSibling("manifest.schema.json") }).withPathSensitivity(PathSensitivity.NONE)
@@ -188,6 +191,7 @@ tasks.test {
     systemProperty("buildCases", interfaces.resolve("manifest/build-cases.json").absolutePath)
     systemProperty("htmlCases", interfaces.resolve("src/to-html.cases.json").absolutePath)
     systemProperty("anatomyCases", interfaces.resolve("manifest/anatomy-cases.json").absolutePath)
+    systemProperty("releasedParameters", interfaces.resolve("scripts/released-option-order.json").absolutePath)
     systemProperty("webjar", layout.buildDirectory.dir("webjar/META-INF/resources/webjars/lo-tek/$version").get().asFile.absolutePath)
     // The sources jar Maven Central gets, which is where IntelliJ reads the
     // KDoc of `Lt` from. `SourcesJarTest` requires the generated `Lt.kt` in it.

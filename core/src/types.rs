@@ -315,6 +315,7 @@ pub const RULES: &[&str] = &[
     "tab-link-without-panel",
     "tab-without-link",
     "term-without-entry",
+    "term-without-expanded",
     "text-in-label",
     "value-without-field",
     "error-text-contradicts",

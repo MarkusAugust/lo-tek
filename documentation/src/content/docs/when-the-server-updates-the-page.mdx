@@ -43,7 +43,7 @@ The builder functions write these ids for you, except the one on `<tbody>`. If t
 
 If an update replaces an element anyway, and something the user did is lost, the component writes a warning in the console.
 
-**With htmx's history,** Back shows a copy of the page that htmx saved, with what the components had written in it. A record the user had opened is still open until the next update closes it, and a field warns that it found `data-lt-written`. Write `hx-history="false"` on such a page, and htmx fetches it from the server instead.
+**With htmx's history,** Back shows a copy of the page that htmx saved, with what the components had written in it. A record the user had opened is still open until the next update closes it, and a field warns that it found `data-lt-written`. A suggestion field comes back empty with its old code, says nothing, and the form sends the code. Write `hx-history="false"` on such a page, and htmx fetches it from the server instead.
 
 `<lt-toast>`, `<lt-connection-status>` and `<lt-session-timeout>` are different, since they write content of their own. Put them outside the part of the page that is updated, for example last in `<body>`.
 

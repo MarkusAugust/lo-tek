@@ -540,7 +540,7 @@ function letGo(list: HTMLElement, entry: HTMLElement): void {
  * set on the entry.
  *
  * ```html
- * <p>Datastar keeps <lt-term><a class="lt-term" href="#term-signal">signals</a></lt-term> in the browser.</p>
+ * <p>Datastar keeps <lt-term><a class="lt-term" href="#term-signal" aria-expanded="false">signals</a></lt-term> in the browser.</p>
  * <dl>
  *   <div id="term-signal"><dt>Signal</dt><dd>A value Datastar keeps in the browser.</dd></div>
  * </dl>

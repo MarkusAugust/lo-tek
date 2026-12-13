@@ -1,7 +1,11 @@
+/// <reference path="./testing/vite-url.d.ts" />
+
 import { createElement as h } from "react"
 import { hydrateRoot } from "react-dom/client"
 import { renderToString } from "react-dom/server"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import coreUrl from "../core/lotek-core.wasm?url"
+import manifest from "../manifest/manifest.json"
 import { defineLtDialog } from "./components/frame/dialog/lt-dialog"
 import { defineLtErrorSummary } from "./components/frame/error-summary/lt-error-summary"
 import { defineLtField } from "./components/frame/field/lt-field"
@@ -10,6 +14,7 @@ import { defineLtSessionTimeout } from "./components/frame/session-timeout/lt-se
 import { defineLtSuggestion } from "./components/frame/suggestion/lt-suggestion"
 import { defineLtTabs } from "./components/frame/tabs/lt-tabs"
 import { defineLtTerm } from "./components/frame/term/lt-term"
+import { loadCore } from "./diagnostics/core"
 import { lt as ltReact } from "./react"
 import { mount, waitForPaint } from "./testing/a11y"
 
@@ -1183,5 +1188,115 @@ describe("the component reports markup that does not hold together", () => {
     await waitUntilSettled()
 
     expect(warn).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * `lotek check` reports a missing part only where the component does:
+ * `ToCome` in `core/src/parts.rs` is the rule of `awaitsContent` in
+ * `host-element.ts` once more, since the component cannot load the core and
+ * the core cannot see a live page. Each case is markup the two must agree
+ * on: a part still to come, in an Astro island or a React boundary, and an
+ * empty element that is no such place. A change to one rule and not the
+ * other fails here (r1-1, 2026-12-13: the components learnt the rule in
+ * 0.52.0, and `lotek check` went on reporting an Astro page).
+ */
+describe("the check says what the component says about a part still to come", () => {
+  const island = "<astro-island></astro-island>"
+  const label = '<label class="lt-label" for="deliver">Deliver by</label>'
+  const CASES: Record<string, string> = {
+    "a field with an island": `<lt-field>${label}${island}</lt-field>`,
+    "a field with an island in a box": `<lt-field>${label}<div>${island}</div></lt-field>`,
+    "a field with a boundary still to come": `<lt-field>${label}<!--$?--><template id="B:0"></template><!--/$--></lt-field>`,
+    "a field with a boundary to be shown": `<lt-field>${label}<!--$~--><template id="B:1"></template><!--/$--></lt-field>`,
+    "a field with a boundary left to the browser": `<lt-field>${label}<!--$!--><template></template><!--/$--></lt-field>`,
+    "a field with a boundary already shown": `<lt-field>${label}<!--$--><span>Soon</span><!--/$--></lt-field>`,
+    "a field with an empty element of its own": `<lt-field>${label}<fancy-input name="codename"></fancy-input></lt-field>`,
+    "a field with an element of its own that has text": `<lt-field>${label}<fancy-input>Codename</fancy-input></lt-field>`,
+    "a field with an icon": `<lt-field>${label}<i class="icon" aria-hidden="true"></i></lt-field>`,
+    "a field with an empty span": `<lt-field>${label}<span></span></lt-field>`,
+    "a field with an island in a template": `<lt-field>${label}<template>${island}</template></lt-field>`,
+    // Empty is `textContent.trim()`, with the references decoded.
+    "a field with an island holding &nbsp;": `<lt-field>${label}<my-x>&nbsp;</my-x></lt-field>`,
+    "a field with an island holding &#32;": `<lt-field>${label}<my-x>&#32;</my-x></lt-field>`,
+    "a field with an island holding &ensp;": `<lt-field>${label}<my-x>&ensp;</my-x></lt-field>`,
+    "a field with an island holding U+3000": `<lt-field>${label}<my-x>\u3000</my-x></lt-field>`,
+    "a field with an island holding U+FEFF": `<lt-field>${label}<my-x>\uFEFF</my-x></lt-field>`,
+    "a field with an element holding U+0085": `<lt-field>${label}<my-x>\u0085</my-x></lt-field>`,
+    "a field with an element holding &#133;": `<lt-field>${label}<my-x>&#133;</my-x></lt-field>`,
+    // What the browser parses: HTML in <foreignObject>, text in <noscript>,
+    // and a comment that ends with --!>.
+    "a field with an island in foreignObject": `<lt-field>${label}<svg><foreignObject>${island}</foreignObject></svg></lt-field>`,
+    "a field with an island in MathML text": `<lt-field>${label}<math><mi>${island}</mi></math></lt-field>`,
+    "a field with an island in SVG in foreignObject": `<lt-field>${label}<svg><foreignObject><svg>${island}</svg></foreignObject></svg></lt-field>`,
+    "a field with an island in noscript": `<lt-field>${label}<noscript>${island}</noscript></lt-field>`,
+    "a field with a boundary in noscript": `<lt-field>${label}<noscript><!--$?--><template></template><!--/$--></noscript></lt-field>`,
+    "a field with a boundary ending in --!>": `<lt-field>${label}<!--$?--!><template id="B:2"></template><!--/$--></lt-field>`,
+    "a field with a boundary in a value": `<lt-field>${label}<p title="<!--$?-->">Soon</p></lt-field>`,
+    "a dialog with an island": `<lt-dialog><h2>Confirm</h2>${island}</lt-dialog>`,
+    "a dialog with a spacer": `<lt-dialog><span class="spacer"></span><h2>Confirm</h2></lt-dialog>`,
+    "a popover with an island": `<lt-popover><button type="button">Actions</button>${island}</lt-popover>`,
+    "a popover with no panel": `<lt-popover><button type="button">Actions</button><ul><li>Archive</li></ul></lt-popover>`,
+    "a session timeout with an island": `<lt-session-timeout><p>Soon</p>${island}</lt-session-timeout>`,
+    "a session timeout with no dialog": `<lt-session-timeout><p>Soon</p></lt-session-timeout>`,
+  }
+  /** The core's rules for a part the component reports with "found no". */
+  const MISSING = new Set([
+    "field-without-control",
+    "dialog-without-dialog",
+    "popover-without-panel",
+    "popover-without-button",
+    "timeout-without-dialog",
+  ])
+
+  beforeAll(() => {
+    defineLtField()
+    defineLtPopover()
+    defineLtDialog()
+    defineLtSessionTimeout()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it("in every case", async () => {
+    const core = loadCore(await (await fetch(coreUrl)).arrayBuffer())
+    core.loadManifest(JSON.stringify(manifest))
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    const surface = mount(
+      Object.values(CASES)
+        .map((html, i) => `<section data-case="${i}">${html}</section>`)
+        .join(""),
+    )
+    await waitUntilSettled()
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await waitUntilSettled()
+
+    const warned = new Set(
+      warn.mock.calls
+        .filter((call) => String(call[0]).includes("found no"))
+        .map((call) =>
+          (call[1] as Element)
+            .closest("[data-case]")
+            ?.getAttribute("data-case"),
+        ),
+    )
+    const disagree = Object.entries(CASES).flatMap(([name, html], i) => {
+      const component = warned.has(String(i))
+      const check = core
+        .diagnosePage(html)
+        .some((finding) => MISSING.has(finding.rule))
+      return component === check
+        ? []
+        : [
+            `${name}: the component ${component ? "warns" : "is silent"}, the check ${check ? "reports" : "is silent"}`,
+          ]
+    })
+    expect(disagree).toEqual([])
+    // Both sides of the rule are here, or the cases prove nothing.
+    expect(warned.size).toBeGreaterThan(0)
+    expect(warned.size).toBeLessThan(Object.keys(CASES).length)
+    expect(surface.isConnected).toBe(true)
   })
 })
