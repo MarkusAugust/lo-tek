@@ -230,9 +230,10 @@ async function check(
   )
   page.on("pageerror", (error) => {
     // Datastar throws when a request got no answer, after it has said so in
-    // the event `datastar-fetch`, which the app listens for.
+    // the event `datastar-fetch`, which the app listens for. WebKit puts
+    // "Error: " before the name.
     const failed =
-      failsOnPurpose(page) && error.message.startsWith("FetchFailed")
+      failsOnPurpose(page) && /^(Error: )?FetchFailed\b/.test(error.message)
     if (!failed) say(`uncaught: ${error.message}`)
   })
   page.on("console", (message) => {
