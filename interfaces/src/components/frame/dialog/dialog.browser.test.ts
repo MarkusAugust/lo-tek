@@ -1,5 +1,8 @@
 /// <reference path="../../../types/css.d.ts" />
 
+import { createElement as h } from "react"
+import { hydrateRoot } from "react-dom/client"
+import { renderToString } from "react-dom/server"
 import {
   afterEach,
   beforeAll,
@@ -10,6 +13,7 @@ import {
   vi,
 } from "vitest"
 import { userEvent } from "vitest/browser"
+import { lt as ltReact } from "../../../react"
 import {
   expectNoAccessibilityViolations,
   mount,
@@ -287,17 +291,40 @@ describe("lt-dialog", () => {
       expect(document.activeElement?.id).toBe("errors")
     })
 
-  it("keeps the focus in the field the user typed in before the script arrived", async () => {
-    const { tag, d } = sentOpen(
-      () => `${CLOSE}<label for="name">Name</label><input id="name">`,
-    )
-    const field = document.getElementById("name") as HTMLInputElement
-    field.focus()
+  const RENAME = `
+    <label for="client">Client</label><input id="client" value="Aster">
+    <label for="codename">Codename</label><input id="codename">`
+
+  it("moves the focus to the first field when nobody is in the dialog", async () => {
+    const { tag, d } = sentOpen(() => RENAME)
+    ;(document.activeElement as HTMLElement | null)?.blur()
     defineLtDialog(`lt-dialog-${tag}`)
     await waitForPaint()
 
     expect(d.matches(":modal")).toBe(true)
-    expect(document.activeElement).toBe(field)
+    expect(document.activeElement?.id).toBe("client")
+  })
+
+  it("leaves the focus, and what the user types, in the field the user went into before the script arrived", async () => {
+    const { tag, d } = sentOpen(() => RENAME)
+    const codename = document.getElementById("codename") as HTMLInputElement
+    await userEvent.click(codename)
+    await userEvent.keyboard("ma")
+    defineLtDialog(`lt-dialog-${tag}`)
+    await waitForPaint()
+    await userEvent.keyboard("sk")
+
+    expect({
+      modal: d.matches(":modal"),
+      focus: document.activeElement?.id,
+      codename: codename.value,
+      client: (document.getElementById("client") as HTMLInputElement).value,
+    }).toEqual({
+      modal: true,
+      focus: "codename",
+      codename: "mask",
+      client: "Aster",
+    })
   })
 
   it("moves the focus in as before when the summary leaves it alone", async () => {
@@ -2398,5 +2425,55 @@ describe("what a body that scrolls clips", () => {
 
     expect(body.scrollHeight).toBeGreaterThan(body.clientHeight)
     expect(dialog.scrollHeight).toBe(dialog.clientHeight)
+  })
+})
+
+/*
+ * The same with React and server rendering: the server sends the dialog open,
+ * the user is in a field before the script has come, and React hydrates and
+ * the element is defined after. `lt.dialog()` from `/react`, as the page
+ * shows.
+ */
+describe("lt-dialog in React, sent open by the server", () => {
+  it("leaves the focus, and what the user types, in the field the user went into before hydration", async () => {
+    const box = ltReact.dialog({ titleId: "rename-title", open: true })
+    const App = () =>
+      h(
+        "lt-dialog-react",
+        box.host,
+        h(
+          "dialog",
+          box.dialog,
+          h("h2", box.title, "Rename"),
+          h("label", { htmlFor: "client" }, "Client"),
+          h("input", { id: "client", defaultValue: "Aster" }),
+          h("label", { htmlFor: "codename" }, "Codename"),
+          h("input", { id: "codename" }),
+        ),
+      )
+    const surface = mount(renderToString(h(App)))
+    const codename = document.getElementById("codename") as HTMLInputElement
+    await userEvent.click(codename)
+    await userEvent.keyboard("ma")
+
+    const root = hydrateRoot(surface, h(App))
+    defineLtDialog("lt-dialog-react")
+    await waitForPaint()
+    await userEvent.keyboard("sk")
+
+    const d = document.querySelector("dialog") as HTMLDialogElement
+    expect({
+      modal: d.matches(":modal"),
+      focus: document.activeElement?.id,
+      codename: codename.value,
+      client: (document.getElementById("client") as HTMLInputElement).value,
+    }).toEqual({
+      modal: true,
+      focus: "codename",
+      codename: "mask",
+      client: "Aster",
+    })
+    d.close()
+    root.unmount()
   })
 })
