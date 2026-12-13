@@ -737,7 +737,9 @@ export class LtSuggestion extends HostElement {
    * Whether a part has an id another element in the root has too. Counted,
    * and not compared with the first element that has it: a copy put before
    * the field has the ids first, and the field, whose references then lead
-   * to the copy, is not wired again.
+   * to the copy, is not wired again. With `#`, which the browser finds in
+   * its table of ids: `[id="…"]` made Firefox go through every element on
+   * the page for each part.
    */
   private sharesAnId(): boolean {
     const root = this.getRootNode() as Document | ShadowRoot
@@ -752,7 +754,7 @@ export class LtSuggestion extends HostElement {
       (part) =>
         part !== null &&
         part.id !== "" &&
-        root.querySelectorAll(`[id="${CSS.escape(part.id)}"]`).length > 1,
+        root.querySelectorAll(`#${CSS.escape(part.id)}`).length > 1,
     )
   }
 
