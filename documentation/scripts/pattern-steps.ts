@@ -111,24 +111,31 @@ async function becomes<T>(
   )
 }
 
-/** What the date fields say about a date that does not exist. */
-const NO_SUCH_DATE =
+/** What the date fields say about a date the browser cannot read. */
+const UNREADABLE_DATE =
   "Type a date that exists, with the day, the month and the year"
 
 /**
- * Types 31 February 2079 as the digits of a day, a month and a year. The
- * field then has no value, and `validity.badInput` tells it from an empty
- * one, in Chromium set to British and to American English alike. Only the
- * browser knows, so an app that is not told says "Enter the delivery date"
- * to someone who typed one (h3-12).
+ * Types a day, 31, and nothing else. The field then has no value, and
+ * `validity.badInput` tells it from an empty one. Only the browser knows,
+ * so an app that is not told says "Enter the delivery date" to someone who
+ * typed one (h3-12).
+ *
+ * Not a whole date: the order of the parts is the browser's. Chromium on
+ * Linux takes them as month, day and year whatever the locale, and made
+ * 03/10/2079 of 31022079 and 03/10/0002 of 3102, where Chromium on macOS
+ * found no date in either. Two digits fill at most the first part and the
+ * start of the second, so the date is unfinished in every order (Chromium
+ * 1.60 on macOS and in the Playwright image, en-US, en-GB, de-DE and ja-JP,
+ * 2026-12-13).
  */
-async function typeNoSuchDate(page: Page, field: Locator, expect: Expect) {
+async function typeUnreadableDate(page: Page, field: Locator, expect: Expect) {
   await field.fill("")
   await field.focus()
-  await page.keyboard.type("31022079")
+  await page.keyboard.type("31")
   expect(
     await field.evaluate((e) => (e as HTMLInputElement).validity.badInput),
-    "31022079 typed in the date field is a date to the browser",
+    "31 alone, typed in the date field, is a date to the browser",
   )
 }
 
@@ -290,17 +297,17 @@ export async function form(page: Page, open: Open, expect: Expect) {
   await holds("ordered", NOTHING)
   await clean(page, expect, "ordered")
 
-  // A date that does not exist is not a date left out.
+  // A date the browser cannot read is not a date left out.
   await open()
   await fixer.fill("fixer@relay.example")
-  await typeNoSuchDate(page, date, expect)
+  await typeUnreadableDate(page, date, expect)
   await order.click()
-  await holds("a date that does not exist", {
-    summary: ["The form has one error", NO_SUCH_DATE],
+  await holds("a date the browser cannot read", {
+    summary: ["The form has one error", UNREADABLE_DATE],
     invalid: ["deliver-by"],
-    described: [NO_SUCH_DATE],
+    described: [UNREADABLE_DATE],
   })
-  await clean(page, expect, "a date that does not exist")
+  await clean(page, expect, "a date the browser cannot read")
 
   // Nothing comes back: an alert above the form says that the job has not
   // been ordered, and what the user typed stays. The page says so, and
@@ -1100,10 +1107,10 @@ export async function date(page: Page, open: Open, expect: Expect) {
     () => focused(page),
     "deliver-by",
   )
-  // A date that does not exist is not a date left out.
-  await typeNoSuchDate(page, field, expect)
+  // A date the browser cannot read is not a date left out.
+  await typeUnreadableDate(page, field, expect)
   await set.click()
-  await is("a date that does not exist", NO_SUCH_DATE)
+  await is("a date the browser cannot read", UNREADABLE_DATE)
   // The date picker on an iPhone offers it.
   await field.fill("2081-04-25")
   await set.click()
