@@ -30,8 +30,9 @@
   /* The row wraps, and the button goes under the field, only where the two
      do not fit on one line. It never wrapped, and at 320 pixels with 200 %
      text the field stopped at its padding and the page grew wider than the
-     window. With a basis of 0 the field takes the room left by the button,
-     as before, wherever the row fits: a larger basis wrapped rows that fit. */
+     window. With a basis of 0 the field takes the room the button leaves: a
+     larger basis wrapped rows that fit. The button no longer shrinks with
+     the field, so a label of several words stays on one line. */
   .lt-search-row {
     display: flex;
     flex-wrap: wrap;

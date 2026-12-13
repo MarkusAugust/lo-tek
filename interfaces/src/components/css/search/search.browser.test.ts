@@ -126,4 +126,35 @@ describe("lt-search-row in a narrow column", () => {
       expect(before.overflows).toBe(false)
       expect(now).toEqual(before)
     })
+
+  // A label of several words. The button wrapped it over two lines while
+  // the field still had room, even at 1280 pixels, since both shrank
+  // together. It keeps it on one line now, and the field is narrower.
+  for (const width of [1280, 375, 320])
+    it(`keeps a button of several words on one line in a ${width} pixel column`, async () => {
+      document.documentElement.style.fontSize = ""
+      const surface = mount(`
+        <div style="inline-size: ${width}px">
+          <form class="lt-search-row" role="search">
+            <label class="lt-label lt-sr-only" for="words">Find a breaker</label>
+            <input class="lt-input lt-search" type="search" id="words" name="q" />
+            <button class="lt-button" type="submit">Find a breaker by name</button>
+          </form>
+        </div>`)
+      await waitForPaint()
+      const form = surface.querySelector("form") as HTMLElement
+      const field = form.querySelector("input") as HTMLElement
+      const button = form.querySelector("button") as HTMLElement
+      const lineHeight = Number.parseFloat(getComputedStyle(button).lineHeight)
+
+      expect(form.scrollWidth).toBeLessThanOrEqual(form.clientWidth + 0.5)
+      expect(
+        button.getBoundingClientRect().height,
+        "the label wrapped",
+      ).toBeLessThan(lineHeight * 2)
+      expect(
+        button.getBoundingClientRect().top,
+        "the button went under the field",
+      ).toBeLessThan(field.getBoundingClientRect().bottom)
+    })
 })

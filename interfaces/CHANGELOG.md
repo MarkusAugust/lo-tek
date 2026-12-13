@@ -229,7 +229,9 @@ says so under "Breaking".
 - **`.lt-search-row` puts the button under the field where the two do not
   fit side by side.** It never wrapped, and at 320 pixels with 200 % text
   the field stopped at its padding and the page grew wider than the
-  window. Where the row fits, the field is as wide as before.
+  window. A button of one word looks as before where the row fits. A
+  button of several words keeps them on one line, where it used to wrap
+  them even at 1280 pixels, and the field beside it is narrower.
 - **Registering many `<lt-field>` elements takes time in proportion to
   their number in Chromium.** Each field read its help text's computed
   style after the field before had written an id, or `disabled`, which
