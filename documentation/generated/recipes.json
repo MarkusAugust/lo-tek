@@ -7459,6 +7459,12 @@
           "section": "React"
         },
         {
+          "lang": "tsx",
+          "meta": null,
+          "code": "<lt-toast {...toast.host} class={`${toast.host.class} app-toast`} />",
+          "section": "React"
+        },
+        {
           "lang": "astro",
           "meta": null,
           "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst list = lt.list()\n---\n\n<ul {...{ ...list, class: `${list.class} jobs` }}>\n  <li>Job 222-0481</li>\n</ul>",
@@ -7501,6 +7507,17 @@
         "onDialogToggle",
         "ondialog-toggle",
         "ref",
+        "<lt-toast>",
+        "<lt-error-summary>",
+        "<lt-session-timeout>",
+        "/react",
+        "class",
+        "className",
+        "className",
+        "classname",
+        "popoverTarget",
+        "popovertarget",
+        "popoverTarget",
         "lt-tabs",
         "JSX.IntrinsicElements",
         "@types/react",

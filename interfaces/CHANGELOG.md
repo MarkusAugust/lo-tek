@@ -83,6 +83,15 @@ says so under "Breaking".
 
 ### Breaking
 
+- **`lt.toast().host`, `lt.errorSummary().host` and
+  `lt.sessionTimeout().host` from `@lo-tek/interfaces/react` give `class`,
+  not `className`.** React 18 writes `className` on a custom element as the
+  attribute `classname`, so `<lt-toast>` had no class until the web
+  component started, and its server rendering wrote `className="lt-toast"`.
+  React 18 and 19 both write `class` on a custom element as `class`. The JSX
+  types of the web components take `class`. What to do: read `host.class`
+  where you read `host.className`, and join a class of your own with it, as
+  the page on frameworks shows. The other sets from `/react` keep `className`.
 - **`lt.table.scroll` and `Lt.table.scroll` are gone.** The constant gave
   the class `lt-table-scroll` alone, and the box around a wide table needs
   `tabindex="0"`, a role and a name as well: without them WebKit's Tab skips

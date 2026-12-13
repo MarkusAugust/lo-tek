@@ -54,6 +54,16 @@ useEffect(() => {
 }, [])
 ```
 
+### A class of your own on a web component
+
+On `<lt-toast>`, `<lt-error-summary>` and `<lt-session-timeout>`, the builder functions from `/react` give `class`, not `className`. React 18 writes `className` on a web component as the attribute `classname`, so the host had no class until the component started. To add a class of your own, join it with the builder's:
+
+```tsx
+<lt-toast {...toast.host} class={`${toast.host.class} app-toast`} />
+```
+
+In development, React 18 warns about `popoverTarget` on a button that opens a popover, and React 19 would warn about `popovertarget`. The builder functions give `popoverTarget`, which both write as the attribute, so the warning in React 18 can be ignored.
+
 ### When TypeScript still does not know the elements
 
 You [import the types](../type-safe-use/#the-web-components) for the web components once. If TypeScript says that `lt-tabs` does not exist on `JSX.IntrinsicElements` after that, the project may have two copies of `@types/react`, which easily happens in a monorepo. LO-TEK adds the elements to one of them, and your code uses the other. `npm ls @types/react` shows how many there are.
