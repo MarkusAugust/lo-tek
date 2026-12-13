@@ -2623,6 +2623,7 @@
         "<textarea>",
         "<select>",
         "<lt-field>",
+        "client:only",
         "<lt-field>",
         "<label>",
         "<label>",

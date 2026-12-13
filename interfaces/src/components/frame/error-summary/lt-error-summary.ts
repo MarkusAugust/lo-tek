@@ -293,6 +293,7 @@ export class LtErrorSummary extends HostElement {
         () =>
           this.querySelector("li") !== null &&
           this.querySelector(LT_ERROR_SUMMARY_PARTS.link) === null,
+        { silentWhenEmpty: true },
       )
       return
     }

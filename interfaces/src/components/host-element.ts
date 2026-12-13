@@ -1058,6 +1058,54 @@ export const READS = {
 const reported = new WeakMap<Element, Set<string>>()
 const queued = new WeakMap<Element, Set<string>>()
 
+/**
+ * The comments React's streaming writes before a Suspense boundary whose
+ * content is still to come: pending (`$?`), waiting to be shown (`$~`), and
+ * left for the browser to render (`$!`). Once shown, the comment is `$`.
+ */
+const REACT_BOUNDARY_TO_COME = new Set(["$?", "$~", "$!"])
+
+/**
+ * Whether `host` holds a place where a script puts a part a moment later.
+ * The part was then reported missing although it came and was connected,
+ * and no time to wait for is late enough on a slow network. Two places are
+ * known by what the framework writes, and nothing else counts, since an
+ * empty `<i>` for an icon font or a spacer is never filled:
+ *
+ * - an empty custom element that is not LO-TEK's and has no open shadow
+ *   root, as the `<astro-island>` of a `client:only` island. A widget that
+ *   draws its control in its own shadow root gives the component nothing
+ *   to connect, and is reported.
+ * - a React Suspense boundary that has not been shown, in
+ *   `REACT_BOUNDARY_TO_COME`.
+ *
+ * Datastar and htmx leave no such place: they replace an element the server
+ * sent, which looks like any other. The cost is that a component that keeps
+ * such a place and never gets the part says nothing.
+ */
+function awaitsContent(host: Element): boolean {
+  for (const element of host.querySelectorAll("*")) {
+    const name = element.localName
+    if (
+      name.includes("-") &&
+      !name.startsWith("lt-") &&
+      element.namespaceURI === "http://www.w3.org/1999/xhtml" &&
+      element.shadowRoot === null &&
+      element.childElementCount === 0 &&
+      (element.textContent ?? "").trim() === ""
+    )
+      return true
+  }
+  const comments = host.ownerDocument.createTreeWalker(
+    host,
+    NodeFilter.SHOW_COMMENT,
+  )
+  while (comments.nextNode())
+    if (REACT_BOUNDARY_TO_COME.has((comments.currentNode as Comment).data))
+      return true
+  return false
+}
+
 export function warnAboutMarkup(
   element: Element,
   message: string,
@@ -1068,7 +1116,8 @@ export function warnAboutMarkup(
     /**
      * An element with no children is a region the server has not filled
      * yet, which is not an error in the markup. field uses it, in place of
-     * `childElementCount > 0` in its `stillBroken`.
+     * `childElementCount > 0` in its `stillBroken`. So is one that holds a
+     * place where a framework puts a part later, see `awaitsContent`.
      */
     silentWhenEmpty?: boolean
   } = {},
@@ -1087,7 +1136,11 @@ export function warnAboutMarkup(
   whenSettled(() => {
     pending.delete(message)
     if (!element.isConnected) return
-    if (silentWhenEmpty && element.childElementCount === 0) return
+    if (
+      silentWhenEmpty &&
+      (element.childElementCount === 0 || awaitsContent(element))
+    )
+      return
     if (!stillBroken()) return
 
     let said = reported.get(element)

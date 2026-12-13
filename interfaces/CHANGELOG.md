@@ -246,6 +246,21 @@ says so under "Breaking".
 
 ### Fixed
 
+- **The frame components do not report a missing part that a script puts
+  in an empty element later.** An Astro `client:only` island, or a widget
+  that loads late, leaves an empty element where its part comes, and the
+  part came after the components had checked: `<lt-field>` said "found no
+  control to connect", and then connected the control. An empty custom
+  element that is not LO-TEK's, as `<astro-island>`, and a React Suspense
+  boundary that has not been shown now count as a place still to be
+  filled, as an empty component already did. Any other empty element, as
+  an icon font's `<i>`, does not. This holds for the message about the
+  part a component cannot work without: the control in the field and the
+  suggestion field, the `<dialog>` in the dialog and the session timeout,
+  the panel and its button in the popover, the table in the rows, the tabs,
+  the link in the term and the links in the error summary. The other
+  messages still come, as those of the session timeout about the parts in
+  its dialog.
 - **`lotek check` reads `for` on a `<label>` and `popovertarget` as one
   id.** It split them on whitespace, as the lists in `aria-describedby`,
   and said that `for="a b"` points at the ids "a" and "b", which do not
