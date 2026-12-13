@@ -695,7 +695,7 @@ for (const file of [
  */
 /**
  * The paragraphs and list items of an mdx page that tell the reader to press
- * Tab, or say that the user moves with Tab, with the line each starts on. A
+ * Tab, or say what Tab does, with the line each starts on. A
  * sentence can start with the words, run over two lines, or say "pressing".
  * Code, tables and comments are not such a check.
  */
@@ -708,7 +708,8 @@ export function tabInstructions(
   const end = () => {
     if (
       paragraph &&
-      /\b(?:press(?:es|ing)?|with)\s+Tab\b/i.test(paragraph.text)
+      (/\b(?:press(?:es|ing)?|with)\s+Tab\b/i.test(paragraph.text) ||
+        /(?<![-\w])Tab\b/.test(paragraph.text))
     )
       found.push(paragraph)
     paragraph = null
@@ -718,7 +719,10 @@ export function tabInstructions(
       c.replace(/[^\n]/g, " "),
     )
     .split("\n")
+  // The frontmatter is not prose: "Tab list" in a description is the tabs.
+  const body = lines[0] === "---" ? lines.indexOf("---", 1) + 1 : 0
   lines.forEach((text, index) => {
+    if (index < body || /^\s*#/.test(text)) return
     const marker = text.match(/^\s*(```|~~~)/)?.[1]
     if (marker && (fence === null || fence === marker)) {
       end()
@@ -758,6 +762,11 @@ const TAB_CASES: Array<[string, number]> = [
   ["Move to it with the arrow keys.", 0],
   ["Move to it with Tab.", 1],
   ["The user goes on with Tab (Option-Tab in Safari).", 1],
+  ["Tab goes on to the next control.", 1],
+  ["The next Tab goes into the panel.", 1],
+  ["Choose the tab, and see the Tabs page.", 0],
+  ["Shift-Tab goes back.", 0],
+  ["---\ndescription: Tab list of links.\n---\n\nText.", 0],
 ]
 for (const [page, count] of TAB_CASES)
   if (tabInstructions(page).length !== count)
@@ -775,7 +784,7 @@ for (const file of [...new Bun.Glob("**/*.mdx").scanSync(DOCUMENTATION)])
     if (!text.includes("Option-Tab"))
       problems.push({
         where: `${file}:${line}`,
-        what: "says to press Tab, or to move with it, without Option-Tab, which Safari needs to reach a link",
+        what: "says what Tab does without Option-Tab, which Safari needs to reach a link or a button",
       })
   }
 if (tabChecks === 0)
@@ -802,5 +811,5 @@ if (problems.length > 0) {
 }
 
 console.log(
-  `The documentation follows the code. ${triedClasses} Tailwind classes tried against the theme, and ${tabChecks} sentences that say to press or move with Tab name Option-Tab.`,
+  `The documentation follows the code. ${triedClasses} Tailwind classes tried against the theme, and ${tabChecks} sentences about Tab name Option-Tab.`,
 )
