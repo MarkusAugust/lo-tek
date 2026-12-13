@@ -408,6 +408,23 @@ export async function formServer(page: Page, open: Open, expect: Expect) {
     )
     await becomes(expect, `${failure}: the summary`, shown, BOTH)
 
+    // Every field is right by now, and the summary goes, as in the HTML
+    // version, where the browser checks the fields before it sends. It kept
+    // listing what the user had corrected.
+    await page.getByLabel("Deliver by").fill("2079-03-14")
+    await becomes(
+      expect,
+      `${failure}: both corrected, the fields marked wrong`,
+      () => page.locator("[aria-invalid='true']").count(),
+      0,
+    )
+    await order.click()
+    await becomes(
+      expect,
+      `${failure}: sent with both corrected, the alert and the summary`,
+      async () => [await notOrdered(page).isVisible(), await shown()],
+      [true, []],
+    )
     await page.unroute("**/order")
   }
   failing.delete(page)

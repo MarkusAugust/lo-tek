@@ -62,6 +62,12 @@ fun FlowContent.orderForm(order: Order = Order(), faults: Map<String, String> = 
         // The summary stays as it is until the answer comes. An order that
         // got no answer is not sent again by itself, since it may have arrived.
         attributes["data-on:submit"] = "@post('/order', {contentType: 'form', retryMaxCount: 0})"
+        // No answer came, and every field is right by now: the summary has
+        // nothing left to say, as in a form the browser checks first.
+        attributes["data-on:datastar-fetch"] =
+            "evt.detail.el === el && ['error', 'retries-failed'].includes(evt.detail.type) && " +
+            "!el.querySelector('[aria-invalid=true]') && " +
+            "(document.getElementById('order-errors').hidden = true)"
         // Only the browser knows that a date was typed that it cannot read,
         // so it says so with the form, also when a field is checked.
         attributes["data-on:formdata"] =
