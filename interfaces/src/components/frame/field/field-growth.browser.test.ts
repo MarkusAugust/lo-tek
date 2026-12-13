@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest"
 import { server } from "vitest/browser"
 
+import { morph } from "../../../testing/update"
 import { defineLtField } from "./lt-field"
 
 // What a page with lotek.css has, as far as the fault goes: the tokens, with
@@ -30,7 +31,10 @@ import "./field.css"
  * `defineLt()` runs after the server's HTML, and the time runs until the
  * wiring is done. Four times the fields may take at most eight times as
  * long: linear is four, quadratic sixteen. The ratio, not the time, so a
- * slow machine does not fail it, and the best of three rounds. In Chromium
+ * slow machine does not fail it, and the best of three rounds. The same
+ * for a server update of the whole form that changes one field, which
+ * takes away the ids every field wrote, so every field wires itself again:
+ * 1000 fields took half a second for one changed field. In Chromium
  * only: WebKit grows a little faster than linear here for another reason,
  * and Firefox takes seconds to put 4000 fields in the page.
  */
@@ -83,5 +87,41 @@ describe.skipIf(server.browser !== "chromium")(
         )
         expect(large / small).toBeLessThan(8)
       }, 120_000)
+
+    it("wires a form again in time that grows with its fields, after an update of one", async () => {
+      const update = async (n: number) => {
+        let fastest = Number.POSITIVE_INFINITY
+        for (let round = 0; round < 3; round++) {
+          const tag = `growth-field-${++tags}`
+          defineLtField(tag)
+          const html = (changed: string) =>
+            `<form id="${tag}-form">${fields(tag, n, "").replace("Amount 0<", `Amount 0${changed}<`)}</form>`
+          const holder = document.createElement("div")
+          holder.innerHTML = html("")
+          document.body.append(holder)
+          await frames()
+          const form = document.getElementById(`${tag}-form`) as HTMLElement
+          const start = performance.now()
+          // The server's form, with one label changed and without the ids the
+          // fields wrote on their texts.
+          morph(form, html(" (EB)"))
+          await new Promise((resolve) => setTimeout(resolve, 0))
+          fastest = Math.min(fastest, performance.now() - start)
+          const last = form.querySelector(`#${tag}-${n - 1}`)
+          expect(
+            last?.getAttribute("aria-describedby"),
+            "not wired",
+          ).toBeTruthy()
+          holder.remove()
+        }
+        return fastest
+      }
+      const small = await update(1000)
+      const large = await update(4000)
+      console.log(
+        `update one of 1000 fields: ${small.toFixed(1)} ms, of 4000: ${large.toFixed(1)} ms, ratio ${(large / small).toFixed(1)}`,
+      )
+      expect(large / small).toBeLessThan(8)
+    }, 120_000)
   },
 )

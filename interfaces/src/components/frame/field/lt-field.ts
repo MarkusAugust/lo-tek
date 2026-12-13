@@ -221,7 +221,7 @@ export class LtField extends HostElement {
    * A reference, not just an entry in `memory`: the replacement is detected
    * by comparing it with the control that is there now, and what the old one
    * contained must be readable after it has left the tree. It keeps one
-   * detached node alive until the next `sync()`, on purpose.
+   * detached node alive until the next `wire()`, on purpose.
    */
   private lastControl?: HTMLElement
 
@@ -270,15 +270,11 @@ export class LtField extends HostElement {
      * The list is limited to what the component derives itself. The other
      * components do the same with their state, each with its own list.
      *
-     * Every write in `sync()` compares first. Without that the observer
+     * Every write in `wire()` compares first. Without that the observer
      * would trigger itself forever.
      */
     this.watch.start(this)
-    // In a batch with the others that connect in the same task, such as
-    // every field on the page when it is registered. See `syncConnected`.
-    if (LtField.connecting.size === 0)
-      queueMicrotask(() => LtField.syncConnected())
-    LtField.connecting.add(this)
+    this.sync()
   }
 
   disconnectedCallback(): void {
@@ -288,16 +284,13 @@ export class LtField extends HostElement {
   attributeChangedCallback(): void {
     // Before `connectedCallback`, during the upgrade, and while the field
     // waits for its batch, the batch reads the attribute.
-    if (
-      this.isConnected &&
-      this.watch.watching &&
-      !LtField.connecting.has(this)
-    )
-      this.sync()
+    if (this.isConnected && this.watch.watching && !LtField.pending.has(this))
+      this.wire()
   }
 
   /**
-   * The fields that have connected and not yet been wired.
+   * The fields waiting to be wired: those that have connected, and those an
+   * update has changed, in the same task.
    *
    * Whether a help text, an error text or a warning is shown is read from
    * its computed style, which forces the browser to compute style when
@@ -305,18 +298,25 @@ export class LtField extends HostElement {
    * written its ids and `disabled`, and in Chromium a write of an attribute
    * named in a `:has()` argument anywhere, with `:root:has()` in the tokens,
    * restyles the whole document. n fields cost n restyles of n fields:
-   * registering 4000 took two seconds, and 1000 a tenth of that. Now every
-   * field in the batch reads first, which computes style once, and then
-   * every field writes.
+   * registering 4000 took two seconds, and a server update of one field in
+   * a form of 4000, which takes away the ids every field wrote, three and a
+   * half. Now every field in the batch reads first, which computes style
+   * once, and then every field writes.
    */
-  private static readonly connecting = new Set<LtField>()
+  private static readonly pending = new Set<LtField>()
 
-  private static syncConnected(): void {
-    const fields = [...LtField.connecting].filter((field) => field.isConnected)
-    LtField.connecting.clear()
+  /** Wires the field in the next batch. */
+  private sync(): void {
+    if (LtField.pending.size === 0) queueMicrotask(() => LtField.syncPending())
+    LtField.pending.add(this)
+  }
+
+  private static syncPending(): void {
+    const fields = [...LtField.pending].filter((field) => field.isConnected)
+    LtField.pending.clear()
     const shown = new Map<HTMLElement, boolean>()
     for (const field of fields) field.readShown(shown)
-    for (const field of fields) field.sync(shown)
+    for (const field of fields) field.wire(shown)
   }
 
   /** The help text, the error text and the warning, as `sync` finds them. */
@@ -452,7 +452,7 @@ export class LtField extends HostElement {
   }
 
   /** `displayed` is what `readShown` read, for a field in a batch. */
-  private sync(displayed?: Map<HTMLElement, boolean>): void {
+  private wire(displayed?: Map<HTMLElement, boolean>): void {
     const control = this.ownPart<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
     >(CONTROL_SELECTOR)
