@@ -226,6 +226,11 @@ says so under "Breaking".
   the option adds nothing, so `Lt.sessionTimeout` had 24 empty ones and
   `Lt.toast` an `if` around an empty `if`/`else`. What the builder
   functions return is unchanged.
+- **The list of a select with `data-picker="styled"` stays inside the
+  window sideways.** It was as wide as its longest option, and on a phone a
+  long option ran out of the window, most of it with large text. The list
+  is now no wider than the window less `--lt-select-viewport-margin` on
+  each side, and its options wrap. Where it fits, it looks as before.
 - **`<lt-suggestion>` no longer sends a code with a text that is not in
   the list.** When the user had typed past a choice, an update that wrote
   the old code back, as idiomorph does under a field with focus and React

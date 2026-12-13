@@ -184,6 +184,16 @@
     .lt-select[data-picker="styled"]::picker(select) {
       box-sizing: border-box;
       min-inline-size: anchor-size(self-inline);
+      /* As wide as the longest option, as the browser makes it, and never
+         wider than the window less the margin on each side. On a phone a
+         long option ran out of the window, and with large text most of it
+         could not be read; the options then wrap. Not `stretch`: that is the
+         room from the field to the window's end, and a list at the end of a
+         wide window wrapped where it now moves aside on one line. */
+      inline-size: max-content;
+      max-inline-size: calc(
+        100vw - 2 * var(--lt-select-viewport-margin, var(--lt-spacing-2))
+      );
       /* The list should fill the room that is actually left down to the
          edge of the window, not stretch beyond it. `stretch` is exactly
          that room, and the margin is subtracted. */
@@ -264,6 +274,9 @@
       line-height: var(--lt-line-height-default);
       color: var(--lt-color-neutral-text-strong);
       background: var(--lt-color-neutral-canvas);
+      /* The browser keeps an option on one line, and in a list held to the
+         window its text ran past its end. */
+      white-space: normal;
       cursor: pointer;
     }
 
