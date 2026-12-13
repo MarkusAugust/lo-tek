@@ -226,6 +226,10 @@ says so under "Breaking".
   the option adds nothing, so `Lt.sessionTimeout` had 24 empty ones and
   `Lt.toast` an `if` around an empty `if`/`else`. What the builder
   functions return is unchanged.
+- **`.lt-search-row` puts the button under the field where the two do not
+  fit side by side.** It never wrapped, and at 320 pixels with 200 % text
+  the field stopped at its padding and the page grew wider than the
+  window. Where the row fits, the field is as wide as before.
 - **Registering many `<lt-field>` elements takes time in proportion to
   their number in Chromium.** Each field read its help text's computed
   style after the field before had written an id, or `disabled`, which
