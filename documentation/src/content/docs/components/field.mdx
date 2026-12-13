@@ -361,6 +361,7 @@ If the server has written `aria-invalid` on the input, the field is invalid also
 | React reports "A tree hydrated but some attributes of the server rendered HTML didn't match the client properties" | `<lt-field>` changed the HTML before React took over the page, or the id was not the same on the server and in the browser. Use `lt.field()` with `useId()`. `<lt-field>` works in React when there is no server rendering |
 | The console says "`lt.field()`: no id given, so a random one is created" | Give it an `id` |
 | The error is still there after the server has approved the field | The server sent only the input. Send the input and its error text in the same update |
+| The console says that something else keeps writing `aria-invalid` or `aria-describedby` | Something binds an attribute the web component writes, such as Datastar's `data-attr:aria-invalid`, and the web component has given way. Show or hide the error text instead, as with `data-attr:hidden` above, and give your own texts in `described-by` on `<lt-field>` |
 | The console says "a server update replaced the control and lost what the user had typed in it" | The input had another id than last time. [Make the id from a key in the data](../../when-the-server-updates-the-page/#an-id-in-a-loop) |
 | What the user types ends up in another field after an update | The input has no id, and the server has put a field in front of it. Write an id on the input |
 | After an update with htmx, the field has lost the focus | htmx finds the field again by its id. Write one on the input |

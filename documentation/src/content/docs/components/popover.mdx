@@ -312,6 +312,7 @@ See [Customising](../../customising/).
 | The console says "the panel has no id" | Write an id on the panel, and the same one in `popovertarget` on the button |
 | The console says "found no panel" | There is no element with the class `lt-popover` in `<lt-popover>` |
 | The console says "found no button" | There is no `<button>` in `<lt-popover>` outside the panel |
+| The console says that something else keeps writing `aria-expanded` or `open` | Something binds an attribute the web component writes, such as `data-attr:aria-expanded` on the button, or `data-attr:open` without `server-controlled`, and the web component has given way. Bind `open` on `<lt-popover>` and write `server-controlled`, as in the Datastar tab |
 | An action in the menu sends another form | The menu is [inside that form](#a-menu-inside-a-form) |
 | The panel opens again when your code has removed `open` | The web component cannot see that it was you, and not an update from the server. Use `hide()`, or write `server-controlled` |
 | The panel does not stay closed when the user presses the button again | The panel has `popover`, and the button lacks `popovertarget`, so the browser takes the press for one outside. Write both |

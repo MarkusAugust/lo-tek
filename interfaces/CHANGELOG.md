@@ -523,6 +523,15 @@ says so under "Breaking".
   user chose,** also when the first markup came with `aria-selected`, as
   `lt.tabs()` from `/react` writes it, and the update is written as
   attributes, as React's commit does. It selected the first tab.
+- **A component gives way, and says so, when something else keeps writing
+  an attribute it writes.** Datastar's `data-attr` on `aria-invalid` or
+  `aria-describedby` on a field's control, on `aria-expanded` on a
+  popover's button, or `data-attr:open` on `<lt-popover>` without
+  `server-controlled`, made the two write it back and forth until the page
+  froze, without a word in the console. After a hundred writes of one
+  attribute on one element in one task, the component stops writing it on
+  that element, the other value stands, and the console says which
+  attribute it was.
 
 ## 0.51.0 (2026-12-05)
 

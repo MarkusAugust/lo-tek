@@ -204,10 +204,68 @@ export function setAttr(
   value: string | null | undefined,
 ): void {
   if (value === null || value === undefined) {
-    if (element.hasAttribute(name)) element.removeAttribute(name)
-  } else if (element.getAttribute(name) !== value) {
+    if (element.hasAttribute(name) && mayWrite(element, name))
+      element.removeAttribute(name)
+  } else if (element.getAttribute(name) !== value && mayWrite(element, name)) {
     element.setAttribute(name, value)
   }
+}
+
+/**
+ * How many times a component may write one attribute on one element in one
+ * task before it takes it for a fight with another writer.
+ *
+ * Datastar's `data-attr:<name>` writes the signal's value back whenever
+ * anything else changes the attribute, and a component puts its own value
+ * back whenever anything else changes it. Bound to an attribute a component
+ * writes, as `data-attr:aria-invalid` on a field's control or
+ * `data-attr:open` on `<lt-popover>` without `server-controlled`, the two
+ * wrote it back and forth in a chain of observer callbacks that never
+ * yields, and the page froze without a word. Past the bound the component
+ * gives way for good on that element, as it does under `server-controlled`,
+ * since it cannot win, and says so once.
+ *
+ * A component answers an update once per round, and the updates in one task
+ * come in a few rounds: two hundred morphs in a row are answered once, and
+ * fifty answered one by one stay under the bound. A count that is reset in
+ * the next task cannot tell a fight from such a burst any other way.
+ */
+const FIGHT = 100
+let writes: Map<Element, Map<string, number>> | undefined
+const givenWay = new WeakMap<Element, Set<string>>()
+
+function mayWrite(element: Element, name: string): boolean {
+  // The mark follows the attributes it names, and is written once for each
+  // of them in a round: it stops when they do.
+  if (name === WRITTEN) return true
+  const given = givenWay.get(element)
+  if (given?.has(name)) return false
+  if (!writes) {
+    writes = new Map()
+    setTimeout(() => {
+      writes = undefined
+    })
+  }
+  let counts = writes.get(element)
+  if (!counts) {
+    counts = new Map()
+    writes.set(element, counts)
+  }
+  const count = (counts.get(name) ?? 0) + 1
+  counts.set(name, count)
+  if (count <= FIGHT) return true
+  givenWay.set(element, (given ?? new Set()).add(name))
+  warnAboutMarkup(
+    element,
+    `something else keeps writing ${name} back each time the web ` +
+      "component writes it, as Datastar's data-attr does on an attribute " +
+      `the component writes. The component has stopped writing ${name} ` +
+      "on this element, and the other value stands. Bind what the " +
+      "component reads instead, such as hidden on an error text, or open " +
+      "on <lt-popover> with server-controlled.",
+    () => true,
+  )
+  return false
 }
 
 /**
@@ -753,7 +811,8 @@ export function restoreModalOpen(
  * again as the app followed along.
  */
 export function setFlag(element: Element, name: string, on: boolean): void {
-  element.toggleAttribute(name, Boolean(on))
+  if (element.hasAttribute(name) !== Boolean(on) && mayWrite(element, name))
+    element.toggleAttribute(name, Boolean(on))
 }
 
 /**
