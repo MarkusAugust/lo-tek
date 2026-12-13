@@ -581,7 +581,9 @@ export class LtDialog extends HostElement {
  * Documented: https://html.spec.whatwg.org/multipage/interactive-elements.html#dialog-focusing-steps
  *
  * The element in a shadow root is the one given the focus back: focusing its
- * host would move it to the first control in there.
+ * host would move it to the first control in there. Not a focus in an open
+ * popover inside the dialog: `showModal()` puts the dialog above it in the
+ * top layer, and a focus kept there could not be seen.
  */
 function showModal(dialog: HTMLDialogElement): void {
   const root = dialog.getRootNode() as Document | ShadowRoot
@@ -589,10 +591,12 @@ function showModal(dialog: HTMLDialogElement): void {
   let focused = inside
   while (focused?.shadowRoot?.activeElement)
     focused = focused.shadowRoot.activeElement
+  const layer = inside?.closest(":popover-open")
   dialog.showModal()
   if (
     inside !== dialog &&
     dialog.contains(inside) &&
+    !(layer && dialog.contains(layer)) &&
     focused instanceof HTMLElement
   )
     focused.focus()

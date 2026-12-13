@@ -327,6 +327,21 @@ describe("lt-dialog", () => {
     })
   })
 
+  it("moves the focus in as before from a popover in the dialog, which the modal covers", async () => {
+    const { tag, d } = sentOpen(
+      () =>
+        `${CLOSE}<div popover="manual" id="note"><label for="in-note">Note</label><input id="in-note"></div>`,
+    )
+    ;(document.getElementById("note") as HTMLElement).showPopover()
+    ;(document.getElementById("in-note") as HTMLElement).focus()
+    defineLtDialog(`lt-dialog-${tag}`)
+    await waitForPaint()
+
+    expect(d.matches(":modal")).toBe(true)
+    expect(document.activeElement?.id).toBe("close")
+    ;(document.getElementById("note") as HTMLElement).hidePopover()
+  })
+
   it("moves the focus in as before when the summary leaves it alone", async () => {
     const { tag, d } = sentOpen((tag) =>
       form(tag, CLOSE, ` data-autofocus="false"`),
