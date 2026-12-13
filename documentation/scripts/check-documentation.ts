@@ -685,6 +685,36 @@ for (const file of [
       })
 }
 
+/*
+ * A check the reader runs with the keyboard names the key for Safari too.
+ * Safari's Tab moves only between fields and menus unless a setting is
+ * turned on, and Option-Tab reaches the links as well. "Load the page and
+ * press Tab once" then left the focus on the page, and the skip link
+ * looked broken in one of the three engines the pages support. A table and
+ * a code block are not such a check, and are left out.
+ */
+let tabChecks = 0
+for (const file of [...new Bun.Glob("**/*.mdx").scanSync(DOCUMENTATION)]) {
+  let fenced = false
+  read(`${DOCUMENTATION}${file}`)
+    .split("\n")
+    .forEach((text, index) => {
+      if (/^\s*```/.test(text)) fenced = !fenced
+      if (fenced || /^\s*\|/.test(text) || !/\bpress Tab\b/.test(text)) return
+      tabChecks += 1
+      if (!text.includes("Option-Tab"))
+        problems.push({
+          where: `${file}:${index + 1}`,
+          what: "tells the reader to press Tab without Option-Tab, which Safari needs to reach a link",
+        })
+    })
+}
+if (tabChecks === 0)
+  problems.push({
+    where: "documentation/src",
+    what: "found no sentence that tells the reader to press Tab, so the rule for Safari checked nothing",
+  })
+
 // A contract for a component that has no folder is shown on no page.
 const folders = new Set(componentFolders().map((f) => f.name))
 for (const contract of CONTRACTS)
@@ -703,5 +733,5 @@ if (problems.length > 0) {
 }
 
 console.log(
-  `The documentation follows the code. ${triedClasses} Tailwind classes tried against the theme.`,
+  `The documentation follows the code. ${triedClasses} Tailwind classes tried against the theme, and ${tabChecks} sentences that say to press Tab name Option-Tab.`,
 )

@@ -226,6 +226,9 @@ says so under "Breaking".
   the option adds nothing, so `Lt.sessionTimeout` had 24 empty ones and
   `Lt.toast` an `if` around an empty `if`/`else`. What the builder
   functions return is unchanged.
+- **The pages for the skip link and the page skeleton name Option-Tab for
+  Safari.** They told the reader to press Tab to reach the skip link, and
+  in Safari's default setting Tab skips links, so the check failed there.
 - **The Astro tab on the page for the toast keeps the messages across
   `<ClientRouter />`.** The tab puts `<lt-toast>` in the layout, and the
   router puts the next page's body in place of the old one, so a message
