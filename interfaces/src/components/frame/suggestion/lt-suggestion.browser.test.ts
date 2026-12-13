@@ -1,5 +1,8 @@
 /// <reference path="../../../types/css.d.ts" />
 
+import { createElement as h } from "react"
+import { flushSync } from "react-dom"
+import { createRoot } from "react-dom/client"
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { userEvent } from "vitest/browser"
 
@@ -1371,6 +1374,192 @@ function controlledByReact(field: HTMLInputElement | HTMLTextAreaElement) {
   })
   return changes
 }
+
+const BREAKER_OPTIONS =
+  '<li data-value="LDG-117">Crowbar</li><li data-value="LDG-042">Needle</li>'
+
+/**
+ * A code an update writes back after the user has typed past the choice.
+ * The page says the code is empty when the text is not in the list, and the
+ * form sent "Crowbarx" with the code for Crowbar: idiomorph leaves the text
+ * of a field with focus and writes the server's code, and React writes the
+ * hidden field's `defaultValue` again on every render.
+ */
+describe("lt-suggestion with a code from an update the user has typed past", () => {
+  beforeAll(() => {
+    defineLtSuggestion()
+  })
+
+  /** The form as the server sends it, with what it last received. */
+  const form = (text = "", code = "", list = BREAKER_OPTIONS) => `
+    <form id="order">
+      <lt-suggestion>
+        <label for="breaker">Breaker</label>
+        <input class="lt-input" id="breaker" name="breaker"${text ? ` value="${text}"` : ""}>
+        <input type="hidden" class="lt-suggestion__value" name="breaker-code"${code ? ` value="${code}"` : ""}>
+        <ul class="lt-suggestion__list">${list}</ul>
+        <span class="lt-sr-only" role="status"></span>
+      </lt-suggestion>
+    </form>`
+  const sent = () =>
+    Object.fromEntries(
+      new FormData(document.getElementById("order") as HTMLFormElement),
+    )
+  const settle = async () => {
+    await waitForPaint()
+    await waitForPaint()
+  }
+  const field = () => document.getElementById("breaker") as HTMLInputElement
+  const type = (text: string) => {
+    field().value = text
+    field().dispatchEvent(new Event("input", { bubbles: true }))
+  }
+
+  async function chooseThenTypePast() {
+    await settle()
+    field().focus()
+    ;(document.querySelector("li") as HTMLElement).click()
+    await settle()
+    expect(sent()).toEqual({ breaker: "Crowbar", "breaker-code": "LDG-117" })
+    type("Crowbarx")
+    expect(sent()).toEqual({ breaker: "Crowbarx", "breaker-code": "" })
+  }
+
+  /** What the form sends after the update, after leaving the field, and after a reset. */
+  async function afterwards() {
+    await settle()
+    const update = sent()
+    field().blur()
+    await settle()
+    const leaving = sent()
+    ;(document.getElementById("order") as HTMLFormElement).reset()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    await settle()
+    return { update, leaving, reset: sent() }
+  }
+  const typedPast = { breaker: "Crowbarx", "breaker-code": "" }
+
+  it("empties the code idiomorph writes back under the text the user typed", async () => {
+    mount(form())
+    await chooseThenTypePast()
+    replace("idiomorph", "order", form("Crowbar", "LDG-117"))
+
+    // idiomorph leaves the `value` attribute of a field with focus as it
+    // was, empty here, so a reset empties both.
+    expect(await afterwards()).toEqual({
+      update: typedPast,
+      leaving: typedPast,
+      reset: { breaker: "", "breaker-code": "" },
+    })
+  })
+
+  it("empties the code written back as React writes defaultValue", async () => {
+    mount(form("Crowbar", "LDG-117"))
+    await chooseThenTypePast()
+    ;(
+      document.querySelector(".lt-suggestion__value") as HTMLInputElement
+    ).setAttribute("value", "LDG-117")
+
+    // The reset brings the server's text back, and its code with it.
+    expect(await afterwards()).toEqual({
+      update: typedPast,
+      leaving: typedPast,
+      reset: { breaker: "Crowbar", "breaker-code": "LDG-117" },
+    })
+  })
+
+  it("keeps the text and the code a Datastar patch sends together", async () => {
+    mount(form())
+    await chooseThenTypePast()
+    datastarPatch(form("Needle", "LDG-042"))
+    await settle()
+
+    expect(sent()).toEqual({ breaker: "Needle", "breaker-code": "LDG-042" })
+  })
+
+  it("keeps a code the server sends for a text that is in the list", async () => {
+    // The user typed a whole name without choosing it, and the server looked
+    // it up.
+    mount(form())
+    await settle()
+    field().focus()
+    type("Needle")
+    replace("idiomorph", "order", form("", "LDG-042"))
+    await settle()
+
+    expect(sent()).toEqual({ breaker: "Needle", "breaker-code": "LDG-042" })
+  })
+
+  it("keeps a pair the server rendered with an empty list", async () => {
+    mount(
+      form("Crowbar", "LDG-117", "").replace(
+        "<lt-suggestion>",
+        "<lt-suggestion prefiltered>",
+      ),
+    )
+    await settle()
+    field().focus()
+    field().blur()
+    await settle()
+
+    expect(sent()).toEqual({ breaker: "Crowbar", "breaker-code": "LDG-117" })
+  })
+
+  it("does not take turns with React writing the old defaultValue", async () => {
+    const surface = mount("")
+    const App = ({ render }: { render: number }) =>
+      h(
+        "form",
+        { id: "order", "data-render": render },
+        h("lt-suggestion", null, [
+          h("label", { key: "label", htmlFor: "breaker" }, "Breaker"),
+          h("input", {
+            key: "text",
+            className: "lt-input",
+            id: "breaker",
+            name: "breaker",
+            defaultValue: "Crowbar",
+          }),
+          h("input", {
+            key: "code",
+            type: "hidden",
+            className: "lt-suggestion__value",
+            name: "breaker-code",
+            defaultValue: "LDG-117",
+          }),
+          h("ul", { key: "list", className: "lt-suggestion__list" }, [
+            h("li", { key: "a", "data-value": "LDG-117" }, "Crowbar"),
+            h("li", { key: "b", "data-value": "LDG-042" }, "Needle"),
+          ]),
+          h("span", { key: "status", className: "lt-sr-only", role: "status" }),
+        ]),
+      )
+    const root = createRoot(surface)
+    flushSync(() => root.render(h(App, { render: 0 })))
+    await chooseThenTypePast()
+
+    const code = document.querySelector(".lt-suggestion__value") as HTMLElement
+    const writes: Array<string | null> = []
+    const watch = new MutationObserver((records) => {
+      for (const _ of records) writes.push(code.getAttribute("value"))
+    })
+    watch.observe(code, { attributeFilter: ["value"] })
+    for (const render of [1, 2, 3]) {
+      flushSync(() => root.render(h(App, { render })))
+      await settle()
+    }
+    const after = writes.length
+    await settle()
+
+    expect(sent()).toEqual(typedPast)
+    // At most React's write and the emptying for each render, and nothing
+    // more once React has stopped.
+    expect(after).toBeLessThanOrEqual(6)
+    expect(writes.length).toBe(after)
+    watch.disconnect()
+    root.unmount()
+  })
+})
 
 describe("lt-suggestion with a field React controls", () => {
   beforeAll(() => {

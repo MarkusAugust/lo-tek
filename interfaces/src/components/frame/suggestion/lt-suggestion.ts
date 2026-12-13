@@ -1086,15 +1086,32 @@ export class LtSuggestion extends HostElement {
       form?.addEventListener("reset", this.handleReset)
       this.boundForm = form
     }
-    const code = this.valueField?.value ?? ""
+    const valueField = this.valueField
+    const code = valueField?.value ?? ""
     if (
+      valueField &&
       code !== "" &&
       code !== this.writtenCode &&
       code !== this.chosen?.value
     ) {
-      // Something other than the web component wrote the code: the server's word.
-      this.serverChoice = { label: control.value, value: code }
-      this.chosen = this.serverChoice
+      // Something other than the web component wrote the code: the server's
+      // word, for the text it sent with it. That is the text in the field
+      // while the choice stands, while the field has the server's text, or
+      // when the list gives that text the code. Otherwise the user has typed
+      // past the choice since: idiomorph leaves the text of a field with
+      // focus, and React writes `defaultValue` again on every render. The
+      // form sent "Crowbarx" with Crowbar's code, and the code is empty when
+      // the text is not in the list. The server's pair is kept for a reset.
+      const text = control.value
+      const sent = control.defaultValue
+      if (this.chosen || text === sent || this.codeOf(text) === code) {
+        this.serverChoice = { label: text, value: code }
+        this.chosen = this.serverChoice
+      } else {
+        this.serverChoice =
+          sent !== "" ? { label: sent, value: code } : undefined
+        this.writeCode(valueField, "")
+      }
     }
 
     /*
@@ -1424,20 +1441,23 @@ export class LtSuggestion extends HostElement {
       const valueField = this.valueField
       if (!valueField || !this.control) return
       const text = this.control.value
-      const option = this.options.find(
-        (o) => (o.textContent ?? "").trim() === text,
-      )
       const code =
         this.serverChoice && text === this.serverChoice.label
           ? this.serverChoice.value
           : this.chosen && text === this.chosen.label
             ? this.chosen.value
-            : option
-              ? (option.getAttribute("data-value") ?? text)
-              : ""
+            : (this.codeOf(text) ?? "")
       this.writeCode(valueField, code)
       this.chosen = code !== "" ? { label: text, value: code } : undefined
     }, 0)
+  }
+
+  /** The code of the option with this text, or its text when it has none. */
+  private codeOf(text: string): string | undefined {
+    const option = this.options.find(
+      (o) => (o.textContent ?? "").trim() === text,
+    )
+    return option ? (option.getAttribute("data-value") ?? text) : undefined
   }
 
   private handleInput = (): void => {

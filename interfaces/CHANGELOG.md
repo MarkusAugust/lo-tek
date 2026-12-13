@@ -226,6 +226,13 @@ says so under "Breaking".
   the option adds nothing, so `Lt.sessionTimeout` had 24 empty ones and
   `Lt.toast` an `if` around an empty `if`/`else`. What the builder
   functions return is unchanged.
+- **`<lt-suggestion>` no longer sends a code with a text that is not in
+  the list.** When the user had typed past a choice, an update that wrote
+  the old code back, as idiomorph does under a field with focus and React
+  does with `defaultValue`, was taken as the server's code for the text
+  the user had typed. The form sent "Crowbarx" with the code for Crowbar.
+  A code from elsewhere now counts only for the text the server sent with
+  it, or a text the list gives that code, and is emptied otherwise.
 - **In high contrast mode a disabled option in a toggle group looks
   disabled.** It looked exactly like one that can be chosen, and a
   selected disabled option like a selected one. They are now drawn in
