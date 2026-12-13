@@ -196,6 +196,10 @@
         2 *
         var(--lt-select-viewport-margin, var(--lt-spacing-2))
       );
+      /* The browser moves a list that runs past the end of the window back
+         inside it, and this keeps the margin there too. Without it the list
+         touched the edge. A list that fits does not move. */
+      margin-inline-end: var(--lt-select-viewport-margin, var(--lt-spacing-2));
       /* The list should fill the room that is actually left down to the
          edge of the window, not stretch beyond it. `stretch` is exactly
          that room, and the margin is subtracted. */

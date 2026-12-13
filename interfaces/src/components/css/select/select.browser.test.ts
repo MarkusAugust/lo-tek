@@ -346,14 +346,37 @@ describe('lt-select with data-picker="styled" and a long option', () => {
 
   afterAll(async () => {
     document.documentElement.style.fontSize = ""
+    document.documentElement.dir = ""
     await page.viewport(414, 896)
   })
+
+  /**
+   * The list keeps `--lt-select-viewport-margin` from each edge of the
+   * window, unless the field itself is nearer: then it starts where the
+   * field does. It touched the end of the window.
+   */
+  function expectMargins(element: HTMLElement, box: DOMRect) {
+    const margin = Number.parseFloat(
+      getComputedStyle(element, "::picker(select)").marginTop,
+    )
+    const field = element.getBoundingClientRect()
+    const right = window.innerWidth
+    expect(box.left, "the list's left").toBeGreaterThanOrEqual(
+      Math.min(margin, field.left) - 0.5,
+    )
+    expect(right - box.right, "the list's right").toBeGreaterThanOrEqual(
+      Math.min(margin, right - field.right) - 0.5,
+    )
+  }
 
   async function open(width: number, text: string, dir: string, place: string) {
     await page.viewport(width, 640)
     document.documentElement.style.fontSize = text
+    // On the page, as an RTL page writes it: Chromium places the list of a
+    // field in an RTL part of an LTR page as if it were LTR.
+    document.documentElement.dir = dir
     document.body.innerHTML = `
-      <div dir="${dir}" style="display: flex; justify-content: ${place}">
+      <div style="display: flex; justify-content: ${place}; padding: 16px">
         <select id="floor" class="lt-select" data-picker="styled"
                 aria-label="Floor" style="--lt-select-width: 12rem">
           <option value="">Choose</option>
@@ -378,10 +401,7 @@ describe('lt-select with data-picker="styled" and a long option', () => {
         range.selectNodeContents(option)
         const words = range.getBoundingClientRect()
 
-        expect(box.left, "the option's start").toBeGreaterThanOrEqual(-0.5)
-        expect(box.right, "the option's end").toBeLessThanOrEqual(
-          window.innerWidth + 0.5,
-        )
+        expectMargins(element, box)
         expect(words.left, "the text before its option").toBeGreaterThanOrEqual(
           box.left - 0.5,
         )
@@ -403,8 +423,7 @@ describe('lt-select with data-picker="styled" and a long option', () => {
         short.height,
         0,
       )
-      expect(long.left).toBeGreaterThanOrEqual(-0.5)
-      expect(long.right).toBeLessThanOrEqual(window.innerWidth + 0.5)
+      expectMargins(element, long)
       await closeList(element)
     })
 })
