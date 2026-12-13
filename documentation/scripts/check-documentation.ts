@@ -693,22 +693,86 @@ for (const file of [
  * looked broken in one of the three engines the pages support. A table and
  * a code block are not such a check, and are left out.
  */
-let tabChecks = 0
-for (const file of [...new Bun.Glob("**/*.mdx").scanSync(DOCUMENTATION)]) {
-  let fenced = false
-  read(`${DOCUMENTATION}${file}`)
+/**
+ * The paragraphs and list items of an mdx page that tell the reader to press
+ * Tab, with the line each starts on. A sentence can start with the words,
+ * run over two lines, or say "pressing". Code, tables and comments are not
+ * such a check.
+ */
+export function tabInstructions(
+  page: string,
+): Array<{ line: number; text: string }> {
+  const found: Array<{ line: number; text: string }> = []
+  let fence: string | null = null
+  let paragraph: { line: number; text: string } | null = null
+  const end = () => {
+    if (paragraph && /\bpress(?:es|ing)?\s+Tab\b/i.test(paragraph.text))
+      found.push(paragraph)
+    paragraph = null
+  }
+  const lines = page
+    .replace(/\{\/\*[\s\S]*?\*\/\}|<!--[\s\S]*?-->/g, (c) =>
+      c.replace(/[^\n]/g, " "),
+    )
     .split("\n")
-    .forEach((text, index) => {
-      if (/^\s*```/.test(text)) fenced = !fenced
-      if (fenced || /^\s*\|/.test(text) || !/\bpress Tab\b/.test(text)) return
-      tabChecks += 1
-      if (!text.includes("Option-Tab"))
-        problems.push({
-          where: `${file}:${index + 1}`,
-          what: "tells the reader to press Tab without Option-Tab, which Safari needs to reach a link",
-        })
-    })
+  lines.forEach((text, index) => {
+    const marker = text.match(/^\s*(```|~~~)/)?.[1]
+    if (marker && (fence === null || fence === marker)) {
+      end()
+      fence = fence === null ? marker : null
+      return
+    }
+    if (fence !== null) return
+    if (
+      text.trim() === "" ||
+      /^\s*\|/.test(text) ||
+      /^\s*([-*]|\d+\.)\s/.test(text)
+    )
+      end()
+    if (text.trim() === "" || /^\s*\|/.test(text)) return
+    if (paragraph) paragraph.text += ` ${text.trim()}`
+    else paragraph = { line: index + 1, text: text.trim() }
+  })
+  end()
+  return found
 }
+
+/*
+ * The rule is fed its cases first, so a rule that went quiet stops the
+ * check. Each wrong case was missed or reported once.
+ */
+const TAB_CASES: Array<[string, number]> = [
+  ["Load the page and press Tab once.", 1],
+  ["Press Tab once to reach the skip link.", 1],
+  ["Load the page and press\nTab once.", 1],
+  ["Pressing Tab moves to the link.", 1],
+  ["- Press Tab.\n- Then Enter.", 1],
+  ["Press Tab, or Option-Tab in Safari.", 1],
+  ["~~~html\npress Tab\n~~~", 0],
+  ["```md\npress Tab\n```", 0],
+  ["{/* press Tab */}", 0],
+  ["| press Tab | in a table |", 0],
+  ["Move to it with the arrow keys.", 0],
+]
+for (const [page, count] of TAB_CASES)
+  if (tabInstructions(page).length !== count)
+    problems.push({
+      where: "check-documentation.ts",
+      what: `the rule for Tab found ${tabInstructions(page).length} instructions, not ${count}, in ${JSON.stringify(page)}`,
+    })
+
+let tabChecks = 0
+for (const file of [...new Bun.Glob("**/*.mdx").scanSync(DOCUMENTATION)])
+  for (const { line, text } of tabInstructions(
+    read(`${DOCUMENTATION}${file}`),
+  )) {
+    tabChecks += 1
+    if (!text.includes("Option-Tab"))
+      problems.push({
+        where: `${file}:${line}`,
+        what: "tells the reader to press Tab without Option-Tab, which Safari needs to reach a link",
+      })
+  }
 if (tabChecks === 0)
   problems.push({
     where: "documentation/src",
