@@ -1098,6 +1098,45 @@ export async function theme(page: Page, open: Open, expect: Expect) {
   await page.waitForTimeout(300)
   await page.goBack()
   await is("dark, chosen on another page, after Back", "dark", "dark", dark)
+
+  await fitsNarrow(page, open, expect)
+}
+
+/**
+ * Nothing is wider than a window of 320 pixels with the text at 200 %, from
+ * the left and from the right. The card on the Theme pattern was as wide as
+ * its date field, 435 pixels (h3-14).
+ */
+async function fitsNarrow(page: Page, open: Open, expect: Expect) {
+  const wide = page.viewportSize()
+  await page.setViewportSize({ width: 320, height: 700 })
+  for (const dir of ["ltr", "rtl"] as const) {
+    await open()
+    const found = await page.evaluate((dir) => {
+      document.documentElement.style.fontSize = "200%"
+      document.documentElement.dir = dir
+      const width = document.documentElement.clientWidth
+      const outside = [...document.querySelectorAll("body *")]
+        .filter((e) => e.checkVisibility())
+        .map((e) => [e, e.getBoundingClientRect()] as const)
+        .filter(
+          ([, b]) => b.width > 0 && (b.right > width + 0.5 || b.left < -0.5),
+        )
+      // The outermost only: what pushes the page, and not what is in it.
+      const pushing = outside
+        .filter(([e]) => !outside.some(([o]) => o !== e && o.contains(e)))
+        .map(
+          ([e, b]) =>
+            `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ""}${[...e.classList].map((c) => `.${c}`).join("")} ${Math.round(b.left)}..${Math.round(b.right)}`,
+        )
+      return { scroll: document.documentElement.scrollWidth, width, pushing }
+    }, dir)
+    expect(
+      found.scroll <= found.width,
+      `${dir}: the page is ${found.scroll} pixels wide in a window of ${found.width} with the text at 200 %: ${found.pushing.join(", ")}`,
+    )
+  }
+  if (wide) await page.setViewportSize(wide)
 }
 
 /** The main menu: in view on a wide window, and behind its button on a phone. */

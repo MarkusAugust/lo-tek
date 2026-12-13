@@ -54,6 +54,8 @@ fun HTML.page(theme: String?, heading: String, content: FlowContent.() -> Unit) 
                   max-inline-size: 34rem;
                   padding: var(--lt-spacing-5);
                 }
+                /* As wide as the page and no wider, also with large text. */
+                main > .lt-card { align-self: stretch; }
                 """.trimIndent()
             }
         }
