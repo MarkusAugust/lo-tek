@@ -61,6 +61,8 @@ The components that show their state with a colour therefore have rules of their
 | [Spinner](../components/spinner/) | Marks one edge with `Highlight`, so the ring still has a point |
 | [Progress](../components/progress/) | Fills with `Highlight` inside a border in `CanvasText`. The indeterminate stripe is drawn in `Highlight` on `Canvas`, with `forced-color-adjust: none`, since a gradient would otherwise disappear |
 | [Search](../components/search/) | Removes the icon, which has its colour painted into the image, and gives the space back |
+| [Input](../components/input/), [Textarea](../components/textarea/), [Select](../components/select/), [File Upload](../components/file-upload/) | Marks an invalid field with a thick edge at the start, since the red border is forced away |
+| [Checkbox](../components/checkbox/), [Radio](../components/radio/) | Marks an invalid box with a heavier edge, drawn as an outline close to it, which the focus ring replaces while the box has focus |
 | [Input](../components/input/) with a date | Removes the icon and shows the browser's own calendar button instead |
 
 The switch loses its shape in the mode and becomes a plain checkbox. `role="switch"` is still there, so it is announced as on and off.

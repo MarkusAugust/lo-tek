@@ -326,5 +326,12 @@
         var(--lt-spacing-2) var(--lt-spacing-3)
       );
     }
+
+    /* The invalid state is a colour, and the mode forces it away. A thick
+       edge at the start says it instead, as on a text field. The browser
+       still draws the border of its own select. */
+    .lt-select[data-state="invalid"]:not(:disabled, [aria-disabled="true"]) {
+      border-inline-start-width: 4px;
+    }
   }
 }

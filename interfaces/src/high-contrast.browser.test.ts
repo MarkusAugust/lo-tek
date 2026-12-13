@@ -14,11 +14,14 @@ import "./components/css/badge/badge.css"
 import "./components/css/button/button.css"
 import "./components/css/checkbox/checkbox.css"
 import "./components/css/divider/divider.css"
+import "./components/css/file-upload/file-upload.css"
+import "./components/css/input/input.css"
 import "./components/css/skeleton/skeleton.css"
 import "./components/css/radio/radio.css"
 import "./components/css/switch/switch.css"
 import "./components/css/select/select.css"
 import "./components/css/tag/tag.css"
+import "./components/css/textarea/textarea.css"
 import "./components/css/toggle-group/toggle-group.css"
 import "./components/css/navigation/navigation.css"
 import "./components/css/pagination/pagination.css"
@@ -45,9 +48,14 @@ import "./components/frame/suggestion/suggestion.css"
  * other two. The rules are plain CSS and behave the same.
  */
 
-async function setHighContrast(on: boolean) {
+async function setHighContrast(on: boolean, scheme = "light") {
   await cdp().send("Emulation.setEmulatedMedia", {
-    features: on ? [{ name: "forced-colors", value: "active" }] : [],
+    features: on
+      ? [
+          { name: "forced-colors", value: "active" },
+          { name: "prefers-color-scheme", value: scheme },
+        ]
+      : [],
   })
   await waitForPaint()
 }
@@ -422,6 +430,125 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
       const empty = await pixel(bar, 0.75)
       expect(filled, id).not.toEqual(empty)
     }
+  })
+
+  describe("tells an invalid control from a valid one", () => {
+    // The state was a border colour and a surface, and the mode forces both:
+    // an invalid field was the same as a valid one, pixel for pixel. The
+    // sign that is left must survive the mode, keep the control's size, and
+    // stay when the control has the focus ring.
+    const controls: Record<string, string> = {
+      input: `<input class="lt-input" value="Mask" ID />`,
+      textarea: `<textarea class="lt-textarea" ID>Vault 7</textarea>`,
+      select: `<select class="lt-select" ID><option>Sector 222</option></select>`,
+      "file upload": `<input type="file" class="lt-file-upload" ID />`,
+      checkbox: `<input type="checkbox" class="lt-checkbox" ID />`,
+      radio: `<input type="radio" class="lt-radio" ID />`,
+    }
+    const pair = (markup: string) =>
+      markup.replaceAll("ID", `id="valid"`) +
+      markup.replaceAll(
+        "ID",
+        `id="invalid" aria-invalid="true" data-state="invalid"`,
+      )
+    // What survives the mode: border widths and styles, and the outline.
+    const sign = (id: string) => {
+      const s = style(id)
+      return [
+        s.borderTopWidth,
+        s.borderRightWidth,
+        s.borderBottomWidth,
+        s.borderLeftWidth,
+        s.borderTopStyle,
+        s.outlineStyle,
+        s.outlineWidth,
+        s.outlineOffset,
+      ].join(" ")
+    }
+    const size = (id: string) => {
+      const box = (
+        document.getElementById(id) as HTMLElement
+      ).getBoundingClientRect()
+      return [box.width, box.height]
+    }
+
+    for (const [name, markup] of Object.entries(controls)) {
+      for (const scheme of ["light", "dark"]) {
+        it(`${name}, in a ${scheme} theme`, async () => {
+          mount(pair(markup))
+          await setHighContrast(true, scheme)
+
+          expect(sign("invalid")).not.toBe(sign("valid"))
+          expect(size("invalid")).toEqual(size("valid"))
+        })
+      }
+
+      it(`${name}, with the focus ring`, async () => {
+        mount(pair(markup))
+        await setHighContrast(true)
+        const unfocused = sign("invalid")
+
+        // One real key first, so that `focus()` from code matches
+        // `:focus-visible` in every engine.
+        await userEvent.keyboard("{Shift}")
+        const focused: Record<string, string> = {}
+        for (const id of ["valid", "invalid"]) {
+          ;(document.getElementById(id) as HTMLElement).focus()
+          await waitForPaint()
+          // The ring is drawn as everywhere else, outside the control.
+          expect(style(id).outlineStyle, id).toBe("solid")
+          expect(style(id).outlineOffset, id).toBe("2px")
+          focused[id] = sign(id)
+        }
+        // The sign is not taken for the ring.
+        expect(unfocused).not.toBe(focused.valid)
+        // A field keeps its sign under the ring. The browser draws the
+        // checkbox and the radio button itself in the mode, and their only
+        // sign is an outline, which the ring takes the place of.
+        if (!["checkbox", "radio"].includes(name)) {
+          expect(focused.invalid).not.toBe(focused.valid)
+        }
+      })
+
+      it(`${name}, unchanged outside the mode`, async () => {
+        mount(pair(markup))
+        await waitForPaint()
+        const outline = (id: string) =>
+          `${style(id).outlineStyle} ${style(id).outlineWidth}`
+        const widths = (id: string) => sign(id).split(" ").slice(0, 5).join(" ")
+
+        expect(widths("invalid")).toBe(widths("valid"))
+        expect(outline("invalid")).toBe(outline("valid"))
+        expect(size("invalid")).toEqual(size("valid"))
+      })
+    }
+
+    it("lets disabled win over the state, as outside the mode", async () => {
+      mount(
+        Object.values(controls)
+          .map((markup) =>
+            markup.replaceAll(
+              "ID",
+              `disabled data-state="invalid" aria-invalid="true"`,
+            ),
+          )
+          .join("") +
+          Object.values(controls)
+            .map((markup) => markup.replaceAll("ID", "disabled"))
+            .join(""),
+      )
+      await setHighContrast(true)
+      const all = [...document.querySelectorAll("#lt-test-surface > *")]
+      const half = all.length / 2
+      for (let index = 0; index < half; index++) {
+        const [invalid, plain] = [all[index], all[index + half]]
+        const look = (element: Element) => {
+          const s = getComputedStyle(element)
+          return `${s.borderLeftWidth} ${s.borderRightWidth} ${s.outlineStyle}`
+        }
+        expect(look(invalid), invalid.className).toBe(look(plain))
+      }
+    })
   })
 
   it("leaves the state unchanged outside the mode", async () => {
