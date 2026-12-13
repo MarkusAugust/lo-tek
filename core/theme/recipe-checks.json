@@ -984,5 +984,219 @@
     "brands": [
       "danger"
     ]
+  },
+  "values-that-are-not-their-css": {
+    "recipe": {
+      "accent": "#7c3aed",
+      "typography": {
+        "weights": {
+          "button": "heavy"
+        },
+        "lineHeights": {
+          "default": "tall"
+        }
+      },
+      "shape": {
+        "buttonRadius": "2.75 rem",
+        "fieldRadius": 4,
+        "buttonBorderWidth": "thicker"
+      }
+    },
+    "problems": [
+      {
+        "path": [
+          "typography",
+          "weights",
+          "button"
+        ],
+        "kind": "refused",
+        "message": "The value of weights.button must be a font weight: a number from 1 to 1000, such as 600, or normal, bold, bolder or lighter. A function such as calc() or var() is taken as it is. Got: heavy"
+      },
+      {
+        "path": [
+          "typography",
+          "lineHeights",
+          "default"
+        ],
+        "kind": "refused",
+        "message": "The value of lineHeights.default must be a line height: a number without a unit, such as 1.5, a CSS length, a percentage, or normal. A function such as calc() or var() is taken as it is. Got: tall"
+      },
+      {
+        "path": [
+          "shape",
+          "buttonRadius"
+        ],
+        "kind": "refused",
+        "message": "The value of buttonRadius must be a CSS length, such as 0.25rem or 4px, a percentage, or 0. A function such as calc() or var() is taken as it is. Got: 2.75 rem"
+      },
+      {
+        "path": [
+          "shape",
+          "fieldRadius"
+        ],
+        "kind": "refused",
+        "message": "The value of fieldRadius must be a CSS length, such as 0.25rem or 4px, a percentage, or 0. A function such as calc() or var() is taken as it is. Got: 4"
+      },
+      {
+        "path": [
+          "shape",
+          "buttonBorderWidth"
+        ],
+        "kind": "refused",
+        "message": "The value of buttonBorderWidth must be a CSS length, such as 1px, or 0, thin, medium or thick. A function such as calc() or var() is taken as it is. Got: thicker"
+      }
+    ],
+    "refusal": "The value of weights.button must be a font weight: a number from 1 to 1000, such as 600, or normal, bold, bolder or lighter. A function such as calc() or var() is taken as it is. Got: heavy",
+    "values": [
+      {
+        "path": [
+          "accent"
+        ],
+        "text": "#7c3aed"
+      },
+      {
+        "path": [
+          "typography",
+          "weights",
+          "button"
+        ],
+        "text": "heavy"
+      },
+      {
+        "path": [
+          "typography",
+          "lineHeights",
+          "default"
+        ],
+        "text": "tall"
+      },
+      {
+        "path": [
+          "shape",
+          "buttonRadius"
+        ],
+        "text": "2.75 rem"
+      },
+      {
+        "path": [
+          "shape",
+          "fieldRadius"
+        ],
+        "text": "4"
+      },
+      {
+        "path": [
+          "shape",
+          "buttonBorderWidth"
+        ],
+        "text": "thicker"
+      }
+    ],
+    "brands": [
+      "accent"
+    ]
+  },
+  "values-that-are-their-css": {
+    "recipe": {
+      "typography": {
+        "weights": {
+          "bold": "bolder",
+          "button": 650
+        },
+        "lineHeights": {
+          "default": "normal",
+          "heading": "120%",
+          "article": "1.5em",
+          "compact": 1.4
+        }
+      },
+      "shape": {
+        "buttonRadius": "2cqi",
+        "fieldRadius": "calc(0.25rem + 1px)",
+        "surfaceRadius": "50%",
+        "buttonBorderWidth": "thin"
+      }
+    },
+    "problems": [],
+    "refusal": null,
+    "values": [
+      {
+        "path": [
+          "typography",
+          "weights",
+          "bold"
+        ],
+        "text": "bolder"
+      },
+      {
+        "path": [
+          "typography",
+          "weights",
+          "button"
+        ],
+        "text": "650"
+      },
+      {
+        "path": [
+          "typography",
+          "lineHeights",
+          "default"
+        ],
+        "text": "normal"
+      },
+      {
+        "path": [
+          "typography",
+          "lineHeights",
+          "heading"
+        ],
+        "text": "120%"
+      },
+      {
+        "path": [
+          "typography",
+          "lineHeights",
+          "article"
+        ],
+        "text": "1.5em"
+      },
+      {
+        "path": [
+          "typography",
+          "lineHeights",
+          "compact"
+        ],
+        "text": "1.4"
+      },
+      {
+        "path": [
+          "shape",
+          "buttonRadius"
+        ],
+        "text": "2cqi"
+      },
+      {
+        "path": [
+          "shape",
+          "fieldRadius"
+        ],
+        "text": "calc(0.25rem + 1px)"
+      },
+      {
+        "path": [
+          "shape",
+          "surfaceRadius"
+        ],
+        "text": "50%"
+      },
+      {
+        "path": [
+          "shape",
+          "buttonBorderWidth"
+        ],
+        "text": "thin"
+      }
+    ],
+    "brands": []
   }
 }

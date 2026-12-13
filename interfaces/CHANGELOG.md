@@ -192,6 +192,15 @@ says so under "Breaking".
   field stays empty, while the component writes the text of the chosen
   option in it, so the form sends the text twice and no code. The rule,
   `value-without-field`, is still a warning.
+- **A theme recipe with a corner, a border width, a weight or a line height
+  that is not that CSS value is refused,** as a colour that is not a colour
+  is. `"2.75 rem"`, `"heavy"`, `"tall"` and the number `4` for a corner were
+  written into the theme with "every promise holds", and the button got
+  square corners and a weight of 400. `lotek theme`, `lotekTheme` in
+  Gradle, `buildTheme` and `checkRecipe` now name the key and say what it
+  takes. Any unit, any function such as `calc()` or `var()`, and the
+  keywords CSS has for the key are taken, so a recipe the schema describes
+  still builds.
 - **The Kotlin source of `Lt` in the sources jar has no empty branches.**
   The generator wrote an `if` for every option in every part, also where
   the option adds nothing, so `Lt.sessionTimeout` had 24 empty ones and

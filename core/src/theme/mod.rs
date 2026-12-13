@@ -218,7 +218,139 @@ fn checked(name: &str, value: &str) -> Result<String, String> {
             recipe_name(name)
         ));
     }
+    of_its_kind(name, value)?;
     Ok(value.to_string())
+}
+
+/// What a value of typography or shape must be, said after one that is not:
+/// the same words for each key of a kind.
+const FUNCTION_TAKEN: &str = "A function such as calc() or var() is taken as it is.";
+
+/// Refuses a value that is not the CSS its key takes.
+///
+/// `"2.75 rem"` for a corner and `"heavy"` for a weight were written into the
+/// theme, which said every promise holds. Both are invalid where the
+/// variable is used, so the button got square corners and a weight of 400:
+/// neither the recipe's value nor LO-TEK's own. A colour that is not a colour
+/// was already refused.
+///
+/// The reading is open in structure, since the schema promises "a CSS
+/// length", "numbers or keywords" and "CSS values": any unit made of
+/// letters, any function, and keywords in any case, as CSS reads them. What
+/// is refused is a value that cannot be one, such as two parts, a word, a
+/// number without a unit for a length, or a weight outside 1 to 1000. The
+/// font family takes any text that cannot break out of the rule.
+fn of_its_kind(name: &str, value: &str) -> Result<(), String> {
+    let v = js_trim(value);
+    let key = recipe_name(name);
+    let refuse = |what: &str| {
+        Err(format!(
+            "The value of {key} must be {what}. {FUNCTION_TAKEN} Got: {value}"
+        ))
+    };
+    if is_function(v) {
+        return Ok(());
+    }
+    let lower = v.to_ascii_lowercase();
+    let (number, unit) = match css_number(v) {
+        Some((n, rest)) => (Some(n), rest.to_ascii_lowercase()),
+        None => (None, String::new()),
+    };
+    let is_unit = !unit.is_empty() && unit.chars().all(|c| c.is_ascii_alphabetic());
+    let non_negative = number.is_some_and(|n| n >= 0.0);
+    // A length, or 0 without a unit, as CSS reads one.
+    let length = non_negative && (is_unit || (unit.is_empty() && number == Some(0.0)));
+    let percentage = non_negative && unit == "%";
+    if name.ends_with("-radius") {
+        if length || percentage {
+            return Ok(());
+        }
+        return refuse("a CSS length, such as 0.25rem or 4px, a percentage, or 0");
+    }
+    if name == "--lt-button-border-width" {
+        if length || ["thin", "medium", "thick"].contains(&lower.as_str()) {
+            return Ok(());
+        }
+        return refuse("a CSS length, such as 1px, or 0, thin, medium or thick");
+    }
+    if name.contains("-font-weight") {
+        let weight = unit.is_empty() && number.is_some_and(|n| (1.0..=1000.0).contains(&n));
+        if weight || ["normal", "bold", "bolder", "lighter"].contains(&lower.as_str()) {
+            return Ok(());
+        }
+        return refuse(
+            "a font weight: a number from 1 to 1000, such as 600, or normal, bold, bolder or lighter",
+        );
+    }
+    if name.starts_with("--lt-line-height-") {
+        if (non_negative && unit.is_empty()) || length || percentage || lower == "normal" {
+            return Ok(());
+        }
+        return refuse(
+            "a line height: a number without a unit, such as 1.5, a CSS length, a percentage, or normal",
+        );
+    }
+    Ok(())
+}
+
+/// A number at the start of the text as CSS reads one, and what follows it:
+/// an optional sign, digits with an optional fraction or a fraction alone,
+/// and an optional exponent. `"1."` is not one, and `"1em"` is 1 and `em`.
+fn css_number(v: &str) -> Option<(f64, &str)> {
+    let b = v.as_bytes();
+    let digits = |from: usize| {
+        (from..b.len())
+            .take_while(|&i| b[i].is_ascii_digit())
+            .count()
+    };
+    let mut i = usize::from(matches!(b.first(), Some(b'+' | b'-')));
+    let whole = digits(i);
+    i += whole;
+    if b.get(i) == Some(&b'.') && digits(i + 1) > 0 {
+        i += 1 + digits(i + 1);
+    } else if whole == 0 {
+        return None;
+    }
+    if matches!(b.get(i), Some(b'e' | b'E')) {
+        let sign = usize::from(matches!(b.get(i + 1), Some(b'+' | b'-')));
+        let exponent = digits(i + 1 + sign);
+        if exponent > 0 {
+            i += 1 + sign + exponent;
+        }
+    }
+    Some((v[..i].parse().ok()?, &v[i..]))
+}
+
+/// Whether the text is one function, `name(…)`, with the parenthesis after
+/// the name closed at the very end: `calc(1px + 2px)`, but not
+/// `calc(1px) 2px`. What is inside is the browser's to read.
+fn is_function(v: &str) -> bool {
+    let Some(open) = v.find('(') else {
+        return false;
+    };
+    let name = &v[..open];
+    let named = !name.is_empty()
+        && !name.starts_with(|c: char| c.is_ascii_digit())
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    if !named || !v.ends_with(')') {
+        return false;
+    }
+    let mut depth = 0;
+    for (i, c) in v.char_indices().skip(open) {
+        match c {
+            '(' => depth += 1,
+            ')' => {
+                depth -= 1;
+                if depth == 0 {
+                    return i == v.len() - 1;
+                }
+            }
+            _ => {}
+        }
+    }
+    false
 }
 
 /// What a recipe has at a key that takes one value: the value as text, as
@@ -1048,6 +1180,186 @@ mod recipe_tests {
             .iter()
             .any(|(n, _)| n == "--lt-color-neutral-canvas"));
         assert_eq!(t.light.len(), t.dark.len());
+    }
+
+    /// The keys of typography and shape that take a CSS value of a kind, and
+    /// a recipe with only that value at that key.
+    fn at(key: &str, value: &str) -> String {
+        let (block, inner) = key.split_once('.').unwrap();
+        let wrapped = match inner.split_once('.') {
+            Some((group, last)) => format!(r#"{{"{group}": {{"{last}": {value}}}}}"#),
+            None => format!(r#"{{"{inner}": {value}}}"#),
+        };
+        format!(r#"{{"{block}": {wrapped}}}"#)
+    }
+
+    #[test]
+    fn a_value_of_shape_or_typography_that_is_not_its_css_is_refused() {
+        // A space typed in a length, a word for a weight: the theme was built
+        // with `--lt-button-radius: 2.75 rem`, and the button got square
+        // corners and a weight of 400, with "every promise holds".
+        let radius = [
+            "shape.buttonRadius",
+            "shape.fieldRadius",
+            "shape.surfaceRadius",
+        ];
+        let mut refused: Vec<(&str, &str)> = Vec::new();
+        for key in radius {
+            for value in [
+                r#""2.75 rem""#,
+                "4",
+                r#""4""#,
+                r#""-2px""#,
+                r#""round""#,
+                r#""1px 2px""#,
+                r#""inherit""#,
+                r#""2.rem""#,
+            ] {
+                refused.push((key, value));
+            }
+        }
+        for value in [r#""2 px""#, "1", r#""10%""#, r#""thicker""#] {
+            refused.push(("shape.buttonBorderWidth", value));
+        }
+        for key in ["typography.weights.regular", "typography.weights.button"] {
+            for value in [
+                r#""heavy""#,
+                "0",
+                "1001",
+                r#""-1""#,
+                r#""600px""#,
+                r#""bold 600""#,
+            ] {
+                refused.push((key, value));
+            }
+        }
+        for key in [
+            "typography.lineHeights.default",
+            "typography.lineHeights.heading",
+        ] {
+            for value in [r#""tall""#, r#""-1""#, r#""1.5 em""#, r#""auto""#] {
+                refused.push((key, value));
+            }
+        }
+        for (key, value) in refused {
+            let recipe = parse(&at(key, value)).unwrap();
+            let problems = check_recipe(&recipe);
+            assert_eq!(
+                problems
+                    .iter()
+                    .map(|p| p.path.join("."))
+                    .collect::<Vec<_>>(),
+                [key],
+                "{key} = {value}"
+            );
+            let name = key
+                .split_once('.')
+                .unwrap()
+                .1
+                .trim_start_matches("weights.");
+            let name = if key.contains(".weights.") {
+                format!("weights.{name}")
+            } else {
+                name.to_string()
+            };
+            let message = &problems[0].message;
+            assert!(
+                message.starts_with(&format!("The value of {name} must be ")),
+                "{key} = {value}: {message}"
+            );
+            assert!(
+                message.ends_with(&format!("Got: {}", value.trim_matches('"'))),
+                "{message}"
+            );
+            // And the theme refuses it with the same sentence.
+            assert_eq!(
+                build_theme(&recipe).err().as_ref(),
+                Some(message),
+                "{key} = {value}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_value_of_shape_or_typography_that_is_its_css_is_taken() {
+        // The schema promises "a CSS length", "numbers or keywords" and "CSS
+        // values", so the reading is open in structure: any unit, any
+        // function, a keyword in any case.
+        let lengths = [
+            "0",
+            r#""0""#,
+            r#""0.0""#,
+            r#""2.75rem""#,
+            r#""1lh""#,
+            r#""2cqi""#,
+            r#""4PX""#,
+            r#"" 4px ""#,
+            r#""1e1px""#,
+            r#""+.5em""#,
+            r#""calc(0.25rem + 2px)""#,
+            r#""min(1rem, 2vw)""#,
+            r#""max(1px,2px)""#,
+            r#""clamp(1px, 2vw, 8px)""#,
+            r#""var(--x)""#,
+            r#""env(safe-area-inset-top, 4px)""#,
+        ];
+        let mut taken: Vec<(&str, &str)> = Vec::new();
+        for key in [
+            "shape.buttonRadius",
+            "shape.fieldRadius",
+            "shape.surfaceRadius",
+        ] {
+            for value in lengths.iter().copied().chain([r#""50%""#]) {
+                taken.push((key, value));
+            }
+        }
+        for value in lengths
+            .iter()
+            .copied()
+            .chain([r#""thin""#, r#""medium""#, r#""Thick""#])
+        {
+            taken.push(("shape.buttonBorderWidth", value));
+        }
+        for key in ["typography.weights.bold", "typography.weights.button"] {
+            for value in [
+                "1",
+                "600",
+                "1000",
+                "650.5",
+                r#""600""#,
+                r#""normal""#,
+                r#""bold""#,
+                r#""Bolder""#,
+                r#""lighter""#,
+                r#""var(--brand-weight)""#,
+                r#""calc(500 + 100)""#,
+            ] {
+                taken.push((key, value));
+            }
+        }
+        for key in [
+            "typography.lineHeights.default",
+            "typography.lineHeights.article",
+        ] {
+            for value in [
+                "0",
+                "1.5",
+                r#""1.666""#,
+                r#""normal""#,
+                r#""1.5em""#,
+                r#""24px""#,
+                r#""150%""#,
+                r#""var(--x)""#,
+                r#""calc(1em + 4px)""#,
+            ] {
+                taken.push((key, value));
+            }
+        }
+        for (key, value) in taken {
+            let recipe = parse(&at(key, value)).unwrap();
+            assert_eq!(check_recipe(&recipe), Vec::new(), "{key} = {value}");
+            assert!(build_theme(&recipe).is_ok(), "{key} = {value}");
+        }
     }
 
     #[test]
