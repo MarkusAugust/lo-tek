@@ -276,8 +276,7 @@ export async function form(page: Page, open: Open, expect: Expect) {
   await open()
   await fixer.fill("fixer@relay.example")
   await date.fill("2079-03-14")
-  failing.add(page)
-  await page.context().setOffline(true)
+  await offline(page, true)
   await order.click()
   await becomes(
     expect,
@@ -298,8 +297,7 @@ export async function form(page: Page, open: Open, expect: Expect) {
     "sent with no network: what was typed is gone",
   )
   await clean(page, expect, "sent with no network")
-  await page.context().setOffline(false)
-  failing.delete(page)
+  await offline(page, false)
   await order.click()
   await becomes(
     expect,
@@ -540,7 +538,152 @@ export async function list(page: Page, open: Open, expect: Expect) {
     !(await alert.isVisible()),
     "the fourth reload: the alert is still there",
   )
+
+  // No answer at all: the alert says so, and the old list is not taken for
+  // the answer to the new search. The app showed the four floors and "4
+  // floors" under a search for 14 (h3-11).
+  await open()
+  await found("before the network is lost", all)
+  await offline(page, true)
+  await search.fill("14")
+  await becomes(
+    expect,
+    "searched with no network",
+    async () => ({
+      alert: await alert.isVisible(),
+      says: (await state()).says,
+      rows: (await state()).rows,
+    }),
+    { alert: true, says: "", rows: [] },
+  )
+  await clean(page, expect, "searched with no network")
+  await offline(page, false)
+  // Typed again, so the request that got no answer is not the one answered.
+  await search.fill("floor 14")
+  await found("searched with the network back", ["Floor 14"])
+  await becomes(
+    expect,
+    "searched with the network back, the alert",
+    () => alert.isVisible(),
+    false,
+  )
 }
+
+/**
+ * Takes the network away, or gives it back. The HTML stand-ins fail as
+ * fetch() does then, and the apps get no answer.
+ */
+async function offline(page: Page, off: boolean) {
+  if (off) failing.add(page)
+  await page.context().setOffline(off)
+  if (!off) failing.delete(page)
+}
+
+/**
+ * The server answers a request that changes the page with 500, which only
+ * the apps can show: the stand-ins in the demos are functions. Datastar puts
+ * nothing in the page then, so the page must say it from the browser.
+ */
+async function answered500(
+  page: Page,
+  expect: Expect,
+  url: string,
+  act: () => Promise<void>,
+  told: Record<string, () => Promise<unknown>>,
+  wanted: Record<string, unknown>,
+) {
+  failing.add(page)
+  await page.route(url, (route) =>
+    route.request().headers()["datastar-request"]
+      ? route.fulfill({ status: 500, body: "Internal Server Error" })
+      : route.continue(),
+  )
+  await act()
+  const seen = async () =>
+    Object.fromEntries(
+      await Promise.all(
+        Object.entries(told).map(async ([key, look]) => [key, await look()]),
+      ),
+    )
+  await becomes(expect, "answered 500", seen, wanted)
+  await page.unroute(url)
+  failing.delete(page)
+}
+
+/** List with filters, when its server fails (h3-11). */
+export async function listServer(page: Page, open: Open, expect: Expect) {
+  await open()
+  await answered500(
+    page,
+    expect,
+    "**/floors?**",
+    () => page.getByRole("searchbox", { name: "Search floors" }).fill("14"),
+    {
+      alert: () => page.getByRole("alert").isVisible(),
+      says: async () => (await page.locator("#matches").textContent())?.trim(),
+      rows: () =>
+        page
+          .locator("tbody th")
+          .evaluateAll((all) => all.filter((e) => e.checkVisibility()).length),
+    },
+    { alert: true, says: "", rows: 0 },
+  )
+}
+
+/** Working table, when its server fails (h3-11). */
+export async function workingTableServer(
+  page: Page,
+  open: Open,
+  expect: Expect,
+) {
+  await open()
+  await answered500(
+    page,
+    expect,
+    "**/recoveries?**",
+    () => page.getByLabel("Search the recoveries").fill("Vesper"),
+    {
+      alert: () => page.getByRole("alert").isVisible(),
+      says: async () => (await page.locator("#status").textContent())?.trim(),
+      rows: () => page.locator("#recoveries tbody").count(),
+    },
+    { alert: true, says: "", rows: 24 },
+  )
+}
+
+/** Confirming an action, when its server fails (h3-11). */
+export async function confirmationServer(
+  page: Page,
+  open: Open,
+  expect: Expect,
+) {
+  await open()
+  await answered500(
+    page,
+    expect,
+    "**/cancel",
+    async () => {
+      await page
+        .locator("main")
+        .getByRole("button", { name: "Cancel the job" })
+        .first()
+        .click()
+      await page
+        .getByRole("dialog", { name: "Cancel job 222-0481?" })
+        .getByRole("button", { name: "Cancel the job" })
+        .click()
+    },
+    {
+      alert: () => notCancelled(page).isVisible(),
+      open: () => page.getByText("Open to crews", { exact: true }).isVisible(),
+    },
+    { alert: true, open: true },
+  )
+}
+
+/** The alert that says the job was not cancelled. */
+const notCancelled = (page: Page) =>
+  page.getByRole("alert").filter({ hasText: "has not been cancelled" })
 
 /** Confirming an action. */
 export async function confirmation(page: Page, open: Open, expect: Expect) {
@@ -579,6 +722,25 @@ export async function confirmation(page: Page, open: Open, expect: Expect) {
   await page.waitForTimeout(200)
   await is("kept", false, false)
 
+  // No answer: the job stays as it was, and the page says so, since a toast
+  // goes away. The app closed the question and said nothing (h3-11).
+  await offline(page, true)
+  await opener.click()
+  await dialog.getByRole("button", { name: "Cancel the job" }).click()
+  await becomes(
+    expect,
+    "cancelled with no network, the alert",
+    () => notCancelled(page).isVisible(),
+    true,
+  )
+  await is("cancelled with no network", false, false)
+  expect(
+    (await opener.count()) === 1,
+    "cancelled with no network: the button is gone",
+  )
+  await clean(page, expect, "cancelled with no network")
+  await offline(page, false)
+
   // The button is gone with the job, so the focus goes to the heading.
   await opener.click()
   await dialog.getByRole("button", { name: "Cancel the job" }).click()
@@ -595,6 +757,10 @@ export async function confirmation(page: Page, open: Open, expect: Expect) {
     true,
   )
   expect((await opener.count()) === 0, "cancelled: it can be cancelled again")
+  expect(
+    !(await notCancelled(page).isVisible()),
+    "cancelled: the page still says that it was not",
+  )
   await clean(page, expect, "cancelled")
 }
 
@@ -747,6 +913,31 @@ export async function workingTable(page: Page, open: Open, expect: Expect) {
   await clean(page, expect, "the third fetch")
   await button("Fetch again").click()
   await becomes(expect, "the fourth fetch", () => alert.isVisible(), false)
+
+  // No answer at all: the old rows stay, the alert says that they are old,
+  // and the status does not count them as the answer to the new search. The
+  // app said "23 recoveries" under a search for Vesper (h3-11).
+  await offline(page, true)
+  await search.fill("Vesper")
+  await becomes(
+    expect,
+    "searched with no network, the alert",
+    () => alert.isVisible(),
+    true,
+  )
+  await says("searched with no network", "")
+  await is("searched with no network", 23, ref(19), 0)
+  await clean(page, expect, "searched with no network")
+  await offline(page, false)
+  // Typed again, so the request that got no answer is not the one answered.
+  await search.fill("")
+  await says("searched again with the network back", "23 recoveries")
+  await becomes(
+    expect,
+    "searched again with the network back, the alert",
+    () => alert.isVisible(),
+    false,
+  )
 
   // An empty register is not a search without matches.
   await page.locator("thead .lt-table__select").click()

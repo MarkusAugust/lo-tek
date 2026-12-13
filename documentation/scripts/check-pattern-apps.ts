@@ -75,6 +75,7 @@ const APPS: Record<string, App> = {
   "List.kt": {
     at: "/floors",
     steps: steps.list,
+    server: steps.listServer,
     async plain(page, expect) {
       await press(page, "Dry")
       await page.getByLabel("Search floors").fill("14")
@@ -94,6 +95,7 @@ const APPS: Record<string, App> = {
   "Confirmation.kt": {
     at: "/jobs/222-0481",
     steps: steps.confirmation,
+    server: steps.confirmationServer,
     posts: ["/jobs/222-0481/cancel"],
     async plain(page, expect) {
       await press(page, "Cancel the job")
@@ -113,6 +115,7 @@ const APPS: Record<string, App> = {
   "WorkingTable.kt": {
     at: "/recoveries",
     steps: steps.workingTable,
+    server: steps.workingTableServer,
     posts: ["/recoveries/release"],
     async plain(page, expect) {
       await press(page, "Offer")
@@ -252,11 +255,13 @@ async function check(
     const { status } = await fetch(link)
     expect(status < 400, `the link to ${link} answers ${status}`)
   }
-  await steps(page, open, expect).catch((error) =>
-    say(`the steps stopped: ${error}`),
-  )
+  // The failing server first: the steps change what the app has, as a job
+  // that is cancelled for good.
   await server?.(page, open, expect).catch((error) =>
     say(`the steps with a failing server stopped: ${error}`),
+  )
+  await steps(page, open, expect).catch((error) =>
+    say(`the steps stopped: ${error}`),
   )
   await context.close()
   app.kill()

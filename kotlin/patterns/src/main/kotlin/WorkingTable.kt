@@ -213,13 +213,23 @@ private fun FlowContent.below(view: View, found: List<Recovery>?) = div {
     }
     hiddenInput(name = "q") { form = "release"; value = view.q }
 
+    // Shown when the database did not answer, and by the browser when the
+    // server did not: Datastar then puts nothing in the page, and says so in
+    // an event. The status no longer counts the old rows as the answer.
+    div {
+        lt(Lt.alert(color = AlertColor.DANGER))
+        id = "failed"
+        role = "alert"
+        hidden = found != null
+        attributes["data-on:datastar-fetch"] =
+            "!evt.detail.el.closest('#release') && " +
+            "['error', 'retrying', 'retries-failed'].includes(evt.detail.type) && " +
+            "(el.hidden = false, document.getElementById('status').textContent = '')"
+        p { lt(Lt.alert.title); +"Could not fetch the recoveries" }
+        p { +"The rows above are from the last time it worked. Try again." }
+    }
     when {
-        found == null -> div {
-            lt(Lt.alert(color = AlertColor.DANGER))
-            role = "alert"
-            p { lt(Lt.alert.title); +"Could not fetch the recoveries" }
-            p { +"The rows above are from the last time it worked. Try again." }
-        }
+        found == null -> {}
         found.isEmpty() && view.q != "" -> {
             p { lt(Lt.paragraph()); +"No recoveries match “${view.q}”." }
             val all = "/recoveries?sort=${view.sort}&direction=${view.direction.value}"

@@ -159,9 +159,11 @@
 
       /**
        * Stands in for your server, as the function below does: replace them
-       * with fetch(). "Fetch again" is slow, and fails every third time.
+       * with fetch(). "Fetch again" is slow, and fails every third time. Like
+       * fetch(), it also fails when the browser is offline.
        */
       async function fetchRecoveries({ q, sort, direction, again }) {
+        if (!navigator.onLine) throw new TypeError("Failed to fetch")
         await new Promise((done) => setTimeout(done, again ? 700 : 100))
         if (again && ++fetches % 3 === 0) throw new Error("No answer")
         const sign = direction === "ascending" ? 1 : -1
