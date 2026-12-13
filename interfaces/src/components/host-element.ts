@@ -700,16 +700,6 @@ const NO_IMPLICIT_SUBMISSION = new Set([
   "file",
 ])
 
-/** The form a field belongs to, also through its `form` attribute. */
-function formOf(field: EventTarget | null): HTMLFormElement | null {
-  return field instanceof HTMLInputElement ||
-    field instanceof HTMLSelectElement ||
-    field instanceof HTMLTextAreaElement ||
-    field instanceof HTMLButtonElement
-    ? field.form
-    : null
-}
-
 /**
  * Shows the field a form the reader sent stops on, when a component has hidden
  * what the field is in: a closed record in `<lt-rows>`, the panel of a tab
@@ -750,7 +740,13 @@ export function formStops(reveal: (field: HTMLElement) => boolean): {
     })
   }
   const invalid = (event: Event): void => {
-    if (!sending || formOf(event.target) !== sending) return
+    // The form's own list, which has its form-associated custom elements and
+    // the fields tied to it with `form`, as the browser's validation does.
+    if (
+      !sending ||
+      !Array.prototype.includes.call(sending.elements, event.target)
+    )
+      return
     sending = null
     const field = event.target
     const heardIn = event.currentTarget as Document | ShadowRoot

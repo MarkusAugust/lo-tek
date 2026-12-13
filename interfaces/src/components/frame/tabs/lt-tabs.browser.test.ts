@@ -1998,6 +1998,35 @@ describe("a form that stops on a field in a panel that is not selected", () => {
     expect(document.activeElement?.id).not.toBe("street")
   })
 
+  it("selects the tab of a form-associated custom element the form stops on", async () => {
+    // A date picker or a select from a library is often one: the browser
+    // stops on it as on a native field, and it belongs to the form.
+    if (!customElements.get("lt-test-picker"))
+      customElements.define(
+        "lt-test-picker",
+        class extends HTMLElement {
+          static formAssociated = true
+          internals = this.attachInternals()
+          connectedCallback() {
+            this.tabIndex = 0
+            this.internals.setValidity({ valueMissing: true }, "Pick one", this)
+          }
+        },
+      )
+    form()
+    get("street").replaceWith(
+      Object.assign(document.createElement("lt-test-picker"), {
+        id: "street",
+      }),
+    )
+    await settled()
+    await userEvent.click(get("send"))
+    await settled()
+
+    expect(selected()).toEqual([false, true])
+    expect(document.activeElement?.id).toBe("street")
+  })
+
   it("lets the selection stand under server-controlled, as a click does", async () => {
     form(" server-controlled")
     await settled()
