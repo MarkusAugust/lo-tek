@@ -562,6 +562,10 @@ says so under "Breaking".
   colour that dims them. They are now in `GrayText`, as the browser draws
   a disabled button. A pressed tag that is disabled is `Canvas` on
   `GrayText`, as a pressed button, and no longer looks pressed and enabled.
+- **The Steps page says what `aria-current="step"` gives, and the check
+  holds it.** It promised what the screen reader says, which nothing
+  checked. The accessibility contract now checks that the current step has
+  the state current.
 
 ## 0.51.0 (2026-12-05)
 
