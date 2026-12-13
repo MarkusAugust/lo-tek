@@ -695,9 +695,9 @@ for (const file of [
  */
 /**
  * The paragraphs and list items of an mdx page that tell the reader to press
- * Tab, with the line each starts on. A sentence can start with the words,
- * run over two lines, or say "pressing". Code, tables and comments are not
- * such a check.
+ * Tab, or say that the user moves with Tab, with the line each starts on. A
+ * sentence can start with the words, run over two lines, or say "pressing".
+ * Code, tables and comments are not such a check.
  */
 export function tabInstructions(
   page: string,
@@ -706,7 +706,10 @@ export function tabInstructions(
   let fence: string | null = null
   let paragraph: { line: number; text: string } | null = null
   const end = () => {
-    if (paragraph && /\bpress(?:es|ing)?\s+Tab\b/i.test(paragraph.text))
+    if (
+      paragraph &&
+      /\b(?:press(?:es|ing)?|with)\s+Tab\b/i.test(paragraph.text)
+    )
       found.push(paragraph)
     paragraph = null
   }
@@ -753,6 +756,8 @@ const TAB_CASES: Array<[string, number]> = [
   ["{/* press Tab */}", 0],
   ["| press Tab | in a table |", 0],
   ["Move to it with the arrow keys.", 0],
+  ["Move to it with Tab.", 1],
+  ["The user goes on with Tab (Option-Tab in Safari).", 1],
 ]
 for (const [page, count] of TAB_CASES)
   if (tabInstructions(page).length !== count)
@@ -770,7 +775,7 @@ for (const file of [...new Bun.Glob("**/*.mdx").scanSync(DOCUMENTATION)])
     if (!text.includes("Option-Tab"))
       problems.push({
         where: `${file}:${line}`,
-        what: "tells the reader to press Tab without Option-Tab, which Safari needs to reach a link",
+        what: "says to press Tab, or to move with it, without Option-Tab, which Safari needs to reach a link",
       })
   }
 if (tabChecks === 0)
@@ -797,5 +802,5 @@ if (problems.length > 0) {
 }
 
 console.log(
-  `The documentation follows the code. ${triedClasses} Tailwind classes tried against the theme, and ${tabChecks} sentences that say to press Tab name Option-Tab.`,
+  `The documentation follows the code. ${triedClasses} Tailwind classes tried against the theme, and ${tabChecks} sentences that say to press or move with Tab name Option-Tab.`,
 )
