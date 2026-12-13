@@ -610,6 +610,11 @@ says so under "Breaking".
   Safari at 1.25x or 1.5x draw it a little differently, as any 1px border,
   and nothing after it moves. A page that coloured the line with
   `background` sets `border-block-start-color` instead.
+- **"When the server updates the page" says what htmx's history does.**
+  Back with htmx shows a copy of the page that htmx saved, with what the
+  components had written in it: a record stays open until the next update,
+  and a field warns about `data-lt-written`. The page, and a row on the
+  Field page, say to write `hx-history="false"` on such a page.
 
 ## 0.51.0 (2026-12-05)
 

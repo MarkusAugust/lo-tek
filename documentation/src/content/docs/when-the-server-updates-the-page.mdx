@@ -43,6 +43,8 @@ The builder functions write these ids for you, except the one on `<tbody>`. If t
 
 If an update replaces an element anyway, and something the user did is lost, the component writes a warning in the console.
 
+**With htmx's history,** Back shows a copy of the page that htmx saved, with what the components had written in it. A record the user had opened is still open until the next update closes it, and a field warns that it found `data-lt-written`. Write `hx-history="false"` on such a page, and htmx fetches it from the server instead.
+
 `<lt-toast>`, `<lt-connection-status>` and `<lt-session-timeout>` are different, since they write content of their own. Put them outside the part of the page that is updated, for example last in `<body>`.
 
 If they have to be inside it, write `data-ignore-morph` on them, both in the page and in the answer. This is an attribute from Datastar that tells it to leave an element alone, and the builder functions write it for you. Without it, a message is taken out and put back, and a screen reader may read it once more. htmx does not know the attribute. Its ordinary swaps replace the part they are in, and the message is gone.
