@@ -123,6 +123,20 @@
     .lt-toggle-group__option:has(input:checked:focus-visible) {
       outline-color: HighlightText;
     }
+
+    /* A disabled option was the same as one that can be chosen: its colours
+       are overridden, and the radio button the browser draws in `GrayText`
+       is hidden. A selected one was `Highlight`, as a selected option that
+       can be changed. The pair is the one `button.css` gives a pressed
+       button that is disabled. */
+    .lt-toggle-group__option:has(input:disabled) {
+      color: GrayText;
+    }
+
+    .lt-toggle-group__option:has(input:checked:disabled) {
+      background-color: GrayText;
+      color: Canvas;
+    }
   }
 
   /* Safari stops matching `:focus-visible` when an arrow key moves the

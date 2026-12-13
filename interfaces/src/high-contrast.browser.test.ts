@@ -160,6 +160,43 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
     }
   })
 
+  it("greys a disabled option in a toggle group, a selected one too", async () => {
+    // A disabled option was the same as one that can be chosen: its colours
+    // are custom, and the radio button the browser draws in `GrayText` is
+    // hidden. A selected disabled option was `Highlight`, as a selected one.
+    mount(`
+      <fieldset class="lt-toggle-group">
+        <legend>View</legend>
+        <label class="lt-toggle-group__option" id="enabled"><input type="radio" name="view" /> List</label>
+        <label class="lt-toggle-group__option" id="disabled"><input type="radio" name="view" disabled /> Map</label>
+      </fieldset>
+      <fieldset class="lt-toggle-group">
+        <legend>Density</legend>
+        <label class="lt-toggle-group__option" id="chosen"><input type="radio" name="density" checked /> Compact</label>
+      </fieldset>
+      <fieldset class="lt-toggle-group" disabled>
+        <legend>Layout</legend>
+        <label class="lt-toggle-group__option" id="chosen-disabled"><input type="radio" name="layout" checked /> Grid</label>
+      </fieldset>
+      <span id="gray" style="color: GrayText">x</span>
+      <span id="highlight" style="color: Highlight">x</span>
+      <span id="highlight-text" style="color: HighlightText">x</span>
+    `)
+    await setHighContrast(true)
+
+    expect(style("disabled").color).toBe(style("gray").color)
+    expect(style("disabled").color).not.toBe(style("enabled").color)
+    expect(style("chosen").backgroundColor).toBe(style("highlight").color)
+    expect(style("chosen").color).toBe(style("highlight-text").color)
+    expect(style("chosen-disabled").backgroundColor).toBe(style("gray").color)
+    expect(style("chosen-disabled").backgroundColor).not.toBe(
+      style("chosen").backgroundColor,
+    )
+    expect(style("chosen-disabled").color).not.toBe(
+      style("chosen-disabled").backgroundColor,
+    )
+  })
+
   it("shows which buttons are pressed, under the mouse and disabled too", async () => {
     const variants = ["primary", "secondary", "ghost", "danger"]
     mount(

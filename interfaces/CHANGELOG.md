@@ -226,6 +226,11 @@ says so under "Breaking".
   the option adds nothing, so `Lt.sessionTimeout` had 24 empty ones and
   `Lt.toast` an `if` around an empty `if`/`else`. What the builder
   functions return is unchanged.
+- **In high contrast mode a disabled option in a toggle group looks
+  disabled.** It looked exactly like one that can be chosen, and a
+  selected disabled option like a selected one. They are now drawn in
+  `GrayText`, and `Canvas` on `GrayText`, as a pressed button that is
+  disabled.
 - **`<lt-suggestion prefiltered>` announces no count over a closed
   list.** When the server sent the field again with other options, as a
   failed form is answered, a screen reader heard "3 matches" for a search
