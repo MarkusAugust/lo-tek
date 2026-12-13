@@ -115,6 +115,31 @@ pub fn starts_at(t: &[u16], at: usize, pattern: &str) -> bool {
     true
 }
 
+/// Where the comment that opens with `<!--` at `start` ends, as the HTML
+/// parser ends it: where its text ends, and just after it. `-->` and `--!>`
+/// end it, and `<!-->` and `<!--->` are empty. One that never ends runs to
+/// the end of the text.
+pub fn comment_end(t: &[u16], start: usize) -> (usize, usize) {
+    let from = start + 4;
+    if starts_at(t, from, ">") {
+        return (from, from + 1);
+    }
+    if starts_at(t, from, "->") {
+        return (from, from + 2);
+    }
+    let mut i = from;
+    while let Some(d) = find_at(t, i, "--") {
+        if starts_at(t, d + 2, ">") {
+            return (d, d + 3);
+        }
+        if starts_at(t, d + 2, "!>") {
+            return (d, d + 4);
+        }
+        i = d + 1;
+    }
+    (t.len(), t.len())
+}
+
 /// `indexOf`.
 pub fn find_at(t: &[u16], from: usize, pattern: &str) -> Option<usize> {
     let m = utf16(pattern);

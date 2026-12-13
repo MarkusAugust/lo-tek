@@ -218,6 +218,19 @@ const ENTITIES: &[(&str, char)] = &[
     ("quot", '"'),
     ("apos", '\''),
     ("nbsp", '\u{a0}'),
+    // The spaces with a name, which `trim()` takes away like `&nbsp;`.
+    ("nonbreakingspace", '\u{a0}'),
+    ("tab", '\t'),
+    ("newline", '\n'),
+    ("ensp", '\u{2002}'),
+    ("emsp", '\u{2003}'),
+    ("numsp", '\u{2007}'),
+    ("puncsp", '\u{2008}'),
+    ("thinsp", '\u{2009}'),
+    ("thinspace", '\u{2009}'),
+    ("hairsp", '\u{200a}'),
+    ("verythinspace", '\u{200a}'),
+    ("mediumspace", '\u{205f}'),
 ];
 
 /// A code point as UTF-16. A surrogate stays on its own, as
@@ -412,7 +425,7 @@ fn hidden(text: &[u16], comments: bool) -> Utf16 {
             break;
         };
         if starts_at(text, lt, "<!--") {
-            let end = find_at(text, lt + 4, "-->").map_or(text.len(), |c| c + 3);
+            let (_, end) = comment_end(text, lt);
             if comments {
                 ranges.push((lt, end));
             }

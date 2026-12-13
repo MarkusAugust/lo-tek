@@ -296,6 +296,15 @@ says so under "Breaking".
   the link in the term and the links in the error summary. The other
   messages still come, as those of the session timeout about the parts in
   its dialog.
+- **`lotek check` counts a part still to come as the components do.** A
+  field whose control is in an empty `<astro-island>`, or in a React
+  Suspense boundary not yet shown, gave `field-without-control`, and a
+  dialog, a popover and a session timeout the same, on a page and in a
+  template, so a built Astro site failed the check. The check now leaves
+  them alone, on the same rule as the components: an empty custom element
+  whose name does not begin with `lt-`, and the comments `$?`, `$~` and
+  `$!` React writes before such a boundary. An empty `<fancy-input>` in a
+  field is therefore no longer reported; an icon font's empty `<i>` is.
 - **`lotek check` reads `for` on a `<label>` and `popovertarget` as one
   id.** It split them on whitespace, as the lists in `aria-describedby`,
   and said that `for="a b"` points at the ids "a" and "b", which do not

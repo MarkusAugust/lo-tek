@@ -522,7 +522,7 @@ pub fn without_hidden(text: &[u16], reading: Reading) -> Utf16 {
     // The comments first, then the scripts and style sheets in what is left.
     let mut i = 0;
     while let Some(start) = find_at(&out, i, "<!--") {
-        let end = find_at(&out, start + 4, "-->").map_or(out.len(), |e| e + 3);
+        let (_, end) = comment_end(&out, start);
         blank_range(&mut out, start, end);
         i = end.max(start + 1);
     }
@@ -2099,11 +2099,13 @@ fn has_class_attribute(b: &[u16]) -> bool {
 /// nesting, and without what is in a host of the same kind inside it, as
 /// the component takes its parts. A field whose only control is in a field
 /// inside it has none, as the component warns. A session timeout is read
-/// only when its closing tag is written.
+/// only when its closing tag is written. Both are silent while the host
+/// holds a place where a script puts the part later, as the components are.
 fn check_own_text(
     source: &[u16],
     vocabulary: &Vocabulary,
     nodes: &[crate::references::Node],
+    to_come: &crate::parts::ToCome,
     reading: Reading,
 ) -> Vec<Finding> {
     let mut findings = Vec::new();
@@ -2113,7 +2115,7 @@ fn check_own_text(
         if tag != "lt-field" && !timeout {
             continue;
         }
-        if timeout && node.after == node.close {
+        if (timeout && node.after == node.close) || to_come.in_host(nodes, h) {
             continue;
         }
         let Some(element) = vocabulary.elements.iter().find(|e| e.tag == tag) else {
@@ -2179,7 +2181,9 @@ fn seconds(value: &[u16]) -> Option<f64> {
 /// only prefers, such as the status of a suggestion, is the console's.
 ///
 /// Silent when the host is empty, a region the server has not filled yet as
-/// the components see it, when it has no closing tag, when the template
+/// the components see it, and when it holds a place where a script puts a
+/// part later ([`crate::parts::ToCome`]), except for the suggestion's list,
+/// which its component reports all the same; when it has no closing tag, when the template
 /// decides its content, when another file can give a part, and when a part
 /// can get its attribute from a spread or a binding.
 // Kept out of line: inlined into its caller, the function grew past what the
@@ -2189,6 +2193,7 @@ fn check_needed_parts(
     source: &[u16],
     vocabulary: &Vocabulary,
     nodes: &[crate::references::Node],
+    to_come: &crate::parts::ToCome,
     reading: Reading,
 ) -> Vec<Finding> {
     use crate::parts::{host_content, matches, parse, templated_host};
@@ -2263,6 +2268,7 @@ fn check_needed_parts(
             .flat_map(|&(a, b)| source[a..b].iter().copied())
             .collect();
         if own.is_empty()
+            || (tag != "lt-suggestion" && to_come.in_host(nodes, h))
             || templated_host(source, nodes, &own, &text)
             || is_templated_content(&content)
             || has_unknown_markup(&content, reading)
@@ -2353,11 +2359,14 @@ fn check_needed_parts(
 
 /// All findings in the text, in the order they appear.
 ///
-/// `source` is the text as [`without_hidden`] gives it. On a whole page the
+/// `source` is the text as [`without_hidden`] gives it, and `boundaries`
+/// where React's comments before a boundary still to come were, as
+/// `parts::boundaries_to_come` finds them. On a whole page the
 /// ids the components create themselves are correct; in a template they have
 /// been copied in from DevTools.
 pub fn diagnose_visible(
     source: Utf16,
+    boundaries: &[usize],
     vocabulary: &Vocabulary,
     styles: Option<&Styles>,
     reading: Reading,
@@ -2521,8 +2530,13 @@ pub fn diagnose_visible(
         || built
     {
         let nodes = crate::references::tree(&source, reading);
-        findings.extend(check_own_text(&source, vocabulary, &nodes, reading));
-        findings.extend(check_needed_parts(&source, vocabulary, &nodes, reading));
+        let to_come = crate::parts::ToCome::new(&source, &nodes, boundaries);
+        findings.extend(check_own_text(
+            &source, vocabulary, &nodes, &to_come, reading,
+        ));
+        findings.extend(check_needed_parts(
+            &source, vocabulary, &nodes, &to_come, reading,
+        ));
         findings.extend(crate::nesting::check_nesting(&source, &nodes));
         findings.extend(crate::duplicates::check_duplicates(
             &source, &nodes, reading,

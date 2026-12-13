@@ -737,7 +737,16 @@ fn a_component_of_a_server_template_can_be_the_control() {
             "a.blade.php",
             &format!("<lt-session-timeout><p>Ends soon</p>{inner}</lt-session-timeout>"),
         );
-        // On the page the server sent, the element is what it is.
+    }
+    // On the page the server sent, the element is what it is: a name with a
+    // dot or a colon is no element the check reads, and the field has no
+    // control. `<x-input />` opens an empty custom element, which is a place
+    // a script may fill, as `<lt-field>` itself counts it (below).
+    for inner in [
+        "<x-forms.input name=\"email\" />",
+        "<livewire:email-input />",
+    ] {
+        let field = format!("<lt-field><label class=\"lt-label\">Email</label>{inner}</lt-field>");
         assert_eq!(one("page", &field).0, "field-without-control", "{field}");
     }
     // Vue's <component> is an element of no meaning in any other template.
@@ -751,10 +760,24 @@ fn a_component_of_a_server_template_can_be_the_control() {
     );
     // A custom element is sent as it is in a template language without
     // components of the server's, and in Blade one that is not Blade's own.
+    // Empty, it is a place a script fills later, as an Astro island is, and
+    // `<lt-field>` says nothing about it (`awaitsContent` in
+    // `host-element.ts`, since 0.52.0): the check says the same. With
+    // content of its own and no control, it is an element like any other.
     let custom =
         "<lt-field><label class=\"lt-label\">Codename</label><fancy-input name=\"codename\"></fancy-input></lt-field>";
-    for file in ["a.html", "a.twig", "a.jinja", "a.erb", "a.blade.php"] {
-        assert_eq!(one(file, custom).0, "field-without-control", "{file}");
+    let filled =
+        "<lt-field><label class=\"lt-label\">Codename</label><fancy-input name=\"codename\">Codename</fancy-input></lt-field>";
+    for file in [
+        "a.html",
+        "a.twig",
+        "a.jinja",
+        "a.erb",
+        "a.blade.php",
+        "page",
+    ] {
+        clean(file, custom);
+        assert_eq!(one(file, filled).0, "field-without-control", "{file}");
     }
     // A name with a colon is a tag the template language reads itself, as
     // JSP's <c:if>, Razor's <vc:email> and Livewire's.
@@ -1178,5 +1201,157 @@ fn a_fragment_named_in_a_value_gives_no_part() {
         "<lt-dialog><div data-note=\"th:include\"><p>Archive?</p></div></lt-dialog>",
     ] {
         assert_eq!(one("a.html", html).0, "dialog-without-dialog", "{html}");
+    }
+}
+
+/// A part a script puts in later is not missing: an empty custom element
+/// that is not LO-TEK's, as the `<astro-island>` of a `client:only` island,
+/// and a React Suspense boundary not yet shown, whose opening comment is
+/// `$?`, `$~` or `$!`. The components say nothing about either
+/// (`awaitsContent` in `host-element.ts`), and the check says the same, in
+/// every reading. An icon font's empty `<i>`, an empty `<span>` and an empty
+/// element in SVG are never filled, and the part is still missing.
+#[test]
+fn a_part_still_to_come_is_not_missing() {
+    let island =
+        "<astro-island uid=\"Z1\" component-url=\"/DateIsland.js\" client=\"only\"></astro-island>";
+    let label = "<label class=\"lt-label\">Deliver by</label>";
+    let help = "<p class=\"lt-help-text\">A day's warning.</p>";
+    for file in ["page", "a.html", "a.twig"] {
+        clean(file, &format!("<lt-field>{label}{island}{help}</lt-field>"));
+        clean(
+            file,
+            &format!("<lt-field>{label}<div class=\"slot\">{island}</div></lt-field>"),
+        );
+        for marker in ["$?", "$~", "$!"] {
+            clean(
+                file,
+                &format!("<lt-field>{label}<!--{marker}--><template id=\"B:0\"></template><!--/$-->{help}</lt-field>"),
+            );
+        }
+        for tag in ["lt-dialog", "lt-popover", "lt-session-timeout"] {
+            clean(file, &format!("<{tag}><p>Soon</p>{island}</{tag}>"));
+        }
+        clean(
+            file,
+            &format!("<lt-popover><button type=\"button\">Actions</button>{island}</lt-popover>"),
+        );
+    }
+    // A boundary that has been shown is `$`, and its content is all there is.
+    assert_eq!(
+        one(
+            "page",
+            &format!("<lt-field>{label}<!--$--><span>Soon</span><!--/$--></lt-field>")
+        )
+        .0,
+        "field-without-control"
+    );
+    for (inner, rule) in [
+        ("<i class=\"icon\"></i>", "field-without-control"),
+        ("<span></span>", "field-without-control"),
+        ("<lt-rows></lt-rows>", "field-without-control"),
+        (
+            "<svg aria-hidden=\"true\"><font-face></font-face></svg>",
+            "field-without-control",
+        ),
+        (
+            "<astro-island>Loading</astro-island>",
+            "field-without-control",
+        ),
+        (
+            "<astro-island><span></span></astro-island>",
+            "field-without-control",
+        ),
+        (
+            "<template><astro-island></astro-island></template>",
+            "field-without-control",
+        ),
+    ] {
+        let field = format!("<lt-field>{label}{inner}</lt-field>");
+        assert_eq!(one("page", &field).0, rule, "{field}");
+    }
+    assert_eq!(
+        one(
+            "page",
+            "<lt-dialog><span class=\"spacer\"></span><h2>Confirm</h2></lt-dialog>"
+        )
+        .0,
+        "dialog-without-dialog"
+    );
+    // The comment is the framework's only in the host's own markup: in a
+    // value or a script it is text.
+    assert_eq!(
+        one(
+            "page",
+            &format!("<lt-field>{label}<p title=\"<!--$?-->\">Soon</p></lt-field>")
+        )
+        .0,
+        "field-without-control"
+    );
+}
+
+/// Whether an element is empty is `textContent.trim()` in the component, so
+/// the check decodes the character references and takes away what
+/// JavaScript's `trim()` takes away, and nothing else: `&nbsp;`, `&#32;` and
+/// U+3000 are blank, U+0085 is text.
+#[test]
+fn a_place_still_to_come_is_empty_as_trim_sees_it() {
+    let label = "<label class=\"lt-label\">Deliver by</label>";
+    for blank in [
+        "&nbsp;", "&#32;", "&#x20;", "&ensp;", "\u{3000}", "\u{feff}", " \n\t",
+    ] {
+        clean(
+            "page",
+            &format!("<lt-field>{label}<my-x>{blank}</my-x></lt-field>"),
+        );
+    }
+    for text in ["\u{85}", "&#133;", "&hellip;", "x"] {
+        let field = format!("<lt-field>{label}<my-x>{text}</my-x></lt-field>");
+        assert_eq!(one("page", &field).0, "field-without-control", "{field}");
+    }
+}
+
+/// What the component sees in a real DOM decides: an element in an SVG
+/// `<foreignObject>` or a MathML `<mi>` is HTML, what is in a `<noscript>`
+/// is text with scripting on, and `--!>` ends a comment.
+#[test]
+fn a_place_still_to_come_is_what_the_browser_parses() {
+    let label = "<label class=\"lt-label\">Deliver by</label>";
+    for inner in [
+        "<svg><foreignObject><my-x></my-x></foreignObject></svg>",
+        "<svg><g><foreignObject><div><my-x></my-x></div></foreignObject></g></svg>",
+        "<math><mi><my-x></my-x></mi></math>",
+        "<!--$?--!><template id=\"B:0\"></template><!--/$-->",
+    ] {
+        clean("page", &format!("<lt-field>{label}{inner}</lt-field>"));
+    }
+    for inner in [
+        "<noscript><my-x></my-x></noscript>",
+        "<noscript><!--$?--><template></template><!--/$--></noscript>",
+        "<svg><foreignObject><svg><my-x></my-x></svg></foreignObject></svg>",
+        "<svg><mi><my-x></my-x></mi></svg>",
+    ] {
+        let field = format!("<lt-field>{label}{inner}</lt-field>");
+        assert_eq!(one("page", &field).0, "field-without-control", "{field}");
+    }
+}
+
+/// In a template too, React's comment counts only where it is a comment, not
+/// in a value or a script.
+#[test]
+fn a_boundary_in_a_template_is_a_comment_of_its_own() {
+    let label = "<label class=\"lt-label\">X</label>";
+    for file in ["page", "a.html"] {
+        for inner in [
+            "<p title=\"<!--$?-->\">x</p>",
+            "<script>const a = \"<!--$?-->\"</script>",
+        ] {
+            let field = format!("<lt-field>{label}{inner}</lt-field>");
+            assert_eq!(
+                one(file, &field).0,
+                "field-without-control",
+                "{file}: {field}"
+            );
+        }
     }
 }

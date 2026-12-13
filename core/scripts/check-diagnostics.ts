@@ -356,8 +356,9 @@ const cases: Case[] = [
   {
     // On the page, since in a template a custom element can be a component
     // of the server's, as Blade's <x-input />, which renders the control.
+    // With text in it, since an empty one is a place a script fills later.
     name: "a web component whose name starts with select is not a control",
-    html: `<lt-field><label-x>N</label-x><select-all></select-all></lt-field>`,
+    html: `<lt-field><label-x>N</label-x><select-all>All</select-all></lt-field>`,
     page: true,
     count: 1,
     mentions: ["found no control"],
@@ -545,6 +546,23 @@ const cases: Case[] = [
     mentions: ["found no control", "<input>, <textarea> or <select>"],
     severity: "warning",
     covers: "lt-field",
+  },
+  {
+    name: "page: a field whose control an Astro island or a React boundary still has to give",
+    html: `<lt-field><label class="lt-label">Deliver by</label><astro-island uid="Z1" client="only"></astro-island></lt-field>
+<lt-field><label class="lt-label">Deliver by</label><!--$?--><template id="B:0"></template><!--/$--></lt-field>
+<lt-dialog><astro-island></astro-island></lt-dialog>
+<lt-popover><astro-island></astro-island></lt-popover>
+<lt-session-timeout><astro-island></astro-island></lt-session-timeout>`,
+    count: 0,
+    page: true,
+  },
+  {
+    name: "page: an icon font's empty <i> is no place a control comes later",
+    html: `<lt-field><label class="lt-label">Deliver by</label><i class="icon"></i></lt-field>`,
+    count: 1,
+    page: true,
+    rule: "field-without-control",
   },
   {
     name: "a hidden input is not a control, as in the component",

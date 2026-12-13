@@ -1,0 +1,20 @@
+{
+  "markup": [
+    {
+      "start": 352,
+      "end": 360,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/field/",
+      "message": "<lt-field> found no control to wire up. The label, help text and error text have no field, so the wiring cannot be made. Add an <input>, <textarea> or <select>."
+    }
+  ],
+  "page": [
+    {
+      "start": 352,
+      "end": 360,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/field/",
+      "message": "<lt-field> found no control to wire up. The label, help text and error text have no field, so the wiring cannot be made. Add an <input>, <textarea> or <select>."
+    }
+  ]
+}

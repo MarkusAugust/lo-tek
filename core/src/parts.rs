@@ -449,6 +449,138 @@ pub(crate) fn host_content(
     Some((own, text))
 }
 
+/// The text of the comments React's streaming writes before a Suspense
+/// boundary whose content is still to come: pending (`$?`), waiting to be
+/// shown (`$~`), and left for the browser to render (`$!`). Once shown, the
+/// comment is `$`. The same list as `REACT_BOUNDARY_TO_COME` in
+/// `host-element.ts`.
+const REACT_BOUNDARY_TO_COME: [&str; 3] = ["$?", "$~", "$!"];
+
+/// Where a comment in `text` opens a React Suspense boundary that is still
+/// to come, in order. The comments are found as `without_hidden` finds
+/// them, and `text` is the text before they were blanked, with the same
+/// length: `page_source_with_comments`, in which a comment in a value, a
+/// script or a `<template>` is text and is already gone, in every reading.
+pub(crate) fn boundaries_to_come(text: &[u16]) -> Vec<usize> {
+    let mut found = Vec::new();
+    let mut i = 0;
+    while let Some(start) = find_at(text, i, "<!--") {
+        let (data, end) = comment_end(text, start);
+        if REACT_BOUNDARY_TO_COME
+            .iter()
+            .any(|c| data - start - 4 == c.len() && starts_at(text, start + 4, c))
+        {
+            found.push(start);
+        }
+        i = end.max(start + 1);
+    }
+    found
+}
+
+/// The places in a page where a script puts a part a moment later, which a
+/// component does not report as missing: `awaitsContent` in
+/// `host-element.ts`, the same rule, kept in step by the test "the check
+/// says what the component says about a part still to come" in
+/// `messages.browser.test.ts`. Two places are known by what the framework
+/// writes, and nothing else counts, since an empty `<i>` for an icon font or
+/// a spacer is never filled:
+///
+/// - an empty custom element that is not LO-TEK's, as the `<astro-island>`
+///   of a `client:only` island: a name with a hyphen that does not begin
+///   with `lt-`, outside SVG and MathML or in a `<foreignObject>` in them,
+///   with no element and no text in it. No text is `textContent.trim()`:
+///   the references decoded, and blank by what `trim()` takes away, which
+///   has U+FEFF and not U+0085.
+///   The component also asks for no open shadow root, which the markup does
+///   not show; a declarative one is a `<template>` in it, and it is not
+///   empty then.
+/// - a React Suspense boundary that has not been shown, by its comment in
+///   [`boundaries_to_come`].
+///
+/// What is in a `<template>` in the host is not on the page and does not
+/// count, nor what is in a `<noscript>`, which is text with scripting on.
+/// Read once for the tree, so each host is a look-up: the hosts asked for
+/// each node in them, and fields nested deep took the square.
+pub(crate) struct ToCome {
+    /// How many places there are among the nodes before each index.
+    before: Vec<usize>,
+    /// The boundaries, outside any `<template>` and `<noscript>`.
+    boundaries: Vec<usize>,
+}
+
+impl ToCome {
+    pub(crate) fn new(source: &[u16], nodes: &[Node], boundaries: &[usize]) -> Self {
+        // In SVG or MathML, unless an element where HTML comes back in
+        // stands nearer: `<foreignObject>`, `<desc>` and `<title>` in SVG,
+        // the text elements in MathML, and `<annotation-xml>` with HTML.
+        let foreign = |n: usize| {
+            let mut back: Option<&str> = None;
+            for a in crate::references::ancestors(nodes, n).skip(1) {
+                match nodes[a].name.as_str() {
+                    "svg" => return !matches!(back, Some("svg")),
+                    "math" => return !matches!(back, Some("math")),
+                    "foreignobject" | "desc" | "title" if back.is_none() => back = Some("svg"),
+                    "mi" | "mo" | "mn" | "ms" | "mtext" if back.is_none() => back = Some("math"),
+                    "annotation-xml"
+                        if back.is_none()
+                            && value(&nodes[a], "encoding")
+                                .and_then(|v| v.value.as_deref())
+                                .is_some_and(|v| {
+                                    equals(&lowercase(v), "text/html")
+                                        || equals(&lowercase(v), "application/xhtml+xml")
+                                }) =>
+                    {
+                        back = Some("math")
+                    }
+                    _ => {}
+                }
+            }
+            false
+        };
+        // With scripting on, what is in a `<noscript>` is text.
+        let noscript =
+            |n: usize| crate::references::ancestors(nodes, n).any(|a| nodes[a].name == "noscript");
+        let place = |n: usize| {
+            let node = &nodes[n];
+            node.name.contains('-')
+                && !node.name.starts_with("lt-")
+                && !node.in_template
+                && node.last == n
+                && crate::references::decode(&source[node.end + 1..node.close.max(node.end + 1)])
+                    .iter()
+                    .all(|&c| is_space(c))
+                && !foreign(n)
+                && !noscript(n)
+        };
+        let mut before = Vec::with_capacity(nodes.len() + 1);
+        before.push(0);
+        for n in 0..nodes.len() {
+            before.push(before[n] + usize::from(place(n)));
+        }
+        let text_only: Vec<&Node> = nodes
+            .iter()
+            .filter(|n| n.name == "template" || n.name == "noscript")
+            .collect();
+        let boundaries = boundaries
+            .iter()
+            .copied()
+            .filter(|&b| !text_only.iter().any(|t| b > t.end && b < t.close))
+            .collect();
+        ToCome { before, boundaries }
+    }
+
+    /// Whether the host `h` holds a place where a part is still to come,
+    /// anywhere in it, as the component looks through all of its content.
+    pub(crate) fn in_host(&self, nodes: &[Node], h: usize) -> bool {
+        let host = &nodes[h];
+        if self.before[host.last + 1] > self.before[h + 1] {
+            return true;
+        }
+        let first = self.boundaries.partition_point(|&b| b <= host.end);
+        self.boundaries.get(first).is_some_and(|&b| b < host.close)
+    }
+}
+
 /// Whether the template decides the markup in the host: template syntax in
 /// the content, or a `v-if` on one of the parts. Then the rules say nothing.
 pub(crate) fn templated_host(
