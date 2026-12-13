@@ -99,14 +99,15 @@ says so under "Breaking".
   recipes write it too. What to do: nothing where the word comes from the
   builder function; a link written by hand gets `aria-expanded="false"`, as
   on the page.
-- **`lt.toast().host`, `lt.errorSummary().host` and
-  `lt.sessionTimeout().host` from `@lo-tek/interfaces/react` give `class`,
-  not `className`.** React 18 writes `className` on a custom element as the
+- **`lt.toast().host`, `lt.errorSummary().host`,
+  `lt.sessionTimeout().host` and `lt.connectionStatus()` from
+  `@lo-tek/interfaces/react` give `class`, not `className`.** React 18 writes `className` on a custom element as the
   attribute `classname`, so `<lt-toast>` had no class until the web
   component started, and its server rendering wrote `className="lt-toast"`.
   React 18 and 19 both write `class` on a custom element as `class`. The JSX
   types of the web components take `class`. What to do: read `host.class`
-  where you read `host.className`. A class of your own written as
+  where you read `host.className`, and `class` where you read `className`
+  from `lt.connectionStatus()`. A class of your own written as
   `className` beside `{...host}` must now be joined into `class`, as in
   ``class={`${host.class} app-toast`}``: on a page rendered on the
   server, React 19 writes `class` and `className` as two `class`
