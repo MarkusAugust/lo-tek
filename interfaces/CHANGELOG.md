@@ -226,6 +226,13 @@ says so under "Breaking".
   the option adds nothing, so `Lt.sessionTimeout` had 24 empty ones and
   `Lt.toast` an `if` around an empty `if`/`else`. What the builder
   functions return is unchanged.
+- **Registering many `<lt-field>` elements takes time in proportion to
+  their number in Chromium.** Each field read its help text's computed
+  style after the field before had written an id, or `disabled`, which
+  Chromium answers with a restyle of the whole page when the attribute is
+  named in a `:has()`. 4000 fields took two seconds, and now take 80 ms.
+  The fields that connect together now read first and write after, so
+  their wiring lands a microtask after `connectedCallback`.
 - **The list of a select with `data-picker="styled"` stays inside the
   window sideways.** It was as wide as its longest option, and on a phone a
   long option ran out of the window, most of it with large text. The list
