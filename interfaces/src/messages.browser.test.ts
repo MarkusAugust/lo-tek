@@ -553,6 +553,49 @@ describe("the component reports markup that does not hold together", () => {
     expect(said.map((call) => (call[1] as Element).id)).toEqual(["row-2"])
   })
 
+  it("says nothing about two ids that differ only in case, in quirks mode", async () => {
+    // A page without a doctype matches `#breaker` on `id="Breaker"` too, and
+    // the count found a shared id where there was none.
+    const frame = document.createElement("iframe")
+    const warned = new Promise<string[]>((resolve) => {
+      window.addEventListener("message", function heard(event) {
+        if (event.source !== frame.contentWindow) return
+        window.removeEventListener("message", heard)
+        resolve(event.data as string[])
+      })
+    })
+    const row = (id: string) => `
+      <lt-suggestion>
+        <label for="${id}">Breaker</label>
+        <input id="${id}" name="${id}">
+        <ul class="lt-suggestion__list" id="${id}-list"><li id="${id}-a">Crowbar</li></ul>
+        <span role="status"></span>
+      </lt-suggestion>`
+    // A document of its own, from a blob: one from `srcdoc` is never in
+    // quirks mode.
+    const page = `<html><body>${row("breaker")}${row("Breaker")}
+      <script type="module">
+        const said = []
+        const warn = console.warn
+        console.warn = (...args) => { said.push(String(args[0])); warn(...args) }
+        const { defineLtSuggestion } = await import("${location.origin}/src/components/frame/suggestion/lt-suggestion.ts")
+        defineLtSuggestion()
+        const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+        await frames()
+        await frames()
+        parent.postMessage([document.compatMode, ...said], "*")
+      </script></body></html>`
+    const address = URL.createObjectURL(new Blob([page], { type: "text/html" }))
+    frame.src = address
+    document.body.append(frame)
+    const [mode, ...said] = await warned
+    frame.remove()
+    URL.revokeObjectURL(address)
+
+    expect(mode, "not in quirks mode").toBe("BackCompat")
+    expect(said.filter((m) => m.includes(SHARED))).toEqual([])
+  })
+
   it("says nothing when a swap puts the new form in before it takes the old one away", async () => {
     // As htmx can, with every id written by the server.
     const warn = listen()

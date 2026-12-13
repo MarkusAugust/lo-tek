@@ -739,7 +739,8 @@ export class LtSuggestion extends HostElement {
    * the field has the ids first, and the field, whose references then lead
    * to the copy, is not wired again. With `#`, which the browser finds in
    * its table of ids: `[id="…"]` made Firefox go through every element on
-   * the page for each part.
+   * the page for each part. In quirks mode `#` ignores case, so the ids are
+   * compared after.
    */
   private sharesAnId(): boolean {
     const root = this.getRootNode() as Document | ShadowRoot
@@ -754,7 +755,9 @@ export class LtSuggestion extends HostElement {
       (part) =>
         part !== null &&
         part.id !== "" &&
-        root.querySelectorAll(`#${CSS.escape(part.id)}`).length > 1,
+        [...root.querySelectorAll(`#${CSS.escape(part.id)}`)].filter(
+          (element) => element.id === part.id,
+        ).length > 1,
     )
   }
 
