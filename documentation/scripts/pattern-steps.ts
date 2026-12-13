@@ -1056,6 +1056,10 @@ export async function theme(page: Page, open: Open, expect: Expect) {
 
   await page.emulateMedia({ colorScheme: "light" })
   await open()
+  // The same field in both versions. The app wrote type="text", since
+  // Lt.input() writes a type, and the one set last wins (h3-13).
+  const type = await page.getByLabel("Deliver by").getAttribute("type")
+  expect(type === "date", `"Deliver by" is a field of type="${type}"`)
   const light = (await state()).dark
   await choose("Dark")
   await page.waitForTimeout(300)
