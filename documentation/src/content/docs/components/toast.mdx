@@ -131,7 +131,8 @@ A queue of short messages in the corner of the screen, for something that has ju
 
     <slot />
 
-    <lt-toast id="messages" {...toasts.host}></lt-toast>
+    {/* transition:persist keeps the messages when <ClientRouter /> goes to the next page */}
+    <lt-toast id="messages" {...toasts.host} transition:persist></lt-toast>
 
     <script>
       import {

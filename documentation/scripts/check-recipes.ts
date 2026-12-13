@@ -14,7 +14,8 @@
  *   - every `lt.x()` is a builder function that exists;
  *   - every `lt-` class is in a stylesheet the package ships;
  *   - a package name appears only in tabs that have a build step, and a URL
- *     in those that do not.
+ *     in those that do not;
+ *   - a standalone component in an Astro tab has `transition:persist`.
  *
  * The last one is not pedantry. `import … from "@lo-tek/interfaces/dialog"`
  * in a `<script type="module">` does not resolve in a browser: without an
@@ -521,6 +522,37 @@ for (const page of recipes.pages)
       report(page.path, `"${tab.label}" ${finding}`)
     setupTabs += 1
   }
+/*
+ * A standalone component makes its own content, and Astro's `<ClientRouter />`
+ * puts the next page's body in place of the old one. A message `<lt-toast>`
+ * had just shown was gone on the next page, though the Astro tab put it in the
+ * layout so the messages would have a place on every page. `transition:persist`
+ * keeps the element, and without the router it does nothing.
+ */
+const STANDALONE = readdirSync(
+  join(ROOT, "interfaces/src/components/standalone"),
+).map((name) => `lt-${name}`)
+let persisted = 0
+for (const page of recipes.pages)
+  for (const tab of page.tabs) {
+    if (tab.label !== "Astro") continue
+    const code = withoutComments(tab.blocks.map((b) => b.code).join("\n"))
+    for (const [tag, name] of code.matchAll(/<(lt-[a-z0-9-]+)\b[^>]*>/g)) {
+      if (!STANDALONE.includes(name)) continue
+      if (/\stransition:persist\b/.test(tag)) persisted += 1
+      else
+        report(
+          page.path,
+          `"Astro" writes <${name}> without transition:persist, and <ClientRouter /> then loses what it shows`,
+        )
+    }
+  }
+if (STANDALONE.length === 0 || persisted === 0)
+  report(
+    "all pages",
+    `found ${persisted} standalone components with transition:persist in the Astro tabs, of ${STANDALONE.join(", ") || "none"}`,
+  )
+
 // Every component page on disk must have been read from the file, counted
 // from the folder and not from the file, or a page the file lacks would go
 // free.
@@ -552,5 +584,5 @@ if (findings.length > 0) {
   process.exit(1)
 }
 console.log(
-  `The recipes on ${pages} component pages point at things that exist. The setup is right in ${setupTabs} tabs.`,
+  `The recipes on ${pages} component pages point at things that exist. The setup is right in ${setupTabs} tabs, and ${persisted} standalone components in the Astro tabs have transition:persist.`,
 )

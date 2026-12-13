@@ -226,6 +226,11 @@ says so under "Breaking".
   the option adds nothing, so `Lt.sessionTimeout` had 24 empty ones and
   `Lt.toast` an `if` around an empty `if`/`else`. What the builder
   functions return is unchanged.
+- **The Astro tab on the page for the toast keeps the messages across
+  `<ClientRouter />`.** The tab puts `<lt-toast>` in the layout, and the
+  router puts the next page's body in place of the old one, so a message
+  shown just before a navigation was gone. The tab now has
+  `transition:persist` on it, which does nothing without the router.
 - **The Datastar tab on the page for the suggestion field shows "No
   matches".** It had no `.lt-suggestion__empty`, so when the server
   answered with no options the open list was a line two pixels high, and
