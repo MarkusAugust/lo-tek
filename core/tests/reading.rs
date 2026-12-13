@@ -1023,6 +1023,21 @@ fn a_value_field_without_codes_receives_the_text_and_the_check_says_so() {
         message.contains("writes the text of the chosen option in it"),
         "{message}"
     );
+    // Only what is true whatever has a name: without a name on the field,
+    // the text is not sent twice, and without one on the value field, it is
+    // not sent from there at all.
+    for (control, value) in [
+        (" name=\"breaker-text\"", " name=\"breaker\""),
+        ("", " name=\"breaker\""),
+        (" name=\"breaker-text\"", ""),
+    ] {
+        let page = format!("<lt-suggestion><label for=\"b\">Breaker</label><input id=\"b\"{control}><input class=\"lt-suggestion__value\" type=\"hidden\"{value}><ul class=\"lt-suggestion__list\"><li>Crowbar</li><li>Needle</li></ul></lt-suggestion>");
+        let all = found("a.html", &page);
+        assert_eq!(all.len(), 1, "{all:?}");
+        let message = &all[0].message;
+        assert!(!message.contains("twice"), "{control} {value}: {message}");
+        assert!(message.contains("no code"), "{control} {value}: {message}");
+    }
 }
 
 /// What a component cannot work without, found in the host's own text, as

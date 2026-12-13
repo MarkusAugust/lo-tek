@@ -12,7 +12,7 @@
       "end": 442,
       "severity": "warning",
       "link": "https://lo-tek.sobernetics.no/components/suggestion/",
-      "message": "<lt-suggestion> has an .lt-suggestion__value, but no options with data-value. The component then writes the text of the chosen option in it, so the form sends the text twice and no code. Give every option a data-value with the code it stands for."
+      "message": "<lt-suggestion> has an .lt-suggestion__value, but no options with data-value. The component then writes the text of the chosen option in it, so the form gets no code. Give every option a data-value with the code it stands for."
     }
   ],
   "page": [
@@ -28,7 +28,7 @@
       "end": 442,
       "severity": "warning",
       "link": "https://lo-tek.sobernetics.no/components/suggestion/",
-      "message": "<lt-suggestion> has an .lt-suggestion__value, but no options with data-value. The component then writes the text of the chosen option in it, so the form sends the text twice and no code. Give every option a data-value with the code it stands for."
+      "message": "<lt-suggestion> has an .lt-suggestion__value, but no options with data-value. The component then writes the text of the chosen option in it, so the form gets no code. Give every option a data-value with the code it stands for."
     }
   ]
 }

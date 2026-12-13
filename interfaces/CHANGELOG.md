@@ -199,7 +199,7 @@ says so under "Breaking".
 - **`lotek check` says what happens to a suggestion's
   `.lt-suggestion__value` when no option has `data-value`.** It said the
   field stays empty, while the component writes the text of the chosen
-  option in it, so the form sends the text twice and no code. The rule,
+  option in it, so the form gets no code. The rule,
   `value-without-field`, is still a warning.
 - **A theme recipe with a corner, a border width, a weight or a line height
   that is not that CSS value is refused,** as a colour that is not a colour
