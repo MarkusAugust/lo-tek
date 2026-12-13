@@ -1135,3 +1135,29 @@ fn a_host_the_template_or_another_file_fills_is_not_found_wanting() {
         clean(file, html);
     }
 }
+
+/// Thymeleaf's `th:replace`, `th:insert` and `th:include` and Razor's
+/// `<partial>` put markup from another file in the host, as an include in
+/// Twig or Go does. The part can be there, so the rules about a missing
+/// part say nothing.
+#[test]
+fn a_part_from_a_thymeleaf_fragment_or_a_razor_partial_is_not_missing() {
+    for attribute in ["th:replace", "th:insert", "th:include", "data-th-replace"] {
+        for html in [
+            format!("<lt-dialog><div {attribute}=\"~{{fragments :: dialog}}\"></div></lt-dialog>"),
+            format!("<lt-popover><button type=\"button\">Actions</button><div {attribute}=\"~{{fragments :: panel}}\"></div></lt-popover>"),
+            format!("<lt-suggestion><label for=\"b\">B</label><input id=\"b\"><div {attribute}=\"~{{fragments :: list}}\"></div></lt-suggestion>"),
+            format!("<lt-session-timeout><div {attribute}=\"~{{fragments :: warning}}\"></div></lt-session-timeout>"),
+            format!("<lt-field><label class=\"lt-label\">Name</label><div {attribute}=\"~{{fragments :: name}}\"></div></lt-field>"),
+        ] {
+            clean("a.html", &html);
+        }
+    }
+    for html in [
+        "<lt-dialog><partial name=\"_ArchiveDialog\" /></lt-dialog>",
+        "<lt-session-timeout><partial name=\"_Warning\" /></lt-session-timeout>",
+        "<lt-field><label class=\"lt-label\">Name</label><partial name=\"_NameInput\" /></lt-field>",
+    ] {
+        clean("a.cshtml", html);
+    }
+}

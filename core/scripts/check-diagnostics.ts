@@ -630,6 +630,11 @@ const cases: Case[] = [
     count: 0,
   },
   {
+    name: "a dialog whose <dialog> a Thymeleaf fragment gives",
+    html: `<lt-dialog><div th:replace="~{fragments :: archive}"></div></lt-dialog>`,
+    count: 0,
+  },
+  {
     name: "a session timeout whose warning comes after the session ends",
     html: `<lt-session-timeout warn-at="1800" expires-at="1500"><dialog aria-label="Ends soon"><p>Ends soon</p></dialog></lt-session-timeout>`,
     count: 1,

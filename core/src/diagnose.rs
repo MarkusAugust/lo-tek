@@ -1354,7 +1354,18 @@ fn has_unknown_markup(content: &[u16], reading: Reading) -> bool {
             if name == "label" {
                 label = from == i + 1;
             }
-            i = ends.at(content, end).map_or(end.max(i + 1), |e| e + 1);
+            let tag_end = ends.at(content, end);
+            // Razor's `<partial>` and Thymeleaf's `th:replace` give another
+            // file's markup, in a template; on the page it is already there.
+            if !reading.page()
+                && crate::parts::fills_from_elsewhere(
+                    &name,
+                    &content[end..tag_end.unwrap_or(end).max(end)],
+                )
+            {
+                return true;
+            }
+            i = tag_end.map_or(end.max(i + 1), |e| e + 1);
             continue;
         }
         if c == b'{' as u16 && reading.compiled() && !label {
