@@ -1253,6 +1253,9 @@ export class LtSuggestion extends HostElement {
    *
    * Only changes are announced. The first count is the starting point and not
    * news, and it is often 0 because the app has not rendered the list yet.
+   * And only over an open list: a closed list the server sent again, as a
+   * failed form is answered, said "3 matches" to a search nobody had made.
+   * Its count is still taken as the starting point for the next search.
    */
   private announceFiltered(): void {
     if (!this.prefiltered) return
@@ -1262,7 +1265,7 @@ export class LtSuggestion extends HostElement {
 
     const first = this.announcedCount === undefined
     this.announcedCount = hits
-    if (!first) this.announce(hits)
+    if (!first && this.listElement?.hidden === false) this.announce(hits)
   }
 
   /**

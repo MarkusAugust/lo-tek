@@ -354,11 +354,35 @@ describe("lt-suggestion waiting for the first answer", () => {
     ).toBe("none")
   })
 
-  it("reports when the server has sent the list", async () => {
+  it("reports when the server has sent the list for what the user typed", async () => {
     const field = await paint()
+    const input = field.querySelector("input") as HTMLInputElement
+    const list = field.querySelector("[role='listbox']") as HTMLElement
+    const status = field.querySelector("[role='status']") as HTMLElement
+
+    // The user types first: a list nobody has searched in has no count to
+    // announce. The answer comes after the keystroke, and only the update
+    // tells the component how many there are.
+    await userEvent.click(input)
+    await userEvent.keyboard("c")
+    await paint()
+    expect(status.textContent).toBe("")
+    list.innerHTML = `
+      <li class="lt-suggestion__option" id="breaker-option-glasscutter" role="option">Glasscutter</li>
+      <li class="lt-suggestion__option" id="breaker-option-corkscrew" role="option">Corkscrew</li>
+    `
+    await paint()
+
+    expect(list.hidden).toBe(false)
+    expect(status.textContent).toBe("2 matches")
+  })
+
+  it("says nothing when the options arrive in a field focused but not typed in", async () => {
+    const field = await paint()
+    const input = field.querySelector("input") as HTMLInputElement
     const list = field.querySelector("[role='listbox']") as HTMLElement
 
-    // The way a patch would do it.
+    await userEvent.click(input)
     list.innerHTML = `
       <li class="lt-suggestion__option" id="breaker-option-glasscutter" role="option">Glasscutter</li>
       <li class="lt-suggestion__option" id="breaker-option-corkscrew" role="option">Corkscrew</li>
@@ -366,7 +390,8 @@ describe("lt-suggestion waiting for the first answer", () => {
     await paint()
 
     const status = field.querySelector("[role='status']") as HTMLElement
-    expect(status.textContent).toBe("2 matches")
+    expect(list.hidden).toBe(true)
+    expect(status.textContent).toBe("")
   })
 
   it('shows "No matches" when the server answers with none', async () => {
@@ -400,6 +425,79 @@ describe("lt-suggestion waiting for the first answer", () => {
       field.querySelector(".lt-suggestion__list")?.getBoundingClientRect()
         .height ?? 0,
     )
+  })
+})
+
+/**
+ * A prefiltered field whose list is closed, and which the server sends
+ * again, as a failed form is answered. The count was announced over the
+ * closed list: "3 matches" to a search nobody had made, between the error
+ * summary's own messages.
+ */
+describe("lt-suggestion prefiltered, a list the server sends again", () => {
+  beforeAll(() => {
+    defineLtSuggestion()
+  })
+
+  const NAMES = ["Vesper", "Okoro", "Lindqvist"]
+  /** What `lt.suggestion()` writes for the names, as the server renders the form. */
+  const form = (names: string[], options: { open?: boolean } = {}) => {
+    const built = suggestion({
+      id: "handler",
+      keys: names.map((n) => n.toLowerCase()),
+      ...options,
+    })
+    return `<lt-suggestion id="handler-search" prefiltered${options.open ? " server-controlled" : ""}>
+      <label ${attr(built.label)}>Handler</label>
+      <input ${attr(built.control)} name="handler" value="Okoro">
+      <ul ${attr(built.list)}>${built.options.map((o, i) => `<li ${attr(o)}>${names[i]}</li>`).join("")}</ul>
+      <p ${attr(built.empty)} hidden>No matches</p>
+      <span ${attr(built.status)}></span>
+    </lt-suggestion>`
+  }
+  const status = () =>
+    (document.querySelector("[role='status']") as HTMLElement).textContent
+
+  for (const way of ["Datastar", "idiomorph", "innerHTML"] as const) {
+    it(`announces no count over a closed list, by ${way}`, async () => {
+      mount(
+        `${form(["Okoro"])}<input id="elsewhere" aria-label="Another field">`,
+      )
+      await paint()
+      ;(document.getElementById("elsewhere") as HTMLInputElement).focus()
+
+      if (way === "innerHTML")
+        (document.querySelector("[role='listbox']") as HTMLElement).innerHTML =
+          NAMES.map(
+            (n, i) =>
+              `<li class="lt-suggestion__option" id="handler-option-${i}" role="option" aria-selected="false">${n}</li>`,
+          ).join("")
+      else replace(way, "handler-search", form(NAMES))
+      await paint()
+      await waitForPaint()
+
+      const list = document.querySelector("[role='listbox']") as HTMLElement
+      expect(list.hidden, "the list stayed closed").toBe(true)
+      expect(status(), "a count over a closed list nobody searched").toBe("")
+    })
+  }
+
+  it("announces the count when the server opens the list in the same answer", async () => {
+    mount(
+      form(["Okoro"], { open: false }).replace(
+        "prefiltered",
+        "prefiltered server-controlled",
+      ),
+    )
+    await paint()
+
+    datastarPatch(form(NAMES, { open: true }))
+    await paint()
+    await waitForPaint()
+
+    const list = document.querySelector("[role='listbox']") as HTMLElement
+    expect(list.hidden).toBe(false)
+    expect(status()).toBe("3 matches")
   })
 })
 

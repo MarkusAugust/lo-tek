@@ -226,6 +226,12 @@ says so under "Breaking".
   the option adds nothing, so `Lt.sessionTimeout` had 24 empty ones and
   `Lt.toast` an `if` around an empty `if`/`else`. What the builder
   functions return is unchanged.
+- **`<lt-suggestion prefiltered>` announces no count over a closed
+  list.** When the server sent the field again with other options, as a
+  failed form is answered, a screen reader heard "3 matches" for a search
+  nobody had made. A count is announced only over an open list, as 0.38.0
+  promised, and the new count is the starting point for the
+  next search.
 - **`<lt-suggestion>` warns when one of its parts has an id another
   element on the page has too.** A field copied with `cloneNode(true)`
   after the component had wired it kept the ids it wrote on the list, the

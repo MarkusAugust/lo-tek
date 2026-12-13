@@ -1145,9 +1145,11 @@ function violations(
    * appear before the user has typed something"; and an empty field must
    * not announce "No matches" already on focus (`announceFiltered`). Nor
    * may an update count a list half way through its morph, as the
-   * `prefiltered` callback once did before the options were replaced.
+   * `prefiltered` callback once did before the options were replaced. With
+   * `prefiltered` too: a closed list the server sent again said "3 matches"
+   * to a search nobody had made.
    */
-  if (!prefiltered && !after.open) {
+  if (!after.open) {
     seen.quietClosed++
     if (after.status !== before.status && after.status !== "")
       problems.push(
