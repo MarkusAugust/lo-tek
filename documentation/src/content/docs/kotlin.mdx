@@ -14,7 +14,7 @@ dependencies {
 }
 ```
 
-The package needs Java 21 or newer. A version number means the same LO-TEK here as on npm, but not every version on npm is also on Maven Central. If yours is not [on Central](https://central.sonatype.com/artifact/no.sobernetics/lo-tek-interfaces), use the newest one that is. Versions up to 0.51.0 are under the group `io.github.markusaugust`.
+The package needs Java 21 or newer. A version number means the same LO-TEK here as on npm, but not every version on npm is also on Maven Central. If yours is not [on Central](https://central.sonatype.com/artifact/no.sobernetics/lo-tek-interfaces), use the newest one that is. Versions up to 0.51.0 are under the group `io.github.markusaugust`, and the plugin under the id `io.github.markusaugust.lo-tek`.
 
 ## Load the CSS and the web components
 
@@ -253,3 +253,5 @@ An editor or a design tool on the JVM can ask the package what the design system
 | `Anatomies.variants(anatomy, instance)` | The component with each of its alternatives and optional parts |
 | `Anatomies.render(Lotek.manifest, "tabs", instance)` | The HTML for it |
 | `Anatomies.canDrop(Lotek.manifest, name, path)` | Whether a component can be dropped in a place, and why not when it cannot |
+
+The `Anatomies` calls are not covered by the [1.0 promise](/changelog/) yet, and can change in a minor version.
