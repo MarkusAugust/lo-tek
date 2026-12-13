@@ -72,6 +72,31 @@ function fragmentsOf(word: Element): string[] {
   }
 }
 
+/**
+ * Whether the browser can draw the entry as a card where it is. A popover
+ * inside a closed `<details>`, or under `hidden` or `hidden="until-found"`
+ * as on a tab panel that is not selected or a closed record, opens in the
+ * top layer and is not drawn, and the word then said it was expanded with
+ * no card on the screen. The plain link opens such a section and goes to
+ * the entry, so the component leaves the link to do that, and the next
+ * click shows the card.
+ *
+ * An entry with `popover` that is not open is not displayed by itself, so
+ * its place is asked of the list it is in. An element with `display:
+ * contents` has no box, and `checkVisibility()` answers false for it, so
+ * the first element around it that has one is asked.
+ * Documented: https://drafts.csswg.org/cssom-view/#dom-element-checkvisibility
+ */
+function canShow(entry: HTMLElement): boolean {
+  if (entry.matches(":popover-open")) return true
+  let around: Element | null = entry.hasAttribute("popover")
+    ? entry.parentElement
+    : entry
+  while (around && getComputedStyle(around).display === "contents")
+    around = around.parentElement
+  return around === null || around.checkVisibility()
+}
+
 type Shown = "no" | "hover" | "pinned"
 
 /**
@@ -749,7 +774,7 @@ export class LtTerm extends HostElement {
   private show(mode: Exclude<Shown, "no">): void {
     this.clearTimers()
     const entry = this.target
-    if (!entry || !this.word) return
+    if (!entry || !this.word || !canShow(entry)) return
     const other = shownBy.get(entry)
     if (other && other !== this) other.close()
     this.shown = mode
@@ -907,6 +932,9 @@ export class LtTerm extends HostElement {
     // A new tab, a new window, a download: the reader wants the link.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     if (!this.target) return
+    // The glossary is in a section the reader has not opened: the link
+    // opens it and goes to the entry, as it does without the component.
+    if (this.shown !== "pinned" && !canShow(this.target)) return
     // Not a jump to the glossary, and the address stays as it is.
     event.preventDefault()
     if (this.shown === "pinned") this.close()
@@ -921,7 +949,7 @@ export class LtTerm extends HostElement {
   private handlePointerEnter = (event: PointerEvent): void => {
     if (event.pointerType !== "mouse") return
     clearTimeout(this.closeTimer)
-    if (this.shown !== "no" || !this.target) return
+    if (this.shown !== "no" || !this.target || !canShow(this.target)) return
     clearTimeout(this.openTimer)
     this.openTimer = setTimeout(() => {
       if (this.shown === "no") this.show("hover")

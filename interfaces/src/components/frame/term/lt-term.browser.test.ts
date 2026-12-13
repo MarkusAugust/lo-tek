@@ -784,6 +784,94 @@ describe("lt-term", () => {
     expect(Math.abs(card.right - word.right) < 2 || card.left <= 5).toBe(true)
   })
 
+  /*
+   * A glossary folded in a closed section: an accordion, a closed record or
+   * a tab that is not selected. The browser cannot draw a card there. The
+   * word used to cancel the link, open a popover nobody saw and say it was
+   * expanded, where the plain link opens the section and goes to the entry.
+   */
+  describe("with the glossary in a section the reader has not opened", () => {
+    const ENTRY = `<dl><div ${attr(SIGNAL.entry)}><dt>Signal</dt><dd>A value kept in the browser.</dd></div></dl>`
+    const sections = [
+      [
+        "a closed <details>",
+        `<details id="box"><summary>Glossary</summary>${ENTRY}</details>`,
+      ],
+      [
+        'hidden="until-found", as on a tab panel or a closed record',
+        `<div id="box" hidden="until-found">${ENTRY}</div>`,
+      ],
+      ["hidden", `<div id="box" hidden>${ENTRY}</div>`],
+    ] as const
+
+    afterEach(() => {
+      history.replaceState(null, "", location.pathname + location.search)
+    })
+
+    for (const [name, section] of sections) {
+      it(`leaves the click to the link, which does what it does without the web component: ${name}`, async () => {
+        // What the browser does with the same link and no web component,
+        // asked of it here: it opens a <details> and `until-found`, where
+        // it can, and never plain `hidden`.
+        mount(`<p><a href="#term-signal" id="word">signals</a></p>${section}`)
+        await parkMouse()
+        await userEvent.click($("word"))
+        await rest(200)
+        const plain = $("term-signal").checkVisibility()
+        history.replaceState(null, "", location.pathname + location.search)
+        document.body.innerHTML = ""
+
+        mount(
+          `<p><lt-term><a ${attr(SIGNAL.word)} id="word">signals</a></lt-term></p>${section}`,
+        )
+        await paint()
+        await parkMouse()
+        const word = $("word")
+        const entry = $("term-signal")
+        await userEvent.click(word)
+        await rest(200)
+
+        expect(location.hash).toBe("#term-signal")
+        expect(entry.checkVisibility()).toBe(plain)
+        expect(entry.matches(":popover-open")).toBe(false)
+        expect(word.getAttribute("aria-expanded")).toBe("false")
+      })
+
+      it(`does not say it is expanded when the mouse rests on the word: ${name}`, async () => {
+        mount(
+          `<p><lt-term><a ${attr(SIGNAL.word)} id="word">signals</a></lt-term></p>${section}`,
+        )
+        await paint()
+        await useClock()
+        await userEvent.hover($("word"))
+        await tick(400)
+        expect($("term-signal").matches(":popover-open")).toBe(false)
+        expect($("word").getAttribute("aria-expanded")).toBe("false")
+        vi.useRealTimers()
+        await parkMouse()
+      })
+    }
+
+    it("shows the card once the reader has opened the section", async () => {
+      mount(
+        `<p><lt-term><a ${attr(SIGNAL.word)} id="word">signals</a></lt-term></p>${sections[0][1]}`,
+      )
+      await paint()
+      await parkMouse()
+      ;($("box") as HTMLDetailsElement).open = true
+      await paint()
+      const before = location.href
+      await userEvent.click($("word"))
+      await paint()
+      expect($("term-signal").matches(":popover-open")).toBe(true)
+      expect($("term-signal").checkVisibility()).toBe(true)
+      expect($("word").getAttribute("aria-expanded")).toBe("true")
+      expect(location.href).toBe(before)
+      await userEvent.click($("word"))
+      await paint()
+    })
+  })
+
   it("keeps the card inside a narrow window", async () => {
     await page.viewport(320, 640)
     try {

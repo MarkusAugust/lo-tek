@@ -540,6 +540,12 @@ says so under "Breaking".
   listened on the `document` and `window` of the page whose script defined
   them. The components in `frame/` now listen on, and read the focus and
   the address from, the document they are in.
+- **`lt-term` leaves the click to the link when the glossary is in a
+  closed section,** as an accordion, a tab that is not selected or a closed
+  record. It cancelled the link, opened a card the browser could not draw,
+  and said the word was expanded. Now the link opens the section and goes
+  to the entry, as it does without JavaScript, and the next click shows the
+  card. A rest of the mouse on the word opens nothing there.
 
 ## 0.51.0 (2026-12-05)
 
