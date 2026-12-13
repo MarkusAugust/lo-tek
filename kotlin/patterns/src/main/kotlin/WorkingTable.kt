@@ -108,7 +108,10 @@ private fun FlowContent.controls(view: View, status: String) {
     // down, under the pointer of someone about to choose the next.
     form(action = "/recoveries/release", method = FormMethod.post, classes = "bar") {
         id = "release"
-        attributes["data-on:submit"] = "@post('/recoveries/release', {contentType: 'form'})"
+        // Not sent again by itself when no answer came: the first may have
+        // arrived, and the second would release nothing and say so.
+        attributes["data-on:submit"] =
+            "@post('/recoveries/release', {contentType: 'form', retryMaxCount: 0})"
         status(status)
         button {
             lt(Lt.button(variant = ButtonVariant.SECONDARY))
@@ -124,6 +127,24 @@ private fun FlowContent.controls(view: View, status: String) {
             +"Fetch again"
         }
     }
+    notReleased()
+}
+
+/**
+ * In the page from the start, or it is not announced. Datastar puts nothing
+ * in the page when the release failed, and says so in an event.
+ */
+private fun FlowContent.notReleased() = div {
+    lt(Lt.alert(color = AlertColor.DANGER))
+    id = "not-released"
+    role = "alert"
+    hidden = true
+    attributes["data-on:datastar-fetch"] =
+        "evt.detail.el.id === 'release' && " +
+        "['started', 'error', 'retries-failed'].includes(evt.detail.type) && " +
+        "(el.hidden = evt.detail.type === 'started')"
+    p { lt(Lt.alert.title); +"The recoveries were not released" }
+    p { +"The board did not answer. The chosen rows are still chosen. Try again in a moment." }
 }
 
 private fun FlowContent.status(text: String) = p { lt(Lt.paragraph()); id = "status"; role = "status"; +text }

@@ -407,6 +407,7 @@ export async function formServer(page: Page, open: Open, expect: Expect) {
       true,
     )
     await becomes(expect, `${failure}: the summary`, shown, BOTH)
+
     await page.unroute("**/order")
   }
   failing.delete(page)
@@ -682,7 +683,50 @@ export async function workingTableServer(
     },
     { alert: true, says: "", rows: 24 },
   )
+
+  // A release is a change, and has its own alert. Nothing said so, and
+  // Datastar sent it again when no answer came, so the page said "Released
+  // 0 recoveries" after one had been released.
+  const release = async () => {
+    await page.getByLabel(`Choose LR-2079-0123`).check()
+    await page.getByRole("button", { name: "Release the chosen" }).click()
+  }
+  const told = {
+    alert: () => notReleased(page).isVisible(),
+    rows: () => page.locator("#recoveries tbody").count(),
+    chosen: () =>
+      page.locator("#recoveries tbody .lt-checkbox:checked").count(),
+  }
+  await open()
+  await answered500(page, expect, "**/recoveries/release", release, told, {
+    alert: true,
+    rows: 24,
+    chosen: 1,
+  })
+  await open()
+  let posts = 0
+  failing.add(page)
+  await page.route("**/recoveries/release", (route) => {
+    posts += 1
+    return route.abort("connectionreset")
+  })
+  await release()
+  await becomes(
+    expect,
+    "released with no answer, the alert",
+    () => notReleased(page).isVisible(),
+    true,
+  )
+  // Datastar would have tried again after a second.
+  await page.waitForTimeout(2500)
+  expect(posts === 1, `released with no answer: it was sent ${posts} times`)
+  await page.unroute("**/recoveries/release")
+  failing.delete(page)
 }
+
+/** The alert that says the chosen recoveries were not released. */
+const notReleased = (page: Page) =>
+  page.getByRole("alert").filter({ hasText: "were not released" })
 
 /** Confirming an action, when its server fails (h3-11). */
 export async function confirmationServer(
@@ -927,12 +971,30 @@ export async function workingTable(page: Page, open: Open, expect: Expect) {
   await page.locator("thead .lt-table__select").click()
   await is("none again", 24, ref(23), 0)
 
+  // With no answer, nothing is released, the choice stays, and it says so.
+  await box(ref(23)).check()
+  await offline(page, true)
+  await button("Release the chosen").click()
+  await becomes(
+    expect,
+    "released with no network, the alert",
+    () => notReleased(page).isVisible(),
+    true,
+  )
+  await is("released with no network", 24, ref(23), 1)
+  await clean(page, expect, "released with no network")
+  await offline(page, false)
+
   // Releasing says so, and the focus has somewhere to be.
   await box(ref(23)).check()
   await button("Release the chosen").click()
   await says("released one", "Released 1 recovery")
   await is("released one", 23, ref(19), 0)
   await focusIs("released one", "Choose all the recoveries")
+  expect(
+    !(await notReleased(page).isVisible()),
+    "released one: the page still says that nothing was released",
+  )
   await clean(page, expect, "released one")
 
   // Every third time the fetching fails. The old rows stay, and it says so.
