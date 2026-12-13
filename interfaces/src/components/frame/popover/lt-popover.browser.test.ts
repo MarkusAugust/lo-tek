@@ -916,7 +916,7 @@ describe("lt-popover when the app and the server both open and close it", () => 
    * left it on `<body>`. A focus outside the root stays where it is.
    */
   describe("in a shadow root", () => {
-    async function inShadow(open = false) {
+    async function inShadow(open = false, recipe = RECIPE) {
       mount(
         `<div id="shadow-host"></div><input id="outside" aria-label="Outside">`,
       )
@@ -924,8 +924,8 @@ describe("lt-popover when the app and the server both open and close it", () => 
         document.getElementById("shadow-host") as HTMLElement
       ).attachShadow({ mode: "open" })
       root.innerHTML = open
-        ? RECIPE.replace("<lt-popover", "<lt-popover open")
-        : RECIPE
+        ? recipe.replace("<lt-popover", "<lt-popover open")
+        : recipe
       await paint()
       const menu = root.getElementById("menu") as LtPopover
       if (!open) menu.show()
@@ -967,6 +967,38 @@ describe("lt-popover when the app and the server both open and close it", () => 
       morph(menu, RECIPE.replace(/<li>[\s\S]*<\/li>/, ""))
       await paint()
 
+      expect(root.activeElement).toBe(button)
+    })
+
+    it("gives the focus back to the button when a dialog opened from the panel closes", async () => {
+      // The menu demos on the component pages are in shadow roots: an action
+      // opens a modal dialog, the browser closes the panel under it, and when
+      // the dialog closes the focus went back to the hidden action, and so
+      // to `<body>`, in all three engines.
+      // `auto`, as the menu recipe writes it: the browser closes the panel
+      // when the dialog opens.
+      const { root, button } = await inShadow(
+        false,
+        RECIPE.replace('id="actions"', 'id="actions" popover="auto"'),
+      )
+      root.append(
+        Object.assign(document.createElement("dialog"), {
+          innerHTML: `<form method="dialog"><button value="no">Keep it</button></form>`,
+        }),
+      )
+      const dialog = root.querySelector("dialog") as HTMLDialogElement
+      const action = root
+        .getElementById("actions")
+        ?.querySelector("button") as HTMLElement
+      action.addEventListener("click", () => dialog.showModal())
+      action.click()
+      await paint()
+      expect(dialog.matches(":modal")).toBe(true)
+
+      await userEvent.keyboard("{Escape}")
+      await paint()
+
+      expect(dialog.open).toBe(false)
       expect(root.activeElement).toBe(button)
     })
 

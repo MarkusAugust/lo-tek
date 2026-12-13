@@ -518,7 +518,9 @@ says so under "Breaking".
 - **`lt-popover` in a shadow root gives the focus in its panel back to the
   button when `hide()`, `toggle()` or the server closes it.** It read the
   focus from the document, which answers with the shadow host, and Chromium
-  left the focus on `<body>`. Escape did it already.
+  left the focus on `<body>`. Escape did it already. The same when a
+  dialog opened from the panel closes, which lost the focus in all three
+  engines on the menu demos of the component pages.
 - **`lt-tabs` selects the tab an update marks when it removes the tab the
   user chose,** also when the first markup came with `aria-selected`, as
   `lt.tabs()` from `/react` writes it, and the update is written as

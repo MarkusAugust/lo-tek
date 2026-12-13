@@ -575,16 +575,25 @@ export class LtPopover extends HostElement {
    * itself. When the dialog closes, the browser gives the focus back to the
    * item it was on, which is no longer shown, and the focus was lost to the
    * page. Then the button gets it.
+   *
+   * Read from the popover's root first: in a shadow root the document
+   * answers with the shadow host, and the dialog in there was not found, nor
+   * the hidden item the focus went back to. The menu demos on the component
+   * pages are in shadow roots, and lost the focus in all three engines.
    */
   private returnAfterDialog(): void {
     const page = documentOf(this)
-    const dialog = page.activeElement?.closest("dialog")
+    const dialog = (this.focused() ?? page.activeElement)?.closest("dialog")
     if (!dialog || !isModalOver(dialog, this)) return
     dialog.addEventListener(
       "close",
       () => {
-        const active = page.activeElement
-        if (!active || active === page.body || dialog.contains(active))
+        const active = this.focused() ?? page.activeElement
+        if (
+          this.focusLost() ||
+          (active !== null &&
+            (dialog.contains(active) || !active.checkVisibility()))
+        )
           this.triggerElement?.focus()
       },
       { once: true },
