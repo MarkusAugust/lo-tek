@@ -87,8 +87,8 @@
   }
 
   /* High contrast: the invalid state is a colour, and the mode forces it
-     away. A thick edge at the start says it instead. The width is set, so the
-     field keeps its size, and the focus ring is still drawn around it.
+     away. A thick edge at the start says it instead, and the focus ring is
+     still drawn around it. The width is set, so the field keeps its size.
      Disabled wins over the state here too. */
   @media (forced-colors: active) {
     .lt-textarea[data-state="invalid"]:not(:disabled, [aria-disabled="true"]) {

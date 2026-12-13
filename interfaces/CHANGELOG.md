@@ -261,8 +261,9 @@ says so under "Breaking".
   one.** The state was a border colour and a surface, and the mode forces
   both to the user's colours. An invalid input, textarea, select or file
   upload now gets a thick edge at the start in the mode, and a checkbox or a
-  radio button a heavier edge around it, which keeps its size and is not
-  the focus ring. Outside the mode nothing changes.
+  radio button a heavier edge around it, which is not the focus ring. A
+  field keeps its size, except one with its width set to `auto`, which is
+  3px wider. Outside the mode nothing changes.
 - **A field, a suggestion or a radio group that an anatomy marks as required
   gets `required` on its control.** The label or the legend showed the
   marker, and the control did not say it, which `lotek check` notes. An

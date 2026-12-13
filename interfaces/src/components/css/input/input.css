@@ -270,9 +270,11 @@
   }
 
   /* High contrast: the invalid state is a colour, and the mode forces it
-     away. A thick edge at the start says it instead. The width is set, so the
-     field keeps its size, and the focus ring is still drawn around it.
-     Disabled wins over the state here too. */
+     away. A thick edge at the start says it instead, and the focus ring is
+     still drawn around it. The field keeps its size while its width is set,
+     as it is by default. With `--lt-input-width: auto` it is 3px wider: a
+     border image would not change the size, but Firefox drops it in the
+     mode. Disabled wins over the state here too. */
   @media (forced-colors: active) {
     .lt-input[data-state="invalid"]:not(:disabled, [aria-disabled="true"]) {
       border-inline-start-width: 4px;
