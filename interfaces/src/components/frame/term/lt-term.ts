@@ -591,6 +591,27 @@ export class LtTerm extends HostElement {
     this.sync()
   }
 
+  /**
+   * A move with `moveBefore()`, which the browser calls instead of
+   * `disconnectedCallback()` and `connectedCallback()`.
+   *
+   * It keeps state: a popover moved this way stays open. A script that sorts
+   * a list, or lets the reader drag it, moves the item with the word, and the
+   * card closed as if the word had been removed. The card stays, and is
+   * placed by the word again. A move into another shadow root changes which
+   * entries the link can mean, so the root is watched anew and the entry
+   * looked up again. A removal still closes the card.
+   *
+   * Documented: https://dom.spec.whatwg.org/#dom-parentnode-movebefore
+   */
+  connectedMoveCallback(): void {
+    if (this.getRootNode() !== this.watched) {
+      LtTerm.unwatch(this)
+      LtTerm.watch(this)
+    }
+    this.sync()
+  }
+
   disconnectedCallback(): void {
     this.close()
     this.observe.stop()

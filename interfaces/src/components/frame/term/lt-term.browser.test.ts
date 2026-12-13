@@ -1899,3 +1899,106 @@ describe("lt-term", () => {
     await expectNoAccessibilityViolations(document.body)
   })
 })
+
+/*
+ * `moveBefore()` moves an element and keeps its state: an open popover stays
+ * open. A script that sorts a list or lets the reader drag it moves the item
+ * with the word, and the card closed, since the browser calls
+ * `disconnectedCallback()` on a move when the element has no
+ * `connectedMoveCallback()`. WebKit has no `moveBefore()`, and there a move is
+ * a removal, which closes the card.
+ */
+describe("lt-term moved with moveBefore", () => {
+  type Movable = Node & { moveBefore(node: Node, child: Node | null): void }
+  const moves = "moveBefore" in Element.prototype
+
+  beforeAll(() => {
+    defineLtTerm()
+  })
+
+  beforeEach(async () => {
+    await page.viewport(1280, 720)
+  })
+
+  afterAll(async () => {
+    await page.viewport(414, 896)
+  })
+
+  afterEach(() => {
+    document.body.innerHTML = ""
+  })
+
+  async function pinned() {
+    mount(`
+      <ol id="clauses">
+        <li id="c0">The job is booked by the fixer.</li>
+        <li id="c1">Datastar keeps
+          <lt-term><a ${attr(SIGNAL.word)} id="word">signals</a></lt-term>
+          in the browser.</li>
+      </ol>
+      ${GLOSSARY}`)
+    await paint()
+    await userEvent.click($("word"))
+    await paint()
+    expect($("term-signal").matches(":popover-open")).toBe(true)
+    return $("clauses") as HTMLElement & Movable
+  }
+
+  it.runIf(moves)("keeps a pinned card open, beside the word", async () => {
+    const clauses = await pinned()
+    clauses.moveBefore($("c1"), $("c0"))
+    await paint()
+
+    const entry = $("term-signal")
+    expect(entry.matches(":popover-open")).toBe(true)
+    expect($("word").getAttribute("aria-expanded")).toBe("true")
+    const box = lastBox($("word"))
+    const card = entry.getBoundingClientRect()
+    expect(card.top).toBeGreaterThanOrEqual(box.bottom)
+    expect(card.top - box.bottom).toBeLessThan(12)
+
+    // Still the component's: a click closes it.
+    await userEvent.click($("word"))
+    await paint()
+    expect(entry.matches(":popover-open")).toBe(false)
+  })
+
+  it.runIf(moves)(
+    "follows the entries of a shadow root it is moved into",
+    async () => {
+      await pinned()
+      const host = document.createElement("div")
+      document.body.append(host)
+      const root = host.attachShadow({ mode: "open" })
+      root.innerHTML = `<ol id="inside"></ol>${GLOSSARY.replace("A value", "Another value")}`
+      ;(root.getElementById("inside") as unknown as Movable).moveBefore(
+        $("c1"),
+        null,
+      )
+      await paint()
+
+      const word = root.getElementById("word") as HTMLElement
+      const entry = root.getElementById("term-signal") as HTMLElement
+      expect(entry.matches(":popover-open")).toBe(true)
+      expect(word.getAttribute("aria-expanded")).toBe("true")
+
+      // With the card closed, only the observer on the root sees the entry
+      // lose its id.
+      await userEvent.click(word)
+      await paint()
+      expect(word.getAttribute("aria-expanded")).toBe("false")
+      entry.id = "term-gone"
+      await paint()
+      expect(word.hasAttribute("aria-expanded")).toBe(false)
+    },
+  )
+
+  it("closes the card when the word is removed and put back", async () => {
+    const clauses = await pinned()
+    clauses.insertBefore($("c1"), $("c0"))
+    await paint()
+
+    expect($("term-signal").matches(":popover-open")).toBe(false)
+    expect($("word").getAttribute("aria-expanded")).toBe("false")
+  })
+})

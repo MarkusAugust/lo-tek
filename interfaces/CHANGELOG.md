@@ -506,6 +506,10 @@ says so under "Breaking".
   console said why. The tab is now selected and the field gets the focus, as
   `lt-rows` does for a closed record. A form sent one step at a time needs
   `formnovalidate` on the button that sends a step, as the tabs page says.
+- **A pinned `lt-term` card stays open when a script moves the word with
+  `moveBefore()`,** as the browser keeps a popover moved that way. A list
+  that was sorted or dragged closed the card as if the word had been
+  removed. A removal still closes it.
 
 ## 0.51.0 (2026-12-05)
 
