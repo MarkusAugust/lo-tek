@@ -151,7 +151,7 @@ expect(diagnoseMarkup(template)).toEqual([]) // a template or a piece of a page
 expect(diagnosePage(html)).toEqual([]) // a whole page, with the connections
 ```
 
-Each finding has `start`, `end`, `line`, `column`, `severity`, `rule` and `message`, and some have a `fix`. `severity` is `error`, `warning` or `info`, so you can leave out the last one. On the JVM you use [`assertLotek`](../kotlin/#check-the-html-in-your-tests). In other languages, let the test send the HTML to `lotek check --rendered` and look at the exit code.
+Each finding has `start`, `end`, `line`, `column`, `severity`, `rule`, `message` and `link`, the component's page, and some have a `fix`. `severity` is `error`, `warning` or `info`, so you can leave out the last one. On the JVM you use [`assertLotek`](../kotlin/#check-the-html-in-your-tests). In other languages, let the test send the HTML to `lotek check --rendered` and look at the exit code.
 
 If you have [taken over](#takeover) components, give the three functions the manifest that [`manifest`](#manifest) writes, as text, and they check against it instead of the one in the package: `diagnosePage(html, { manifest: readFileSync("build/lotek/manifest.json", "utf8") })`, and `diagnoseRendered(page, { manifest })` in the same way.
 
@@ -168,7 +168,7 @@ test("the form is right as it is shown", async ({ page }) => {
 })
 ```
 
-A stylesheet from another address is only read when its server answers with `Access-Control-Allow-Origin`, as jsDelivr and unpkg do. In Kotlin the function is [`assertLotekRendered`](../kotlin/#the-rendered-page).
+A stylesheet from another address is fetched again, and its server has to answer with `Access-Control-Allow-Origin`, as jsDelivr and unpkg do. Otherwise `diagnoseRendered` fails. In Kotlin the function is [`assertLotekRendered`](../kotlin/#the-rendered-page).
 
 ## agent
 
