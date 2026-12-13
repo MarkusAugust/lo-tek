@@ -187,6 +187,11 @@ says so under "Breaking".
   and said that `for="a b"` points at the ids "a" and "b", which do not
   exist, while the browser labels the field with `id="a b"`. Only `for` on
   an `<output>` is a list.
+- **`lotek check` says what happens to a suggestion's
+  `.lt-suggestion__value` when no option has `data-value`.** It said the
+  field stays empty, while the component writes the text of the chosen
+  option in it, so the form sends the text twice and no code. The rule,
+  `value-without-field`, is still a warning.
 - **A field, a suggestion or a radio group that an anatomy marks as required
   gets `required` on its control.** The label or the legend showed the
   marker, and the control did not say it, which `lotek check` notes. An

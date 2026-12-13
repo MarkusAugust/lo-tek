@@ -1003,3 +1003,24 @@ fn a_tag_that_begins_in_another_tag_is_where_a_greater_than_is_missing() {
         clean(file, html);
     }
 }
+
+/// With no `data-value` on the options, `<lt-suggestion>` writes the text of
+/// the chosen option in `.lt-suggestion__value` (`choose()`: `data-value ??
+/// label`, and the `suggestion-select` row on the page). The check said the
+/// field "stays empty", which sent the developer looking for a fault in the
+/// component. It must say what happens: the form sends the text twice, and no
+/// code.
+#[test]
+fn a_value_field_without_codes_receives_the_text_and_the_check_says_so() {
+    let page = "<lt-suggestion><label for=\"b\">Breaker</label><input id=\"b\" name=\"breaker\"><input class=\"lt-suggestion__value\" type=\"hidden\" name=\"breaker-code\"><ul class=\"lt-suggestion__list\"><li>Crowbar</li><li>Needle</li></ul></lt-suggestion>";
+    let all = found("a.html", page);
+    assert_eq!(all.len(), 1, "{all:?}");
+    assert_eq!(all[0].rule, "value-without-field");
+    assert_eq!(all[0].severity, lotek_core::types::Severity::Warning);
+    let message = &all[0].message;
+    assert!(!message.contains("stays empty"), "{message}");
+    assert!(
+        message.contains("writes the text of the chosen option in it"),
+        "{message}"
+    );
+}

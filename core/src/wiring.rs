@@ -638,7 +638,7 @@ impl Host<'_> {
                 &nodes[f],
                 self.link(),
                 format!(
-                    "<{}> has an .lt-suggestion__value, but no options with data-value. The field stays empty. Give every option a data-value with the code it stands for.",
+                    "<{}> has an .lt-suggestion__value, but no options with data-value. The component then writes the text of the chosen option in it, so the form sends the text twice and no code. Give every option a data-value with the code it stands for.",
                     self.tag()
                 ),
                 None,
