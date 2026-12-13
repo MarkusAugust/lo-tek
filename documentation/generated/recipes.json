@@ -6678,6 +6678,11 @@
         "<dt>",
         "the word is in a modal dialog",
         "lotek check",
+        "term-without-expanded",
+        "aria-expanded",
+        "aria-expanded=\"false\"",
+        "lt.term()",
+        "lotek check",
         "lotek check --rendered"
       ]
     },

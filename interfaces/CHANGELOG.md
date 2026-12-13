@@ -246,6 +246,17 @@ says so under "Breaking".
   (`warning-after-expiry`). They are warnings, and say nothing about an
   empty host, or one whose content the template or another file decides. A
   run that passed can now fail on them.
+- **`lotek check` reports the word in `<lt-term>` without
+  `aria-expanded`,** with the rule `term-without-expanded`, a warning, and a
+  fix that writes `aria-expanded="false"`. Safari exposes no state for an
+  `aria-expanded` that only the web component writes, so VoiceOver says
+  neither collapsed nor expanded on a link written by hand from before this
+  version; `lt.term()`, `Lt.term()` and the recipes write it. It applies in a
+  template and on a whole page, and not where the attribute is bound, as
+  `th:aria-expanded` or `aria-expanded={open}`, comes from a spread such as
+  `{...term.word}`, or where the link points at something that is not an
+  entry, which `term-without-entry` reports. A run that passed can now fail
+  on it.
 - **`diagnoseMarkup`, `diagnosePage` and `diagnoseRendered` take the
   project's own manifest,** as text in the option `manifest`, as `Lotek` does
   in Kotlin. A test in a project that has taken over components was told

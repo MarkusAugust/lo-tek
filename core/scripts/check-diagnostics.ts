@@ -2276,9 +2276,40 @@ cases.push(
   },
   {
     name: "a term with its glossary entry",
-    html: `<p><lt-term><a class="lt-term" href="#term-signal">signals</a></lt-term></p><dl><div class="lt-term__entry" id="term-signal"><dt>Signal</dt><dd>A value.</dd></div></dl>`,
+    html: `<p><lt-term><a class="lt-term" href="#term-signal" aria-expanded="false">signals</a></lt-term></p><dl><div class="lt-term__entry" id="term-signal"><dt>Signal</dt><dd>A value.</dd></div></dl>`,
     count: 0,
     page: true,
+  },
+  {
+    name: "a term written by hand without aria-expanded, on a page",
+    html: `<p><lt-term><a class="lt-term" href="#term-signal" aria-details="term-signal">signals</a></lt-term></p><dl><div class="lt-term__entry" id="term-signal"><dt>Signal</dt><dd>A value.</dd></div></dl>`,
+    count: 1,
+    page: true,
+    rule: "term-without-expanded",
+    severity: "warning",
+    link: "https://lo-tek.sobernetics.no/components/term/",
+    mentions: ['aria-expanded="false"', "lt.term()", "Safari", "VoiceOver"],
+    covers: "a",
+    fixed: `<p><lt-term><a aria-expanded="false" class="lt-term" href="#term-signal" aria-details="term-signal">signals</a></lt-term></p><dl><div class="lt-term__entry" id="term-signal"><dt>Signal</dt><dd>A value.</dd></div></dl>`,
+    fixPreferred: true,
+  },
+  {
+    name: "a term written by hand without aria-expanded, in a template",
+    html: `<p><lt-term><a href="#term-signal">signals</a></lt-term></p>`,
+    count: 1,
+    rule: "term-without-expanded",
+    severity: "warning",
+    fixed: `<p><lt-term><a aria-expanded="false" href="#term-signal">signals</a></lt-term></p>`,
+  },
+  {
+    name: "a term whose aria-expanded the template binds",
+    html: `<p><lt-term><a href="#term-signal" th:aria-expanded="\${open}">a</a></lt-term><lt-term><a href="#term-signal" :aria-expanded="open">b</a></lt-term><lt-term><a href="#term-signal" [attr.aria-expanded]="open">c</a></lt-term><lt-term><a href="#term-signal" data-attr:aria-expanded="$open">d</a></lt-term><lt-term><a href="#term-signal" aria-expanded="@open">e</a></lt-term><lt-term><a href="#term-signal" aria-expanded="{{ .Open }}">f</a></lt-term><lt-term><a {...signal.word}>g</a></lt-term><lt-term><a href="#term-signal" data-th-aria-expanded="\${open}">h</a></lt-term><lt-term><a href="#term-signal" data-th-attr="aria-expanded=\${open}">i</a></lt-term><lt-term><a href="#term-signal" data-attr-aria-expanded="$open">j</a></lt-term></p>`,
+    count: 0,
+  },
+  {
+    name: "a link with lt-term outside <lt-term> expands nothing",
+    html: `<p><a class="lt-term" href="#term-signal">signals</a></p>`,
+    count: 0,
   },
   {
     name: "a term pointing at an id the page does not have",
@@ -2312,7 +2343,7 @@ cases.push(
   },
   {
     name: "a term in a template, where the glossary can be in another file",
-    html: `<p><lt-term><a class="lt-term" href="#term-signal">signals</a></lt-term></p>`,
+    html: `<p><lt-term><a class="lt-term" href="#term-signal" aria-expanded="false">signals</a></lt-term></p>`,
     count: 0,
   },
   {

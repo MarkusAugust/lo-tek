@@ -2008,15 +2008,22 @@ pub(crate) fn flag_as_written(name: &[u16], value: &[u16]) -> bool {
 
 /// Whether the attribute is a spread, which can give any attribute:
 /// `{...props}` in JSX and Svelte, `v-bind` in Vue, `x-bind` in Alpine,
-/// `@attributes` in Razor, `th:attr` in Thymeleaf, `data-attr` with an
+/// `@attributes` in Razor, `th:attr` and `data-th-attr` in Thymeleaf, `data-attr` with an
 /// object in Datastar, and template syntax where an attribute would be, as
 /// `${attributes}`, `{{ .Attributes }}` and `@Html.Raw(…)`. Not `{value}`, Svelte's shorthand for one attribute,
 /// nor a JSX comment.
 pub(crate) fn is_spread(a: &ReadAttribute) -> bool {
     braced(&a.name).is_some_and(|inner| inner.starts_with("..."))
-        || ["v-bind", "x-bind", "@attributes", "th:attr", "data-attr"]
-            .iter()
-            .any(|n| equals(&a.name, n))
+        || [
+            "v-bind",
+            "x-bind",
+            "@attributes",
+            "th:attr",
+            "data-th-attr",
+            "data-attr",
+        ]
+        .iter()
+        .any(|n| equals(&a.name, n))
         || is_templated(&a.name)
         || starts_at(&a.name, 0, "@html.")
 }
@@ -2053,14 +2060,22 @@ pub(crate) fn attribute<'a>(
     attributes: &'a [ReadAttribute],
     name: &str,
 ) -> Option<&'a ReadAttribute> {
-    attributes.iter().find(|a| {
-        let full = lossy(&lowercase(&a.name));
-        let n = full.strip_suffix(']').unwrap_or(&full);
-        n == name
-            || n.strip_suffix(name)
-                .is_some_and(|p| p.ends_with([':', '.', '[']))
-            || shorthand(a).as_deref() == Some(name)
-    })
+    attributes
+        .iter()
+        .find(|a| equals(&lowercase(&a.name), name) || binds(a, name))
+}
+
+/// Whether the attribute binds `name`, which then has the value a framework
+/// gives it on the page: `:name`, `v-bind:name`, `x-bind:name`,
+/// `data-attr:name`, `[name]`, `[attr.name]`, `th:name`, Svelte's `{name}`,
+/// and the forms with a hyphen, Thymeleaf's `data-th-name` and the
+/// `data-attr-name` of Datastar before 1.0. Case is ignored.
+pub(crate) fn binds(a: &ReadAttribute, name: &str) -> bool {
+    let full = lossy(&lowercase(&a.name));
+    let n = full.strip_suffix(']').unwrap_or(&full);
+    n.strip_suffix(name)
+        .is_some_and(|p| p.ends_with([':', '.', '[']) || p == "data-th-" || p == "data-attr-")
+        || shorthand(a).as_deref() == Some(name)
 }
 
 /// `/<([a-z][a-z0-9-]*)(?=[\s/>])/gi` at `i`: where the name ends.

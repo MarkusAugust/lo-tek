@@ -1429,3 +1429,124 @@ fn the_session_timeout_hint_is_for_its_description() {
     );
     assert_eq!(hinted(&nested), [false]);
 }
+
+/// r3-4: `lt.term()`, `Lt.term()` and the recipes write
+/// `aria-expanded="false"` on the word from the start, since Safari exposes no
+/// state for an `aria-expanded` that only a script writes, and VoiceOver then
+/// says neither collapsed nor expanded. A word written by hand without it is a
+/// warning, in a template and on a page.
+#[test]
+fn a_term_word_without_aria_expanded_is_a_warning() {
+    let entry = "<dl><div class=\"lt-term__entry\" id=\"t\"><dt>Act of God</dt><dd>Not covered.</dd></div></dl>";
+    let old = format!("<p>An <lt-term><a class=\"lt-term\" href=\"#t\" aria-details=\"t\">act of God</a></lt-term>.</p>{entry}");
+    for file in ["page", "a.html", "a.tsx", "a.astro", "a.vue"] {
+        let all = found(file, &old);
+        assert_eq!(all.len(), 1, "{file}: {all:?}");
+        let f = &all[0];
+        assert_eq!(f.rule, "term-without-expanded", "{file}");
+        assert_eq!(f.severity, lotek_core::types::Severity::Warning);
+        assert!(
+            f.message.contains("aria-expanded=\"false\""),
+            "{}",
+            f.message
+        );
+        assert!(f.message.contains("Safari"), "{}", f.message);
+        assert!(f.link.ends_with("/components/term/"), "{}", f.link);
+        let fix = f.fix.as_ref().expect("a fix");
+        assert_eq!(fix.edits.len(), 1);
+        let text = utf16(&written(file, &old));
+        let e = &fix.edits[0];
+        let mut fixed = text[..e.start].to_vec();
+        fixed.extend(utf16(&e.text));
+        fixed.extend(&text[e.end..]);
+        assert_eq!(
+            found(file, &lossy(&fixed)[..]).len(),
+            0,
+            "{file}: {}",
+            lossy(&fixed)
+        );
+    }
+    // A template without the glossary is reported too: the link is all it needs.
+    assert_eq!(
+        one("a.html", "<lt-term><a href=\"#t\">act of God</a></lt-term>").0,
+        "term-without-expanded"
+    );
+
+    // What the builder and the recipes write, and what a template binds.
+    let new = old.replace(
+        "aria-details=\"t\"",
+        "aria-details=\"t\" aria-expanded=\"false\"",
+    );
+    for file in ["page", "a.html"] {
+        clean(file, &new);
+    }
+    for (file, word) in [
+        ("a.tsx", "<a {...signal.word}>act of God</a>"),
+        (
+            "a.tsx",
+            "<a className=\"lt-term\" href=\"#t\" aria-expanded={open}>act of God</a>",
+        ),
+        ("a.astro", "<a {...term.word}>act of God</a>"),
+        ("a.vue", "<a v-bind=\"term.word\">act of God</a>"),
+        (
+            "a.vue",
+            "<a href=\"#t\" :aria-expanded=\"open\">act of God</a>",
+        ),
+        (
+            "a.html",
+            "<a href=\"#t\" th:aria-expanded=\"${open}\">act of God</a>",
+        ),
+        (
+            "a.html",
+            "<a href=\"#t\" th:attr=\"aria-expanded=${open}\">act of God</a>",
+        ),
+        (
+            "a.html",
+            "<a href=\"#t\" [attr.aria-expanded]=\"open\">act of God</a>",
+        ),
+        (
+            "a.html",
+            "<a href=\"#t\" data-attr:aria-expanded=\"$open\">act of God</a>",
+        ),
+        (
+            "a.html",
+            "<a href=\"#t\" data-attr-aria-expanded=\"$open\">act of God</a>",
+        ),
+        (
+            "a.html",
+            "<a href=\"#t\" data-th-aria-expanded=\"${open}\">act of God</a>",
+        ),
+        (
+            "a.html",
+            "<a href=\"#t\" data-th-attr=\"aria-expanded=${open}\">act of God</a>",
+        ),
+        (
+            "a.html",
+            "<a href=\"#t\" aria-expanded=\"@open\">act of God</a>",
+        ),
+        (
+            "a.html",
+            "<a href=\"#t\" aria-expanded=\"{{ .Open }}\">act of God</a>",
+        ),
+        ("a.html", "<a href=\"#{{ .Id }}\">act of God</a>"),
+        ("a.html", "<a href=\"{{ .Href }}\">act of God</a>"),
+    ] {
+        clean(file, &format!("<lt-term>{word}</lt-term>"));
+    }
+
+    // A link that points at something that is not an entry expands nothing,
+    // and the component takes aria-expanded away: term-without-entry says what
+    // is wrong.
+    let dt = "<lt-term><a href=\"#t\">act of God</a></lt-term><dl><div><dt id=\"t\">Act</dt><dd>Not.</dd></div></dl>";
+    assert_eq!(one("page", dt).0, "term-without-entry");
+    clean("a.html", dt);
+    assert_eq!(
+        one("page", "<lt-term><a href=\"#t\">act of God</a></lt-term>").0,
+        "term-without-entry"
+    );
+    // A link with the class and no <lt-term> has no card to expand.
+    clean(
+        "a.html",
+        "<a class=\"lt-term\" href=\"#t\" aria-details=\"t\">act of God</a>",
+    );
+}
