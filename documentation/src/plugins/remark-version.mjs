@@ -38,16 +38,17 @@ const TARBALL = "interfaces-VERSION.tgz"
  * The Maven coordinates and the WebJar path on the Kotlin page have the same
  * version as the npm package, and were written as `{versjon}` in the source,
  * which the reader saw literally. The word VERSION is replaced where it comes
- * right after `no.sobernetics:lo-tek-interfaces:`, `no.sobernetics.lo-tek") version "`
- * and `webjars/lo-tek/`, and nowhere else. `check-built-version.ts` requires
- * each of the three to appear with the version in the build, and none of them
- * to be left with the placeholder.
+ * right after the coordinate of any artifact in the group, as
+ * `no.sobernetics:lo-tek-kotlinx-html:`, after
+ * `no.sobernetics.lo-tek") version "` and after `webjars/lo-tek/`, and
+ * nowhere else. The coordinate was once only `lo-tek-interfaces`, and the
+ * one for kotlinx.html went out with the word in it.
+ * `check-built-version.ts` requires each form to appear with the version in
+ * the build, and the word VERSION to be left on no page.
  */
+const COORDINATE = /(no\.sobernetics:lo-tek-[a-z-]+:)VERSION\b/g
+
 const MAVEN = [
-  [
-    "no.sobernetics:lo-tek-interfaces:VERSION",
-    `no.sobernetics:lo-tek-interfaces:${version}`,
-  ],
   [
     'no.sobernetics.lo-tek") version "VERSION"',
     `no.sobernetics.lo-tek") version "${version}"`,
@@ -63,7 +64,7 @@ const replaceVersion = (text) => {
     .split(TARBALL)
     .join(`interfaces-${version}.tgz`)
   for (const [from, to] of MAVEN) out = out.split(from).join(to)
-  return out
+  return out.replace(COORDINATE, (_, coordinate) => coordinate + version)
 }
 
 export function remarkVersion() {
