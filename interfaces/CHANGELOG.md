@@ -510,6 +510,11 @@ says so under "Breaking".
   `moveBefore()`,** as the browser keeps a popover moved that way. A list
   that was sorted or dragged closed the card as if the word had been
   removed. A removal still closes it.
+- **When the server selects another tab under `server-controlled`, a focus
+  in the panel it hid goes to the selected tab.** The browser dropped it on
+  `<body>`, which left a keyboard or screen reader user at the top of the
+  page, and in WebKit the next keys went into the hidden field. A focus
+  elsewhere on the page stays where it is.
 
 ## 0.51.0 (2026-12-05)
 

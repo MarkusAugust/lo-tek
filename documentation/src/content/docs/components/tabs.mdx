@@ -261,7 +261,7 @@ If the server updates the page, the web component keeps the tab the user chose. 
 | A click, a find in page, or a form that stops on a field in a hidden panel | Selects the tab | Selects the tab, until the server answers |
 | The address | Selects a tab when the page loads, and when the address changes | Selects no tab. A click still writes to it |
 
-The server chooses a tab by writing `hidden="until-found"` on the panels of the others. The web component makes the tabs follow.
+The server chooses a tab by writing `hidden="until-found"` on the panels of the others. The web component makes the tabs follow, and a focus in a panel it hides goes to the selected tab.
 
 ## Before the component is registered
 

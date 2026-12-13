@@ -1441,6 +1441,23 @@ export class LtTabs extends HostElement {
       if (shown && tabindex === null) setAttr(panel, "tabindex", "0")
       else if (!shown && tabindex === "0") setAttr(panel, "tabindex", null)
     }
+
+    /*
+     * The focus was in a panel that is hidden now: the server moved the user
+     * on to another tab, or the app selected one. The browser's focus fixup
+     * dropped the focus on `<body>`, and a keyboard or screen reader user was
+     * left at the top of the page with nothing said. In WebKit the next keys
+     * even went into the hidden field. The selected tab is where the user
+     * goes on from, with Tab into its panel, as `<lt-rows>` gives the focus
+     * to the opener of a record the server closes. A focus anywhere else
+     * stays where it is.
+     */
+    const active = (this.getRootNode() as Document | ShadowRoot).activeElement
+    if (
+      active &&
+      [...panels].some(([panel, shown]) => !shown && panel.contains(active))
+    )
+      tabs[stop]?.focus({ preventScroll: true })
   }
 }
 
