@@ -889,3 +889,35 @@ test("the combinations of the build cases are drawn without an id that throws", 
   expect(returning("field")).toBeGreaterThanOrEqual(295)
   expect(returning("suggestion")).toBeGreaterThanOrEqual(162)
 })
+
+/*
+ * The options of a builder function are in the order of the source. The
+ * order came from the checker, which made `Omit<FieldOptions, "id">` give
+ * the suggestion `invalid, error, disabled, …`, so `Lt.suggestion("b", true)`
+ * set `warning` where `Lt.field("b", true)` sets `help`.
+ */
+test("the suggestion takes the options it shares with the field in the field's order", async () => {
+  const { readFileSync } = await import("node:fs")
+  const manifest = JSON.parse(
+    readFileSync(new URL("../manifest/manifest.json", import.meta.url), "utf8"),
+  )
+  // In the order of a call: the required options first, as `GenerateApi.kt`
+  // writes the parameters of `Lt`.
+  const names = (builder: string): string[] =>
+    manifest.builders
+      .find((b: { name: string }) => b.name === builder)
+      .options.map((o: { name: string; required: boolean }, i: number) => ({
+        ...o,
+        i,
+      }))
+      .sort(
+        (
+          a: { required: boolean; i: number },
+          b: { required: boolean; i: number },
+        ) => Number(b.required) - Number(a.required) || a.i - b.i,
+      )
+      .map((o: { name: string }) => o.name)
+  const field = names("field")
+  const shared = names("suggestion").filter((n: string) => field.includes(n))
+  expect(shared).toEqual(field)
+})

@@ -62,4 +62,17 @@ class JavaCallTest {
     void theClassOfAPartIsAField() {
         assertEquals("class=\"lt-card__title\"", Lt.card.title.toHtml());
     }
+
+    // Lt.suggestion("breaker", true) set warning, where Lt.field("breaker", true)
+    // sets help: the options came in the order TypeScript happened to create
+    // them. The options the two share are in the same places, as the pages say.
+    @Test
+    void theSuggestionTakesTheFieldOptionsInTheSamePlaces() {
+        assertEquals(
+            Lt.field("breaker", true).getControl().get("aria-describedby"),
+            Lt.suggestion("breaker", true).getControl().get("aria-describedby").split(" ")[0]);
+        assertEquals(
+            Lt.field("breaker", null, true, null, null, null, null, null, null, true).getControl().get("aria-invalid"),
+            Lt.suggestion("breaker", null, true, null, null, null, null, null, null, true).getControl().get("aria-invalid"));
+    }
 }

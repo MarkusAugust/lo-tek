@@ -83,6 +83,16 @@ says so under "Breaking".
 
 ### Breaking
 
+- **`Lt.suggestion` takes the options it shares with `Lt.field` in the
+  same places,** `id`, then `help`, `error`, `warning`, `helpId`, `errorId`,
+  `warningId`, `required`, `optional`, `invalid`, `disabled` and
+  `describedBy`, and then its own. The order came from the TypeScript
+  checker, so `Lt.suggestion("breaker", true)` set `warning` where
+  `Lt.field("breaker", true)` sets `help`. The options of every builder
+  function now come in the order the source declares them. What to do: a
+  call with named arguments, as in Kotlin, needs nothing; a call from Java
+  that passes the suggestion's options by position must put them in the new
+  order.
 - **Every builder function that writes an id throws on an id with
   whitespace,** as `lt.tabs()` already did. `lt.field({ id: "a b",
   help: true })` gave `aria-describedby="a b-help"`, which names "a" and

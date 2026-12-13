@@ -8268,20 +8268,12 @@
       "description": "The attributes for a field with a suggestion list.\n\nThe server writes both the field and the list. The web component filters, handles the arrow keys and keeps `aria-activedescendant` in sync. It renders nothing: it used to create the whole field itself, and then there was nothing to fill in before the script had run.\n\nNo preserve list. The attributes that change while the user types are set by the web component, and it sets them back when a patch strips them. If something else has already filtered, set `prefiltered` on `<lt-suggestion>`, and the web component leaves both the options and the empty message alone. If the server should also decide whether the list is expanded and which option is highlighted, set `server-controlled` as well.",
       "options": [
         {
-          "name": "warning",
+          "name": "help",
           "required": false,
           "type": {
             "kind": "flag"
           },
-          "description": "The field has a warning: an error text with the variant `warning`. It is read out with the control, and the field is not invalid because of it."
-        },
-        {
-          "name": "invalid",
-          "required": false,
-          "type": {
-            "kind": "flag"
-          },
-          "description": "The field is invalid: shows the error text and sets `aria-invalid`."
+          "description": "The field has a help text to connect with `aria-describedby`."
         },
         {
           "name": "error",
@@ -8292,40 +8284,12 @@
           "description": "The field has an error text. It is hidden until the field is invalid."
         },
         {
-          "name": "disabled",
+          "name": "warning",
           "required": false,
           "type": {
             "kind": "flag"
           },
-          "description": "The control is disabled."
-        },
-        {
-          "name": "required",
-          "required": false,
-          "type": {
-            "kind": "values",
-            "values": [
-              "symbol",
-              "text"
-            ]
-          },
-          "description": "Marks the label as required."
-        },
-        {
-          "name": "optional",
-          "required": false,
-          "type": {
-            "kind": "flag"
-          },
-          "description": "Marks the label as optional."
-        },
-        {
-          "name": "help",
-          "required": false,
-          "type": {
-            "kind": "flag"
-          },
-          "description": "The field has a help text to connect with `aria-describedby`."
+          "description": "The field has a warning: an error text with the variant `warning`. It is read out with the control, and the field is not invalid because of it."
         },
         {
           "name": "helpId",
@@ -8353,6 +8317,42 @@
           },
           "description": "A separate id for the warning. Derived from `id` if left out.",
           "stableId": true
+        },
+        {
+          "name": "required",
+          "required": false,
+          "type": {
+            "kind": "values",
+            "values": [
+              "symbol",
+              "text"
+            ]
+          },
+          "description": "Marks the label as required."
+        },
+        {
+          "name": "optional",
+          "required": false,
+          "type": {
+            "kind": "flag"
+          },
+          "description": "Marks the label as optional."
+        },
+        {
+          "name": "invalid",
+          "required": false,
+          "type": {
+            "kind": "flag"
+          },
+          "description": "The field is invalid: shows the error text and sets `aria-invalid`."
+        },
+        {
+          "name": "disabled",
+          "required": false,
+          "type": {
+            "kind": "flag"
+          },
+          "description": "The control is disabled."
         },
         {
           "name": "describedBy",
