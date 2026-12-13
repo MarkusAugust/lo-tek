@@ -881,6 +881,11 @@
           "doc-url": "https://lo-tek.sobernetics.no/components/toast/"
         },
         {
+          "name": "lt-toast__status",
+          "description": "**Toast**\n\nA queue of short messages in the corner of the screen. Standalone component.",
+          "doc-url": "https://lo-tek.sobernetics.no/components/toast/"
+        },
+        {
           "name": "lt-toast__message",
           "description": "**Toast**\n\nA queue of short messages in the corner of the screen. Standalone component.",
           "doc-url": "https://lo-tek.sobernetics.no/components/toast/"

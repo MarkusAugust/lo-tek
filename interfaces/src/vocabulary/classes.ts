@@ -2427,6 +2427,19 @@ export const classes: Classes = {
     ],
     "attributes": {}
   },
+  "lt-toast__status": {
+    "component": "toast",
+    "title": "Toast",
+    "description": "A queue of short messages in the corner of the screen. Standalone component.",
+    "link": "https://lo-tek.sobernetics.no/components/toast/",
+    "content": "free",
+    "tags": [
+      {
+        "tag": "div"
+      }
+    ],
+    "attributes": {}
+  },
   "lt-toast__message": {
     "component": "toast",
     "title": "Toast",

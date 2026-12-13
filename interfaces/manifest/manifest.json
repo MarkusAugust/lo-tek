@@ -491,16 +491,20 @@
         }
       },
       "removed": {
-        "label": "The region has no name since 0.45.0: Safari announces nothing put into a named live region, so VoiceOver said nothing about the messages. Take `label` away, and `aria-label` with it.",
-        "aria-label": "The region has no name since 0.45.0: Safari announces nothing put into a named live region, so VoiceOver said nothing about the messages. Take `aria-label` away.",
-        "aria-labelledby": "The region has no name since 0.45.0: Safari announces nothing put into a named live region, so VoiceOver said nothing about the messages. Take `aria-labelledby` away.",
-        "title": "The region has no name since 0.45.0: Safari announces nothing put into a named live region, so VoiceOver said nothing about the messages. Take `title` away."
+        "label": "The region has no name: it is not a region a screen reader lists, and the web component announces the messages through a status element of its own. Take `label` away, and `aria-label` with it.",
+        "aria-label": "The region has no name: it is not a region a screen reader lists, and the web component announces the messages through a status element of its own. Take `aria-label` away.",
+        "aria-labelledby": "The region has no name: it is not a region a screen reader lists, and the web component announces the messages through a status element of its own. Take `aria-labelledby` away.",
+        "title": "The region has no name: it is not a region a screen reader lists, and the web component announces the messages through a status element of its own. Take `title` away.",
+        "role": "The region is not live since 1.0: the web component announces each message through a status element of its own, and a live region read each message twice, once with its close button. Take `role` away.",
+        "aria-live": "The region is not live since 1.0: the web component announces each message through a status element of its own, and a live region read each message twice, once with its close button. Take `aria-live` away.",
+        "aria-atomic": "The region is not live since 1.0: the web component announces each message through a status element of its own, and a live region read each message twice, once with its close button. Take `aria-atomic` away."
       },
       "events": {
         "toast-dismiss": {}
       },
       "generatedIds": [
-        "lt-toast-message"
+        "lt-toast-message",
+        "lt-toast-status"
       ]
     },
     "lt-session-timeout": {
@@ -3064,6 +3068,19 @@
       "tags": [
         {
           "tag": "lt-toast"
+        }
+      ],
+      "attributes": {}
+    },
+    "lt-toast__status": {
+      "component": "toast",
+      "title": "Toast",
+      "description": "A queue of short messages in the corner of the screen. Standalone component.",
+      "link": "https://lo-tek.sobernetics.no/components/toast/",
+      "content": "free",
+      "tags": [
+        {
+          "tag": "div"
         }
       ],
       "attributes": {}
@@ -9792,7 +9809,7 @@
     },
     {
       "name": "toast",
-      "description": "The attributes for the toast region.\n\nThe region is `role=\"status\"` and not `role=\"alert\"`. A message that comes because something went well should not interrupt what the screen reader is doing.\n\nThe region has no name. Safari announces nothing put into a live region with an accessible name, whether it comes from `aria-label`, `aria-labelledby` or `title`, and a named region left VoiceOver silent about every message (Safari 27.2, 2026-11-16, measured with `check-accessibility-safari.ts` and by ear; not found documented). WAI-ARIA does not require a name for `status`, and the name is never spoken with a message.\n\n`data-ignore-morph` is not optional. `<lt-toast>` creates and removes its message elements inside the region, and without the attribute the Datastar morph tears them away at the next patch, because the server's version of the region is empty. The attribute must be in the HTML the server sends: the component cannot set it on itself, since the morph reads it from the server's node.",
+      "description": "The attributes for the toast region.\n\nThe region is not a live region. Before 1.0 it was `role=\"status\"`, and each message was announced as it was added, its close button with it: a screen reader read \"Close message\", or \"×\", after every message. The web component now announces the text of each message through a status element of its own, hidden from sight, and the visible messages with their buttons are not read out as they come.\n\n`data-ignore-morph` is not optional. `<lt-toast>` creates and removes its message elements inside the region, and without the attribute the Datastar morph tears them away at the next patch, because the server's version of the region is empty. The attribute must be in the HTML the server sends: the component cannot set it on itself, since the morph reads it from the server's node.",
       "options": [
         {
           "name": "closeLabel",
@@ -9823,9 +9840,6 @@
           "host": {
             "base": {
               "class": "lt-toast",
-              "role": "status",
-              "aria-live": "polite",
-              "aria-atomic": "false",
               "data-ignore-morph": ""
             },
             "options": {

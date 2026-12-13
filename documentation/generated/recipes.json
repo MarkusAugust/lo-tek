@@ -2617,6 +2617,8 @@
         "data-attr:hidden",
         "described-by",
         "<lt-field>",
+        "found data-lt-written in the markup it was given",
+        "hx-history=\"false\"",
         "<input>",
         "<textarea>",
         "<select>",
@@ -6647,6 +6649,7 @@
         "<dt>",
         "<dd>",
         "<dt>",
+        "the word is in a modal dialog",
         "lotek check",
         "lotek check --rendered"
       ]
@@ -6747,7 +6750,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- Once, in the page template. The messages go in here. -->\n<lt-toast id=\"messages\" class=\"lt-toast\" role=\"status\" aria-live=\"polite\"\n          aria-atomic=\"false\" data-ignore-morph></lt-toast>\n\n<button class=\"lt-button\" id=\"restart\" type=\"button\">Restart relay 14</button>\n\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n\n  defineLt()\n</script>\n\n<script type=\"module\">\n  const messages = document.getElementById(\"messages\")\n\n  document.getElementById(\"restart\").addEventListener(\"click\", async () => {\n    let answer\n    try {\n      answer = await fetch(\"/relays/14/restart\", { method: \"POST\" })\n    } catch {}\n    // 502, 503 and 504 come from a gateway whose server is gone.\n    if (answer && [502, 503, 504].includes(answer.status)) answer = undefined\n    // fetch follows a redirect, as to the log-in page when the session has\n    // run out, and the page it lands on is ok. That is no restart.\n    if (answer?.ok && !answer.redirected) {\n      messages.show(\"Relay 14 is back\", { color: \"success\" })\n    } else if (answer) {\n      // duration: 0 keeps an error until the user closes it.\n      messages.show(\"Relay 14 refused the restart. Try again.\", { color: \"danger\", duration: 0 })\n    } else {\n      messages.show(\"Relay 14 did not answer. Try again.\", { color: \"danger\", duration: 0 })\n    }\n  })\n</script>"
+              "code": "<!-- Once, in the page template. The messages go in here. -->\n<lt-toast id=\"messages\" class=\"lt-toast\" data-ignore-morph></lt-toast>\n\n<button class=\"lt-button\" id=\"restart\" type=\"button\">Restart relay 14</button>\n\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n\n  defineLt()\n</script>\n\n<script type=\"module\">\n  const messages = document.getElementById(\"messages\")\n\n  document.getElementById(\"restart\").addEventListener(\"click\", async () => {\n    let answer\n    try {\n      answer = await fetch(\"/relays/14/restart\", { method: \"POST\" })\n    } catch {}\n    // 502, 503 and 504 come from a gateway whose server is gone.\n    if (answer && [502, 503, 504].includes(answer.status)) answer = undefined\n    // fetch follows a redirect, as to the log-in page when the session has\n    // run out, and the page it lands on is ok. That is no restart.\n    if (answer?.ok && !answer.redirected) {\n      messages.show(\"Relay 14 is back\", { color: \"success\" })\n    } else if (answer) {\n      // duration: 0 keeps an error until the user closes it.\n      messages.show(\"Relay 14 refused the restart. Try again.\", { color: \"danger\", duration: 0 })\n    } else {\n      messages.show(\"Relay 14 did not answer. Try again.\", { color: \"danger\", duration: 0 })\n    }\n  })\n</script>"
             }
           ],
           "setup": {
@@ -6830,7 +6833,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n\n<!-- Once, in the page template. The messages go in here. -->\n<lt-toast id=\"messages\" class=\"lt-toast\" role=\"status\" aria-live=\"polite\"\n          aria-atomic=\"false\" data-ignore-morph></lt-toast>\n\n<button\n  class=\"lt-button\"\n  type=\"button\"\n  data-on:click=\"@post('/relays/14/restart')\"\n>\n  Restart relay 14\n</button>\n\n<!-- Datastar last, so the web component is there at the first request. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n\n  defineLt()\n</script>\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>"
+              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n\n<!-- Once, in the page template. The messages go in here. -->\n<lt-toast id=\"messages\" class=\"lt-toast\" data-ignore-morph></lt-toast>\n\n<button\n  class=\"lt-button\"\n  type=\"button\"\n  data-on:click=\"@post('/relays/14/restart')\"\n>\n  Restart relay 14\n</button>\n\n<!-- Datastar last, so the web component is there at the first request. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n\n  defineLt()\n</script>\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>"
             },
             {
               "lang": "js",
@@ -6881,6 +6884,7 @@
       "inline": [
         "<lt-toast>",
         "show()",
+        "<lt-toast>",
         "data-ignore-morph",
         "lt.toast()",
         "Lt.toast()",
@@ -6917,6 +6921,7 @@
         ".lt-toast__message",
         "data-color",
         ".lt-toast__close",
+        ".lt-toast__status",
         "--lt-toast-space",
         "var(--lt-spacing-4)",
         "--lt-toast-width",
@@ -6927,15 +6932,18 @@
         "var(--lt-spacing-1)",
         "--lt-toast-layer",
         "60",
+        "role",
+        "aria-live",
+        "aria-atomic",
         "<lt-toast>",
-        "aria-label",
-        "aria-labelledby",
-        "title",
-        "the region has a name",
-        "aria-label",
-        "aria-labelledby",
-        "title",
         "<lt-toast>",
+        "the region has role",
+        "<lt-toast>",
+        "role",
+        "aria-live",
+        "aria-atomic",
+        "lotek check",
+        ".lt-toast__message",
         "show is not a function",
         "<lt-toast>",
         "showToast()",
@@ -8938,6 +8946,8 @@
         "<lt-error-summary>",
         "<lt-term>",
         "<tbody>",
+        "data-lt-written",
+        "hx-history=\"false\"",
         "<lt-toast>",
         "<lt-connection-status>",
         "<lt-session-timeout>",

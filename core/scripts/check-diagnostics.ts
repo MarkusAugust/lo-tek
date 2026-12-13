@@ -2596,12 +2596,13 @@ for (const c of cases) {
  * the examples and the tabs, must be clean of class-on-wrong-tag, and of the
  * attributes that do nothing, and every
  * class must have tags and appear on a page: a row nobody shows is a
- * promise nothing holds it to. The three classes a component writes itself
+ * promise nothing holds it to. The four classes a component writes itself
  * are held to the component instead, in its browser test.
  */
 const WRITTEN_BY_THE_COMPONENT = new Set([
   "lt-toast__message",
   "lt-toast__close",
+  "lt-toast__status",
   "lt-connection-status__bar",
 ])
 const pages = (

@@ -410,6 +410,11 @@ export type Deviation = {
    * takes for a new one.
    */
   | { extraAnnouncement: string }
+  /**
+   * What the engine announces at a step with `announce`, in place of the
+   * text the contract states.
+   */
+  | { announcement: string }
 )
 
 /**
@@ -701,10 +706,10 @@ export const KNOWN_DEVIATIONS: Deviation[] = [
     seen: 'Safari 27.2 (macOS 27.2.1), 2026-11-16: a <fieldset> takes its name from the legend without the required marker the stylesheet adds with ::after, "Lease length" where AccName 1.2, step 2F, includes CSS generated content and gives "Lease length *". The same as at radio:focus-checked-option',
   },
   {
-    engine: "firefox",
-    at: "toast (a message taken out and put back):put-back",
-    extraAnnouncement: "Relay 14 is back×",
-    seen: "Firefox 150, 2026-11-29: a message the component puts back after a morph took it is inserted text in the live region, with the close button's text, and Chromium says nothing. The owner decided to keep the repair and say so on the page",
+    engine: "safari",
+    at: "error-summary (without autofocus):submit-with-an-error",
+    announcement: "The form has one error",
+    seen: "Safari 27.2 (macOS 27.2.1), 2026-11-16: a named alert that is shown is announced by its name, with AXPriorityKey 90, where Chromium reads the whole box (the comment on the contract). Not run again since the contract states the whole box (2026-12-13)",
   },
   {
     engine: "firefox",

@@ -187,6 +187,24 @@ says so under "Breaking".
   `id("io.github.markusaugust.lo-tek")` to `id("no.sobernetics.lo-tek")`.
   Versions up to 0.51.0 stay on Maven Central under the old group. The
   Kotlin packages `no.lotek` and `no.lotek.html` are unchanged.
+- **`<lt-toast>` is no longer a live region, and a screen reader reads
+  each message without its close button.** The message was added to the
+  region with its button in it, so VoiceOver said "Close message" after
+  every message. The web component now announces the text
+  of each message, from `show()` or written by the server, through a
+  hidden status element of its own, `.lt-toast__status`, made with the
+  first message so that React hydrates the region without a mismatch; that
+  message is read a tenth of a second after it shows. A new text written
+  into a message is announced too. `lt.toast()` and
+  `Lt.toast()` no longer write `role`, `aria-live` and `aria-atomic` on
+  `<lt-toast>`. Markup written by hand or kept from before must take the
+  three away: a live `<lt-toast>` has each message read twice, the second
+  time with the button. The component warns in the console, and `lotek
+  check` reports the attributes. The messages themselves are written as
+  before. A message put back after an update is no longer read again in
+  Firefox. For seven seconds the text of a message is in the page twice,
+  so a test that looks for a message by its text alone finds two: look for
+  it in `.lt-toast__message`.
 
 ### Added
 

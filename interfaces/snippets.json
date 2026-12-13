@@ -202,8 +202,7 @@
     "prefix": "lt-toast",
     "body": [
       "<!-- Once, in the page template. The messages go in here. -->",
-      "<lt-toast id=\"$1\" class=\"lt-toast\" role=\"status\" aria-live=\"polite\"",
-      "          aria-atomic=\"false\" data-ignore-morph></lt-toast>",
+      "<lt-toast id=\"$1\" class=\"lt-toast\" data-ignore-morph></lt-toast>",
       "",
       "<button class=\"lt-button\" id=\"$2\" type=\"button\">Restart relay 14</button>"
     ],

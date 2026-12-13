@@ -429,10 +429,13 @@ export const elements: Elements = {
       }
     },
     "removed": {
-      "label": "The region has no name since 0.45.0: Safari announces nothing put into a named live region, so VoiceOver said nothing about the messages. Take `label` away, and `aria-label` with it.",
-      "aria-label": "The region has no name since 0.45.0: Safari announces nothing put into a named live region, so VoiceOver said nothing about the messages. Take `aria-label` away.",
-      "aria-labelledby": "The region has no name since 0.45.0: Safari announces nothing put into a named live region, so VoiceOver said nothing about the messages. Take `aria-labelledby` away.",
-      "title": "The region has no name since 0.45.0: Safari announces nothing put into a named live region, so VoiceOver said nothing about the messages. Take `title` away."
+      "label": "The region has no name: it is not a region a screen reader lists, and the web component announces the messages through a status element of its own. Take `label` away, and `aria-label` with it.",
+      "aria-label": "The region has no name: it is not a region a screen reader lists, and the web component announces the messages through a status element of its own. Take `aria-label` away.",
+      "aria-labelledby": "The region has no name: it is not a region a screen reader lists, and the web component announces the messages through a status element of its own. Take `aria-labelledby` away.",
+      "title": "The region has no name: it is not a region a screen reader lists, and the web component announces the messages through a status element of its own. Take `title` away.",
+      "role": "The region is not live since 1.0: the web component announces each message through a status element of its own, and a live region read each message twice, once with its close button. Take `role` away.",
+      "aria-live": "The region is not live since 1.0: the web component announces each message through a status element of its own, and a live region read each message twice, once with its close button. Take `aria-live` away.",
+      "aria-atomic": "The region is not live since 1.0: the web component announces each message through a status element of its own, and a live region read each message twice, once with its close button. Take `aria-atomic` away."
     },
     "events": {
       "toast-dismiss": {}

@@ -22,8 +22,7 @@ A queue of short messages in the corner of the screen, for something that has ju
 
     ```html
     <!-- Once, in the page template. The messages go in here. -->
-    <lt-toast id="messages" class="lt-toast" role="status" aria-live="polite"
-              aria-atomic="false" data-ignore-morph></lt-toast>
+    <lt-toast id="messages" class="lt-toast" data-ignore-morph></lt-toast>
 
     <button class="lt-button" id="restart" type="button">Restart relay 14</button>
 
@@ -163,8 +162,7 @@ A queue of short messages in the corner of the screen, for something that has ju
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css">
 
     <!-- Once, in the page template. The messages go in here. -->
-    <lt-toast id="messages" class="lt-toast" role="status" aria-live="polite"
-              aria-atomic="false" data-ignore-morph></lt-toast>
+    <lt-toast id="messages" class="lt-toast" data-ignore-morph></lt-toast>
 
     <button
       class="lt-button"
@@ -225,6 +223,7 @@ A queue of short messages in the corner of the screen, for something that has ju
 </Tabs>
 
 - You write `<lt-toast>` once, and it stays empty until something happens. Each call to `show()` puts a message in it, with a button that closes the message.
+- The web component announces the text of each message through a status element of its own, which is hidden. A screen reader reads the message, and not the close button with it. The element is made with the first message, so React finds `<lt-toast>` as the server sent it, and that message is read a tenth of a second after it shows.
 - A message goes away after six seconds. The time stops while the mouse is over the message or the focus is in it, and starts from the beginning afterwards.
 - `data-ignore-morph` tells an update from the server to leave the messages alone. `lt.toast()` and `Lt.toast()` write it, and the web component cannot do it for you.
 - When a form is submitted and the server redirects, there is no page left to show the message in. Let the next page show an [Alert](../alert/), as in [With Ktor](/kotlin/#with-ktor).
@@ -241,7 +240,7 @@ Instead of calling `show()`, the server can put a message straight into `<lt-toa
 </div>
 ```
 
-The button closes the message as usual. The message has no time limit, so it stays until the user closes it or the server takes it away. The builder function has the two classes as `lt.toast().message` and `lt.toast().close`.
+The button closes the message as usual, and the web component announces the message as it comes, and a new text the server writes into it. One that was in the page when it loaded is not announced. The message has no time limit, so it stays until the user closes it or the server takes it away. The builder function has the two classes as `lt.toast().message` and `lt.toast().close`.
 
 ## Attributes and events
 
@@ -274,6 +273,7 @@ The button closes the message as usual. The message has no time limit, so it sta
 | `.lt-toast` | The place in the corner, on `<lt-toast>`. The user can click through it, except on a message |
 | `.lt-toast__message` | One message. The colour comes from `data-color` |
 | `.lt-toast__close` | The close button |
+| `.lt-toast__status` | The hidden element the web component announces the messages from. It makes the element itself, with the first message |
 
 | Variable | Default |
 | --- | --- |
@@ -291,7 +291,7 @@ See [Customising](../../customising/).
 - Someone who reads slowly or uses magnification may not reach a message before it goes away. Do not put anything the user needs in it, such as a button that undoes what they did.
 - An error that stops the user belongs in the page, in an [Alert](../alert/) or an [Error Summary](../error-summary/).
 - Show one message at a time. Several at once are read out one after another, and the user takes in none of them.
-- Do not give `<lt-toast>` a name with `aria-label`, `aria-labelledby` or `title`. Safari then announces none of the messages.
+- Write no `role`, `aria-live` or `aria-atomic` on `<lt-toast>`. The web component announces the messages, and a live `<lt-toast>` makes a screen reader read each one twice, with the close button.
 
 <ScreenReaderContract component="toast" />
 
@@ -299,10 +299,11 @@ See [Customising](../../customising/).
 
 | What you see | Why, and what to do |
 | --- | --- |
-| VoiceOver says nothing about the messages, and the console says `the region has a name` | Take `aria-label`, `aria-labelledby` or `title` away from `<lt-toast>` |
+| A screen reader reads each message twice, once with "Close message", and the console says `the region has role` | The markup is from before 1.0, when `<lt-toast>` was live itself. Take `role`, `aria-live` and `aria-atomic` away from it. `lotek check` reports them |
+| A test that looks for a message by its text finds two | The web component writes the text in its hidden status element too, for seven seconds. Look for the message in `.lt-toast__message` |
 | `show is not a function` | The call came before `<lt-toast>` was registered. Call `showToast()` instead, which waits |
 | The user cannot close a message while a dialog is open | Nothing outside a modal dialog can be used, and a screen reader probably does not read it either. Show an [Alert](../alert/) in the dialog, or wait until it is closed |
 | The newest message is above the top of the window | Messages with `duration: 0` stay, and they stack upwards from the corner, so a low window has room for only a few. Close one that no longer applies with `dismiss()`, which takes the element `show()` returned |
 | A message your script removed comes back | The web component puts back what an update takes away. Use `dismiss()` or `clear()`, not `remove()` |
-| In Firefox, a message is read out again after an update from the server | `data-ignore-morph` is missing. The message was taken out and put back, and lost the focus if it had it |
+| A message has lost the focus after an update from the server | `data-ignore-morph` is missing. The message was taken out and put back |
 | With Datastar, the log-in page appears in the page, without a message | The session had run out, and Datastar followed the redirect. Answer a request that has the header `Datastar-Request` with a message, and not with a redirect |
