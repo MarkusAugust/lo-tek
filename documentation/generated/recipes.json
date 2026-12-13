@@ -5799,7 +5799,8 @@
         "<label>",
         "<label>",
         "for",
-        "id"
+        "id",
+        "hx-history=\"false\""
       ]
     },
     {
@@ -6924,6 +6925,10 @@
         "<lt-toast>",
         "lt.toast().message",
         "lt.toast().close",
+        "mode replace",
+        "outer",
+        "inner",
+        "data-ignore-morph",
         "<lt-toast>",
         "duration",
         "6000",
@@ -7559,6 +7564,9 @@
         "className",
         "className",
         "classname",
+        "className",
+        "class",
+        "class",
         "popoverTarget",
         "popovertarget",
         "popoverTarget",

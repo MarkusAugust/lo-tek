@@ -106,8 +106,12 @@ says so under "Breaking".
   component started, and its server rendering wrote `className="lt-toast"`.
   React 18 and 19 both write `class` on a custom element as `class`. The JSX
   types of the web components take `class`. What to do: read `host.class`
-  where you read `host.className`, and join a class of your own with it, as
-  the page on frameworks shows. The other sets from `/react` keep `className`.
+  where you read `host.className`. A class of your own written as
+  `className` beside `{...host}` must now be joined into `class`, as in
+  ``class={`${host.class} app-toast`}``: React 19 writes `class` and
+  `className` as two `class` attributes, the browser keeps the host's,
+  and hydration reports a mismatch. The other sets from `/react` keep
+  `className`.
 - **`lt.table.scroll` and `Lt.table.scroll` are gone.** The constant gave
   the class `lt-table-scroll` alone, and the box around a wide table needs
   `tabindex="0"`, a role and a name as well: without them WebKit's Tab skips
@@ -208,7 +212,9 @@ says so under "Breaking".
   hidden status element of its own, `.lt-toast__status`, made with the
   first message so that React hydrates the region without a mismatch; that
   message is read a tenth of a second after it shows. A new text written
-  into a message is announced too. `lt.toast()` and
+  into a message is announced too. With Datastar, send the whole message
+  with `mode replace`, since `outer` and `inner` skip what is inside
+  `data-ignore-morph`. `lt.toast()` and
   `Lt.toast()` no longer write `role`, `aria-live` and `aria-atomic` on
   `<lt-toast>`. Markup written by hand or kept from before must take the
   three away: a live `<lt-toast>` has each message read twice, the second
@@ -237,9 +243,12 @@ says so under "Breaking".
   derives it, so a morph does not change it. It is written again after a
   morph sent it empty. What to
   do: write `<span {...session.description}></span>` in the dialog, beside
-  the status. Markup without it works as before, with the status said as
-  the warning opens, and the web component says in the console that the
-  part is missing.
+  the status. In the browser, markup without it works as before, with the
+  status said as the warning opens, and the web component says in the
+  console that the part is missing. Markup from `lt.sessionTimeout()` or
+  `Lt.sessionTimeout()` without it has an `aria-describedby` that points
+  at an id nobody writes, and `lotek check` on the rendered page reports
+  it as `id-not-found`, an error.
 
 ### Added
 
@@ -350,6 +359,17 @@ says so under "Breaking".
   says to write the hidden `<span class="lt-session-timeout__description">`
   with that id in the dialog, as `session.description` gives it, and links
   to the session timeout's page.
+  boundary that has not been shown on a page rendered on the server now
+  count as a place still to be filled, as an empty component already did.
+  A boundary React renders in the browser leaves nothing in the page, so
+  its part is still reported once and then connected. Any other empty
+  element, as an icon font's `<i>`, does not count. This holds for the
+  message about the part a component cannot work without: the control in
+  the field and the suggestion field, the `<dialog>` in the dialog and the
+  session timeout, the panel and its button in the popover, the table in
+  the rows, the tabs, the link in the term and the links in the error
+  summary. The other messages still come, as those of the session timeout
+  about the parts in its dialog.
 - **`lotek check` reads `for` on a `<label>` and `popovertarget` as one
   id.** It split them on whitespace, as the lists in `aria-describedby`,
   and said that `for="a b"` points at the ids "a" and "b", which do not

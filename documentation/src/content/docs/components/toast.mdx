@@ -242,6 +242,8 @@ Instead of calling `show()`, the server can put a message straight into `<lt-toa
 
 The button closes the message as usual, and the web component announces the message as it comes, and a new text the server writes into it. One that was in the page when it loaded is not announced. The message has no time limit, so it stays until the user closes it or the server takes it away. The builder function has the two classes as `lt.toast().message` and `lt.toast().close`.
 
+With Datastar, give the message an id and send it whole with `mode replace`. The modes `outer` and `inner` skip anything inside an element with `data-ignore-morph`, so a new text in the message would never be shown.
+
 ## Attributes and events
 
 | On `<lt-toast>` | Effect |
