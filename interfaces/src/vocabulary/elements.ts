@@ -225,7 +225,7 @@ export const elements: Elements = {
   },
   "lt-term": {
     "link": "https://lo-tek.sobernetics.no/components/term/",
-    "description": "A word in the text that shows its glossary entry in a card by the word. A link to the entry's id is enough; the component sets the class, `aria-details` and `aria-expanded` on the link, and shows the entry itself in the top layer while the card is open. Without JavaScript the word is a link to the glossary.",
+    "description": "A word in the text that shows its glossary entry in a card by the word. A link to the entry's id with `aria-expanded=\"false\"` is enough; the component sets the class and `aria-details` on the link, keeps `aria-expanded` up to date, and shows the entry itself in the top layer while the card is open. `aria-expanded` is in the markup from the start, since Safari may not announce one only a script writes. Without JavaScript the word is a link to the glossary.",
     "attributes": {},
     "parts": {
       "word": {
@@ -429,10 +429,13 @@ export const elements: Elements = {
       }
     },
     "removed": {
-      "label": "The region has no name since 0.45.0: Safari announces nothing put into a named live region, so VoiceOver said nothing about the messages. Take `label` away, and `aria-label` with it.",
-      "aria-label": "The region has no name since 0.45.0: Safari announces nothing put into a named live region, so VoiceOver said nothing about the messages. Take `aria-label` away.",
-      "aria-labelledby": "The region has no name since 0.45.0: Safari announces nothing put into a named live region, so VoiceOver said nothing about the messages. Take `aria-labelledby` away.",
-      "title": "The region has no name since 0.45.0: Safari announces nothing put into a named live region, so VoiceOver said nothing about the messages. Take `title` away."
+      "label": "The region has no name: it is not a region a screen reader lists, and the web component announces the messages through a status element of its own. Take `label` away, and `aria-label` with it.",
+      "aria-label": "The region has no name: it is not a region a screen reader lists, and the web component announces the messages through a status element of its own. Take `aria-label` away.",
+      "aria-labelledby": "The region has no name: it is not a region a screen reader lists, and the web component announces the messages through a status element of its own. Take `aria-labelledby` away.",
+      "title": "The region has no name: it is not a region a screen reader lists, and the web component announces the messages through a status element of its own. Take `title` away.",
+      "role": "The region is not live since 1.0: the web component announces each message through a status element of its own, and a live region read each message twice, once with its close button. Take `role` away.",
+      "aria-live": "The region is not live since 1.0: the web component announces each message through a status element of its own, and a live region read each message twice, once with its close button. Take `aria-live` away.",
+      "aria-atomic": "The region is not live since 1.0: the web component announces each message through a status element of its own, and a live region read each message twice, once with its close button. Take `aria-atomic` away."
     },
     "events": {
       "toast-dismiss": {}
@@ -440,7 +443,7 @@ export const elements: Elements = {
   },
   "lt-session-timeout": {
     "link": "https://lo-tek.sobernetics.no/components/session-timeout/",
-    "description": "Warns before a signed-in session expires, and counts down. The renderer writes the dialog and the text inside the element: a `<dialog>` with `.lt-session-timeout__count` for the number, `[role=status]` for the announcement and the buttons in a `<form method=\"dialog\">`. Dispatches `session-warn` when the dialog opens, `session-extend` when the user wants to continue, `session-logout` when the user logs out with a button that closes the dialog, `session-expired` when time is up, and `session-activity` at most once per `activity-interval` while the user is active, so the app can keep the server session alive.",
+    "description": "Warns before a signed-in session expires, and counts down. The renderer writes the dialog and the text inside the element: a `<dialog>` with `.lt-session-timeout__count` for the number, `[role=status]` for the announcement, a hidden `.lt-session-timeout__description` that `aria-describedby` on the dialog points at, and the buttons in a `<form method=\"dialog\">`. Dispatches `session-warn` when the dialog opens, `session-extend` when the user wants to continue, `session-logout` when the user logs out with a button that closes the dialog, `session-expired` when time is up, and `session-activity` at most once per `activity-interval` while the user is active, so the app can keep the server session alive.",
     "attributes": {
       "warn-at": {
         "type": "number",
@@ -486,6 +489,11 @@ export const elements: Elements = {
       "status": {
         "selector": "[role='status']",
         "description": "The announcement. The element is left empty, and the component fills it.",
+        "content": "none"
+      },
+      "description": {
+        "selector": ".lt-session-timeout__description",
+        "description": "The dialog's description, which its `aria-describedby` points at: a hidden element, left empty, that the component fills with the paragraph and the time in words, so the time is read as the warning opens.",
         "content": "none"
       },
       "button": {

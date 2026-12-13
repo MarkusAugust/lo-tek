@@ -140,10 +140,11 @@
   "lt-term": {
     "prefix": "lt-term",
     "body": [
-      "<!-- The word links to its entry in the glossary. The web component writes",
-      "     the rest on the link. -->",
+      "<!-- The word links to its entry in the glossary. aria-expanded is in the",
+      "     markup from the start, or Safari may not say whether the card is",
+      "     open. The web component writes the rest on the link. -->",
       "<p>",
-      "  A claim is paid out unless the death was an <lt-term><a href=\"#$1\">act of God</a></lt-term>.",
+      "  A claim is paid out unless the death was an <lt-term><a href=\"#$1\" aria-expanded=\"false\">act of God</a></lt-term>.",
       "</p>",
       "",
       "<!-- The entry is a <div> around a <dt> and a <dd>. The link has its id. -->",
@@ -155,7 +156,7 @@
       "  </div>",
       "</dl>"
     ],
-    "description": "A word in the text that shows its glossary entry in a card by the word. A link to the entry's id is enough; the component sets the class, `aria-details` and `aria-expanded` on the link, and shows the entry itself in the top layer while the card is open. Without JavaScript the word is a link to the glossary."
+    "description": "A word in the text that shows its glossary entry in a card by the word. A link to the entry's id with `aria-expanded=\"false\"` is enough; the component sets the class and `aria-details` on the link, keeps `aria-expanded` up to date, and shows the entry itself in the top layer while the card is open. `aria-expanded` is in the markup from the start, since Safari may not announce one only a script writes. Without JavaScript the word is a link to the glossary."
   },
   "lt-suggestion": {
     "prefix": "lt-suggestion",
@@ -201,8 +202,7 @@
     "prefix": "lt-toast",
     "body": [
       "<!-- Once, in the page template. The messages go in here. -->",
-      "<lt-toast id=\"$1\" class=\"lt-toast\" role=\"status\" aria-live=\"polite\"",
-      "          aria-atomic=\"false\" data-ignore-morph></lt-toast>",
+      "<lt-toast id=\"$1\" class=\"lt-toast\" data-ignore-morph></lt-toast>",
       "",
       "<button class=\"lt-button\" id=\"$2\" type=\"button\">Restart relay 14</button>"
     ],
@@ -212,17 +212,19 @@
     "prefix": "lt-session-timeout",
     "body": [
       "<!-- Warns after 25 minutes without activity, and the session is over after",
-      "     30. The web component fills in the two elements that are empty.",
+      "     30. The web component fills in the three elements that are empty.",
       "     \"Log out\" posts to the server, which ends the session. -->",
       "<lt-session-timeout class=\"lt-session-timeout\" warn-at=\"1500\" expires-at=\"1800\"",
       "                    data-ignore-morph>",
-      "  <dialog class=\"lt-session-timeout__dialog\" role=\"alertdialog\" aria-labelledby=\"$1\">",
+      "  <dialog class=\"lt-session-timeout__dialog\" role=\"alertdialog\" aria-labelledby=\"$1\"",
+      "          aria-describedby=\"$2\">",
       "    <h2 class=\"lt-session-timeout__title\" id=\"$1\">Your session is ending</h2>",
       "    <p class=\"lt-session-timeout__text\">",
       "      Your session on the Lattice ends in <span class=\"lt-session-timeout__count\" aria-hidden=\"true\"></span>.",
       "      Unsaved routes will be lost.",
       "    </p>",
       "    <span class=\"lt-sr-only\" role=\"status\"></span>",
+      "    <span class=\"lt-session-timeout__description\" id=\"$2\" hidden></span>",
       "    <form method=\"dialog\" class=\"lt-session-timeout__actions\">",
       "      <button class=\"lt-button\" value=\"extend\">Stay connected</button>",
       "      <button class=\"lt-button\" data-variant=\"secondary\" value=\"logout\" formmethod=\"post\" formaction=\"/log-out\">Log out</button>",
@@ -230,7 +232,7 @@
       "  </dialog>",
       "</lt-session-timeout>"
     ],
-    "description": "Warns before a signed-in session expires, and counts down. The renderer writes the dialog and the text inside the element: a `<dialog>` with `.lt-session-timeout__count` for the number, `[role=status]` for the announcement and the buttons in a `<form method=\"dialog\">`. Dispatches `session-warn` when the dialog opens, `session-extend` when the user wants to continue, `session-logout` when the user logs out with a button that closes the dialog, `session-expired` when time is up, and `session-activity` at most once per `activity-interval` while the user is active, so the app can keep the server session alive."
+    "description": "Warns before a signed-in session expires, and counts down. The renderer writes the dialog and the text inside the element: a `<dialog>` with `.lt-session-timeout__count` for the number, `[role=status]` for the announcement, a hidden `.lt-session-timeout__description` that `aria-describedby` on the dialog points at, and the buttons in a `<form method=\"dialog\">`. Dispatches `session-warn` when the dialog opens, `session-extend` when the user wants to continue, `session-logout` when the user logs out with a button that closes the dialog, `session-expired` when time is up, and `session-activity` at most once per `activity-interval` while the user is active, so the app can keep the server session alive."
   },
   "lt-connection-status": {
     "prefix": "lt-connection-status",

@@ -9,7 +9,7 @@ export const term: ComponentDoc = {
   element: element<typeof LtTerm>(
     LT_TERM_TAG,
     "term",
-    "A word in the text that shows its glossary entry in a card by the word. A link to the entry's id is enough; the component sets the class, `aria-details` and `aria-expanded` on the link, and shows the entry itself in the top layer while the card is open. Without JavaScript the word is a link to the glossary.",
+    'A word in the text that shows its glossary entry in a card by the word. A link to the entry\'s id with `aria-expanded="false"` is enough; the component sets the class and `aria-details` on the link, keeps `aria-expanded` up to date, and shows the entry itself in the top layer while the card is open. `aria-expanded` is in the markup from the start, since Safari may not announce one only a script writes. Without JavaScript the word is a link to the glossary.',
     {},
   ),
   parts: parts(LT_TERM_PARTS, {

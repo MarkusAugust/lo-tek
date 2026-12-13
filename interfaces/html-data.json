@@ -226,7 +226,7 @@
       "name": "lt-term",
       "description": {
         "kind": "markdown",
-        "value": "A word in the text that shows its glossary entry in a card by the word. A link to the entry's id is enough; the component sets the class, `aria-details` and `aria-expanded` on the link, and shows the entry itself in the top layer while the card is open. Without JavaScript the word is a link to the glossary."
+        "value": "A word in the text that shows its glossary entry in a card by the word. A link to the entry's id with `aria-expanded=\"false\"` is enough; the component sets the class and `aria-details` on the link, keeps `aria-expanded` up to date, and shows the entry itself in the top layer while the card is open. `aria-expanded` is in the markup from the start, since Safari may not announce one only a script writes. Without JavaScript the word is a link to the glossary."
       },
       "attributes": [],
       "references": [
@@ -380,7 +380,7 @@
       "name": "lt-session-timeout",
       "description": {
         "kind": "markdown",
-        "value": "Warns before a signed-in session expires, and counts down. The renderer writes the dialog and the text inside the element: a `<dialog>` with `.lt-session-timeout__count` for the number, `[role=status]` for the announcement and the buttons in a `<form method=\"dialog\">`. Dispatches `session-warn` when the dialog opens, `session-extend` when the user wants to continue, `session-logout` when the user logs out with a button that closes the dialog, `session-expired` when time is up, and `session-activity` at most once per `activity-interval` while the user is active, so the app can keep the server session alive."
+        "value": "Warns before a signed-in session expires, and counts down. The renderer writes the dialog and the text inside the element: a `<dialog>` with `.lt-session-timeout__count` for the number, `[role=status]` for the announcement, a hidden `.lt-session-timeout__description` that `aria-describedby` on the dialog points at, and the buttons in a `<form method=\"dialog\">`. Dispatches `session-warn` when the dialog opens, `session-extend` when the user wants to continue, `session-logout` when the user logs out with a button that closes the dialog, `session-expired` when time is up, and `session-activity` at most once per `activity-interval` while the user is active, so the app can keep the server session alive."
       },
       "attributes": [
         {

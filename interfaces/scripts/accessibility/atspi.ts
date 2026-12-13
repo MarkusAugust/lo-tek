@@ -107,7 +107,8 @@ const liveness = (event: Event) => {
 
 /*
  * What live regions announced in some events. One change to a region
- * arrives at several levels: Firefox reports a new message as a new child
+ * arrives at several levels. With a toast before 1.0, whose region was live
+ * and held the close button: Firefox reports a new message as a new child
  * for each element in it (the text, the close button "×") and as text
  * inserted in the region itself, "Relay 14 refused the restart. Try again.×"; Chromium as
  * text inserted in the region itself, as an embedded object it reads out,

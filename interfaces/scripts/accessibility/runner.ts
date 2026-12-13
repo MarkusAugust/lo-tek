@@ -668,14 +668,44 @@ async function step(
   }
   const announced = rec.announcements(from, end)
   if (s.announce) {
-    const want = s.announce
+    /*
+     * Compared without white space: AT-SPI gives the text of two blocks
+     * joined with none, "…not savedThe wire…", where a screen reader pauses,
+     * and the contract writes the words as they are read.
+     */
+    const flat = (text: string) => text.replace(/\s+/g, "")
+    // An engine that announces something else here, as a known deviation.
+    const instead = KNOWN_DEVIATIONS.find(
+      (d) => d.engine === engine && d.at === at && "announcement" in d,
+    )
+    const want = {
+      ...s.announce,
+      text:
+        instead && "announcement" in instead
+          ? instead.announcement
+          : s.announce.text,
+    }
     const texts = announced
       .filter((a) => a.politeness === want.politeness)
       .map((a) => a.text)
-    const times = texts.join("\n").split(want.text).length - 1
+    const count = (text: string) =>
+      texts.map(flat).join("\n").split(flat(text)).length - 1
+    const times = count(want.text)
     if (times !== 1)
       problems.push(
-        `announce: "${want.text}" ${times} times in ${want.politeness} regions, not once [${texts.map((t) => JSON.stringify(t)).join(", ")}]`,
+        instead && count(s.announce.text) === 1
+          ? `announce: "${s.announce.text}" is announced now: the known deviation for ${engine} at ${at} is gone, remove it from platform.ts`
+          : `announce: "${want.text}" ${times} times in ${want.politeness} regions, not once [${texts.map((t) => JSON.stringify(t)).join(", ")}]`,
+      )
+    // The contract states what is said, and the count above is of a part of
+    // a text: a toast's close button came with every message ("…Try
+    // again.×") and passed. An announcement with the text in it is the text.
+    const more = texts.filter(
+      (t) => flat(t).includes(flat(want.text)) && flat(t) !== flat(want.text),
+    )
+    if (more.length > 0)
+      problems.push(
+        `announce: "${want.text}" is announced with more than it [${more.map((t) => JSON.stringify(t)).join(", ")}]`,
       )
   }
   if (s.quiet) {

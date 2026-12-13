@@ -814,6 +814,80 @@ export function documentOf(node: Node): Document {
   return node.ownerDocument ?? (node as Document)
 }
 
+/**
+ * Opens what hides `target`, as the browser does when it follows a link to
+ * it: an element with `hidden="until-found"` gets `beforematch` and then
+ * loses `hidden`, and a closed `<details>` opens, unless the target is in its
+ * first `<summary>`, which shows anyway. `beforematch` is how a tab or a record
+ * opens itself. The error summary follows its links itself, so without this a
+ * link to a field in a closed section, another tab or a closed record did
+ * nothing, where the same link without the web component worked. A dialog
+ * the server opens there is revealed the same way, or it was modal where
+ * nobody could see it.
+ *
+ * An element with plain `hidden` gets `beforematch` too, which the browser
+ * does not send, but keeps its `hidden`. `lt.tabs()` in React writes plain
+ * `hidden` on the panels that are not selected, since React cannot write
+ * `until-found`, and the browser reaches such a panel through the address
+ * instead, which the web component does not change. With the event
+ * `<lt-tabs>` selects the tab and shows the panel before `focus()`, and
+ * anything else hidden that way, such as a step of a form, stays hidden.
+ * Documented: https://html.spec.whatwg.org/multipage/interaction.html#ancestor-revealing-algorithm
+ */
+export function reveal(target: Element): void {
+  let child: Element = target
+  let node: Element | null = target
+  while (node) {
+    const hidden = node.getAttribute("hidden")
+    if (hidden !== null) {
+      node.dispatchEvent(new Event("beforematch", { bubbles: true }))
+      // The value is not case-sensitive, as `[hidden="until-found" i]` in
+      // tabs.css says.
+      if (hidden.toLowerCase() === "until-found") setFlag(node, "hidden", false)
+    }
+    // Only the first <summary> child is the summary; a second one is
+    // content the <details> hides.
+    if (
+      node instanceof HTMLDetailsElement &&
+      !node.open &&
+      child !== node.querySelector(":scope > summary")
+    ) {
+      setFlag(node, "open", true)
+    }
+    child = node
+    node = parentAcross(node)
+  }
+}
+
+/**
+ * The element `node` is in, and the host of the shadow root it is in, so
+ * `reveal()` and what watches the same elements walk the same way. Not the
+ * slot it is assigned to: what hides a slotted element in the shadow root is
+ * not something a component can open.
+ */
+export function parentAcross(node: Element): Element | null {
+  const root: Node | null = node.parentNode
+  return node.parentElement ?? (root instanceof ShadowRoot ? root.host : null)
+}
+
+/**
+ * Whether nobody has acted on the page yet: the focus is on `<body>`, or on
+ * an element the page gave it with `autofocus`.
+ *
+ * A component that meets what the page arrived with later, when its script
+ * comes after the page or the content after the script, may move the focus
+ * or the view only then. Before, an error summary took the focus from the
+ * field the user was typing in, and a record a link pointed to scrolled the
+ * page away from it. A focus the page gave with `autofocus` is the page's: a
+ * failed sign-in with `autofocus` on its e-mail field must still move the
+ * focus to the message, and a shared link still show its record.
+ */
+export function nobodyActed(node: Node): boolean {
+  const page = documentOf(node)
+  const active = page.activeElement
+  return !active || active === page.body || active.hasAttribute("autofocus")
+}
+
 /** The window of the document a node is in. See `documentOf()`. */
 export function windowOf(node: Node): Window {
   return documentOf(node).defaultView ?? window
@@ -1028,6 +1102,7 @@ export const READS = {
   derivedParts: ["role"],
   rememberedId: ["id"],
   stillMarked: [WRITTEN],
+  reveal: ["hidden", "open"],
 } as const satisfies Record<string, readonly string[]>
 
 /**
@@ -1058,6 +1133,54 @@ export const READS = {
 const reported = new WeakMap<Element, Set<string>>()
 const queued = new WeakMap<Element, Set<string>>()
 
+/**
+ * The comments React's streaming writes before a Suspense boundary whose
+ * content is still to come: pending (`$?`), waiting to be shown (`$~`), and
+ * left for the browser to render (`$!`). Once shown, the comment is `$`.
+ */
+const REACT_BOUNDARY_TO_COME = new Set(["$?", "$~", "$!"])
+
+/**
+ * Whether `host` holds a place where a script puts a part a moment later.
+ * The part was then reported missing although it came and was connected,
+ * and no time to wait for is late enough on a slow network. Two places are
+ * known by what the framework writes, and nothing else counts, since an
+ * empty `<i>` for an icon font or a spacer is never filled:
+ *
+ * - an empty custom element that is not LO-TEK's and has no open shadow
+ *   root, as the `<astro-island>` of a `client:only` island. A widget that
+ *   draws its control in its own shadow root gives the component nothing
+ *   to connect, and is reported.
+ * - a React Suspense boundary that has not been shown, in
+ *   `REACT_BOUNDARY_TO_COME`.
+ *
+ * Datastar and htmx leave no such place: they replace an element the server
+ * sent, which looks like any other. The cost is that a component that keeps
+ * such a place and never gets the part says nothing.
+ */
+function awaitsContent(host: Element): boolean {
+  for (const element of host.querySelectorAll("*")) {
+    const name = element.localName
+    if (
+      name.includes("-") &&
+      !name.startsWith("lt-") &&
+      element.namespaceURI === "http://www.w3.org/1999/xhtml" &&
+      element.shadowRoot === null &&
+      element.childElementCount === 0 &&
+      (element.textContent ?? "").trim() === ""
+    )
+      return true
+  }
+  const comments = host.ownerDocument.createTreeWalker(
+    host,
+    NodeFilter.SHOW_COMMENT,
+  )
+  while (comments.nextNode())
+    if (REACT_BOUNDARY_TO_COME.has((comments.currentNode as Comment).data))
+      return true
+  return false
+}
+
 export function warnAboutMarkup(
   element: Element,
   message: string,
@@ -1068,7 +1191,8 @@ export function warnAboutMarkup(
     /**
      * An element with no children is a region the server has not filled
      * yet, which is not an error in the markup. field uses it, in place of
-     * `childElementCount > 0` in its `stillBroken`.
+     * `childElementCount > 0` in its `stillBroken`. So is one that holds a
+     * place where a framework puts a part later, see `awaitsContent`.
      */
     silentWhenEmpty?: boolean
   } = {},
@@ -1087,7 +1211,11 @@ export function warnAboutMarkup(
   whenSettled(() => {
     pending.delete(message)
     if (!element.isConnected) return
-    if (silentWhenEmpty && element.childElementCount === 0) return
+    if (
+      silentWhenEmpty &&
+      (element.childElementCount === 0 || awaitsContent(element))
+    )
+      return
     if (!stillBroken()) return
 
     let said = reported.get(element)

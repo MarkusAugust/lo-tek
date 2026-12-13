@@ -72,8 +72,9 @@ export const table = Object.assign(
       "data-sticky": sticky ? ("" as const) : undefined,
     }),
   {
-    /** The class on the container around a wide table. */
-    scroll: TABLE_SCROLL_CLASS,
+    // No `scroll`: the box around a wide table needs `tabindex`, a role and
+    // a name, which `lt.tableScroll({ label })` writes. A constant with the
+    // class alone was a way past them, and WebKit's Tab skipped the box.
     /** The class on the label around the box that chooses a row. */
     select: TABLE_SELECT_CLASS,
     /** The class on the `<details>` that opens a record. */

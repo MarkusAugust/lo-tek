@@ -793,6 +793,20 @@ if (tabChecks === 0)
     what: "found no sentence that tells the reader to press Tab, so the rule for Safari checked nothing",
   })
 
+/*
+ * htmx keeps a copy of each page for Back, taken with what the components
+ * had written in it. Back then shows a record still open, and a field warns
+ * that it found its own mark in the markup (hunt 2026-12-13, h2-6). The page
+ * about updates is where htmx is covered, and it must say how to turn the
+ * copy off.
+ */
+const UPDATES = "content/docs/when-the-server-updates-the-page.mdx"
+if (!read(`${DOCUMENTATION}${UPDATES}`).includes('hx-history="false"'))
+  problems.push({
+    where: `documentation/src/${UPDATES}`,
+    what: `does not say that a page with htmx's history writes hx-history="false", so Back shows a copy with the components' own state in it`,
+  })
+
 // A contract for a component that has no folder is shown on no page.
 const folders = new Set(componentFolders().map((f) => f.name))
 for (const contract of CONTRACTS)

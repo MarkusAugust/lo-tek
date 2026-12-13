@@ -213,6 +213,39 @@ The form sends the text in the field. If it has to send a code as well, such as 
 
 The code is empty when the user has written something that is not in the list, or has turned JavaScript off. The server then has to look up the text. With `lt.suggestion()`, the hidden field is `suggestion.value`, and you write `name` on it yourself.
 
+A code the web component did not write belongs to the text in the field at that moment. While the user types, update only the list, as the Datastar tab does. An update of the whole field writes its code, but not always its text:
+
+| Update | The text in the field |
+| --- | --- |
+| Datastar | Written when its `value` differs from the one the server sent before |
+| idiomorph, as htmx morphs by default | Written |
+| idiomorph with `ignoreActiveValue` | Kept while the field has focus |
+
+Where it is kept, the user's text goes with the server's code. Send the field back with the text and code the request carried. With Datastar and `ignoreActiveValue`, the pair can still be wrong if the user typed meanwhile, which is not solved yet.
+
+In React, a render writes `defaultValue` on the hidden field again. Keep the text and the code in state instead, set the code from `suggestion-select`, and empty it when the text changes:
+
+```tsx
+const [breaker, setBreaker] = useState("")
+const [code, setCode] = useState("")
+const ref = useRef<HTMLElement>(null)
+
+useEffect(() => {
+  const element = ref.current
+  const chosen = (event: CustomEvent<{ value: string }>) => setCode(event.detail.value)
+  element?.addEventListener("suggestion-select", chosen)
+  return () => element?.removeEventListener("suggestion-select", chosen)
+}, [])
+
+<lt-suggestion ref={ref}>
+  <label {...suggestion.label}>Breaker</label>
+  <input {...suggestion.control} name="breaker-text" value={breaker}
+         onChange={(event) => { setBreaker(event.target.value); setCode("") }} />
+  <input {...suggestion.value} name="breaker" value={code} />
+  …
+</lt-suggestion>
+```
+
 If your script takes the choice from the event `suggestion-select` instead, for example because the user can choose several, leave out the hidden field and `name`.
 
 ## When you filter the list yourself

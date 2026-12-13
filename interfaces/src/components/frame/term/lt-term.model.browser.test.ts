@@ -52,7 +52,7 @@ import { markupBlocks } from "../../../testing/recipes"
 import { renderedMarkup } from "../../../testing/rendered"
 import { type Replacement, replace } from "../../../testing/update"
 import { defineLtTerm } from "./lt-term"
-import { term, termWithState } from "./term"
+import { term } from "./term"
 
 import "../../../tokens/tokens.css"
 import "./term.css"
@@ -91,13 +91,13 @@ if (
   !ENTRY_ID ||
   !TERM_TEXT ||
   !RECIPE_BLOCK.includes(ENTRY_TAG) ||
-  /class=|aria-/.test(WORD_TAG)
+  /class=|aria-(?!expanded="false")/.test(WORD_TAG)
 )
   throw new Error("the recipe is not a bare link to an entry with an id")
 
-/** What `lt.term()` writes, and with the state `/react` adds. */
-const builder = (state: boolean) => {
-  const sets = state ? termWithState({ id: ENTRY_ID }) : term({ id: ENTRY_ID })
+/** What `lt.term()` writes, with the state, as `/react` does too. */
+const builder = () => {
+  const sets = term({ id: ENTRY_ID })
   return swap(
     swap(RECIPE_BLOCK, WORD_TAG, `<a ${attr(sets.word)}>`),
     ENTRY_TAG,
@@ -113,9 +113,13 @@ const article = (content: string) =>
 /** What the server can send: the whole article. */
 const VERSIONS: Record<string, string> = {
   recipe: article(RECIPE_BLOCK),
-  builder: article(builder(false)),
-  // With `aria-expanded="false"`, as `/react` writes it.
-  state: article(builder(true)),
+  builder: article(builder()),
+  // All the component writes on the link while the card is closed: what
+  // `lt.term()` and `/react` write, sent as the markup that says everything.
+  state: article(builder()),
+  // A bare link, as a hand-written template or an older recipe sends it: no
+  // aria-expanded on the word.
+  bare: article(swap(builder(), / aria-expanded="false"/, "")),
   // The explanation changed.
   text: article(
     swap(RECIPE_BLOCK, /<\/dd>/, " It is reviewed every year.</dd>"),

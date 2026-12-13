@@ -5,6 +5,7 @@ import {
   HostElement,
   isServerControlled,
   markWritten,
+  nobodyActed,
   SERVER_CONTROLLED,
   setAttr,
   setFlag,
@@ -349,7 +350,7 @@ export class LtRows extends HostElement {
           'id="LR-2079-0112".',
         () => this.records().some((body) => !body.id),
       )
-    this.followAddress()
+    this.followAddress(false)
   }
 
   /**
@@ -470,7 +471,7 @@ export class LtRows extends HostElement {
 
   private handleHash = (): void => {
     answered = ""
-    this.followAddress()
+    this.followAddress(true)
   }
 
   /**
@@ -479,7 +480,7 @@ export class LtRows extends HostElement {
    * anew. A table that is filled in after the page has loaded is looked
    * through when it comes.
    */
-  private followAddress(): void {
+  private followAddress(navigated: boolean): void {
     const { hash } = windowOf(this).location
     if (!hash || answered === hash) return
     let id = hash.slice(1)
@@ -495,7 +496,16 @@ export class LtRows extends HostElement {
     answered = hash
     if (this.opener(body)?.open) return
     this.say([body], true)
-    target.scrollIntoView({ block: "nearest" })
+    // The address the page was opened with, read when the script or the
+    // table comes, moves the view only while nobody has acted: the user may
+    // have gone on to a field further down and started typing, and was
+    // scrolled back up. A link followed now is the user's own step.
+    if (
+      navigated ||
+      nobodyActed(this) ||
+      body.contains(documentOf(this).activeElement)
+    )
+      target.scrollIntoView({ block: "nearest" })
   }
 
   /* Focus through an update. */

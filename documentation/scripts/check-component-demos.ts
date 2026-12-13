@@ -368,15 +368,18 @@ const code = await s.run(async () => {
       ;(
         root?.getElementById("demo-toast-button") as HTMLElement | null
       )?.click()
-      const region = root?.querySelector("lt-toast")
+      const status = root?.querySelector("lt-toast .lt-toast__status")
       return {
-        role: region?.getAttribute("role") ?? "",
+        role: status?.getAttribute("role") ?? "",
         messages: root?.querySelectorAll(".lt-toast__message").length ?? 0,
         closeButtons: root?.querySelectorAll(".lt-toast__close").length ?? 0,
       }
     }, id)
 
-    expect(result.role === "status", "the region is not a status region")
+    expect(
+      result.role === "status",
+      "the messages are not announced through a status element",
+    )
     expect(result.messages === 1, `a click gave ${result.messages} messages`)
     expect(result.closeButtons === 1, "the message has no close button")
     await visibleInBox(page, id, ".lt-toast__message")

@@ -1988,6 +1988,14 @@
         "aria-labelledby",
         "<lt-dialog>",
         "aria-label",
+        "hidden",
+        "display: none",
+        "<details>",
+        "open",
+        "hidden",
+        "open",
+        "<dialog>",
+        "data-show",
         "value",
         "open",
         "showModal()",
@@ -1999,6 +2007,8 @@
         "open",
         "<dialog>",
         "lt.dialog({ titleId, open: true })",
+        "<details>",
+        "<lt-dialog>",
         "display",
         "display",
         "data-color",
@@ -2617,10 +2627,13 @@
         "data-attr:hidden",
         "described-by",
         "<lt-field>",
+        "found data-lt-written in the markup it was given",
+        "hx-history=\"false\"",
         "<input>",
         "<textarea>",
         "<select>",
         "<lt-field>",
+        "client:only",
         "<lt-field>",
         "<label>",
         "<label>",
@@ -4956,7 +4969,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- Warns after 25 minutes without activity, and the session is over after\n     30. The web component fills in the two elements that are empty.\n     \"Log out\" posts to the server, which ends the session. -->\n<lt-session-timeout class=\"lt-session-timeout\" warn-at=\"1500\" expires-at=\"1800\"\n                    data-ignore-morph>\n  <dialog class=\"lt-session-timeout__dialog\" role=\"alertdialog\" aria-labelledby=\"session-title\">\n    <h2 class=\"lt-session-timeout__title\" id=\"session-title\">Your session is ending</h2>\n    <p class=\"lt-session-timeout__text\">\n      Your session on the Lattice ends in <span class=\"lt-session-timeout__count\" aria-hidden=\"true\"></span>.\n      Unsaved routes will be lost.\n    </p>\n    <span class=\"lt-sr-only\" role=\"status\"></span>\n    <form method=\"dialog\" class=\"lt-session-timeout__actions\">\n      <button class=\"lt-button\" value=\"extend\">Stay connected</button>\n      <button class=\"lt-button\" data-variant=\"secondary\" value=\"logout\" formmethod=\"post\" formaction=\"/log-out\">Log out</button>\n    </form>\n  </dialog>\n</lt-session-timeout>\n\n<!-- Once, in the page template. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>\n\n<script type=\"module\">\n  const session = document.querySelector(\"lt-session-timeout\")\n\n  session.addEventListener(\"session-extend\", async () => {\n    // If there is no answer, the user stays here with what they have not saved: the\n    // session may well still be there.\n    const answer = await fetch(\"/api/extend-session\", { method: \"POST\" })\n      .catch(() => null)\n    // A session the server says is gone, or a redirect to its log-in.\n    if (answer && (answer.redirected || [401, 403].includes(answer.status)))\n      location.href = \"/log-in?reason=expired\"\n  })\n\n  session.addEventListener(\"session-expired\", () => {\n    location.href = \"/log-in?reason=expired\"\n  })\n</script>"
+              "code": "<!-- Warns after 25 minutes without activity, and the session is over after\n     30. The web component fills in the three elements that are empty.\n     \"Log out\" posts to the server, which ends the session. -->\n<lt-session-timeout class=\"lt-session-timeout\" warn-at=\"1500\" expires-at=\"1800\"\n                    data-ignore-morph>\n  <dialog class=\"lt-session-timeout__dialog\" role=\"alertdialog\" aria-labelledby=\"session-title\"\n          aria-describedby=\"session-description\">\n    <h2 class=\"lt-session-timeout__title\" id=\"session-title\">Your session is ending</h2>\n    <p class=\"lt-session-timeout__text\">\n      Your session on the Lattice ends in <span class=\"lt-session-timeout__count\" aria-hidden=\"true\"></span>.\n      Unsaved routes will be lost.\n    </p>\n    <span class=\"lt-sr-only\" role=\"status\"></span>\n    <span class=\"lt-session-timeout__description\" id=\"session-description\" hidden></span>\n    <form method=\"dialog\" class=\"lt-session-timeout__actions\">\n      <button class=\"lt-button\" value=\"extend\">Stay connected</button>\n      <button class=\"lt-button\" data-variant=\"secondary\" value=\"logout\" formmethod=\"post\" formaction=\"/log-out\">Log out</button>\n    </form>\n  </dialog>\n</lt-session-timeout>\n\n<!-- Once, in the page template. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>\n\n<script type=\"module\">\n  const session = document.querySelector(\"lt-session-timeout\")\n\n  session.addEventListener(\"session-extend\", async () => {\n    // If there is no answer, the user stays here with what they have not saved: the\n    // session may well still be there.\n    const answer = await fetch(\"/api/extend-session\", { method: \"POST\" })\n      .catch(() => null)\n    // A session the server says is gone, or a redirect to its log-in.\n    if (answer && (answer.redirected || [401, 403].includes(answer.status)))\n      location.href = \"/log-in?reason=expired\"\n  })\n\n  session.addEventListener(\"session-expired\", () => {\n    location.href = \"/log-in?reason=expired\"\n  })\n</script>"
             }
           ],
           "setup": {
@@ -4983,7 +4996,7 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "import { useEffect, useId, useRef } from \"react\"\nimport { lt } from \"@lo-tek/interfaces/react\"\nimport { defineLtSessionTimeout } from \"@lo-tek/interfaces/session-timeout\"\n\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/session-timeout.css\"\n\ndefineLtSessionTimeout()\n\nexport function SessionWarning() {\n  const ref = useRef<HTMLElement>(null)\n  const session = lt.sessionTimeout({ titleId: useId(), warnAt: 1500, expiresAt: 1800 })\n\n  useEffect(() => {\n    const element = ref.current\n    if (!element) return\n\n    const expired = () => { location.href = \"/log-in?reason=expired\" }\n    const extend = async () => {\n      // If there is no answer, the user stays here with what they have not saved.\n      const answer = await fetch(\"/api/extend-session\", { method: \"POST\" })\n        .catch(() => null)\n      // A session the server says is gone, or a redirect to its log-in.\n      if (answer && (answer.redirected || [401, 403].includes(answer.status)))\n        expired()\n    }\n\n    element.addEventListener(\"session-extend\", extend)\n    element.addEventListener(\"session-expired\", expired)\n    return () => {\n      element.removeEventListener(\"session-extend\", extend)\n      element.removeEventListener(\"session-expired\", expired)\n    }\n  }, [])\n\n  return (\n    <lt-session-timeout ref={ref} {...session.host}>\n      <dialog {...session.dialog}>\n        <h2 {...session.title}>Your session is ending</h2>\n        <p {...session.text}>\n          Your session on the Lattice ends in <span {...session.count} />. Unsaved routes will be lost.\n        </p>\n        <span {...session.live} />\n        <form {...session.actions}>\n          <button {...session.extend}>Stay connected</button>\n          {/* Posts to the logout on the server, which ends the session there. */}\n          <button {...session.logout} formMethod=\"post\" formAction=\"/log-out\">Log out</button>\n        </form>\n      </dialog>\n    </lt-session-timeout>\n  )\n}"
+              "code": "import { useEffect, useId, useRef } from \"react\"\nimport { lt } from \"@lo-tek/interfaces/react\"\nimport { defineLtSessionTimeout } from \"@lo-tek/interfaces/session-timeout\"\n\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/session-timeout.css\"\n\ndefineLtSessionTimeout()\n\nexport function SessionWarning() {\n  const ref = useRef<HTMLElement>(null)\n  const session = lt.sessionTimeout({ titleId: useId(), warnAt: 1500, expiresAt: 1800 })\n\n  useEffect(() => {\n    const element = ref.current\n    if (!element) return\n\n    const expired = () => { location.href = \"/log-in?reason=expired\" }\n    const extend = async () => {\n      // If there is no answer, the user stays here with what they have not saved.\n      const answer = await fetch(\"/api/extend-session\", { method: \"POST\" })\n        .catch(() => null)\n      // A session the server says is gone, or a redirect to its log-in.\n      if (answer && (answer.redirected || [401, 403].includes(answer.status)))\n        expired()\n    }\n\n    element.addEventListener(\"session-extend\", extend)\n    element.addEventListener(\"session-expired\", expired)\n    return () => {\n      element.removeEventListener(\"session-extend\", extend)\n      element.removeEventListener(\"session-expired\", expired)\n    }\n  }, [])\n\n  return (\n    <lt-session-timeout ref={ref} {...session.host}>\n      <dialog {...session.dialog}>\n        <h2 {...session.title}>Your session is ending</h2>\n        <p {...session.text}>\n          Your session on the Lattice ends in <span {...session.count} />. Unsaved routes will be lost.\n        </p>\n        <span {...session.live} />\n        <span {...session.description} />\n        <form {...session.actions}>\n          <button {...session.extend}>Stay connected</button>\n          {/* Posts to the logout on the server, which ends the session there. */}\n          <button {...session.logout} formMethod=\"post\" formAction=\"/log-out\">Log out</button>\n        </form>\n      </dialog>\n    </lt-session-timeout>\n  )\n}"
             }
           ],
           "setup": {
@@ -5005,7 +5018,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n\n<!-- Once, in the page template, outside what the server sends again.\n     Datastar last, so the web component is there at the first request. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n\n<!-- data-ignore-morph: an update from the server leaves the warning alone. -->\n<lt-session-timeout class=\"lt-session-timeout\" warn-at=\"1500\" expires-at=\"1800\"\n                    data-ignore-morph\n                    data-on:session-extend=\"@post('/api/extend-session')\"\n                    data-on:session-expired=\"window.location = '/log-in?reason=expired'\">\n  <dialog class=\"lt-session-timeout__dialog\" role=\"alertdialog\" aria-labelledby=\"session-title\">\n    <h2 class=\"lt-session-timeout__title\" id=\"session-title\">Your session is ending</h2>\n    <p class=\"lt-session-timeout__text\">\n      Your session on the Lattice ends in <span class=\"lt-session-timeout__count\" aria-hidden=\"true\"></span>.\n      Unsaved routes will be lost.\n    </p>\n    <span class=\"lt-sr-only\" role=\"status\"></span>\n    <form method=\"dialog\" class=\"lt-session-timeout__actions\">\n      <button class=\"lt-button\" value=\"extend\">Stay connected</button>\n      <button class=\"lt-button\" data-variant=\"secondary\" value=\"logout\" formmethod=\"post\" formaction=\"/log-out\">Log out</button>\n    </form>\n  </dialog>\n</lt-session-timeout>"
+              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n\n<!-- Once, in the page template, outside what the server sends again.\n     Datastar last, so the web component is there at the first request. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n\n<!-- data-ignore-morph: an update from the server leaves the warning alone. -->\n<lt-session-timeout class=\"lt-session-timeout\" warn-at=\"1500\" expires-at=\"1800\"\n                    data-ignore-morph\n                    data-on:session-extend=\"@post('/api/extend-session')\"\n                    data-on:session-expired=\"window.location = '/log-in?reason=expired'\">\n  <dialog class=\"lt-session-timeout__dialog\" role=\"alertdialog\" aria-labelledby=\"session-title\"\n          aria-describedby=\"session-description\">\n    <h2 class=\"lt-session-timeout__title\" id=\"session-title\">Your session is ending</h2>\n    <p class=\"lt-session-timeout__text\">\n      Your session on the Lattice ends in <span class=\"lt-session-timeout__count\" aria-hidden=\"true\"></span>.\n      Unsaved routes will be lost.\n    </p>\n    <span class=\"lt-sr-only\" role=\"status\"></span>\n    <span class=\"lt-session-timeout__description\" id=\"session-description\" hidden></span>\n    <form method=\"dialog\" class=\"lt-session-timeout__actions\">\n      <button class=\"lt-button\" value=\"extend\">Stay connected</button>\n      <button class=\"lt-button\" data-variant=\"secondary\" value=\"logout\" formmethod=\"post\" formaction=\"/log-out\">Log out</button>\n    </form>\n  </dialog>\n</lt-session-timeout>"
             },
             {
               "lang": "js",
@@ -5032,7 +5045,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\nimport no.lotek.html.ltSessionTimeout\n\nfun FlowContent.sessionWarning() {\n    val session = Lt.sessionTimeout(titleId = \"session-title\", warnAt = 1500, expiresAt = 1800)\n    ltSessionTimeout {\n        lt(session.host)\n        // If the session is already gone, answer with 200 and a script that\n        // leads to the log-in page, as in the Datastar recipe.\n        attributes[\"data-on:session-extend\"] = \"@post('/api/extend-session')\"\n        attributes[\"data-on:session-expired\"] = \"window.location = '/log-in?reason=expired'\"\n        dialog {\n            lt(session.dialog)\n            h2 { lt(session.title); +\"Your session is ending\" }\n            p {\n                lt(session.text)\n                +\"Your session on the Lattice ends in \"\n                span { lt(session.count) }\n                +\". Unsaved routes will be lost.\"\n            }\n            span { lt(session.live) }\n            form {\n                lt(session.actions)\n                attributes[\"method\"] = \"dialog\"\n                button { lt(Lt.button(), session.extend); +\"Stay connected\" }\n                button {\n                    lt(Lt.button(variant = ButtonVariant.SECONDARY), session.logout)\n                    // Logging out is a post to the server, which ends the session.\n                    formMethod = ButtonFormMethod.post\n                    formAction = \"/log-out\"\n                    +\"Log out\"\n                }\n            }\n        }\n    }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\nimport no.lotek.html.ltSessionTimeout\n\nfun FlowContent.sessionWarning() {\n    val session = Lt.sessionTimeout(titleId = \"session-title\", warnAt = 1500, expiresAt = 1800)\n    ltSessionTimeout {\n        lt(session.host)\n        // If the session is already gone, answer with 200 and a script that\n        // leads to the log-in page, as in the Datastar recipe.\n        attributes[\"data-on:session-extend\"] = \"@post('/api/extend-session')\"\n        attributes[\"data-on:session-expired\"] = \"window.location = '/log-in?reason=expired'\"\n        dialog {\n            lt(session.dialog)\n            h2 { lt(session.title); +\"Your session is ending\" }\n            p {\n                lt(session.text)\n                +\"Your session on the Lattice ends in \"\n                span { lt(session.count) }\n                +\". Unsaved routes will be lost.\"\n            }\n            span { lt(session.live) }\n            span { lt(session.description) }\n            form {\n                lt(session.actions)\n                attributes[\"method\"] = \"dialog\"\n                button { lt(Lt.button(), session.extend); +\"Stay connected\" }\n                button {\n                    lt(Lt.button(variant = ButtonVariant.SECONDARY), session.logout)\n                    // Logging out is a post to the server, which ends the session.\n                    formMethod = ButtonFormMethod.post\n                    formAction = \"/log-out\"\n                    +\"Log out\"\n                }\n            }\n        }\n    }\n}"
             },
             {
               "lang": "kotlin",
@@ -5067,6 +5080,10 @@
         "lt-session-timeout__text",
         "lt-session-timeout__count",
         "role=\"status\"",
+        "lt-session-timeout__description",
+        "hidden",
+        "aria-describedby",
+        "aria-describedby",
         "<form method=\"dialog\">",
         "<lt-session-timeout>",
         "warn-at",
@@ -5117,7 +5134,8 @@
         "<dialog>",
         "<lt-session-timeout>",
         ".lt-session-timeout__count",
-        "[role=status]"
+        "[role=status]",
+        ".lt-session-timeout__description"
       ]
     },
     {
@@ -5650,6 +5668,12 @@
         {
           "lang": "tsx",
           "meta": null,
+          "code": "const [breaker, setBreaker] = useState(\"\")\nconst [code, setCode] = useState(\"\")\nconst ref = useRef<HTMLElement>(null)\n\nuseEffect(() => {\n  const element = ref.current\n  const chosen = (event: CustomEvent<{ value: string }>) => setCode(event.detail.value)\n  element?.addEventListener(\"suggestion-select\", chosen)\n  return () => element?.removeEventListener(\"suggestion-select\", chosen)\n}, [])\n\n<lt-suggestion ref={ref}>\n  <label {...suggestion.label}>Breaker</label>\n  <input {...suggestion.control} name=\"breaker-text\" value={breaker}\n         onChange={(event) => { setBreaker(event.target.value); setCode(\"\") }} />\n  <input {...suggestion.value} name=\"breaker\" value={code} />\n  …\n</lt-suggestion>",
+          "section": "Text and code"
+        },
+        {
+          "lang": "tsx",
+          "meta": null,
           "code": "// Finds Crowbar on its code too.\nconst matches = breakers.filter((b) => [b.name, b.code].some((n) => n.toLowerCase().includes(query.toLowerCase())))\n// The keys of the matches, and not of the whole list.\n// \"No matches\" is hidden when there are any.\nconst suggestion = lt.suggestion({ id: \"breaker\", keys: matches.map((b) => b.code) })\n\n<lt-suggestion prefiltered>\n  …\n  <ul {...suggestion.list}>\n    {matches.map((b, i) => <li {...suggestion.options[i]} key={b.code}>{b.name}</li>)}\n  </ul>\n  <p {...suggestion.empty}>No matches</p>\n  …\n</lt-suggestion>",
           "section": "When you filter the list yourself"
         },
@@ -5675,6 +5699,11 @@
         "lt.suggestion()",
         "suggestion.value",
         "name",
+        "value",
+        "ignoreActiveValue",
+        "ignoreActiveValue",
+        "defaultValue",
+        "suggestion-select",
         "suggestion-select",
         "name",
         "prefiltered",
@@ -6500,7 +6529,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- The word links to its entry in the glossary. The web component writes\n     the rest on the link. -->\n<p>\n  A claim is paid out unless the death was an <lt-term><a href=\"#term-act-of-god\">act of God</a></lt-term>.\n</p>\n\n<!-- The entry is a <div> around a <dt> and a <dd>. The link has its id. -->\n<h2>Glossary</h2>\n<dl>\n  <div id=\"term-act-of-god\">\n    <dt>Act of God</dt>\n    <dd>A cause of death the policy does not cover. The insurer can add to the list without notice.</dd>\n  </div>\n</dl>\n\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n\n  defineLt()\n</script>"
+              "code": "<!-- The word links to its entry in the glossary. aria-expanded is in the\n     markup from the start, or Safari may not say whether the card is\n     open. The web component writes the rest on the link. -->\n<p>\n  A claim is paid out unless the death was an <lt-term><a href=\"#term-act-of-god\" aria-expanded=\"false\">act of God</a></lt-term>.\n</p>\n\n<!-- The entry is a <div> around a <dt> and a <dd>. The link has its id. -->\n<h2>Glossary</h2>\n<dl>\n  <div id=\"term-act-of-god\">\n    <dt>Act of God</dt>\n    <dd>A cause of death the policy does not cover. The insurer can add to the list without notice.</dd>\n  </div>\n</dl>\n\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n\n  defineLt()\n</script>"
             }
           ],
           "setup": {
@@ -6532,7 +6561,7 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "// From /react: it also writes the `aria-expanded` that the web component\n// needs on the link, so React and the web component agree.\nimport { lt } from \"@lo-tek/interfaces/react\"\nimport \"@lo-tek/interfaces/tokens.css\"\n\nconst actOfGod = lt.term({ id: \"term-act-of-god\" })\n\nexport function Terms() {\n  return (\n    <>\n      <p>\n        A claim is paid out unless the death was an{\" \"}\n        <lt-term><a {...actOfGod.word}>act of God</a></lt-term>.\n      </p>\n\n      <h2>Glossary</h2>\n      <dl>\n        <div {...actOfGod.entry}>\n          <dt>Act of God</dt>\n          <dd>A cause of death the policy does not cover. The insurer can add to the list without notice.</dd>\n        </div>\n      </dl>\n    </>\n  )\n}"
+              "code": "// From /react, like every builder function in React. It writes\n// `aria-expanded` on the link, as the web component does.\nimport { lt } from \"@lo-tek/interfaces/react\"\nimport \"@lo-tek/interfaces/tokens.css\"\n\nconst actOfGod = lt.term({ id: \"term-act-of-god\" })\n\nexport function Terms() {\n  return (\n    <>\n      <p>\n        A claim is paid out unless the death was an{\" \"}\n        <lt-term><a {...actOfGod.word}>act of God</a></lt-term>.\n      </p>\n\n      <h2>Glossary</h2>\n      <dl>\n        <div {...actOfGod.entry}>\n          <dt>Act of God</dt>\n          <dd>A cause of death the policy does not cover. The insurer can add to the list without notice.</dd>\n        </div>\n      </dl>\n    </>\n  )\n}"
             }
           ],
           "setup": {
@@ -6576,7 +6605,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n\n<!-- The server can send this again while a card is open. The card stays\n     open, with the new text. -->\n<article id=\"policy\">\n  <p>\n    A claim is paid out unless the death was an <lt-term><a class=\"lt-term\" href=\"#term-act-of-god\" aria-details=\"term-act-of-god\">act of God</a></lt-term>.\n  </p>\n\n  <h2>Glossary</h2>\n  <dl>\n    <div class=\"lt-term__entry\" id=\"term-act-of-god\">\n      <dt>Act of God</dt>\n      <dd>A cause of death the policy does not cover. The insurer can add to the list without notice.</dd>\n    </div>\n  </dl>\n</article>\n\n<!-- Datastar last, so the web component is there at the first request. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n\n  defineLt()\n</script>\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>"
+              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n\n<!-- The server can send this again while a card is open. The card stays\n     open, with the new text. -->\n<article id=\"policy\">\n  <p>\n    A claim is paid out unless the death was an <lt-term><a class=\"lt-term\" href=\"#term-act-of-god\" aria-details=\"term-act-of-god\" aria-expanded=\"false\">act of God</a></lt-term>.\n  </p>\n\n  <h2>Glossary</h2>\n  <dl>\n    <div class=\"lt-term__entry\" id=\"term-act-of-god\">\n      <dt>Act of God</dt>\n      <dd>A cause of death the policy does not cover. The insurer can add to the list without notice.</dd>\n    </div>\n  </dl>\n</article>\n\n<!-- Datastar last, so the web component is there at the first request. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n\n  defineLt()\n</script>\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>"
             }
           ],
           "setup": {
@@ -6647,6 +6676,7 @@
         "<dt>",
         "<dd>",
         "<dt>",
+        "the word is in a modal dialog",
         "lotek check",
         "lotek check --rendered"
       ]
@@ -6747,7 +6777,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!-- Once, in the page template. The messages go in here. -->\n<lt-toast id=\"messages\" class=\"lt-toast\" role=\"status\" aria-live=\"polite\"\n          aria-atomic=\"false\" data-ignore-morph></lt-toast>\n\n<button class=\"lt-button\" id=\"restart\" type=\"button\">Restart relay 14</button>\n\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n\n  defineLt()\n</script>\n\n<script type=\"module\">\n  const messages = document.getElementById(\"messages\")\n\n  document.getElementById(\"restart\").addEventListener(\"click\", async () => {\n    let answer\n    try {\n      answer = await fetch(\"/relays/14/restart\", { method: \"POST\" })\n    } catch {}\n    // 502, 503 and 504 come from a gateway whose server is gone.\n    if (answer && [502, 503, 504].includes(answer.status)) answer = undefined\n    // fetch follows a redirect, as to the log-in page when the session has\n    // run out, and the page it lands on is ok. That is no restart.\n    if (answer?.ok && !answer.redirected) {\n      messages.show(\"Relay 14 is back\", { color: \"success\" })\n    } else if (answer) {\n      // duration: 0 keeps an error until the user closes it.\n      messages.show(\"Relay 14 refused the restart. Try again.\", { color: \"danger\", duration: 0 })\n    } else {\n      messages.show(\"Relay 14 did not answer. Try again.\", { color: \"danger\", duration: 0 })\n    }\n  })\n</script>"
+              "code": "<!-- Once, in the page template. The messages go in here. -->\n<lt-toast id=\"messages\" class=\"lt-toast\" data-ignore-morph></lt-toast>\n\n<button class=\"lt-button\" id=\"restart\" type=\"button\">Restart relay 14</button>\n\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n\n  defineLt()\n</script>\n\n<script type=\"module\">\n  const messages = document.getElementById(\"messages\")\n\n  document.getElementById(\"restart\").addEventListener(\"click\", async () => {\n    let answer\n    try {\n      answer = await fetch(\"/relays/14/restart\", { method: \"POST\" })\n    } catch {}\n    // 502, 503 and 504 come from a gateway whose server is gone.\n    if (answer && [502, 503, 504].includes(answer.status)) answer = undefined\n    // fetch follows a redirect, as to the log-in page when the session has\n    // run out, and the page it lands on is ok. That is no restart.\n    if (answer?.ok && !answer.redirected) {\n      messages.show(\"Relay 14 is back\", { color: \"success\" })\n    } else if (answer) {\n      // duration: 0 keeps an error until the user closes it.\n      messages.show(\"Relay 14 refused the restart. Try again.\", { color: \"danger\", duration: 0 })\n    } else {\n      messages.show(\"Relay 14 did not answer. Try again.\", { color: \"danger\", duration: 0 })\n    }\n  })\n</script>"
             }
           ],
           "setup": {
@@ -6830,7 +6860,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n\n<!-- Once, in the page template. The messages go in here. -->\n<lt-toast id=\"messages\" class=\"lt-toast\" role=\"status\" aria-live=\"polite\"\n          aria-atomic=\"false\" data-ignore-morph></lt-toast>\n\n<button\n  class=\"lt-button\"\n  type=\"button\"\n  data-on:click=\"@post('/relays/14/restart')\"\n>\n  Restart relay 14\n</button>\n\n<!-- Datastar last, so the web component is there at the first request. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n\n  defineLt()\n</script>\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>"
+              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n\n<!-- Once, in the page template. The messages go in here. -->\n<lt-toast id=\"messages\" class=\"lt-toast\" data-ignore-morph></lt-toast>\n\n<button\n  class=\"lt-button\"\n  type=\"button\"\n  data-on:click=\"@post('/relays/14/restart')\"\n>\n  Restart relay 14\n</button>\n\n<!-- Datastar last, so the web component is there at the first request. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n\n  defineLt()\n</script>\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>"
             },
             {
               "lang": "js",
@@ -6881,6 +6911,7 @@
       "inline": [
         "<lt-toast>",
         "show()",
+        "<lt-toast>",
         "data-ignore-morph",
         "lt.toast()",
         "Lt.toast()",
@@ -6917,6 +6948,7 @@
         ".lt-toast__message",
         "data-color",
         ".lt-toast__close",
+        ".lt-toast__status",
         "--lt-toast-space",
         "var(--lt-spacing-4)",
         "--lt-toast-width",
@@ -6927,15 +6959,18 @@
         "var(--lt-spacing-1)",
         "--lt-toast-layer",
         "60",
+        "role",
+        "aria-live",
+        "aria-atomic",
         "<lt-toast>",
-        "aria-label",
-        "aria-labelledby",
-        "title",
-        "the region has a name",
-        "aria-label",
-        "aria-labelledby",
-        "title",
         "<lt-toast>",
+        "the region has role",
+        "<lt-toast>",
+        "role",
+        "aria-live",
+        "aria-atomic",
+        "lotek check",
+        ".lt-toast__message",
         "show is not a function",
         "<lt-toast>",
         "showToast()",
@@ -7459,6 +7494,12 @@
           "section": "React"
         },
         {
+          "lang": "tsx",
+          "meta": null,
+          "code": "<lt-toast {...toast.host} class={`${toast.host.class} app-toast`} />",
+          "section": "React"
+        },
+        {
           "lang": "astro",
           "meta": null,
           "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst list = lt.list()\n---\n\n<ul {...{ ...list, class: `${list.class} jobs` }}>\n  <li>Job 222-0481</li>\n</ul>",
@@ -7492,15 +7533,30 @@
         "lt.field()",
         "<lt-field>",
         "<lt-rows>",
+        "<lt-dialog>",
+        "<details>",
         "defineLtRows()",
+        "defineLtDialog()",
         "useEffect",
         "defineLtTabs()",
+        "defineLt()",
         "defineLt()",
         "dialog-toggle",
         "tab-select",
         "onDialogToggle",
         "ondialog-toggle",
         "ref",
+        "<lt-toast>",
+        "<lt-error-summary>",
+        "<lt-session-timeout>",
+        "/react",
+        "class",
+        "className",
+        "className",
+        "classname",
+        "popoverTarget",
+        "popovertarget",
+        "popoverTarget",
         "lt-tabs",
         "JSX.IntrinsicElements",
         "@types/react",
@@ -8577,7 +8633,7 @@
         {
           "lang": "tsx",
           "meta": null,
-          "code": "import { useId } from \"react\"\nimport { useTranslation } from \"react-i18next\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\nexport function SessionWarning() {\n  const { t } = useTranslation()\n  const session = lt.sessionTimeout({ titleId: useId() })\n\n  return (\n    <lt-session-timeout {...session.host}>\n      <dialog {...session.dialog}>\n        <h2 {...session.title}>{t(\"session.title\")}</h2>\n        <p {...session.text}>\n          {t(\"session.beforeCount\")} <span {...session.count} /> {t(\"session.afterCount\")}\n        </p>\n        <span {...session.live} />\n        <form {...session.actions}>\n          <button {...session.extend}>{t(\"session.continue\")}</button>\n          <button {...session.logout}>{t(\"session.logOut\")}</button>\n        </form>\n      </dialog>\n    </lt-session-timeout>\n  )\n}",
+          "code": "import { useId } from \"react\"\nimport { useTranslation } from \"react-i18next\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\nexport function SessionWarning() {\n  const { t } = useTranslation()\n  const session = lt.sessionTimeout({ titleId: useId() })\n\n  return (\n    <lt-session-timeout {...session.host}>\n      <dialog {...session.dialog}>\n        <h2 {...session.title}>{t(\"session.title\")}</h2>\n        <p {...session.text}>\n          {t(\"session.beforeCount\")} <span {...session.count} /> {t(\"session.afterCount\")}\n        </p>\n        <span {...session.live} />\n        <span {...session.description} />\n        <form {...session.actions}>\n          <button {...session.extend}>{t(\"session.continue\")}</button>\n          <button {...session.logout}>{t(\"session.logOut\")}</button>\n        </form>\n      </dialog>\n    </lt-session-timeout>\n  )\n}",
           "section": "The text is in your markup"
         },
         {
@@ -8921,6 +8977,8 @@
         "<lt-error-summary>",
         "<lt-term>",
         "<tbody>",
+        "data-lt-written",
+        "hx-history=\"false\"",
         "<lt-toast>",
         "<lt-connection-status>",
         "<lt-session-timeout>",

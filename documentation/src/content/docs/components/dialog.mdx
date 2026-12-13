@@ -415,12 +415,15 @@ See [Customising](../../customising/).
 
 | What you see | Why, and what to do |
 | --- | --- |
+| The console says the dialog "cannot be shown" | It is open inside something hidden that cannot be opened, as an element with `hidden` or `display: none`, or something closes what it is in each time it is opened. A closed `<details>`, a closed record and the panel of another tab are opened first. The dialog stays closed until an element it is in changes `open` or `hidden`, or the server sends `open` on the `<dialog>` again. Shown by a class or by `data-show`, it waits for the server. Put the dialog where it can be seen, or show what it is in |
 | The dialog opens again when it has been closed | The button has no `value`, or the server still sends `open` |
 | After an update the dialog is gone and nothing on the page can be clicked | The server [morphed the region](#a-dialog-in-a-region-the-server-morphs) |
 | `showModal()` throws `InvalidStateError` | The `<dialog>` has `open` already. Leave `open` out of `lt.dialog()` when you open it yourself |
 | React reports a mismatch on `open` | The server's HTML lacks it on the `<dialog>`. Write it with `lt.dialog({ titleId, open: true })` |
+| React reports attributes it did not write, on a page rendered on the server | The dialog is open in a closed `<details>`, record or tab, and `<lt-dialog>` opened it before React had hydrated. Register it as [Framework notes](../../frameworks/#register-the-web-components) says |
 | A closed dialog stays on the page | Your CSS sets `display` on it. See [`display` on the dialog](../../customising/#display-on-the-dialog) |
 | `data-color` does nothing | The colour is on the header. Put the heading in a `<div class="lt-dialog__header">`, which is `box.header` from `lt.dialog()` |
 | The heading and the buttons scroll with the text | `.lt-dialog__body` is not a direct child of `.lt-dialog` |
 | The dialog jumps as the page loads | It is inside an element with `transform`, `filter` or `contain: layout`. Move it out |
+| A [Term](../term/) in the dialog opens a card that cannot be read or clicked | Everything outside a modal dialog is inert, and the card is the glossary entry it points to. Put the entry inside the dialog |
 | The focus is at the top of the page after closing | The focus goes back to the button that opened the dialog, unless your page moved `<lt-dialog>` while it was open. Then give it back yourself |

@@ -28,7 +28,8 @@
  * a height, not `display: none` and not `visibility: hidden`. An element
  * with `display: contents`, as four of the custom elements have, has no box
  * of its own by design, and is rendered when something inside it is. A
- * custom element must also have something rendered inside it.
+ * custom element must also have something rendered inside it. A part the
+ * page writes with `hidden` is the one exception: it is never drawn.
  *
  * Each example stands in a shadow root of its own, as the previews on the
  * component pages do: an example is a fragment and not a page, and five ids
@@ -486,6 +487,10 @@ function unseen(components: Asked[]): {
       )
     for (const selector of present) {
       const found = find(selector)
+      // A part the page writes with `hidden` is never drawn, by design, and
+      // shows nothing of a theme: the session timeout's description is read
+      // through `aria-describedby` and not seen.
+      if (found.every((element) => element.hasAttribute("hidden"))) continue
       if (!found.some(rendered))
         missing.push(
           `${name}: ${selector} is in the section ${found.length} times and is rendered in none of them`,

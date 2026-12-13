@@ -2075,6 +2075,11 @@ export const classes: Classes = {
         "description": "The announcement. Left empty, and the component fills it.",
         "content": "none"
       },
+      "description": {
+        "selector": ".lt-session-timeout__description",
+        "description": "The dialog's description, hidden. Left empty, and the component fills it with the time in words.",
+        "content": "none"
+      },
       "actions": {
         "selector": ".lt-session-timeout__actions",
         "description": "The button row, a `<form method=\"dialog\">`.",
@@ -2121,6 +2126,11 @@ export const classes: Classes = {
       "status": {
         "selector": "[role='status']",
         "description": "The announcement, which the component fills.",
+        "content": "none"
+      },
+      "description": {
+        "selector": ".lt-session-timeout__description",
+        "description": "The dialog's description, hidden, which the component fills.",
         "content": "none"
       },
       "actions": {
@@ -2186,6 +2196,23 @@ export const classes: Classes = {
     "attributes": {}
   },
   "lt-session-timeout__count": {
+    "component": "session-timeout",
+    "title": "Session Timeout",
+    "description": "Warns before a logged-in session expires, and counts down. You write the dialog, the component keeps the time.",
+    "link": "https://lo-tek.sobernetics.no/components/session-timeout/",
+    "content": "none",
+    "partOf": "lt-session-timeout",
+    "tags": [
+      {
+        "tag": "span"
+      },
+      {
+        "tag": "*"
+      }
+    ],
+    "attributes": {}
+  },
+  "lt-session-timeout__description": {
     "component": "session-timeout",
     "title": "Session Timeout",
     "description": "Warns before a logged-in session expires, and counts down. You write the dialog, the component keeps the time.",
@@ -2423,6 +2450,19 @@ export const classes: Classes = {
     "tags": [
       {
         "tag": "lt-toast"
+      }
+    ],
+    "attributes": {}
+  },
+  "lt-toast__status": {
+    "component": "toast",
+    "title": "Toast",
+    "description": "A queue of short messages in the corner of the screen. Standalone component.",
+    "link": "https://lo-tek.sobernetics.no/components/toast/",
+    "content": "free",
+    "tags": [
+      {
+        "tag": "div"
       }
     ],
     "attributes": {}

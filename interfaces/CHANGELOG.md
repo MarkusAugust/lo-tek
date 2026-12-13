@@ -83,6 +83,40 @@ says so under "Breaking".
 
 ### Breaking
 
+- **`lt.term()` and `Lt.term()` write `aria-expanded="false"` on the word
+  from the start,** as `lt.term()` from `/react` already did. Safari exposes
+  no state for an `aria-expanded` that only a script writes, on a page with
+  a stylesheet linked in the body or with the word in a shadow root, and
+  VoiceOver then said neither collapsed nor expanded on the word. The
+  recipes write it too. What to do: nothing where the word comes from the
+  builder function; a link written by hand gets `aria-expanded="false"`, as
+  on the page.
+- **`lt.toast().host`, `lt.errorSummary().host` and
+  `lt.sessionTimeout().host` from `@lo-tek/interfaces/react` give `class`,
+  not `className`.** React 18 writes `className` on a custom element as the
+  attribute `classname`, so `<lt-toast>` had no class until the web
+  component started, and its server rendering wrote `className="lt-toast"`.
+  React 18 and 19 both write `class` on a custom element as `class`. The JSX
+  types of the web components take `class`. What to do: read `host.class`
+  where you read `host.className`, and join a class of your own with it, as
+  the page on frameworks shows. The other sets from `/react` keep `className`.
+- **`lt.table.scroll` and `Lt.table.scroll` are gone.** The constant gave
+  the class `lt-table-scroll` alone, and the box around a wide table needs
+  `tabindex="0"`, a role and a name as well: without them WebKit's Tab skips
+  the box, so a keyboard cannot scroll the table, and a screen reader hears
+  no name. What to do: write `lt.tableScroll({ label })` or
+  `Lt.tableScroll(label = …)` on the box instead. `TABLE_SCROLL_CLASS` is still
+  exported from `@lo-tek/interfaces/table`, for a selector.
+- **`Lt.suggestion` takes the options it shares with `Lt.field` in the
+  same places,** `id`, then `help`, `error`, `warning`, `helpId`, `errorId`,
+  `warningId`, `required`, `optional`, `invalid`, `disabled` and
+  `describedBy`, and then its own. The order came from the TypeScript
+  checker, so `Lt.suggestion("breaker", true)` set `warning` where
+  `Lt.field("breaker", true)` sets `help`. The options of every builder
+  function now come in the order the source declares them. What to do: a
+  call with named arguments, as in Kotlin, needs nothing; a call from Java
+  that passes the suggestion's options by position must put them in the new
+  order.
 - **Every builder function that writes an id throws on an id with
   whitespace,** as `lt.tabs()` already did. `lt.field({ id: "a b",
   help: true })` gave `aria-describedby="a b-help"`, which names "a" and
@@ -153,6 +187,46 @@ says so under "Breaking".
   `id("io.github.markusaugust.lo-tek")` to `id("no.sobernetics.lo-tek")`.
   Versions up to 0.51.0 stay on Maven Central under the old group. The
   Kotlin packages `no.lotek` and `no.lotek.html` are unchanged.
+- **`<lt-toast>` is no longer a live region, and a screen reader reads
+  each message without its close button.** The message was added to the
+  region with its button in it, so VoiceOver said "Close message" after
+  every message. The web component now announces the text
+  of each message, from `show()` or written by the server, through a
+  hidden status element of its own, `.lt-toast__status`, made with the
+  first message so that React hydrates the region without a mismatch; that
+  message is read a tenth of a second after it shows. A new text written
+  into a message is announced too. `lt.toast()` and
+  `Lt.toast()` no longer write `role`, `aria-live` and `aria-atomic` on
+  `<lt-toast>`. Markup written by hand or kept from before must take the
+  three away: a live `<lt-toast>` has each message read twice, the second
+  time with the button. The component warns in the console, and `lotek
+  check` reports the attributes. The messages themselves are written as
+  before. A message put back after an update is no longer read again in
+  Firefox. For seven seconds the text of a message is in the page twice,
+  so a test that looks for a message by its text alone finds two: look for
+  it in `.lt-toast__message`.
+- **The session timeout's warning says the time left as it opens, from a
+  description the dialog points at.** The status was filled before
+  `showModal()`, and a live region that appears full has not changed:
+  Firefox and VoiceOver said the warning's name and not how much time was
+  left. `lt.sessionTimeout()` now gives `description`, a hidden
+  `lt-session-timeout__description`, and `aria-describedby` on `dialog`
+  pointing at it, with the id from the new option `descriptionId`, or
+  `<titleId>-description`. `<lt-session-timeout>` fills it with the
+  paragraph and the time in words when the warning opens and at each
+  announcement, and an alertdialog is read with its description as the
+  focus moves into it. The status is then left empty as the warning opens,
+  so Chromium does not say the sentence twice, and says it from 2 minutes
+  as before. It is not the status, since Firefox gives no description from
+  an element with `role="status"`. A description written by hand gets an
+  id and the dialog's `aria-describedby` from the web component when they
+  are missing, the id `<heading id>-description` as the builder function
+  derives it, so a morph does not change it. It is written again after a
+  morph sent it empty. What to
+  do: write `<span {...session.description}></span>` in the dialog, beside
+  the status. Markup without it works as before, with the status said as
+  the warning opens, and the web component says in the console that the
+  part is missing.
 
 ### Added
 
@@ -194,6 +268,34 @@ says so under "Breaking".
 
 ### Fixed
 
+- **The page for the suggestion field says how a server sends text and
+  code.** The web component takes a code it did not write as the code of
+  the text in the field at that moment. While the user types, a server
+  updates only the list. An update of the whole field always writes the
+  code. Datastar keeps the text when its `value` is the one the server
+  sent before, and idiomorph with `ignoreActiveValue` keeps the text of the
+  field with focus, so the form can send the user's text with an old code.
+  A server sends back the text and the code the request carried. With
+  Datastar and with `ignoreActiveValue`, the pair can still be wrong if
+  the user typed while the answer was on its way, which is not solved yet.
+  React keeps the text and the code in state, sets the code from
+  `suggestion-select` and empties it when the text changes, rather than
+  writing an old `defaultValue` on every render.
+- **The frame components do not report a missing part that a script puts
+  in an empty element later.** An Astro `client:only` island, or a widget
+  that loads late, leaves an empty element where its part comes, and the
+  part came after the components had checked: `<lt-field>` said "found no
+  control to connect", and then connected the control. An empty custom
+  element that is not LO-TEK's, as `<astro-island>`, and a React Suspense
+  boundary that has not been shown now count as a place still to be
+  filled, as an empty component already did. Any other empty element, as
+  an icon font's `<i>`, does not. This holds for the message about the
+  part a component cannot work without: the control in the field and the
+  suggestion field, the `<dialog>` in the dialog and the session timeout,
+  the panel and its button in the popover, the table in the rows, the tabs,
+  the link in the term and the links in the error summary. The other
+  messages still come, as those of the session timeout about the parts in
+  its dialog.
 - **`lotek check` reads `for` on a `<label>` and `popovertarget` as one
   id.** It split them on whitespace, as the lists in `aria-describedby`,
   and said that `for="a b"` points at the ids "a" and "b", which do not
@@ -576,6 +678,46 @@ says so under "Breaking".
   Safari at 1.25x or 1.5x draw it a little differently, as any 1px border,
   and nothing after it moves. A page that coloured the line with
   `background` sets `border-block-start-color` instead.
+- **"When the server updates the page" says what htmx's history does.**
+  Back with htmx shows a copy of the page that htmx saved, with what the
+  components had written in it: a record stays open until the next update,
+  and a field warns about `data-lt-written`. The page, and a row on the
+  Field page, say to write `hx-history="false"` on such a page.
+- **`lt-term` says when its word is in a modal dialog and the entry is
+  not.** The browser makes everything outside a modal dialog inert, so the
+  card opened and could not be read by a screen reader, focused or
+  clicked, without a word. The component warns once in the console, and
+  the Term and Dialog pages say to put the entry inside the dialog.
+- **What the page arrived with no longer takes the user away from a field
+  when the script comes late.** An error summary in the page took the
+  focus from the field the user was typing in, and `lt-rows` scrolled the
+  page back up to the record the address pointed to. Both now act only
+  while nobody has acted: the focus is on `<body>`, or on a field the page
+  gave it with `autofocus`, so a failed sign-in still moves the focus to its
+  message. The record opens either way, and a link the user follows still
+  scrolls to it.
+- **An error summary shown again in place of a shown one carries on where
+  it was,** as with a morph. An `outerHTML` or out-of-band swap of the
+  shown box, as live validation with htmx does, took the focus from the
+  field the user was correcting. A hidden box replaced by a shown one is a
+  new message, and takes the focus as before.
+- **`<lt-dialog open>` inside something closed opens it first.** In a
+  closed `<details>`, a closed record or the panel of a tab that was not
+  selected, the dialog was made modal where nobody could see it, and the
+  page behind it was inert. What hides it is now opened first, as a link in
+  the error summary does, and opened again when the server's next round
+  closes it. In something that cannot be opened, as plain `hidden`, the
+  dialog stays closed and the console says so once. An open dialog hidden
+  in any way closes, as a close from the server does: by an attribute, a
+  rule in a stylesheet, a popover that closes, or a morph that moves it
+  into a hidden wrapper. A dialog left closed opens when an element it is
+  in changes `open` or `hidden`, or when the server sends `open` on the
+  `<dialog>` again. Shown in another way, as by a class or by Datastar's
+  `data-show`, it waits for the server's next round with `open` on the
+  `<dialog>`. A dialog in a closed outer dialog closes with it, without a
+  warning, and opens with it. Something that closes the `<details>` again
+  each time it is opened gets one warning, and the dialog stays closed,
+  rather than the two writing for ever.
 
 ## 0.51.0 (2026-12-05)
 

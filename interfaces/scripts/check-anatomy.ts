@@ -630,7 +630,7 @@ const cases: Case[] = [
   {
     builder: "toast",
     instance: { id: "messages" },
-    expected: `<lt-toast class="lt-toast" role="status" aria-live="polite" aria-atomic="false" data-ignore-morph></lt-toast>`,
+    expected: `<lt-toast class="lt-toast" data-ignore-morph></lt-toast>`,
   },
   {
     builder: "connectionStatus",

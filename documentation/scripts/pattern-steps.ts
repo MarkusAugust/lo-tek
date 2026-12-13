@@ -851,8 +851,9 @@ export async function confirmation(page: Page, open: Open, expect: Expect) {
     expect,
     "cancelled, the message",
     () =>
+      // The message, and not its text in the hidden status element.
       page
-        .locator("lt-toast")
+        .locator("lt-toast .lt-toast__message")
         .getByText("Job 222-0481 has been cancelled")
         .isVisible(),
     true,

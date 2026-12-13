@@ -60,6 +60,20 @@ class ContractTest {
     }
 
     @Test
+    fun `the word of a term says from the start that its card is closed`() {
+        // Safari exposes no state for an aria-expanded that only a script writes,
+        // on a page with a stylesheet linked in the body or a shadow root, and
+        // VoiceOver said neither collapsed nor expanded. Written in the markup, it does.
+        assertEquals("false", Lt.term(id = "term-act-of-god").word["aria-expanded"])
+    }
+
+    @Test
+    fun `the table's scroll box has no class constant, only Lt-tableScroll`() {
+        // The constant gave the class without tabindex, role and name, which Lt.tableScroll writes.
+        assertEquals(null, Dispatch.classes["table"]?.get("scroll"))
+    }
+
+    @Test
     fun `the class constants are the ones in the manifest`() {
         // `lt.card.title` and the like: a string on the function in TypeScript, a
         // set with the class here, with the same names on `Lt`.

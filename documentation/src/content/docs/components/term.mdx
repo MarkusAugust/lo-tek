@@ -21,10 +21,11 @@ A word in the text that shows its explanation from a glossary on the same page, 
     ```
 
     ```html
-    <!-- The word links to its entry in the glossary. The web component writes
-         the rest on the link. -->
+    <!-- The word links to its entry in the glossary. aria-expanded is in the
+         markup from the start, or Safari may not say whether the card is
+         open. The web component writes the rest on the link. -->
     <p>
-      A claim is paid out unless the death was an <lt-term><a href="#term-act-of-god">act of God</a></lt-term>.
+      A claim is paid out unless the death was an <lt-term><a href="#term-act-of-god" aria-expanded="false">act of God</a></lt-term>.
     </p>
 
     <!-- The entry is a <div> around a <dt> and a <dd>. The link has its id. -->
@@ -59,8 +60,8 @@ A word in the text that shows its explanation from a glossary on the same page, 
     ```
 
     ```tsx
-    // From /react: it also writes the `aria-expanded` that the web component
-    // needs on the link, so React and the web component agree.
+    // From /react, like every builder function in React. It writes
+    // `aria-expanded` on the link, as the web component does.
     import { lt } from "@lo-tek/interfaces/react"
     import "@lo-tek/interfaces/tokens.css"
 
@@ -123,7 +124,7 @@ A word in the text that shows its explanation from a glossary on the same page, 
          open, with the new text. -->
     <article id="policy">
       <p>
-        A claim is paid out unless the death was an <lt-term><a class="lt-term" href="#term-act-of-god" aria-details="term-act-of-god">act of God</a></lt-term>.
+        A claim is paid out unless the death was an <lt-term><a class="lt-term" href="#term-act-of-god" aria-details="term-act-of-god" aria-expanded="false">act of God</a></lt-term>.
       </p>
 
       <h2>Glossary</h2>
@@ -246,4 +247,5 @@ See [Customising](../../customising/).
 | A click goes to the glossary, and the console says `the link points to an id the page does not have` | No entry has the id in `href`. Write it on the entry's `<div>` |
 | The same, and the console says `the link points to something that is not a glossary entry` | The id has to be on a `<div>` in a `<dl>`, with a `<dt>` and a `<dd>` in it, and not on the `<dt>` |
 | A click on the word opens a closed section and goes to the entry there, without a card | The glossary is in an accordion, a tab or a record that is closed, where the browser cannot draw a card. The word then works as a link, and the next click shows the card |
+| In a modal dialog, the card opens and cannot be read by a screen reader or clicked, and the console says `the word is in a modal dialog` | The browser makes everything outside a modal dialog inert, the card too. Put the entry inside the dialog, in a glossary of its own |
 | `lotek check` does not find a word without an entry | In a template, the glossary can be in another file. The check only looks for it in a whole page, with `lotek check --rendered` or an address |

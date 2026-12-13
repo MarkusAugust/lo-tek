@@ -24,10 +24,10 @@ it.
 3. **No hard-coded colours or pixels.** `var(--lt-color-…)` and
    `var(--lt-spacing-…)`.
 4. **`defineLt*()` runs at the top of `main.tsx`,** not in a `useEffect`
-   (`<lt-rows>` on a page rendered on a server is the exception, see section
-   5), and a boolean attribute on a web component is set as
-   `open={isOpen || undefined}`. The two other ways of writing it are each
-   wrong in one of the React versions.
+   (`<lt-rows>` and `<lt-dialog>` on a page rendered on a server are the
+   exceptions, see section 5), and a boolean attribute on a web component is
+   set as `open={isOpen || undefined}`. The two other ways of writing it are
+   each wrong in one of the React versions.
 5. **The types are your check.** `lt.button({ variant })` from
    `@lo-tek/interfaces/react` turns a variant that does not exist into a
    compile error, and `@lo-tek/interfaces/react-jsx`, imported once in a
@@ -280,9 +280,9 @@ so is what is in it.
 Three rules apply to all of them:
 
 1. **`defineLt*()` runs once** at the top of the module, before `createRoot`,
-   not in a `useEffect`. The one exception is `<lt-rows>` on a page rendered
-   on a server, in section 5. The import has no side effect on its own; it is
-   the `define` call that registers the element.
+   not in a `useEffect`. The exceptions are `<lt-rows>` and `<lt-dialog>` on a
+   page rendered on a server, in section 5. The import has no side effect on
+   its own; it is the `define` call that registers the element.
 2. **Boolean attributes are true as long as they are present.**
    `hidden="false"`, `disabled="false"` and `open="false"` turn it *on*. To
    turn any of them off, remove the attribute entirely.
@@ -306,8 +306,8 @@ Three rules apply to all of them:
 | `<lt-term>` | frame | `@lo-tek/interfaces/term.css` | `defineLtTerm()` from `@lo-tek/interfaces/term` | none | none | `lt-term` on `<a href>`<br>`lt-term__entry` on `<div>` |
 | `<lt-suggestion>` | frame | `@lo-tek/interfaces/suggestion.css` | `defineLtSuggestion()` from `@lo-tek/interfaces/suggestion` | `prefiltered` (flag)<br>`count-none` (text)<br>`count-zero` (text)<br>`count-one` (text)<br>`count-two` (text)<br>`count-few` (text)<br>`count-many` (text)<br>`count-other` (text)<br>`server-controlled` (flag) | `suggestion-select` (value, label) | `lt-suggestion__list` on `<ul>`, `<ol>`, `<menu>`<br>`lt-suggestion__empty` on `<p>` or another that fits<br>`lt-suggestion__option` on `<li>`<br>`lt-suggestion__value` on `<input type="hidden">` |
 | `<lt-dialog>` | frame | `@lo-tek/interfaces/dialog.css` | `defineLtDialog()` from `@lo-tek/interfaces/dialog` | `open` (flag)<br>`server-controlled` (flag) | `dialog-toggle` (open, returnValue) | `lt-dialog` on `<dialog>` (`data-color`: brand, info, success, warning, danger)<br>`lt-dialog__body` on `<div>` or another that fits<br>`lt-dialog__title` on `<h1>`, `<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>` or another that fits<br>`lt-dialog__footer` on `<form>`, `<div>` or another that fits<br>`lt-dialog__header` on `<div>` or another that fits<br>`lt-dialog__subtitle` on `<p>` or another that fits |
-| `<lt-toast>` | standalone | `@lo-tek/interfaces/toast.css` | `defineLtToast()` from `@lo-tek/interfaces/toast` | `duration` (number)<br>`close-label` (text) | `toast-dismiss` | `lt-toast` on `<lt-toast>`<br>`lt-toast__message` on `<div>`<br>`lt-toast__close` on `<button>` |
-| `<lt-session-timeout>` | frame | `@lo-tek/interfaces/session-timeout.css` | `defineLtSessionTimeout()` from `@lo-tek/interfaces/session-timeout` | `warn-at` (number)<br>`expires-at` (number)<br>`activity-interval` (number) | `session-warn`<br>`session-extend`<br>`session-logout`<br>`session-expired`<br>`session-activity` | `lt-session-timeout` on `<lt-session-timeout>`<br>`lt-session-timeout__dialog` on `<dialog>`<br>`lt-session-timeout__title` on `<h1>`, `<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>` or another that fits<br>`lt-session-timeout__text` on `<p>` or another that fits<br>`lt-session-timeout__count` on `<span>` or another that fits<br>`lt-session-timeout__actions` on `<form>` |
+| `<lt-toast>` | standalone | `@lo-tek/interfaces/toast.css` | `defineLtToast()` from `@lo-tek/interfaces/toast` | `duration` (number)<br>`close-label` (text) | `toast-dismiss` | `lt-toast` on `<lt-toast>`<br>`lt-toast__status` on `<div>`<br>`lt-toast__message` on `<div>`<br>`lt-toast__close` on `<button>` |
+| `<lt-session-timeout>` | frame | `@lo-tek/interfaces/session-timeout.css` | `defineLtSessionTimeout()` from `@lo-tek/interfaces/session-timeout` | `warn-at` (number)<br>`expires-at` (number)<br>`activity-interval` (number) | `session-warn`<br>`session-extend`<br>`session-logout`<br>`session-expired`<br>`session-activity` | `lt-session-timeout` on `<lt-session-timeout>`<br>`lt-session-timeout__dialog` on `<dialog>`<br>`lt-session-timeout__title` on `<h1>`, `<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>` or another that fits<br>`lt-session-timeout__text` on `<p>` or another that fits<br>`lt-session-timeout__count` on `<span>` or another that fits<br>`lt-session-timeout__description` on `<span>` or another that fits<br>`lt-session-timeout__actions` on `<form>` |
 | `<lt-connection-status>` | standalone | `@lo-tek/interfaces/connection-status.css` | `defineLtConnectionStatus()` from `@lo-tek/interfaces/connection-status` | `offline-text` (text)<br>`online-text` (text) | `connection-lost`<br>`connection-restored` | `lt-connection-status` on `<lt-connection-status>`<br>`lt-connection-status__bar` on `<div>` |
 
 None of them uses shadow DOM. The content is in plain DOM, so `querySelector`,
@@ -345,19 +345,24 @@ wiring on the elements before React hydrates, and with server rendering React
 reports mismatches on the label, the field and the error text. Without a
 server it works, but `lt.field()` is the way in both.
 
-`<lt-rows>` marks the content of the closed records in the same way, and no
-builder function writes that for it. On a page rendered on a server, register
-it after React has hydrated, in a `useEffect` at the root, and the other web
-components one by one at the top of the module, as `defineLtTabs()`, since
-`defineLt()` registers `<lt-rows>` too:
+`<lt-rows>` marks the content of the closed records in the same way, and
+`<lt-dialog>` opens the closed `<details>`, record or tab that a dialog sent
+open is in. No builder function writes that for them. On a page rendered on a
+server, register these two after React has hydrated, in a `useEffect` at the
+root, and the other web components one by one at the top of the module, as
+`defineLtTabs()`, since `defineLt()` registers all of them:
 
 ```tsx
 // Root.tsx, around the app, on a page rendered on a server
+import { defineLtDialog } from "@lo-tek/interfaces/dialog"
 import { defineLtRows } from "@lo-tek/interfaces/rows"
 import { type ReactNode, useEffect } from "react"
 
 export function Root({ children }: { children: ReactNode }) {
-  useEffect(() => defineLtRows(), [])
+  useEffect(() => {
+    defineLtRows()
+    defineLtDialog()
+  }, [])
   return children
 }
 ```

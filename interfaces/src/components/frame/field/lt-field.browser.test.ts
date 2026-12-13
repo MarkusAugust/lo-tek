@@ -2029,3 +2029,43 @@ describe("lt-field and a control a server update replaced", () => {
     })
   }
 })
+
+/*
+ * A control that a script puts in a moment after the field has connected,
+ * as a client-only island or a lazy date picker does. The field wires it
+ * when it comes, so a warning that there is no control was a false alarm.
+ * The island's empty element is what says that something is still to come.
+ */
+describe("lt-field and a control that comes later", () => {
+  beforeAll(() => {
+    defineLtField()
+  })
+
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  for (const ms of [300, 1500])
+    it(`wires a control that comes ${ms} ms later, and says nothing`, async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+      const surface = mount(`
+        <lt-field>
+          <label class="lt-label" for="deliver-${ms}">Deliver by</label>
+          <astro-island></astro-island>
+          <p class="lt-help-text">The crew needs a day's warning.</p>
+          <p class="lt-error-text" hidden>Enter the date the job is due.</p>
+        </lt-field>`)
+      await wait(ms)
+      const input = document.createElement("input")
+      input.className = "lt-input"
+      input.id = `deliver-${ms}`
+      surface.querySelector("astro-island")?.replaceWith(input)
+      await wait(1200)
+      ;(surface.querySelector(".lt-error-text") as HTMLElement).hidden = false
+      await waitForPaint()
+      await waitForPaint()
+
+      expect(input.getAttribute("aria-describedby")).toMatch(/help.*error/)
+      expect(input.getAttribute("aria-invalid")).toBe("true")
+      expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([])
+      warn.mockRestore()
+    })
+})

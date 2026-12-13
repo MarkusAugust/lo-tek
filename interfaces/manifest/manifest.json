@@ -279,7 +279,7 @@
     },
     "lt-term": {
       "link": "https://lo-tek.sobernetics.no/components/term/",
-      "description": "A word in the text that shows its glossary entry in a card by the word. A link to the entry's id is enough; the component sets the class, `aria-details` and `aria-expanded` on the link, and shows the entry itself in the top layer while the card is open. Without JavaScript the word is a link to the glossary.",
+      "description": "A word in the text that shows its glossary entry in a card by the word. A link to the entry's id with `aria-expanded=\"false\"` is enough; the component sets the class and `aria-details` on the link, keeps `aria-expanded` up to date, and shows the entry itself in the top layer while the card is open. `aria-expanded` is in the markup from the start, since Safari may not announce one only a script writes. Without JavaScript the word is a link to the glossary.",
       "attributes": {},
       "parts": {
         "word": {
@@ -491,21 +491,25 @@
         }
       },
       "removed": {
-        "label": "The region has no name since 0.45.0: Safari announces nothing put into a named live region, so VoiceOver said nothing about the messages. Take `label` away, and `aria-label` with it.",
-        "aria-label": "The region has no name since 0.45.0: Safari announces nothing put into a named live region, so VoiceOver said nothing about the messages. Take `aria-label` away.",
-        "aria-labelledby": "The region has no name since 0.45.0: Safari announces nothing put into a named live region, so VoiceOver said nothing about the messages. Take `aria-labelledby` away.",
-        "title": "The region has no name since 0.45.0: Safari announces nothing put into a named live region, so VoiceOver said nothing about the messages. Take `title` away."
+        "label": "The region has no name: it is not a region a screen reader lists, and the web component announces the messages through a status element of its own. Take `label` away, and `aria-label` with it.",
+        "aria-label": "The region has no name: it is not a region a screen reader lists, and the web component announces the messages through a status element of its own. Take `aria-label` away.",
+        "aria-labelledby": "The region has no name: it is not a region a screen reader lists, and the web component announces the messages through a status element of its own. Take `aria-labelledby` away.",
+        "title": "The region has no name: it is not a region a screen reader lists, and the web component announces the messages through a status element of its own. Take `title` away.",
+        "role": "The region is not live since 1.0: the web component announces each message through a status element of its own, and a live region read each message twice, once with its close button. Take `role` away.",
+        "aria-live": "The region is not live since 1.0: the web component announces each message through a status element of its own, and a live region read each message twice, once with its close button. Take `aria-live` away.",
+        "aria-atomic": "The region is not live since 1.0: the web component announces each message through a status element of its own, and a live region read each message twice, once with its close button. Take `aria-atomic` away."
       },
       "events": {
         "toast-dismiss": {}
       },
       "generatedIds": [
-        "lt-toast-message"
+        "lt-toast-message",
+        "lt-toast-status"
       ]
     },
     "lt-session-timeout": {
       "link": "https://lo-tek.sobernetics.no/components/session-timeout/",
-      "description": "Warns before a signed-in session expires, and counts down. The renderer writes the dialog and the text inside the element: a `<dialog>` with `.lt-session-timeout__count` for the number, `[role=status]` for the announcement and the buttons in a `<form method=\"dialog\">`. Dispatches `session-warn` when the dialog opens, `session-extend` when the user wants to continue, `session-logout` when the user logs out with a button that closes the dialog, `session-expired` when time is up, and `session-activity` at most once per `activity-interval` while the user is active, so the app can keep the server session alive.",
+      "description": "Warns before a signed-in session expires, and counts down. The renderer writes the dialog and the text inside the element: a `<dialog>` with `.lt-session-timeout__count` for the number, `[role=status]` for the announcement, a hidden `.lt-session-timeout__description` that `aria-describedby` on the dialog points at, and the buttons in a `<form method=\"dialog\">`. Dispatches `session-warn` when the dialog opens, `session-extend` when the user wants to continue, `session-logout` when the user logs out with a button that closes the dialog, `session-expired` when time is up, and `session-activity` at most once per `activity-interval` while the user is active, so the app can keep the server session alive.",
       "attributes": {
         "warn-at": {
           "type": "number",
@@ -553,6 +557,11 @@
           "description": "The announcement. The element is left empty, and the component fills it.",
           "content": "none"
         },
+        "description": {
+          "selector": ".lt-session-timeout__description",
+          "description": "The dialog's description, which its `aria-describedby` points at: a hidden element, left empty, that the component fills with the paragraph and the time in words, so the time is read as the warning opens.",
+          "content": "none"
+        },
         "button": {
           "selector": "form[method=\"dialog\" i] button",
           "description": "The buttons in `<form method=\"dialog\">`, which extend the session or log out.",
@@ -568,6 +577,7 @@
         "session-activity": {}
       },
       "generatedIds": [
+        "lt-session-timeout-description",
         "lt-session-timeout-title"
       ]
     },
@@ -2716,6 +2726,11 @@
           "description": "The announcement. Left empty, and the component fills it.",
           "content": "none"
         },
+        "description": {
+          "selector": ".lt-session-timeout__description",
+          "description": "The dialog's description, hidden. Left empty, and the component fills it with the time in words.",
+          "content": "none"
+        },
         "actions": {
           "selector": ".lt-session-timeout__actions",
           "description": "The button row, a `<form method=\"dialog\">`.",
@@ -2762,6 +2777,11 @@
         "status": {
           "selector": "[role='status']",
           "description": "The announcement, which the component fills.",
+          "content": "none"
+        },
+        "description": {
+          "selector": ".lt-session-timeout__description",
+          "description": "The dialog's description, hidden, which the component fills.",
           "content": "none"
         },
         "actions": {
@@ -2827,6 +2847,23 @@
       "attributes": {}
     },
     "lt-session-timeout__count": {
+      "component": "session-timeout",
+      "title": "Session Timeout",
+      "description": "Warns before a logged-in session expires, and counts down. You write the dialog, the component keeps the time.",
+      "link": "https://lo-tek.sobernetics.no/components/session-timeout/",
+      "content": "none",
+      "partOf": "lt-session-timeout",
+      "tags": [
+        {
+          "tag": "span"
+        },
+        {
+          "tag": "*"
+        }
+      ],
+      "attributes": {}
+    },
+    "lt-session-timeout__description": {
       "component": "session-timeout",
       "title": "Session Timeout",
       "description": "Warns before a logged-in session expires, and counts down. You write the dialog, the component keeps the time.",
@@ -3064,6 +3101,19 @@
       "tags": [
         {
           "tag": "lt-toast"
+        }
+      ],
+      "attributes": {}
+    },
+    "lt-toast__status": {
+      "component": "toast",
+      "title": "Toast",
+      "description": "A queue of short messages in the corner of the screen. Standalone component.",
+      "link": "https://lo-tek.sobernetics.no/components/toast/",
+      "content": "free",
+      "tags": [
+        {
+          "tag": "div"
         }
       ],
       "attributes": {}
@@ -7505,8 +7555,8 @@
     },
     {
       "name": "sessionTimeout",
-      "description": "The attributes for the warning that a signed-in session is about to expire.\n\nThe renderer writes the dialog and all of the text, in its own language and with its own translation tool. The component only keeps time: it opens and closes the dialog, fills in the number and announces the countdown.\n\nThe buttons are plain buttons in a `<form method=\"dialog\">`. The browser closes the dialog and sets `returnValue` to the button's `value`, and the component reads it. `data-ignore-morph` asks Datastar's morph to leave the warning alone. Without it the morph takes `open` and the number while the dialog is in the top layer. The component puts `open` back, and the number comes back on the next tick. With the attribute the number stays the whole time.",
-      "example": "const session = lt.sessionTimeout({ titleId: \"session-title\" })\n\n<lt-session-timeout {...session.host}>\n  <dialog {...session.dialog}>\n    <h2 {...session.title}>Your session is ending</h2>\n    <p {...session.text}>\n      Your session on the Lattice ends in <span {...session.count}></span>. Unsaved routes will be lost.\n    </p>\n    <span {...session.live}></span>\n    <form {...session.actions}>\n      <button {...session.extend}>Stay connected</button>\n      <button {...session.logout}>Log out</button>\n    </form>\n  </dialog>\n</lt-session-timeout>",
+      "description": "The attributes for the warning that a signed-in session is about to expire.\n\nThe renderer writes the dialog and all of the text, in its own language and with its own translation tool. The component only keeps time: it opens and closes the dialog, fills in the number and announces the countdown.\n\nThe buttons are plain buttons in a `<form method=\"dialog\">`. The browser closes the dialog and sets `returnValue` to the button's `value`, and the component reads it. `data-ignore-morph` asks Datastar's morph to leave the warning alone. Without it the morph takes `open` and the number while the dialog is in the top layer. The component puts `open` back, and the number comes back on the next tick. With the attribute the number stays the whole time.\n\nThe dialog's `aria-describedby` points at `description`, a hidden element the component fills with the paragraph and the time in words. An `alertdialog` is read with its name and description as the focus moves into it, and that is when the time left must be said. The status is filled before the dialog opens, and Firefox and VoiceOver said nothing from it. The description is not the status, since Firefox gives no description from an element with `role=\"status\"`.",
+      "example": "const session = lt.sessionTimeout({ titleId: \"session-title\" })\n\n<lt-session-timeout {...session.host}>\n  <dialog {...session.dialog}>\n    <h2 {...session.title}>Your session is ending</h2>\n    <p {...session.text}>\n      Your session on the Lattice ends in <span {...session.count}></span>. Unsaved routes will be lost.\n    </p>\n    <span {...session.live}></span>\n    <span {...session.description}></span>\n    <form {...session.actions}>\n      <button {...session.extend}>Stay connected</button>\n      <button {...session.logout}>Log out</button>\n    </form>\n  </dialog>\n</lt-session-timeout>",
       "options": [
         {
           "name": "titleId",
@@ -7515,6 +7565,15 @@
             "kind": "text"
           },
           "description": "Id of the heading. The dialog takes its name from it with `aria-labelledby`. Make it from a key in the data, never from the loop index or a counter, so it is unique on the page and the same on every render.",
+          "stableId": true
+        },
+        {
+          "name": "descriptionId",
+          "required": false,
+          "type": {
+            "kind": "text"
+          },
+          "description": "Id of the hidden element with the time left in words, which the dialog points at with `aria-describedby`. Derived from `titleId` if left out.",
           "stableId": true
         },
         {
@@ -7563,6 +7622,9 @@
           "live": {
             "kind": "attributes"
           },
+          "description": {
+            "kind": "attributes"
+          },
           "actions": {
             "kind": "attributes"
           },
@@ -7571,198 +7633,6 @@
           },
           "logout": {
             "kind": "attributes"
-          }
-        }
-      },
-      "table": {
-        "kind": "group",
-        "fields": {
-          "host": {
-            "base": {
-              "class": "lt-session-timeout",
-              "data-ignore-morph": ""
-            },
-            "options": {
-              "warnAt": {
-                "cases": {},
-                "template": {
-                  "warn-at": "{warnAt}"
-                }
-              },
-              "expiresAt": {
-                "cases": {},
-                "template": {
-                  "expires-at": "{expiresAt}"
-                }
-              },
-              "activityInterval": {
-                "cases": {},
-                "template": {
-                  "activity-interval": "{activityInterval}"
-                }
-              }
-            }
-          },
-          "dialog": {
-            "base": {
-              "class": "lt-session-timeout__dialog",
-              "role": "alertdialog",
-              "aria-labelledby": "{titleId}"
-            },
-            "options": {
-              "warnAt": {
-                "cases": {},
-                "template": {}
-              },
-              "expiresAt": {
-                "cases": {},
-                "template": {}
-              },
-              "activityInterval": {
-                "cases": {},
-                "template": {}
-              }
-            }
-          },
-          "title": {
-            "base": {
-              "class": "lt-session-timeout__title",
-              "id": "{titleId}"
-            },
-            "options": {
-              "warnAt": {
-                "cases": {},
-                "template": {}
-              },
-              "expiresAt": {
-                "cases": {},
-                "template": {}
-              },
-              "activityInterval": {
-                "cases": {},
-                "template": {}
-              }
-            }
-          },
-          "text": {
-            "base": {
-              "class": "lt-session-timeout__text"
-            },
-            "options": {
-              "warnAt": {
-                "cases": {},
-                "template": {}
-              },
-              "expiresAt": {
-                "cases": {},
-                "template": {}
-              },
-              "activityInterval": {
-                "cases": {},
-                "template": {}
-              }
-            }
-          },
-          "count": {
-            "base": {
-              "class": "lt-session-timeout__count",
-              "aria-hidden": "true"
-            },
-            "options": {
-              "warnAt": {
-                "cases": {},
-                "template": {}
-              },
-              "expiresAt": {
-                "cases": {},
-                "template": {}
-              },
-              "activityInterval": {
-                "cases": {},
-                "template": {}
-              }
-            }
-          },
-          "live": {
-            "base": {
-              "class": "lt-sr-only",
-              "role": "status"
-            },
-            "options": {
-              "warnAt": {
-                "cases": {},
-                "template": {}
-              },
-              "expiresAt": {
-                "cases": {},
-                "template": {}
-              },
-              "activityInterval": {
-                "cases": {},
-                "template": {}
-              }
-            }
-          },
-          "actions": {
-            "base": {
-              "class": "lt-session-timeout__actions",
-              "method": "dialog"
-            },
-            "options": {
-              "warnAt": {
-                "cases": {},
-                "template": {}
-              },
-              "expiresAt": {
-                "cases": {},
-                "template": {}
-              },
-              "activityInterval": {
-                "cases": {},
-                "template": {}
-              }
-            }
-          },
-          "extend": {
-            "base": {
-              "class": "lt-button",
-              "value": "extend"
-            },
-            "options": {
-              "warnAt": {
-                "cases": {},
-                "template": {}
-              },
-              "expiresAt": {
-                "cases": {},
-                "template": {}
-              },
-              "activityInterval": {
-                "cases": {},
-                "template": {}
-              }
-            }
-          },
-          "logout": {
-            "base": {
-              "class": "lt-button",
-              "data-variant": "secondary",
-              "value": "logout"
-            },
-            "options": {
-              "warnAt": {
-                "cases": {},
-                "template": {}
-              },
-              "expiresAt": {
-                "cases": {},
-                "template": {}
-              },
-              "activityInterval": {
-                "cases": {},
-                "template": {}
-              }
-            }
           }
         }
       },
@@ -7787,6 +7657,10 @@
         "live": {
           "element": "lt-session-timeout",
           "part": "status"
+        },
+        "description": {
+          "element": "lt-session-timeout",
+          "part": "description"
         },
         "extend": {
           "element": "lt-session-timeout",
@@ -7833,6 +7707,9 @@
         "options": {
           "titleId": {
             "hole": "title-id"
+          },
+          "descriptionId": {
+            "tool": "Left out: the id of the description is made from the heading's."
           },
           "expiresAt": {
             "tool": "The server says when the session ends."
@@ -7886,6 +7763,12 @@
                     "tag": "span",
                     "from": [
                       "sessionTimeout.live"
+                    ]
+                  },
+                  {
+                    "tag": "span",
+                    "from": [
+                      "sessionTimeout.description"
                     ]
                   },
                   {
@@ -8268,20 +8151,12 @@
       "description": "The attributes for a field with a suggestion list.\n\nThe server writes both the field and the list. The web component filters, handles the arrow keys and keeps `aria-activedescendant` in sync. It renders nothing: it used to create the whole field itself, and then there was nothing to fill in before the script had run.\n\nNo preserve list. The attributes that change while the user types are set by the web component, and it sets them back when a patch strips them. If something else has already filtered, set `prefiltered` on `<lt-suggestion>`, and the web component leaves both the options and the empty message alone. If the server should also decide whether the list is expanded and which option is highlighted, set `server-controlled` as well.",
       "options": [
         {
-          "name": "warning",
+          "name": "help",
           "required": false,
           "type": {
             "kind": "flag"
           },
-          "description": "The field has a warning: an error text with the variant `warning`. It is read out with the control, and the field is not invalid because of it."
-        },
-        {
-          "name": "invalid",
-          "required": false,
-          "type": {
-            "kind": "flag"
-          },
-          "description": "The field is invalid: shows the error text and sets `aria-invalid`."
+          "description": "The field has a help text to connect with `aria-describedby`."
         },
         {
           "name": "error",
@@ -8292,40 +8167,12 @@
           "description": "The field has an error text. It is hidden until the field is invalid."
         },
         {
-          "name": "disabled",
+          "name": "warning",
           "required": false,
           "type": {
             "kind": "flag"
           },
-          "description": "The control is disabled."
-        },
-        {
-          "name": "required",
-          "required": false,
-          "type": {
-            "kind": "values",
-            "values": [
-              "symbol",
-              "text"
-            ]
-          },
-          "description": "Marks the label as required."
-        },
-        {
-          "name": "optional",
-          "required": false,
-          "type": {
-            "kind": "flag"
-          },
-          "description": "Marks the label as optional."
-        },
-        {
-          "name": "help",
-          "required": false,
-          "type": {
-            "kind": "flag"
-          },
-          "description": "The field has a help text to connect with `aria-describedby`."
+          "description": "The field has a warning: an error text with the variant `warning`. It is read out with the control, and the field is not invalid because of it."
         },
         {
           "name": "helpId",
@@ -8353,6 +8200,42 @@
           },
           "description": "A separate id for the warning. Derived from `id` if left out.",
           "stableId": true
+        },
+        {
+          "name": "required",
+          "required": false,
+          "type": {
+            "kind": "values",
+            "values": [
+              "symbol",
+              "text"
+            ]
+          },
+          "description": "Marks the label as required."
+        },
+        {
+          "name": "optional",
+          "required": false,
+          "type": {
+            "kind": "flag"
+          },
+          "description": "Marks the label as optional."
+        },
+        {
+          "name": "invalid",
+          "required": false,
+          "type": {
+            "kind": "flag"
+          },
+          "description": "The field is invalid: shows the error text and sets `aria-invalid`."
+        },
+        {
+          "name": "disabled",
+          "required": false,
+          "type": {
+            "kind": "flag"
+          },
+          "description": "The control is disabled."
         },
         {
           "name": "describedBy",
@@ -8882,7 +8765,6 @@
         }
       },
       "classes": {
-        "scroll": "lt-table-scroll",
         "select": "lt-table__select",
         "opener": "lt-table__opener",
         "content": "lt-table__content"
@@ -9635,7 +9517,7 @@
     },
     {
       "name": "term",
-      "description": "The attributes for a word in the text that is explained in a glossary on the same page.\n\nOnly what holds without JavaScript: the word is a link to the entry, and `aria-details` says the entry explains it. `<lt-term>` around the link opens the entry as a card by the word, and writes `aria-expanded`.",
+      "description": "The attributes for a word in the text that is explained in a glossary on the same page.\n\nThe word is a link to the entry, and `aria-details` says the entry explains it. `<lt-term>` around the link opens the entry as a card by the word, and keeps `aria-expanded` up to date.\n\n`aria-expanded=\"false\"` is written from the start. Safari exposes no state for an `aria-expanded` that only a script writes, on a page with a stylesheet linked in the body or with the word in a shadow root, and VoiceOver then said neither collapsed nor expanded (Safari 27.2 on macOS 27.2, 2026-12-13). In the markup, the state is announced.",
       "example": "const signal = lt.term({ id: \"term-signal\" })\n\n<p>Datastar keeps <lt-term><a {...signal.word}>signals</a></lt-term> in the browser.</p>\n<dl>\n  <div {...signal.entry}><dt>Signal</dt><dd>A value Datastar keeps in the browser.</dd></div>\n</dl>",
       "options": [
         {
@@ -9793,7 +9675,7 @@
     },
     {
       "name": "toast",
-      "description": "The attributes for the toast region.\n\nThe region is `role=\"status\"` and not `role=\"alert\"`. A message that comes because something went well should not interrupt what the screen reader is doing.\n\nThe region has no name. Safari announces nothing put into a live region with an accessible name, whether it comes from `aria-label`, `aria-labelledby` or `title`, and a named region left VoiceOver silent about every message (Safari 27.2, 2026-11-16, measured with `check-accessibility-safari.ts` and by ear; not found documented). WAI-ARIA does not require a name for `status`, and the name is never spoken with a message.\n\n`data-ignore-morph` is not optional. `<lt-toast>` creates and removes its message elements inside the region, and without the attribute the Datastar morph tears them away at the next patch, because the server's version of the region is empty. The attribute must be in the HTML the server sends: the component cannot set it on itself, since the morph reads it from the server's node.",
+      "description": "The attributes for the toast region.\n\nThe region is not a live region. Before 1.0 it was `role=\"status\"`, and each message was announced as it was added, its close button with it: a screen reader read \"Close message\", or \"×\", after every message. The web component now announces the text of each message through a status element of its own, hidden from sight, and the visible messages with their buttons are not read out as they come.\n\n`data-ignore-morph` is not optional. `<lt-toast>` creates and removes its message elements inside the region, and without the attribute the Datastar morph tears them away at the next patch, because the server's version of the region is empty. The attribute must be in the HTML the server sends: the component cannot set it on itself, since the morph reads it from the server's node.",
       "options": [
         {
           "name": "closeLabel",
@@ -9824,9 +9706,6 @@
           "host": {
             "base": {
               "class": "lt-toast",
-              "role": "status",
-              "aria-live": "polite",
-              "aria-atomic": "false",
               "data-ignore-morph": ""
             },
             "options": {
