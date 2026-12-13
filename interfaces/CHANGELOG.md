@@ -492,6 +492,13 @@ says so under "Breaking".
   counted for it. Thousands of fields that never close, each in the one
   before, took the square of their number, and now take a time that grows
   with them.
+- **`lt-dialog` leaves the focus where it is when it makes a dialog the
+  server sent open modal, and the focus is already inside it.** The error
+  summary of a form answered with 422 focuses itself first, and
+  `showModal()` then moved the focus to the first control in the dialog: in
+  every engine when a button stood before the summary, and in Firefox also
+  when the summary came first. A field the user had started typing in
+  before the script arrived lost the focus the same way.
 
 ## 0.51.0 (2026-12-05)
 

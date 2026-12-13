@@ -18,6 +18,8 @@ import {
 import { attr } from "../../../testing/markup"
 import { recipePage } from "../../../testing/recipe-pages"
 import { replace } from "../../../testing/update"
+import { errorSummary } from "../error-summary/error-summary"
+import { defineLtErrorSummary } from "../error-summary/lt-error-summary"
 import { dialog } from "./dialog"
 import { defineLtDialog } from "./lt-dialog"
 
@@ -233,6 +235,81 @@ describe("lt-dialog", () => {
     // move focus, so that alone does not tell them apart.
     expect(d.matches(":modal")).toBe(true)
     expect(d.contains(document.activeElement)).toBe(true)
+  })
+
+  /*
+   * The server sends the dialog open, and the script arrives after something
+   * inside it has the focus: the error summary of a form answered with 422,
+   * which `defineLt()` defines before the dialog and which focuses itself, or
+   * a field the user had started typing in. `showModal()` runs the dialog
+   * focusing steps whether or not the focus is inside already, and moved it to
+   * the first control. With a button before the box that happened in every
+   * engine, and in Firefox also with the box first, since the spec's focus
+   * delegate must be sequentially focusable and the box has `tabindex="-1"`.
+   * Each test has tags of its own, so nothing is defined before the markup is
+   * on the page.
+   */
+  let lateCount = 0
+
+  function sentOpen(content: (tag: string) => string) {
+    const tag = `late-${++lateCount}`
+    mount(`
+      <lt-dialog-${tag} open>
+        <dialog class="lt-dialog" aria-labelledby="t" open>
+          <h2 id="t">Edit Ash</h2>
+          ${content(tag)}
+        </dialog>
+      </lt-dialog-${tag}>`)
+    return { tag, d: document.querySelector("dialog") as HTMLDialogElement }
+  }
+
+  const form = (tag: string, before: string, autofocus = "") => `
+    ${before}
+    <form>
+      <lt-error-summary-${tag} ${attr(errorSummary({ count: 1, id: "errors" }).host)}${autofocus}>
+        <h3 id="errors-title">The form has one error</h3>
+        <ul><li><a href="#name">Enter the name</a></li></ul>
+      </lt-error-summary-${tag}>
+      <label for="name">Name</label><input id="name" aria-invalid="true">
+    </form>`
+
+  const CLOSE = `<button type="button" id="close">Close</button>`
+
+  for (const before of ["", CLOSE])
+    it(`keeps the focus on the error summary sent shown in it${before ? ", behind a button" : ""}`, async () => {
+      const { tag, d } = sentOpen((tag) => form(tag, before))
+      // The order of `defineLt()`.
+      defineLtErrorSummary(`lt-error-summary-${tag}`)
+      defineLtDialog(`lt-dialog-${tag}`)
+      await waitForPaint()
+
+      expect(d.matches(":modal")).toBe(true)
+      expect(document.activeElement?.id).toBe("errors")
+    })
+
+  it("keeps the focus in the field the user typed in before the script arrived", async () => {
+    const { tag, d } = sentOpen(
+      () => `${CLOSE}<label for="name">Name</label><input id="name">`,
+    )
+    const field = document.getElementById("name") as HTMLInputElement
+    field.focus()
+    defineLtDialog(`lt-dialog-${tag}`)
+    await waitForPaint()
+
+    expect(d.matches(":modal")).toBe(true)
+    expect(document.activeElement).toBe(field)
+  })
+
+  it("moves the focus in as before when the summary leaves it alone", async () => {
+    const { tag, d } = sentOpen((tag) =>
+      form(tag, CLOSE, ` data-autofocus="false"`),
+    )
+    defineLtErrorSummary(`lt-error-summary-${tag}`)
+    defineLtDialog(`lt-dialog-${tag}`)
+    await waitForPaint()
+
+    expect(d.matches(":modal")).toBe(true)
+    expect(document.activeElement?.id).toBe("close")
   })
 
   it("leaves it closed when the server says nothing", async () => {

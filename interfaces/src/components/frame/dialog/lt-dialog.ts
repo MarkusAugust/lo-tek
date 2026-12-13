@@ -509,7 +509,7 @@ export class LtDialog extends HostElement {
     if (!this.open && this.appOpened === dialog) {
       if (!modal && dialog.open) {
         dialog.removeAttribute("open")
-        dialog.showModal()
+        showModal(dialog)
       }
       return
     }
@@ -540,7 +540,7 @@ export class LtDialog extends HostElement {
        * value cancelled something the user never asked for.
        */
       dialog.returnValue = ""
-      dialog.showModal()
+      showModal(dialog)
       this.notify(true)
     } else if (!this.open && (modal || dialog.open)) {
       /*
@@ -563,6 +563,39 @@ export class LtDialog extends HostElement {
       this.notify(false, dialog.returnValue)
     }
   }
+}
+
+/**
+ * `showModal()`, leaving a focus that is already inside the dialog where it is.
+ *
+ * `showModal()` runs the dialog focusing steps also when the focus is inside
+ * the dialog, and moves it to the first control. A dialog the server sends
+ * open is a box on the page until the script arrives, and by then something
+ * in it can have the focus: the error summary of a form answered with 422,
+ * which `defineLt()` defines first and which focuses itself, or a field the
+ * user has started typing in. The focus went to the close button, and what
+ * the user typed went into another field. In Firefox it left the box also
+ * when the box came first, since the spec's focus delegate must be
+ * sequentially focusable, and the box has `tabindex="-1"`.
+ *
+ * Documented: https://html.spec.whatwg.org/multipage/interactive-elements.html#dialog-focusing-steps
+ *
+ * The element in a shadow root is the one given the focus back: focusing its
+ * host would move it to the first control in there.
+ */
+function showModal(dialog: HTMLDialogElement): void {
+  const root = dialog.getRootNode() as Document | ShadowRoot
+  const inside = root.activeElement
+  let focused = inside
+  while (focused?.shadowRoot?.activeElement)
+    focused = focused.shadowRoot.activeElement
+  dialog.showModal()
+  if (
+    inside !== dialog &&
+    dialog.contains(inside) &&
+    focused instanceof HTMLElement
+  )
+    focused.focus()
 }
 
 export function defineLtDialog(tagName: string = LT_DIALOG_TAG): void {
