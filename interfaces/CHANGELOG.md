@@ -554,14 +554,16 @@ says so under "Breaking".
   could be dragged sideways. The text beside the button, also the bare
   `<span>` a server writes, can now shrink, and breaks a word that does not
   fit.
-- **What is disabled looks disabled in high contrast mode.** A button, a
-  link styled as a button, a tag, a label, a link and the "Next" of the
-  pagination with `aria-disabled="true"`, the legend of a disabled
-  fieldset and the label of a disabled control before `<lt-field>` is
-  registered were drawn as if they worked, since the mode replaces the
-  colour that dims them. They are now in `GrayText`, as the browser draws
-  a disabled button. A pressed tag that is disabled is `Canvas` on
-  `GrayText`, as a pressed button, and no longer looks pressed and enabled.
+- **Buttons, tags, labels, links, legends and the pagination look
+  disabled in high contrast mode.** A button, a link styled as a button, a
+  tag, a label, a link and the "Next" of the pagination with
+  `aria-disabled="true"`, the legend of a disabled fieldset or with
+  `aria-disabled="true"`, and the label of a disabled control before
+  `<lt-field>` is registered were drawn as if they worked, since the mode
+  replaces the colour that dims them. They are now in `GrayText`, as the
+  browser draws a disabled button. A pressed tag that is disabled is
+  `Canvas` on `GrayText`, as a pressed button, and no longer looks pressed
+  and enabled.
 - **The Steps page says what `aria-current="step"` gives, and the check
   holds it.** It promised what the screen reader says, which nothing
   checked. The accessibility contract now checks that the current step has
