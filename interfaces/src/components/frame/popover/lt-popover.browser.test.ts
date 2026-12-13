@@ -909,6 +909,77 @@ describe("lt-popover when the app and the server both open and close it", () => 
     expect(document.activeElement).toBe(host().querySelector("button"))
   })
 
+  /*
+   * The same in a shadow root, where `document.activeElement` is the shadow
+   * host: the component did not see the focus in the panel, and Chromium
+   * left it on `<body>`. A focus outside the root stays where it is.
+   */
+  describe("in a shadow root", () => {
+    async function inShadow(open = false) {
+      mount(
+        `<div id="shadow-host"></div><input id="outside" aria-label="Outside">`,
+      )
+      const root = (
+        document.getElementById("shadow-host") as HTMLElement
+      ).attachShadow({ mode: "open" })
+      root.innerHTML = open
+        ? RECIPE.replace("<lt-popover", "<lt-popover open")
+        : RECIPE
+      await paint()
+      const menu = root.getElementById("menu") as LtPopover
+      if (!open) menu.show()
+      await paint()
+      const action = root
+        .getElementById("actions")
+        ?.querySelector("button") as HTMLElement
+      action.focus()
+      return { root, menu, button: menu.querySelector("button") as HTMLElement }
+    }
+
+    for (const [how, close] of Object.entries({
+      "hide()": (menu: LtPopover) => menu.hide(),
+      "toggle()": (menu: LtPopover) => menu.toggle(),
+    }))
+      it(`gives the focus in the panel back to the button when ${how} closes it`, async () => {
+        const { root, menu, button } = await inShadow()
+        close(menu)
+        await paint()
+
+        expect(root.activeElement).toBe(button)
+      })
+
+    for (const way of ["attributes", "idiomorph"] as const)
+      it(`gives the focus back to the button when the server takes open, by ${way}`, async () => {
+        const { root, menu, button } = await inShadow(true)
+        if (way === "attributes") menu.removeAttribute("open")
+        else morph(menu, RECIPE)
+        await paint()
+
+        expect(root.getElementById("actions")?.matches(":popover-open")).toBe(
+          false,
+        )
+        expect(root.activeElement).toBe(button)
+      })
+
+    it("gives the focus back to the button when the patch that takes open also takes the action that had it", async () => {
+      const { root, menu, button } = await inShadow(true)
+      morph(menu, RECIPE.replace(/<li>[\s\S]*<\/li>/, ""))
+      await paint()
+
+      expect(root.activeElement).toBe(button)
+    })
+
+    it("leaves a focus outside the root where it is", async () => {
+      const { menu } = await inShadow()
+      const outside = document.getElementById("outside") as HTMLElement
+      outside.focus()
+      menu.hide()
+      await paint()
+
+      expect(document.activeElement).toBe(outside)
+    })
+  })
+
   it("keeps the panel open and focus in it when the server sends the same recipe again", async () => {
     /*
      * The morph takes `open` for a moment, and the component puts it back

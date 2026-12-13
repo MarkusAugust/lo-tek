@@ -460,7 +460,7 @@ export class LtPopover extends HostElement {
        * patch took away the action that had it, or took `popover` from the
        * panel, which hides it.
        */
-      const hadFocus = panel.contains(document.activeElement)
+      const hadFocus = panel.contains(this.focused())
       queueMicrotask(() => {
         this.closing = false
         if (!this.isConnected) return
@@ -477,8 +477,8 @@ export class LtPopover extends HostElement {
           panel.hidePopover()
         if (!hadFocus) return
         // Lost, or still in the hidden panel: to the button, as on any close.
-        const active = document.activeElement
-        if (!active || active === document.body || panel.contains(active))
+        const active = this.focused()
+        if (this.focusLost() || (active !== null && panel.contains(active)))
           this.triggerElement?.focus()
       })
     }
@@ -497,7 +497,7 @@ export class LtPopover extends HostElement {
         this.below = new Set(root.querySelectorAll(":popover-open"))
       }
       this.reposition()
-      if (this.contains(document.activeElement)) this.entered = true
+      if (this.contains(this.focused())) this.entered = true
       this.startListening()
     } else {
       if (panel.matches(":popover-open")) {
@@ -508,7 +508,7 @@ export class LtPopover extends HostElement {
          * at the top of the page. Escape did this alone before. Focus
          * elsewhere, such as a field the user clicked outside, stays.
          */
-        const inside = panel.contains(document.activeElement)
+        const inside = panel.contains(this.focused())
         panel.hidePopover()
         if (inside) trigger.focus()
       }
@@ -518,6 +518,22 @@ export class LtPopover extends HostElement {
       this.visited = []
       this.stopListening()
     }
+  }
+
+  /**
+   * The element with the focus, read from the root the popover is in. In a
+   * shadow root `document.activeElement` is the shadow host, outside the
+   * panel, and a close from `hide()`, `toggle()` or the server left the
+   * focus on `<body>` in Chromium.
+   */
+  private focused(): Element | null {
+    return (this.getRootNode() as Document | ShadowRoot).activeElement ?? null
+  }
+
+  /** Whether the focus is nowhere: on `<body>`, or on nothing at all. */
+  private focusLost(): boolean {
+    const active = document.activeElement
+    return !active || active === document.body
   }
 
   private startListening(): void {

@@ -515,6 +515,10 @@ says so under "Breaking".
   `<body>`, which left a keyboard or screen reader user at the top of the
   page, and in WebKit the next keys went into the hidden field. A focus
   elsewhere on the page stays where it is.
+- **`lt-popover` in a shadow root gives the focus in its panel back to the
+  button when `hide()`, `toggle()` or the server closes it.** It read the
+  focus from the document, which answers with the shadow host, and Chromium
+  left the focus on `<body>`. Escape did it already.
 
 ## 0.51.0 (2026-12-05)
 
