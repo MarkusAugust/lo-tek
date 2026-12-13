@@ -25,6 +25,14 @@ We have tested the first two in Chromium, Firefox and WebKit, and seen the third
 
 The field sends a date such as `2079-05-31`, or an empty text if the user wrote nothing or something that is not a date. A request can also come from something else than your form, so check that the date exists and that it is one you allow.
 
+Only the browser can tell an empty field from a date it cannot read. In the Kotlin version, a script adds that to what the form sends, and without the script the server asks for the date:
+
+```js
+form.addEventListener("formdata", ({ formData }) => {
+  if (form.elements["deliver-by"].validity.badInput) formData.set("unreadable", "deliver-by")
+})
+```
+
 Write `novalidate` on the form if you want to write the error texts yourself. The ones from the browser are in the language of the browser, and not of your page.
 
 If the user should give a period, use two fields, and check that the first date comes before the second.

@@ -111,6 +111,27 @@ async function becomes<T>(
   )
 }
 
+/** What the date fields say about a date that does not exist. */
+const NO_SUCH_DATE =
+  "Type a date that exists, with the day, the month and the year"
+
+/**
+ * Types 31 February 2079 as the digits of a day, a month and a year. The
+ * field then has no value, and `validity.badInput` tells it from an empty
+ * one, in Chromium set to British and to American English alike. Only the
+ * browser knows, so an app that is not told says "Enter the delivery date"
+ * to someone who typed one (h3-12).
+ */
+async function typeNoSuchDate(page: Page, field: Locator, expect: Expect) {
+  await field.fill("")
+  await field.focus()
+  await page.keyboard.type("31022079")
+  expect(
+    await field.evaluate((e) => (e as HTMLInputElement).validity.badInput),
+    "31022079 typed in the date field is a date to the browser",
+  )
+}
+
 /** Form with validation. */
 export async function form(page: Page, open: Open, expect: Expect) {
   const fixer = page.getByLabel("Fixer's address")
@@ -268,6 +289,18 @@ export async function form(page: Page, open: Open, expect: Expect) {
   expect(said, `ordered: the page says "${await receipt.innerText()}"`)
   await holds("ordered", NOTHING)
   await clean(page, expect, "ordered")
+
+  // A date that does not exist is not a date left out.
+  await open()
+  await fixer.fill("fixer@relay.example")
+  await typeNoSuchDate(page, date, expect)
+  await order.click()
+  await holds("a date that does not exist", {
+    summary: ["The form has one error", NO_SUCH_DATE],
+    invalid: ["deliver-by"],
+    described: [NO_SUCH_DATE],
+  })
+  await clean(page, expect, "a date that does not exist")
 
   // Nothing comes back: an alert above the form says that the job has not
   // been ordered, and what the user typed stays. The page says so, and
@@ -988,6 +1021,10 @@ export async function date(page: Page, open: Open, expect: Expect) {
     () => focused(page),
     "deliver-by",
   )
+  // A date that does not exist is not a date left out.
+  await typeNoSuchDate(page, field, expect)
+  await set.click()
+  await is("a date that does not exist", NO_SUCH_DATE)
   // The date picker on an iPhone offers it.
   await field.fill("2081-04-25")
   await set.click()

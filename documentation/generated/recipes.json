@@ -7956,7 +7956,14 @@
       "path": "patterns/date.mdx",
       "tabs": [],
       "examples": [],
-      "rest": [],
+      "rest": [
+        {
+          "lang": "js",
+          "meta": null,
+          "code": "form.addEventListener(\"formdata\", ({ formData }) => {\n  if (form.elements[\"deliver-by\"].validity.badInput) formData.set(\"unreadable\", \"deliver-by\")\n})",
+          "section": "On the server"
+        }
+      ],
       "inline": [
         "2079-05-31",
         "<select>",

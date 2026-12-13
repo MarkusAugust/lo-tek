@@ -27,8 +27,12 @@ import no.lotek.html.lt
 import no.lotek.html.ltErrorSummary
 // /fold
 
-/** What the browser sent, as it was typed. It goes back when something is wrong. */
-data class Order(val fixer: String = "", val deliverBy: String = "")
+/**
+ * What the browser sent, as it was typed. It goes back when something is
+ * wrong. A date the browser cannot read, such as 31/02, comes as nothing,
+ * with [dateUnreadable].
+ */
+data class Order(val fixer: String = "", val deliverBy: String = "", val dateUnreadable: Boolean = false)
 
 private val ADDRESS = Regex("""[^\s@]+@[^\s@.]+(\.[^\s@.]+)+""")
 
@@ -43,8 +47,8 @@ fun faultsIn(order: Order): Map<String, String> = buildMap {
     }
     val day = runCatching { LocalDate.parse(order.deliverBy) }.getOrNull()
     when {
-        order.deliverBy == "" -> put("deliver-by", "Enter the delivery date")
-        day == null -> put("deliver-by", "Enter a date that exists")
+        order.deliverBy == "" && !order.dateUnreadable -> put("deliver-by", "Enter the delivery date")
+        day == null -> put("deliver-by", "Type a date that exists, with the day, the month and the year")
         day.year != 2079 -> put("deliver-by", "The board only takes jobs for 2079")
     }
 }
@@ -58,6 +62,10 @@ fun FlowContent.orderForm(order: Order = Order(), faults: Map<String, String> = 
         // The summary stays as it is until the answer comes. An order that
         // got no answer is not sent again by itself, since it may have arrived.
         attributes["data-on:submit"] = "@post('/order', {contentType: 'form', retryMaxCount: 0})"
+        // Only the browser knows that a date was typed that it cannot read,
+        // so it says so with the form, also when a field is checked.
+        attributes["data-on:formdata"] =
+            "el.elements['deliver-by'].validity.badInput && evt.formData.set('unreadable', 'deliver-by')"
         // A press on the button leaves the field. A message that came then
         // moved the button away under the press.
         attributes["data-on:mousedown"] = "evt.target.closest('button') && evt.preventDefault()"
@@ -274,8 +282,11 @@ fun main() {
     }.start(wait = true)
 }
 
-private fun Parameters.toOrder() =
-    Order(fixer = this["fixer"].orEmpty().trim(), deliverBy = this["deliver-by"].orEmpty())
+private fun Parameters.toOrder() = Order(
+    fixer = this["fixer"].orEmpty().trim(),
+    deliverBy = this["deliver-by"].orEmpty(),
+    dateUnreadable = this["unreadable"] == "deliver-by",
+)
 
 private fun ApplicationCall.isDatastar() = request.header("Datastar-Request") == "true"
 
