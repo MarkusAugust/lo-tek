@@ -2,6 +2,7 @@ import {
   addClass,
   defineElement,
   documentOf,
+  gaveWay,
   HostElement,
   hearStyleTaken,
   isServerControlled,
@@ -213,7 +214,10 @@ export class LtPopover extends HostElement {
 
   /** Whether the panel is open. Mirrored, so CSS can match the state. */
   get open(): boolean {
-    return this.hasAttribute("open")
+    // Given way on `open` to another writer, as Datastar's `data-attr:open`
+    // without `server-controlled`: the attribute is that writer's, and the
+    // popover follows its own word, so the button still opens and closes it.
+    return gaveWay(this, "open") ? this.wantsOpen : this.hasAttribute("open")
   }
 
   set open(value: boolean) {
@@ -227,6 +231,8 @@ export class LtPopover extends HostElement {
     this.told = true
     try {
       setFlag(this, "open", value)
+      // No attribute changes then, so nothing else calls `sync()`.
+      if (gaveWay(this, "open") && this.isConnected) this.sync()
     } finally {
       this.told = false
     }

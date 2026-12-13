@@ -192,6 +192,42 @@ describe("an attribute the component writes, bound with data-attr", () => {
   )
 
   /*
+   * Given way on `open`, the popover is still opened and closed by its
+   * button: the attribute is the other writer's, and the component keeps
+   * its own word about the panel.
+   */
+  it(
+    "still opens and closes the popover with its button after giving way on open",
+    async () => {
+      const warn = listen()
+      mount(POPOVER(` data-attr:open="$open"`))
+      await settled()
+      const count = guard(get("host"))
+      const states: { shown: boolean; expanded: string | null }[] = []
+      for (let n = 0; n < 4; n++) {
+        get("button").click()
+        await settled()
+        states.push({
+          shown: get("panel").matches(":popover-open"),
+          expanded: get("button").getAttribute("aria-expanded"),
+        })
+      }
+
+      expect(count.broke(), "the guard broke a loop").toBe(false)
+      expect(
+        said(warn).filter((text) => text.includes("keeps writing")),
+      ).toHaveLength(1)
+      expect(states).toEqual([
+        { shown: true, expanded: "true" },
+        { shown: false, expanded: "false" },
+        { shown: true, expanded: "true" },
+        { shown: false, expanded: "false" },
+      ])
+    },
+    TIMEOUT,
+  )
+
+  /*
    * A burst of updates in one task is not a fight. Two hundred in a row are
    * answered once, when they are done; fifty with the component answering
    * each, as when they come in microtasks one after the other, stay under

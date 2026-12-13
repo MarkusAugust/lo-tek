@@ -242,6 +242,15 @@ let writes: Map<Element, Map<string, number>> | undefined
 let nextTask: MessagePort | undefined
 const givenWay = new WeakMap<Element, Set<string>>()
 
+/**
+ * Whether the component has given way on `name` on `element`: the attribute
+ * is the other writer's now, and a component that reads its state from it
+ * keeps its own word instead.
+ */
+export function gaveWay(element: Element, name: string): boolean {
+  return givenWay.get(element)?.has(name) ?? false
+}
+
 function mayWrite(element: Element, name: string): boolean {
   // The mark follows the attributes it names, and is written once for each
   // of them in a round: it stops when they do.
