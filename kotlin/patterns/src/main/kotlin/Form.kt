@@ -55,11 +55,9 @@ fun FlowContent.orderForm(order: Order = Order(), faults: Map<String, String> = 
         id = "order"
         // The server checks, and the browser's own messages would come first.
         attributes["novalidate"] = ""
-        // Hidden until the answer comes. Shown again, the box takes focus,
-        // also the second time.
-        attributes["data-on:submit"] =
-            "document.getElementById('order-errors').hidden = true; " +
-            "@post('/order', {contentType: 'form'})"
+        // The summary stays as it is until the answer comes. An order that
+        // got no answer is not sent again by itself, since it may have arrived.
+        attributes["data-on:submit"] = "@post('/order', {contentType: 'form', retryMaxCount: 0})"
         // A press on the button leaves the field. A message that came then
         // moved the button away under the press.
         attributes["data-on:mousedown"] = "evt.target.closest('button') && evt.preventDefault()"
@@ -138,6 +136,26 @@ private fun INPUT.checkedWhenLeft(field: String, typed: String) {
         "@post('/order/check/$field?typing', {contentType: 'form'})"
 }
 
+/**
+ * Above the form, and in the page from the start, or it is not announced.
+ * Datastar puts no answer in the page unless its status is 200, and says so
+ * in an event.
+ */
+fun FlowContent.notOrdered() {
+    div {
+        id = "not-ordered"
+        lt(Lt.alert(color = AlertColor.DANGER))
+        role = "alert"
+        hidden = true
+        attributes["data-on:datastar-fetch"] =
+            "evt.detail.el.id === 'order' && " +
+            "['started', 'error', 'retries-failed'].includes(evt.detail.type) && " +
+            "(el.hidden = evt.detail.type === 'started')"
+        p { lt(Lt.alert.title); +"The job has not been ordered" }
+        p { +"The board did not answer. Try again in a moment." }
+    }
+}
+
 /** In the page from the start, or the message is not announced. */
 fun FlowContent.receipt(reference: String? = null) {
     div {
@@ -208,7 +226,7 @@ fun main() {
 
             get("/order") {
                 val reference = call.request.queryParameters["ordered"]?.takeIf(jobs::containsKey)
-                call.respondHtml { orderPage { orderForm(); receipt(reference) } }
+                call.respondHtml { orderPage { notOrdered(); orderForm(); receipt(reference) } }
             }
 
             post("/order") {
@@ -221,12 +239,15 @@ fun main() {
                     // Datastar puts the elements in the page by their ids, and
                     // only when the status is 200.
                     call.isDatastar() -> call.respondElements {
+                        // Hidden and shown again, the summary takes focus,
+                        // also the second time.
+                        faultSummary(emptyMap())
                         orderForm(order, faults)
                         receipt(reference)
                     }
                     reference != null -> call.respondRedirect("/order?ordered=$reference")
                     else -> call.respondHtml(HttpStatusCode.UnprocessableEntity) {
-                        orderPage { orderForm(order, faults); receipt() }
+                        orderPage { notOrdered(); orderForm(order, faults); receipt() }
                     }
                 }
             }

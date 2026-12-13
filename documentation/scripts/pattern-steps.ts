@@ -7,7 +7,7 @@
  * the user finds them by: the label, the role and the text. `check-patterns.ts`
  * takes the built demo through them, and `check-pattern-apps.ts` the app.
  */
-import type { Locator, Page } from "playwright"
+import type { Locator, Page, Route } from "playwright"
 import { diagnoseRendered } from "../../interfaces/src/diagnostics/index.js"
 
 export type Expect = (claim: boolean, description: string) => void
@@ -268,6 +268,145 @@ export async function form(page: Page, open: Open, expect: Expect) {
   expect(said, `ordered: the page says "${await receipt.innerText()}"`)
   await holds("ordered", NOTHING)
   await clean(page, expect, "ordered")
+
+  // Nothing comes back: an alert above the form says that the job has not
+  // been ordered, and what the user typed stays. The page says so, and
+  // neither version did it: the app hid the summary and showed nothing, and
+  // the demo had no catch (h3-10).
+  await open()
+  await fixer.fill("fixer@relay.example")
+  await date.fill("2079-03-14")
+  failing.add(page)
+  await page.context().setOffline(true)
+  await order.click()
+  await becomes(
+    expect,
+    "sent with no network, the alert",
+    () => notOrdered(page).isVisible(),
+    true,
+  )
+  await holds("sent with no network", NOTHING)
+  await becomes(
+    expect,
+    "sent with no network, the receipt",
+    async () => (await receipt.innerText()).trim(),
+    "",
+  )
+  expect(
+    (await fixer.inputValue()) === "fixer@relay.example" &&
+      (await date.inputValue()) === "2079-03-14",
+    "sent with no network: what was typed is gone",
+  )
+  await clean(page, expect, "sent with no network")
+  await page.context().setOffline(false)
+  failing.delete(page)
+  await order.click()
+  await becomes(
+    expect,
+    "sent again with the network back",
+    async () =>
+      /^Job 222-\d{4} has been ordered\.$/.test(
+        (await receipt.innerText()).trim(),
+      ),
+    true,
+  )
+  await becomes(
+    expect,
+    "sent again with the network back, the alert",
+    () => notOrdered(page).isVisible(),
+    false,
+  )
+}
+
+/**
+ * The pages whose requests a step makes fail on purpose. The browser says so
+ * in the console, and that is no fault of the page.
+ */
+const failing = new WeakSet<Page>()
+export const failsOnPurpose = (page: Page) => failing.has(page)
+
+/** The alert above the form that says the job was not ordered. */
+const notOrdered = (page: Page) =>
+  page.getByRole("alert").filter({ hasText: "has not been ordered" })
+
+/**
+ * Form with validation, when its server fails or is slow, which only the app
+ * can show: the demo's stand-in is a function and not a server. The summary
+ * is left as it was until an answer comes, since only an answer writes it,
+ * and the alert says what happened. The app hid the summary before it sent,
+ * and when the answer was 500 or never came, the user had a field still
+ * marked wrong and nothing else (h3-10).
+ */
+export async function formServer(page: Page, open: Open, expect: Expect) {
+  const order = page.getByRole("button", { name: "Order the job" })
+  const summary = page.locator("lt-error-summary")
+  const shown = async () =>
+    (await summary.isVisible())
+      ? [
+          await summary.getByRole("heading").innerText(),
+          ...(await summary.getByRole("link").allInnerTexts()),
+        ]
+      : []
+  const BOTH = [
+    "The form has 2 errors",
+    "Enter the fixer's address",
+    "Enter the delivery date",
+  ]
+  const ONE = ["The form has one error", "Enter the delivery date"]
+
+  const failures = {
+    "answered 500": (route: Route) =>
+      route.fulfill({ status: 500, body: "Internal Server Error" }),
+    "not answered": (route: Route) => route.abort("connectionreset"),
+  }
+  failing.add(page)
+  for (const [failure, fail] of Object.entries(failures)) {
+    await open()
+    await order.click()
+    await becomes(expect, `${failure}: sent empty`, shown, BOTH)
+    await page.route("**/order", (route) =>
+      route.request().method() === "POST" ? fail(route) : route.continue(),
+    )
+    await page.getByLabel("Fixer's address").fill("fixer@relay.example")
+    await order.click()
+    await becomes(
+      expect,
+      `${failure}: the alert`,
+      () => notOrdered(page).isVisible(),
+      true,
+    )
+    await becomes(expect, `${failure}: the summary`, shown, BOTH)
+    await page.unroute("**/order")
+  }
+  failing.delete(page)
+
+  // A slow answer: the summary stays until it comes, and is then written.
+  await open()
+  await order.click()
+  await becomes(expect, "slow: sent empty", shown, BOTH)
+  let answered = false
+  await page.route("**/order", async (route) => {
+    if (route.request().method() === "POST")
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+    await route.continue()
+    answered = true
+  })
+  await page.getByLabel("Fixer's address").fill("fixer@relay.example")
+  await order.click()
+  await page.waitForTimeout(700)
+  const waiting = await shown()
+  expect(
+    !answered && JSON.stringify(waiting) === JSON.stringify(BOTH),
+    `slow: while the answer is on its way, the summary is ${JSON.stringify(waiting)}`,
+  )
+  await becomes(expect, "slow: answered", shown, ONE)
+  await becomes(
+    expect,
+    "slow: answered, the focus",
+    () => focused(page),
+    "summary",
+  )
+  await page.unroute("**/order")
 }
 
 /** List with filters. */

@@ -12,7 +12,7 @@ import Pattern from "../../../components/Pattern.astro"
 
 This page shows a whole form that checks what the user has written, with error texts at the fields and a summary at the top. The components only show the errors. When to check, what to say and where the focus should go is up to you, and that is what this page is about.
 
-Try to send the form empty, and then with half an address. `nobody@relay.example` is an address that only the server refuses.
+Try to send the form empty, and then with half an address. `nobody@relay.example` is an address that only the server refuses. With the network turned off in the browser's developer tools, the order fails.
 
 <Pattern name="form" kotlin="Form.kt" title="The job order" height="21rem" />
 
@@ -55,7 +55,28 @@ In a long form, the error text may be outside the part of the page the user sees
 - **Only show the summary when the form is sent.** A screen reader reads it out every time it changes, so leave it alone while the user is correcting the fields.
 - **Hide it and show it again each time the form is sent.** Otherwise nothing happens for the user when the same errors are still there.
 
-If something went wrong that is not about a field, for example that the server does not answer, show it in an [Alert](../../components/alert/) above the form.
+## When the server does not answer
+
+If something went wrong that is not about a field, for example that the server does not answer, show it in an [Alert](../../components/alert/) above the form. Put it in the page from the start with `hidden`, and take `hidden` away when the request fails. A screen reader then reads it out. What the user has written stays, so they can send it again.
+
+```js
+try {
+  answer = await orderJob(new FormData(form))
+} catch {
+  // The alert is announced by itself.
+  notOrdered.hidden = false
+  return
+}
+```
+
+Datastar puts nothing in the page when the status is not 200, or when nothing comes back. It sends the event `datastar-fetch` instead, and in the Kotlin version the alert listens for it:
+
+```kotlin
+attributes["data-on:datastar-fetch"] =
+    "evt.detail.el.id === 'order' && " +
+    "['started', 'error', 'retries-failed'].includes(evt.detail.type) && " +
+    "(el.hidden = evt.detail.type === 'started')"
+```
 
 ## What the browser does not check
 
@@ -70,6 +91,8 @@ With Datastar, the server answers with the part of the form that has changed. Th
 - **The answer has status 200, also when something is wrong.** Datastar ignores an answer with another status. If the script has not loaded, the browser gets the whole page, with status 422.
 - **The answer does not change what the user has written.** They may have gone back to the field while the server was working. `data-preserve-attr="value"` keeps the text as it is.
 - **One function writes the field,** both when the page is loaded and in the answer. The two can then never be different.
+- **The summary is left as it is until the answer comes.** The answer then sends it twice, first hidden and then shown, so it takes the focus also the second time.
+- **An order is not sent again by itself.** Datastar tries a request again when nothing came back, but the order may have arrived the first time. `retryMaxCount: 0` turns that off, and the user decides.
 - **The check of a field answers with the field alone.** The summary is sent again when the form is. A screen reader reads it out every time it changes, and the user would hear the whole list each time they left a field.
 
 ## Write error texts that help

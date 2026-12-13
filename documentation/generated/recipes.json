@@ -7988,6 +7988,18 @@
           "meta": null,
           "code": "function show(field, fault) {\n  errorText(field).textContent = fault\n  errorText(field).hidden = fault === \"\"\n}",
           "section": "Show an error at the field"
+        },
+        {
+          "lang": "js",
+          "meta": null,
+          "code": "try {\n  answer = await orderJob(new FormData(form))\n} catch {\n  // The alert is announced by itself.\n  notOrdered.hidden = false\n  return\n}",
+          "section": "When the server does not answer"
+        },
+        {
+          "lang": "kotlin",
+          "meta": null,
+          "code": "attributes[\"data-on:datastar-fetch\"] =\n    \"evt.detail.el.id === 'order' && \" +\n    \"['started', 'error', 'retries-failed'].includes(evt.detail.type) && \" +\n    \"(el.hidden = evt.detail.type === 'started')\"",
+          "section": "When the server does not answer"
         }
       ],
       "inline": [
@@ -7998,8 +8010,12 @@
         "<lt-field>",
         "Lt.field()",
         "hidden",
+        "hidden",
+        "hidden",
+        "datastar-fetch",
         "fixer@relay",
         "data-preserve-attr=\"value\"",
+        "retryMaxCount: 0",
         "fixer@relay.example"
       ]
     },
