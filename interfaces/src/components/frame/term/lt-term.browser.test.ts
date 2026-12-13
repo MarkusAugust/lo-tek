@@ -22,7 +22,7 @@ import { attr } from "../../../testing/markup"
 import { datastarPatch, morph, replace } from "../../../testing/update"
 import { defineLtPopover, type LtPopover } from "../popover/lt-popover"
 import { defineLtTerm, LtTerm } from "./lt-term"
-import { term, termWithState } from "./term"
+import { term } from "./term"
 
 import "../../../tokens/tokens.css"
 import "./term.css"
@@ -1971,11 +1971,9 @@ describe("lt-term", () => {
     expect(getComputedStyle(word).backgroundColor).not.toBe(closed)
   })
 
-  it("is the class the web component exports, and termWithState has the state it writes", () => {
+  it("is the class the web component exports, and lt.term() has the state it writes", () => {
     expect(customElements.get("lt-term")).toBe(LtTerm)
-    expect(termWithState({ id: "term-signal" }).word["aria-expanded"]).toBe(
-      "false",
-    )
+    expect(term({ id: "term-signal" }).word["aria-expanded"]).toBe("false")
     expect(() => term({ id: "" })).toThrow()
   })
 

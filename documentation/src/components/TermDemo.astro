@@ -2,8 +2,9 @@
 import { lt } from "@lo-tek/interfaces"
 import Preview from "./Preview.astro"
 
-// The server writes the links and the glossary. The web component shows the
-// entry the link points to as a card by the word, and writes aria-expanded.
+// The server writes the links and the glossary, and the builder writes
+// aria-expanded on the word. The web component shows the entry the link
+// points to as a card by the word, and keeps aria-expanded true to it.
 const actOfGod = lt.term({ id: "term-act-of-god" })
 const blackIce = lt.term({ id: "term-black-ice" })
 ---

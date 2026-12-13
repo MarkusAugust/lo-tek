@@ -582,10 +582,11 @@ const term: Contract = {
       failsAtIn: { safari: "open" },
     },
     {
+      // The recipe writes aria-expanded="false" (v1-2), so the word is
+      // expandable without the component, and the card that never opens fails.
       name: "the component not registered",
       replace: ["defineLt()\n", "\n"],
-      failsAt: "focus-word",
-      failsAtIn: { safari: "open" },
+      failsAt: "open",
     },
   ],
 }

@@ -279,7 +279,7 @@
     },
     "lt-term": {
       "link": "https://lo-tek.sobernetics.no/components/term/",
-      "description": "A word in the text that shows its glossary entry in a card by the word. A link to the entry's id is enough; the component sets the class, `aria-details` and `aria-expanded` on the link, and shows the entry itself in the top layer while the card is open. Without JavaScript the word is a link to the glossary.",
+      "description": "A word in the text that shows its glossary entry in a card by the word. A link to the entry's id with `aria-expanded=\"false\"` is enough; the component sets the class and `aria-details` on the link, keeps `aria-expanded` up to date, and shows the entry itself in the top layer while the card is open. `aria-expanded` is in the markup from the start, since Safari may not announce one only a script writes. Without JavaScript the word is a link to the glossary.",
       "attributes": {},
       "parts": {
         "word": {
@@ -9634,7 +9634,7 @@
     },
     {
       "name": "term",
-      "description": "The attributes for a word in the text that is explained in a glossary on the same page.\n\nOnly what holds without JavaScript: the word is a link to the entry, and `aria-details` says the entry explains it. `<lt-term>` around the link opens the entry as a card by the word, and writes `aria-expanded`.",
+      "description": "The attributes for a word in the text that is explained in a glossary on the same page.\n\nThe word is a link to the entry, and `aria-details` says the entry explains it. `<lt-term>` around the link opens the entry as a card by the word, and keeps `aria-expanded` up to date.\n\n`aria-expanded=\"false\"` is written from the start. Safari exposes no state for an `aria-expanded` that only a script writes, on a page with a stylesheet linked in the body or with the word in a shadow root, and VoiceOver then said neither collapsed nor expanded (Safari 27.2 on macOS 27.2, 2026-12-13). In the markup, the state is announced.",
       "example": "const signal = lt.term({ id: \"term-signal\" })\n\n<p>Datastar keeps <lt-term><a {...signal.word}>signals</a></lt-term> in the browser.</p>\n<dl>\n  <div {...signal.entry}><dt>Signal</dt><dd>A value Datastar keeps in the browser.</dd></div>\n</dl>",
       "options": [
         {

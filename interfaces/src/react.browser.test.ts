@@ -244,7 +244,7 @@ describe("lt from /react", () => {
       ]),
     )
   }
-  const WHOLE_STATE = ["tabs", "term"]
+  const WHOLE_STATE = ["tabs"]
 
   it("gives the main entry's result with React's names, for every builder function", () => {
     const main = lt as unknown as Record<string, (o?: unknown) => unknown>

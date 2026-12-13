@@ -309,7 +309,11 @@ internal object Handwritten {
         // `aria-details` is a list of ids too.
         requireIds("term", "id" to id)
         return TermParts(
-            word = Attributes(mapOf("class" to "lt-term", "href" to "#$id", "aria-details" to id)),
+            // `aria-expanded` from the start, as in TypeScript: Safari exposes no state
+            // for one only a script writes, on some pages, and VoiceOver said nothing.
+            word = Attributes(
+                mapOf("class" to "lt-term", "href" to "#$id", "aria-details" to id, "aria-expanded" to "false"),
+            ),
             entry = Attributes(mapOf("class" to "lt-term__entry", "id" to id)),
         )
     }

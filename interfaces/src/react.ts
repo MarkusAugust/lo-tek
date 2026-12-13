@@ -4,7 +4,6 @@ import {
   type TabsWithStateOptions,
   tabsWithState,
 } from "./components/frame/tabs/tabs.js"
-import { termWithState } from "./components/frame/term/term.js"
 import { type Attributes, setAttributes as setHtmlAttributes } from "./dom.js"
 import { lt as html, type Lt } from "./lt.js"
 import { type HtmlAttributes, toHtml as writeHtml } from "./to-html.js"
@@ -274,10 +273,10 @@ export type ForReactOptions<F> = F extends (options?: infer O) => infer R
 const isGuard = (name: string) => /^is[A-Z]/.test(name)
 
 /**
- * What stands by hand in `lt` below: the two that give the whole state, and
+ * What stands by hand in `lt` below: the tabs, which give the whole state, and
  * `setAttributes` and `toHtml`, which take the sets and build nothing.
  */
-const BY_HAND = ["tabs", "term", "setAttributes", "toHtml"] as const
+const BY_HAND = ["tabs", "setAttributes", "toHtml"] as const
 export type ByHand = (typeof BY_HAND)[number]
 
 /**
@@ -322,13 +321,6 @@ export type ReactLt = ForReact & {
   readonly tabs: (
     options: TabsWithStateOptions,
   ) => ReactResult<ReturnType<typeof tabsWithState>>
-  /**
-   * With `aria-expanded`, which `<lt-term>` writes: React reports a mismatch
-   * for an attribute it did not render. See `termWithState`.
-   */
-  readonly term: (
-    options: Parameters<typeof termWithState>[0],
-  ) => ReactResult<ReturnType<typeof termWithState>>
   /** Like `lt.setAttributes` in the main entry, for the sets from here. */
   readonly setAttributes: typeof setAttributes
   /** Like `lt.toHtml` in the main entry, for the sets from here. */
@@ -350,15 +342,6 @@ export const lt: ReactLt = {
   tabs: (options: TabsWithStateOptions) =>
     toReactResult(tabsWithState(options)) as ReactResult<
       ReturnType<typeof tabsWithState>
-    >,
-
-  /**
-   * With `aria-expanded`, which `<lt-term>` writes: React reports a mismatch
-   * for an attribute it did not render. See `termWithState`.
-   */
-  term: (options: Parameters<typeof termWithState>[0]) =>
-    toReactResult(termWithState(options)) as ReactResult<
-      ReturnType<typeof termWithState>
     >,
 
   setAttributes,

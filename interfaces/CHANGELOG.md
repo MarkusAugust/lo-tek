@@ -83,6 +83,14 @@ says so under "Breaking".
 
 ### Breaking
 
+- **`lt.term()` and `Lt.term()` write `aria-expanded="false"` on the word
+  from the start,** as `lt.term()` from `/react` already did. Safari exposes
+  no state for an `aria-expanded` that only a script writes, on a page with
+  a stylesheet linked in the body or with the word in a shadow root, and
+  VoiceOver then said neither collapsed nor expanded on the word. The
+  recipes write it too. What to do: nothing where the word comes from the
+  builder function; a link written by hand gets `aria-expanded="false"`, as
+  on the page.
 - **`lt.toast().host`, `lt.errorSummary().host` and
   `lt.sessionTimeout().host` from `@lo-tek/interfaces/react` give `class`,
   not `className`.** React 18 writes `className` on a custom element as the

@@ -678,3 +678,21 @@ describe("the class constants on lt", () => {
     expect(traps).toEqual([])
   })
 })
+
+/*
+ * Safari exposes no state for an `aria-expanded` that only a script writes,
+ * on a page with a stylesheet linked in the body or with the word in a shadow
+ * root, and VoiceOver then said neither collapsed nor expanded on the word of
+ * a term. Written in the markup from the start, the state is announced. So
+ * `lt.term()` writes it, as `/react` already did for hydration.
+ */
+describe("lt.term", () => {
+  it("writes aria-expanded on the word from the start", () => {
+    expect(lt.term({ id: "term-act-of-god" }).word).toEqual({
+      class: "lt-term",
+      href: "#term-act-of-god",
+      "aria-details": "term-act-of-god",
+      "aria-expanded": "false",
+    })
+  })
+})

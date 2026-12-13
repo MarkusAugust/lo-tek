@@ -21,10 +21,11 @@ A word in the text that shows its explanation from a glossary on the same page, 
     ```
 
     ```html
-    <!-- The word links to its entry in the glossary. The web component writes
-         the rest on the link. -->
+    <!-- The word links to its entry in the glossary. aria-expanded is in the
+         markup from the start, or Safari may not say whether the card is
+         open. The web component writes the rest on the link. -->
     <p>
-      A claim is paid out unless the death was an <lt-term><a href="#term-act-of-god">act of God</a></lt-term>.
+      A claim is paid out unless the death was an <lt-term><a href="#term-act-of-god" aria-expanded="false">act of God</a></lt-term>.
     </p>
 
     <!-- The entry is a <div> around a <dt> and a <dd>. The link has its id. -->
@@ -59,8 +60,8 @@ A word in the text that shows its explanation from a glossary on the same page, 
     ```
 
     ```tsx
-    // From /react: it also writes the `aria-expanded` that the web component
-    // needs on the link, so React and the web component agree.
+    // From /react, like every builder function in React. It writes
+    // `aria-expanded` on the link, as the web component does.
     import { lt } from "@lo-tek/interfaces/react"
     import "@lo-tek/interfaces/tokens.css"
 
@@ -123,7 +124,7 @@ A word in the text that shows its explanation from a glossary on the same page, 
          open, with the new text. -->
     <article id="policy">
       <p>
-        A claim is paid out unless the death was an <lt-term><a class="lt-term" href="#term-act-of-god" aria-details="term-act-of-god">act of God</a></lt-term>.
+        A claim is paid out unless the death was an <lt-term><a class="lt-term" href="#term-act-of-god" aria-details="term-act-of-god" aria-expanded="false">act of God</a></lt-term>.
       </p>
 
       <h2>Glossary</h2>
