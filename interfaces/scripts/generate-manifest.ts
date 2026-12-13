@@ -257,16 +257,15 @@ type BuilderFunction = Base & {
  * fixed seed, so the file is the same from build to build. The values of
  * each kind are `TRIAL_VALUES` in `builder-sample.ts`.
  */
+const isId = (v: Option) => v.type.kind === "text" && /^id$|Id$/.test(v.name)
+
+/** Whitespace HTML forbids in an id, which `checkedIds` refuses. */
+const spaced = (x: unknown) =>
+  typeof x === "string" && x.trim() !== "" && /[ \t\n\f\r]/.test(x)
+
 const trialValues = (v: Option) => {
-  const trial =
-    v.type.kind === "values" ? v.type.values : TRIAL_VALUES[v.type.kind]
-  // An id is also tried with a second value without whitespace, last so the
-  // base cases stay as they were. "a b" throws, and with "x" alone a table
-  // that writes `href="#x"` could not be told from one that writes the id.
   const values =
-    v.type.kind === "text" && /^id$|Id$/.test(v.name)
-      ? [...trial, "a-b"]
-      : trial
+    v.type.kind === "values" ? v.type.values : TRIAL_VALUES[v.type.kind]
   // An empty required id makes TypeScript create a random id and warn in the
   // console. The result then differs from run to run, and a typed language
   // stops it before it runs. It is not tried.
@@ -290,13 +289,21 @@ type Case = {
 }
 
 function combinations(options: Option[]): Record<string, unknown>[] {
-  const axes = options.map(trialValues)
+  // An id with whitespace throws, so it is tried alone and not drawn into
+  // the combinations: there it left the field with 77 combinations that
+  // return markup, of 256. An id is also tried alone as "a-b": with "x" as
+  // the only value that does not throw, a table that writes `href="#x"`
+  // could not be told from one that writes the id.
+  const axes = options.map((v) =>
+    isId(v) ? trialValues(v).filter((x) => !spaced(x)) : trialValues(v),
+  )
   const base = Object.fromEntries(
     options.flatMap((v, i) => (v.required ? [[v.name, axes[i][0]]] : [])),
   )
   const out: Record<string, unknown>[] = [{ ...base }]
-  options.forEach((v, i) => {
-    for (const value of axes[i]) out.push({ ...base, [v.name]: value })
+  options.forEach((v) => {
+    const alone = isId(v) ? [...trialValues(v), "a-b"] : trialValues(v)
+    for (const value of alone) out.push({ ...base, [v.name]: value })
   })
   // An id of a part meets the flag of that part, which a random draw does
   // not promise: `warningId` without `warning` writes nothing to compare.
@@ -514,13 +521,7 @@ function tableFor(
 function refusesAnId(b: BuilderFunction, t: Case): boolean {
   return b.options.some((v) => {
     const value = t.options[v.name]
-    return (
-      v.stableId === true &&
-      v.type.kind === "text" &&
-      typeof value === "string" &&
-      value.trim() !== "" &&
-      /[ \t\n\f\r]/.test(value)
-    )
+    return v.stableId === true && v.type.kind === "text" && spaced(value)
   })
 }
 
