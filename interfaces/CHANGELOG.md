@@ -83,6 +83,13 @@ says so under "Breaking".
 
 ### Breaking
 
+- **`lt.table.scroll` and `Lt.table.scroll` are gone.** The constant gave
+  the class `lt-table-scroll` alone, and the box around a wide table needs
+  `tabindex="0"`, a role and a name as well: without them WebKit's Tab skips
+  the box, so a keyboard cannot scroll the table, and a screen reader hears
+  no name. What to do: write `lt.tableScroll({ label })` or
+  `Lt.tableScroll(label = …)` on the box instead. `TABLE_SCROLL_CLASS` is still
+  exported from `@lo-tek/interfaces/table`, for a selector.
 - **`Lt.suggestion` takes the options it shares with `Lt.field` in the
   same places,** `id`, then `help`, `error`, `warning`, `helpId`, `errorId`,
   `warningId`, `required`, `optional`, `invalid`, `disabled` and

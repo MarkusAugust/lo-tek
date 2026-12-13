@@ -60,6 +60,12 @@ class ContractTest {
     }
 
     @Test
+    fun `the table's scroll box has no class constant, only Lt-tableScroll`() {
+        // The constant gave the class without tabindex, role and name, which Lt.tableScroll writes.
+        assertEquals(null, Dispatch.classes["table"]?.get("scroll"))
+    }
+
+    @Test
     fun `the class constants are the ones in the manifest`() {
         // `lt.card.title` and the like: a string on the function in TypeScript, a
         // set with the class here, with the same names on `Lt`.

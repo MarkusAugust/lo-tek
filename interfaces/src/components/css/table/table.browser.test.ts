@@ -72,7 +72,7 @@ describe("lt-table", () => {
       "data-variant": "striped",
       "data-hoverable": "",
     })
-    expect(table.scroll).toBe("lt-table-scroll")
+    expect("scroll" in table).toBe(false)
   })
 
   it("has no accessibility violations", async () => {

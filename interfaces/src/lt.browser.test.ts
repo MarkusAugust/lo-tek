@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 
+import cases from "../manifest/build-cases.json"
 import { lt } from "./lt"
 
 describe("lt: the shared shape", () => {
@@ -638,5 +639,42 @@ describe("attributes only the morpher reads", () => {
       sessionTimeout: ["data-ignore-morph"],
       toast: ["data-ignore-morph"],
     })
+  })
+})
+
+/*
+ * `lt.table.scroll` (`Lt.table.scroll` in Kotlin) was a class constant for
+ * the box that `lt.tableScroll({ label })` writes with `tabindex="0"`,
+ * `role="region"` and `aria-label`. The constant gave the class alone: WebKit's
+ * Tab skipped the box, and it had no name. A class constant is for a part no
+ * builder function writes; a class a builder wires is a way past the wiring.
+ */
+describe("the class constants on lt", () => {
+  it("are never a class a builder function writes with more than data-*", () => {
+    const wired = new Map<string, string>()
+    for (const c of (
+      cases as {
+        cases: { builder: string; expected?: Record<string, string> }[]
+      }
+    ).cases) {
+      const written = c.expected
+      if (typeof written?.class !== "string") continue
+      const wiring = Object.keys(written).filter(
+        (k) => k !== "class" && !k.startsWith("data-"),
+      )
+      if (wiring.length === 0) continue
+      for (const name of written.class.split(" "))
+        wired.set(name, `${c.builder}() writes it with ${wiring.join(", ")}`)
+    }
+    expect(wired.size).toBeGreaterThan(0)
+    const traps = Object.entries(lt).flatMap(([builder, f]) =>
+      Object.entries(f as object)
+        .filter(([, v]) => typeof v === "string" && wired.has(v))
+        .map(
+          ([key, v]) =>
+            `lt.${builder}.${key} is "${v}", and ${wired.get(v as string)}`,
+        ),
+    )
+    expect(traps).toEqual([])
   })
 })
