@@ -2171,6 +2171,9 @@ fn seconds(value: &[u16]) -> Option<f64> {
 /// the components see it, when it has no closing tag, when the template
 /// decides its content, when another file can give a part, and when a part
 /// can get its attribute from a spread or a binding.
+// Kept out of line: inlined into its caller, the function grew past what the
+// JVM command line can compile to one Java method (Chicory's limit).
+#[inline(never)]
 fn check_needed_parts(
     source: &[u16],
     vocabulary: &Vocabulary,
