@@ -289,9 +289,9 @@ channel.addEventListener("message", () => {
 | `warn-at` | Seconds without activity before the warning. Without it, 1500, which is 25 minutes |
 | `expires-at` | Seconds without activity before the session is over. Without it, 1800, which is 30 minutes |
 | `activity-interval` | Seconds between each `session-activity`. Without it, 60, and at least 1 |
-| `data-ignore-morph` | An update from the server leaves the warning alone. `lt.sessionTimeout()` writes it |
+| `data-ignore-morph` | An update from Datastar leaves the warning alone. `lt.sessionTimeout()` writes it |
 
-In `lt.sessionTimeout()` the first three are `warnAt`, `expiresAt` and `activityInterval`. It also needs `titleId`, the id of the heading, which has to be the same every time the page is rendered.
+In `lt.sessionTimeout()` the first three are `warnAt`, `expiresAt` and `activityInterval`. It also needs `titleId`, the id of the heading, which has to be the same every time the page is rendered. `descriptionId` is the id of the description. Without it, the id is the heading's with `-description` after it.
 
 | Event | When | What you do |
 | --- | --- | --- |
@@ -317,6 +317,7 @@ If the web component may not be registered yet, use `resetSession(element)` and 
 | `.lt-session-timeout__title` | The heading |
 | `.lt-session-timeout__text` | The text with the number in it |
 | `.lt-session-timeout__count` | The number that counts down |
+| `.lt-session-timeout__description` | The hidden description the dialog points at. The web component fills it |
 | `.lt-session-timeout__actions` | The form with the buttons |
 
 | Variable | Default |
@@ -344,8 +345,8 @@ See [Customising](../../customising/).
 | The user is logged out in the middle of their work | Another tab did it. [Let the tabs tell each other](#several-tabs-in-the-browser) |
 | The warning never comes | Something on the page scrolls by itself, such as a log that follows along. Scrolling counts as activity, since it is the only sign of a user who reads with a screen reader. A region above the reader that changes height, such as a stream the server updates, also scrolls the page, since the browser keeps what the reader sees in place. `html { overflow-anchor: none }` turns that off, and the content below the region then moves instead |
 | The server is asked to extend the session again and again | Your code calls `extend()` when the server has answered, and that sends `session-extend`. Call `reset()` |
-| The number disappears for a moment after an update | Write `data-ignore-morph` on `<lt-session-timeout>` |
-| The console says "has a warn-at that is not less than expires-at" | The warning never comes. Make `warn-at` the smaller number |
+| The number disappears for a moment after an update | Write `data-ignore-morph` on `<lt-session-timeout>`. idiomorph does not know it, so with idiomorph put the element outside the part the server sends again |
+| The console says "has a warn-at that is not less than expires-at" | The warning never comes. Make `warn-at` the smaller number. `lotek check` reports it |
 | The console says "has a warn-at or expires-at that is not a number" | The default is used. Write a number of seconds, without a unit |
 | The console says "found no `<dialog>`" | Without the dialog, the session ends without a warning. Write it inside `<lt-session-timeout>` |
 | The console says "found no `.lt-session-timeout__count`", "found no `[role=status]`", "found no `.lt-session-timeout__description`" or "found no button" | [The part](#the-parts) is missing in the dialog |

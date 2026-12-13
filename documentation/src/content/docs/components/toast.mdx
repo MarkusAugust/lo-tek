@@ -225,7 +225,7 @@ A queue of short messages in the corner of the screen, for something that has ju
 - You write `<lt-toast>` once, and it stays empty until something happens. Each call to `show()` puts a message in it, with a button that closes the message.
 - The web component announces the text of each message through a status element of its own, which is hidden. A screen reader reads the message, and not the close button with it. The element is made with the first message, so React finds `<lt-toast>` as the server sent it, and that message is read a tenth of a second after it shows.
 - A message goes away after six seconds. The time stops while the mouse is over the message or the focus is in it, and starts from the beginning afterwards.
-- `data-ignore-morph` tells an update from the server to leave the messages alone. `lt.toast()` and `Lt.toast()` write it, and the web component cannot do it for you.
+- `data-ignore-morph` tells Datastar to leave the messages alone. `lt.toast()` and `Lt.toast()` write it, and the web component cannot do it for you.
 - When a form is submitted and the server redirects, there is no page left to show the message in. Let the next page show an [Alert](../alert/), as in [With Ktor](/kotlin/#with-ktor).
 - A server that does not answer cannot send a message either. [Connection Status](../connection-status/) tells the user about that.
 
@@ -307,5 +307,5 @@ See [Customising](../../customising/).
 | The user cannot close a message while a dialog is open | Nothing outside a modal dialog can be used, and a screen reader probably does not read it either. Show an [Alert](../alert/) in the dialog, or wait until it is closed |
 | The newest message is above the top of the window | Messages with `duration: 0` stay, and they stack upwards from the corner, so a low window has room for only a few. Close one that no longer applies with `dismiss()`, which takes the element `show()` returned |
 | A message your script removed comes back | The web component puts back what an update takes away. Use `dismiss()` or `clear()`, not `remove()` |
-| A message has lost the focus after an update from the server | `data-ignore-morph` is missing. The message was taken out and put back |
+| A message has lost the focus after an update from the server | The message was taken out and put back. Write `data-ignore-morph` on `<lt-toast>`. idiomorph does not know it, so with idiomorph put `<lt-toast>` outside the part the server sends again |
 | With Datastar, the log-in page appears in the page, without a message | The session had run out, and Datastar followed the redirect. Answer a request that has the header `Datastar-Request` with a message, and not with a redirect |
