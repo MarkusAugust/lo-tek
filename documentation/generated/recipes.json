@@ -94,6 +94,9 @@
         "box-shadow",
         "Highlight",
         "HighlightText",
+        "GrayText",
+        "Canvas",
+        "GrayText",
         "Highlight",
         "Highlight",
         "Highlight",
@@ -4898,7 +4901,8 @@
         "<optgroup label=\"…\">",
         "data-picker=\"styled\"",
         "<button><selectedcontent></selectedcontent></button>",
-        "<select>"
+        "<select>",
+        "data-picker=\"styled\""
       ]
     },
     {
