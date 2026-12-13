@@ -532,6 +532,20 @@ for (const page of recipes.pages)
 const STANDALONE = readdirSync(
   join(ROOT, "interfaces/src/components/standalone"),
 ).map((name) => `lt-${name}`)
+/** Whether an opening tag has `transition:persist` itself, and not `transition:persist-props`. */
+const persists = (tag: string) => /\stransition:persist(?=[\s/>=])/.test(tag)
+for (const [tag, want] of [
+  ["<lt-toast transition:persist>", true],
+  ['<lt-toast {...toasts.host} transition:persist="messages">', true],
+  ["<lt-toast transition:persist />", true],
+  ["<lt-toast transition:persist-props>", false],
+  ["<lt-toast>", false],
+] as const)
+  if (persists(tag) !== want)
+    report(
+      "the rule for transition:persist",
+      `${tag} is read as ${persists(tag) ? "persisted" : "not persisted"}`,
+    )
 let persisted = 0
 for (const page of recipes.pages)
   for (const tab of page.tabs) {
@@ -539,7 +553,7 @@ for (const page of recipes.pages)
     const code = withoutComments(tab.blocks.map((b) => b.code).join("\n"))
     for (const [tag, name] of code.matchAll(/<(lt-[a-z0-9-]+)\b[^>]*>/g)) {
       if (!STANDALONE.includes(name)) continue
-      if (/\stransition:persist\b/.test(tag)) persisted += 1
+      if (persists(tag)) persisted += 1
       else
         report(
           page.path,
