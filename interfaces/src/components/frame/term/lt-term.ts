@@ -1,6 +1,7 @@
 import {
   addClass,
   defineElement,
+  documentOf,
   HostElement,
   hearStyleTaken,
   noteShownFrom,
@@ -264,12 +265,12 @@ function alongBlocks(list: Element) {
 function scrollerOf(element: Element): Element | null {
   const along = alongBlocks(element)
   for (let at = above(element); at; at = above(at)) {
-    if (at === document.documentElement) break
+    if (at === documentOf(element).documentElement) break
     const { overflow, scroll, client } = along(at)
     if (overflow === "visible" || overflow === "clip") continue
     if (scroll > client) return at
   }
-  return document.scrollingElement
+  return documentOf(element).scrollingElement
 }
 
 /**
@@ -518,6 +519,8 @@ export class LtTerm extends HostElement {
   })
   /** Watches the entry while the card is open: a patch can strip what the component set on it. */
   private outside?: MutationObserver
+  /** The document the card listens on while it is open. See `documentOf()`. */
+  private listeningOn?: Document
   private visibility?: IntersectionObserver
   private openTimer?: ReturnType<typeof setTimeout>
   private closeTimer?: ReturnType<typeof setTimeout>
@@ -808,12 +811,15 @@ export class LtTerm extends HostElement {
 
     if (!this.outside) {
       this.outside = new MutationObserver(() => this.sync())
-      document.addEventListener("click", this.handleOutsideClick, true)
+      const page = documentOf(this)
+      const view = page.defaultView ?? window
+      this.listeningOn = page
+      page.addEventListener("click", this.handleOutsideClick, true)
       // In the capture phase: a card in an open popover is closer than the
       // popover, and closes first. The popover leaves a used press alone.
-      document.addEventListener("keydown", this.handleKeydown, true)
-      window.addEventListener("resize", this.reposition)
-      window.addEventListener("scroll", this.reposition, true)
+      page.addEventListener("keydown", this.handleKeydown, true)
+      view.addEventListener("resize", this.reposition)
+      view.addEventListener("scroll", this.reposition, true)
       this.visibility = new IntersectionObserver((records) => {
         // Out of view: the reader has moved on. Scrolling alone does not
         // close the card, so a reader who scrolls a little keeps it.
@@ -870,10 +876,13 @@ export class LtTerm extends HostElement {
     this.outside = undefined
     this.visibility?.disconnect()
     this.visibility = undefined
-    document.removeEventListener("click", this.handleOutsideClick, true)
-    document.removeEventListener("keydown", this.handleKeydown, true)
-    window.removeEventListener("resize", this.reposition)
-    window.removeEventListener("scroll", this.reposition, true)
+    const page = this.listeningOn
+    const view = page?.defaultView ?? window
+    this.listeningOn = undefined
+    page?.removeEventListener("click", this.handleOutsideClick, true)
+    page?.removeEventListener("keydown", this.handleKeydown, true)
+    view.removeEventListener("resize", this.reposition)
+    view.removeEventListener("scroll", this.reposition, true)
     if (entry) this.release(entry)
     if (this.word && this.target) setAttr(this.word, "aria-expanded", "false")
     if (hadFocus) this.word?.focus({ preventScroll: true })
@@ -1048,15 +1057,13 @@ export class LtTerm extends HostElement {
       // when the word is clear of that. A word in the middle under a tall
       // sheet is covered either way, and the sheet goes on the side away
       // from it.
-      const bottom = document.documentElement.clientHeight - card.height
+      const page = documentOf(this).documentElement
+      const bottom = page.clientHeight - card.height
       if (anchor.bottom <= bottom) top = bottom
       else if (anchor.top >= card.height) top = 0
       else
         top =
-          anchor.top + anchor.height / 2 >
-          document.documentElement.clientHeight / 2
-            ? 0
-            : bottom
+          anchor.top + anchor.height / 2 > page.clientHeight / 2 ? 0 : bottom
       left = 0
     } else {
       // The space under the word is `--lt-term-gap`, which the stylesheet
@@ -1064,7 +1071,7 @@ export class LtTerm extends HostElement {
       // it out in pixels, whatever unit the page gave it.
       const gap = Number.parseFloat(style.scrollMarginBlockStart) || 0
       const rtl = word.matches(":dir(rtl)")
-      ;({ top, left } = place(anchor, card, true, rtl, gap))
+      ;({ top, left } = place(anchor, card, true, rtl, gap, documentOf(this)))
     }
     top = Math.round(top)
     inline(entry).setProperty("--lt-term-top", `${top}px`)

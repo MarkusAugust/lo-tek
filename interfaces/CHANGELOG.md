@@ -532,6 +532,12 @@ says so under "Breaking".
   attribute on one element in one task, the component stops writing it on
   that element, the other value stands, and the console says which
   attribute it was.
+- **A popover or a term moved into another document of the same origin,
+  an `<iframe>` or a Document Picture-in-Picture window, closes again when
+  the focus leaves it, on a click outside and on Escape.** The components
+  listened on the `document` and `window` of the page whose script defined
+  them. The components in `frame/` now listen on, and read the focus and
+  the address from, the document they are in.
 
 ## 0.51.0 (2026-12-05)
 

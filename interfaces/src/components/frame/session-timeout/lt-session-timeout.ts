@@ -1,6 +1,7 @@
 import {
   addClass,
   defineElement,
+  documentOf,
   HostElement,
   hasName,
   languageOf,
@@ -134,8 +135,8 @@ function isSeconds(raw: string | null): boolean {
  * `activeElement` is null when focus is outside it. The descent goes from
  * the document in through each open shadow root to the element itself.
  */
-function deepActiveElement(): HTMLElement | null {
-  let active = document.activeElement
+function deepActiveElement(page: Document): HTMLElement | null {
+  let active = page.activeElement
   while (active?.shadowRoot?.activeElement) {
     active = active.shadowRoot.activeElement
   }
@@ -194,6 +195,8 @@ export class LtSessionTimeout extends HostElement {
   ] as const
 
   private ticker?: number
+  /** The document the activity is heard in. See `documentOf()`. */
+  private page?: Document
   private lastActivity = Date.now()
   /**
    * When the component last sent `session-activity`, and whether the user has
@@ -312,8 +315,9 @@ export class LtSessionTimeout extends HostElement {
   connectedCallback(): void {
     addClass(this, SESSION_TIMEOUT_CLASS)
 
+    this.page = documentOf(this)
     for (const name of ACTIVITY_EVENTS) {
-      document.addEventListener(name, this.registerActivity, ACTIVITY_OPTIONS)
+      this.page.addEventListener(name, this.registerActivity, ACTIVITY_OPTIONS)
     }
     /*
      * `close` does not bubble, but it passes through the host in the capture
@@ -341,12 +345,13 @@ export class LtSessionTimeout extends HostElement {
 
   disconnectedCallback(): void {
     for (const name of ACTIVITY_EVENTS) {
-      document.removeEventListener(
+      this.page?.removeEventListener(
         name,
         this.registerActivity,
         ACTIVITY_OPTIONS,
       )
     }
+    this.page = undefined
     this.removeEventListener("close", this.handleClose, true)
     this.watch.stop()
     if (this.ticker) window.clearInterval(this.ticker)
@@ -682,7 +687,7 @@ export class LtSessionTimeout extends HostElement {
      * goes back to where it was before that warning, not to `<body>`, where
      * it is now, and `session-warn` has been sent already.
      */
-    if (!continuing) this.previousFocus = deepActiveElement()
+    if (!continuing) this.previousFocus = deepActiveElement(documentOf(this))
     /*
      * The text must be in place before the dialog opens, since `alertdialog` is
      * announced as it appears. The number in the paragraph is `aria-hidden`, so

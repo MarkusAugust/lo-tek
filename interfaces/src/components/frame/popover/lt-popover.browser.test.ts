@@ -12,6 +12,7 @@ import {
   mount,
   waitForPaint,
 } from "../../../testing/a11y"
+import { frameDocument, keepsComponents } from "../../../testing/frame"
 import { attr } from "../../../testing/markup"
 import { datastarPatch, morph } from "../../../testing/update"
 import { defineLtPopover, type LtPopover } from "./lt-popover"
@@ -2009,5 +2010,107 @@ describe("lt-popover and an open popover a control in its panel names", () => {
     await settled()
     expect(id("menu").matches(":popover-open")).toBe(false)
     id("other").hidePopover()
+  })
+})
+
+/*
+ * A popover moved into another document of the same origin, as an app does
+ * with an `<iframe>` or a Document Picture-in-Picture window: `append()`
+ * adopts it, and the element runs its callbacks again there. The button still
+ * opened and closed the panel, but the focus going on past it, a click
+ * outside and Escape were not heard: the listeners were on the `document` of
+ * the window whose script defined the element.
+ */
+describe("lt-popover in another document", () => {
+  beforeAll(() => {
+    defineLtPopover()
+  })
+
+  /** The menu, in the page or moved into a frame, and open. */
+  async function opened(moved: boolean) {
+    const box = popover({ id: "menu" })
+    mount(`<div id="block">
+      <lt-popover ${attr(box.host)} id="menu-host">
+        <button ${attr(box.trigger)} class="lt-button" id="menu-button">Actions</button>
+        <div ${attr(box.panel)}><button type="button" id="first">Archive</button></div>
+      </lt-popover>
+      <button type="button" id="after">After</button>
+    </div>`)
+    const block = document.getElementById("block") as HTMLElement
+    const into = moved ? await frameDocument() : document
+    if (moved) into.body.append(block)
+    await settled()
+    const find = (name: string) => into.getElementById(name) as HTMLElement
+    const host = find("menu-host") as LtPopover
+    host.show()
+    await settled()
+    find("first").focus()
+    await settled()
+    expect(find("menu").matches(":popover-open")).toBe(true)
+    return { into, find, host, block }
+  }
+
+  const click = (target: Element) =>
+    target.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, composed: true, button: 0 }),
+    )
+
+  for (const [where, moved] of [
+    ["in the page", false],
+    ["moved into an iframe", true],
+  ] as const) {
+    it(`closes when the focus goes on past it, ${where}`, async (context) => {
+      if (moved && !(await keepsComponents())) return context.skip()
+      const { into, find } = await opened(moved)
+      find("after").focus()
+      await settled()
+
+      expect(into.activeElement?.id).toBe("after")
+      expect(find("menu").matches(":popover-open")).toBe(false)
+    })
+
+    it(`closes on a click outside, ${where}`, async (context) => {
+      if (moved && !(await keepsComponents())) return context.skip()
+      const { find } = await opened(moved)
+      click(find("after"))
+      await settled()
+
+      expect(find("menu").matches(":popover-open")).toBe(false)
+    })
+
+    it(`gives the focus back to the button on Escape, ${where}`, async (context) => {
+      if (moved && !(await keepsComponents())) return context.skip()
+      const { into, find } = await opened(moved)
+      find("first").dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }),
+      )
+      await settled()
+
+      expect(find("menu").matches(":popover-open")).toBe(false)
+      expect(into.activeElement?.id).toBe("menu-button")
+    })
+  }
+
+  it("stops listening to the frame when it is moved back into the page", async (context) => {
+    if (!(await keepsComponents())) return context.skip()
+    const { into, host, block } = await opened(true)
+    const outside = into.createElement("button")
+    into.body.append(outside)
+    document.getElementById("lt-test-surface")?.append(block)
+    await settled()
+    host.show()
+    await settled()
+    expect(document.getElementById("menu")?.matches(":popover-open")).toBe(true)
+
+    click(outside)
+    await settled()
+
+    expect(document.getElementById("menu")?.matches(":popover-open")).toBe(true)
+    host.hide()
   })
 })

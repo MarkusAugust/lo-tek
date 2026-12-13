@@ -740,6 +740,7 @@ export function formStops(reveal: (field: HTMLElement) => boolean): {
 } {
   let sending: HTMLFormElement | null = null
   let root: Document | ShadowRoot | undefined
+  let view: Window | undefined
   const send = (event: Event): void => {
     const form = sentForm(event)
     if (!form) return
@@ -763,19 +764,41 @@ export function formStops(reveal: (field: HTMLElement) => boolean): {
     start(host) {
       this.stop()
       const at = host.getRootNode()
-      root = at instanceof ShadowRoot ? at : document
-      window.addEventListener("click", send, true)
-      window.addEventListener("keydown", send, true)
+      root = at instanceof ShadowRoot ? at : documentOf(host)
+      view = windowOf(host)
+      view.addEventListener("click", send, true)
+      view.addEventListener("keydown", send, true)
       root.addEventListener("invalid", invalid, true)
     },
     stop() {
-      window.removeEventListener("click", send, true)
-      window.removeEventListener("keydown", send, true)
+      view?.removeEventListener("click", send, true)
+      view?.removeEventListener("keydown", send, true)
+      view = undefined
       root?.removeEventListener("invalid", invalid, true)
       root = undefined
       sending = null
     },
   }
+}
+
+/**
+ * The document a node is in, and the window of that document.
+ *
+ * Not the global `document` and `window`: those belong to the page whose
+ * script defined the element. An app can move a component into another
+ * document of the same origin, an `<iframe>` or a Document Picture-in-Picture
+ * window, and the focus, the clicks, the keys, the scrolling and the address
+ * are then that document's. A popover listened on the page it came from, and
+ * stopped closing when the focus went past it. A component keeps the target
+ * it put a listener on, and takes the listener off that one.
+ */
+export function documentOf(node: Node): Document {
+  return node.ownerDocument ?? (node as Document)
+}
+
+/** The window of the document a node is in. See `documentOf()`. */
+export function windowOf(node: Node): Window {
+  return documentOf(node).defaultView ?? window
 }
 
 /**
@@ -1189,12 +1212,16 @@ export function place(
   below: boolean,
   alignRight: boolean,
   gap = 4,
+  page: Document = document,
 ): { top: number; left: number } {
   // The viewport a fixed box lives in, without a classic scrollbar:
   // `innerWidth` counts it, and a panel pushed in from the right edge sat
   // under the scrollbar on Windows and Linux.
-  const width = document.documentElement.clientWidth || window.innerWidth
-  const height = document.documentElement.clientHeight || window.innerHeight
+  const width =
+    page.documentElement.clientWidth || (page.defaultView ?? window).innerWidth
+  const height =
+    page.documentElement.clientHeight ||
+    (page.defaultView ?? window).innerHeight
   let top = below ? anchor.bottom + gap : anchor.top - panel.height - gap
   let left = alignRight ? anchor.right - panel.width : anchor.left
 

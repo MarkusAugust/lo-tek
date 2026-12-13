@@ -1,6 +1,7 @@
 import {
   defineElement,
   derivedParts,
+  documentOf,
   formStops,
   HostElement,
   isServerControlled,
@@ -13,6 +14,7 @@ import {
   warnAboutCopiedMark,
   warnAboutMarkup,
   watcher,
+  windowOf,
 } from "../../host-element.js"
 export const LT_TABS_TAG = "lt-tabs" as const
 
@@ -377,6 +379,9 @@ export class LtTabs extends HostElement {
    * document.
    */
   private root?: Document | ShadowRoot
+  /** The document the listeners are on, and its window. See `documentOf()`. */
+  private page?: Document
+  private view?: Window
   /**
    * A form the reader sent selects the tab of the first field it stops on,
    * also under `server-controlled`, like a click, until the server answers.
@@ -406,13 +411,15 @@ export class LtTabs extends HostElement {
     // Find in page, or a link to something in a panel hidden with
     // `until-found`. On the document, not on the host: a panel can be outside
     // `<lt-tabs>`, and then the event never reaches the host.
-    document.addEventListener("beforematch", this.handleBeforematch, true)
+    this.page = documentOf(this)
+    this.page.addEventListener("beforematch", this.handleBeforematch, true)
     const root = this.getRootNode() as Document | ShadowRoot
-    if (root !== document) {
+    if (root !== this.page) {
       this.root = root
       root.addEventListener("beforematch", this.handleBeforematch, true)
     }
-    window.addEventListener("hashchange", this.handleHashchange)
+    this.view = windowOf(this)
+    this.view.addEventListener("hashchange", this.handleHashchange)
     this.stops.start(this)
     this.watch.start(this)
     this.sync()
@@ -437,10 +444,12 @@ export class LtTabs extends HostElement {
     this.watch.stop()
     this.removeEventListener("click", this.handleClick, true)
     this.removeEventListener("keydown", this.handleKeydown, true)
-    document.removeEventListener("beforematch", this.handleBeforematch, true)
+    this.page?.removeEventListener("beforematch", this.handleBeforematch, true)
+    this.view?.removeEventListener("hashchange", this.handleHashchange)
+    this.page = undefined
+    this.view = undefined
     this.root?.removeEventListener("beforematch", this.handleBeforematch, true)
     this.root = undefined
-    window.removeEventListener("hashchange", this.handleHashchange)
     this.stops.stop()
     // If the element is connected again, the address is read again.
     this.started = false
@@ -635,7 +644,7 @@ export class LtTabs extends HostElement {
   private watchedIds(panels: HTMLElement[]): Set<string> {
     const ids = new Set<string>()
     if (!this.started) {
-      const hash = location.hash.slice(1)
+      const hash = windowOf(this).location.hash.slice(1)
       if (hash !== "") ids.add(hash)
       const plain = decoded(hash)
       if (plain !== null) ids.add(plain)
@@ -769,7 +778,7 @@ export class LtTabs extends HostElement {
     // through the memory, so a new connection does not take the web
     // component's writes for the server's.
     const tabs = this.tabs
-    const hash = location.hash.slice(1)
+    const hash = windowOf(this).location.hash.slice(1)
     const loading =
       !this.started &&
       tabs.length > 0 &&
@@ -1227,7 +1236,7 @@ export class LtTabs extends HostElement {
    * as `#attachments`, or something inside it, such as a heading in the panel.
    */
   private get addressIndex(): number {
-    const hash = location.hash.slice(1)
+    const hash = windowOf(this).location.hash.slice(1)
     if (!hash) return -1
     const target = this.byFragment(hash)
     if (!target) return -1
@@ -1263,6 +1272,7 @@ export class LtTabs extends HostElement {
     // Resolved against the page's address, not against `<base>`: with
     // `<base href="/">`, which Angular has, the path was replaced silently,
     // and with a `<base>` to another origin `replaceState` threw.
+    const { location, history } = windowOf(this)
     const url = new URL(tab.getAttribute("href") ?? "", location.href).href
     try {
       history.replaceState(history.state, "", url)

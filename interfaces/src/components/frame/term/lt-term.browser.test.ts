@@ -17,6 +17,7 @@ import {
   mount,
   waitForPaint,
 } from "../../../testing/a11y"
+import { frameDocument, keepsComponents } from "../../../testing/frame"
 import { attr } from "../../../testing/markup"
 import { datastarPatch, morph, replace } from "../../../testing/update"
 import { defineLtPopover, type LtPopover } from "../popover/lt-popover"
@@ -2025,4 +2026,74 @@ describe("lt-term moved with moveBefore", () => {
     expect($("term-signal").matches(":popover-open")).toBe(false)
     expect($("word").getAttribute("aria-expanded")).toBe("false")
   })
+})
+
+/*
+ * A term moved into another document of the same origin, an `<iframe>` or a
+ * Document Picture-in-Picture window, with its glossary. The card listened
+ * for a click outside and for Escape on the `document` of the window whose
+ * script defined the element, and stayed open there.
+ */
+describe("lt-term in another document", () => {
+  beforeAll(() => {
+    defineLtTerm()
+  })
+
+  afterEach(() => {
+    document.body.innerHTML = ""
+  })
+
+  async function pinned(moved: boolean) {
+    mount(`<div id="block">
+      <p><button type="button" id="elsewhere">Elsewhere</button></p>
+      <p>Datastar keeps <lt-term><a ${attr(SIGNAL.word)} id="word">signals</a></lt-term> in the browser.</p>
+      ${GLOSSARY}
+    </div>`)
+    let into = document
+    if (moved) {
+      into = await frameDocument()
+      into.body.append($("block"))
+    }
+    await paint()
+    const find = (id: string) => into.getElementById(id) as HTMLElement
+    find("word").focus()
+    find("word").click()
+    await paint()
+    expect(find("term-signal").matches(":popover-open")).toBe(true)
+    return { into, find }
+  }
+
+  for (const [where, moved] of [
+    ["in the page", false],
+    ["moved into an iframe", true],
+  ] as const) {
+    it(`closes the card on a click outside, ${where}`, async (context) => {
+      if (moved && !(await keepsComponents())) return context.skip()
+      const { find } = await pinned(moved)
+      find("elsewhere").dispatchEvent(
+        new MouseEvent("click", { bubbles: true, composed: true }),
+      )
+      await paint()
+
+      expect(find("term-signal").matches(":popover-open")).toBe(false)
+      expect(find("word").getAttribute("aria-expanded")).toBe("false")
+    })
+
+    it(`closes the card on Escape and leaves the focus on the word, ${where}`, async (context) => {
+      if (moved && !(await keepsComponents())) return context.skip()
+      const { into, find } = await pinned(moved)
+      find("word").dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }),
+      )
+      await paint()
+
+      expect(find("term-signal").matches(":popover-open")).toBe(false)
+      expect(into.activeElement?.id).toBe("word")
+    })
+  }
 })

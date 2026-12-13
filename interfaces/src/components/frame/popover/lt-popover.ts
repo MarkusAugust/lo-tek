@@ -1,6 +1,7 @@
 import {
   addClass,
   defineElement,
+  documentOf,
   HostElement,
   hearStyleTaken,
   isServerControlled,
@@ -12,6 +13,7 @@ import {
   warnAboutMarkup,
   watcher,
   watchInView,
+  windowOf,
 } from "../../host-element.js"
 import {
   isPopoverPlacement,
@@ -160,6 +162,9 @@ export class LtPopover extends HostElement {
   private below = new Set<Element>()
   /** The shadow root the popover is in, when it is in one. */
   private shadow?: ShadowRoot
+  /** The document and the window the listeners are on. See `documentOf()`. */
+  private listeningOn?: Document
+  private view?: Window
   /**
    * Whether `open` is being set through the property right now: a message,
    * which is followed at once. A removed attribute is not, and a close for
@@ -238,8 +243,9 @@ export class LtPopover extends HostElement {
   }
 
   connectedCallback(): void {
-    window.addEventListener("resize", this.reposition)
-    window.addEventListener("scroll", this.reposition, true)
+    this.view = windowOf(this)
+    this.view.addEventListener("resize", this.reposition)
+    this.view.addEventListener("scroll", this.reposition, true)
     /*
      * The attributes are included, not only the children. `aria-expanded` on the
      * button and the position on the panel are something the component works
@@ -251,8 +257,9 @@ export class LtPopover extends HostElement {
   }
 
   disconnectedCallback(): void {
-    window.removeEventListener("resize", this.reposition)
-    window.removeEventListener("scroll", this.reposition, true)
+    this.view?.removeEventListener("resize", this.reposition)
+    this.view?.removeEventListener("scroll", this.reposition, true)
+    this.view = undefined
     this.stopListening()
     this.watch.stop()
     this.triggerElement?.removeEventListener("click", this.handleTriggerClick)
@@ -532,14 +539,18 @@ export class LtPopover extends HostElement {
 
   /** Whether the focus is nowhere: on `<body>`, or on nothing at all. */
   private focusLost(): boolean {
-    const active = document.activeElement
-    return !active || active === document.body
+    const page = documentOf(this)
+    const active = page.activeElement
+    return !active || active === page.body
   }
 
   private startListening(): void {
-    document.addEventListener("click", this.handleOutsideClick, true)
-    document.addEventListener("keydown", this.handleKeydown)
-    document.addEventListener("focusin", this.handleFocusIn, true)
+    const page = documentOf(this)
+    if (this.listeningOn && this.listeningOn !== page) this.stopListening()
+    this.listeningOn = page
+    page.addEventListener("click", this.handleOutsideClick, true)
+    page.addEventListener("keydown", this.handleKeydown)
+    page.addEventListener("focusin", this.handleFocusIn, true)
     // Focus that moves within a shadow root is not heard outside it.
     const root = this.getRootNode()
     if (root instanceof ShadowRoot) {
@@ -549,9 +560,11 @@ export class LtPopover extends HostElement {
   }
 
   private stopListening(): void {
-    document.removeEventListener("click", this.handleOutsideClick, true)
-    document.removeEventListener("keydown", this.handleKeydown)
-    document.removeEventListener("focusin", this.handleFocusIn, true)
+    const page = this.listeningOn
+    this.listeningOn = undefined
+    page?.removeEventListener("click", this.handleOutsideClick, true)
+    page?.removeEventListener("keydown", this.handleKeydown)
+    page?.removeEventListener("focusin", this.handleFocusIn, true)
     this.shadow?.removeEventListener("focusin", this.handleFocusIn, true)
     this.shadow = undefined
   }
@@ -564,13 +577,14 @@ export class LtPopover extends HostElement {
    * page. Then the button gets it.
    */
   private returnAfterDialog(): void {
-    const dialog = document.activeElement?.closest("dialog")
+    const page = documentOf(this)
+    const dialog = page.activeElement?.closest("dialog")
     if (!dialog || !isModalOver(dialog, this)) return
     dialog.addEventListener(
       "close",
       () => {
-        const active = document.activeElement
-        if (!active || active === document.body || dialog.contains(active))
+        const active = page.activeElement
+        if (!active || active === page.body || dialog.contains(active))
           this.triggerElement?.focus()
       },
       { once: true },
@@ -668,8 +682,7 @@ export class LtPopover extends HostElement {
     // Safari gives a clicked button no focus: focus in the panel went to
     // `<body>` with the click, before the panel closed, and `sync()` did not
     // see it there. The other browsers have given the button focus already.
-    if (closing && document.activeElement === document.body)
-      this.triggerElement?.focus()
+    if (closing && this.focusLost()) this.triggerElement?.focus()
   }
 
   private handlePanelToggle = (event: Event): void => {
@@ -770,10 +783,11 @@ export class LtPopover extends HostElement {
     // answers with the outermost shadow host, which is shown while the
     // focus is on a button in a hidden panel inside it, and the focus was
     // left there.
-    let active = document.activeElement
+    const page = documentOf(this)
+    let active = page.activeElement
     while (active?.shadowRoot?.activeElement)
       active = active.shadowRoot.activeElement
-    if (active && active !== document.body && active.checkVisibility()) return
+    if (active && active !== page.body && active.checkVisibility()) return
     const last = this.visited.filter((node) => node.checkVisibility()).pop()
     if (this.open) (last ?? this.triggerElement)?.focus()
   }
@@ -865,7 +879,14 @@ export class LtPopover extends HostElement {
     const rtl = this.panel.matches(":dir(rtl)")
     const alignRight = this.placement.endsWith("end") !== rtl
 
-    const { top, left } = place(anchor, panel, below, alignRight)
+    const { top, left } = place(
+      anchor,
+      panel,
+      below,
+      alignRight,
+      undefined,
+      documentOf(this),
+    )
 
     this.panel.style.setProperty("--lt-popover-top", `${top}px`)
     this.panel.style.setProperty("--lt-popover-left", `${left}px`)
