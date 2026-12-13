@@ -543,6 +543,7 @@
         "severity",
         "rule",
         "message",
+        "link",
         "fix",
         "severity",
         "error",
@@ -555,6 +556,7 @@
         "diagnoseRendered(page, { manifest })",
         "diagnoseRendered",
         "Access-Control-Allow-Origin",
+        "diagnoseRendered",
         "assertLotekRendered",
         "--framework=<name>",
         "html",
@@ -1340,7 +1342,6 @@
         "var(--lt-spacing-4)",
         "--lt-card-radius",
         "var(--lt-spacing-2)",
-        "<ul>",
         "data-theme",
         "data-theme"
       ]
@@ -4077,7 +4078,7 @@
         {
           "section": "Muted text in a line",
           "recipe": false,
-          "code": "\n<ul class=\"lt-list\" data-variant=\"divided\">\n<li>\n  The crew has taken the job.\n  <time class=\"lt-paragraph\" data-variant=\"muted\" data-size=\"small\" datetime=\"2079-03-04T09:12\">4 March, 09:12</time>\n</li>\n<li>\n  The job was ordered.\n  <span class=\"lt-paragraph\" data-variant=\"muted\" data-size=\"small\">By the board</span>\n</li>\n</ul>\n",
+          "code": "\n<ul class=\"lt-list\" data-variant=\"divided\" role=\"list\">\n<li>\n  The crew has taken the job.\n  <time class=\"lt-paragraph\" data-variant=\"muted\" data-size=\"small\" datetime=\"2079-03-04T09:12\">4 March, 09:12</time>\n</li>\n<li>\n  The job was ordered.\n  <span class=\"lt-paragraph\" data-variant=\"muted\" data-size=\"small\">By the board</span>\n</li>\n</ul>\n",
           "styles": [
             "paragraph",
             "list"
@@ -5223,7 +5224,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<div id=\"content\" aria-busy=\"true\">\n  <p class=\"lt-sr-only\" role=\"status\">Fetching the sector map</p>\n  <div class=\"lt-skeleton\" data-variant=\"text\" aria-hidden=\"true\"></div>\n  <div class=\"lt-skeleton\" data-variant=\"text\" aria-hidden=\"true\"></div>\n</div>",
+          "code": "<!-- \"Fetching the sector map\" is written into it when the shapes are shown. -->\n<p class=\"lt-sr-only\" role=\"status\" id=\"loading\"></p>\n\n<div id=\"content\" aria-busy=\"true\">\n  <div class=\"lt-skeleton\" data-variant=\"text\" aria-hidden=\"true\"></div>\n  <div class=\"lt-skeleton\" data-variant=\"text\" aria-hidden=\"true\"></div>\n</div>",
           "section": "Saying that something is loading"
         }
       ],
@@ -5411,7 +5412,7 @@
         {
           "section": "How to use it",
           "recipe": true,
-          "code": "\n<button class=\"lt-button\" data-variant=\"danger\">\nDelete<span class=\"lt-sr-only\"> the report from 4 March</span>\n</button>\n",
+          "code": "\n<button class=\"lt-button\" data-variant=\"danger\" type=\"button\">\nDelete<span class=\"lt-sr-only\"> the report from 4 March</span>\n</button>\n",
           "styles": [
             "button",
             "sr-only"
@@ -5434,7 +5435,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.delete() {\n    button {\n        lt(Lt.button(variant = ButtonVariant.DANGER))\n        +\"Delete\"\n        span { lt(Lt.srOnly()); +\" the report from 4 March\" }\n    }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.delete() {\n    button {\n        lt(Lt.button(variant = ButtonVariant.DANGER))\n        type = ButtonType.button\n        +\"Delete\"\n        span { lt(Lt.srOnly()); +\" the report from 4 March\" }\n    }\n}"
             }
           ],
           "setup": {
@@ -7352,6 +7353,8 @@
         "--lt-focus-ring",
         "--lt-color-disabled-surface",
         "--lt-color-disabled-text",
+        "--lt-icon-check",
+        "--lt-icon-dash",
         "data-theme",
         "<select>",
         "color-scheme",
@@ -7392,7 +7395,7 @@
         {
           "lang": "ts",
           "meta": null,
-          "code": "import {\n  colorTokens,\n  cssTokens,\n  type CssToken,\n} from \"@lo-tek/interfaces/tokens\"\n\nconst token: CssToken = \"--lt-color-accent-fill\"\nelement.style.setProperty(token, \"red\")\n\ncolorTokens[\"--lt-color-accent-fill\"] // \"#226dba\"\ncssTokens[\"--lt-font-size-mega\"]      // \"2.625rem\"",
+          "code": "import {\n  colorTokens,\n  cssTokens,\n  type CssToken,\n} from \"@lo-tek/interfaces/tokens\"\n\nconst token: CssToken = \"--lt-color-accent-fill\"\ndocument.documentElement.style.setProperty(token, \"red\")\n\ncolorTokens[\"--lt-color-accent-fill\"] // \"#226dba\"\ncssTokens[\"--lt-font-size-mega\"]      // \"2.625rem\"",
           "section": "TypeScript"
         },
         {
@@ -7522,6 +7525,7 @@
         "darkColorTokens",
         "cssTokens",
         "CssToken",
+        "cssTokens",
         "sm",
         "md",
         "lg",
@@ -8417,7 +8421,7 @@
         {
           "lang": "kotlin",
           "meta": null,
-          "code": "// language=HTML\nfun orderButton() = \"\"\"\n    <button class=\"lt-button\" type=\"submit\">Order the job</button>\n\"\"\"",
+          "code": "// language=HTML\nval orderButton = \"\"\"\n    <button class=\"lt-button\" type=\"submit\">Order the job</button>\n\"\"\"",
           "section": "JetBrains"
         },
         {
@@ -9093,7 +9097,7 @@
         {
           "lang": "css",
           "meta": null,
-          "code": "@import \"@lo-tek/interfaces/tokens.css\";\n@import \"./theme.css\";",
+          "code": "@import \"@lo-tek/interfaces/lotek.css\";\n@import \"./theme.css\";",
           "section": "Using it"
         },
         {
@@ -9105,7 +9109,7 @@
         {
           "lang": "css",
           "meta": null,
-          "code": "@layer theme, base, lotek, lotek-theme, components, utilities;\n\n@import \"tailwindcss\";\n@import \"@lo-tek/interfaces/tokens.css\";\n@import \"@lo-tek/interfaces/tailwind.css\";\n@import \"./theme.css\";",
+          "code": "@layer theme, base, lotek, lotek-theme, components, utilities;\n\n@import \"tailwindcss\";\n@import \"@lo-tek/interfaces/tokens.css\";\n@import \"@lo-tek/interfaces/tailwind.css\";\n\n/* The components you use */\n@import \"@lo-tek/interfaces/button.css\";\n\n@import \"./theme.css\";",
           "section": "Using it"
         },
         {
