@@ -1360,7 +1360,7 @@ fn has_unknown_markup(content: &[u16], reading: Reading) -> bool {
             if !reading.page()
                 && crate::parts::fills_from_elsewhere(
                     &name,
-                    &content[end..tag_end.unwrap_or(end).max(end)],
+                    &read_attributes(&content[end..tag_end.unwrap_or(end).max(end)], 0),
                 )
             {
                 return true;

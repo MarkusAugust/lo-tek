@@ -335,7 +335,8 @@ fn decides_markup(content: &[u16]) -> bool {
 const DIRECTIVES: &[&str] = &["v-if", "v-else", "v-else-if", "v-for", "*ngif", "*ngfor"];
 
 /// The attributes that put another file's markup in the element or in its
-/// place in Thymeleaf. Razor's `<partial>` does it as an element.
+/// place in Thymeleaf, and in its Layout Dialect. Razor's `<partial>` does it
+/// as an element.
 const FILLED_ELSEWHERE: &[&str] = &[
     "th:replace",
     "th:insert",
@@ -343,6 +344,10 @@ const FILLED_ELSEWHERE: &[&str] = &[
     "data-th-replace",
     "data-th-insert",
     "data-th-include",
+    "layout:insert",
+    "layout:replace",
+    "data-layout-insert",
+    "data-layout-replace",
 ];
 
 /// Whether the template decides the node: a directive, or markup from
@@ -357,11 +362,18 @@ fn has_directive(node: &Node) -> bool {
         })
 }
 
-/// Whether a tag in a template, read from its name to its end, puts another
-/// file's markup in the page: Razor's `<partial>`, or a Thymeleaf attribute
-/// that does. For the rules that read a host's text.
-pub(crate) fn fills_from_elsewhere(name: &str, tag: &[u16]) -> bool {
-    name == "partial" || FILLED_ELSEWHERE.iter().any(|d| contains_ci(tag, d))
+/// Whether a tag in a template puts another file's markup in the page:
+/// Razor's `<partial>`, or an attribute named in [`FILLED_ELSEWHERE`]. Only
+/// the names count: a title that mentions `th:replace` puts nothing in. For
+/// the rules that read a host's text.
+pub(crate) fn fills_from_elsewhere(
+    name: &str,
+    attributes: &[crate::diagnose::ReadAttribute],
+) -> bool {
+    name == "partial"
+        || attributes
+            .iter()
+            .any(|a| FILLED_ELSEWHERE.iter().any(|d| equals(&a.name, d)))
 }
 
 /// A host: an element or a class with parts.

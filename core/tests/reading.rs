@@ -1008,8 +1008,8 @@ fn a_tag_that_begins_in_another_tag_is_where_a_greater_than_is_missing() {
 /// the chosen option in `.lt-suggestion__value` (`choose()`: `data-value ??
 /// label`, and the `suggestion-select` row on the page). The check said the
 /// field "stays empty", which sent the developer looking for a fault in the
-/// component. It must say what happens: the form sends the text twice, and no
-/// code.
+/// component. It must say what happens: the field gets the text, and the
+/// form no code.
 #[test]
 fn a_value_field_without_codes_receives_the_text_and_the_check_says_so() {
     let page = "<lt-suggestion><label for=\"b\">Breaker</label><input id=\"b\" name=\"breaker\"><input class=\"lt-suggestion__value\" type=\"hidden\" name=\"breaker-code\"><ul class=\"lt-suggestion__list\"><li>Crowbar</li><li>Needle</li></ul></lt-suggestion>";
@@ -1142,7 +1142,14 @@ fn a_host_the_template_or_another_file_fills_is_not_found_wanting() {
 /// part say nothing.
 #[test]
 fn a_part_from_a_thymeleaf_fragment_or_a_razor_partial_is_not_missing() {
-    for attribute in ["th:replace", "th:insert", "th:include", "data-th-replace"] {
+    for attribute in [
+        "th:replace",
+        "th:insert",
+        "th:include",
+        "data-th-replace",
+        "layout:insert",
+        "layout:replace",
+    ] {
         for html in [
             format!("<lt-dialog><div {attribute}=\"~{{fragments :: dialog}}\"></div></lt-dialog>"),
             format!("<lt-popover><button type=\"button\">Actions</button><div {attribute}=\"~{{fragments :: panel}}\"></div></lt-popover>"),
@@ -1159,5 +1166,17 @@ fn a_part_from_a_thymeleaf_fragment_or_a_razor_partial_is_not_missing() {
         "<lt-field><label class=\"lt-label\">Name</label><partial name=\"_NameInput\" /></lt-field>",
     ] {
         clean("a.cshtml", html);
+    }
+}
+
+/// Only the name of an attribute puts a fragment in: the words in a value,
+/// as a title or a note that mentions `th:replace`, do not.
+#[test]
+fn a_fragment_named_in_a_value_gives_no_part() {
+    for html in [
+        "<lt-dialog><div title=\"see th:replace\"><p>Archive?</p></div></lt-dialog>",
+        "<lt-dialog><div data-note=\"th:include\"><p>Archive?</p></div></lt-dialog>",
+    ] {
+        assert_eq!(one("a.html", html).0, "dialog-without-dialog", "{html}");
     }
 }
