@@ -60,6 +60,7 @@ describe("an attribute the component writes, bound with data-attr", () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
   })
 
@@ -148,6 +149,47 @@ describe("an attribute the component writes, bound with data-attr", () => {
       },
       TIMEOUT,
     )
+
+  /*
+   * The count of writes starts again in each task, also after a test has
+   * faked the timers and gone back. It was reset with `setTimeout()`, which
+   * the fake clock took, and `useRealTimers()` threw away: from then on every
+   * write counted for as long as the page lived, and a field gave up after a
+   * hundred ordinary changes, blaming Datastar.
+   */
+  it(
+    "counts again in each task after the timers were faked",
+    async () => {
+      const warn = listen()
+      mount(`<lt-field>
+        <label class="lt-label" for="code">Code</label>
+        <input class="lt-input" id="code">
+        <p class="lt-error-text" id="error" hidden>Enter four digits.</p>
+      </lt-field>`)
+      await settled()
+      vi.useFakeTimers()
+      get("error").removeAttribute("hidden")
+      await Promise.resolve()
+      await Promise.resolve()
+      vi.useRealTimers()
+      get("error").setAttribute("hidden", "")
+      await settled()
+      for (let n = 0; n < 120; n++) {
+        get("error").toggleAttribute("hidden")
+        await new Promise((resolve) => setTimeout(resolve, 0))
+      }
+      await settled()
+
+      expect(
+        said(warn).filter((text) => text.includes("keeps writing")),
+      ).toEqual([])
+      expect(get("code").getAttribute("aria-invalid")).toBe(null)
+      get("error").removeAttribute("hidden")
+      await settled()
+      expect(get("code").getAttribute("aria-invalid")).toBe("true")
+    },
+    TIMEOUT,
+  )
 
   /*
    * A burst of updates in one task is not a fight. Two hundred in a row are

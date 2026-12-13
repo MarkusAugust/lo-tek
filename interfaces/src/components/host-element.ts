@@ -225,13 +225,21 @@ export function setAttr(
  * gives way for good on that element, as it does under `server-controlled`,
  * since it cannot win, and says so once.
  *
- * A component answers an update once per round, and the updates in one task
- * come in a few rounds: two hundred morphs in a row are answered once, and
- * fifty answered one by one stay under the bound. A count that is reset in
- * the next task cannot tell a fight from such a burst any other way.
+ * A component answers an update once per round. Updates written one after
+ * the other in one task are answered once, when they are done; updates that
+ * come in microtasks, as from a stream whose chunks are all there already,
+ * are answered once each, and a hundred of them in one task is where the
+ * bound lies. A count that is reset in the next task cannot tell a fight from
+ * such a burst any other way.
+ *
+ * The next task is a message on a `MessageChannel`, not `setTimeout()`: a
+ * test that fakes the timers took the reset, and once the fake clock was
+ * thrown away the count was never reset again, and a field gave up after a
+ * hundred ordinary changes.
  */
 const FIGHT = 100
 let writes: Map<Element, Map<string, number>> | undefined
+let nextTask: MessagePort | undefined
 const givenWay = new WeakMap<Element, Set<string>>()
 
 function mayWrite(element: Element, name: string): boolean {
@@ -242,9 +250,14 @@ function mayWrite(element: Element, name: string): boolean {
   if (given?.has(name)) return false
   if (!writes) {
     writes = new Map()
-    setTimeout(() => {
-      writes = undefined
-    })
+    if (!nextTask) {
+      const channel = new MessageChannel()
+      channel.port1.onmessage = () => {
+        writes = undefined
+      }
+      nextTask = channel.port2
+    }
+    nextTask.postMessage(null)
   }
   let counts = writes.get(element)
   if (!counts) {
