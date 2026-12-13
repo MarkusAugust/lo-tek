@@ -1,6 +1,7 @@
 /// <reference path="../../../types/css.d.ts" />
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { userEvent } from "vitest/browser"
 
 import {
   expectNoAccessibilityViolations,
@@ -8,6 +9,8 @@ import {
   waitForPaint,
 } from "../../../testing/a11y"
 import { attr } from "../../../testing/markup"
+import { recipePage } from "../../../testing/recipe-pages"
+import { blocks } from "../../../testing/recipes"
 import { datastarPatch, REPLACEMENTS, replace } from "../../../testing/update"
 import { defineLtSuggestion, type LtSuggestion } from "./lt-suggestion"
 import { suggestion } from "./suggestion"
@@ -293,6 +296,24 @@ describe("lt-suggestion", () => {
 })
 
 /**
+ * The field in the Datastar tab of the documentation, read from the page.
+ * It was written out here once, with a "No matches" the tab did not have,
+ * and the tab's empty answer was drawn as a line two pixels high. Without
+ * its `data-on:`, since the test is the server and Datastar would ask this
+ * one for the matches.
+ */
+const DATASTAR_TAB = (() => {
+  const field = blocks(recipePage("suggestion"), {
+    tab: "Datastar",
+    lang: "html",
+  })
+    .join("\n")
+    .match(/<lt-suggestion[\s\S]*?<\/lt-suggestion>/)?.[0]
+  if (!field) throw new Error("found no <lt-suggestion> in the Datastar tab")
+  return field.replace(/\sdata-on:[^=]+="[^"]*"/g, "")
+})()
+
+/**
  * A prefiltered field that has not yet got anything to show.
  *
  * This is the markup from the Datastar tab in the documentation: the list is
@@ -308,19 +329,7 @@ describe("lt-suggestion waiting for the first answer", () => {
   })
 
   beforeEach(async () => {
-    const noKeys = suggestion({ id: "breaker", keys: [] })
-
-    mount(`
-      <lt-suggestion prefiltered>
-        <label ${attr(noKeys.label)}>Breaker</label>
-        <div>
-          <input ${attr(noKeys.control)} name="breaker">
-          <ul ${attr(noKeys.list)}></ul>
-          <p ${attr(noKeys.empty)}>No matches</p>
-          <span ${attr(noKeys.status)}></span>
-        </div>
-      </lt-suggestion>
-    `)
+    mount(DATASTAR_TAB)
     await paint()
   })
 
@@ -358,6 +367,39 @@ describe("lt-suggestion waiting for the first answer", () => {
 
     const status = field.querySelector("[role='status']") as HTMLElement
     expect(status.textContent).toBe("2 matches")
+  })
+
+  it('shows "No matches" when the server answers with none', async () => {
+    const field = await paint()
+    const input = field.querySelector("input") as HTMLInputElement
+    const list = field.querySelector(".lt-suggestion__list") as HTMLElement
+    const empty = field.querySelector(".lt-suggestion__empty") as HTMLElement
+    expect(empty, "the tab has no empty message").not.toBeNull()
+    // The tab's comment says what the server sends: the list and the
+    // message, by their ids, in one answer.
+    const answer = (names: string[]) =>
+      datastarPatch(
+        `<ul class="lt-suggestion__list" id="${list.id}">${names.map((n) => `<li>${n}</li>`).join("")}</ul>` +
+          `<p class="lt-suggestion__empty" id="${empty.id}"${names.length > 0 ? " hidden" : ""}>No matches</p>`,
+      )
+
+    await userEvent.click(input)
+    await userEvent.keyboard("crow")
+    answer(["Crowbar", "Crowfoot"])
+    await paint()
+    await userEvent.keyboard("zzz")
+    answer([])
+    await paint()
+
+    const message = field.querySelector(".lt-suggestion__empty") as HTMLElement
+    expect(input.getAttribute("aria-expanded")).toBe("true")
+    expect(message.matches(":popover-open"), "No matches is not shown").toBe(
+      true,
+    )
+    expect(message.getBoundingClientRect().height).toBeGreaterThan(
+      field.querySelector(".lt-suggestion__list")?.getBoundingClientRect()
+        .height ?? 0,
+    )
   })
 })
 

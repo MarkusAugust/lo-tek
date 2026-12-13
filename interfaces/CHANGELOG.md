@@ -226,6 +226,12 @@ says so under "Breaking".
   the option adds nothing, so `Lt.sessionTimeout` had 24 empty ones and
   `Lt.toast` an `if` around an empty `if`/`else`. What the builder
   functions return is unchanged.
+- **The Datastar tab on the page for the suggestion field shows "No
+  matches".** It had no `.lt-suggestion__empty`, so when the server
+  answered with no options the open list was a line two pixels high, and
+  nothing on the screen said why. The tab now has the message, and says
+  that the server sends it with the list, with `hidden` when there are
+  matches.
 - **In high contrast mode an invalid field no longer looks like a valid
   one.** The state was a border colour and a surface, and the mode forces
   both to the user's colours. An invalid input, textarea, select or file
