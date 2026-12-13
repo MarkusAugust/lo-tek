@@ -218,8 +218,7 @@ fn checked(name: &str, value: &str) -> Result<String, String> {
             recipe_name(name)
         ));
     }
-    of_its_kind(name, value)?;
-    Ok(value.to_string())
+    of_its_kind(name, value)
 }
 
 /// What a value of typography or shape must be, said after one that is not:
@@ -240,7 +239,13 @@ const FUNCTION_TAKEN: &str = "A function such as calc() or var() is taken as it 
 /// is refused is a value that cannot be one, such as two parts, a word, a
 /// number without a unit for a length, or a weight outside 1 to 1000. The
 /// font family takes any text that cannot break out of the rule.
-fn of_its_kind(name: &str, value: &str) -> Result<(), String> {
+///
+/// A corner and the border width are lengths only: the stylesheets compute
+/// with them, as `calc(… - var(--lt-button-border-width, 1px))` in
+/// `button.css`, where a keyword such as `thin` is invalid and a 0 without a
+/// unit is a number. Such a 0 is written as `0px`. A test holds this to every
+/// variable the stylesheets compute with. Returns the value to write.
+fn of_its_kind(name: &str, value: &str) -> Result<String, String> {
     let v = js_trim(value);
     let key = recipe_name(name);
     let refuse = |what: &str| {
@@ -248,8 +253,9 @@ fn of_its_kind(name: &str, value: &str) -> Result<(), String> {
             "The value of {key} must be {what}. {FUNCTION_TAKEN} Got: {value}"
         ))
     };
+    let taken = || Ok(value.to_string());
     if is_function(v) {
-        return Ok(());
+        return taken();
     }
     let lower = v.to_ascii_lowercase();
     let (number, unit) = match css_number(v) {
@@ -261,22 +267,30 @@ fn of_its_kind(name: &str, value: &str) -> Result<(), String> {
     // A length, or 0 without a unit, as CSS reads one.
     let length = non_negative && (is_unit || (unit.is_empty() && number == Some(0.0)));
     let percentage = non_negative && unit == "%";
+    // A 0 without a unit, written with one where a stylesheet computes.
+    let zero = || Ok("0px".to_string());
     if name.ends_with("-radius") {
+        if length && unit.is_empty() {
+            return zero();
+        }
         if length || percentage {
-            return Ok(());
+            return taken();
         }
         return refuse("a CSS length, such as 0.25rem or 4px, a percentage, or 0");
     }
     if name == "--lt-button-border-width" {
-        if length || ["thin", "medium", "thick"].contains(&lower.as_str()) {
-            return Ok(());
+        if length && unit.is_empty() {
+            return zero();
         }
-        return refuse("a CSS length, such as 1px, or 0, thin, medium or thick");
+        if length {
+            return taken();
+        }
+        return refuse("a CSS length, such as 1px, or 0");
     }
     if name.contains("-font-weight") {
         let weight = unit.is_empty() && number.is_some_and(|n| (1.0..=1000.0).contains(&n));
         if weight || ["normal", "bold", "bolder", "lighter"].contains(&lower.as_str()) {
-            return Ok(());
+            return taken();
         }
         return refuse(
             "a font weight: a number from 1 to 1000, such as 600, or normal, bold, bolder or lighter",
@@ -284,13 +298,13 @@ fn of_its_kind(name: &str, value: &str) -> Result<(), String> {
     }
     if name.starts_with("--lt-line-height-") {
         if (non_negative && unit.is_empty()) || length || percentage || lower == "normal" {
-            return Ok(());
+            return taken();
         }
         return refuse(
             "a line height: a number without a unit, such as 1.5, a CSS length, a percentage, or normal",
         );
     }
-    Ok(())
+    taken()
 }
 
 /// A number at the start of the text as CSS reads one, and what follows it:
@@ -1182,6 +1196,132 @@ mod recipe_tests {
         assert_eq!(t.light.len(), t.dark.len());
     }
 
+    /// The theme's variables that a stylesheet of the package computes with:
+    /// those inside `calc()`, `min()`, `max()` or `clamp()`, as
+    /// `calc(… - var(--lt-button-border-width, 1px))` in `button.css`.
+    fn computed_with() -> std::collections::BTreeSet<String> {
+        fn css_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+            for entry in std::fs::read_dir(dir).unwrap().flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    css_files(&path, out);
+                } else if path.extension().is_some_and(|e| e == "css") {
+                    out.push(path);
+                }
+            }
+        }
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../interfaces/src");
+        let mut files = Vec::new();
+        css_files(&root, &mut files);
+        assert!(files.len() > 40, "only {} style sheets", files.len());
+        let mut out = std::collections::BTreeSet::new();
+        for file in files {
+            let text = std::fs::read_to_string(&file).unwrap();
+            let chars: Vec<char> = text.chars().collect();
+            let mut functions: Vec<String> = Vec::new();
+            let mut i = 0;
+            while i < chars.len() {
+                if chars[i] == '/' && chars.get(i + 1) == Some(&'*') {
+                    while i + 1 < chars.len() && !(chars[i] == '*' && chars[i + 1] == '/') {
+                        i += 1;
+                    }
+                    i += 2;
+                    continue;
+                }
+                if chars[i] == '(' {
+                    let name: String = chars[..i]
+                        .iter()
+                        .rev()
+                        .take_while(|c| c.is_ascii_alphanumeric() || **c == '-')
+                        .collect::<Vec<_>>()
+                        .into_iter()
+                        .rev()
+                        .collect();
+                    if name == "var" {
+                        let variable: String = chars[i + 1..]
+                            .iter()
+                            .take_while(|c| c.is_ascii_alphanumeric() || **c == '-')
+                            .collect();
+                        let math = functions
+                            .iter()
+                            .any(|f| ["calc", "min", "max", "clamp"].contains(&f.as_str()));
+                        if math {
+                            out.insert(variable);
+                        }
+                    }
+                    functions.push(name);
+                } else if chars[i] == ')' {
+                    functions.pop();
+                }
+                i += 1;
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn a_value_a_stylesheet_computes_with_is_a_length_with_a_unit() {
+        // `calc(… - thin)` and `calc(… - 0)` are invalid: a keyword is not a
+        // length in arithmetic, and a 0 without a unit is a number. The
+        // declaration became invalid, and the small button lost its padding.
+        let computed = computed_with();
+        for variable in ["--lt-button-border-width", "--lt-dialog-radius"] {
+            assert!(
+                computed.contains(variable),
+                "{variable} not found in a calc(): {computed:?}"
+            );
+        }
+        let keys = [
+            "shape.buttonRadius",
+            "shape.fieldRadius",
+            "shape.surfaceRadius",
+            "shape.buttonBorderWidth",
+            "typography.weights.regular",
+            "typography.weights.medium",
+            "typography.weights.semibold",
+            "typography.weights.bold",
+            "typography.weights.button",
+            "typography.lineHeights.default",
+            "typography.lineHeights.heading",
+            "typography.lineHeights.article",
+            "typography.lineHeights.compact",
+        ];
+        for key in keys {
+            let built = |value: &str| theme(&at(key, value));
+            let variables: Vec<String> = built("0")
+                .or_else(|_| built("400"))
+                .unwrap()
+                .css
+                .lines()
+                .filter_map(|l| l.trim().split_once(':').map(|(n, _)| n.to_string()))
+                .filter(|n| n.starts_with("--lt-"))
+                .collect();
+            assert!(!variables.is_empty(), "{key} writes no variable");
+            let in_math: Vec<&String> =
+                variables.iter().filter(|v| computed.contains(*v)).collect();
+            if in_math.is_empty() {
+                continue;
+            }
+            // A keyword the key would take elsewhere is refused here.
+            for keyword in ["thin", "medium", "thick", "normal", "bold"] {
+                assert!(
+                    built(&format!("\"{keyword}\"")).is_err(),
+                    "{key} = {keyword} is taken, and {in_math:?} is computed with"
+                );
+            }
+            // A 0 without a unit is written with one.
+            if let Ok(t) = built("0") {
+                for v in &in_math {
+                    assert!(
+                        t.css.contains(&format!("{v}: 0px;")),
+                        "{key} = 0 gives {}",
+                        t.css
+                    );
+                }
+            }
+        }
+    }
+
     /// The keys of typography and shape that take a CSS value of a kind, and
     /// a recipe with only that value at that key.
     fn at(key: &str, value: &str) -> String {
@@ -1218,7 +1358,15 @@ mod recipe_tests {
                 refused.push((key, value));
             }
         }
-        for value in [r#""2 px""#, "1", r#""10%""#, r#""thicker""#] {
+        // A keyword is not a length where button.css computes with it.
+        for value in [
+            r#""2 px""#,
+            "1",
+            r#""10%""#,
+            r#""thicker""#,
+            r#""thin""#,
+            r#""Thick""#,
+        ] {
             refused.push(("shape.buttonBorderWidth", value));
         }
         for key in ["typography.weights.regular", "typography.weights.button"] {
@@ -1313,11 +1461,7 @@ mod recipe_tests {
                 taken.push((key, value));
             }
         }
-        for value in lengths
-            .iter()
-            .copied()
-            .chain([r#""thin""#, r#""medium""#, r#""Thick""#])
-        {
+        for value in lengths {
             taken.push(("shape.buttonBorderWidth", value));
         }
         for key in ["typography.weights.bold", "typography.weights.button"] {
@@ -1607,7 +1751,8 @@ mod recipe_tests {
         )
         .unwrap()
         .css;
-        assert!(css.contains("--lt-input-radius: 0;"), "{css}");
+        // A corner of 0 is written with a unit, since a stylesheet can compute with it.
+        assert!(css.contains("--lt-input-radius: 0px;"), "{css}");
         assert!(css.contains("--lt-line-height-default: 0;"), "{css}");
     }
 

@@ -1043,7 +1043,7 @@
           "buttonBorderWidth"
         ],
         "kind": "refused",
-        "message": "The value of buttonBorderWidth must be a CSS length, such as 1px, or 0, thin, medium or thick. A function such as calc() or var() is taken as it is. Got: thicker"
+        "message": "The value of buttonBorderWidth must be a CSS length, such as 1px, or 0. A function such as calc() or var() is taken as it is. Got: thicker"
       }
     ],
     "refusal": "The value of weights.button must be a font weight: a number from 1 to 1000, such as 600, or normal, bold, bolder or lighter. A function such as calc() or var() is taken as it is. Got: heavy",
@@ -1114,7 +1114,7 @@
         "buttonRadius": "2cqi",
         "fieldRadius": "calc(0.25rem + 1px)",
         "surfaceRadius": "50%",
-        "buttonBorderWidth": "thin"
+        "buttonBorderWidth": "2px"
       }
     },
     "problems": [],
@@ -1194,7 +1194,7 @@
           "shape",
           "buttonBorderWidth"
         ],
-        "text": "thin"
+        "text": "2px"
       }
     ],
     "brands": []

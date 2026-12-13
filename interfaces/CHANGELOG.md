@@ -208,8 +208,10 @@ says so under "Breaking".
   square corners and a weight of 400. `lotek theme`, `lotekTheme` in
   Gradle, `buildTheme` and `checkRecipe` now name the key and say what it
   takes. Any unit, any function such as `calc()` or `var()`, and the
-  keywords CSS has for the key are taken, so a recipe the schema describes
-  still builds.
+  keywords CSS has for a weight or a line height are taken, so a recipe the
+  schema describes still builds. A corner or the border width of 0 is
+  written as `0px`, since the stylesheets compute with them, and the border
+  width takes no keyword such as `thin`, which is not a length there.
 - **`lotek takeover` and the page about it say what the copy of a web
   component is: TypeScript, which runs once a build step has compiled it and
   resolved its imports of the package.** Without the package in
