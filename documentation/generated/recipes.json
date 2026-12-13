@@ -5702,6 +5702,7 @@
         "value",
         "ignoreActiveValue",
         "ignoreActiveValue",
+        "ignoreActiveValue",
         "mode replace",
         "defaultValue",
         "suggestion-select",

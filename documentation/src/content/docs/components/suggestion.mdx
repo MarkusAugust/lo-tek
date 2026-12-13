@@ -223,7 +223,7 @@ While the user types, update only the list, as the Datastar tab does. An update 
 
 Where the text is kept, it goes with the server's code. Send back the text and code the request carried. With Datastar and `ignoreActiveValue`, the pair can still be wrong if the user typed meanwhile.
 
-An empty code does not take a choice back: while the chosen text is in the field, the web component writes its code again. To take a choice back, send the field with an empty text and code through idiomorph, or patch it with Datastar's `mode replace`.
+An empty code does not take a choice back: while the chosen text is in the field, the web component writes its code again. To take a choice back, send the field with an empty text and code through idiomorph without `ignoreActiveValue`, or patch it with Datastar's `mode replace`.
 
 In React, a render writes `defaultValue` on the hidden field again. Keep the text and code in state instead:
 

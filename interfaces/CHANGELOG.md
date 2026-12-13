@@ -108,9 +108,10 @@ says so under "Breaking".
   types of the web components take `class`. What to do: read `host.class`
   where you read `host.className`. A class of your own written as
   `className` beside `{...host}` must now be joined into `class`, as in
-  ``class={`${host.class} app-toast`}``: React 19 writes `class` and
-  `className` as two `class` attributes, the browser keeps the host's,
-  and hydration reports a mismatch. The other sets from `/react` keep
+  ``class={`${host.class} app-toast`}``: on a page rendered on the
+  server, React 19 writes `class` and `className` as two `class`
+  attributes, the browser keeps the first, and hydration reports a
+  mismatch. The other sets from `/react` keep
   `className`.
 - **`lt.table.scroll` and `Lt.table.scroll` are gone.** The constant gave
   the class `lt-table-scroll` alone, and the box around a wide table needs
