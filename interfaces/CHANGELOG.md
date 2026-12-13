@@ -244,14 +244,6 @@ says so under "Breaking".
   long option ran out of the window, most of it with large text. The list
   is now no wider than the window less `--lt-select-viewport-margin` on
   each side, and its options wrap. Where it fits, it looks as before.
-- **`<lt-suggestion>` no longer sends an old code with what the user
-  wrote or chose since.** When the user had typed past a choice, or chosen
-  another option, an update that wrote the old code back, as idiomorph does
-  under a field with focus and React does with `defaultValue`, was taken as
-  the server's code for the text in the field. The form sent "Crowbarx", or
-  Needle, with the code for Crowbar. A code the user's own action replaced
-  is now put right again when it comes back, and a code a script or the
-  server writes stands with the text in the field until the user acts.
 - **In high contrast mode a disabled option in a toggle group looks
   disabled.** It looked exactly like one that can be chosen, and a
   selected disabled option like a selected one. They are now drawn in
