@@ -600,11 +600,15 @@ export class LtTerm extends HostElement {
    * card closed as if the word had been removed. The card stays, and is
    * placed by the word again. A move into another shadow root changes which
    * entries the link can mean, so the root is watched anew and the entry
-   * looked up again. A removal still closes the card.
+   * looked up again. A removal still closes the card. A card the mouse had
+   * started to open does not open: Firefox sends no `pointerleave` when the
+   * word is moved from under the pointer, and the card opened after the
+   * pointer had gone.
    *
    * Documented: https://dom.spec.whatwg.org/#dom-parentnode-movebefore
    */
   connectedMoveCallback(): void {
+    clearTimeout(this.openTimer)
     if (this.getRootNode() !== this.watched) {
       LtTerm.unwatch(this)
       LtTerm.watch(this)

@@ -1993,6 +1993,30 @@ describe("lt-term moved with moveBefore", () => {
     },
   )
 
+  it.runIf(moves)(
+    "does not open a card the mouse had started to open before the move",
+    async () => {
+      mount(`
+        <ol id="clauses">
+          <li id="c0">The job is booked by the fixer.</li>
+          <li id="c1">Datastar keeps
+            <lt-term><a ${attr(SIGNAL.word)} id="word">signals</a></lt-term>
+            in the browser.</li>
+        </ol>
+        ${GLOSSARY}`)
+      await paint()
+      // The pointer rests on the word, and the delay starts. Firefox sends
+      // no `pointerleave` when the word is moved from under it.
+      pointer("pointerenter", $("word"), "mouse")
+      const clauses = $("clauses") as HTMLElement & Movable
+      clauses.moveBefore($("c1"), $("c0"))
+      await rest(600)
+
+      expect($("term-signal").matches(":popover-open")).toBe(false)
+      expect($("word").getAttribute("aria-expanded")).toBe("false")
+    },
+  )
+
   it("closes the card when the word is removed and put back", async () => {
     const clauses = await pinned()
     clauses.insertBefore($("c1"), $("c0"))
