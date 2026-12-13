@@ -1766,8 +1766,8 @@ describe("lt-error-summary with a React 19 form action", () => {
  * in a field already, typing, and the box took the focus from there, and
  * the rest of the typing went nowhere. It takes the focus when nobody has
  * acted: the focus is on `<body>`, or on a field the page gave it with
- * `autofocus`, as on a failed sign-in, where the message must still be
- * heard. A box put in after the script, as an update does, takes it as
+ * `autofocus` and the user has not typed in, as on a failed sign-in, where
+ * the message must still be heard. A box put in after the script, as an update does, takes it as
  * before. Each test has a tag of its own, so the box is in the page before
  * it is defined.
  */
@@ -1825,6 +1825,39 @@ describe("lt-error-summary that was in the page before the script", () => {
     await waitForPaint()
     await waitForPaint()
 
+    expect(document.activeElement).toBe(box())
+  })
+
+  // The browser put the focus in the user name, and the user started typing
+  // there: the rest of the name went to the box.
+  it("leaves the focus, and what the user types, in the autofocus field the user typed in", async () => {
+    const { tag, fixer } = arrived(" autofocus")
+    await waitForPaint()
+    await waitForPaint()
+    fixer.focus()
+    await userEvent.keyboard("ma")
+    defineLtErrorSummary(tag)
+    await waitForPaint()
+    await waitForPaint()
+    await userEvent.keyboard("sk")
+
+    expect(document.activeElement).toBe(fixer)
+    expect(fixer.value).toBe("mask")
+  })
+
+  // A screen reader user who explores the field before the message comes
+  // has changed nothing, and must still hear it.
+  it("takes the focus from an autofocus field the user only moved in", async () => {
+    const { tag, box, fixer } = arrived(' autofocus value="Mask"')
+    await waitForPaint()
+    await waitForPaint()
+    fixer.focus()
+    await userEvent.keyboard("{ArrowLeft}{Home}{End}")
+    defineLtErrorSummary(tag)
+    await waitForPaint()
+    await waitForPaint()
+
+    expect(fixer.value).toBe("Mask")
     expect(document.activeElement).toBe(box())
   })
 

@@ -738,7 +738,8 @@ describe("lt-rows", () => {
  * script comes late, or the table is filled in later. The record opened,
  * and the page was scrolled back up to it, away from the field. It scrolls
  * only when nobody has acted: the focus is on `<body>`, or on a field the
- * page gave it with `autofocus`. The record opens either way.
+ * page gave it with `autofocus` and the user has not typed in. The record
+ * opens either way.
  */
 describe("lt-rows and an address read after the user has acted", () => {
   afterEach(() => setAddress(""))
@@ -830,4 +831,26 @@ describe("lt-rows and an address read after the user has acted", () => {
       // push the field down a little: a margin, and not the field in view.
       expect(after).toBeGreaterThanOrEqual(before - 50)
     })
+
+  // A search field the page gave `autofocus`, and the user typing in it.
+  it("opens the record and leaves the user at the autofocus field the user typed in", async () => {
+    const { tag, id, note } = arrived(" autofocus")
+    await goTo(`#${id}-kin`)
+    await waitForPaint()
+    await waitForPaint()
+    note.scrollIntoView({ block: "center" })
+    note.focus({ preventScroll: true })
+    await userEvent.keyboard("ma")
+    const before = Math.round(scrollY)
+
+    defineLtRows(tag)
+    await later()
+    const after = Math.round(scrollY)
+    await userEvent.keyboard("sk")
+
+    expect(opened()).toBe(true)
+    expect(document.activeElement).toBe(note)
+    expect(note.value).toBe("mask")
+    expect(after).toBeGreaterThanOrEqual(before - 50)
+  })
 })

@@ -772,9 +772,11 @@ says so under "Breaking".
   focus from the field the user was typing in, and `lt-rows` scrolled the
   page back up to the record the address pointed to. Both now act only
   while nobody has acted: the focus is on `<body>`, or on a field the page
-  gave it with `autofocus`, so a failed sign-in still moves the focus to its
-  message. The record opens either way, and a link the user follows still
-  scrolls to it.
+  gave it with `autofocus` and the user has not typed in, so a failed
+  sign-in still moves the focus to its message. Typing is a value other
+  than the page's after a key or a click: moving in the field with the
+  arrow keys, and a password manager's fill, are not. The record opens
+  either way, and a link the user follows still scrolls to it.
 - **An error summary shown again in place of a shown one carries on where
   it was,** as with a morph. An `outerHTML` or out-of-band swap of the
   shown box, as live validation with htmx does, took the focus from the

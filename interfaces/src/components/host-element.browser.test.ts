@@ -6,12 +6,15 @@
  * classes there. `ownership()` answers it once. These cases are the rule
  * itself; whether a component uses it right is in the component's tests.
  */
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { userEvent } from "vitest/browser"
+import { frameDocument } from "../testing/frame"
 import {
   derivedParts,
   hasName,
   isServerControlled,
   nameFromHeading,
+  nobodyActed,
   ownership,
   ownParts,
   READS,
@@ -558,5 +561,240 @@ describe("ownParts", () => {
       `<app-x><b id="a"></b><app-x><b id="b"></b></app-x></app-x>`,
     )
     expect(ownParts(outer, "b").map((e) => e.id)).toEqual(["a"])
+  })
+})
+
+/*
+ * Whether nobody has acted, which is when what the page arrived with may
+ * still move the focus or the view. The focus the page gave with
+ * `autofocus` is the page's until the user has typed there: the value is
+ * not the one the page arrived with, and the page has had a gesture. Moving
+ * in the field, a click, or a fill without a gesture is not typing.
+ *
+ * Each case is in a frame of its own, made now: a page's user activation
+ * stays once it is there, so every earlier click in the test page counts.
+ */
+describe("nobodyActed", () => {
+  afterEach(() => {
+    for (const frame of document.querySelectorAll("iframe")) frame.remove()
+  })
+
+  async function page(control: string) {
+    const doc = await frameDocument()
+    doc.body.innerHTML = `<button id="elsewhere">Help</button><label for="f">Field</label> ${control}`
+    const field = doc.getElementById("f") as HTMLElement
+    field.focus()
+    const activation = () => doc.defaultView?.navigator.userActivation
+    return {
+      field,
+      activation,
+      // A gesture that is not in the field, after which the field has the
+      // focus again. A key: `userEvent.click` on an element in the frame
+      // gave it no activation in Chromium.
+      elsewhere: async () => {
+        ;(doc.getElementById("elsewhere") as HTMLElement).focus()
+        await userEvent.keyboard("x")
+        field.focus()
+        expect(activation()?.hasBeenActive).toBe(true)
+      },
+    }
+  }
+
+  it("is true while the user has done nothing in the autofocus field", async () => {
+    const { field } = await page(`<input id="f" autofocus>`)
+    expect(field.ownerDocument.activeElement).toBe(field)
+    expect(nobodyActed(field)).toBe(true)
+  })
+
+  it("is false once the user has typed in the autofocus field", async () => {
+    const { field } = await page(`<input id="f" autofocus>`)
+    await userEvent.keyboard("ma")
+    expect(nobodyActed(field)).toBe(false)
+  })
+
+  it("is true when the user has only moved in the autofocus field", async () => {
+    const { field, activation } = await page(
+      `<input id="f" autofocus value="Mask">`,
+    )
+    await userEvent.keyboard("{ArrowLeft}{Home}{End}")
+    expect(activation()?.hasBeenActive).toBe(true)
+    expect(nobodyActed(field)).toBe(true)
+  })
+
+  // As a password manager fills the user name: the value changed, but no
+  // gesture came.
+  it("is true when the page filled the autofocus field itself", async () => {
+    const { field, activation } = await page(`<input id="f" autofocus>`)
+    ;(field as HTMLInputElement).value = "sixpence"
+    expect(activation()?.hasBeenActive).toBe(false)
+    expect(nobodyActed(field)).toBe(true)
+  })
+
+  it("is false when the page filled the field and there is no user activation to ask", async () => {
+    const { field } = await page(`<input id="f" autofocus>`)
+    Object.defineProperty(
+      field.ownerDocument.defaultView?.navigator,
+      "userActivation",
+      {
+        value: undefined,
+      },
+    )
+    ;(field as HTMLInputElement).value = "sixpence"
+    expect(nobodyActed(field)).toBe(false)
+  })
+
+  it("is true when the server wrote another value in a field the user has not typed in", async () => {
+    const { field, elsewhere } = await page(
+      `<input id="f" autofocus value="Mask">`,
+    )
+    await elsewhere()
+    field.setAttribute("value", "Sixpence")
+    expect(nobodyActed(field)).toBe(true)
+  })
+
+  // What the page arrived with is what the markup gives when it is read
+  // again: the first option of a list without `selected`, a colour or a
+  // range without `value`, and a number whose `value` is no number.
+  for (const control of [
+    `<select id="f" autofocus><option>Relay</option><option>Fixer</option></select>`,
+    `<input id="f" type="color" autofocus>`,
+    `<input id="f" type="range" autofocus>`,
+    `<input id="f" type="checkbox" autofocus>`,
+    `<input id="f" type="radio" name="r" checked autofocus>`,
+    `<input id="f" type="number" value="many" autofocus>`,
+    `<input id="f" type="file" autofocus>`,
+    `<select id="f" multiple autofocus><option selected>Relay</option><option>Fixer</option></select>`,
+    `<select id="f" autofocus><option disabled>Pick</option><option>Relay</option></select>`,
+    `<select id="f" autofocus><option>Relay</option><option selected>Fixer</option></select>`,
+    `<input id="f" type="range" min="0" max="10" step="3" value="11" autofocus>`,
+    `<input id="f" type="email" value="  sixpence@relay.example " autofocus>`,
+    `<input id="f" type="radio" name="r" autofocus><input type="radio" name="r" checked>`,
+    `<textarea id="f" autofocus>\nNotes</textarea>`,
+  ])
+    it(`is true after a gesture that changed nothing in ${control}`, async () => {
+      const { field, elsewhere } = await page(control)
+      await elsewhere()
+      expect(nobodyActed(field)).toBe(true)
+    })
+
+  // The same fields, each changed as a user would.
+  for (const [control, change] of [
+    [
+      `<select id="f" autofocus><option>Relay</option><option selected>Fixer</option></select>`,
+      (f: HTMLSelectElement) => {
+        f.selectedIndex = 0
+      },
+    ],
+    [
+      `<input id="f" type="color" autofocus>`,
+      (f: HTMLInputElement) => {
+        f.value = "#ff0000"
+      },
+    ],
+    [
+      `<input id="f" type="range" min="0" max="10" step="3" value="11" autofocus>`,
+      (f: HTMLInputElement) => {
+        f.value = "3"
+      },
+    ],
+    [
+      `<input id="f" type="number" value="many" autofocus>`,
+      (f: HTMLInputElement) => {
+        f.value = "7"
+      },
+    ],
+    [
+      `<input id="f" type="email" value="  sixpence@relay.example " autofocus>`,
+      (f: HTMLInputElement) => {
+        f.value = "mask@relay.example"
+      },
+    ],
+    [
+      `<input id="f" type="radio" name="r" checked autofocus><input type="radio" name="r">`,
+      (f: HTMLInputElement) => {
+        f.checked = false
+      },
+    ],
+    [
+      `<textarea id="f" autofocus>\nNotes</textarea>`,
+      (f: HTMLTextAreaElement) => {
+        f.value = "Notes, more"
+      },
+    ],
+  ] as [string, (field: never) => void][])
+    it(`is false after a gesture once the value changed in ${control}`, async () => {
+      const { field, elsewhere } = await page(control)
+      await elsewhere()
+      change(field as never)
+      expect(nobodyActed(field)).toBe(false)
+    })
+
+  // What a list's options hold is not made again to read what the markup
+  // chose: no constructor runs. Put in the option from a script, since
+  // Firefox's parser keeps only the text of an option.
+  it("makes nothing an option holds when it reads what the markup chose", async () => {
+    const { field, elsewhere } = await page(
+      `<select id="f" autofocus><option>Relay</option><option>Fixer</option></select>`,
+    )
+    const doc = field.ownerDocument
+    ;(field as HTMLSelectElement).options[0].append(
+      doc.createElement("lt-option-probe"),
+    )
+    const frame = doc.defaultView as Window & typeof globalThis
+    let made = 0
+    frame.customElements.define(
+      "lt-option-probe",
+      class extends frame.HTMLElement {
+        constructor() {
+          super()
+          made++
+        }
+      },
+    )
+    expect(made).toBe(1)
+    await elsewhere()
+    expect(nobodyActed(field)).toBe(true)
+    ;(field as HTMLSelectElement).selectedIndex = 1
+    expect(nobodyActed(field)).toBe(false)
+    expect(made).toBe(1)
+  })
+
+  // A page with `require-trusted-types-for 'script'` throws on every HTML
+  // string a script writes. Before, the markup was read again from such a
+  // string, and a user who had clicked in the empty field the page gave the
+  // focus kept the summary from it with an error.
+  it("is true after a gesture that changed nothing, on a page that requires Trusted Types", async () => {
+    const frame = document.createElement("iframe")
+    frame.srcdoc = `<meta http-equiv="Content-Security-Policy" content="require-trusted-types-for 'script'"><button id="elsewhere">Help</button><input id="f" autofocus>`
+    const loaded = new Promise((resolve) => {
+      frame.addEventListener("load", resolve, { once: true })
+    })
+    document.body.append(frame)
+    await loaded
+    const doc = frame.contentDocument as Document
+    expect(() => {
+      doc.body.insertAdjacentHTML("beforeend", "<b></b>")
+    }).toThrow()
+    const field = doc.getElementById("f") as HTMLInputElement
+    ;(doc.getElementById("elsewhere") as HTMLElement).focus()
+    await userEvent.keyboard("x")
+    field.focus()
+    expect(doc.defaultView?.navigator.userActivation?.hasBeenActive).toBe(true)
+    expect(nobodyActed(field)).toBe(true)
+    await userEvent.keyboard("ma")
+    expect(nobodyActed(field)).toBe(false)
+  })
+
+  it("is false once the user has ticked the autofocus box or chosen in the autofocus list", async () => {
+    const box = await page(`<input id="f" type="checkbox" autofocus>`)
+    await userEvent.keyboard(" ")
+    expect(nobodyActed(box.field)).toBe(false)
+
+    const list = await page(
+      `<select id="f" autofocus><option>Relay</option><option>Fixer</option></select>`,
+    )
+    await list.elsewhere()
+    ;(list.field as HTMLSelectElement).selectedIndex = 1
+    expect(nobodyActed(list.field)).toBe(false)
   })
 })
