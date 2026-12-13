@@ -127,7 +127,8 @@ A "Select all" box is partly checked when only some of the boxes under it are. H
     const count = [...options].filter((box) => box.checked).length
 
     all.checked = count === options.length
-    // A screen reader says "partially checked" by itself.
+    // The browser reports the box as mixed by itself. Each screen reader
+    // names that in its own words, "mixed" in VoiceOver.
     all.indeterminate = count > 0 && count < options.length
   }
 
