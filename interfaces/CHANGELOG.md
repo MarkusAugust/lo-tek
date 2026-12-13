@@ -83,8 +83,8 @@ says so under "Breaking".
 
 ### Breaking
 
-- **Every builder function that writes an id throws on an id with a space,
-  a tab or a line break,** as `lt.tabs()` already did. `lt.field({ id: "a b",
+- **Every builder function that writes an id throws on an id with
+  whitespace,** as `lt.tabs()` already did. `lt.field({ id: "a b",
   help: true })` gave `aria-describedby="a b-help"`, which names "a" and
   "b-help", so the help text was never read, and `lt.suggestion()`,
   `lt.popover()`, `lt.navigation()`, `lt.dialog({ titleId })`,
@@ -92,8 +92,11 @@ says so under "Breaking".
   the same in `aria-controls`, `aria-labelledby` and `aria-details`. The
   field's `helpId`, `errorId` and `warningId` are checked too. They throw
   `Error`, and `Lt` in Kotlin `IllegalArgumentException`, with the same
-  message for all. A no-break space or a BOM is valid in an id and is still
-  taken. What to do: make the id from a key without spaces, such as
+  message for all. Whitespace is what JavaScript counts as whitespace, the
+  no-break space too: HTML splits an id list only on spaces, tabs and line
+  breaks, but Chromium splits on U+3000 and most of the others and gave no
+  description for such an id, and the field's own list splits on all of
+  it. What to do: make the id from a key without spaces, such as
   `customer-4711` rather than the customer's name, or replace the spaces
   before the call. `computeFieldAttributes`, which `<lt-field>` applies to the
   server's markup, does not throw.
@@ -195,10 +198,7 @@ says so under "Breaking".
   id.** It split them on whitespace, as the lists in `aria-describedby`,
   and said that `for="a b"` points at the ids "a" and "b", which do not
   exist, while the browser labels the field with `id="a b"`. Only `for` on
-  an `<output>` is a list, and a list of ids, as in `aria-describedby`, is
-  split only on space, tab, line feed, form feed and carriage return, as
-  HTML splits it. A no-break space is part of an id, as the builder
-  functions take it.
+  an `<output>` is a list.
 - **`lotek check` says what happens to a suggestion's
   `.lt-suggestion__value` when no option has `data-value`.** It said the
   field stays empty, while the component writes the text of the chosen

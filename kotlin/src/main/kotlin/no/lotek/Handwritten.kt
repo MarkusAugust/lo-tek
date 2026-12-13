@@ -20,20 +20,21 @@ private fun requireId(builder: String, id: String): String {
 
 /**
  * The ids a builder function writes, checked as `checkedIds` in TypeScript,
- * in the order of its options: one with whitespace as HTML counts it in an
- * id, space, tab, line feed, form feed or carriage return, throws, with the
- * name of the option. `aria-describedby`, `aria-labelledby`
+ * in the order of its options: one with whitespace as JavaScript counts it
+ * throws, with the name of the option. HTML splits an id list only on ASCII
+ * whitespace, but Chromium splits on most of the rest too, and
+ * `joinDescribedBy` splits on all of it. `aria-describedby`, `aria-labelledby`
  * and `aria-controls` split on whitespace, so `id = "a b"` wrote
  * `aria-describedby="a b-help"`, which names "a" and "b-help". One that is
- * empty or only whitespace counts as none, as in TypeScript. The builder
+ * empty or only whitespace is not refused here, as in TypeScript. The builder
  * functions generated from a table call it too, for every option the
  * manifest marks `stableId`.
  */
 internal fun requireIds(builder: String, vararg ids: Pair<String, String?>) {
     for ((option, id) in ids) {
         if (id == null || id.all(::isJsWhitespace)) continue
-        require(id.none { it in " \t\n\u000C\r" }) {
-            "Lt.$builder: the $option \"$id\" contains whitespace. An id cannot contain spaces, tabs or line breaks, " +
+        require(id.none(::isJsWhitespace)) {
+            "Lt.$builder: the $option \"$id\" contains whitespace. An id cannot contain whitespace, " +
                 "and an attribute that lists ids, such as aria-describedby, reads it as several."
         }
     }

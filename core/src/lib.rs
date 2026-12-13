@@ -1440,35 +1440,20 @@ mod tests {
     }
 
     #[test]
-    fn an_id_list_is_split_on_the_whitespace_html_splits_on() {
-        // HTML splits aria-describedby, aria-labelledby, aria-controls and
-        // for on an <output> on space, tab, line feed, form feed and
-        // carriage return only. A no-break space, U+3000 or a BOM is part of
-        // the id, which the builder functions take.
-        let missing = |html: &str| -> Vec<String> {
-            diagnose_page(&utf16(html), &manifest::for_tests())
-                .into_iter()
-                .filter(|f| f.rule == "id-not-found")
-                .map(|f| f.message)
-                .collect()
-        };
-        for id in ["a\u{a0}b", "a\u{3000}b", "a\u{feff}b"] {
-            for html in [
-                format!(
-                    r#"<label class="lt-label" for="c">Name</label><input id="c" aria-describedby="{id}"><p id="{id}">Help</p>"#
-                ),
-                format!(
-                    r#"<input id="c" aria-label="Name" aria-controls="{id} c"><div id="{id}">List</div>"#
-                ),
-                format!(
-                    r#"<input id="c" aria-label="Name"><output for="{id}">1</output><p id="{id}">x</p>"#
-                ),
-            ] {
-                assert_eq!(missing(&html), Vec::<String>::new(), "{html:?}");
-            }
-        }
-        // A tab or a line break still separates two ids.
-        let found = missing("<input id=\"c\" aria-label=\"Name\" aria-describedby=\"x\ty\">");
+    fn an_id_list_is_split_on_whitespace_as_chromium_reads_it() {
+        // Chromium splits aria-describedby and aria-labelledby on U+3000,
+        // U+2005, U+000B and more of JavaScript's whitespace, and gave no
+        // description for an id with one, though HTML splits only on ASCII
+        // whitespace (Chromium 148, 2026-12-13). The builder
+        // functions refuse such an id, and the check reports the list.
+        let found: Vec<String> = diagnose_page(
+            &utf16("<input id=\"c\" aria-label=\"Name\" aria-describedby=\"a\u{3000}b\"><p id=\"a\u{3000}b\">Help</p>"),
+            &manifest::for_tests(),
+        )
+        .into_iter()
+        .filter(|f| f.rule == "id-not-found")
+        .map(|f| f.message)
+        .collect();
         assert_eq!(found.len(), 2, "{found:?}");
     }
 

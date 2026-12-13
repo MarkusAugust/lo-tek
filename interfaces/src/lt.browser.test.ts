@@ -370,17 +370,31 @@ describe("an id with whitespace", () => {
   for (const [builder, option, build] of refuses) {
     it(`${builder} refuses it in ${option}`, () => {
       expect(build).toThrow(
-        `${builder}: the ${option} "a b" contains whitespace. An id cannot contain spaces, tabs or line breaks, and an attribute that lists ids, such as aria-describedby, reads it as several.`,
+        `${builder}: the ${option} "a b" contains whitespace. An id cannot contain whitespace, and an attribute that lists ids, such as aria-describedby, reads it as several.`,
       )
     })
   }
 
-  it("is whitespace as HTML counts it in an id: space, tab, line feed, form feed and carriage return", () => {
-    for (const id of ["a\tb", "a\nb", "a\fb", "a\rb"])
+  it("is whitespace as JavaScript counts it, which Chromium splits an id list on", () => {
+    // Chromium split aria-describedby and aria-labelledby on U+000B, U+1680,
+    // U+2000 to U+200A, U+2028, U+205F and U+3000 as well, so an id with one
+    // gave no description (Chromium 148, 2026-12-13). The
+    // field's own aria-describedby is split on all of \s too.
+    for (const id of [
+      "a\tb",
+      "a\nb",
+      "a\u000bb",
+      "a\u00a0b",
+      "a\u2005b",
+      "a\u3000b",
+      "a\ufeffb",
+    ]) {
       expect(() => lt.popover({ id }), JSON.stringify(id)).toThrow(/whitespace/)
-    // Valid in an id, and not split in aria-describedby or aria-controls.
-    for (const id of ["a\u00a0b", "a\u3000b", "a\ufeffb"])
-      expect(lt.popover({ id }).panel.id, JSON.stringify(id)).toBe(id)
+      expect(
+        () => lt.field({ id: "f", helpId: id, help: true }),
+        JSON.stringify(id),
+      ).toThrow(/whitespace/)
+    }
   })
 
   it("leaves an id without whitespace as it was", () => {

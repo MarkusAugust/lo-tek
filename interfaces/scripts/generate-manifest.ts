@@ -259,9 +259,9 @@ type BuilderFunction = Base & {
  */
 const isId = (v: Option) => v.type.kind === "text" && /^id$|Id$/.test(v.name)
 
-/** Whitespace HTML forbids in an id, which `checkedIds` refuses. */
+/** Whitespace in an id, as `checkedIds` refuses it. */
 const spaced = (x: unknown) =>
-  typeof x === "string" && x.trim() !== "" && /[ \t\n\f\r]/.test(x)
+  typeof x === "string" && x.trim() !== "" && /\s/.test(x)
 
 const trialValues = (v: Option) => {
   const values =

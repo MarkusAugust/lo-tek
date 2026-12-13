@@ -125,14 +125,17 @@ class ContractTest {
                 { "returned $it" },
                 { if (it is IllegalArgumentException) it.message else "threw $it" },
             )
-            val expected = "Lt.$builder: the $option \"a b\" contains whitespace. An id cannot contain spaces, tabs or line breaks, " +
+            val expected = "Lt.$builder: the $option \"a b\" contains whitespace. An id cannot contain whitespace, " +
                 "and an attribute that lists ids, such as aria-describedby, reads it as several."
             if (message == expected) null else "Lt.$builder($option = \"a b\"): $message"
         }
         assertEquals(emptyList(), wrong)
-        // Whitespace as HTML counts it in an id. The others are valid, and not split in an id list.
-        for (id in listOf("a\tb", "a\nb", "a\u000Cb", "a\rb")) assertFailsWith<IllegalArgumentException>(id) { Lt.popover(id = id) }
-        for (id in listOf("a\u00a0b", "a\u3000b", "a\ufeffb")) assertEquals(id, Lt.popover(id = id).panel["id"], id)
+        // Whitespace as JavaScript counts it: Chromium splits an id list on most of it, and the
+        // field's aria-describedby is split on all of it.
+        for (id in listOf("a\tb", "a\nb", "a\u000Bb", "a\u00a0b", "a\u2005b", "a\u3000b", "a\ufeffb")) {
+            assertFailsWith<IllegalArgumentException>(id) { Lt.popover(id = id) }
+            assertFailsWith<IllegalArgumentException>(id) { Lt.field(id = "f", helpId = id, help = true) }
+        }
     }
 
     @Test
