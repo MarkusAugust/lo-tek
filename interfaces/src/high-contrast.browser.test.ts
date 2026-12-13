@@ -16,6 +16,9 @@ import "./components/css/checkbox/checkbox.css"
 import "./components/css/divider/divider.css"
 import "./components/css/file-upload/file-upload.css"
 import "./components/css/input/input.css"
+import "./components/css/fieldset/fieldset.css"
+import "./components/css/label/label.css"
+import "./components/css/link/link.css"
 import "./components/css/skeleton/skeleton.css"
 import "./components/css/radio/radio.css"
 import "./components/css/switch/switch.css"
@@ -586,6 +589,110 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
         expect(look(invalid), invalid.className).toBe(look(plain))
       }
     })
+  })
+
+  /*
+   * `aria-disabled="true"` looks disabled outside the mode by a colour of
+   * ours, which the mode replaces, so the element looked like one that
+   * works. The browser gives `GrayText` only to a native `disabled` control.
+   * Each element is here with a twin that works, and with a probe in
+   * `GrayText`, so the test does not depend on the palette.
+   */
+  it("draws what is disabled in GrayText, as the browser draws a disabled button", async () => {
+    const PAIRS: [string, string][] = [
+      [
+        "button",
+        `<button class="lt-button" type="button" id="on">Send</button>
+        <button class="lt-button" type="button" aria-disabled="true" id="off">Send</button>`,
+      ],
+      [
+        "link as a button",
+        `<a class="lt-button" href="#" id="on">Next</a>
+        <a class="lt-button" role="link" aria-disabled="true" id="off">Next</a>`,
+      ],
+      [
+        "tag",
+        `<span class="lt-tag" id="on">Cutter</span>
+        <span class="lt-tag" aria-disabled="true" id="off">Retired</span>`,
+      ],
+      [
+        "selectable tag",
+        `<button class="lt-tag" data-selectable aria-pressed="false" type="button" id="on">Cutter</button>
+        <button class="lt-tag" data-selectable aria-pressed="false" type="button" aria-disabled="true" id="off">Worm</button>`,
+      ],
+      [
+        "label",
+        `<label class="lt-label" id="on">Name</label>
+        <label class="lt-label" aria-disabled="true" id="off">Reference</label>`,
+      ],
+      [
+        "label of a disabled control before lt-field is registered",
+        `<lt-field><label class="lt-label" for="name" id="on">Name</label><input id="name" /></lt-field>
+        <lt-field><label class="lt-label" for="reference" id="off">Reference</label><input id="reference" disabled /></lt-field>`,
+      ],
+      [
+        "link",
+        `<a class="lt-link" href="#" id="on">Payout statement</a>
+        <a class="lt-link" role="link" aria-disabled="true" id="off">Payout statement</a>`,
+      ],
+      [
+        "legend of a disabled fieldset",
+        `<fieldset class="lt-fieldset"><legend class="lt-legend" id="on">Delivery</legend></fieldset>
+        <fieldset class="lt-fieldset" disabled><legend class="lt-legend" id="off">Delivery</legend></fieldset>`,
+      ],
+      [
+        "legend with aria-disabled",
+        `<fieldset class="lt-fieldset"><legend class="lt-legend" id="on">Delivery</legend></fieldset>
+        <fieldset class="lt-fieldset"><legend class="lt-legend" aria-disabled="true" id="off">Delivery</legend></fieldset>`,
+      ],
+      [
+        "pagination",
+        `<nav class="lt-pagination"><ul>
+          <li><a href="#" id="on">Next</a></li>
+          <li><span aria-disabled="true" id="off">Next</span></li>
+        </ul></nav>`,
+      ],
+    ]
+    await setHighContrast(true)
+    let checked = 0
+    for (const [name, markup] of PAIRS) {
+      // Mounted in the mode, so a transition on `color` is not caught halfway.
+      mount(`${markup}<span id="probe" style="color: GrayText">p</span>`)
+      await waitForPaint()
+      const gray = style("probe").color
+      expect(style("off").color, name).toBe(gray)
+      expect(style("on").color, name).not.toBe(gray)
+      checked += 1
+    }
+    expect(checked).toBe(PAIRS.length)
+  })
+
+  it("draws a pressed tag that is disabled as a pressed button that is disabled", async () => {
+    mount(`
+      <button class="lt-tag" data-selectable aria-pressed="true" type="button" id="tag-on">Cutter</button>
+      <button class="lt-tag" data-selectable aria-pressed="true" type="button" aria-disabled="true" id="tag-aria">Cutter</button>
+      <button class="lt-tag" data-selectable aria-pressed="true" type="button" disabled id="tag-native">Cutter</button>
+      <button class="lt-button" aria-pressed="true" type="button" id="button-on">Bold</button>
+      <button class="lt-button" aria-pressed="true" type="button" aria-disabled="true" id="button-aria">Bold</button>
+      <span id="gray" style="color: GrayText">p</span>
+      <span id="canvas" style="color: Canvas">p</span>
+      <span id="highlight" style="color: Highlight">p</span>
+      <span id="highlight-text" style="color: HighlightText">p</span>
+    `)
+    await setHighContrast(true)
+    const shown = (id: string) => [style(id).backgroundColor, style(id).color]
+    const system = (id: string) => style(id).color
+
+    // What can be pressed keeps the colours for what is selected.
+    for (const id of ["tag-on", "button-on"])
+      expect(shown(id), id).toEqual([
+        system("highlight"),
+        system("highlight-text"),
+      ])
+    // Disabled and pressed: Canvas on GrayText, and not GrayText on
+    // Highlight, which is hard to read.
+    for (const id of ["tag-aria", "tag-native", "button-aria"])
+      expect(shown(id), id).toEqual([system("gray"), system("canvas")])
   })
 
   it("leaves the state unchanged outside the mode", async () => {

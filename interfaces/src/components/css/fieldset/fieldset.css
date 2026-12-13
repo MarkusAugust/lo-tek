@@ -69,4 +69,14 @@
   .lt-legend[aria-disabled="true"] {
     color: var(--lt-color-neutral-text-subtle);
   }
+
+  /* High contrast replaces the colour above, and the legend of a disabled
+     group looked like one that can be filled in, beside controls the
+     browser draws in `GrayText`. */
+  @media (forced-colors: active) {
+    .lt-fieldset:disabled .lt-legend,
+    .lt-legend[aria-disabled="true"] {
+      color: GrayText;
+    }
+  }
 }

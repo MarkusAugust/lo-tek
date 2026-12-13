@@ -211,4 +211,27 @@
     > label:first-of-type {
     color: var(--lt-color-neutral-text-subtle);
   }
+
+  /* High contrast replaces the colour above, and the label of a disabled
+     control looked like one that can be filled in, beside a field the
+     browser draws in `GrayText`. The same elements as the rule above. */
+  @media (forced-colors: active) {
+    .lt-label[aria-disabled="true"],
+    :where(
+        lt-field:not(:defined):has(
+          > :is(input:not([type="hidden"]), textarea, select)[disabled]:not(
+              :is(input:not([type="hidden"]), textarea, select) ~ *
+            ),
+          > label:first-of-type:not(
+              :is(input:not([type="hidden"]), textarea, select) ~ *
+            )
+            :is(input:not([type="hidden"]), textarea, select)[disabled]:not(
+              :is(input:not([type="hidden"]), textarea, select) ~ *
+            )
+        )
+      )
+      > label:first-of-type {
+      color: GrayText;
+    }
+  }
 }

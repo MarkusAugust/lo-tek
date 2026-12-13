@@ -35,4 +35,12 @@
     cursor: not-allowed;
     pointer-events: none;
   }
+
+  /* High contrast replaces the colour above, and the link looked like
+     text. `GrayText` is the system's colour for what is disabled. */
+  @media (forced-colors: active) {
+    .lt-link[aria-disabled="true"] {
+      color: GrayText;
+    }
+  }
 }
