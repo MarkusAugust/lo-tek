@@ -535,6 +535,47 @@ describe("the component reports markup that does not hold together", () => {
     expect(said[0][1]).toBe(copy)
   })
 
+  it("the suggestion field copied from the page and put before it", async () => {
+    // Newest row first. The copy then has the ids first in the document, and
+    // the first field, whose references now resolve to the copy, is not
+    // wired again, since nothing changed inside it.
+    const warn = listen()
+    const surface = mount(ROW)
+    await waitUntilSettled()
+
+    const copy = addRow(surface.querySelector("lt-suggestion") as Element, 2)
+    surface.prepend(copy)
+    await waitUntilSettled()
+
+    const said = warn.mock.calls.filter((call) =>
+      String(call[0]).includes(SHARED),
+    )
+    expect(said.map((call) => (call[1] as Element).id)).toEqual(["row-2"])
+  })
+
+  it("says nothing when a swap puts the new form in before it takes the old one away", async () => {
+    // As htmx can, with every id written by the server.
+    const warn = listen()
+    const FORM = `<form id="order"><lt-suggestion>
+      <label class="lt-label" id="breaker-label" for="breaker">Breaker</label>
+      <input class="lt-input" id="breaker" name="breaker" aria-controls="breaker-list" />
+      <ul class="lt-suggestion__list" id="breaker-list"><li id="breaker-1">Crowbar</li><li id="breaker-2">Needle</li></ul>
+      <p class="lt-suggestion__empty" id="breaker-empty" hidden>No matches</p>
+      <span class="lt-sr-only" role="status"></span>
+    </lt-suggestion></form>`
+    const surface = mount(FORM)
+    await waitUntilSettled()
+    const old = surface.querySelector("#order") as Element
+    const template = document.createElement("template")
+    template.innerHTML = FORM
+    old.before(template.content)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    old.remove()
+    await waitUntilSettled()
+
+    expect(messages(warn)).toEqual([])
+  })
+
   it("says nothing about a suggestion copied from a template, moved or rendered by React", async () => {
     const warn = listen()
     const surface = mount(

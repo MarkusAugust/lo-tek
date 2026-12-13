@@ -731,7 +731,12 @@ export class LtSuggestion extends HostElement {
     )
   }
 
-  /** Whether a part has an id that comes first on another element in the root. */
+  /**
+   * Whether a part has an id another element in the root has too. Counted,
+   * and not compared with the first element that has it: a copy put before
+   * the field has the ids first, and the field, whose references then lead
+   * to the copy, is not wired again.
+   */
   private sharesAnId(): boolean {
     const root = this.getRootNode() as Document | ShadowRoot
     const parts = [
@@ -745,7 +750,7 @@ export class LtSuggestion extends HostElement {
       (part) =>
         part !== null &&
         part.id !== "" &&
-        root.getElementById?.(part.id) !== part,
+        root.querySelectorAll(`[id="${CSS.escape(part.id)}"]`).length > 1,
     )
   }
 
