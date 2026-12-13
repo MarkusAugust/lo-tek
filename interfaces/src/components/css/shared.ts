@@ -222,8 +222,10 @@ export function checkedKeys(builder: string, keys: unknown): string[] {
  * `aria-describedby`, `aria-labelledby` and `aria-controls` are lists of ids
  * split on whitespace, so an id `"a b"` became `aria-describedby="a b-help"`,
  * which names "a" and "b-help", and the help text was never read. An id
- * cannot contain whitespace in HTML anyway. Whitespace is what JavaScript
- * counts as whitespace (`\s`), as for the keys.
+ * cannot contain whitespace in HTML anyway. Whitespace is what HTML forbids
+ * in an id and splits an id list on: space, tab, line feed, form feed and
+ * carriage return. A no-break space or a BOM is valid in an id, and is not
+ * split.
  *
  * Every builder function that writes an id calls it, in the order of its
  * options, and `Lt` in Kotlin throws the same message in the same order.
@@ -238,9 +240,9 @@ export function checkedIds(
   ids: Record<string, string | undefined>,
 ): void {
   for (const [option, id] of Object.entries(ids)) {
-    if (typeof id === "string" && id.trim() !== "" && /\s/.test(id)) {
+    if (typeof id === "string" && id.trim() !== "" && /[ \t\n\f\r]/.test(id)) {
       throw new Error(
-        `${builder}: the ${option} "${id}" contains whitespace. An id cannot contain whitespace, and an attribute that lists ids, such as aria-describedby, reads it as several.`,
+        `${builder}: the ${option} "${id}" contains whitespace. An id cannot contain spaces, tabs or line breaks, and an attribute that lists ids, such as aria-describedby, reads it as several.`,
       )
     }
   }

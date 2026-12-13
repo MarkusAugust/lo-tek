@@ -83,6 +83,20 @@ says so under "Breaking".
 
 ### Breaking
 
+- **Every builder function that writes an id throws on an id with a space,
+  a tab or a line break,** as `lt.tabs()` already did. `lt.field({ id: "a b",
+  help: true })` gave `aria-describedby="a b-help"`, which names "a" and
+  "b-help", so the help text was never read, and `lt.suggestion()`,
+  `lt.popover()`, `lt.navigation()`, `lt.dialog({ titleId })`,
+  `lt.sessionTimeout({ titleId })`, `lt.term()` and `lt.errorSummary()` did
+  the same in `aria-controls`, `aria-labelledby` and `aria-details`. The
+  field's `helpId`, `errorId` and `warningId` are checked too. They throw
+  `Error`, and `Lt` in Kotlin `IllegalArgumentException`, with the same
+  message for all. A no-break space or a BOM is valid in an id and is still
+  taken. What to do: make the id from a key without spaces, such as
+  `customer-4711` rather than the customer's name, or replace the spaces
+  before the call. `computeFieldAttributes`, which `<lt-field>` applies to the
+  server's markup, does not throw.
 - **The main entry point names each of its exports.** It passed on
   everything the web components' modules exported, and 1.0 would have
   promised all of it. Gone from `@lo-tek/interfaces`, and where they are
@@ -177,20 +191,6 @@ says so under "Breaking".
 
 ### Fixed
 
-- **Every builder function that writes an id now throws on an id with
-  whitespace, where it wrote broken markup.** `lt.field({ id: "a b", help:
-  true })` gave `aria-describedby="a b-help"`, which names "a" and
-  "b-help", so the help text was never read, and `lt.suggestion()`,
-  `lt.popover()`, `lt.navigation()`, `lt.dialog({ titleId })`,
-  `lt.sessionTimeout({ titleId })` and `lt.term()` did the same in
-  `aria-controls`, `aria-labelledby` and `aria-details`. They now throw
-  `Error`, and `Lt` in Kotlin `IllegalArgumentException`, as `lt.tabs()`
-  already did, also for `helpId`, `errorId` and `warningId`. A call that
-  returned markup before can throw now; the markup it returned did not
-  work. `lt.tabs()` and `lt.errorSummary()` say it with the same message as
-  the others. An empty id, or one only of whitespace, still counts as none.
-  `computeFieldAttributes`, which `<lt-field>` applies to the server's
-  markup, does not throw. The manifest says it under `stableId`.
 - **`lotek check` reads `for` on a `<label>` and `popovertarget` as one
   id.** It split them on whitespace, as the lists in `aria-describedby`,
   and said that `for="a b"` points at the ids "a" and "b", which do not

@@ -370,14 +370,17 @@ describe("an id with whitespace", () => {
   for (const [builder, option, build] of refuses) {
     it(`${builder} refuses it in ${option}`, () => {
       expect(build).toThrow(
-        `${builder}: the ${option} "a b" contains whitespace. An id cannot contain whitespace, and an attribute that lists ids, such as aria-describedby, reads it as several.`,
+        `${builder}: the ${option} "a b" contains whitespace. An id cannot contain spaces, tabs or line breaks, and an attribute that lists ids, such as aria-describedby, reads it as several.`,
       )
     })
   }
 
-  it("is whitespace as JavaScript counts it, as for the keys", () => {
-    for (const id of ["a\tb", "a b", "a﻿b"])
+  it("is whitespace as HTML counts it in an id: space, tab, line feed, form feed and carriage return", () => {
+    for (const id of ["a\tb", "a\nb", "a\fb", "a\rb"])
       expect(() => lt.popover({ id }), JSON.stringify(id)).toThrow(/whitespace/)
+    // Valid in an id, and not split in aria-describedby or aria-controls.
+    for (const id of ["a\u00a0b", "a\u3000b", "a\ufeffb"])
+      expect(lt.popover({ id }).panel.id, JSON.stringify(id)).toBe(id)
   })
 
   it("leaves an id without whitespace as it was", () => {

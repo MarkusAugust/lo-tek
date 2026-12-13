@@ -519,7 +519,7 @@ function refusesAnId(b: BuilderFunction, t: Case): boolean {
       v.type.kind === "text" &&
       typeof value === "string" &&
       value.trim() !== "" &&
-      /\s/.test(value)
+      /[ \t\n\f\r]/.test(value)
     )
   })
 }
