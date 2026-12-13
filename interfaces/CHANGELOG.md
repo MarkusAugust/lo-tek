@@ -701,6 +701,23 @@ says so under "Breaking".
   shown box, as live validation with htmx does, took the focus from the
   field the user was correcting. A hidden box replaced by a shown one is a
   new message, and takes the focus as before.
+- **`<lt-dialog open>` inside something closed opens it first.** In a
+  closed `<details>`, a closed record or the panel of a tab that was not
+  selected, the dialog was made modal where nobody could see it, and the
+  page behind it was inert. What hides it is now opened first, as a link in
+  the error summary does, and opened again when the server's next round
+  closes it. In something that cannot be opened, as plain `hidden`, the
+  dialog stays closed and the console says so once. An open dialog hidden
+  in any way closes, as a close from the server does: by an attribute, a
+  rule in a stylesheet, a popover that closes, or a morph that moves it
+  into a hidden wrapper. A dialog left closed opens when an element it is
+  in changes `open` or `hidden`, or when the server sends `open` on the
+  `<dialog>` again. Shown in another way, as by a class or by Datastar's
+  `data-show`, it waits for the server's next round with `open` on the
+  `<dialog>`. A dialog in a closed outer dialog closes with it, without a
+  warning, and opens with it. Something that closes the `<details>` again
+  each time it is opened gets one warning, and the dialog stays closed,
+  rather than the two writing for ever.
 
 ## 0.51.0 (2026-12-05)
 

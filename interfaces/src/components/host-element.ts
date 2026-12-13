@@ -815,6 +815,62 @@ export function documentOf(node: Node): Document {
 }
 
 /**
+ * Opens what hides `target`, as the browser does when it follows a link to
+ * it: an element with `hidden="until-found"` gets `beforematch` and then
+ * loses `hidden`, and a closed `<details>` opens, unless the target is in its
+ * first `<summary>`, which shows anyway. `beforematch` is how a tab or a record
+ * opens itself. The error summary follows its links itself, so without this a
+ * link to a field in a closed section, another tab or a closed record did
+ * nothing, where the same link without the web component worked. A dialog
+ * the server opens there is revealed the same way, or it was modal where
+ * nobody could see it.
+ *
+ * An element with plain `hidden` gets `beforematch` too, which the browser
+ * does not send, but keeps its `hidden`. `lt.tabs()` in React writes plain
+ * `hidden` on the panels that are not selected, since React cannot write
+ * `until-found`, and the browser reaches such a panel through the address
+ * instead, which the web component does not change. With the event
+ * `<lt-tabs>` selects the tab and shows the panel before `focus()`, and
+ * anything else hidden that way, such as a step of a form, stays hidden.
+ * Documented: https://html.spec.whatwg.org/multipage/interaction.html#ancestor-revealing-algorithm
+ */
+export function reveal(target: Element): void {
+  let child: Element = target
+  let node: Element | null = target
+  while (node) {
+    const hidden = node.getAttribute("hidden")
+    if (hidden !== null) {
+      node.dispatchEvent(new Event("beforematch", { bubbles: true }))
+      // The value is not case-sensitive, as `[hidden="until-found" i]` in
+      // tabs.css says.
+      if (hidden.toLowerCase() === "until-found") setFlag(node, "hidden", false)
+    }
+    // Only the first <summary> child is the summary; a second one is
+    // content the <details> hides.
+    if (
+      node instanceof HTMLDetailsElement &&
+      !node.open &&
+      child !== node.querySelector(":scope > summary")
+    ) {
+      setFlag(node, "open", true)
+    }
+    child = node
+    node = parentAcross(node)
+  }
+}
+
+/**
+ * The element `node` is in, and the host of the shadow root it is in, so
+ * `reveal()` and what watches the same elements walk the same way. Not the
+ * slot it is assigned to: what hides a slotted element in the shadow root is
+ * not something a component can open.
+ */
+export function parentAcross(node: Element): Element | null {
+  const root: Node | null = node.parentNode
+  return node.parentElement ?? (root instanceof ShadowRoot ? root.host : null)
+}
+
+/**
  * Whether nobody has acted on the page yet: the focus is on `<body>`, or on
  * an element the page gave it with `autofocus`.
  *
@@ -1046,6 +1102,7 @@ export const READS = {
   derivedParts: ["role"],
   rememberedId: ["id"],
   stillMarked: [WRITTEN],
+  reveal: ["hidden", "open"],
 } as const satisfies Record<string, readonly string[]>
 
 /**

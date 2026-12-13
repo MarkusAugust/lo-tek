@@ -52,6 +52,10 @@ export {
 export function defineLt(): void {
   defineLtField()
   defineLtTabs()
+  // Before the dialog: a closed record is marked `until-found` as the rows
+  // are defined, and a dialog the server opens in it can then open it at
+  // once.
+  defineLtRows()
   defineLtErrorSummary()
   defineLtPopover()
   defineLtSuggestion()
@@ -60,5 +64,4 @@ export function defineLt(): void {
   defineLtSessionTimeout()
   defineLtConnectionStatus()
   defineLtTerm()
-  defineLtRows()
 }

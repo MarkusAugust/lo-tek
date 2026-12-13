@@ -21,9 +21,11 @@ import {
 } from "../../../testing/a11y"
 import { attr } from "../../../testing/markup"
 import { recipePage } from "../../../testing/recipe-pages"
-import { replace } from "../../../testing/update"
+import { REPLACEMENTS, replace } from "../../../testing/update"
 import { errorSummary } from "../error-summary/error-summary"
 import { defineLtErrorSummary } from "../error-summary/lt-error-summary"
+import { defineLtRows } from "../rows/lt-rows"
+import { defineLtTabs } from "../tabs/lt-tabs"
 import { dialog } from "./dialog"
 import { defineLtDialog } from "./lt-dialog"
 
@@ -31,6 +33,8 @@ import "../../../tokens/tokens.css"
 import "./dialog.css"
 import "../../css/sr-only/sr-only.css"
 import "../../css/button/button.css"
+import "../../css/table/table.css"
+import "../rows/rows.css"
 
 describe(".lt-dialog", () => {
   beforeEach(() => {
@@ -2490,5 +2494,632 @@ describe("lt-dialog in React, sent open by the server", () => {
     })
     d.close()
     root.unmount()
+  })
+})
+
+/*
+ * The server opens a dialog that is inside something the user has not
+ * opened: a closed `<details>`, a closed record, the panel of a tab that is
+ * not selected. The component made it modal where nobody could see it, and
+ * the page behind it was inert. It now opens what hides it first, as a link
+ * from the error summary does, and leaves it closed, with one warning, when
+ * what hides it cannot be opened, as plain `hidden` or `display: none`, and
+ * opens it when that is shown.
+ */
+describe("lt-dialog sent open inside something closed", () => {
+  beforeAll(() => {
+    defineLtDialog()
+    defineLtTabs()
+    defineLtRows()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    for (const d of document.querySelectorAll("dialog")) if (d.open) d.close()
+    document.body.innerHTML = ""
+    // `<lt-tabs>` writes the tab it selects in the address, and reads it back.
+    history.replaceState(null, "", location.pathname + location.search)
+  })
+
+  const DIALOG = `<lt-dialog open><dialog class="lt-dialog" id="d" open aria-labelledby="t">
+    <h2 id="t">The order is placed</h2>
+    <form method="dialog"><button value="close">Close</button></form>
+  </dialog></lt-dialog>`
+  const d = () => document.getElementById("d") as HTMLDialogElement
+  const settled = async () => {
+    await waitForPaint()
+    await waitForPaint()
+  }
+  const SAYS = "cannot be shown"
+  const warnings = () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    return () =>
+      warn.mock.calls.filter((call) => String(call[0]).includes(SAYS)).length
+  }
+  /** Whether a click on a button outside the dialog reaches it. */
+  const clickable = async () => {
+    const other = document.getElementById("other") as HTMLButtonElement
+    let clicked = false
+    other.addEventListener("click", () => {
+      clicked = true
+    })
+    await userEvent.click(other, { timeout: 2000 })
+    return clicked
+  }
+
+  /** Modal and not drawn: the page behind is inert, and nothing explains it. */
+  const dead = () => d().matches(":modal") && !d().checkVisibility()
+  const tell = () => {
+    const told: boolean[] = []
+    const listen = (event: Event) => {
+      told.push((event as CustomEvent<{ open: boolean }>).detail.open)
+    }
+    document.addEventListener("dialog-toggle", listen)
+    return () => {
+      document.removeEventListener("dialog-toggle", listen)
+      return told
+    }
+  }
+
+  const CLOSED = [
+    [
+      "a closed <details>",
+      `<details id="around"><summary>More</summary>${DIALOG}</details>`,
+      () => (document.getElementById("around") as HTMLDetailsElement).open,
+    ],
+    [
+      "something with hidden=until-found",
+      `<div id="around" hidden="until-found">${DIALOG}</div>`,
+      () => !document.getElementById("around")?.hasAttribute("hidden"),
+    ],
+    [
+      "the panel of a tab that is not selected",
+      `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts">
+        <li><a href="#first">First</a></li><li><a href="#around">Second</a></li></ul>
+        <section class="lt-tabs__panel" id="first">One</section>
+        <section class="lt-tabs__panel" id="around">${DIALOG}</section></lt-tabs>`,
+      () => !document.getElementById("around")?.hasAttribute("hidden"),
+    ],
+    [
+      "a closed record",
+      `<lt-rows><table class="lt-table"><tbody id="R1">
+        <tr><th><details class="lt-table__opener" id="opener"><summary>R1</summary></details></th></tr>
+        <tr><td><div class="lt-table__content" id="around">${DIALOG}</div></td></tr>
+      </tbody></table></lt-rows>`,
+      () => (document.getElementById("opener") as HTMLDetailsElement).open,
+    ],
+  ] as const
+
+  for (const [what, page, shown] of CLOSED) {
+    it(`opens ${what} on the page as it loads, and the dialog is modal and drawn`, async () => {
+      const said = warnings()
+      mount(page)
+      await settled()
+
+      expect(shown()).toBe(true)
+      expect(d().matches(":modal")).toBe(true)
+      expect(d().checkVisibility()).toBe(true)
+      expect(said()).toBe(0)
+    })
+
+    it(`opens ${what} when an update brings the dialog, and the dialog is modal and drawn`, async () => {
+      // Closed, and the dialog put in afterwards, as an update brings it.
+      mount(page.replace(DIALOG, ""))
+      await settled()
+      expect(shown()).toBe(false)
+      document.getElementById("around")?.insertAdjacentHTML("beforeend", DIALOG)
+      await settled()
+
+      expect(shown()).toBe(true)
+      expect(d().matches(":modal")).toBe(true)
+      expect(d().checkVisibility()).toBe(true)
+    })
+  }
+
+  for (const [what, around] of [
+    ["plain hidden", "hidden"],
+    ["display: none", 'style="display: none"'],
+  ] as const)
+    it(`leaves a dialog in ${what} closed, says so once, and the page stays usable`, async () => {
+      const said = warnings()
+      // What the component tried is not told as a change of the dialog.
+      const toggles: string[] = []
+      const listen = (event: Event) => {
+        if (event.target instanceof HTMLDialogElement) toggles.push(event.type)
+      }
+      for (const type of ["beforetoggle", "toggle", "close"])
+        document.addEventListener(type, listen, true)
+      mount(
+        `<button type="button" id="other">Another</button><div id="place" ${around}>${DIALOG}</div>`,
+      )
+      await settled()
+      for (const type of ["beforetoggle", "toggle", "close"])
+        document.removeEventListener(type, listen, true)
+      expect(toggles).toEqual([])
+
+      expect(d().matches(":modal")).toBe(false)
+      expect(d().open).toBe(false)
+      expect(document.querySelectorAll("dialog:modal")).toHaveLength(0)
+      expect(said()).toBe(1)
+      expect(await clickable()).toBe(true)
+      // The server still says open, and nothing the component wrote is left.
+      expect(d().parentElement?.hasAttribute("open")).toBe(true)
+      expect(d().hasAttribute("data-lt-written")).toBe(false)
+    })
+
+  for (const way of REPLACEMENTS)
+    it(`opens the dialog when the next round from the server shows it, with ${way}`, async () => {
+      const said = warnings()
+      mount(
+        `<button type="button" id="other">Another</button><div id="place" hidden>${DIALOG}</div>`,
+      )
+      await settled()
+      expect(d().matches(":modal")).toBe(false)
+
+      // A round that still hides it: still closed, and no second warning.
+      replace(way, "place", `<div id="place" hidden>${DIALOG}</div>`)
+      await settled()
+      expect(d().matches(":modal")).toBe(false)
+      expect(await clickable()).toBe(true)
+
+      replace(way, "place", `<div id="place">${DIALOG}</div>`)
+      await settled()
+      expect(d().matches(":modal")).toBe(true)
+      expect(d().checkVisibility()).toBe(true)
+      // Once for each host: `outerHTML` makes a new one in each round.
+      expect(said()).toBe(way === "outerHTML" ? 2 : 1)
+    })
+
+  /*
+   * What the component opened is not the server's, and the server's next
+   * round of the same markup closes it again: a morph removes `open` from
+   * the `<details>` and puts `until-found` back. Nothing watched it, and the
+   * dialog was modal where nobody could see it, the dead page this was made
+   * to prevent. While it is modal, the component watches what is around it,
+   * and opens it again.
+   */
+  const MORPHS = ["Datastar", "idiomorph"] as const
+  for (const [what, page, shown] of CLOSED.slice(0, 2))
+    for (const way of MORPHS)
+      it(`keeps the dialog drawn when the next round, with ${way}, closes ${what} again`, async () => {
+        const said = warnings()
+        const region = `<div id="region">${page}</div>`
+        mount(region)
+        await settled()
+        expect(d().matches(":modal")).toBe(true)
+
+        replace(way, "region", region)
+        await settled()
+
+        expect(shown()).toBe(true)
+        expect(d().matches(":modal")).toBe(true)
+        expect(d().checkVisibility()).toBe(true)
+        expect(said()).toBe(0)
+      })
+
+  /*
+   * What hides an open dialog and cannot be opened, the server's `hidden` on
+   * a wrapper, closes it, as a close from the server does, with the same
+   * warning, and the host keeps the server's `open`. When it is shown again,
+   * the dialog opens again.
+   */
+  const HIDINGS = [
+    [
+      "the server's hidden, with Datastar",
+      () =>
+        replace("Datastar", "place", `<div id="place" hidden>${DIALOG}</div>`),
+      () => replace("Datastar", "place", `<div id="place">${DIALOG}</div>`),
+    ],
+    [
+      "the server's hidden, with idiomorph",
+      () =>
+        replace("idiomorph", "place", `<div id="place" hidden>${DIALOG}</div>`),
+      () => replace("idiomorph", "place", `<div id="place">${DIALOG}</div>`),
+    ],
+  ] as const
+
+  for (const [what, hide, show] of HIDINGS)
+    it(`closes an open dialog hidden by ${what}, says so once, and opens it when it is shown`, async () => {
+      const said = warnings()
+      const told: boolean[] = []
+      const tell = (event: Event) => {
+        told.push((event as CustomEvent<{ open: boolean }>).detail.open)
+      }
+      document.addEventListener("dialog-toggle", tell)
+      mount(
+        `<button type="button" id="other">Another</button><div id="place">${DIALOG}</div>`,
+      )
+      await settled()
+      expect(d().matches(":modal")).toBe(true)
+
+      hide()
+      await settled()
+      expect(d().matches(":modal")).toBe(false)
+      expect(d().open).toBe(false)
+      expect(said()).toBe(1)
+      expect(await clickable()).toBe(true)
+      expect(d().parentElement?.hasAttribute("open")).toBe(true)
+
+      show()
+      await settled()
+      expect(d().matches(":modal")).toBe(true)
+      expect(d().checkVisibility()).toBe(true)
+      document.removeEventListener("dialog-toggle", tell)
+      expect(told).toEqual([true, false, true])
+    })
+
+  /*
+   * `display: none` written on the client, as Datastar's `data-show` writes
+   * it, is not watched: a modal dialog it hides is closed when it is no
+   * longer drawn, and a dialog left closed opens on the server's next round
+   * with `open` on the `<dialog>`, not when the wrapper is shown.
+   */
+  for (const starts of ["open", "hidden"] as const)
+    it(`waits for the server's next round to open a dialog data-show shows again, when it ${starts === "open" ? "was open" : "starts hidden"}`, async () => {
+      const said = warnings()
+      const told = tell()
+      const place = () => document.getElementById("place") as HTMLElement
+      mount(
+        `<button type="button" id="other">Another</button><div id="place"${starts === "hidden" ? ' style="display: none"' : ""}>${DIALOG}</div>`,
+      )
+      await settled()
+      if (starts === "open") {
+        expect(d().matches(":modal")).toBe(true)
+        place().style.setProperty("display", "none")
+        await settled()
+      }
+      expect(dead()).toBe(false)
+      expect(d().matches(":modal")).toBe(false)
+      expect(said()).toBe(1)
+      expect(await clickable()).toBe(true)
+
+      place().style.removeProperty("display")
+      await settled()
+      expect(d().matches(":modal")).toBe(false)
+
+      replace("Datastar", "place", `<div id="place">${DIALOG}</div>`)
+      await settled()
+      expect(d().matches(":modal")).toBe(true)
+      expect(d().checkVisibility()).toBe(true)
+      expect(said()).toBe(1)
+      expect(told()).toEqual(starts === "open" ? [true, false, true] : [true])
+    })
+
+  /*
+   * While a dialog is left closed, a change that cannot show it is not a
+   * reason to try again. Each try sent `beforematch` to what hides it, and a
+   * class changed anywhere above it was enough.
+   */
+  it("does not try again, nor send beforematch, for a change that cannot show a dialog left closed", async () => {
+    warnings()
+    mount(
+      `<div id="outer"><details id="more" open><summary>More</summary><div id="place" hidden>${DIALOG}</div></details></div>`,
+    )
+    await settled()
+    expect(d().matches(":modal")).toBe(false)
+    const place = document.getElementById("place") as HTMLElement
+    let matched = 0
+    place.addEventListener("beforematch", () => matched++)
+
+    const outer = document.getElementById("outer") as HTMLElement
+    for (let i = 0; i < 5; i++) {
+      document.body.classList.toggle("busy")
+      outer.classList.toggle("busy")
+      outer.style.setProperty("color", i % 2 ? "red" : "blue")
+      await settled()
+    }
+    outer.hidden = true
+    await settled()
+    ;(document.getElementById("more") as HTMLDetailsElement).open = false
+    await settled()
+    expect(matched).toBe(0)
+    expect(d().matches(":modal")).toBe(false)
+    document.body.classList.remove("busy")
+  })
+
+  /*
+   * A dialog inside another that closes is not drawn, and closes with it.
+   * That is no fault in the markup, and the console said it "cannot be
+   * shown". It opens again with the outer one.
+   */
+  it("closes a dialog with the dialog it is in, without a warning, and opens it again with it", async () => {
+    const said = warnings()
+    mount(
+      `<button type="button" id="other">Another</button><lt-dialog open id="outer-host"><dialog class="lt-dialog" open aria-label="Job 222-0481">
+        <p>The job</p>${DIALOG}</dialog></lt-dialog>`,
+    )
+    await settled()
+    const outer = document.getElementById("outer-host") as HTMLElement
+    expect(d().matches(":modal")).toBe(true)
+
+    outer.removeAttribute("open")
+    await settled()
+    expect(dead()).toBe(false)
+    expect(document.querySelectorAll("dialog:modal")).toHaveLength(0)
+    expect(await clickable()).toBe(true)
+
+    outer.setAttribute("open", "")
+    await settled()
+    expect(d().matches(":modal")).toBe(true)
+    expect(d().checkVisibility()).toBe(true)
+    // The inner one is on top, where it was, and has the focus.
+    expect(document.querySelectorAll("dialog:modal")).toHaveLength(2)
+    expect(d().contains(document.activeElement)).toBe(true)
+    expect(said()).toBe(0)
+  })
+
+  /*
+   * In a dialog that is closed, the dialog cannot be shown whatever is
+   * opened. The component opened the closed `<details>` around them anyway,
+   * a write the user had not asked for and could do nothing with. It opens
+   * it when the outer dialog opens.
+   */
+  it("opens nothing around a dialog that is in a closed dialog, until that one opens", async () => {
+    const said = warnings()
+    mount(
+      `<details id="around"><summary>More</summary><dialog id="outer" aria-label="Job 222-0481">
+        <p>The job</p>${DIALOG}</dialog></details>`,
+    )
+    await settled()
+    const around = document.getElementById("around") as HTMLDetailsElement
+    expect(around.open).toBe(false)
+    expect(d().open).toBe(false)
+    expect(said()).toBe(0)
+
+    ;(document.getElementById("outer") as HTMLDialogElement).showModal()
+    await settled()
+    expect(around.open).toBe(true)
+    expect(d().matches(":modal")).toBe(true)
+    expect(d().checkVisibility()).toBe(true)
+    expect(said()).toBe(0)
+  })
+
+  /*
+   * Something that removes `open` from the `<details>` each time the
+   * component writes it, as Datastar's `data-attr:open` bound to a signal
+   * does. The component gives way, as it does on any attribute it cannot
+   * win, and the dialog closes, rather than the two writing for ever.
+   */
+  it("closes the dialog, and does not write for ever, when something keeps closing the <details>", async () => {
+    const said = warnings()
+    mount(`<button type="button" id="other">Another</button>${CLOSED[0][1]}`)
+    await settled()
+    expect(d().matches(":modal")).toBe(true)
+
+    const around = document.getElementById("around") as HTMLDetailsElement
+    const fight = new MutationObserver(() => {
+      if (around.open) around.removeAttribute("open")
+    })
+    fight.observe(around, { attributeFilter: ["open"] })
+    around.removeAttribute("open")
+    await settled()
+    fight.disconnect()
+
+    expect(around.open).toBe(false)
+    expect(d().matches(":modal")).toBe(false)
+    expect(said()).toBe(1)
+    expect(await clickable()).toBe(true)
+  })
+
+  /*
+   * `open` on the host alone, as a template that writes only the host, in a
+   * wrapper the server shows later. Only a change of `open` on the
+   * `<dialog>` tried again, and the server never sends that one here.
+   */
+  const HOST_ONLY = DIALOG.replace(' id="d" open', ' id="d"')
+  for (const [what, around, show] of [
+    [
+      "the server shows the wrapper, with Datastar",
+      "hidden",
+      () => replace("Datastar", "place", `<div id="place">${HOST_ONLY}</div>`),
+    ],
+    [
+      "the server shows the wrapper, with idiomorph",
+      "hidden",
+      () => replace("idiomorph", "place", `<div id="place">${HOST_ONLY}</div>`),
+    ],
+  ] as const)
+    it(`opens a dialog with open only on the host when ${what}`, async () => {
+      const said = warnings()
+      mount(`<div id="place" ${around}>${HOST_ONLY}</div>`)
+      await settled()
+      expect(d().matches(":modal")).toBe(false)
+      expect(said()).toBe(1)
+
+      show()
+      await settled()
+      expect(d().matches(":modal")).toBe(true)
+      expect(d().checkVisibility()).toBe(true)
+    })
+
+  /*
+   * With the markup on the page first, a dialog defined before `<lt-rows>`
+   * upgraded before the closed record was marked `until-found`: the row was
+   * hidden by `table.css` alone, and there was nothing to open. `defineLt()`
+   * defines the rows first. An app that defines the dialog first has it
+   * opened when `<lt-rows>` writes `hidden` on the record. Tags of their own,
+   * so nothing is defined before the markup is on the page.
+   */
+  for (const order of ["the rows", "the dialog"] as const)
+    it(`opens a closed record on the page before the components are defined, ${order} first`, async () => {
+      const said = warnings()
+      const tag = `late-record-${Math.random().toString(36).slice(2)}`
+      mount(
+        `<lt-rows-${tag}><table class="lt-table"><tbody id="R1">
+        <tr><th><details class="lt-table__opener" id="opener"><summary>R1</summary></details></th></tr>
+        <tr><td><div class="lt-table__content" id="around">${DIALOG.replace("<lt-dialog ", `<lt-dialog-${tag} `).replace("</lt-dialog>", `</lt-dialog-${tag}>`)}</div></td></tr>
+      </tbody></table></lt-rows-${tag}>`,
+      )
+      if (order === "the rows") defineLtRows(`lt-rows-${tag}`)
+      defineLtDialog(`lt-dialog-${tag}`)
+      if (order === "the dialog") defineLtRows(`lt-rows-${tag}`)
+      await settled()
+
+      expect(
+        (document.getElementById("opener") as HTMLDetailsElement).open,
+      ).toBe(true)
+      expect(d().matches(":modal")).toBe(true)
+      expect(d().checkVisibility()).toBe(true)
+      expect(said()).toBe(0)
+    })
+
+  /*
+   * A morph that moves an open dialog into a wrapper that hides it. Datastar
+   * and idiomorph move with `moveBefore()` where the browser has it, and the
+   * dialog stays modal: the component, connected again, only told it open, and
+   * the page behind was inert with nothing drawn and nothing said. In WebKit,
+   * without `moveBefore()`, the dialog was left closed and never opened again
+   * when the wrapper was shown, nor was its close told.
+   */
+  for (const hostOnly of [false, true])
+    for (const way of MORPHS)
+      it(`closes a dialog a morph moves into something hidden, and opens it when that is shown, with ${way}${hostOnly ? ", open only on the host" : ""}`, async () => {
+        const said = warnings()
+        const told = tell()
+        const dialogHere = (hostOnly ? HOST_ONLY : DIALOG).replace(
+          "<lt-dialog ",
+          '<lt-dialog id="host" ',
+        )
+        const page = (inA: boolean, hidden: boolean) =>
+          `<div id="region"><div id="a">${inA ? dialogHere : ""}</div><div id="b"${hidden ? " hidden" : ""}>${inA ? "" : dialogHere}</div></div>`
+        mount(
+          `<button type="button" id="other">Another</button>${page(true, true)}`,
+        )
+        await settled()
+        expect(d().matches(":modal")).toBe(true)
+
+        replace(way, "region", page(false, true))
+        await settled()
+        expect(dead()).toBe(false)
+        expect(d().matches(":modal")).toBe(false)
+        expect(said()).toBe(1)
+        expect(await clickable()).toBe(true)
+
+        replace(way, "region", page(false, false))
+        await settled()
+        expect(d().matches(":modal")).toBe(true)
+        expect(d().checkVisibility()).toBe(true)
+        expect(told()).toEqual([true, false, true])
+      })
+
+  it("opens a dialog moved into something hidden again when that is shown", async () => {
+    const said = warnings()
+    const told = tell()
+    mount(
+      `<button type="button" id="other">Another</button><div id="a">${DIALOG}</div><div id="b" hidden></div>`,
+    )
+    await settled()
+    expect(d().matches(":modal")).toBe(true)
+
+    const b = document.getElementById("b") as HTMLElement
+    b.append(d().parentElement as Element)
+    await settled()
+    expect(d().matches(":modal")).toBe(false)
+    expect(said()).toBe(1)
+    expect(await clickable()).toBe(true)
+
+    b.hidden = false
+    await settled()
+    expect(d().matches(":modal")).toBe(true)
+    expect(d().checkVisibility()).toBe(true)
+    expect(told()).toEqual([true, false, true])
+  })
+
+  /*
+   * What hides an open dialog without an attribute on an element it is in:
+   * a rule in a stylesheet that follows another attribute, a wrapper in the
+   * shadow root the dialog is slotted into, a popover that closes. The
+   * dialog stayed modal where nobody could see it.
+   */
+  const shadowTag = `x-wrap-${Math.random().toString(36).slice(2)}`
+  customElements.define(
+    shadowTag,
+    class extends HTMLElement {
+      constructor() {
+        super()
+        this.attachShadow({
+          mode: "open",
+        }).innerHTML = `<div id="inner"><slot></slot></div>`
+      }
+    },
+  )
+  const inner = () =>
+    document
+      .getElementById("place")
+      ?.shadowRoot?.getElementById("inner") as HTMLElement
+  for (const [what, page, hide] of [
+    [
+      "a rule in a stylesheet",
+      `<style>[data-state="closed"] { display: none }</style><div id="place" data-state="open">${DIALOG}</div>`,
+      () =>
+        document.getElementById("place")?.setAttribute("data-state", "closed"),
+    ],
+    [
+      "a class",
+      `<style>.folded { display: none }</style><div id="place">${DIALOG}</div>`,
+      () => document.getElementById("place")?.classList.add("folded"),
+    ],
+    [
+      "a wrapper in the shadow root it is slotted into",
+      `<${shadowTag} id="place">${DIALOG}</${shadowTag}>`,
+      () => {
+        inner().hidden = true
+      },
+    ],
+    [
+      "a popover it is in that closes",
+      `<div id="place" popover="manual"></div>`,
+      () => document.getElementById("place")?.hidePopover(),
+    ],
+  ] as const)
+    it(`closes an open dialog hidden by ${what}, says so once, and the page stays usable`, async () => {
+      const said = warnings()
+      mount(`<button type="button" id="other">Another</button>${page}`)
+      const place = document.getElementById("place") as HTMLElement
+      if (place.popover) {
+        place.showPopover()
+        place.insertAdjacentHTML("beforeend", DIALOG)
+      }
+      await settled()
+      expect(d().matches(":modal")).toBe(true)
+
+      hide()
+      await settled()
+      expect(dead()).toBe(false)
+      expect(d().matches(":modal")).toBe(false)
+      expect(said()).toBe(1)
+      expect(await clickable()).toBe(true)
+      expect(d().parentElement?.hasAttribute("open")).toBe(true)
+    })
+
+  /*
+   * Something that closes the `<details>` in its `toggle` listener, a task
+   * after the component opened it. The count `setFlag` keeps starts again in
+   * each task, so the two wrote for ever, thousands of times a second.
+   */
+  it("gives up, closes the dialog and says so once, when something closes the <details> a task after each time it is opened", async () => {
+    const said = warnings()
+    mount(`<button type="button" id="other">Another</button>${CLOSED[0][1]}`)
+    await settled()
+    expect(d().matches(":modal")).toBe(true)
+
+    const around = document.getElementById("around") as HTMLDetailsElement
+    let toggles = 0
+    const fight = () => {
+      toggles++
+      if (around.open) around.open = false
+    }
+    around.addEventListener("toggle", fight)
+    around.open = false
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    const first = toggles
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    around.removeEventListener("toggle", fight)
+
+    expect(toggles - first).toBe(0)
+    expect(dead()).toBe(false)
+    expect(d().matches(":modal")).toBe(false)
+    expect(said()).toBe(1)
+    expect(await clickable()).toBe(true)
   })
 })

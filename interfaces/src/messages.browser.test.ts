@@ -368,6 +368,91 @@ describe("the component reports markup that does not hold together", () => {
     expect(messages(warn).some((m) => m.includes("<dialog>"))).toBe(true)
   })
 
+  it("the dialog the server opens inside something hidden that cannot be opened", async () => {
+    const warn = listen()
+
+    mount(`
+      <div hidden>
+        <lt-dialog open>
+          <dialog class="lt-dialog" open aria-labelledby="placed">
+            <h2 id="placed">The order is placed</h2>
+          </dialog>
+        </lt-dialog>
+      </div>
+    `)
+    await waitUntilSettled()
+
+    expect(
+      messages(warn).filter((m) => m.includes("cannot be shown")),
+    ).toHaveLength(1)
+  })
+
+  it("but not about one inside a closed <details>, which it opens", async () => {
+    const warn = listen()
+
+    mount(`
+      <details>
+        <summary>More</summary>
+        <lt-dialog open>
+          <dialog class="lt-dialog" open aria-labelledby="placed">
+            <h2 id="placed">The order is placed</h2>
+          </dialog>
+        </lt-dialog>
+      </details>
+    `)
+    await waitUntilSettled()
+
+    expect(messages(warn)).toEqual([])
+    document.querySelector("dialog")?.close()
+  })
+
+  it("but not about one closed with the dialog it is in", async () => {
+    const warn = listen()
+
+    mount(`
+      <lt-dialog id="outer">
+        <dialog class="lt-dialog" aria-label="Job 222-0481">
+          <lt-dialog open>
+            <dialog class="lt-dialog" open aria-labelledby="placed">
+              <h2 id="placed">The order is placed</h2>
+            </dialog>
+          </lt-dialog>
+        </dialog>
+      </lt-dialog>
+    `)
+    await waitUntilSettled()
+
+    expect(messages(warn)).toEqual([])
+  })
+
+  it("the dialog whose <details> is closed again each time it is opened", async () => {
+    const warn = listen()
+
+    mount(`
+      <details id="around">
+        <summary>More</summary>
+        <lt-dialog open>
+          <dialog class="lt-dialog" open aria-labelledby="placed">
+            <h2 id="placed">The order is placed</h2>
+          </dialog>
+        </lt-dialog>
+      </details>
+    `)
+    await waitForPaint()
+    const around = document.getElementById("around") as HTMLDetailsElement
+    const fight = () => {
+      if (around.open) around.open = false
+    }
+    around.addEventListener("toggle", fight)
+    around.open = false
+    await waitUntilSettled()
+    around.removeEventListener("toggle", fight)
+
+    const said = messages(warn).filter((m) => m.includes("cannot be shown"))
+    expect(said).toHaveLength(1)
+    expect(said[0]).toContain("each time it is opened")
+  })
+
   it("the session timeout without a <dialog>", async () => {
     const warn = listen()
 

@@ -6,7 +6,9 @@ import {
   isServerControlled,
   nameFromHeading,
   ownership,
+  parentAcross,
   restoreModalOpen,
+  reveal,
   SERVER_CONTROLLED,
   setAttr,
   setFlag,
@@ -21,6 +23,48 @@ import {
 } from "./dialog.js"
 
 export const LT_DIALOG_TAG = "lt-dialog" as const
+
+/**
+ * What the component watches on the elements the dialog is in: `open` on a
+ * `<details>` or an outer `<dialog>`, and `hidden`. Not `style` or `class`:
+ * the size observer closes a modal dialog they hide, and watching them cost
+ * a check, and a `beforematch` for a dialog left closed, for every class
+ * written above it.
+ */
+const HIDING = ["open", "hidden"]
+
+/** Whether the change can have shown what it is on, which can be opened. */
+function shows({ target, attributeName }: MutationRecord): boolean {
+  const value = (target as Element).getAttribute(attributeName ?? "")
+  if (attributeName === "open") return value !== null
+  return value === null || value.toLowerCase() === "until-found"
+}
+
+/**
+ * Something that closes a `<details>` in its `toggle` listener, a task after
+ * the component opened it, did it thousands of times a second, and the count
+ * `setFlag` keeps starts again in each task. More than `TRIES` times within
+ * `TRIES_WITHIN` milliseconds, and the component gives way. A server's round
+ * that closes it comes far more seldom.
+ */
+const TRIES = 5
+const TRIES_WITHIN = 1000
+
+/**
+ * What the component knows about what hides the dialog, while the host says
+ * open and the dialog is modal or left closed, since it could not be drawn.
+ */
+interface Hiding {
+  dialog: HTMLDialogElement
+  leftClosed: boolean
+  /** Something closed what the dialog is in each time it was opened. */
+  gaveUp: boolean
+  /** When what hides the modal dialog was opened again. */
+  reopened: number[]
+  around: MutationObserver
+  size: ResizeObserver
+  sizing: boolean
+}
 
 /**
  * The parts the dialog finds, as selectors relative to the element. The
@@ -126,6 +170,7 @@ export class LtDialog extends HostElement {
     () => {
       this.noteAppOpened()
       this.repairOpen()
+      this.retryHidden()
     },
     {
       attributeFilter: ["open"],
@@ -152,6 +197,8 @@ export class LtDialog extends HostElement {
    * `server-controlled` on the host hands it back to the host.
    */
   private appOpened?: HTMLDialogElement
+  /** Dropped as a whole, in `forget()`, and only there. */
+  private hiding?: Hiding
 
   /** Whether the dialog is open. Mirrors the `open` attribute. */
   get open(): boolean {
@@ -195,12 +242,15 @@ export class LtDialog extends HostElement {
   disconnectedCallback(): void {
     this.watch.stop()
     this.openWatch.stop()
+    this.forget()
     this.dialogElement?.removeEventListener("close", this.handleClose)
     this.dialogElement = undefined
   }
 
   attributeChangedCallback(): void {
     this.appOpened = undefined
+    // The server's word: what the component gave up on is tried again.
+    this.forget()
     this.sync()
   }
 
@@ -380,12 +430,183 @@ export class LtDialog extends HostElement {
     this.notify(false, dialog.returnValue)
   }
 
+  /**
+   * Tries again to open a dialog left closed when `open` comes back on it.
+   * The component took it to make room for `showModal()`, and a morph puts
+   * it back: the server's next round, which can have shown what hid the
+   * dialog in a way the component does not watch. Without this the dialog
+   * stood on the page with `open` and not modal. The user's close removes
+   * `open`, and must not open the dialog again.
+   */
+  private retryHidden(): void {
+    const dialog = this.dialogElement
+    if (!dialog?.open || !this.open || !this.leftClosed(dialog)) return
+    this.forget()
+    this.sync()
+  }
+
+  private leftClosed(dialog: HTMLDialogElement | null | undefined): boolean {
+    return this.hiding?.dialog === dialog && this.hiding?.leftClosed === true
+  }
+
+  /**
+   * Watches what can hide the dialog, which is outside the host. The
+   * server's next round of the same markup closed the `<details>` the
+   * component had opened, and the dialog was modal where nobody could see
+   * it, with the page behind it inert. A dialog left closed in a wrapper the
+   * server showed later stayed closed, when the template writes `open` on
+   * the host alone.
+   *
+   * Two observers, since neither sees all of it. The first watches `HIDING`
+   * on the elements the dialog is in, in a microtask, before anything is
+   * drawn, and can open a `<details>` again, or a dialog left closed. The
+   * second watches the size of a modal dialog, which is none once it is not
+   * drawn, whatever hid it: a class, a style, a rule in a stylesheet, a
+   * wrapper in a shadow root, a popover, or a morph that moved it into a
+   * hidden wrapper with `moveBefore()`, which keeps it modal. Chromium 148
+   * and Firefox 150 report no size for a closed `<details>` or `until-found`,
+   * which leave the box as it was, so it cannot replace the first. A dialog
+   * left closed has no size, and one hidden in such a way opens on the
+   * server's next round, in `retryHidden()`.
+   * Undocumented: seen in Chromium 148, Firefox 150 and WebKit 26.4 on
+   * 2026-12-13.
+   */
+  private watchAround(): void {
+    const dialog = this.dialogElement
+    const open = dialog?.isConnected === true && this.open
+    const modal = open && dialog.matches(":modal")
+    if (!open || !(modal || this.leftClosed(dialog))) {
+      this.forget()
+      return
+    }
+    const hiding = this.hidingOf(dialog)
+    if (modal !== hiding.sizing) {
+      if (modal) hiding.size.observe(dialog, { box: "border-box" })
+      else hiding.size.unobserve(dialog)
+      hiding.sizing = modal
+    }
+  }
+
+  private hidingOf(dialog: HTMLDialogElement): Hiding {
+    if (this.hiding?.dialog === dialog) return this.hiding
+    this.forget()
+    const around = new MutationObserver((records) => this.checkAround(records))
+    for (let node = parentAcross(dialog); node; node = parentAcross(node))
+      around.observe(node, { attributeFilter: HIDING })
+    const size = new ResizeObserver(() => this.checkDrawn())
+    this.hiding = {
+      dialog,
+      leftClosed: false,
+      gaveUp: false,
+      reopened: [],
+      around,
+      size,
+      sizing: false,
+    }
+    return this.hiding
+  }
+
+  /** The one place where what the component knows is dropped. */
+  private forget(): void {
+    this.hiding?.around.disconnect()
+    this.hiding?.size.disconnect()
+    this.hiding = undefined
+  }
+
+  /**
+   * Opens what hides the dialog. What it writes is not news to the
+   * observer, so a `beforematch` listener that does not show the dialog
+   * cannot make the component ask again in a loop. Nothing in a dialog that
+   * is closed: what is opened there does not show it, and it is opened with
+   * that dialog.
+   */
+  private uncover(hiding: Hiding): void {
+    if (inClosedDialog(hiding.dialog)) return
+    reveal(hiding.dialog)
+    hiding.around.takeRecords()
+  }
+
+  /**
+   * A dialog left closed tries again when the change can have shown it, so
+   * a change that hides sends no `beforematch`. A modal dialog that is no
+   * longer drawn has what hides it opened again, or is closed. Something
+   * that closes the `<details>` at once each time, as Datastar's
+   * `data-attr:open` bound to a signal, makes `setFlag` give way. Something
+   * that closes it a task later makes the component give up after `TRIES`,
+   * until the server's next round.
+   */
+  private checkAround(records: MutationRecord[]): void {
+    const hiding = this.hiding
+    if (!hiding || !this.open) return
+    const { dialog, reopened } = hiding
+    if (hiding.leftClosed) {
+      if (records.some(shows)) this.sync()
+    } else if (dialog.matches(":modal") && !dialog.checkVisibility()) {
+      const now = performance.now()
+      hiding.reopened = [
+        ...reopened.filter((at) => now - at < TRIES_WITHIN),
+        now,
+      ]
+      if (hiding.reopened.length > TRIES) hiding.gaveUp = true
+      if (!hiding.gaveUp) this.uncover(hiding)
+      if (!dialog.checkVisibility()) this.leaveClosed(dialog)
+      this.watchAround()
+    }
+  }
+
+  /**
+   * A modal dialog that is no longer drawn is closed. Nothing is opened
+   * here: a change of size in this callback is reported by the browser as
+   * "ResizeObserver loop completed with undelivered notifications".
+   */
+  private checkDrawn(): void {
+    const dialog = this.hiding?.dialog
+    if (dialog?.matches(":modal") && this.open && !dialog.checkVisibility()) {
+      this.leaveClosed(dialog)
+      this.watchAround()
+    }
+  }
+
+  /**
+   * Closes a dialog that cannot be drawn, or leaves it closed, and says so.
+   * The host keeps the server's `open`. What was told open is told closed,
+   * so the next open is told too, and `sync()` does not take the dialog for
+   * one the user has just closed.
+   */
+  private leaveClosed(dialog: HTMLDialogElement): void {
+    this.hidingOf(dialog).leftClosed = true
+    if (dialog.matches(":modal")) {
+      // `close()` does nothing without the attribute.
+      restoreModalOpen(dialog)
+      dialog.close()
+    }
+    this.notify(false, dialog.returnValue)
+    // In a dialog that is closed it closes with that one, and opens with it.
+    if (inClosedDialog(dialog)) return
+    warnAboutMarkup(
+      this,
+      this.hiding?.gaveUp
+        ? "is open, but something closes what the dialog is in each time " +
+            "it is opened, so it cannot be shown. It stays closed, rather " +
+            "than the two writing for ever. Leave what it is in open while " +
+            "the dialog is, or put the dialog outside it."
+        : "is open, but the dialog is inside something hidden that cannot " +
+            "be opened, such as an element with hidden or display: none, so " +
+            "it cannot be shown. It stays closed, since a modal dialog " +
+            "nobody can see leaves the page behind it inert. Put it where it " +
+            "can be seen, or show what it is in.",
+      () => this.open && !this.dialog?.matches(":modal"),
+    )
+  }
+
   private handleClose = (): void => {
     // `close` is queued, not synchronous. If the server manages to close and
     // open again in the same task, this event no longer applies, and without
     // the guard the component closed the dialog it had just opened.
     if (this.dialog?.matches(":modal")) return
     this.appOpened = undefined
+    // The component closed it, since something hid it, and has told it.
+    if (this.leftClosed(this.dialog)) return
 
     // If the server closed it, the host is already in step, and `sync()` has
     // reported it.
@@ -396,6 +617,11 @@ export class LtDialog extends HostElement {
   }
 
   private sync(): void {
+    this.update()
+    this.watchAround()
+  }
+
+  private update(): void {
     const dialog = this.dialog
 
     // `showModal()` throws "The element is not in a Document" if the dialog
@@ -540,6 +766,30 @@ export class LtDialog extends HostElement {
        * value cancelled something the user never asked for.
        */
       dialog.returnValue = ""
+      /*
+       * In a closed `<details>`, a closed record or the panel of another tab,
+       * the dialog was made modal where nobody could see it, and the page
+       * behind it was inert. What hides it is opened first, as a link in the
+       * error summary does. What cannot be opened, as plain `hidden`, leaves
+       * it closed, and the component says so.
+       *
+       * Whether it can be drawn is asked of the dialog with `open` for the
+       * moment of the question, since without it the dialog is
+       * `display: none` wherever it is. It is written raw and taken away in
+       * the same task, so no morph, render or event sees it, and the
+       * observers find a dialog neither open nor modal.
+       * Documented: https://drafts.csswg.org/cssom-view/#dom-element-checkvisibility
+       */
+      const hiding = this.hidingOf(dialog)
+      if (!hiding.gaveUp) this.uncover(hiding)
+      dialog.toggleAttribute("open", true)
+      const drawn = dialog.checkVisibility()
+      dialog.removeAttribute("open")
+      if (!drawn) {
+        this.leaveClosed(dialog)
+        return
+      }
+      hiding.leftClosed = false
       showModal(dialog)
       this.notify(true)
     } else if (!this.open && (modal || dialog.open)) {
@@ -563,6 +813,11 @@ export class LtDialog extends HostElement {
       this.notify(false, dialog.returnValue)
     }
   }
+}
+
+/** Whether the dialog is in another `<dialog>` that is closed. */
+function inClosedDialog(dialog: HTMLDialogElement): boolean {
+  return dialog.parentElement?.closest("dialog:not([open])") != null
 }
 
 /**

@@ -24,10 +24,10 @@ it.
 3. **No hard-coded colours or pixels.** `var(--lt-color-…)` and
    `var(--lt-spacing-…)`.
 4. **`defineLt*()` runs at the top of `main.tsx`,** not in a `useEffect`
-   (`<lt-rows>` on a page rendered on a server is the exception, see section
-   5), and a boolean attribute on a web component is set as
-   `open={isOpen || undefined}`. The two other ways of writing it are each
-   wrong in one of the React versions.
+   (`<lt-rows>` and `<lt-dialog>` on a page rendered on a server are the
+   exceptions, see section 5), and a boolean attribute on a web component is
+   set as `open={isOpen || undefined}`. The two other ways of writing it are
+   each wrong in one of the React versions.
 5. **The types are your check.** `lt.button({ variant })` from
    `@lo-tek/interfaces/react` turns a variant that does not exist into a
    compile error, and `@lo-tek/interfaces/react-jsx`, imported once in a
@@ -280,9 +280,9 @@ so is what is in it.
 Three rules apply to all of them:
 
 1. **`defineLt*()` runs once** at the top of the module, before `createRoot`,
-   not in a `useEffect`. The one exception is `<lt-rows>` on a page rendered
-   on a server, in section 5. The import has no side effect on its own; it is
-   the `define` call that registers the element.
+   not in a `useEffect`. The exceptions are `<lt-rows>` and `<lt-dialog>` on a
+   page rendered on a server, in section 5. The import has no side effect on
+   its own; it is the `define` call that registers the element.
 2. **Boolean attributes are true as long as they are present.**
    `hidden="false"`, `disabled="false"` and `open="false"` turn it *on*. To
    turn any of them off, remove the attribute entirely.
@@ -345,19 +345,24 @@ wiring on the elements before React hydrates, and with server rendering React
 reports mismatches on the label, the field and the error text. Without a
 server it works, but `lt.field()` is the way in both.
 
-`<lt-rows>` marks the content of the closed records in the same way, and no
-builder function writes that for it. On a page rendered on a server, register
-it after React has hydrated, in a `useEffect` at the root, and the other web
-components one by one at the top of the module, as `defineLtTabs()`, since
-`defineLt()` registers `<lt-rows>` too:
+`<lt-rows>` marks the content of the closed records in the same way, and
+`<lt-dialog>` opens the closed `<details>`, record or tab that a dialog sent
+open is in. No builder function writes that for them. On a page rendered on a
+server, register these two after React has hydrated, in a `useEffect` at the
+root, and the other web components one by one at the top of the module, as
+`defineLtTabs()`, since `defineLt()` registers all of them:
 
 ```tsx
 // Root.tsx, around the app, on a page rendered on a server
+import { defineLtDialog } from "@lo-tek/interfaces/dialog"
 import { defineLtRows } from "@lo-tek/interfaces/rows"
 import { type ReactNode, useEffect } from "react"
 
 export function Root({ children }: { children: ReactNode }) {
-  useEffect(() => defineLtRows(), [])
+  useEffect(() => {
+    defineLtRows()
+    defineLtDialog()
+  }, [])
   return children
 }
 ```

@@ -300,6 +300,19 @@ const UNOBSERVED: Record<
   string,
   Array<{ attribute: string; reason: string }>
 > = {
+  /*
+   * reveal() also writes `open` on a closed <details> around the dialog. The
+   * check lets that pass because the host lists `open` in observedAttributes,
+   * which watches the host and never the <details>. What does watch it is
+   * watchAround(), as for `hidden`.
+   */
+  "dialog/lt-dialog.ts": [
+    {
+      attribute: "hidden",
+      reason:
+        "written by reveal() on what hides a dialog the server opens, outside the host, as the browser does when it follows a link; watched there by watchAround(), one element at a time while the dialog is modal or left closed, which this check does not count, since it watches no tree",
+    },
+  ],
   "error-summary/lt-error-summary.ts": [
     {
       attribute: "href",
@@ -309,7 +322,7 @@ const UNOBSERVED: Record<
     {
       attribute: "open",
       reason:
-        "written once on a closed <details> around the field a link goes to, outside the box, as the browser opens it when it follows a link",
+        "written by reveal() on a closed <details> around the field a link goes to, outside the box, as the browser opens it when it follows a link",
     },
   ],
   "field/lt-field.ts": [

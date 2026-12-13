@@ -17,6 +17,7 @@ import {
   READS,
   rememberedId,
   restoreModalOpen,
+  reveal,
   stillMarked,
   WRITTEN,
   warnAboutMarkup,
@@ -518,6 +519,12 @@ describe("READS", () => {
     rememberedId: () =>
       rememberedId(new WeakMap(), node(`<div></div>`), "lt-x"),
     stillMarked: () => stillMarked(node(`<div></div>`), "aria-label"),
+    reveal: () =>
+      reveal(
+        node(
+          `<details><summary>More</summary><div hidden="until-found"><b></b></div></details>`,
+        ).querySelector("b") as Element,
+      ),
   }
 
   for (const [name, call] of Object.entries(calls))
