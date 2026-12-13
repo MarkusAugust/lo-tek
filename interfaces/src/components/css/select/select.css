@@ -192,7 +192,9 @@
          wide window wrapped where it now moves aside on one line. */
       inline-size: max-content;
       max-inline-size: calc(
-        100vw - 2 * var(--lt-select-viewport-margin, var(--lt-spacing-2))
+        100vw -
+        2 *
+        var(--lt-select-viewport-margin, var(--lt-spacing-2))
       );
       /* The list should fill the room that is actually left down to the
          edge of the window, not stretch beyond it. `stretch` is exactly
