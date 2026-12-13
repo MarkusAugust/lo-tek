@@ -94,6 +94,9 @@
         "box-shadow",
         "Highlight",
         "HighlightText",
+        "GrayText",
+        "Canvas",
+        "GrayText",
         "Highlight",
         "Highlight",
         "Highlight",
@@ -574,6 +577,8 @@
         "src/ui/lotek-shared.ts",
         "lotek-host-element.ts",
         "lotek-default-texts.ts",
+        "popover",
+        "@lo-tek/interfaces",
         "lt-",
         "--overwrite",
         ".old",
@@ -1213,6 +1218,10 @@
         "var(--lt-spacing-1)",
         "--lt-button-border-width",
         "1px",
+        "0px",
+        "0",
+        "0",
+        "thin",
         "--lt-button-font-weight",
         "var(--lt-font-weight-medium)",
         "typography.weights.button",
@@ -1407,7 +1416,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<div class=\"lt-checkbox-row\">\n  <input class=\"lt-checkbox\" type=\"checkbox\" id=\"all\" />\n  <label class=\"lt-label\" for=\"all\">Select all extras</label>\n</div>\n<div class=\"lt-checkbox-row\">\n  <input class=\"lt-checkbox extra\" type=\"checkbox\" id=\"extra-pump\" name=\"extra\" value=\"pump\" checked />\n  <label class=\"lt-label\" for=\"extra-pump\">Weekly pump-out</label>\n</div>\n<div class=\"lt-checkbox-row\">\n  <input class=\"lt-checkbox extra\" type=\"checkbox\" id=\"extra-barrier\" name=\"extra\" value=\"barrier\" />\n  <label class=\"lt-label\" for=\"extra-barrier\">Flood barrier at the stairwell</label>\n</div>\n\n<script type=\"module\">\n  const all = document.getElementById(\"all\")\n  const options = document.querySelectorAll(\".extra\")\n\n  function update() {\n    const count = [...options].filter((box) => box.checked).length\n\n    all.checked = count === options.length\n    // A screen reader says \"partially checked\" by itself.\n    all.indeterminate = count > 0 && count < options.length\n  }\n\n  // \"Select all\" checks or unchecks everything under it.\n  all.addEventListener(\"change\", () => {\n    for (const box of options) box.checked = all.checked\n    update()\n  })\n  for (const box of options) box.addEventListener(\"change\", update)\n  update()\n</script>",
+          "code": "<div class=\"lt-checkbox-row\">\n  <input class=\"lt-checkbox\" type=\"checkbox\" id=\"all\" />\n  <label class=\"lt-label\" for=\"all\">Select all extras</label>\n</div>\n<div class=\"lt-checkbox-row\">\n  <input class=\"lt-checkbox extra\" type=\"checkbox\" id=\"extra-pump\" name=\"extra\" value=\"pump\" checked />\n  <label class=\"lt-label\" for=\"extra-pump\">Weekly pump-out</label>\n</div>\n<div class=\"lt-checkbox-row\">\n  <input class=\"lt-checkbox extra\" type=\"checkbox\" id=\"extra-barrier\" name=\"extra\" value=\"barrier\" />\n  <label class=\"lt-label\" for=\"extra-barrier\">Flood barrier at the stairwell</label>\n</div>\n\n<script type=\"module\">\n  const all = document.getElementById(\"all\")\n  const options = document.querySelectorAll(\".extra\")\n\n  function update() {\n    const count = [...options].filter((box) => box.checked).length\n\n    all.checked = count === options.length\n    // The browser reports the box as mixed by itself. Each screen reader\n    // names that in its own words, \"mixed\" in VoiceOver.\n    all.indeterminate = count > 0 && count < options.length\n  }\n\n  // \"Select all\" checks or unchecks everything under it.\n  all.addEventListener(\"change\", () => {\n    for (const box of options) box.checked = all.checked\n    update()\n  })\n  for (const box of options) box.addEventListener(\"change\", update)\n  update()\n</script>",
           "section": "Partly checked"
         }
       ],
@@ -2218,6 +2227,12 @@
           "meta": null,
           "code": "import { flushSync } from \"react-dom\"\n\nasync function onSubmit(event: React.SyntheticEvent) {\n  event.preventDefault()\n  const found = await validate() // your own function\n  flushSync(() => setErrors(found))\n  if (found.length > 0) document.getElementById(\"errors\")?.focus()\n}",
           "section": "When the form fails again"
+        },
+        {
+          "lang": "tsx",
+          "meta": null,
+          "code": "const [state, action, pending] = useActionState(order, { errors: [] }) // order is your action\n\nuseEffect(() => {\n  if (state.errors.length > 0) document.getElementById(\"errors\")?.focus()\n}, [state])",
+          "section": "When the form fails again"
         }
       ],
       "inline": [
@@ -2232,7 +2247,11 @@
         "focus()",
         "hidden",
         "focus()",
+        "onSubmit",
         "flushSync",
+        "<form action>",
+        "useActionState",
+        "focus()",
         "<lt-error-summary>",
         "hidden",
         "data-autofocus=\"false\"",
@@ -2592,6 +2611,12 @@
         "<lt-field>",
         "lt.field()",
         "id",
+        "aria-invalid",
+        "aria-describedby",
+        "data-attr:aria-invalid",
+        "data-attr:hidden",
+        "described-by",
+        "<lt-field>",
         "<input>",
         "<textarea>",
         "<select>",
@@ -4276,6 +4301,14 @@
         "<lt-popover>",
         "<button>",
         "<lt-popover>",
+        "aria-expanded",
+        "open",
+        "data-attr:aria-expanded",
+        "data-attr:open",
+        "server-controlled",
+        "open",
+        "<lt-popover>",
+        "server-controlled",
         "open",
         "hide()",
         "server-controlled",
@@ -4896,7 +4929,8 @@
         "<optgroup label=\"…\">",
         "data-picker=\"styled\"",
         "<button><selectedcontent></selectedcontent></button>",
-        "<select>"
+        "<select>",
+        "data-picker=\"styled\""
       ]
     },
     {
@@ -5572,7 +5606,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n\n<!-- Once, in the page template, outside what the server sends again.\n     Datastar last, so the web component is there at the first request. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n\n<!-- The server answers with <ul class=\"lt-suggestion__list\" id=\"breakers\">\n     and an <li> for each match. `prefiltered` shows them as they are. -->\n<lt-suggestion prefiltered\n               data-on:input__debounce.300ms=\"@get('/breakers?q=' + encodeURIComponent(evt.target.value))\"\n               data-on:suggestion-select=\"$breaker = evt.detail.value\">\n  <label class=\"lt-label\" for=\"breaker\">Breaker</label>\n  <input class=\"lt-input\" id=\"breaker\" name=\"breaker\" type=\"text\">\n  <ul class=\"lt-suggestion__list\" id=\"breakers\"></ul>\n  <span class=\"lt-sr-only\" role=\"status\"></span>\n</lt-suggestion>"
+              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n\n<!-- Once, in the page template, outside what the server sends again.\n     Datastar last, so the web component is there at the first request. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n\n<!-- The server answers with <ul class=\"lt-suggestion__list\" id=\"breakers\">,\n     an <li> for each match, and the <p id=\"breakers-empty\">, with `hidden`\n     when there are matches. `prefiltered` shows them as they are. -->\n<lt-suggestion prefiltered\n               data-on:input__debounce.300ms=\"@get('/breakers?q=' + encodeURIComponent(evt.target.value))\"\n               data-on:suggestion-select=\"$breaker = evt.detail.value\">\n  <label class=\"lt-label\" for=\"breaker\">Breaker</label>\n  <input class=\"lt-input\" id=\"breaker\" name=\"breaker\" type=\"text\">\n  <ul class=\"lt-suggestion__list\" id=\"breakers\"></ul>\n  <p class=\"lt-suggestion__empty\" id=\"breakers-empty\" hidden>No matches</p>\n  <span class=\"lt-sr-only\" role=\"status\"></span>\n</lt-suggestion>"
             }
           ],
           "setup": {
@@ -6354,6 +6388,7 @@
         "<lt-tabs>",
         "hidden",
         "hidden=\"until-found\"",
+        "formnovalidate",
         "aria-selected=\"true\""
       ]
     },
@@ -6773,7 +6808,7 @@
             {
               "lang": "astro",
               "meta": null,
-              "code": "---\n// The page layout, so the messages have a place on every page\nimport { lt } from \"@lo-tek/interfaces\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/toast.css\"\n\nconst toasts = lt.toast()\n\n---\n\n<slot />\n\n<lt-toast id=\"messages\" {...toasts.host}></lt-toast>\n\n<script>\n  import {\n    defineLtToast,\n    type LtToast,\n    type ShowOptions,\n  } from \"@lo-tek/interfaces/toast\"\n  defineLtToast()\n\n  // If you check the islands with `tsc`, move this block to src/env.d.ts,\n  // with the import of ShowOptions.\n  declare global {\n    interface Window {\n      notify: (text: string, options?: ShowOptions) => void\n    }\n  }\n\n  // The islands on the page call window.notify(\"Relay 14 is back\")\n  window.notify = (text, options) => {\n    document.querySelector<LtToast>(\"#messages\")?.show(text, options)\n  }\n</script>"
+              "code": "---\n// The page layout, so the messages have a place on every page\nimport { lt } from \"@lo-tek/interfaces\"\nimport \"@lo-tek/interfaces/tokens.css\"\nimport \"@lo-tek/interfaces/toast.css\"\n\nconst toasts = lt.toast()\n\n---\n\n<slot />\n\n{/* transition:persist keeps the messages when <ClientRouter /> goes to the next page */}\n<lt-toast id=\"messages\" {...toasts.host} transition:persist></lt-toast>\n\n<script>\n  import {\n    defineLtToast,\n    type LtToast,\n    type ShowOptions,\n  } from \"@lo-tek/interfaces/toast\"\n  defineLtToast()\n\n  // If you check the islands with `tsc`, move this block to src/env.d.ts,\n  // with the import of ShowOptions.\n  declare global {\n    interface Window {\n      notify: (text: string, options?: ShowOptions) => void\n    }\n  }\n\n  // The islands on the page call window.notify(\"Relay 14 is back\")\n  window.notify = (text, options) => {\n    document.querySelector<LtToast>(\"#messages\")?.show(text, options)\n  }\n</script>"
             }
           ],
           "setup": {
@@ -7946,7 +7981,14 @@
       "path": "patterns/date.mdx",
       "tabs": [],
       "examples": [],
-      "rest": [],
+      "rest": [
+        {
+          "lang": "js",
+          "meta": null,
+          "code": "form.addEventListener(\"formdata\", ({ formData }) => {\n  if (form.elements[\"deliver-by\"].validity.badInput) formData.set(\"unreadable\", \"deliver-by\")\n})",
+          "section": "On the server"
+        }
+      ],
       "inline": [
         "2079-05-31",
         "<select>",
@@ -7978,6 +8020,18 @@
           "meta": null,
           "code": "function show(field, fault) {\n  errorText(field).textContent = fault\n  errorText(field).hidden = fault === \"\"\n}",
           "section": "Show an error at the field"
+        },
+        {
+          "lang": "js",
+          "meta": null,
+          "code": "try {\n  answer = await orderJob(new FormData(form))\n} catch {\n  // The alert is announced by itself.\n  notOrdered.hidden = false\n  return\n}",
+          "section": "When the server does not answer"
+        },
+        {
+          "lang": "kotlin",
+          "meta": null,
+          "code": "attributes[\"data-on:datastar-fetch\"] =\n    \"evt.detail.el.id === 'order' && \" +\n    \"['started', 'error', 'retries-failed'].includes(evt.detail.type) && \" +\n    \"(el.hidden = evt.detail.type === 'started')\"",
+          "section": "When the server does not answer"
         }
       ],
       "inline": [
@@ -7988,8 +8042,12 @@
         "<lt-field>",
         "Lt.field()",
         "hidden",
+        "hidden",
+        "hidden",
+        "datastar-fetch",
         "fixer@relay",
         "data-preserve-attr=\"value\"",
+        "retryMaxCount: 0",
         "fixer@relay.example"
       ]
     },

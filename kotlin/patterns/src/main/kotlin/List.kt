@@ -140,16 +140,29 @@ fun FlowContent.floorList(search: Search, floors: List<Floor>?) {
         id = "result"
         attributes["data-attr:aria-busy"] = "\$_fetching && 'true'"
         when {
-            floors == null -> failed()
+            floors == null -> {}
             floors.isEmpty() -> empty(search)
             else -> floorTable(search, floors)
         }
     }
+
+    failed(shown = floors == null)
 }
 
-private fun FlowContent.failed() = div {
+/**
+ * Shown when the database did not answer, and by the browser when the server
+ * did not: Datastar then puts nothing in the page, and says so in an event.
+ * The old list is hidden, so it is not taken for the answer.
+ */
+private fun FlowContent.failed(shown: Boolean) = div {
     lt(Lt.alert(color = AlertColor.DANGER))
+    id = "failed"
     role = "alert"
+    hidden = !shown
+    attributes["data-on:datastar-fetch"] =
+        "['error', 'retrying', 'retries-failed'].includes(evt.detail.type) && " +
+        "(el.hidden = false, document.getElementById('result').hidden = true, " +
+        "document.getElementById('matches').textContent = '')"
     p { lt(Lt.alert.title); +"Could not fetch the floors" }
     p { +"The network did not respond. Try again." }
 }

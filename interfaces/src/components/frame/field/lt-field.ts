@@ -221,7 +221,7 @@ export class LtField extends HostElement {
    * A reference, not just an entry in `memory`: the replacement is detected
    * by comparing it with the control that is there now, and what the old one
    * contained must be readable after it has left the tree. It keeps one
-   * detached node alive until the next `sync()`, on purpose.
+   * detached node alive until the next `wire()`, on purpose.
    */
   private lastControl?: HTMLElement
 
@@ -270,7 +270,7 @@ export class LtField extends HostElement {
      * The list is limited to what the component derives itself. The other
      * components do the same with their state, each with its own list.
      *
-     * Every write in `sync()` compares first. Without that the observer
+     * Every write in `wire()` compares first. Without that the observer
      * would trigger itself forever.
      */
     this.watch.start(this)
@@ -282,7 +282,56 @@ export class LtField extends HostElement {
   }
 
   attributeChangedCallback(): void {
-    if (this.isConnected) this.sync()
+    // Before `connectedCallback`, during the upgrade, and while the field
+    // waits for its batch, the batch reads the attribute.
+    if (this.isConnected && this.watch.watching && !LtField.pending.has(this))
+      this.wire()
+  }
+
+  /**
+   * The fields waiting to be wired: those that have connected, and those an
+   * update has changed, in the same task.
+   *
+   * Whether a help text, an error text or a warning is shown is read from
+   * its computed style, which forces the browser to compute style when
+   * something has changed. Each field read it after the one before had
+   * written its ids and `disabled`, and in Chromium a write of an attribute
+   * named in a `:has()` argument anywhere, with `:root:has()` in the tokens,
+   * restyles the whole document. n fields cost n restyles of n fields:
+   * registering 4000 took two seconds, and a server update of one field in
+   * a form of 4000, which takes away the ids every field wrote, three and a
+   * half. Now every field in the batch reads first, which computes style
+   * once, and then every field writes.
+   */
+  private static readonly pending = new Set<LtField>()
+
+  /** Wires the field in the next batch. */
+  private sync(): void {
+    if (LtField.pending.size === 0) queueMicrotask(() => LtField.syncPending())
+    LtField.pending.add(this)
+  }
+
+  private static syncPending(): void {
+    const fields = [...LtField.pending].filter((field) => field.isConnected)
+    LtField.pending.clear()
+    const shown = new Map<HTMLElement, boolean>()
+    for (const field of fields) field.readShown(shown)
+    for (const field of fields) field.wire(shown)
+  }
+
+  /** The help text, the error text and the warning, as `sync` finds them. */
+  private texts(): Array<HTMLElement | null> {
+    return [
+      this.ownPart<HTMLElement>(LT_FIELD_PARTS.help),
+      this.ownPart<HTMLElement>(LT_FIELD_PARTS.error),
+      this.ownPart<HTMLElement>(LT_FIELD_PARTS.warning),
+    ]
+  }
+
+  /** Whether each text is shown, read before anything is written. */
+  private readShown(into: Map<HTMLElement, boolean>): void {
+    for (const text of this.texts())
+      if (text) into.set(text, getComputedStyle(text).display !== "none")
   }
 
   /**
@@ -402,13 +451,12 @@ export class LtField extends HostElement {
     )
   }
 
-  private sync(): void {
+  /** `displayed` is what `readShown` read, for a field in a batch. */
+  private wire(displayed?: Map<HTMLElement, boolean>): void {
     const control = this.ownPart<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
     >(CONTROL_SELECTOR)
-    const help = this.ownPart<HTMLElement>(LT_FIELD_PARTS.help)
-    const error = this.ownPart<HTMLElement>(LT_FIELD_PARTS.error)
-    const warning = this.ownPart<HTMLElement>(LT_FIELD_PARTS.warning)
+    const [help, error, warning] = this.texts()
 
     if (!control) {
       warnAboutMarkup(
@@ -613,8 +661,9 @@ export class LtField extends HostElement {
       text !== null &&
       !text.hasAttribute("hidden") &&
       (text.textContent ?? "").trim() !== "" &&
-      // Last, since it forces a style computation.
-      getComputedStyle(text).display !== "none"
+      // Last, since it forces a style computation, unless the batch has read
+      // it before anything was written.
+      (displayed?.get(text) ?? getComputedStyle(text).display !== "none")
     const errorShown = shown(error)
     // A warning is read out with the control like the error text, and only
     // while it shows. It says nothing about whether the field is invalid.

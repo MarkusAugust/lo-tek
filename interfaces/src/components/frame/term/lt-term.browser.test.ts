@@ -17,6 +17,7 @@ import {
   mount,
   waitForPaint,
 } from "../../../testing/a11y"
+import { frameDocument, keepsComponents } from "../../../testing/frame"
 import { attr } from "../../../testing/markup"
 import { datastarPatch, morph, replace } from "../../../testing/update"
 import { defineLtPopover, type LtPopover } from "../popover/lt-popover"
@@ -781,6 +782,94 @@ describe("lt-term", () => {
     // The card's right edge lines up with the word's, unless the window
     // pushed it in.
     expect(Math.abs(card.right - word.right) < 2 || card.left <= 5).toBe(true)
+  })
+
+  /*
+   * A glossary folded in a closed section: an accordion, a closed record or
+   * a tab that is not selected. The browser cannot draw a card there. The
+   * word used to cancel the link, open a popover nobody saw and say it was
+   * expanded, where the plain link opens the section and goes to the entry.
+   */
+  describe("with the glossary in a section the reader has not opened", () => {
+    const ENTRY = `<dl><div ${attr(SIGNAL.entry)}><dt>Signal</dt><dd>A value kept in the browser.</dd></div></dl>`
+    const sections = [
+      [
+        "a closed <details>",
+        `<details id="box"><summary>Glossary</summary>${ENTRY}</details>`,
+      ],
+      [
+        'hidden="until-found", as on a tab panel or a closed record',
+        `<div id="box" hidden="until-found">${ENTRY}</div>`,
+      ],
+      ["hidden", `<div id="box" hidden>${ENTRY}</div>`],
+    ] as const
+
+    afterEach(() => {
+      history.replaceState(null, "", location.pathname + location.search)
+    })
+
+    for (const [name, section] of sections) {
+      it(`leaves the click to the link, which does what it does without the web component: ${name}`, async () => {
+        // What the browser does with the same link and no web component,
+        // asked of it here: it opens a <details> and `until-found`, where
+        // it can, and never plain `hidden`.
+        mount(`<p><a href="#term-signal" id="word">signals</a></p>${section}`)
+        await parkMouse()
+        await userEvent.click($("word"))
+        await rest(200)
+        const plain = $("term-signal").checkVisibility()
+        history.replaceState(null, "", location.pathname + location.search)
+        document.body.innerHTML = ""
+
+        mount(
+          `<p><lt-term><a ${attr(SIGNAL.word)} id="word">signals</a></lt-term></p>${section}`,
+        )
+        await paint()
+        await parkMouse()
+        const word = $("word")
+        const entry = $("term-signal")
+        await userEvent.click(word)
+        await rest(200)
+
+        expect(location.hash).toBe("#term-signal")
+        expect(entry.checkVisibility()).toBe(plain)
+        expect(entry.matches(":popover-open")).toBe(false)
+        expect(word.getAttribute("aria-expanded")).toBe("false")
+      })
+
+      it(`does not say it is expanded when the mouse rests on the word: ${name}`, async () => {
+        mount(
+          `<p><lt-term><a ${attr(SIGNAL.word)} id="word">signals</a></lt-term></p>${section}`,
+        )
+        await paint()
+        await useClock()
+        await userEvent.hover($("word"))
+        await tick(400)
+        expect($("term-signal").matches(":popover-open")).toBe(false)
+        expect($("word").getAttribute("aria-expanded")).toBe("false")
+        vi.useRealTimers()
+        await parkMouse()
+      })
+    }
+
+    it("shows the card once the reader has opened the section", async () => {
+      mount(
+        `<p><lt-term><a ${attr(SIGNAL.word)} id="word">signals</a></lt-term></p>${sections[0][1]}`,
+      )
+      await paint()
+      await parkMouse()
+      ;($("box") as HTMLDetailsElement).open = true
+      await paint()
+      const before = location.href
+      await userEvent.click($("word"))
+      await paint()
+      expect($("term-signal").matches(":popover-open")).toBe(true)
+      expect($("term-signal").checkVisibility()).toBe(true)
+      expect($("word").getAttribute("aria-expanded")).toBe("true")
+      expect(location.href).toBe(before)
+      await userEvent.click($("word"))
+      await paint()
+    })
   })
 
   it("keeps the card inside a narrow window", async () => {
@@ -1898,4 +1987,201 @@ describe("lt-term", () => {
     await paint()
     await expectNoAccessibilityViolations(document.body)
   })
+})
+
+/*
+ * `moveBefore()` moves an element and keeps its state: an open popover stays
+ * open. A script that sorts a list or lets the reader drag it moves the item
+ * with the word, and the card closed, since the browser calls
+ * `disconnectedCallback()` on a move when the element has no
+ * `connectedMoveCallback()`. WebKit has no `moveBefore()`, and there a move is
+ * a removal, which closes the card.
+ */
+describe("lt-term moved with moveBefore", () => {
+  type Movable = Node & { moveBefore(node: Node, child: Node | null): void }
+  const moves = "moveBefore" in Element.prototype
+
+  beforeAll(() => {
+    defineLtTerm()
+  })
+
+  beforeEach(async () => {
+    await page.viewport(1280, 720)
+  })
+
+  afterAll(async () => {
+    await page.viewport(414, 896)
+  })
+
+  afterEach(() => {
+    document.body.innerHTML = ""
+  })
+
+  async function pinned() {
+    mount(`
+      <ol id="clauses">
+        <li id="c0">The job is booked by the fixer.</li>
+        <li id="c1">Datastar keeps
+          <lt-term><a ${attr(SIGNAL.word)} id="word">signals</a></lt-term>
+          in the browser.</li>
+      </ol>
+      ${GLOSSARY}`)
+    await paint()
+    await userEvent.click($("word"))
+    await paint()
+    expect($("term-signal").matches(":popover-open")).toBe(true)
+    return $("clauses") as HTMLElement & Movable
+  }
+
+  it.runIf(moves)("keeps a pinned card open, beside the word", async () => {
+    const clauses = await pinned()
+    clauses.moveBefore($("c1"), $("c0"))
+    await paint()
+
+    const entry = $("term-signal")
+    expect(entry.matches(":popover-open")).toBe(true)
+    expect($("word").getAttribute("aria-expanded")).toBe("true")
+    const box = lastBox($("word"))
+    const card = entry.getBoundingClientRect()
+    expect(card.top).toBeGreaterThanOrEqual(box.bottom)
+    expect(card.top - box.bottom).toBeLessThan(12)
+
+    // Still the component's: a click closes it.
+    await userEvent.click($("word"))
+    await paint()
+    expect(entry.matches(":popover-open")).toBe(false)
+  })
+
+  it.runIf(moves)(
+    "follows the entries of a shadow root it is moved into",
+    async () => {
+      await pinned()
+      const host = document.createElement("div")
+      document.body.append(host)
+      const root = host.attachShadow({ mode: "open" })
+      root.innerHTML = `<ol id="inside"></ol>${GLOSSARY.replace("A value", "Another value")}`
+      ;(root.getElementById("inside") as unknown as Movable).moveBefore(
+        $("c1"),
+        null,
+      )
+      await paint()
+
+      const word = root.getElementById("word") as HTMLElement
+      const entry = root.getElementById("term-signal") as HTMLElement
+      expect(entry.matches(":popover-open")).toBe(true)
+      expect(word.getAttribute("aria-expanded")).toBe("true")
+
+      // With the card closed, only the observer on the root sees the entry
+      // lose its id.
+      await userEvent.click(word)
+      await paint()
+      expect(word.getAttribute("aria-expanded")).toBe("false")
+      entry.id = "term-gone"
+      await paint()
+      expect(word.hasAttribute("aria-expanded")).toBe(false)
+    },
+  )
+
+  it.runIf(moves)(
+    "does not open a card the mouse had started to open before the move",
+    async () => {
+      mount(`
+        <ol id="clauses">
+          <li id="c0">The job is booked by the fixer.</li>
+          <li id="c1">Datastar keeps
+            <lt-term><a ${attr(SIGNAL.word)} id="word">signals</a></lt-term>
+            in the browser.</li>
+        </ol>
+        ${GLOSSARY}`)
+      await paint()
+      // The pointer rests on the word, and the delay starts. Firefox sends
+      // no `pointerleave` when the word is moved from under it.
+      pointer("pointerenter", $("word"), "mouse")
+      const clauses = $("clauses") as HTMLElement & Movable
+      clauses.moveBefore($("c1"), $("c0"))
+      await rest(600)
+
+      expect($("term-signal").matches(":popover-open")).toBe(false)
+      expect($("word").getAttribute("aria-expanded")).toBe("false")
+    },
+  )
+
+  it("closes the card when the word is removed and put back", async () => {
+    const clauses = await pinned()
+    clauses.insertBefore($("c1"), $("c0"))
+    await paint()
+
+    expect($("term-signal").matches(":popover-open")).toBe(false)
+    expect($("word").getAttribute("aria-expanded")).toBe("false")
+  })
+})
+
+/*
+ * A term moved into another document of the same origin, an `<iframe>` or a
+ * Document Picture-in-Picture window, with its glossary. The card listened
+ * for a click outside and for Escape on the `document` of the window whose
+ * script defined the element, and stayed open there.
+ */
+describe("lt-term in another document", () => {
+  beforeAll(() => {
+    defineLtTerm()
+  })
+
+  afterEach(() => {
+    document.body.innerHTML = ""
+  })
+
+  async function pinned(moved: boolean) {
+    mount(`<div id="block">
+      <p><button type="button" id="elsewhere">Elsewhere</button></p>
+      <p>Datastar keeps <lt-term><a ${attr(SIGNAL.word)} id="word">signals</a></lt-term> in the browser.</p>
+      ${GLOSSARY}
+    </div>`)
+    let into = document
+    if (moved) {
+      into = await frameDocument()
+      into.body.append($("block"))
+    }
+    await paint()
+    const find = (id: string) => into.getElementById(id) as HTMLElement
+    find("word").focus()
+    find("word").click()
+    await paint()
+    expect(find("term-signal").matches(":popover-open")).toBe(true)
+    return { into, find }
+  }
+
+  for (const [where, moved] of [
+    ["in the page", false],
+    ["moved into an iframe", true],
+  ] as const) {
+    it(`closes the card on a click outside, ${where}`, async (context) => {
+      if (moved && !(await keepsComponents())) return context.skip()
+      const { find } = await pinned(moved)
+      find("elsewhere").dispatchEvent(
+        new MouseEvent("click", { bubbles: true, composed: true }),
+      )
+      await paint()
+
+      expect(find("term-signal").matches(":popover-open")).toBe(false)
+      expect(find("word").getAttribute("aria-expanded")).toBe("false")
+    })
+
+    it(`closes the card on Escape and leaves the focus on the word, ${where}`, async (context) => {
+      if (moved && !(await keepsComponents())) return context.skip()
+      const { into, find } = await pinned(moved)
+      find("word").dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }),
+      )
+      await paint()
+
+      expect(find("term-signal").matches(":popover-open")).toBe(false)
+      expect(into.activeElement?.id).toBe("word")
+    })
+  }
 })

@@ -571,6 +571,13 @@ export const KNOWN_DEVIATIONS: Deviation[] = [
   },
   {
     engine: "firefox",
+    at: "steps:focus-step-before-current",
+    on: "li[aria-current]",
+    name: "Walls",
+    seen: `Firefox 150, 2026-12-13: ${LISTITEM_NAMED}`,
+  },
+  {
+    engine: "firefox",
     at: "list:read-the-lists",
     on: ":nth-child(2 of .lt-list) > li:nth-child(2)",
     name: "2. Set the budget",

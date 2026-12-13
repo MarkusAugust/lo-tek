@@ -133,9 +133,11 @@
 
       /**
        * Stands in for your server: replace it with fetch(). A reload is slow,
-       * to show the placeholders, and every third one fails.
+       * to show the placeholders, and every third one fails. Like fetch(), it
+       * also fails when the browser is offline.
        */
       async function fetchFloors({ q, statuses, reload }) {
+        if (!navigator.onLine) throw new TypeError("Failed to fetch")
         await new Promise((done) => setTimeout(done, reload ? 900 : 100))
         if (reload && ++reloads % 3 === 0) throw new Error("No answer")
         return FLOORS.filter(

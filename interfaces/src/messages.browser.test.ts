@@ -1,3 +1,6 @@
+import { createElement as h } from "react"
+import { hydrateRoot } from "react-dom/client"
+import { renderToString } from "react-dom/server"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { defineLtDialog } from "./components/frame/dialog/lt-dialog"
 import { defineLtErrorSummary } from "./components/frame/error-summary/lt-error-summary"
@@ -6,6 +9,7 @@ import { defineLtPopover } from "./components/frame/popover/lt-popover"
 import { defineLtSessionTimeout } from "./components/frame/session-timeout/lt-session-timeout"
 import { defineLtSuggestion } from "./components/frame/suggestion/lt-suggestion"
 import { defineLtTabs } from "./components/frame/tabs/lt-tabs"
+import { lt as ltReact } from "./react"
 import { mount, waitForPaint } from "./testing/a11y"
 
 /**
@@ -483,6 +487,186 @@ describe("the component reports markup that does not hold together", () => {
     await waitUntilSettled()
 
     expect(messages(warn).some((m) => m.includes('[role="status"]'))).toBe(true)
+  })
+
+  /*
+   * A row added with `cloneNode(true)` of a suggestion the component had
+   * wired kept the ids it wrote on the list, the label and the options. The
+   * copy's field pointed to the first list, and its list was named after the
+   * first field, without a word. A copied mark in `<lt-field>` warns, and
+   * the owner chose the warning over wiring the copy again.
+   */
+  const ROW = `
+    <lt-suggestion id="row-1">
+      <label class="lt-label" for="breaker-1">Breaker 1</label>
+      <input class="lt-input" id="breaker-1" name="breaker" />
+      <ul class="lt-suggestion__list"><li>Crowbar</li><li>Needle</li></ul>
+      <span class="lt-sr-only" role="status"></span>
+    </lt-suggestion>`
+  const SHARED = "has an id that another element on the page has too"
+
+  /** A copy of `from` with the ids the app wrote itself changed, as an "Add another" button does. */
+  function addRow(from: Element, n: number): HTMLElement {
+    const row = from.cloneNode(true) as HTMLElement
+    row.id = `row-${n}`
+    const label = row.querySelector("label") as HTMLLabelElement
+    label.htmlFor = `breaker-${n}`
+    label.textContent = `Breaker ${n}`
+    ;(row.querySelector("input") as HTMLInputElement).id = `breaker-${n}`
+    return row
+  }
+
+  it("the suggestion field copied from the page after it was wired", async () => {
+    const warn = listen()
+    const surface = mount(ROW)
+    await waitUntilSettled()
+
+    const copy = addRow(surface.querySelector("lt-suggestion") as Element, 2)
+    surface.append(copy)
+    await waitUntilSettled()
+    // A later update of the copy does not repeat it.
+    copy.querySelector("ul")?.append(document.createElement("li"))
+    await waitUntilSettled()
+
+    const said = warn.mock.calls.filter((call) =>
+      String(call[0]).includes(SHARED),
+    )
+    expect(said).toHaveLength(1)
+    expect(said[0][1]).toBe(copy)
+  })
+
+  it("the suggestion field copied from the page and put before it", async () => {
+    // Newest row first. The copy then has the ids first in the document, and
+    // the first field, whose references now resolve to the copy, is not
+    // wired again, since nothing changed inside it.
+    const warn = listen()
+    const surface = mount(ROW)
+    await waitUntilSettled()
+
+    const copy = addRow(surface.querySelector("lt-suggestion") as Element, 2)
+    surface.prepend(copy)
+    await waitUntilSettled()
+
+    const said = warn.mock.calls.filter((call) =>
+      String(call[0]).includes(SHARED),
+    )
+    expect(said.map((call) => (call[1] as Element).id)).toEqual(["row-2"])
+  })
+
+  it("says nothing about two ids that differ only in case, in quirks mode", async () => {
+    // A page without a doctype matches `#breaker` on `id="Breaker"` too, and
+    // the count found a shared id where there was none.
+    const frame = document.createElement("iframe")
+    const warned = new Promise<string[]>((resolve) => {
+      window.addEventListener("message", function heard(event) {
+        if (event.source !== frame.contentWindow) return
+        window.removeEventListener("message", heard)
+        resolve(event.data as string[])
+      })
+    })
+    const row = (id: string) => `
+      <lt-suggestion>
+        <label for="${id}">Breaker</label>
+        <input id="${id}" name="${id}">
+        <ul class="lt-suggestion__list" id="${id}-list"><li id="${id}-a">Crowbar</li></ul>
+        <span role="status"></span>
+      </lt-suggestion>`
+    // A document of its own, from a blob: one from `srcdoc` is never in
+    // quirks mode.
+    const page = `<html><body>${row("breaker")}${row("Breaker")}
+      <script type="module">
+        const said = []
+        const warn = console.warn
+        console.warn = (...args) => { said.push(String(args[0])); warn(...args) }
+        const { defineLtSuggestion } = await import("${location.origin}/src/components/frame/suggestion/lt-suggestion.ts")
+        defineLtSuggestion()
+        const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+        await frames()
+        await frames()
+        parent.postMessage([document.compatMode, ...said], "*")
+      </script></body></html>`
+    const address = URL.createObjectURL(new Blob([page], { type: "text/html" }))
+    frame.src = address
+    document.body.append(frame)
+    const [mode, ...said] = await warned
+    frame.remove()
+    URL.revokeObjectURL(address)
+
+    expect(mode, "not in quirks mode").toBe("BackCompat")
+    expect(said.filter((m) => m.includes(SHARED))).toEqual([])
+  })
+
+  it("says nothing when a swap puts the new form in before it takes the old one away", async () => {
+    // As htmx can, with every id written by the server.
+    const warn = listen()
+    const FORM = `<form id="order"><lt-suggestion>
+      <label class="lt-label" id="breaker-label" for="breaker">Breaker</label>
+      <input class="lt-input" id="breaker" name="breaker" aria-controls="breaker-list" />
+      <ul class="lt-suggestion__list" id="breaker-list"><li id="breaker-1">Crowbar</li><li id="breaker-2">Needle</li></ul>
+      <p class="lt-suggestion__empty" id="breaker-empty" hidden>No matches</p>
+      <span class="lt-sr-only" role="status"></span>
+    </lt-suggestion></form>`
+    const surface = mount(FORM)
+    await waitUntilSettled()
+    const old = surface.querySelector("#order") as Element
+    const template = document.createElement("template")
+    template.innerHTML = FORM
+    old.before(template.content)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    old.remove()
+    await waitUntilSettled()
+
+    expect(messages(warn)).toEqual([])
+  })
+
+  it("says nothing about a suggestion copied from a template, moved or rendered by React", async () => {
+    const warn = listen()
+    const surface = mount(
+      `<div id="rows">${ROW}</div><div id="elsewhere"></div><template>${ROW}</template>`,
+    )
+    await waitUntilSettled()
+
+    const template = surface.querySelector("template") as HTMLTemplateElement
+    for (const n of [2, 3]) {
+      const fragment = template.content.cloneNode(true) as DocumentFragment
+      surface
+        .querySelector("#rows")
+        ?.append(addRow(fragment.querySelector("lt-suggestion") as Element, n))
+    }
+    surface
+      .querySelector("#elsewhere")
+      ?.append(surface.querySelector("#row-1") as Element)
+    await waitUntilSettled()
+
+    const built = ltReact.suggestion({
+      id: "handler",
+      keys: ["vesper", "okoro"],
+    })
+    const App = () =>
+      h("lt-suggestion", null, [
+        h("label", { ...built.label, key: "l" }, "Handler"),
+        h("input", { ...built.control, key: "c", name: "handler" }),
+        h(
+          "ul",
+          { ...built.list, key: "u" },
+          built.options.map((option, i) =>
+            h("li", { ...option, key: option.id }, ["Vesper", "Okoro"][i]),
+          ),
+        ),
+        h("p", { ...built.empty, key: "e" }, "No matches"),
+        h("span", { ...built.status, key: "s" }),
+      ])
+    const react = document.createElement("div")
+    surface.append(react)
+    react.innerHTML = renderToString(h(App))
+    await waitUntilSettled()
+    const root = hydrateRoot(react, h(App))
+    await waitUntilSettled()
+    root.render(h(App))
+    await waitUntilSettled()
+
+    expect(messages(warn)).toEqual([])
+    root.unmount()
   })
 
   it("the popover without a panel", async () => {

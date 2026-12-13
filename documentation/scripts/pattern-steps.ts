@@ -7,7 +7,7 @@
  * the user finds them by: the label, the role and the text. `check-patterns.ts`
  * takes the built demo through them, and `check-pattern-apps.ts` the app.
  */
-import type { Locator, Page } from "playwright"
+import type { Locator, Page, Route } from "playwright"
 import { diagnoseRendered } from "../../interfaces/src/diagnostics/index.js"
 
 export type Expect = (claim: boolean, description: string) => void
@@ -108,6 +108,34 @@ async function becomes<T>(
   expect(
     JSON.stringify(now) === JSON.stringify(wanted),
     `${when}: expected ${JSON.stringify(wanted)}, got ${JSON.stringify(now)}`,
+  )
+}
+
+/** What the date fields say about a date the browser cannot read. */
+const UNREADABLE_DATE =
+  "Type a date that exists, with the day, the month and the year"
+
+/**
+ * Types a day, 31, and nothing else. The field then has no value, and
+ * `validity.badInput` tells it from an empty one. Only the browser knows,
+ * so an app that is not told says "Enter the delivery date" to someone who
+ * typed one (h3-12).
+ *
+ * Not a whole date: the order of the parts is the browser's. Chromium on
+ * Linux takes them as month, day and year whatever the locale, and made
+ * 03/10/2079 of 31022079 and 03/10/0002 of 3102, where Chromium on macOS
+ * found no date in either. Two digits fill at most the first part and the
+ * start of the second, so the date is unfinished in every order (Chromium
+ * 1.60 on macOS and in the Playwright image, en-US, en-GB, de-DE and ja-JP,
+ * 2026-12-13).
+ */
+async function typeUnreadableDate(page: Page, field: Locator, expect: Expect) {
+  await field.fill("")
+  await field.focus()
+  await page.keyboard.type("31")
+  expect(
+    await field.evaluate((e) => (e as HTMLInputElement).validity.badInput),
+    "31 alone, typed in the date field, is a date to the browser",
   )
 }
 
@@ -268,6 +296,173 @@ export async function form(page: Page, open: Open, expect: Expect) {
   expect(said, `ordered: the page says "${await receipt.innerText()}"`)
   await holds("ordered", NOTHING)
   await clean(page, expect, "ordered")
+
+  // A date the browser cannot read is not a date left out.
+  await open()
+  await fixer.fill("fixer@relay.example")
+  await typeUnreadableDate(page, date, expect)
+  await order.click()
+  await holds("a date the browser cannot read", {
+    summary: ["The form has one error", UNREADABLE_DATE],
+    invalid: ["deliver-by"],
+    described: [UNREADABLE_DATE],
+  })
+  await clean(page, expect, "a date the browser cannot read")
+
+  // Nothing comes back: an alert above the form says that the job has not
+  // been ordered, and what the user typed stays. The page says so, and
+  // neither version did it: the app hid the summary and showed nothing, and
+  // the demo had no catch (h3-10).
+  await open()
+  await fixer.fill("fixer@relay.example")
+  await date.fill("2079-03-14")
+  await offline(page, true)
+  await order.click()
+  await becomes(
+    expect,
+    "sent with no network, the alert",
+    () => notOrdered(page).isVisible(),
+    true,
+  )
+  await holds("sent with no network", NOTHING)
+  await becomes(
+    expect,
+    "sent with no network, the receipt",
+    async () => (await receipt.innerText()).trim(),
+    "",
+  )
+  expect(
+    (await fixer.inputValue()) === "fixer@relay.example" &&
+      (await date.inputValue()) === "2079-03-14",
+    "sent with no network: what was typed is gone",
+  )
+  await clean(page, expect, "sent with no network")
+  await offline(page, false)
+  await order.click()
+  await becomes(
+    expect,
+    "sent again with the network back",
+    async () =>
+      /^Job 222-\d{4} has been ordered\.$/.test(
+        (await receipt.innerText()).trim(),
+      ),
+    true,
+  )
+  await becomes(
+    expect,
+    "sent again with the network back, the alert",
+    () => notOrdered(page).isVisible(),
+    false,
+  )
+}
+
+/**
+ * The pages whose requests a step makes fail on purpose. The browser says so
+ * in the console, and that is no fault of the page.
+ */
+const failing = new WeakSet<Page>()
+export const failsOnPurpose = (page: Page) => failing.has(page)
+
+/** The alert above the form that says the job was not ordered. */
+const notOrdered = (page: Page) =>
+  page.getByRole("alert").filter({ hasText: "has not been ordered" })
+
+/**
+ * Form with validation, when its server fails or is slow, which only the app
+ * can show: the demo's stand-in is a function and not a server. The summary
+ * is left as it was until an answer comes, since only an answer writes it,
+ * and the alert says what happened. The app hid the summary before it sent,
+ * and when the answer was 500 or never came, the user had a field still
+ * marked wrong and nothing else (h3-10).
+ */
+export async function formServer(page: Page, open: Open, expect: Expect) {
+  const order = page.getByRole("button", { name: "Order the job" })
+  const summary = page.locator("lt-error-summary")
+  const shown = async () =>
+    (await summary.isVisible())
+      ? [
+          await summary.getByRole("heading").innerText(),
+          ...(await summary.getByRole("link").allInnerTexts()),
+        ]
+      : []
+  const BOTH = [
+    "The form has 2 errors",
+    "Enter the fixer's address",
+    "Enter the delivery date",
+  ]
+  const ONE = ["The form has one error", "Enter the delivery date"]
+
+  const failures = {
+    "answered 500": (route: Route) =>
+      route.fulfill({ status: 500, body: "Internal Server Error" }),
+    "not answered": (route: Route) => route.abort("connectionreset"),
+  }
+  failing.add(page)
+  for (const [failure, fail] of Object.entries(failures)) {
+    await open()
+    await order.click()
+    await becomes(expect, `${failure}: sent empty`, shown, BOTH)
+    await page.route("**/order", (route) =>
+      route.request().method() === "POST" ? fail(route) : route.continue(),
+    )
+    await page.getByLabel("Fixer's address").fill("fixer@relay.example")
+    await order.click()
+    await becomes(
+      expect,
+      `${failure}: the alert`,
+      () => notOrdered(page).isVisible(),
+      true,
+    )
+    await becomes(expect, `${failure}: the summary`, shown, BOTH)
+
+    // Every field is right by now, and the summary goes, as in the HTML
+    // version, where the browser checks the fields before it sends. It kept
+    // listing what the user had corrected.
+    await page.getByLabel("Deliver by").fill("2079-03-14")
+    await becomes(
+      expect,
+      `${failure}: both corrected, the fields marked wrong`,
+      () => page.locator("[aria-invalid='true']").count(),
+      0,
+    )
+    await order.click()
+    await becomes(
+      expect,
+      `${failure}: sent with both corrected, the alert and the summary`,
+      async () => [await notOrdered(page).isVisible(), await shown()],
+      [true, []],
+    )
+    await page.unroute("**/order")
+  }
+  failing.delete(page)
+
+  // A slow answer: the summary stays until it comes, and is then written.
+  await open()
+  await order.click()
+  await becomes(expect, "slow: sent empty", shown, BOTH)
+  let answered = false
+  await page.route("**/order", async (route) => {
+    if (route.request().method() === "POST")
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+    await route.continue()
+    answered = true
+  })
+  await page.getByLabel("Fixer's address").fill("fixer@relay.example")
+  await order.click()
+  await page.waitForTimeout(700)
+  const waiting = await shown()
+  expect(
+    !answered && JSON.stringify(waiting) === JSON.stringify(BOTH),
+    `slow: while the answer is on its way, the summary is ${JSON.stringify(waiting)}`,
+  )
+  await becomes(expect, "slow: answered", shown, ONE)
+  await becomes(
+    expect,
+    "slow: answered, the focus",
+    () => focused(page),
+    "summary",
+  )
+  await page.unroute("**/order")
 }
 
 /** List with filters. */
@@ -401,7 +596,195 @@ export async function list(page: Page, open: Open, expect: Expect) {
     !(await alert.isVisible()),
     "the fourth reload: the alert is still there",
   )
+
+  // No answer at all: the alert says so, and the old list is not taken for
+  // the answer to the new search. The app showed the four floors and "4
+  // floors" under a search for 14 (h3-11).
+  await open()
+  await found("before the network is lost", all)
+  await offline(page, true)
+  await search.fill("14")
+  await becomes(
+    expect,
+    "searched with no network",
+    async () => ({
+      alert: await alert.isVisible(),
+      says: (await state()).says,
+      rows: (await state()).rows,
+    }),
+    { alert: true, says: "", rows: [] },
+  )
+  await clean(page, expect, "searched with no network")
+  await offline(page, false)
+  // Typed again, so the request that got no answer is not the one answered.
+  await search.fill("floor 14")
+  await found("searched with the network back", ["Floor 14"])
+  await becomes(
+    expect,
+    "searched with the network back, the alert",
+    () => alert.isVisible(),
+    false,
+  )
 }
+
+/**
+ * Takes the network away, or gives it back. The HTML stand-ins fail as
+ * fetch() does then, and the apps get no answer.
+ */
+async function offline(page: Page, off: boolean) {
+  if (off) failing.add(page)
+  await page.context().setOffline(off)
+  if (!off) failing.delete(page)
+}
+
+/**
+ * The server answers a request that changes the page with 500, which only
+ * the apps can show: the stand-ins in the demos are functions. Datastar puts
+ * nothing in the page then, so the page must say it from the browser.
+ */
+async function answered500(
+  page: Page,
+  expect: Expect,
+  url: string,
+  act: () => Promise<void>,
+  told: Record<string, () => Promise<unknown>>,
+  wanted: Record<string, unknown>,
+) {
+  failing.add(page)
+  await page.route(url, (route) =>
+    route.request().headers()["datastar-request"]
+      ? route.fulfill({ status: 500, body: "Internal Server Error" })
+      : route.continue(),
+  )
+  await act()
+  const seen = async () =>
+    Object.fromEntries(
+      await Promise.all(
+        Object.entries(told).map(async ([key, look]) => [key, await look()]),
+      ),
+    )
+  await becomes(expect, "answered 500", seen, wanted)
+  await page.unroute(url)
+  failing.delete(page)
+}
+
+/** List with filters, when its server fails (h3-11). */
+export async function listServer(page: Page, open: Open, expect: Expect) {
+  await open()
+  await answered500(
+    page,
+    expect,
+    "**/floors?**",
+    () => page.getByRole("searchbox", { name: "Search floors" }).fill("14"),
+    {
+      alert: () => page.getByRole("alert").isVisible(),
+      says: async () => (await page.locator("#matches").textContent())?.trim(),
+      rows: () =>
+        page
+          .locator("tbody th")
+          .evaluateAll((all) => all.filter((e) => e.checkVisibility()).length),
+    },
+    { alert: true, says: "", rows: 0 },
+  )
+}
+
+/** Working table, when its server fails (h3-11). */
+export async function workingTableServer(
+  page: Page,
+  open: Open,
+  expect: Expect,
+) {
+  await open()
+  await answered500(
+    page,
+    expect,
+    "**/recoveries?**",
+    () => page.getByLabel("Search the recoveries").fill("Vesper"),
+    {
+      alert: () => page.getByRole("alert").isVisible(),
+      says: async () => (await page.locator("#status").textContent())?.trim(),
+      rows: () => page.locator("#recoveries tbody").count(),
+    },
+    { alert: true, says: "", rows: 24 },
+  )
+
+  // A release is a change, and has its own alert. Nothing said so, and
+  // Datastar sent it again when no answer came, so the page said "Released
+  // 0 recoveries" after one had been released.
+  const release = async () => {
+    await page.getByLabel(`Choose LR-2079-0123`).check()
+    await page.getByRole("button", { name: "Release the chosen" }).click()
+  }
+  const told = {
+    alert: () => notReleased(page).isVisible(),
+    rows: () => page.locator("#recoveries tbody").count(),
+    chosen: () =>
+      page.locator("#recoveries tbody .lt-checkbox:checked").count(),
+  }
+  await open()
+  await answered500(page, expect, "**/recoveries/release", release, told, {
+    alert: true,
+    rows: 24,
+    chosen: 1,
+  })
+  await open()
+  let posts = 0
+  failing.add(page)
+  await page.route("**/recoveries/release", (route) => {
+    posts += 1
+    return route.abort("connectionreset")
+  })
+  await release()
+  await becomes(
+    expect,
+    "released with no answer, the alert",
+    () => notReleased(page).isVisible(),
+    true,
+  )
+  // Datastar would have tried again after a second.
+  await page.waitForTimeout(2500)
+  expect(posts === 1, `released with no answer: it was sent ${posts} times`)
+  await page.unroute("**/recoveries/release")
+  failing.delete(page)
+}
+
+/** The alert that says the chosen recoveries were not released. */
+const notReleased = (page: Page) =>
+  page.getByRole("alert").filter({ hasText: "were not released" })
+
+/** Confirming an action, when its server fails (h3-11). */
+export async function confirmationServer(
+  page: Page,
+  open: Open,
+  expect: Expect,
+) {
+  await open()
+  await answered500(
+    page,
+    expect,
+    "**/cancel",
+    async () => {
+      await page
+        .locator("main")
+        .getByRole("button", { name: "Cancel the job" })
+        .first()
+        .click()
+      await page
+        .getByRole("dialog", { name: "Cancel job 222-0481?" })
+        .getByRole("button", { name: "Cancel the job" })
+        .click()
+    },
+    {
+      alert: () => notCancelled(page).isVisible(),
+      open: () => page.getByText("Open to crews", { exact: true }).isVisible(),
+    },
+    { alert: true, open: true },
+  )
+}
+
+/** The alert that says the job was not cancelled. */
+const notCancelled = (page: Page) =>
+  page.getByRole("alert").filter({ hasText: "has not been cancelled" })
 
 /** Confirming an action. */
 export async function confirmation(page: Page, open: Open, expect: Expect) {
@@ -440,6 +823,25 @@ export async function confirmation(page: Page, open: Open, expect: Expect) {
   await page.waitForTimeout(200)
   await is("kept", false, false)
 
+  // No answer: the job stays as it was, and the page says so, since a toast
+  // goes away. The app closed the question and said nothing (h3-11).
+  await offline(page, true)
+  await opener.click()
+  await dialog.getByRole("button", { name: "Cancel the job" }).click()
+  await becomes(
+    expect,
+    "cancelled with no network, the alert",
+    () => notCancelled(page).isVisible(),
+    true,
+  )
+  await is("cancelled with no network", false, false)
+  expect(
+    (await opener.count()) === 1,
+    "cancelled with no network: the button is gone",
+  )
+  await clean(page, expect, "cancelled with no network")
+  await offline(page, false)
+
   // The button is gone with the job, so the focus goes to the heading.
   await opener.click()
   await dialog.getByRole("button", { name: "Cancel the job" }).click()
@@ -456,6 +858,10 @@ export async function confirmation(page: Page, open: Open, expect: Expect) {
     true,
   )
   expect((await opener.count()) === 0, "cancelled: it can be cancelled again")
+  expect(
+    !(await notCancelled(page).isVisible()),
+    "cancelled: the page still says that it was not",
+  )
   await clean(page, expect, "cancelled")
 }
 
@@ -589,12 +995,30 @@ export async function workingTable(page: Page, open: Open, expect: Expect) {
   await page.locator("thead .lt-table__select").click()
   await is("none again", 24, ref(23), 0)
 
+  // With no answer, nothing is released, the choice stays, and it says so.
+  await box(ref(23)).check()
+  await offline(page, true)
+  await button("Release the chosen").click()
+  await becomes(
+    expect,
+    "released with no network, the alert",
+    () => notReleased(page).isVisible(),
+    true,
+  )
+  await is("released with no network", 24, ref(23), 1)
+  await clean(page, expect, "released with no network")
+  await offline(page, false)
+
   // Releasing says so, and the focus has somewhere to be.
   await box(ref(23)).check()
   await button("Release the chosen").click()
   await says("released one", "Released 1 recovery")
   await is("released one", 23, ref(19), 0)
   await focusIs("released one", "Choose all the recoveries")
+  expect(
+    !(await notReleased(page).isVisible()),
+    "released one: the page still says that nothing was released",
+  )
   await clean(page, expect, "released one")
 
   // Every third time the fetching fails. The old rows stay, and it says so.
@@ -608,6 +1032,31 @@ export async function workingTable(page: Page, open: Open, expect: Expect) {
   await clean(page, expect, "the third fetch")
   await button("Fetch again").click()
   await becomes(expect, "the fourth fetch", () => alert.isVisible(), false)
+
+  // No answer at all: the old rows stay, the alert says that they are old,
+  // and the status does not count them as the answer to the new search. The
+  // app said "23 recoveries" under a search for Vesper (h3-11).
+  await offline(page, true)
+  await search.fill("Vesper")
+  await becomes(
+    expect,
+    "searched with no network, the alert",
+    () => alert.isVisible(),
+    true,
+  )
+  await says("searched with no network", "")
+  await is("searched with no network", 23, ref(19), 0)
+  await clean(page, expect, "searched with no network")
+  await offline(page, false)
+  // Typed again, so the request that got no answer is not the one answered.
+  await search.fill("")
+  await says("searched again with the network back", "23 recoveries")
+  await becomes(
+    expect,
+    "searched again with the network back, the alert",
+    () => alert.isVisible(),
+    false,
+  )
 
   // An empty register is not a search without matches.
   await page.locator("thead .lt-table__select").click()
@@ -658,6 +1107,10 @@ export async function date(page: Page, open: Open, expect: Expect) {
     () => focused(page),
     "deliver-by",
   )
+  // A date the browser cannot read is not a date left out.
+  await typeUnreadableDate(page, field, expect)
+  await set.click()
+  await is("a date the browser cannot read", UNREADABLE_DATE)
   // The date picker on an iPhone offers it.
   await field.fill("2081-04-25")
   await set.click()
@@ -689,6 +1142,10 @@ export async function theme(page: Page, open: Open, expect: Expect) {
 
   await page.emulateMedia({ colorScheme: "light" })
   await open()
+  // The same field in both versions. The app wrote type="text", since
+  // Lt.input() writes a type, and the one set last wins (h3-13).
+  const type = await page.getByLabel("Deliver by").getAttribute("type")
+  expect(type === "date", `"Deliver by" is a field of type="${type}"`)
   const light = (await state()).dark
   await choose("Dark")
   await page.waitForTimeout(300)
@@ -727,6 +1184,45 @@ export async function theme(page: Page, open: Open, expect: Expect) {
   await page.waitForTimeout(300)
   await page.goBack()
   await is("dark, chosen on another page, after Back", "dark", "dark", dark)
+
+  await fitsNarrow(page, open, expect)
+}
+
+/**
+ * Nothing is wider than a window of 320 pixels with the text at 200 %, from
+ * the left and from the right. The card on the Theme pattern was as wide as
+ * its date field, 435 pixels (h3-14).
+ */
+async function fitsNarrow(page: Page, open: Open, expect: Expect) {
+  const wide = page.viewportSize()
+  await page.setViewportSize({ width: 320, height: 700 })
+  for (const dir of ["ltr", "rtl"] as const) {
+    await open()
+    const found = await page.evaluate((dir) => {
+      document.documentElement.style.fontSize = "200%"
+      document.documentElement.dir = dir
+      const width = document.documentElement.clientWidth
+      const outside = [...document.querySelectorAll("body *")]
+        .filter((e) => e.checkVisibility())
+        .map((e) => [e, e.getBoundingClientRect()] as const)
+        .filter(
+          ([, b]) => b.width > 0 && (b.right > width + 0.5 || b.left < -0.5),
+        )
+      // The outermost only: what pushes the page, and not what is in it.
+      const pushing = outside
+        .filter(([e]) => !outside.some(([o]) => o !== e && o.contains(e)))
+        .map(
+          ([e, b]) =>
+            `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ""}${[...e.classList].map((c) => `.${c}`).join("")} ${Math.round(b.left)}..${Math.round(b.right)}`,
+        )
+      return { scroll: document.documentElement.scrollWidth, width, pushing }
+    }, dir)
+    expect(
+      found.scroll <= found.width,
+      `${dir}: the page is ${found.scroll} pixels wide in a window of ${found.width} with the text at 200 %: ${found.pushing.join(", ")}`,
+    )
+  }
+  if (wide) await page.setViewportSize(wide)
 }
 
 /** The main menu: in view on a wide window, and behind its button on a phone. */

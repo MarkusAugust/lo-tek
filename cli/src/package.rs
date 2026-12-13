@@ -31,6 +31,16 @@ fn installed_from(start: &Path) -> Option<PathBuf> {
         .find(|candidate| candidate.is_dir())
 }
 
+/// Whether the project has the package in `node_modules`, from the working
+/// directory upwards. A Kotlin app running the JVM command line has not, and
+/// neither has an app that runs npx without installing the package.
+pub fn installed_here() -> bool {
+    std::env::current_dir()
+        .ok()
+        .and_then(|here| installed_from(&here))
+        .is_some()
+}
+
 /// The folder with the package, if it exists.
 pub fn dir() -> Option<PathBuf> {
     if let Some(given) = given() {

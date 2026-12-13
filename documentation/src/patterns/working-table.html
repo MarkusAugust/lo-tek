@@ -73,6 +73,11 @@
         <p class="lt-paragraph" role="status" id="chosen"></p>
         <button class="lt-button" data-variant="ghost" type="button" id="again">Fetch again</button>
       </div>
+      <!-- In the page from the start, or it is not announced. -->
+      <div class="lt-alert" data-color="danger" role="alert" id="not-released" hidden>
+        <p class="lt-alert__title">The recoveries were not released</p>
+        <p>The board did not answer. The chosen rows are still chosen. Try again in a moment.</p>
+      </div>
 
       <lt-rows>
         <div class="lt-table-scroll" data-axis="both" tabindex="0" role="region" aria-label="Recoveries">
@@ -159,9 +164,11 @@
 
       /**
        * Stands in for your server, as the function below does: replace them
-       * with fetch(). "Fetch again" is slow, and fails every third time.
+       * with fetch(). "Fetch again" is slow, and fails every third time. Like
+       * fetch(), both fail when the browser is offline.
        */
       async function fetchRecoveries({ q, sort, direction, again }) {
+        if (!navigator.onLine) throw new TypeError("Failed to fetch")
         await new Promise((done) => setTimeout(done, again ? 700 : 100))
         if (again && ++fetches % 3 === 0) throw new Error("No answer")
         const sign = direction === "ascending" ? 1 : -1
@@ -179,6 +186,7 @@
       }
 
       async function releaseRecoveries(references) {
+        if (!navigator.onLine) throw new TypeError("Failed to fetch")
         recoveries = recoveries.filter((r) => !references.includes(r.reference))
       }
       // /fold
@@ -356,9 +364,18 @@
         load()
       })
 
+      const notReleased = document.getElementById("not-released")
+
       release.addEventListener("click", async () => {
         const references = chosen
-        await releaseRecoveries(references)
+        notReleased.hidden = true
+        try {
+          await releaseRecoveries(references)
+        } catch {
+          // Nothing was released, and the choice is as it was.
+          notReleased.hidden = false
+          return
+        }
         await load()
         say(`Released ${howMany(references.length)}`)
         // The button is disabled now, and the focus would be lost with it.

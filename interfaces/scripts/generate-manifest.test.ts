@@ -839,3 +839,53 @@ test("an anatomy whose when names no option, or no setting of a node it has, sto
     "lt.box: a node is there when helpp, and lt.box has no such option.",
   )
 })
+
+/*
+ * An id with whitespace throws, so a combination of options that has one
+ * tests only the message. When "a b" was among the values drawn for the
+ * combinations, the field's combinations that return markup fell from 240 to
+ * 77, and those are what hold `Lt.field` in Kotlin to TypeScript. An id with
+ * whitespace is tried alone, and the combinations are drawn without it.
+ */
+test("the combinations of the build cases are drawn without an id that throws", async () => {
+  const { readFileSync } = await import("node:fs")
+  const read = (file: string) =>
+    JSON.parse(
+      readFileSync(new URL(`../manifest/${file}`, import.meta.url), "utf8"),
+    )
+  const cases: {
+    builder: string
+    options: Record<string, unknown>
+    throws?: string
+  }[] = read("build-cases.json").cases
+  const builders: {
+    name: string
+    options: {
+      name: string
+      required: boolean
+      stableId?: true
+      type: { kind: string }
+    }[]
+  }[] = read("manifest.json").builders
+  const combined: string[] = []
+  for (const b of builders) {
+    const ids = b.options.filter((o) => o.stableId && o.type.kind === "text")
+    const required = b.options.filter((o) => o.required).length
+    for (const t of cases.filter((t) => t.builder === b.name)) {
+      const spaced = ids.some(
+        (o) =>
+          typeof t.options[o.name] === "string" &&
+          /[ \t\n\f\r]/.test((t.options[o.name] as string).trim()),
+      )
+      const alone = Object.keys(t.options).length <= required + 1
+      if (spaced && !alone)
+        combined.push(`${b.name}(${JSON.stringify(t.options)})`)
+    }
+  }
+  expect(combined.slice(0, 5)).toEqual([])
+  // What they returned before an id with whitespace threw, at the least.
+  const returning = (name: string) =>
+    cases.filter((t) => t.builder === name && t.throws === undefined).length
+  expect(returning("field")).toBeGreaterThanOrEqual(295)
+  expect(returning("suggestion")).toBeGreaterThanOrEqual(162)
+})

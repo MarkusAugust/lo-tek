@@ -1,6 +1,7 @@
 import {
   addClass,
   defineElement,
+  documentOf,
   HostElement,
   hasName,
   nameFromHeading,
@@ -133,6 +134,7 @@ export class LtErrorSummary extends HostElement {
     // emptied on disconnect, so every link a patch replaced stayed in
     // memory.
     this.addEventListener("click", this.handleLinkClick)
+    trackFocus(documentOf(this))
     // The errors come and go while the user corrects them, and `slotchange`
     // does not fire in plain DOM. The attributes are the ones the component
     // fills in itself, so a patch that removes them gets them back. Every
@@ -156,7 +158,7 @@ export class LtErrorSummary extends HostElement {
     // Where focus was when the box was shown. React gives it back there
     // after the commit, and the box takes it anyway; a script that moves it
     // somewhere else in the same turn has decided, and the box leaves it.
-    this.focusBefore ??= document.activeElement
+    this.focusBefore ??= documentOf(this).activeElement
     // Hidden: let go of focus now, in the morph's attribute pass, so the
     // morph still updates the content (see `sync()`).
     //
@@ -329,8 +331,9 @@ export class LtErrorSummary extends HostElement {
       // null, and the user would have counted as "nobody". The document's
       // points to the shadow host when focus is in a shadow tree, and is
       // never null for a field on the page.
-      const active = document.activeElement
-      const nobodyTyping = !active || active === document.body
+      const page = documentOf(this)
+      const active = page.activeElement
+      const nobodyTyping = !active || active === page.body
       if (this.focusAttempted && !nobodyTyping) return
       const movedByScript =
         this.focusBefore !== undefined &&
@@ -350,7 +353,7 @@ export class LtErrorSummary extends HostElement {
       this.focusAttempted = true
       this.focus()
       this.hasFocused = root.activeElement === this
-      if (this.hasFocused && root === document && before)
+      if (this.hasFocused && root === page && before)
         this.reclaimFocusFrom(before)
     }
   }
@@ -386,7 +389,7 @@ export class LtErrorSummary extends HostElement {
   private reclaimFocusFrom(previous: Element): void {
     queueMicrotask(() => {
       if (!this.isConnected || this.hidden) return
-      const now = document.activeElement
+      const now = documentOf(this).activeElement
       if (!now || now === this) return
       const givenBack = now === previous
       const givenToItsReplacement =
@@ -410,7 +413,8 @@ export class LtErrorSummary extends HostElement {
     // link is followed, so the lookup must do the same, or a working link is
     // reported.
     for (const id of new Set([raw, decodeFragment(raw)])) {
-      const target = root.getElementById?.(id) ?? document.getElementById(id)
+      const target =
+        root.getElementById?.(id) ?? documentOf(this).getElementById(id)
       if (target) return target
     }
     return null
@@ -524,21 +528,25 @@ function isFocusable(element: Element): boolean {
  * That the field has left the page is how the box knows where focus was.
  */
 let lastFocused: Element | null = null
-let trackingFocus = false
+/** The documents `lastFocused` is followed in: each the box has been in. */
+const tracked = new WeakSet<Document>()
+
+function trackFocus(page: Document): void {
+  if (tracked.has(page)) return
+  tracked.add(page)
+  page.addEventListener(
+    "focusin",
+    (event) => {
+      lastFocused = event.target as Element
+    },
+    true,
+  )
+}
 
 export function defineLtErrorSummary(
   tagName: string = LT_ERROR_SUMMARY_TAG,
 ): void {
   // On a server there is no document, and `defineElement` does nothing.
-  if (!trackingFocus && typeof document !== "undefined") {
-    trackingFocus = true
-    document.addEventListener(
-      "focusin",
-      (event) => {
-        lastFocused = event.target as Element
-      },
-      true,
-    )
-  }
+  if (typeof document !== "undefined") trackFocus(document)
   defineElement(tagName, LtErrorSummary)
 }

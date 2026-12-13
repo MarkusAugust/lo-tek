@@ -84,7 +84,7 @@ fun FlowContent.orderSteps() {
 | --- | --- |
 | `<ol>`, not `<ul>` | The order is part of the meaning |
 | `role="list"` | Safari does not count an `<ol>` without its numbers as a list. `lt.steps()` writes it |
-| `aria-current="step"` on the `<li>` the user is on | The screen reader says that this is the current step, and the steps before it are drawn as done. On a link in the step it does neither |
+| `aria-current="step"` on the `<li>` the user is on | Marks the step as the current one for a screen reader, and draws the steps before it as done. On a link in the step, no step is drawn as done |
 | `aria-label="Order"` | Tells the steps from the other lists on the page |
 
 ## Steps that are done

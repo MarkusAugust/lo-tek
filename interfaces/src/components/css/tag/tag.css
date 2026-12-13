@@ -58,6 +58,21 @@
       color: HighlightText;
     }
 
+    /* `aria-disabled` looked like a tag that works: its look is a colour
+       of ours, and the browser gives `GrayText` only to `disabled`. Pressed
+       and disabled, native or not, is the pair `button.css` gives a pressed
+       button, and not `GrayText` on `Highlight`, which is hard to read. */
+    .lt-tag[aria-disabled="true"] {
+      color: GrayText;
+      border-color: GrayText;
+    }
+
+    .lt-tag[aria-pressed="true"]:is(:disabled, [aria-disabled="true"]) {
+      background-color: GrayText;
+      border-color: GrayText;
+      color: Canvas;
+    }
+
     .lt-tag[aria-pressed="true"][data-selectable]:focus-visible {
       outline-color: CanvasText;
     }

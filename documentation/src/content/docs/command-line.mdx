@@ -25,7 +25,7 @@ The commands also run [without Node](#without-node), with Java or as a program o
 
 ## check
 
-`check` finds classes, elements, attributes and values that LO-TEK does not have, and markup that a component needs and does not find. You can give it files, an address, or a page on standard input:
+`check` finds classes, elements, attributes and values that LO-TEK does not have, and markup a component cannot work without, such as a popover without a panel. A part a component only prefers, it names in the browser console. You can give it files, an address, or a page on standard input:
 
 ```bash
 npx @lo-tek/interfaces check templates/*.html
@@ -203,6 +203,8 @@ Without a name, the command lists the components. This is what it writes for `bu
 | `src/ui/button/button.ts` and `button.css` | The component. `lt-button` has become `app-button` everywhere, so the copy can be used next to the original. The variables from the theme, `--lt-*`, have the same names |
 | `src/ui/button/lotek-manifest.json` | The fragment, which tells the check about the classes and values of the copy. If you add a variant, add it here too |
 | `src/ui/lotek-shared.ts` | What the copies in the folder are built on. A web component also gets `lotek-host-element.ts`, and `lotek-default-texts.ts` if it writes texts |
+
+The copy of a web component, such as `popover`, is TypeScript, and can import `@lo-tek/interfaces` by name. A browser runs it once a build step has compiled it and resolved those imports, as a bundler does in an npm project. An app without one, such as a Kotlin app, can serve the stylesheet of a copy beside LO-TEK's own and give the fragment to the check. A copy of a CSS component needs nothing more.
 
 Without the fragment, the check says nothing about names that do not begin with `lt-`. With it, the markup for the copy is checked too:
 

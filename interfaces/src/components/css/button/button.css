@@ -224,6 +224,14 @@
       color: HighlightText;
     }
 
+    /* The browser gives `GrayText` to a native `disabled` button, and
+       nothing to `aria-disabled`, whose look outside the mode is a colour
+       of ours that the mode replaces. It looked like a button that works. */
+    .lt-button[aria-disabled="true"] {
+      color: GrayText;
+      border-color: GrayText;
+    }
+
     .lt-button[aria-pressed="true"]:is(:disabled, [aria-disabled="true"]) {
       background: GrayText;
       border-color: GrayText;

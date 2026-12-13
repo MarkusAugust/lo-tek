@@ -1,5 +1,5 @@
 import { MENU_CLASS } from "../../css/menu/menu.js"
-import { attributes, idOrFallback } from "../../css/shared.js"
+import { attributes, checkedIds, idOrFallback } from "../../css/shared.js"
 
 export const POPOVER_CLASS = "lt-popover" as const
 
@@ -82,6 +82,7 @@ export const popover = Object.assign(
   }: PopoverOptions): PopoverAttributes => {
     // The fallback only matters to someone without a type check.
     const id = idOrFallback("lt.popover()", givenId)
+    checkedIds("lt.popover()", { id })
 
     return {
       host: attributes({

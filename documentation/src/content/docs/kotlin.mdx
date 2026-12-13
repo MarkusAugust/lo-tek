@@ -225,7 +225,7 @@ lotek {
 
 Write `rendered = true` in `lotek { }` when the files are whole pages. The plugin is on Maven Central, and Gradle finds it there without a `pluginManagement` block.
 
-If you have [taken over a component](../command-line/#takeover), add its fragment to `manifests`. Then the plugin and [the editor](../the-editor/) know it too. A test has to read the manifest from the file, and wait for the task that writes it:
+If you have [taken over a component](../command-line/#takeover), add its fragment to `manifests`. Then the plugin and [the editor](../the-editor/) know it too. The copy of a CSS component works as it is. A web component is copied as TypeScript, which needs a build step before a browser runs it. A test has to read the manifest from the file, and wait for the task that writes it:
 
 ```kotlin
 lotek {

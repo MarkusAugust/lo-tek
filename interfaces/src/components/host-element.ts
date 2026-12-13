@@ -204,10 +204,90 @@ export function setAttr(
   value: string | null | undefined,
 ): void {
   if (value === null || value === undefined) {
-    if (element.hasAttribute(name)) element.removeAttribute(name)
-  } else if (element.getAttribute(name) !== value) {
+    if (element.hasAttribute(name) && mayWrite(element, name))
+      element.removeAttribute(name)
+  } else if (element.getAttribute(name) !== value && mayWrite(element, name)) {
     element.setAttribute(name, value)
   }
+}
+
+/**
+ * How many times a component may write one attribute on one element in one
+ * task before it takes it for a fight with another writer.
+ *
+ * Datastar's `data-attr:<name>` writes the signal's value back whenever
+ * anything else changes the attribute, and a component puts its own value
+ * back whenever anything else changes it. Bound to an attribute a component
+ * writes, as `data-attr:aria-invalid` on a field's control or
+ * `data-attr:open` on `<lt-popover>` without `server-controlled`, the two
+ * wrote it back and forth in a chain of observer callbacks that never
+ * yields, and the page froze without a word. Past the bound the component
+ * gives way for good on that element, as it does under `server-controlled`,
+ * since it cannot win, and says so once.
+ *
+ * A component answers an update once per round. Updates written one after
+ * the other in one task are answered once, when they are done; updates that
+ * come in microtasks, as from a stream whose chunks are all there already,
+ * are answered once each, and a hundred of them in one task is where the
+ * bound lies. A count that is reset in the next task cannot tell a fight from
+ * such a burst any other way.
+ *
+ * The next task is a message on a `MessageChannel`, not `setTimeout()`: a
+ * test that fakes the timers took the reset, and once the fake clock was
+ * thrown away the count was never reset again, and a field gave up after a
+ * hundred ordinary changes.
+ */
+const FIGHT = 100
+let writes: Map<Element, Map<string, number>> | undefined
+let nextTask: MessagePort | undefined
+const givenWay = new WeakMap<Element, Set<string>>()
+
+/**
+ * Whether the component has given way on `name` on `element`: the attribute
+ * is the other writer's now, and a component that reads its state from it
+ * keeps its own word instead.
+ */
+export function gaveWay(element: Element, name: string): boolean {
+  return givenWay.get(element)?.has(name) ?? false
+}
+
+function mayWrite(element: Element, name: string): boolean {
+  // The mark follows the attributes it names, and is written once for each
+  // of them in a round: it stops when they do.
+  if (name === WRITTEN) return true
+  const given = givenWay.get(element)
+  if (given?.has(name)) return false
+  if (!writes) {
+    writes = new Map()
+    if (!nextTask) {
+      const channel = new MessageChannel()
+      channel.port1.onmessage = () => {
+        writes = undefined
+      }
+      nextTask = channel.port2
+    }
+    nextTask.postMessage(null)
+  }
+  let counts = writes.get(element)
+  if (!counts) {
+    counts = new Map()
+    writes.set(element, counts)
+  }
+  const count = (counts.get(name) ?? 0) + 1
+  counts.set(name, count)
+  if (count <= FIGHT) return true
+  givenWay.set(element, (given ?? new Set()).add(name))
+  warnAboutMarkup(
+    element,
+    `something else keeps writing ${name} back each time the web ` +
+      "component writes it, as Datastar's data-attr does on an attribute " +
+      `the component writes. The component has stopped writing ${name} ` +
+      "on this element, and the other value stands. Bind what the " +
+      "component reads instead, such as hidden on an error text, or open " +
+      "on <lt-popover> with server-controlled.",
+    () => true,
+  )
+  return false
 }
 
 /**
@@ -610,6 +690,136 @@ export function watcher(
 }
 
 /**
+ * The form a press or a key sends: a press on a button that submits it, or
+ * Enter in a field that submits it implicitly. Enter on a button comes as a
+ * press, and in a text area it is a new line.
+ */
+function sentForm(event: Event): HTMLFormElement | null {
+  const target = event.composedPath()[0]
+  if (event instanceof KeyboardEvent)
+    return event.key === "Enter" &&
+      target instanceof HTMLInputElement &&
+      !NO_IMPLICIT_SUBMISSION.has(target.type)
+      ? target.form
+      : null
+  const submitter =
+    target instanceof Element ? target.closest("button, input") : null
+  if (submitter instanceof HTMLButtonElement)
+    return submitter.type === "submit" ? submitter.form : null
+  if (submitter instanceof HTMLInputElement)
+    return submitter.type === "submit" || submitter.type === "image"
+      ? submitter.form
+      : null
+  return null
+}
+
+/** The inputs where Enter does not send the form: buttons and files. */
+const NO_IMPLICIT_SUBMISSION = new Set([
+  "button",
+  "reset",
+  "submit",
+  "image",
+  "file",
+])
+
+/**
+ * Shows the field a form the reader sent stops on, when a component has hidden
+ * what the field is in: a closed record in `<lt-rows>`, the panel of a tab
+ * that is not selected in `<lt-tabs>`.
+ *
+ * The browser cannot focus a hidden field, and does not reveal
+ * `hidden="until-found"` for its own validation, so the send stopped with
+ * nothing on the screen and a line in the console. Without JavaScript nothing
+ * is hidden, and the browser goes to the field. `reveal` shows it and says
+ * whether it did. The field then gets the focus in the next task, by which
+ * time WebKit has decided that it cannot, unless the app prevented the event
+ * to show the message itself.
+ *
+ * Only the first `invalid` of a form the reader is sending: the browser
+ * goes to the first field that is wrong, and the others wait their turn.
+ * `checkValidity()`, which an app calls while the reader types or presses
+ * another button, sends the same event and must not move anything. A send is
+ * a press on a button that submits that form, or Enter in a field of it that
+ * submits it. A press on any button and any Enter counted before, and an app
+ * that checked the form on a `type="button"`, or on input from Enter in a
+ * text area, moved the reader to another panel. `requestSubmit()` from a
+ * script is not seen, and is the app's to follow. `invalid` does not leave a
+ * shadow root, so it is heard on the host's.
+ */
+export function formStops(reveal: (field: HTMLElement) => boolean): {
+  start(host: Element): void
+  stop(): void
+} {
+  let sending: HTMLFormElement | null = null
+  let root: Document | ShadowRoot | undefined
+  let view: Window | undefined
+  const send = (event: Event): void => {
+    const form = sentForm(event)
+    if (!form) return
+    sending = form
+    setTimeout(() => {
+      sending = null
+    })
+  }
+  const invalid = (event: Event): void => {
+    // The form's own list, which has its form-associated custom elements and
+    // the fields tied to it with `form`, as the browser's validation does.
+    if (
+      !sending ||
+      !Array.prototype.includes.call(sending.elements, event.target)
+    )
+      return
+    sending = null
+    const field = event.target
+    const heardIn = event.currentTarget as Document | ShadowRoot
+    if (!(field instanceof HTMLElement) || !reveal(field)) return
+    setTimeout(() => {
+      if (!event.defaultPrevented && heardIn.activeElement !== field)
+        field.focus()
+    })
+  }
+  return {
+    start(host) {
+      this.stop()
+      const at = host.getRootNode()
+      root = at instanceof ShadowRoot ? at : documentOf(host)
+      view = windowOf(host)
+      view.addEventListener("click", send, true)
+      view.addEventListener("keydown", send, true)
+      root.addEventListener("invalid", invalid, true)
+    },
+    stop() {
+      view?.removeEventListener("click", send, true)
+      view?.removeEventListener("keydown", send, true)
+      view = undefined
+      root?.removeEventListener("invalid", invalid, true)
+      root = undefined
+      sending = null
+    },
+  }
+}
+
+/**
+ * The document a node is in, and the window of that document.
+ *
+ * Not the global `document` and `window`: those belong to the page whose
+ * script defined the element. An app can move a component into another
+ * document of the same origin, an `<iframe>` or a Document Picture-in-Picture
+ * window, and the focus, the clicks, the keys, the scrolling and the address
+ * are then that document's. A popover listened on the page it came from, and
+ * stopped closing when the focus went past it. A component keeps the target
+ * it put a listener on, and takes the listener off that one.
+ */
+export function documentOf(node: Node): Document {
+  return node.ownerDocument ?? (node as Document)
+}
+
+/** The window of the document a node is in. See `documentOf()`. */
+export function windowOf(node: Node): Window {
+  return documentOf(node).defaultView ?? window
+}
+
+/**
  * Puts `open` back on a `<dialog>` that is still in the top layer, when a
  * morph took the attribute the server never sent, and says whether it did.
  *
@@ -642,7 +852,8 @@ export function restoreModalOpen(
  * again as the app followed along.
  */
 export function setFlag(element: Element, name: string, on: boolean): void {
-  element.toggleAttribute(name, Boolean(on))
+  if (element.hasAttribute(name) !== Boolean(on) && mayWrite(element, name))
+    element.toggleAttribute(name, Boolean(on))
 }
 
 /**
@@ -1019,12 +1230,16 @@ export function place(
   below: boolean,
   alignRight: boolean,
   gap = 4,
+  page: Document = document,
 ): { top: number; left: number } {
   // The viewport a fixed box lives in, without a classic scrollbar:
   // `innerWidth` counts it, and a panel pushed in from the right edge sat
   // under the scrollbar on Windows and Linux.
-  const width = document.documentElement.clientWidth || window.innerWidth
-  const height = document.documentElement.clientHeight || window.innerHeight
+  const width =
+    page.documentElement.clientWidth || (page.defaultView ?? window).innerWidth
+  const height =
+    page.documentElement.clientHeight ||
+    (page.defaultView ?? window).innerHeight
   let top = below ? anchor.bottom + gap : anchor.top - panel.height - gap
   let left = alignRight ? anchor.right - panel.width : anchor.left
 

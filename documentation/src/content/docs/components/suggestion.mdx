@@ -135,14 +135,16 @@ A text field with suggestions that narrow as the user types. If the user has to 
     <script type="module"
             src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
 
-    <!-- The server answers with <ul class="lt-suggestion__list" id="breakers">
-         and an <li> for each match. `prefiltered` shows them as they are. -->
+    <!-- The server answers with <ul class="lt-suggestion__list" id="breakers">,
+         an <li> for each match, and the <p id="breakers-empty">, with `hidden`
+         when there are matches. `prefiltered` shows them as they are. -->
     <lt-suggestion prefiltered
                    data-on:input__debounce.300ms="@get('/breakers?q=' + encodeURIComponent(evt.target.value))"
                    data-on:suggestion-select="$breaker = evt.detail.value">
       <label class="lt-label" for="breaker">Breaker</label>
       <input class="lt-input" id="breaker" name="breaker" type="text">
       <ul class="lt-suggestion__list" id="breakers"></ul>
+      <p class="lt-suggestion__empty" id="breakers-empty" hidden>No matches</p>
       <span class="lt-sr-only" role="status"></span>
     </lt-suggestion>
     ```

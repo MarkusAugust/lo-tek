@@ -149,7 +149,13 @@ for (const b of palette) {
           : option.type.kind === "number"
             ? [0, 3]
             : option.type.kind === "text"
-              ? ["A text a designer wrote"]
+              ? // An id is refused with whitespace, as the manifest says
+                // under `stableId`, so the panel offers one without.
+                [
+                  option.stableId
+                    ? "an-id-a-designer-wrote"
+                    : "A text a designer wrote",
+                ]
               : [["a"]]
     for (const value of tried) {
       const instance = created(anatomy, "c1")

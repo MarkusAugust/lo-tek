@@ -146,7 +146,7 @@ for (const { shadowRoot } of document.querySelectorAll(".lt-preview")) {
 </script>
 ```
 
-Keep the text the same in both states. A screen reader says "Watch this floor, pressed", and "Stop watching, pressed" would say the opposite.
+Keep the text the same in both states. A screen reader says the name and that the button is pressed, each in its own words, and "Stop watching" with that state would say the opposite.
 
 If several of them are beside each other, use `secondary` or `ghost`, where the difference is easiest to see. For filters, use [Tag](../tag/), and for one choice among several, [Toggle Group](../toggle-group/).
 
@@ -181,7 +181,7 @@ When the user goes to another page, use an `<a>`. It can then be opened in a new
 | --- | --- |
 | `--lt-button-padding` | `var(--lt-spacing-2) var(--lt-spacing-4)`, and less in a small button. It does not change a button with `data-icon-only`, or an item in a [Menu](../menu/) |
 | `--lt-button-radius` | `var(--lt-spacing-1)` |
-| `--lt-button-border-width` | `1px` |
+| `--lt-button-border-width` | `1px`. Write a length with a unit, as `0px` and not `0`: the button computes its size with it, and `0` or `thin` breaks the computation |
 | `--lt-button-font-weight` | `var(--lt-font-weight-medium)`. In a theme recipe it is `typography.weights.button` |
 | `--lt-button-line-height` | `var(--lt-line-height-default)` |
 

@@ -1,4 +1,4 @@
-import { attributes } from "../../css/shared.js"
+import { attributes, checkedIds } from "../../css/shared.js"
 
 export const TERM_CLASS = "lt-term" as const
 export const TERM_ENTRY_CLASS = "lt-term__entry" as const
@@ -52,6 +52,8 @@ export function term({ id }: TermOptions): TermAttributes {
         'such as "term-signal".',
     )
   }
+  // `aria-details` is a list of ids too.
+  checkedIds("lt.term()", { id })
   return {
     word: attributes({
       class: TERM_CLASS,

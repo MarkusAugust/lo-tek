@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url"
 import { type Browser, chromium, type Page } from "playwright"
 import { holdTestSlot } from "../../interfaces/scripts/test-slot"
 import * as steps from "./pattern-steps"
+import { failsOnPurpose } from "./pattern-steps"
 import { open as openQuietly } from "./quiet"
 
 const path = (from: string) => fileURLToPath(new URL(from, import.meta.url))
@@ -33,6 +34,8 @@ type App = {
   /** Where the app has its page. */
   at: string
   steps: typeof steps.form
+  /** Steps only the app can take, as when its server fails or is slow. */
+  server?: typeof steps.form
   /** What a browser without the script does, and expects. */
   plain?: (page: Page, expect: steps.Expect) => Promise<void>
   /** The addresses that change something. */
@@ -46,6 +49,7 @@ const APPS: Record<string, App> = {
   "Form.kt": {
     at: "/order",
     steps: steps.form,
+    server: steps.formServer,
     posts: ["/order", "/order/check/fixer"],
     async plain(page, expect) {
       await page.getByLabel("Fixer's address").fill("fixer@relay")
@@ -71,6 +75,7 @@ const APPS: Record<string, App> = {
   "List.kt": {
     at: "/floors",
     steps: steps.list,
+    server: steps.listServer,
     async plain(page, expect) {
       await press(page, "Dry")
       await page.getByLabel("Search floors").fill("14")
@@ -90,6 +95,7 @@ const APPS: Record<string, App> = {
   "Confirmation.kt": {
     at: "/jobs/222-0481",
     steps: steps.confirmation,
+    server: steps.confirmationServer,
     posts: ["/jobs/222-0481/cancel"],
     async plain(page, expect) {
       await press(page, "Cancel the job")
@@ -109,6 +115,7 @@ const APPS: Record<string, App> = {
   "WorkingTable.kt": {
     at: "/recoveries",
     steps: steps.workingTable,
+    server: steps.workingTableServer,
     posts: ["/recoveries/release"],
     async plain(page, expect) {
       await press(page, "Offer")
@@ -180,7 +187,7 @@ async function start(file: string, at: string) {
 async function check(
   browser: Browser,
   file: string,
-  { at, steps, plain, posts }: App,
+  { at, steps, server, plain, posts }: App,
 ) {
   const say = (description: string) => findings.push(`${file}: ${description}`)
   let claims = 0
@@ -221,11 +228,21 @@ async function check(
   await page.route("https://cdn.jsdelivr.net/**", (route) =>
     route.fulfill({ contentType: "text/javascript", body: DATASTAR }),
   )
-  page.on("pageerror", (error) => say(`uncaught: ${error.message}`))
+  page.on("pageerror", (error) => {
+    // Datastar throws when a request got no answer, after it has said so in
+    // the event `datastar-fetch`, which the app listens for. WebKit puts
+    // "Error: " before the name.
+    const failed =
+      failsOnPurpose(page) && /^(Error: )?FetchFailed\b/.test(error.message)
+    if (!failed) say(`uncaught: ${error.message}`)
+  })
   page.on("console", (message) => {
     // A wrong form answers 422, and the browser writes that down.
     const refused = message.text().includes("status of 422")
-    if (["warning", "error"].includes(message.type()) && !refused)
+    const failed =
+      failsOnPurpose(page) &&
+      message.text().startsWith("Failed to load resource")
+    if (["warning", "error"].includes(message.type()) && !refused && !failed)
       say(`the console says ${message.text()}`)
   })
   const open = async () => {
@@ -239,6 +256,11 @@ async function check(
     const { status } = await fetch(link)
     expect(status < 400, `the link to ${link} answers ${status}`)
   }
+  // The failing server first: the steps change what the app has, as a job
+  // that is cancelled for good.
+  await server?.(page, open, expect).catch((error) =>
+    say(`the steps with a failing server stopped: ${error}`),
+  )
   await steps(page, open, expect).catch((error) =>
     say(`the steps stopped: ${error}`),
   )

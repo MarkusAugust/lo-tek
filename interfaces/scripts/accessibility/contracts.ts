@@ -1318,6 +1318,19 @@ const steps: Contract = {
       name: "focus-step-before-current",
       do: [{ focus: "li:nth-child(2) > a" }],
       focus: { role: "link", name: "Completed Survey" },
+      // The step after it is the one the user is on, with the state
+      // current, as the page says.
+      nodes: [
+        {
+          element: "li[aria-current]",
+          is: {
+            role: "listitem",
+            name: "",
+            text: "Walls",
+            properties: { current: "step" },
+          },
+        },
+      ],
     },
   ],
   mutations: [

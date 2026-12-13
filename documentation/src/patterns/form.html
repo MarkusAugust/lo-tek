@@ -42,6 +42,12 @@
     <main>
       <h1 class="lt-heading">Order a job</h1>
 
+      <!-- Above the form, and in the page from the start, or it is not announced. -->
+      <div class="lt-alert" data-color="danger" role="alert" id="not-ordered" hidden>
+        <p class="lt-alert__title">The job has not been ordered</p>
+        <p>The board did not answer. Try again in a moment.</p>
+      </div>
+
       <form id="order" novalidate>
         <lt-error-summary id="order-errors" aria-labelledby="order-errors-title" hidden>
           <h2 id="order-errors-title"></h2>
@@ -75,8 +81,12 @@
 
     <script type="module">
       // fold: stands in for your server
-      /** Stands in for your server: replace it with fetch(). */
+      /**
+       * Stands in for your server: replace it with fetch(), and throw when
+       * the answer is not ok. Like fetch(), it fails when the browser is offline.
+       */
       async function orderJob(data) {
+        if (!navigator.onLine) throw new TypeError("Failed to fetch")
         if (data.get("fixer") === "nobody@relay.example") {
           const message = "No fixer on file has that address"
           return { errors: [{ field: "fixer", message }] }
@@ -88,6 +98,7 @@
       const form = document.getElementById("order")
       const summary = document.getElementById("order-errors")
       const receipt = document.getElementById("receipt")
+      const notOrdered = document.getElementById("not-ordered")
       const fields = [...form.querySelectorAll("input")]
 
       // The browser takes fixer@relay, which is right on an internal network
@@ -177,12 +188,21 @@
       form.addEventListener("submit", async (event) => {
         event.preventDefault()
         receipt.hidden = true
+        notOrdered.hidden = true
 
         for (const field of fields) show(field, faultIn(field))
         if (!summarise()) return
 
         // The server has the last word, and its faults go to the same place.
-        const { reference, errors } = await orderJob(new FormData(form))
+        let answer
+        try {
+          answer = await orderJob(new FormData(form))
+        } catch {
+          // The alert is announced by itself.
+          notOrdered.hidden = false
+          return
+        }
+        const { reference, errors } = answer
         for (const { field, message } of errors) {
           show(form.elements[field], message)
         }

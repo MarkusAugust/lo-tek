@@ -27,14 +27,21 @@
     cursor: pointer;
   }
 
+  /* The row wraps, and the button goes under the field, only where the two
+     do not fit on one line. It never wrapped, and at 320 pixels with 200 %
+     text the field stopped at its padding and the page grew wider than the
+     window. With a basis of 0 the field takes the room the button leaves: a
+     larger basis wrapped rows that fit. The button no longer shrinks with
+     the field, so a label of several words stays on one line. */
   .lt-search-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: stretch;
     gap: var(--lt-spacing-2);
   }
 
   .lt-search-row .lt-search {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-inline-size: 0;
   }
 

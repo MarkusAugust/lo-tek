@@ -83,6 +83,23 @@ says so under "Breaking".
 
 ### Breaking
 
+- **Every builder function that writes an id throws on an id with
+  whitespace,** as `lt.tabs()` already did. `lt.field({ id: "a b",
+  help: true })` gave `aria-describedby="a b-help"`, which names "a" and
+  "b-help", so the help text was never read, and `lt.suggestion()`,
+  `lt.popover()`, `lt.navigation()`, `lt.dialog({ titleId })`,
+  `lt.sessionTimeout({ titleId })`, `lt.term()` and `lt.errorSummary()` did
+  the same in `aria-controls`, `aria-labelledby` and `aria-details`. The
+  field's `helpId`, `errorId` and `warningId` are checked too. They throw
+  `Error`, and `Lt` in Kotlin `IllegalArgumentException`, with the same
+  message for all. Whitespace is what JavaScript counts as whitespace, the
+  no-break space too: HTML splits an id list only on spaces, tabs and line
+  breaks, but Chromium splits on U+3000 and most of the others and gave no
+  description for such an id, and the field's own list splits on all of
+  it. What to do: make the id from a key without spaces, such as
+  `customer-4711` rather than the customer's name, or replace the spaces
+  before the call. `computeFieldAttributes`, which `<lt-field>` applies to the
+  server's markup, does not throw.
 - **The main entry point names each of its exports.** It passed on
   everything the web components' modules exported, and 1.0 would have
   promised all of it. Gone from `@lo-tek/interfaces`, and where they are
@@ -146,6 +163,15 @@ says so under "Breaking".
   `<p>`. HTML calls it a parse error. A tag in an attribute, as
   `render={() => <b />}` in JSX, in a template block or in a quoted value is
   not reported.
+- **`lotek check` reports five faults a component cannot work with,** which
+  the component only said in the console: `<lt-suggestion>` without its list
+  (`suggestion-without-list`), `<lt-dialog>` without a `<dialog>` as a
+  direct child (`dialog-without-dialog`), `<lt-popover>` without a panel or
+  without a button (`popover-without-panel`, `popover-without-button`), and
+  `<lt-session-timeout>` whose `warn-at` is not less than `expires-at`
+  (`warning-after-expiry`). They are warnings, and say nothing about an
+  empty host, or one whose content the template or another file decides. A
+  run that passed can now fail on them.
 - **`diagnoseMarkup`, `diagnosePage` and `diagnoseRendered` take the
   project's own manifest,** as text in the option `manifest`, as `Lotek` does
   in Kotlin. A test in a project that has taken over components was told
@@ -168,6 +194,96 @@ says so under "Breaking".
 
 ### Fixed
 
+- **`lotek check` reads `for` on a `<label>` and `popovertarget` as one
+  id.** It split them on whitespace, as the lists in `aria-describedby`,
+  and said that `for="a b"` points at the ids "a" and "b", which do not
+  exist, while the browser labels the field with `id="a b"`. Only `for` on
+  an `<output>` is a list.
+- **`lotek check` says what happens to a suggestion's
+  `.lt-suggestion__value` when no option has `data-value`.** It said the
+  field stays empty, while the component writes the text of the chosen
+  option in it, so the form gets no code. The rule,
+  `value-without-field`, is still a warning.
+- **A theme recipe with a corner, a border width, a weight or a line height
+  that is not that CSS value is refused,** as a colour that is not a colour
+  is. `"2.75 rem"`, `"heavy"`, `"tall"` and the number `4` for a corner were
+  written into the theme with "every promise holds", and the button got
+  square corners and a weight of 400. `lotek theme`, `lotekTheme` in
+  Gradle, `buildTheme` and `checkRecipe` now name the key and say what it
+  takes. Any unit, any function such as `calc()` or `var()`, and the
+  keywords CSS has for a weight or a line height are taken, so a recipe the
+  schema describes still builds. A corner or the border width of 0 is
+  written as `0px`, since the stylesheets compute with them, and the border
+  width takes no keyword such as `thin`, which is not a length there.
+- **`lotek takeover` and the page about it say what the copy of a web
+  component is: TypeScript, which runs once a build step has compiled it and
+  resolved its imports of the package.** Without the package in
+  `node_modules`, as in a Kotlin app, the command no longer lists imports
+  of the original to remove, since there are none. It says that the
+  stylesheet works beside LO-TEK's own and the fragment as it is.
+- **The Kotlin source of `Lt` in the sources jar has no empty branches.**
+  The generator wrote an `if` for every option in every part, also where
+  the option adds nothing, so `Lt.sessionTimeout` had 24 empty ones and
+  `Lt.toast` an `if` around an empty `if`/`else`. What the builder
+  functions return is unchanged.
+- **`.lt-search-row` puts the button under the field where the two do not
+  fit side by side.** It never wrapped, and at 320 pixels with 200 % text
+  the field stopped at its padding and the page grew wider than the
+  window. A button of one word looks as before where the row fits. A
+  button of several words keeps them on one line, where it used to wrap
+  them even at 1280 pixels, and the field beside it is narrower.
+- **Registering many `<lt-field>` elements takes time in proportion to
+  their number in Chromium.** Each field read its help text's computed
+  style after the field before had written an id, or `disabled`, which
+  Chromium answers with a restyle of the whole page when the attribute is
+  named in a `:has()`. 4000 fields took two seconds, and now take 80 ms,
+  and a server update of one field in a form of 4000, which takes away the
+  ids every field wrote, took three and a half and now takes a quarter.
+  The fields that connect or change together now read first and write
+  after, so their wiring lands a microtask later.
+- **The list of a select with `data-picker="styled"` stays inside the
+  window sideways.** It was as wide as its longest option, and on a phone a
+  long option ran out of the window, most of it with large text. The list
+  is now no wider than the window less `--lt-select-viewport-margin` on
+  each side, and its options wrap. Where it fits, it looks as before.
+- **In high contrast mode a disabled option in a toggle group looks
+  disabled.** It looked exactly like one that can be chosen, and a
+  selected disabled option like a selected one. They are now drawn in
+  `GrayText`, and `Canvas` on `GrayText`, as a pressed button that is
+  disabled.
+- **`<lt-suggestion prefiltered>` announces no count over a closed
+  list.** When the server sent the field again with other options, as a
+  failed form is answered, a screen reader heard "3 matches" for a search
+  nobody had made. A count is announced only over an open list, as 0.38.0
+  promised. A count that changed while the list was closed takes the old
+  one away, and is said when the list opens.
+- **`<lt-suggestion>` warns when one of its parts has an id another
+  element on the page has too.** A field copied with `cloneNode(true)`
+  after the component had wired it kept the ids it wrote on the list, the
+  label and the options. The copy's field pointed to the first list, and a
+  screen reader named its list after the first field, without a word. The
+  copy is not wired again, as a copied mark in `<lt-field>` is not.
+- **The pages for the skip link and the page skeleton name Option-Tab for
+  Safari.** They told the reader to press Tab to reach the skip link, and
+  in Safari's default setting Tab skips links, so the check failed there.
+- **The Astro tab on the page for the toast keeps the messages across
+  `<ClientRouter />`.** The tab puts `<lt-toast>` in the layout, and the
+  router puts the next page's body in place of the old one, so a message
+  shown just before a navigation was gone. The tab now has
+  `transition:persist` on it, which does nothing without the router.
+- **The Datastar tab on the page for the suggestion field shows "No
+  matches".** It had no `.lt-suggestion__empty`, so when the server
+  answered with no options the open list was a line two pixels high, and
+  nothing on the screen said why. The tab now has the message, and says
+  that the server sends it with the list, with `hidden` when there are
+  matches.
+- **In high contrast mode an invalid field no longer looks like a valid
+  one.** The state was a border colour and a surface, and the mode forces
+  both to the user's colours. An invalid input, textarea, select or file
+  upload now gets a thick edge at the start in the mode, and a checkbox or a
+  radio button a heavier edge around it, which is not the focus ring. A
+  field keeps its size, except one with its width set to `auto`, which is
+  3px wider. Outside the mode nothing changes.
 - **A field, a suggestion or a radio group that an anatomy marks as required
   gets `required` on its control.** The label or the legend showed the
   marker, and the control did not say it, which `lotek check` notes. An
@@ -376,6 +492,90 @@ says so under "Breaking".
   counted for it. Thousands of fields that never close, each in the one
   before, took the square of their number, and now take a time that grows
   with them.
+- **`lt-dialog` leaves the focus where it is when it makes a dialog the
+  server sent open modal, and the focus is already inside it.** The error
+  summary of a form answered with 422 focuses itself first, and
+  `showModal()` then moved the focus to the first control in the dialog: in
+  every engine when a button stood before the summary, and in Firefox also
+  when the summary came first. A field the user had started typing in
+  before the script arrived lost the focus the same way.
+- **`lt-tabs` selects the tab of the field a form the user sent stops on.**
+  The browser does not reveal a panel hidden with `hidden="until-found"` for
+  its own validation, so a form with an empty `required` field in a panel
+  that was not selected stopped with nothing on the screen, and only the
+  console said why. The tab is now selected and the field gets the focus, as
+  `lt-rows` does for a closed record. A form sent one step at a time needs
+  `formnovalidate` on the button that sends a step, as the tabs page says.
+- **A pinned `lt-term` card stays open when a script moves the word with
+  `moveBefore()`,** as the browser keeps a popover moved that way. A list
+  that was sorted or dragged closed the card as if the word had been
+  removed. A removal still closes it.
+- **When the server selects another tab under `server-controlled`, a focus
+  in the panel it hid goes to the selected tab.** The browser dropped it on
+  `<body>`, which left a keyboard or screen reader user at the top of the
+  page, and in WebKit the next keys went into the hidden field. A focus
+  elsewhere on the page stays where it is.
+- **`lt-popover` in a shadow root gives the focus in its panel back to the
+  button when `hide()`, `toggle()` or the server closes it.** It read the
+  focus from the document, which answers with the shadow host, and Chromium
+  left the focus on `<body>`. Escape did it already. The same when a
+  dialog opened from the panel closes, which lost the focus in all three
+  engines on the menu demos of the component pages.
+- **`lt-tabs` selects the tab an update marks when it removes the tab the
+  user chose,** also when the first markup came with `aria-selected`, as
+  `lt.tabs()` from `/react` writes it, and the update is written as
+  attributes, as React's commit does. It selected the first tab.
+- **A component gives way, and says so, when something else keeps writing
+  an attribute it writes.** Datastar's `data-attr` on `aria-invalid` or
+  `aria-describedby` on a field's control, on `aria-expanded` on a
+  popover's button, or `data-attr:open` on `<lt-popover>` without
+  `server-controlled`, made the two write it back and forth until the page
+  froze, without a word in the console. After a hundred writes of one
+  attribute on one element in one task, the component stops writing it on
+  that element, the other value stands, and the console says which
+  attribute it was.
+- **A popover or a term moved into another document of the same origin,
+  an `<iframe>` or a Document Picture-in-Picture window, closes again when
+  the focus leaves it, on a click outside and on Escape.** The components
+  listened on the `document` and `window` of the page whose script defined
+  them. The components in `frame/` now listen on, and read the focus and
+  the address from, the document they are in.
+- **`lt-term` leaves the click to the link when the glossary is in a
+  closed section,** as an accordion, a tab that is not selected or a closed
+  record. It cancelled the link, opened a card the browser could not draw,
+  and said the word was expanded. Now the link opens the section and goes
+  to the entry, as it does without JavaScript, and the next click shows the
+  card. A rest of the mouse on the word opens nothing there.
+- **A long word in a toast no longer pushes its close button out of the
+  window, and a long word in an alert's message breaks.** The text of a
+  toast kept the width of its longest word, such as an address at 200 %
+  text on a phone, and the button went past the edge of a window the toast
+  is fixed in. The alert broke a long word only in its title, and the page
+  could be dragged sideways. The text beside the button, also the bare
+  `<span>` a server writes, can now shrink, and breaks a word that does not
+  fit.
+- **Buttons, tags, labels, links, legends and the pagination look
+  disabled in high contrast mode.** A button, a link styled as a button, a
+  tag, a label, a link and the "Next" of the pagination with
+  `aria-disabled="true"`, the legend of a disabled fieldset or with
+  `aria-disabled="true"`, and the label of a disabled control before
+  `<lt-field>` is registered were drawn as if they worked, since the mode
+  replaces the colour that dims them. They are now in `GrayText`, as the
+  browser draws a disabled button. A pressed tag that is disabled is
+  `Canvas` on `GrayText`, as a pressed button, and no longer looks pressed
+  and enabled.
+- **The Steps page says what `aria-current="step"` gives, and the check
+  holds it.** It promised what the screen reader says, which nothing
+  checked. The accessibility contract now checks that the current step has
+  the state current.
+- **VoiceOver reads the divider.** It went from the paragraph before an
+  `lt-divider` to the one after without the break, since the line was a
+  box 1px tall painted by its background, which VoiceOver leaves out. The
+  line is now the border at the start of the block, in a box as tall as
+  before, and looks the same in Chromium. Firefox on a screen above 1x and
+  Safari at 1.25x or 1.5x draw it a little differently, as any 1px border,
+  and nothing after it moves. A page that coloured the line with
+  `background` sets `border-block-start-color` instead.
 
 ## 0.51.0 (2026-12-05)
 

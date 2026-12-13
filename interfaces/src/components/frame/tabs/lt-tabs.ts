@@ -1,6 +1,8 @@
 import {
   defineElement,
   derivedParts,
+  documentOf,
+  formStops,
   HostElement,
   isServerControlled,
   type Ownership,
@@ -12,6 +14,7 @@ import {
   warnAboutCopiedMark,
   warnAboutMarkup,
   watcher,
+  windowOf,
 } from "../../host-element.js"
 export const LT_TABS_TAG = "lt-tabs" as const
 
@@ -376,6 +379,22 @@ export class LtTabs extends HostElement {
    * document.
    */
   private root?: Document | ShadowRoot
+  /** The document the listeners are on, and its window. See `documentOf()`. */
+  private page?: Document
+  private view?: Window
+  /**
+   * A form the reader sent selects the tab of the first field it stops on,
+   * also under `server-controlled`, like a click, until the server answers.
+   * A field in the selected panel is the browser's to show.
+   */
+  private readonly stops = formStops((field) => {
+    const index = this.tabs.findIndex((tab) =>
+      this.panelFor(tab)?.contains(field),
+    )
+    if (index < 0 || index === this.markedIndex) return false
+    this.select(index)
+    return index === this.markedIndex
+  })
 
   connectedCallback(): void {
     /*
@@ -392,13 +411,16 @@ export class LtTabs extends HostElement {
     // Find in page, or a link to something in a panel hidden with
     // `until-found`. On the document, not on the host: a panel can be outside
     // `<lt-tabs>`, and then the event never reaches the host.
-    document.addEventListener("beforematch", this.handleBeforematch, true)
+    this.page = documentOf(this)
+    this.page.addEventListener("beforematch", this.handleBeforematch, true)
     const root = this.getRootNode() as Document | ShadowRoot
-    if (root !== document) {
+    if (root !== this.page) {
       this.root = root
       root.addEventListener("beforematch", this.handleBeforematch, true)
     }
-    window.addEventListener("hashchange", this.handleHashchange)
+    this.view = windowOf(this)
+    this.view.addEventListener("hashchange", this.handleHashchange)
+    this.stops.start(this)
     this.watch.start(this)
     this.sync()
   }
@@ -422,10 +444,13 @@ export class LtTabs extends HostElement {
     this.watch.stop()
     this.removeEventListener("click", this.handleClick, true)
     this.removeEventListener("keydown", this.handleKeydown, true)
-    document.removeEventListener("beforematch", this.handleBeforematch, true)
+    this.page?.removeEventListener("beforematch", this.handleBeforematch, true)
+    this.view?.removeEventListener("hashchange", this.handleHashchange)
+    this.page = undefined
+    this.view = undefined
     this.root?.removeEventListener("beforematch", this.handleBeforematch, true)
     this.root = undefined
-    window.removeEventListener("hashchange", this.handleHashchange)
+    this.stops.stop()
     // If the element is connected again, the address is read again.
     this.started = false
   }
@@ -619,7 +644,7 @@ export class LtTabs extends HostElement {
   private watchedIds(panels: HTMLElement[]): Set<string> {
     const ids = new Set<string>()
     if (!this.started) {
-      const hash = location.hash.slice(1)
+      const hash = windowOf(this).location.hash.slice(1)
       if (hash !== "") ids.add(hash)
       const plain = decoded(hash)
       if (plain !== null) ids.add(plain)
@@ -753,7 +778,7 @@ export class LtTabs extends HostElement {
     // through the memory, so a new connection does not take the web
     // component's writes for the server's.
     const tabs = this.tabs
-    const hash = location.hash.slice(1)
+    const hash = windowOf(this).location.hash.slice(1)
     const loading =
       !this.started &&
       tabs.length > 0 &&
@@ -1029,7 +1054,16 @@ export class LtTabs extends HostElement {
       // The server marked a tab itself. Then that applies, and the panels and
       // the tab stop are written to match it, even when nothing else gave the
       // observer another round.
+      //
+      // What stands now is the server's word, read afresh as `releasePending()`
+      // does. The memory held the first render's `aria-selected="true"` on the
+      // first tab, since the component's own `"false"` there was still marked,
+      // and an answer written as attributes, as React's commit writes only
+      // what changed, landed on the first tab. A morph strips the mark, and
+      // was right.
       if (this.markedIndex >= 0) {
+        this.selectedOwn = ownership(this)
+        this.hiddenOwn = ownership(this)
         const marked = this.derivedIndex
         this.apply(marked)
         this.alignAddress(marked)
@@ -1202,7 +1236,7 @@ export class LtTabs extends HostElement {
    * as `#attachments`, or something inside it, such as a heading in the panel.
    */
   private get addressIndex(): number {
-    const hash = location.hash.slice(1)
+    const hash = windowOf(this).location.hash.slice(1)
     if (!hash) return -1
     const target = this.byFragment(hash)
     if (!target) return -1
@@ -1238,6 +1272,7 @@ export class LtTabs extends HostElement {
     // Resolved against the page's address, not against `<base>`: with
     // `<base href="/">`, which Angular has, the path was replaced silently,
     // and with a `<base>` to another origin `replaceState` threw.
+    const { location, history } = windowOf(this)
     const url = new URL(tab.getAttribute("href") ?? "", location.href).href
     try {
       history.replaceState(history.state, "", url)
@@ -1425,6 +1460,23 @@ export class LtTabs extends HostElement {
       if (shown && tabindex === null) setAttr(panel, "tabindex", "0")
       else if (!shown && tabindex === "0") setAttr(panel, "tabindex", null)
     }
+
+    /*
+     * The focus was in a panel that is hidden now: the server moved the user
+     * on to another tab, or the app selected one. The browser's focus fixup
+     * dropped the focus on `<body>`, and a keyboard or screen reader user was
+     * left at the top of the page with nothing said. In WebKit the next keys
+     * even went into the hidden field. The selected tab is where the user
+     * goes on from, with Tab into its panel, as `<lt-rows>` gives the focus
+     * to the opener of a record the server closes. A focus anywhere else
+     * stays where it is.
+     */
+    const active = (this.getRootNode() as Document | ShadowRoot).activeElement
+    if (
+      active &&
+      [...panels].some(([panel, shown]) => !shown && panel.contains(active))
+    )
+      tabs[stop]?.focus({ preventScroll: true })
   }
 }
 

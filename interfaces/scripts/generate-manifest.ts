@@ -257,6 +257,12 @@ type BuilderFunction = Base & {
  * fixed seed, so the file is the same from build to build. The values of
  * each kind are `TRIAL_VALUES` in `builder-sample.ts`.
  */
+const isId = (v: Option) => v.type.kind === "text" && /^id$|Id$/.test(v.name)
+
+/** Whitespace in an id, as `checkedIds` refuses it. */
+const spaced = (x: unknown) =>
+  typeof x === "string" && x.trim() !== "" && /\s/.test(x)
+
 const trialValues = (v: Option) => {
   const values =
     v.type.kind === "values" ? v.type.values : TRIAL_VALUES[v.type.kind]
@@ -283,13 +289,21 @@ type Case = {
 }
 
 function combinations(options: Option[]): Record<string, unknown>[] {
-  const axes = options.map(trialValues)
+  // An id with whitespace throws, so it is tried alone and not drawn into
+  // the combinations: there it left the field with 77 combinations that
+  // return markup, of 256. An id is also tried alone as "a-b": with "x" as
+  // the only value that does not throw, a table that writes `href="#x"`
+  // could not be told from one that writes the id.
+  const axes = options.map((v) =>
+    isId(v) ? trialValues(v).filter((x) => !spaced(x)) : trialValues(v),
+  )
   const base = Object.fromEntries(
     options.flatMap((v, i) => (v.required ? [[v.name, axes[i][0]]] : [])),
   )
   const out: Record<string, unknown>[] = [{ ...base }]
-  options.forEach((v, i) => {
-    for (const value of axes[i]) out.push({ ...base, [v.name]: value })
+  options.forEach((v) => {
+    const alone = isId(v) ? [...trialValues(v), "a-b"] : trialValues(v)
+    for (const value of alone) out.push({ ...base, [v.name]: value })
   })
   // An id of a part meets the flag of that part, which a random draw does
   // not promise: `warningId` without `warning` writes nothing to compare.
@@ -496,9 +510,30 @@ function tableFor(
   return table
 }
 
+/*
+ * Whether the case throws because an id contains whitespace: an option with
+ * `stableId` that is text, as `checkedIds` in `shared.ts` refuses. The
+ * builder functions with a table refuse it too, and the table is read from
+ * the other cases. Another language checks every such option itself before
+ * it reads the table, as `Lt` in Kotlin does, and the build cases hold it to
+ * the same message.
+ */
+function refusesAnId(b: BuilderFunction, t: Case): boolean {
+  return b.options.some((v) => {
+    const value = t.options[v.name]
+    return v.stableId === true && v.type.kind === "text" && spaced(value)
+  })
+}
+
 function tables(b: BuilderFunction, cases: Case[]): ManifestTables | undefined {
-  const own = cases.filter((t) => t.builder === b.name)
-  if (own.length === 0 || own.some((t) => t.throws)) return undefined
+  const all = cases.filter((t) => t.builder === b.name)
+  // Only a case that throws on an id with whitespace may throw, and every
+  // such case must: one that does not is a builder function that does not
+  // check, and the table would say it writes the id.
+  if (all.some((t) => (t.throws !== undefined) !== refusesAnId(b, t)))
+    return undefined
+  const own = all.filter((t) => t.throws === undefined)
+  if (own.length === 0) return undefined
   // The base is the required options, and no others. A value is told by what
   // it is, so two required texts get a trial value each: with the same one,
   // the label of `navigation` was read as its id, and it got no table.

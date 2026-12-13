@@ -299,7 +299,7 @@ See [Customising](../../customising/).
 
 ## Accessibility
 
-- The focus stays on the button when the panel opens, and the next Tab goes into the panel. The rest of the page can still be used.
+- The focus stays on the button when the panel opens, and the next Tab (Option-Tab in Safari) goes into the panel. The rest of the page can still be used.
 - Do not put a form the user has to fill in inside the panel, since a press outside closes it. Use a [Dialog](../dialog/).
 - A screen reader says that the button opens something, and whether it is open. You do not write anything for it.
 
@@ -312,8 +312,9 @@ See [Customising](../../customising/).
 | The console says "the panel has no id" | Write an id on the panel, and the same one in `popovertarget` on the button |
 | The console says "found no panel" | There is no element with the class `lt-popover` in `<lt-popover>` |
 | The console says "found no button" | There is no `<button>` in `<lt-popover>` outside the panel |
+| The console says that something else keeps writing `aria-expanded` or `open` | Something binds an attribute the web component writes, such as `data-attr:aria-expanded` on the button, or `data-attr:open` without `server-controlled`, and the web component has given way. Bind `open` on `<lt-popover>` and write `server-controlled`, as in the Datastar tab |
 | An action in the menu sends another form | The menu is [inside that form](#a-menu-inside-a-form) |
 | The panel opens again when your code has removed `open` | The web component cannot see that it was you, and not an update from the server. Use `hide()`, or write `server-controlled` |
 | The panel does not stay closed when the user presses the button again | The panel has `popover`, and the button lacks `popovertarget`, so the browser takes the press for one outside. Write both |
-| In Safari, Escape closes both a dialog and the panel it is in | Move the dialog out of the panel |
+| In Safari, Escape closes both a dialog and a panel when one is inside the other | Safari closes both on one press, in either order. Move a dialog out of a panel. A panel inside a dialog has no way around it |
 | The console says "a server update replaced the panel while it was open", and the focus is lost | The panel had another id than last time. [Make the id from a key in the data](../../when-the-server-updates-the-page/#an-id-in-a-loop) |

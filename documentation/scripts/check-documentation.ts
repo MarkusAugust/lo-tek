@@ -650,6 +650,149 @@ for (const file of [
   }
 }
 
+/*
+ * What `lotek takeover` writes for a web component is TypeScript that imports
+ * the package by name. A browser runs none of it as written, and a Kotlin app,
+ * or any app without a bundler, has nothing that compiles it and resolves
+ * the names. The Kotlin page sends its readers to the takeover section, which
+ * only described an npm project. The section must say what the copy is, that
+ * it needs a build step, and what works without one.
+ */
+{
+  const webComponents = componentFolders().filter((f) =>
+    [...new Bun.Glob("lt-*.ts").scanSync(f.path)].some(
+      (file) => !file.includes(".test."),
+    ),
+  )
+  const page = read(`${DOCUMENTATION}content/docs/command-line.mdx`)
+  const start = page.indexOf("\n## takeover\n")
+  const section = page.slice(start, page.indexOf("\n## ", start + 1))
+  const says = {
+    "that the copy of a web component is TypeScript": /TypeScript/,
+    "that it needs a build step": /build step/,
+    "that the stylesheet works without one": /stylesheet/,
+  }
+  if (webComponents.length === 0 || start < 0)
+    problems.push({
+      where: "command-line.mdx",
+      what: `found ${webComponents.length} web components and ${start < 0 ? "no" : "a"} takeover section to hold to them`,
+    })
+  for (const [what, pattern] of Object.entries(says))
+    if (!pattern.test(section))
+      problems.push({
+        where: "command-line.mdx#takeover",
+        what: `does not say ${what}, as takeover writes it for ${webComponents.length} web components`,
+      })
+}
+
+/*
+ * A check the reader runs with the keyboard names the key for Safari too.
+ * Safari's Tab moves only between fields and menus unless a setting is
+ * turned on, and Option-Tab reaches the links as well. "Load the page and
+ * press Tab once" then left the focus on the page, and the skip link
+ * looked broken in one of the three engines the pages support. A table and
+ * a code block are not such a check, and are left out.
+ */
+/**
+ * The paragraphs and list items of an mdx page that tell the reader to press
+ * Tab, or say what Tab does, with the line each starts on. A
+ * sentence can start with the words, run over two lines, or say "pressing".
+ * Code, tables and comments are not such a check.
+ */
+export function tabInstructions(
+  page: string,
+): Array<{ line: number; text: string }> {
+  const found: Array<{ line: number; text: string }> = []
+  let fence: string | null = null
+  let paragraph: { line: number; text: string } | null = null
+  const end = () => {
+    if (
+      paragraph &&
+      (/\b(?:press(?:es|ing)?|with)\s+Tab\b/i.test(paragraph.text) ||
+        /(?<![-\w])Tab\b/.test(paragraph.text))
+    )
+      found.push(paragraph)
+    paragraph = null
+  }
+  const lines = page
+    .replace(/\{\/\*[\s\S]*?\*\/\}|<!--[\s\S]*?-->/g, (c) =>
+      c.replace(/[^\n]/g, " "),
+    )
+    .split("\n")
+  // The frontmatter is not prose: "Tab list" in a description is the tabs.
+  const body = lines[0] === "---" ? lines.indexOf("---", 1) + 1 : 0
+  lines.forEach((text, index) => {
+    if (index < body || /^\s*#/.test(text)) return
+    const marker = text.match(/^\s*(```|~~~)/)?.[1]
+    if (marker && (fence === null || fence === marker)) {
+      end()
+      fence = fence === null ? marker : null
+      return
+    }
+    if (fence !== null) return
+    if (
+      text.trim() === "" ||
+      /^\s*\|/.test(text) ||
+      /^\s*([-*]|\d+\.)\s/.test(text)
+    )
+      end()
+    if (text.trim() === "" || /^\s*\|/.test(text)) return
+    if (paragraph) paragraph.text += ` ${text.trim()}`
+    else paragraph = { line: index + 1, text: text.trim() }
+  })
+  end()
+  return found
+}
+
+/*
+ * The rule is fed its cases first, so a rule that went quiet stops the
+ * check. Each wrong case was missed or reported once.
+ */
+const TAB_CASES: Array<[string, number]> = [
+  ["Load the page and press Tab once.", 1],
+  ["Press Tab once to reach the skip link.", 1],
+  ["Load the page and press\nTab once.", 1],
+  ["Pressing Tab moves to the link.", 1],
+  ["- Press Tab.\n- Then Enter.", 1],
+  ["Press Tab, or Option-Tab in Safari.", 1],
+  ["~~~html\npress Tab\n~~~", 0],
+  ["```md\npress Tab\n```", 0],
+  ["{/* press Tab */}", 0],
+  ["| press Tab | in a table |", 0],
+  ["Move to it with the arrow keys.", 0],
+  ["Move to it with Tab.", 1],
+  ["The user goes on with Tab (Option-Tab in Safari).", 1],
+  ["Tab goes on to the next control.", 1],
+  ["The next Tab goes into the panel.", 1],
+  ["Choose the tab, and see the Tabs page.", 0],
+  ["Shift-Tab goes back.", 0],
+  ["---\ndescription: Tab list of links.\n---\n\nText.", 0],
+]
+for (const [page, count] of TAB_CASES)
+  if (tabInstructions(page).length !== count)
+    problems.push({
+      where: "check-documentation.ts",
+      what: `the rule for Tab found ${tabInstructions(page).length} instructions, not ${count}, in ${JSON.stringify(page)}`,
+    })
+
+let tabChecks = 0
+for (const file of [...new Bun.Glob("**/*.mdx").scanSync(DOCUMENTATION)])
+  for (const { line, text } of tabInstructions(
+    read(`${DOCUMENTATION}${file}`),
+  )) {
+    tabChecks += 1
+    if (!text.includes("Option-Tab"))
+      problems.push({
+        where: `${file}:${line}`,
+        what: "says what Tab does without Option-Tab, which Safari needs to reach a link or a button",
+      })
+  }
+if (tabChecks === 0)
+  problems.push({
+    where: "documentation/src",
+    what: "found no sentence that tells the reader to press Tab, so the rule for Safari checked nothing",
+  })
+
 // A contract for a component that has no folder is shown on no page.
 const folders = new Set(componentFolders().map((f) => f.name))
 for (const contract of CONTRACTS)
@@ -668,5 +811,5 @@ if (problems.length > 0) {
 }
 
 console.log(
-  `The documentation follows the code. ${triedClasses} Tailwind classes tried against the theme.`,
+  `The documentation follows the code. ${triedClasses} Tailwind classes tried against the theme, and ${tabChecks} sentences about Tab name Option-Tab.`,
 )

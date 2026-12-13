@@ -1,0 +1,76 @@
+{
+  "markup": [
+    {
+      "start": 1,
+      "end": 10,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/dialog/",
+      "message": "<lt-dialog> found no <dialog> as a direct child: the <dialog> is inside another element. Nothing can open as a modal, and the content stays on the page as a plain box. Put the <dialog> directly in <lt-dialog>."
+    },
+    {
+      "start": 119,
+      "end": 129,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/popover/",
+      "message": "<lt-popover> found no panel: an element with popover or the class lt-popover. Without one there is nothing to open or position. Write the panel in <lt-popover>, with an id the button points at."
+    },
+    {
+      "start": 215,
+      "end": 225,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/popover/",
+      "message": "<lt-popover> found no button: neither one with aria-controls pointing to the panel nor a <button> outside the panel. Nothing opens the popover. Write a <button> in <lt-popover> with aria-controls and popovertarget set to the panel's id."
+    },
+    {
+      "start": 325,
+      "end": 338,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/suggestion/",
+      "message": "<lt-suggestion> found no list: neither a [role=\"listbox\"] nor a .lt-suggestion__list. The options cannot be shown, filtered or chosen with the keyboard. Write the list in the field, as lt.suggestion() gives it."
+    },
+    {
+      "start": 463,
+      "end": 481,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/session-timeout/",
+      "message": "<lt-session-timeout> has warn-at=\"1800\", which is not less than expires-at=\"1500\". The warning never comes before the session expires. Make warn-at smaller than expires-at."
+    }
+  ],
+  "page": [
+    {
+      "start": 1,
+      "end": 10,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/dialog/",
+      "message": "<lt-dialog> found no <dialog> as a direct child: the <dialog> is inside another element. Nothing can open as a modal, and the content stays on the page as a plain box. Put the <dialog> directly in <lt-dialog>."
+    },
+    {
+      "start": 119,
+      "end": 129,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/popover/",
+      "message": "<lt-popover> found no panel: an element with popover or the class lt-popover. Without one there is nothing to open or position. Write the panel in <lt-popover>, with an id the button points at."
+    },
+    {
+      "start": 215,
+      "end": 225,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/popover/",
+      "message": "<lt-popover> found no button: neither one with aria-controls pointing to the panel nor a <button> outside the panel. Nothing opens the popover. Write a <button> in <lt-popover> with aria-controls and popovertarget set to the panel's id."
+    },
+    {
+      "start": 325,
+      "end": 338,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/suggestion/",
+      "message": "<lt-suggestion> found no list: neither a [role=\"listbox\"] nor a .lt-suggestion__list. The options cannot be shown, filtered or chosen with the keyboard. Write the list in the field, as lt.suggestion() gives it."
+    },
+    {
+      "start": 463,
+      "end": 481,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/session-timeout/",
+      "message": "<lt-session-timeout> has warn-at=\"1800\", which is not less than expires-at=\"1500\". The warning never comes before the session expires. Make warn-at smaller than expires-at."
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+<lt-dialog>
+  <div><dialog aria-label="Archive the job"><p>Archive job LAT-2079-0412?</p></dialog></div>
+</lt-dialog>
+<lt-popover>
+  <button type="button">Actions</button>
+  <ul><li>Archive</li></ul>
+</lt-popover>
+<lt-popover>
+  <a href="#job-actions">Actions</a>
+  <div id="job-actions" popover>Archive</div>
+</lt-popover>
+<lt-suggestion>
+  <label for="handler">Handler</label>
+  <input id="handler" name="handler">
+  <div role="status"></div>
+</lt-suggestion>
+<lt-session-timeout warn-at="1800" expires-at="1500">
+  <dialog aria-label="Your session ends soon"><p>Your session on the Lattice ends soon.</p></dialog>
+</lt-session-timeout>

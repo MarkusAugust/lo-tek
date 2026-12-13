@@ -595,3 +595,70 @@ describe("lt-tabs with the whole state, and a bare link added to the row", () =>
         expect(stops(), "tab stops").toEqual([1])
       })
 })
+
+/*
+ * The server moves the user on to the next step while the focus is in a
+ * field of the step that is now hidden. The browser's focus fixup drops the
+ * focus on `<body>`: a keyboard or screen reader user was left at the top of
+ * the page with nothing said, and in WebKit the next keys went into the
+ * hidden field. `<lt-rows server-controlled>` moves the focus to the opener of
+ * a record the server closes, and the selected tab is the like place here.
+ */
+describe("lt-tabs server-controlled, and the focus in a panel the server hides", () => {
+  beforeAll(() => {
+    defineLtTabs()
+  })
+
+  const steps = (selected: number) => `
+    <lt-tabs id="steps" server-controlled>
+      <ul class="lt-tabs__list" aria-label="Steps">
+        <li><a href="#who" id="tab-who">Who</a></li>
+        <li><a href="#where" id="tab-where">Where</a></li>
+      </ul>
+      <section class="lt-tabs__panel" id="who"${selected === 0 ? "" : ' hidden="until-found"'}>
+        <label for="name">Name</label><input id="name">
+      </section>
+      <section class="lt-tabs__panel" id="where"${selected === 1 ? "" : ' hidden="until-found"'}>
+        <label for="street">Street</label><input id="street">
+      </section>
+    </lt-tabs>`
+  const SEARCH = `<label for="search">Search</label><input id="search">`
+  const get = <T extends HTMLElement = HTMLElement>(id: string) =>
+    document.getElementById(id) as T
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 50))
+  const answer = (way: "attributes" | "Datastar" | "idiomorph") => {
+    if (way === "attributes") {
+      get("who").setAttribute("hidden", "until-found")
+      get("where").removeAttribute("hidden")
+    } else replace(way, "steps", steps(1))
+  }
+
+  for (const way of ["attributes", "Datastar", "idiomorph"] as const) {
+    it(`moves the focus to the new tab when the answer is ${way}`, async () => {
+      mount(steps(0) + SEARCH)
+      await settle()
+      await userEvent.click(get("name"))
+      await userEvent.keyboard("Vex")
+
+      answer(way)
+      await settle()
+      await userEvent.keyboard("x")
+
+      expect(get("tab-where").getAttribute("aria-selected")).toBe("true")
+      expect(document.activeElement?.id).toBe("tab-where")
+      expect(get<HTMLInputElement>("name").value).toBe("Vex")
+    })
+
+    it(`leaves a focus outside the tabs where it is when the answer is ${way}`, async () => {
+      mount(steps(0) + SEARCH)
+      await settle()
+      await userEvent.click(get("search"))
+
+      answer(way)
+      await settle()
+
+      expect(get("tab-where").getAttribute("aria-selected")).toBe("true")
+      expect(document.activeElement?.id).toBe("search")
+    })
+  }
+})

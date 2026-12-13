@@ -399,7 +399,11 @@ export type ManifestBuilder = {
     default?: string
     /**
      * The option is an id, or a list of keys ids are made from, that must be
-     * the same on every render. From schemaVersion 2.
+     * the same on every render. A text option with it refuses a value with
+     * whitespace, as JavaScript counts it, in every builder function, and one
+     * with a table refuses it before the table is read: the table was read
+     * from the cases that did not throw. An empty value, or one only of
+     * whitespace, is not refused for it. From schemaVersion 2.
      */
     stableId?: true
   })[]

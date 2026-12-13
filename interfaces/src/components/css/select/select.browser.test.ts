@@ -1,7 +1,7 @@
 /// <reference path="../../../types/css.d.ts" />
 
-import { beforeEach, describe, expect, it } from "vitest"
-import { userEvent } from "vitest/browser"
+import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { page, userEvent } from "vitest/browser"
 import {
   expectNoAccessibilityViolations,
   mount,
@@ -335,6 +335,97 @@ describe('lt-select with data-picker="styled"', () => {
         .height,
     )
   })
+})
+
+describe('lt-select with data-picker="styled" and a long option', () => {
+  // The list was as wide as its longest option, and nothing held it to the
+  // window sideways. With 200 % text at 320 pixels most of every option was
+  // outside the window. Firefox has no list in the page, and is untouched.
+  const LONG =
+    "Floor 3, seasonal, with a view of the ash market and the harbour"
+
+  afterAll(async () => {
+    document.documentElement.style.fontSize = ""
+    document.documentElement.dir = ""
+    await page.viewport(414, 896)
+  })
+
+  /**
+   * The list keeps `--lt-select-viewport-margin` from each edge of the
+   * window, unless the field itself is nearer: then it starts where the
+   * field does. It touched the end of the window.
+   */
+  function expectMargins(element: HTMLElement, box: DOMRect) {
+    const margin = Number.parseFloat(
+      getComputedStyle(element, "::picker(select)").marginTop,
+    )
+    const field = element.getBoundingClientRect()
+    const right = window.innerWidth
+    expect(box.left, "the list's left").toBeGreaterThanOrEqual(
+      Math.min(margin, field.left) - 0.5,
+    )
+    expect(right - box.right, "the list's right").toBeGreaterThanOrEqual(
+      Math.min(margin, right - field.right) - 0.5,
+    )
+  }
+
+  async function open(width: number, text: string, dir: string, place: string) {
+    await page.viewport(width, 640)
+    document.documentElement.style.fontSize = text
+    // On the page, as an RTL page writes it: Chromium places the list of a
+    // field in an RTL part of an LTR page as if it were LTR.
+    document.documentElement.dir = dir
+    document.body.innerHTML = `
+      <div style="display: flex; justify-content: ${place}; padding: 16px">
+        <select id="floor" class="lt-select" data-picker="styled"
+                aria-label="Floor" style="--lt-select-width: 12rem">
+          <option value="">Choose</option>
+          <option>${LONG}</option>
+        </select>
+      </div>
+    `
+    const element = document.getElementById("floor") as HTMLSelectElement
+    await userEvent.click(element)
+    await waitForList(element)
+    return element
+  }
+
+  for (const text of ["", "200%"])
+    for (const dir of ["ltr", "rtl"])
+      it(`keeps it inside a window of 320 pixels, ${text || "100%"} text, ${dir}`, async () => {
+        if (!hasBaseSelect) return
+        const element = await open(320, text, dir, "flex-start")
+        const option = element.options[1] as HTMLOptionElement
+        const box = option.getBoundingClientRect()
+        const range = document.createRange()
+        range.selectNodeContents(option)
+        const words = range.getBoundingClientRect()
+
+        expectMargins(element, box)
+        expect(words.left, "the text before its option").toBeGreaterThanOrEqual(
+          box.left - 0.5,
+        )
+        expect(words.right, "the text past its option").toBeLessThanOrEqual(
+          box.right + 0.5,
+        )
+        await closeList(element)
+      })
+
+  for (const dir of ["ltr", "rtl"])
+    it(`keeps it on one line in a wide window, at the end edge, ${dir}`, async () => {
+      if (!hasBaseSelect) return
+      const element = await open(1280, "", dir, "flex-end")
+      const [short, long] = [...element.options].map((o) =>
+        o.getBoundingClientRect(),
+      )
+
+      expect(long.height, "the long option wrapped").toBeCloseTo(
+        short.height,
+        0,
+      )
+      expectMargins(element, long)
+      await closeList(element)
+    })
 })
 
 describe("lt-select with the list in the page, accessibility", () => {

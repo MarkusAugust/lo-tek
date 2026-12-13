@@ -23,10 +23,15 @@ import no.lotek.html.lt
 private val FIRST = LocalDate.of(2079, 1, 1)
 private val LAST = LocalDate.of(2079, 12, 31)
 
-/** What the user should do, or nothing. The browser sends a date as 2079-05-31, and else nothing. */
-fun faultIn(typed: String): String? {
-    if (typed == "") return "Enter the delivery date"
-    val day = runCatching { LocalDate.parse(typed) }.getOrNull() ?: return "Enter a date that exists"
+/**
+ * What the user should do, or nothing. The browser sends a date as
+ * 2079-05-31, and nothing when the field is empty or has a date it cannot
+ * read, such as 31/02. [unreadable] tells the two apart.
+ */
+fun faultIn(typed: String, unreadable: Boolean = false): String? {
+    if (typed == "" && !unreadable) return "Enter the delivery date"
+    val day = runCatching { LocalDate.parse(typed) }.getOrNull()
+        ?: return "Type a date that exists, with the day, the month and the year"
     // The browser keeps to min and max, apart from Safari on an iPhone.
     return if (day in FIRST..LAST) null else "The board only takes jobs for 2079"
 }
@@ -37,6 +42,7 @@ fun FlowContent.deliveryForm(typed: String = "", fault: String? = null) {
         error = fault != null, invalid = fault != null,
     )
     form(action = "/delivery", method = FormMethod.post) {
+        id = "delivery"
         // The server checks, and the browser's own messages would come first.
         attributes["novalidate"] = ""
         div {
@@ -54,6 +60,18 @@ fun FlowContent.deliveryForm(typed: String = "", fault: String? = null) {
             if (fault != null) p { lt(Lt.errorText(), field.error); +fault }
         }
         button { lt(Lt.button()); +"Set the date" }
+    }
+    // Only the browser knows that a date was typed that it cannot read, so
+    // it says so with the form. Without the script, the server asks for a date.
+    script(type = "module") {
+        unsafe {
+            +"""
+            const form = document.getElementById("delivery")
+            form.addEventListener("formdata", ({ formData }) => {
+              if (form.elements["deliver-by"].validity.badInput) formData.set("unreadable", "deliver-by")
+            })
+            """.trimIndent()
+        }
     }
 }
 
@@ -115,8 +133,9 @@ fun main() {
             }
 
             post("/delivery") {
-                val typed = call.receiveParameters()["deliver-by"].orEmpty()
-                val fault = faultIn(typed)
+                val sent = call.receiveParameters()
+                val typed = sent["deliver-by"].orEmpty()
+                val fault = faultIn(typed, unreadable = sent["unreadable"] == "deliver-by")
                 if (fault == null) {
                     call.respondRedirect("/delivery?set=$typed")
                 } else {

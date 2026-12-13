@@ -1,4 +1,4 @@
-import { attributes, createGuard, idOrFallback } from "../shared.js"
+import { attributes, checkedIds, createGuard, idOrFallback } from "../shared.js"
 
 export const NAVIGATION_CLASS = "lt-navigation" as const
 export const NAVIGATION_LIST_CLASS = "lt-navigation__list" as const
@@ -94,6 +94,7 @@ export const navigation = Object.assign(
   }: NavigationOptions): NavigationAttributes => {
     // The fallback only matters to someone without a type check.
     const id = idOrFallback("lt.navigation()", givenId)
+    checkedIds("lt.navigation()", { id })
 
     return {
       nav: attributes({

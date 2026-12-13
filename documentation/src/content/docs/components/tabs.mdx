@@ -258,10 +258,10 @@ If the server updates the page, the web component keeps the tab the user chose. 
 | | Without the attribute | With `server-controlled` |
 | --- | --- | --- |
 | After an update from the server | The tab the user chose is still selected | The tab the server chose is selected |
-| A click, or a find in page | Selects the tab | Selects the tab, until the server answers |
+| A click, a find in page, or a form that stops on a field in a hidden panel | Selects the tab | Selects the tab, until the server answers |
 | The address | Selects a tab when the page loads, and when the address changes | Selects no tab. A click still writes to it |
 
-The server chooses a tab by writing `hidden="until-found"` on the panels of the others. The web component makes the tabs follow.
+The server chooses a tab by writing `hidden="until-found"` on the panels of the others. The web component makes the tabs follow, and a focus in a panel it hides goes to the selected tab.
 
 ## Before the component is registered
 
@@ -337,4 +337,5 @@ See [Customising](../../customising/).
 | In Safari, a tab list with several hundred tabs is slow to register | The rules that [show one panel before registration](#before-the-component-is-registered) make WebKit check the panels after it again each time the web component hides one. One list of 100 tabs registers in about 50 milliseconds, 300 in more than half a second and 1,000 in about 18 seconds |
 | The server shows only the panel of a disabled tab, and another is shown | A disabled tab cannot be selected, so the first tab that can be is shown instead |
 | A tab stays selected after an update disabled it | The user chose it, and the choice stays. Disabling stops the arrow keys and a click from choosing it again |
+| A form sent one step at a time moves the user to a later step when it is sent | The browser checks the whole form, and the web component selects the tab of the first field that is wrong. Write `formnovalidate` on the button that sends a step, and check the step on the server |
 | The tabs move a little when the page loads | The selected tab becomes bold, and wider, when the script runs. It looks right from the start when it is the first one, or when the server has written `aria-selected="true"` on it |

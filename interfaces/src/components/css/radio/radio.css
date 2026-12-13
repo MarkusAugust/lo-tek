@@ -100,6 +100,17 @@
       appearance: auto;
       background-image: none;
     }
+
+    /* The browser's own box has no border of ours, so the invalid state,
+       a border colour, is a heavier edge drawn with the outline. Close to
+       the box and not 2px out, so it is not taken for the focus ring,
+       which takes its place while the box has the focus. */
+    .lt-radio[data-state="invalid"]:not(:disabled, :focus-visible) {
+      outline-width: 2px;
+      outline-style: solid;
+      outline-color: CanvasText;
+      outline-offset: 0;
+    }
   }
 
   /* Safari stops matching `:focus-visible` when an arrow key moves the

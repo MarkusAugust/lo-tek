@@ -97,5 +97,15 @@
     .lt-pagination [aria-current="page"]:focus-visible {
       outline-color: CanvasText;
     }
+
+    /* The browser draws a disabled button in `GrayText`, and nothing else:
+       "Next" on the last page, a `<span>` with `aria-disabled`, looked like
+       a link. The same selectors as outside the mode, or the one with
+       `span` wins there on specificity. */
+    .lt-pagination button:disabled,
+    .lt-pagination [aria-disabled="true"],
+    .lt-pagination span[aria-disabled="true"] {
+      color: GrayText;
+    }
   }
 }

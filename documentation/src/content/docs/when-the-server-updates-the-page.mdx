@@ -86,7 +86,7 @@ The server then has to know what the user does as well, or the next update undoe
 <lt-tabs server-controlled data-on:tab-select="$tab = evt.detail.index">
 ```
 
-The server then writes `hidden="until-found"` on the panels of the other tabs, and the component selects the one that is left.
+The server then writes `hidden="until-found"` on the panels of the other tabs, and the component selects the one that is left. A focus in a panel that is now hidden goes to that tab.
 
 Leave the attribute out when the server updates the page for another reason, for example because someone else has changed something. The user should not lose their place then.
 

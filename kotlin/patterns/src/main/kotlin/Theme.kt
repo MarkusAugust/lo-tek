@@ -17,8 +17,8 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import kotlinx.html.*
-import kotlinx.html.InputType
 import no.lotek.*
+import no.lotek.InputType
 import no.lotek.html.lt
 // /fold
 
@@ -54,6 +54,8 @@ fun HTML.page(theme: String?, heading: String, content: FlowContent.() -> Unit) 
                   max-inline-size: 34rem;
                   padding: var(--lt-spacing-5);
                 }
+                /* As wide as the page and no wider, also with large text. */
+                main > .lt-card { align-self: stretch; }
                 """.trimIndent()
             }
         }
@@ -77,7 +79,7 @@ fun FlowContent.themePicker(theme: String?) {
             for ((value, name) in THEMES) {
                 label {
                     lt(Lt.toggleGroup.option)
-                    input(type = InputType.radio, name = "theme", classes = "lt-theme-control") {
+                    radioInput(name = "theme", classes = "lt-theme-control") {
                         this.value = value
                         checked = value == (theme ?: "auto")
                     }
@@ -125,7 +127,7 @@ private fun FlowContent.job() = section {
     }
     p { lt(Lt.paragraph()); +"The surfaces, the borders and the text all follow the choice." }
     label { lt(Lt.label()); htmlFor = "deliver-by"; +"Deliver by" }
-    input(type = InputType.date) { lt(Lt.input()); id = "deliver-by"; value = "2079-03-14" }
+    input { lt(Lt.input(type = InputType.DATE)); id = "deliver-by"; value = "2079-03-14" }
 }
 // /fold
 

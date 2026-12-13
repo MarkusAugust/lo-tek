@@ -1,4 +1,9 @@
-import { attributes, checkedKeys, idOrFallback } from "../../css/shared.js"
+import {
+  attributes,
+  checkedIds,
+  checkedKeys,
+  idOrFallback,
+} from "../../css/shared.js"
 import {
   computeFieldAttributes,
   type FieldOptions,
@@ -63,6 +68,14 @@ export const suggestion = ({
 }: SuggestionOptions) => {
   // The fallback only matters for callers without a type check.
   const id = idOrFallback("lt.suggestion()", givenId)
+  // Here and not in `computeFieldAttributes`, which `<lt-field>` applies to
+  // the server's markup, and which would name `lt.field()`.
+  checkedIds("lt.suggestion()", {
+    id,
+    helpId: field.helpId,
+    errorId: field.errorId,
+    warningId: field.warningId,
+  })
   const keys = checkedKeys("lt.suggestion()", givenKeys)
   const count = keys.length
   const computed = computeFieldAttributes({ ...field, id })
