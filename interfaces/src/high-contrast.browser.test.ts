@@ -77,18 +77,25 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
   })
 
   it("keeps the divider and the skeleton visible", async () => {
-    // Both were only a background, and backgrounds are forced to the page
-    // surface colour.
+    // The skeleton is only a background, and backgrounds are forced to the
+    // page surface colour. The divider is a border, which must be drawn in
+    // a colour that is not the surface's.
     mount(`
       <hr class="lt-divider" id="line" />
+      <hr class="lt-divider" data-variant="strong" id="strong" />
       <hr class="lt-divider" data-variant="subtle" id="subtle" />
       <div class="lt-skeleton" id="skeleton"></div>
+      <span id="canvas-text" style="color: CanvasText">p</span>
     `)
     await setHighContrast(true)
     const surface = getComputedStyle(document.body).backgroundColor
 
-    expect(style("line").backgroundColor).not.toBe(surface)
-    expect(style("subtle").backgroundColor).not.toBe(surface)
+    for (const id of ["line", "strong", "subtle"]) {
+      expect(style(id).borderTopStyle, id).toBe("solid")
+      expect(style(id).borderTopWidth, id).toBe("1px")
+      expect(style(id).borderTopColor, id).not.toBe(surface)
+      expect(style(id).borderTopColor, id).toBe(style("canvas-text").color)
+    }
     expect(style("skeleton").borderTopStyle).toBe("solid")
     expect(style("skeleton").borderTopWidth).toBe("1px")
   })

@@ -566,6 +566,14 @@ says so under "Breaking".
   holds it.** It promised what the screen reader says, which nothing
   checked. The accessibility contract now checks that the current step has
   the state current.
+- **VoiceOver reads the divider.** It went from the paragraph before an
+  `lt-divider` to the one after without the break, since the line was a
+  box 1px tall painted by its background, which VoiceOver leaves out. The
+  line is now the border at the start of the block, in a box as tall as
+  before, and looks the same in Chromium. Firefox on a screen above 1x and
+  Safari at 1.25x or 1.5x draw it a little differently, as any 1px border,
+  and nothing after it moves. A page that coloured the line with
+  `background` sets `border-block-start-color` instead.
 
 ## 0.51.0 (2026-12-05)
 
