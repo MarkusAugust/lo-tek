@@ -713,6 +713,40 @@ export class LtSuggestion extends HostElement {
         setAttr(option, "aria-selected", "false")
       }
     }
+
+    // A field copied with `cloneNode(true)` after the component wired it
+    // keeps the ids written on the first one, since only what is missing is
+    // written. The copy's field then pointed to the first list, and its list
+    // was named after the first field, without a word. An id two elements
+    // share is wrong whoever wrote it, so the warning is never a false alarm.
+    // The copy is not wired again, as a copied mark in `<lt-field>` is not.
+    warnAboutMarkup(
+      this,
+      "has an id that another element on the page has too, as a copy " +
+        "made with cloneNode(true) of a field the component has wired " +
+        "does. The field then points to the other one's list and options, " +
+        "and a screen reader names its list after the other field. Make a " +
+        "new field from a <template> or from the server's markup.",
+      () => this.sharesAnId(),
+    )
+  }
+
+  /** Whether a part has an id that comes first on another element in the root. */
+  private sharesAnId(): boolean {
+    const root = this.getRootNode() as Document | ShadowRoot
+    const parts = [
+      this.querySelector(CONTROL_SELECTOR),
+      this.querySelector(LT_SUGGESTION_PARTS.label),
+      this.listElement,
+      this.emptyElement,
+      ...this.options,
+    ]
+    return parts.some(
+      (part) =>
+        part !== null &&
+        part.id !== "" &&
+        root.getElementById?.(part.id) !== part,
+    )
   }
 
   /**

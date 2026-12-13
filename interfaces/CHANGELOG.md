@@ -226,6 +226,12 @@ says so under "Breaking".
   the option adds nothing, so `Lt.sessionTimeout` had 24 empty ones and
   `Lt.toast` an `if` around an empty `if`/`else`. What the builder
   functions return is unchanged.
+- **`<lt-suggestion>` warns when one of its parts has an id another
+  element on the page has too.** A field copied with `cloneNode(true)`
+  after the component had wired it kept the ids it wrote on the list, the
+  label and the options. The copy's field pointed to the first list, and a
+  screen reader named its list after the first field, without a word. The
+  copy is not wired again, as a copied mark in `<lt-field>` is not.
 - **The pages for the skip link and the page skeleton name Option-Tab for
   Safari.** They told the reader to press Tab to reach the skip link, and
   in Safari's default setting Tab skips links, so the check failed there.
