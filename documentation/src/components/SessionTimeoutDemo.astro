@@ -12,13 +12,15 @@ import Preview from "./Preview.astro"
 		warn-at="5"
 		expires-at="65"
 		data-ignore-morph>
-		<dialog class="lt-session-timeout__dialog" role="alertdialog" aria-labelledby="demo-session-title">
+		<dialog class="lt-session-timeout__dialog" role="alertdialog" aria-labelledby="demo-session-title"
+		        aria-describedby="demo-session-description">
 			<h2 class="lt-session-timeout__title" id="demo-session-title">Your session is ending</h2>
 			<p class="lt-session-timeout__text">
 				Your session on the Lattice ends in <span class="lt-session-timeout__count" aria-hidden="true"></span>.
 				Unsaved routes will be lost.
 			</p>
 			<span class="lt-sr-only" role="status"></span>
+			<span class="lt-session-timeout__description" id="demo-session-description" hidden></span>
 			<form method="dialog" class="lt-session-timeout__actions">
 				<button class="lt-button" value="extend">Stay connected</button>
 				<button class="lt-button" data-variant="secondary" value="logout">Log out</button>

@@ -418,7 +418,7 @@ describe("the component reports markup that does not hold together", () => {
     expect(messages(warn).some((m) => m.includes("has no name"))).toBe(true)
   })
 
-  it("the session timeout without a count, announcement or buttons", async () => {
+  it("the session timeout without a count, announcement, description or buttons", async () => {
     const warn = listen()
 
     mount(`
@@ -436,6 +436,9 @@ describe("the component reports markup that does not hold together", () => {
       true,
     )
     expect(said.some((m) => m.includes("[role=status]"))).toBe(true)
+    expect(
+      said.some((m) => m.includes(".lt-session-timeout__description")),
+    ).toBe(true)
     expect(said.some((m) => m.includes('<form method="dialog">'))).toBe(true)
   })
 
@@ -1078,11 +1081,12 @@ describe("the component reports markup that does not hold together", () => {
 
         <lt-session-timeout data-ignore-morph>
           <dialog class="lt-session-timeout__dialog" role="alertdialog"
-                  aria-labelledby="session-title">
+                  aria-labelledby="session-title" aria-describedby="session-description">
             <h2 class="lt-session-timeout__title" id="session-title">Your session is ending</h2>
             <p class="lt-session-timeout__text">Your session on the Lattice ends in
               <span class="lt-session-timeout__count" aria-hidden="true"></span>.</p>
             <span class="lt-sr-only" role="status"></span>
+            <span class="lt-session-timeout__description" id="session-description" hidden></span>
             <form method="dialog" class="lt-session-timeout__actions">
               <button class="lt-button" value="extend">Stay connected</button>
               <button class="lt-button" data-variant="secondary" value="logout">Log out</button>

@@ -22,17 +22,19 @@ Warns the user before they are logged out, and counts down the time that is left
 
     ```html
     <!-- Warns after 25 minutes without activity, and the session is over after
-         30. The web component fills in the two elements that are empty.
+         30. The web component fills in the three elements that are empty.
          "Log out" posts to the server, which ends the session. -->
     <lt-session-timeout class="lt-session-timeout" warn-at="1500" expires-at="1800"
                         data-ignore-morph>
-      <dialog class="lt-session-timeout__dialog" role="alertdialog" aria-labelledby="session-title">
+      <dialog class="lt-session-timeout__dialog" role="alertdialog" aria-labelledby="session-title"
+              aria-describedby="session-description">
         <h2 class="lt-session-timeout__title" id="session-title">Your session is ending</h2>
         <p class="lt-session-timeout__text">
           Your session on the Lattice ends in <span class="lt-session-timeout__count" aria-hidden="true"></span>.
           Unsaved routes will be lost.
         </p>
         <span class="lt-sr-only" role="status"></span>
+        <span class="lt-session-timeout__description" id="session-description" hidden></span>
         <form method="dialog" class="lt-session-timeout__actions">
           <button class="lt-button" value="extend">Stay connected</button>
           <button class="lt-button" data-variant="secondary" value="logout" formmethod="post" formaction="/log-out">Log out</button>
@@ -115,6 +117,7 @@ Warns the user before they are logged out, and counts down the time that is left
               Your session on the Lattice ends in <span {...session.count} />. Unsaved routes will be lost.
             </p>
             <span {...session.live} />
+            <span {...session.description} />
             <form {...session.actions}>
               <button {...session.extend}>Stay connected</button>
               {/* Posts to the logout on the server, which ends the session there. */}
@@ -145,13 +148,15 @@ Warns the user before they are logged out, and counts down the time that is left
                         data-ignore-morph
                         data-on:session-extend="@post('/api/extend-session')"
                         data-on:session-expired="window.location = '/log-in?reason=expired'">
-      <dialog class="lt-session-timeout__dialog" role="alertdialog" aria-labelledby="session-title">
+      <dialog class="lt-session-timeout__dialog" role="alertdialog" aria-labelledby="session-title"
+              aria-describedby="session-description">
         <h2 class="lt-session-timeout__title" id="session-title">Your session is ending</h2>
         <p class="lt-session-timeout__text">
           Your session on the Lattice ends in <span class="lt-session-timeout__count" aria-hidden="true"></span>.
           Unsaved routes will be lost.
         </p>
         <span class="lt-sr-only" role="status"></span>
+        <span class="lt-session-timeout__description" id="session-description" hidden></span>
         <form method="dialog" class="lt-session-timeout__actions">
           <button class="lt-button" value="extend">Stay connected</button>
           <button class="lt-button" data-variant="secondary" value="logout" formmethod="post" formaction="/log-out">Log out</button>
@@ -193,6 +198,7 @@ Warns the user before they are logged out, and counts down the time that is left
                     +". Unsaved routes will be lost."
                 }
                 span { lt(session.live) }
+                span { lt(session.description) }
                 form {
                     lt(session.actions)
                     attributes["method"] = "dialog"
@@ -238,6 +244,7 @@ The web component finds the parts you write by what they are:
 | The text | `lt-session-timeout__text`. A screen reader announces it, with the time in words |
 | The number | `lt-session-timeout__count`, empty, inside the text |
 | The announcement | An empty element with `role="status"` |
+| The description | `lt-session-timeout__description`, empty and `hidden`. The dialog's `aria-describedby` points at it, and the web component fills it with the text and the time in words. Without an id or `aria-describedby`, the web component writes them |
 | The buttons | Buttons in a `<form method="dialog">` |
 
 ## Keep the session on the server alive
@@ -323,7 +330,7 @@ See [Customising](../../customising/).
 ## Accessibility
 
 - Put the button that extends the session first. It is the one most people want.
-- Write a whole sentence around the number. It is announced when the warning is shown, and again when there are 2 minutes, 1 minute, 30 seconds and 10 seconds left.
+- Write a whole sentence around the number. It is read with the dialog when the warning is shown, as its description, and announced when there are 2 minutes, 1 minute, 30 seconds and 10 seconds left.
 - Write `lang` on the page. The time in the announcement, such as "1 minute and 30 seconds", is in that language.
 - When the warning closes, the focus goes back to where the user was.
 
@@ -341,4 +348,4 @@ See [Customising](../../customising/).
 | The console says "has a warn-at that is not less than expires-at" | The warning never comes. Make `warn-at` the smaller number |
 | The console says "has a warn-at or expires-at that is not a number" | The default is used. Write a number of seconds, without a unit |
 | The console says "found no `<dialog>`" | Without the dialog, the session ends without a warning. Write it inside `<lt-session-timeout>` |
-| The console says "found no `.lt-session-timeout__count`", "found no `[role=status]`" or "found no button" | [The part](#the-parts) is missing in the dialog |
+| The console says "found no `.lt-session-timeout__count`", "found no `[role=status]`", "found no `.lt-session-timeout__description`" or "found no button" | [The part](#the-parts) is missing in the dialog |

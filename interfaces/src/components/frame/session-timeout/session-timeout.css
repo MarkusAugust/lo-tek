@@ -42,6 +42,13 @@
     font-weight: var(--lt-font-weight-semibold);
   }
 
+  /* The dialog's description, which only `aria-describedby` reads. It is
+     in the markup with `hidden`, and stays out of sight when a template
+     left that out: on the page it would say the paragraph twice. */
+  .lt-session-timeout__description {
+    display: none;
+  }
+
   .lt-session-timeout__actions {
     display: flex;
     flex-wrap: wrap;

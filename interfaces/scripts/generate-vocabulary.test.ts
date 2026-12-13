@@ -145,3 +145,29 @@ test("stops on a text whose attribute is in :has(), which is on another element"
     ),
   ).toThrow(/an attribute in :has\(\)/)
 })
+
+test("leaves no pointer at an id that a snippet or a live template made a place to fill in", async () => {
+  const { snippets, liveTemplates } = await import("./generate-vocabulary")
+  // An id in the recipe becomes an empty place to fill in. Something that
+  // still points at the recipe's id then points at nothing:
+  // `aria-describedby="session-description"` beside `id="$2"`.
+  const left: string[] = []
+  const templates = liveTemplates()
+  for (const [tag, snippet] of Object.entries(snippets())) {
+    const body = snippet.body.join("\n")
+    const recipeIds = [
+      ...templates
+        .split(`<template name="${tag}" `)[1]
+        .split("</template>")[0]
+        .matchAll(/<variable name="([^"]+)"/g),
+    ].map((m) => m[1])
+    // Every attribute in HTML and ARIA that takes ids, and a link to one.
+    const pointers =
+      /\b(for|form|list|headers|popovertarget|commandfor|aria-activedescendant|aria-controls|aria-describedby|aria-details|aria-errormessage|aria-flowto|aria-labelledby|aria-owns|href)="([^"$]+)"/g
+    for (const [, attribute, value] of body.matchAll(pointers))
+      for (const token of value.replace(/^#/, "").split(/\s+/))
+        if (recipeIds.includes(token.replace(/[^A-Za-z0-9_]/g, "_")))
+          left.push(`${tag}: ${attribute}="${value}"`)
+  }
+  expect(left).toEqual([])
+})

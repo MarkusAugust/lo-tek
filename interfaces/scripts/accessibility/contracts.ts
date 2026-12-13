@@ -793,7 +793,19 @@ const sessionTimeout: Contract = {
       name: "warn",
       do: [{ clock: 1_500_000 }],
       focus: { role: "button", name: "Stay connected" },
-      within: { role: "alertdialog", name: "Your session is ending" },
+      // The time left is the dialog's description, read as it opens. The
+      // status is filled before `showModal()`, and Firefox announced nothing
+      // from it (v1-4). The description is a hidden element of its own, not
+      // the status: Firefox gives no description from `role="status"`.
+      within: {
+        role: "alertdialog",
+        name: "Your session is ending",
+        description:
+          "Your session on the Lattice ends in 5 minutes. Unsaved routes will be lost.",
+      },
+      // And the status says nothing then: Chromium read the description and
+      // the status both, and said the sentence twice.
+      quiet: true,
     },
     {
       // The countdown is announced at 2 minutes, 1 minute, 30 and 10 seconds,
@@ -812,6 +824,16 @@ const sessionTimeout: Contract = {
       name: "no status element for the countdown",
       replace: ['<span class="lt-sr-only" role="status"></span>', ""],
       failsAt: "two-minutes-left",
+    },
+    {
+      // The component does not make it, and the browser gives the dialog no
+      // description of its own.
+      name: "no description",
+      replace: [
+        '<span class="lt-session-timeout__description" id="session-description" hidden></span>',
+        "",
+      ],
+      failsAt: "warn",
     },
   ],
 }

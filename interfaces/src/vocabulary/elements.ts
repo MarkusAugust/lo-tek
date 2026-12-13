@@ -443,7 +443,7 @@ export const elements: Elements = {
   },
   "lt-session-timeout": {
     "link": "https://lo-tek.sobernetics.no/components/session-timeout/",
-    "description": "Warns before a signed-in session expires, and counts down. The renderer writes the dialog and the text inside the element: a `<dialog>` with `.lt-session-timeout__count` for the number, `[role=status]` for the announcement and the buttons in a `<form method=\"dialog\">`. Dispatches `session-warn` when the dialog opens, `session-extend` when the user wants to continue, `session-logout` when the user logs out with a button that closes the dialog, `session-expired` when time is up, and `session-activity` at most once per `activity-interval` while the user is active, so the app can keep the server session alive.",
+    "description": "Warns before a signed-in session expires, and counts down. The renderer writes the dialog and the text inside the element: a `<dialog>` with `.lt-session-timeout__count` for the number, `[role=status]` for the announcement, a hidden `.lt-session-timeout__description` that `aria-describedby` on the dialog points at, and the buttons in a `<form method=\"dialog\">`. Dispatches `session-warn` when the dialog opens, `session-extend` when the user wants to continue, `session-logout` when the user logs out with a button that closes the dialog, `session-expired` when time is up, and `session-activity` at most once per `activity-interval` while the user is active, so the app can keep the server session alive.",
     "attributes": {
       "warn-at": {
         "type": "number",
@@ -489,6 +489,11 @@ export const elements: Elements = {
       "status": {
         "selector": "[role='status']",
         "description": "The announcement. The element is left empty, and the component fills it.",
+        "content": "none"
+      },
+      "description": {
+        "selector": ".lt-session-timeout__description",
+        "description": "The dialog's description, which its `aria-describedby` points at: a hidden element, left empty, that the component fills with the paragraph and the time in words, so the time is read as the warning opens.",
         "content": "none"
       },
       "button": {

@@ -300,6 +300,54 @@ internal object Handwritten {
         )
     }
 
+    /**
+     * `Lt.sessionTimeout`. The public member and its documentation are generated in `Lt.kt` from the
+     * manifest. Written by hand since the description's id is made from the heading's when it is
+     * left out, which a table cannot say.
+     */
+    fun sessionTimeout(
+        titleId: String,
+        descriptionId: String? = null,
+        warnAt: Number? = null,
+        expiresAt: Number? = null,
+        activityInterval: Number? = null,
+    ): SessionTimeoutParts {
+        // The given ids are checked, not the one made: a blank titleId would
+        // otherwise be reported as a descriptionId the caller never passed.
+        requireIds("sessionTimeout", "titleId" to titleId, "descriptionId" to descriptionId)
+        val describedBy = descriptionId?.takeUnless { it.all(::isJsWhitespace) } ?: "$titleId-description"
+        // A number given is written, as the table this replaced wrote it, so
+        // the recipe's `warnAt = 1500` gives the `warn-at="1500"` the HTML has.
+        val host = linkedMapOf("class" to "lt-session-timeout")
+        if (warnAt != null) host["warn-at"] = jsNumber(warnAt)
+        if (expiresAt != null) host["expires-at"] = jsNumber(expiresAt)
+        if (activityInterval != null) host["activity-interval"] = jsNumber(activityInterval)
+        host["data-ignore-morph"] = ""
+        return SessionTimeoutParts(
+            host = Attributes(host),
+            dialog = Attributes(
+                linkedMapOf(
+                    "class" to "lt-session-timeout__dialog",
+                    "role" to "alertdialog",
+                    "aria-labelledby" to titleId,
+                    "aria-describedby" to describedBy,
+                ),
+            ),
+            title = Attributes(linkedMapOf("class" to "lt-session-timeout__title", "id" to titleId)),
+            text = Attributes(linkedMapOf("class" to "lt-session-timeout__text")),
+            count = Attributes(linkedMapOf("class" to "lt-session-timeout__count", "aria-hidden" to "true")),
+            live = Attributes(linkedMapOf("class" to "lt-sr-only", "role" to "status")),
+            description = Attributes(
+                linkedMapOf("class" to "lt-session-timeout__description", "id" to describedBy, "hidden" to ""),
+            ),
+            actions = Attributes(linkedMapOf("class" to "lt-session-timeout__actions", "method" to "dialog")),
+            extend = Attributes(linkedMapOf("class" to "lt-button", "value" to "extend")),
+            logout = Attributes(
+                linkedMapOf("class" to "lt-button", "data-variant" to "secondary", "value" to "logout"),
+            ),
+        )
+    }
+
     /** `Lt.term`. The public member and its documentation are generated in `Lt.kt` from the manifest. */
     fun term(id: String): TermParts {
         // A made-up id would point at nothing: only the template knows the entry's.

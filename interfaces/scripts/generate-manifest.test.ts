@@ -713,6 +713,7 @@ test("an option that is an id which must be the same on every render says so, an
       "navigation.id",
       "popover.id",
       "sessionTimeout.titleId",
+      "sessionTimeout.descriptionId",
       "suggestion.id",
       "suggestion.helpId",
       "suggestion.errorId",

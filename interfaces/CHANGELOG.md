@@ -205,6 +205,28 @@ says so under "Breaking".
   Firefox. For seven seconds the text of a message is in the page twice,
   so a test that looks for a message by its text alone finds two: look for
   it in `.lt-toast__message`.
+- **The session timeout's warning says the time left as it opens, from a
+  description the dialog points at.** The status was filled before
+  `showModal()`, and a live region that appears full has not changed:
+  Firefox and VoiceOver said the warning's name and not how much time was
+  left. `lt.sessionTimeout()` now gives `description`, a hidden
+  `lt-session-timeout__description`, and `aria-describedby` on `dialog`
+  pointing at it, with the id from the new option `descriptionId`, or
+  `<titleId>-description`. `<lt-session-timeout>` fills it with the
+  paragraph and the time in words when the warning opens and at each
+  announcement, and an alertdialog is read with its description as the
+  focus moves into it. The status is then left empty as the warning opens,
+  so Chromium does not say the sentence twice, and says it from 2 minutes
+  as before. It is not the status, since Firefox gives no description from
+  an element with `role="status"`. A description written by hand gets an
+  id and the dialog's `aria-describedby` from the web component when they
+  are missing, the id `<heading id>-description` as the builder function
+  derives it, so a morph does not change it. It is written again after a
+  morph sent it empty. What to
+  do: write `<span {...session.description}></span>` in the dialog, beside
+  the status. Markup without it works as before, with the status said as
+  the warning opens, and the web component says in the console that the
+  part is missing.
 
 ### Added
 
