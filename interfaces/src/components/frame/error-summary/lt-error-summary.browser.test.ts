@@ -1,8 +1,10 @@
 /// <reference path="../../../types/css.d.ts" />
 
+import { createElement as h, useActionState, useEffect } from "react"
+import { createRoot } from "react-dom/client"
 import { beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-
+import { lt as ltReact } from "../../../react"
 import {
   expectNoAccessibilityViolations,
   mount,
@@ -10,6 +12,8 @@ import {
 } from "../../../testing/a11y"
 import { setAddress } from "../../../testing/address"
 import { attr } from "../../../testing/markup"
+import { recipePage } from "../../../testing/recipe-pages"
+import { blocks } from "../../../testing/recipes"
 import { datastarPatch, replace } from "../../../testing/update"
 import { defineLtTabs } from "../tabs/lt-tabs"
 import { tabsWithState } from "../tabs/tabs"
@@ -1635,5 +1639,124 @@ describe("lt-error-summary when the form is swapped and focus is put back in the
 
       expect(document.activeElement).toBe(page().outside)
     })
+  })
+})
+
+/*
+ * React 19 sends a form with `<form action>` and `useActionState`. The errors
+ * come back as the action's state, there is no submit handler to call
+ * `flushSync` and `focus()` in, and the box stays visible from the first
+ * failure to the second, so the second left the focus on `<body>`: the button
+ * had it, and was disabled while the action ran. The page shows an effect on
+ * the action's state, and the component below has its lines word for word.
+ */
+describe("lt-error-summary with a React 19 form action", () => {
+  beforeAll(() => {
+    defineLtErrorSummary()
+  })
+
+  type Found = { id: string; message: string }
+
+  it("takes the focus after each failure, with the new heading, from the effect on the page", async () => {
+    const answers: Found[][] = [
+      [
+        { id: "codename", message: "Enter a codename" },
+        { id: "crew", message: "Enter the size of the crew" },
+      ],
+      [{ id: "codename", message: "Enter a codename" }],
+    ]
+    async function order(_previous: { errors: Found[] }) {
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      return { errors: answers.shift() ?? [] }
+    }
+    function Order() {
+      const [state, action, pending] = useActionState(order, { errors: [] }) // order is your action
+
+      useEffect(() => {
+        if (state.errors.length > 0) document.getElementById("errors")?.focus()
+      }, [state])
+
+      const { errors } = state
+      const box = ltReact.errorSummary({ count: errors.length, id: "errors" })
+      return h(
+        "form",
+        { action, noValidate: true },
+        h(
+          "lt-error-summary",
+          box.host,
+          h(
+            "h2",
+            box.title,
+            errors.length === 1
+              ? "The form has one error"
+              : `The form has ${errors.length} errors`,
+          ),
+          h(
+            "ul",
+            null,
+            errors.map((e) =>
+              h("li", { key: e.id }, h("a", { href: `#${e.id}` }, e.message)),
+            ),
+          ),
+        ),
+        h("input", {
+          id: "codename",
+          name: "codename",
+          "aria-label": "Codename",
+        }),
+        h("input", { id: "crew", name: "crew", "aria-label": "Crew" }),
+        h(
+          "button",
+          { id: "send", type: "submit", disabled: pending },
+          "Order the job",
+        ),
+      )
+    }
+    // The page's lines are this component's, without the comment, which the
+    // transform takes out.
+    const flat = (code: string) =>
+      code
+        .replace(/\/\/.*$/gm, "")
+        .replace(/\s+/g, " ")
+        .trim()
+    const snippet = blocks(recipePage("error-summary"), {
+      tab: "rest",
+      lang: "tsx",
+    }).find((code) => code.includes("useActionState"))
+    expect(snippet, "the snippet on the page").toBeDefined()
+    for (const line of (snippet ?? "").split("\n").map(flat).filter(Boolean))
+      expect(flat(Order.toString())).toContain(line)
+
+    const surface = mount("<div></div>").firstElementChild as HTMLElement
+    const root = createRoot(surface)
+    root.render(h(Order))
+    await settle()
+    const heard: string[] = []
+    document.addEventListener(
+      "focusin",
+      (event) => {
+        const box = event.target as HTMLElement
+        if (box.id === "errors")
+          heard.push(box.querySelector("h2")?.textContent ?? "")
+      },
+      true,
+    )
+    const sent = async (left: number) => {
+      await userEvent.click(document.getElementById("send") as HTMLElement)
+      for (let i = 0; i < 100 && answers.length !== left; i++)
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      await settle()
+    }
+
+    await sent(1)
+    expect(document.activeElement?.id, "after the first failure").toBe("errors")
+    await userEvent.click(document.getElementById("codename") as HTMLElement)
+    await sent(0)
+    expect(document.activeElement?.id, "after the second failure").toBe(
+      "errors",
+    )
+    expect(heard).toEqual(["The form has 2 errors", "The form has one error"])
+    root.unmount()
   })
 })

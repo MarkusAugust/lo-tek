@@ -256,7 +256,7 @@ The focus moves to the box when `hidden` is taken away. If the box is already vi
 
 You therefore have to hide the box and show it again, as the script in Plain HTML does, or call `focus()` on it. With Datastar, the server sends two patches in the same answer: first the box with `hidden`, and then the box without it.
 
-In React, call `focus()` yourself, and only when there are errors. Use `flushSync`, so the box has its new heading when the screen reader reads it:
+In React, call `focus()` yourself, and only when there are errors. In an `onSubmit` handler, use `flushSync`, so the box has its new heading when the screen reader reads it:
 
 ```tsx
 import { flushSync } from "react-dom"
@@ -267,6 +267,16 @@ async function onSubmit(event: React.SyntheticEvent) {
   flushSync(() => setErrors(found))
   if (found.length > 0) document.getElementById("errors")?.focus()
 }
+```
+
+With `<form action>` and `useActionState` there is no handler. Call `focus()` in an effect on the action's state, which runs after React has written the new heading:
+
+```tsx
+const [state, action, pending] = useActionState(order, { errors: [] }) // order is your action
+
+useEffect(() => {
+  if (state.errors.length > 0) document.getElementById("errors")?.focus()
+}, [state])
 ```
 
 ## Attributes and events

@@ -2227,6 +2227,12 @@
           "meta": null,
           "code": "import { flushSync } from \"react-dom\"\n\nasync function onSubmit(event: React.SyntheticEvent) {\n  event.preventDefault()\n  const found = await validate() // your own function\n  flushSync(() => setErrors(found))\n  if (found.length > 0) document.getElementById(\"errors\")?.focus()\n}",
           "section": "When the form fails again"
+        },
+        {
+          "lang": "tsx",
+          "meta": null,
+          "code": "const [state, action, pending] = useActionState(order, { errors: [] }) // order is your action\n\nuseEffect(() => {\n  if (state.errors.length > 0) document.getElementById(\"errors\")?.focus()\n}, [state])",
+          "section": "When the form fails again"
         }
       ],
       "inline": [
@@ -2241,7 +2247,11 @@
         "focus()",
         "hidden",
         "focus()",
+        "onSubmit",
         "flushSync",
+        "<form action>",
+        "useActionState",
+        "focus()",
         "<lt-error-summary>",
         "hidden",
         "data-autofocus=\"false\"",
