@@ -241,6 +241,16 @@ export class LtSuggestion extends HostElement {
   private serverChoice?: { label: string; value: string }
   /** The code the web component wrote last. If something else is there, the server wrote it. */
   private writtenCode?: string
+  /**
+   * The codes the user's own action took out of the value field, by a
+   * choice or by typing past one, since something else last wrote a code.
+   * One of them written back while the field still has the text the user
+   * left is the old answer: idiomorph writes the server's form under a field
+   * with focus, and React writes `defaultValue` again on every render.
+   */
+  private readonly replacedCodes = new Set<string>()
+  /** The text the user's last action left in the field. */
+  private userText?: string
   /** The form listened to for `reset`. Follows the field, which a patch can move. */
   private boundForm?: HTMLFormElement | null
   /**
@@ -1103,23 +1113,17 @@ export class LtSuggestion extends HostElement {
       code !== this.writtenCode &&
       code !== this.chosen?.value
     ) {
-      // Something other than the web component wrote the code: the server's
-      // word, for the text it sent with it. That is the text in the field
-      // while the choice stands, while the field has the server's text, or
-      // when the list gives that text the code. Otherwise the user has typed
-      // past the choice since: idiomorph leaves the text of a field with
-      // focus, and React writes `defaultValue` again on every render. The
-      // form sent "Crowbarx" with Crowbar's code, and the code is empty when
-      // the text is not in the list. The server's pair is kept for a reset.
-      const text = control.value
-      const sent = control.defaultValue
-      if (this.chosen || text === sent || this.codeOf(text) === code) {
-        this.serverChoice = { label: text, value: code }
-        this.chosen = this.serverChoice
+      // Something other than the web component wrote the code. It belongs
+      // to the text in the field, as the server's word, until the user acts.
+      // A code the user's own action replaced, written back while the field
+      // has the text the user left, is the old answer and not a new one: the
+      // form sent "Crowbarx", or a newly chosen Needle, with Crowbar's code.
+      if (this.replacedCodes.has(code) && control.value === this.userText) {
+        this.writeCode(valueField, this.chosen?.value ?? "")
       } else {
-        this.serverChoice =
-          sent !== "" ? { label: sent, value: code } : undefined
-        this.writeCode(valueField, "")
+        this.serverChoice = { label: control.value, value: code }
+        this.chosen = this.serverChoice
+        this.replacedCodes.clear()
       }
     }
 
@@ -1406,9 +1410,10 @@ export class LtSuggestion extends HostElement {
     if (setter) setter.call(this.control, label)
     else this.control.value = label
 
+    this.userText = label
     const valueField = this.valueField
     if (valueField) {
-      this.writeCode(valueField, value)
+      this.userCode(valueField, value)
       this.chosen = { label, value }
     }
 
@@ -1447,6 +1452,13 @@ export class LtSuggestion extends HostElement {
     valueField.dispatchEvent(new Event("change"))
   }
 
+  /** Writes the code a user's action gives, and remembers the one it replaced. */
+  private userCode(valueField: HTMLInputElement, code: string): void {
+    if (valueField.value !== "" && valueField.value !== code)
+      this.replacedCodes.add(valueField.value)
+    this.writeCode(valueField, code)
+  }
+
   /**
    * The form is reset. The browser sets the text back to the server's after
    * the event has been dispatched, so the code is set in the next turn, after
@@ -1471,6 +1483,9 @@ export class LtSuggestion extends HostElement {
             : (this.codeOf(text) ?? "")
       this.writeCode(valueField, code)
       this.chosen = code !== "" ? { label: text, value: code } : undefined
+      // The form is back to what the server sent.
+      this.replacedCodes.clear()
+      this.userText = undefined
     }, 0)
   }
 
@@ -1487,10 +1502,11 @@ export class LtSuggestion extends HostElement {
     // The user changed the text after a choice. The code no longer applies.
     // If the user types the chosen text again, after an update emptied both,
     // the code comes back at once.
+    this.userText = this.control?.value
     const valueField = this.valueField
     if (valueField && this.chosen) {
       if (this.control?.value !== this.chosen.label) {
-        this.writeCode(valueField, "")
+        this.userCode(valueField, "")
         this.chosen = undefined
       } else if (valueField.value === "") {
         this.writeCode(valueField, this.chosen.value)
