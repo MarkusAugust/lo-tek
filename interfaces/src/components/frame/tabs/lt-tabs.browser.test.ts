@@ -1875,6 +1875,8 @@ describe("a form that stops on a field in a panel that is not selected", () => {
           <section class="lt-tabs__panel" id="who">
             <label for="name">Name</label><input id="name" required${who}>
             <label for="note">Note</label><input id="note">
+            <label for="remark">Remark</label><textarea id="remark"></textarea>
+            <button type="button" id="check">Check</button>
           </section>
           <section class="lt-tabs__panel" id="where">
             <label for="street">Street</label><input id="street" required>
@@ -1947,6 +1949,43 @@ describe("a form that stops on a field in a panel that is not selected", () => {
 
     expect(selected()).toEqual([true, false])
   })
+
+  /*
+   * Only a submission counts: a press on a button that submits the form, or
+   * Enter in a field that submits it. A press on another button, or Enter in
+   * a text area, in the same task as the app's `checkValidity()` moved the
+   * user to another panel.
+   */
+  for (const [what, act] of Object.entries({
+    "a press on a button that does not submit": async (
+      sends: HTMLFormElement,
+    ) => {
+      get("check").addEventListener("click", () => sends.checkValidity())
+      await userEvent.click(get("check"))
+    },
+    "Enter in a text area": async (sends: HTMLFormElement) => {
+      get("remark").addEventListener("input", () => sends.checkValidity())
+      get("remark").focus()
+      await userEvent.keyboard("{Enter}")
+    },
+    "a press on a button outside the form": async (sends: HTMLFormElement) => {
+      get("elsewhere").insertAdjacentHTML(
+        "afterend",
+        '<button type="button" id="theme">Theme</button>',
+      )
+      get("theme").addEventListener("click", () => sends.checkValidity())
+      await userEvent.click(get("theme"))
+    },
+  }))
+    it(`selects nothing on ${what} when the app asks in the same task`, async () => {
+      const sends = form()
+      await settled()
+      await act(sends)
+      await settled()
+
+      expect(selected()).toEqual([true, false])
+      expect(document.activeElement?.id).not.toBe("street")
+    })
 
   it("selects the tab, and leaves the focus to an app that prevents the event", async () => {
     form()

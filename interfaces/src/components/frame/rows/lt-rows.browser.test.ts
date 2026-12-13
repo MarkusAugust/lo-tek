@@ -582,6 +582,20 @@ describe("lt-rows", () => {
       expect(document.activeElement?.id).toBe("a1")
     })
 
+    it("opens nothing on a press on a button that does not submit, when the app asks in the same task", async () => {
+      const sends = form()
+      get("#other").insertAdjacentHTML(
+        "afterend",
+        '<button type="button" id="check">Check</button>',
+      )
+      await settled()
+      get("#check").addEventListener("click", () => sends.checkValidity())
+      await userEvent.click(get("#check"))
+      await settled()
+      expect([shown("A"), shown("B")]).toEqual([false, false])
+      expect(document.activeElement?.id).not.toBe("a1")
+    })
+
     it("opens nothing when the app asks while the reader types", async () => {
       const sends = form()
       await settled()

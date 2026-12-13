@@ -610,6 +610,49 @@ export function watcher(
 }
 
 /**
+ * The form a press or a key sends: a press on a button that submits it, or
+ * Enter in a field that submits it implicitly. Enter on a button comes as a
+ * press, and in a text area it is a new line.
+ */
+function sentForm(event: Event): HTMLFormElement | null {
+  const target = event.composedPath()[0]
+  if (event instanceof KeyboardEvent)
+    return event.key === "Enter" &&
+      target instanceof HTMLInputElement &&
+      !NO_IMPLICIT_SUBMISSION.has(target.type)
+      ? target.form
+      : null
+  const submitter =
+    target instanceof Element ? target.closest("button, input") : null
+  if (submitter instanceof HTMLButtonElement)
+    return submitter.type === "submit" ? submitter.form : null
+  if (submitter instanceof HTMLInputElement)
+    return submitter.type === "submit" || submitter.type === "image"
+      ? submitter.form
+      : null
+  return null
+}
+
+/** The inputs where Enter does not send the form: buttons and files. */
+const NO_IMPLICIT_SUBMISSION = new Set([
+  "button",
+  "reset",
+  "submit",
+  "image",
+  "file",
+])
+
+/** The form a field belongs to, also through its `form` attribute. */
+function formOf(field: EventTarget | null): HTMLFormElement | null {
+  return field instanceof HTMLInputElement ||
+    field instanceof HTMLSelectElement ||
+    field instanceof HTMLTextAreaElement ||
+    field instanceof HTMLButtonElement
+    ? field.form
+    : null
+}
+
+/**
  * Shows the field a form the reader sent stops on, when a component has hidden
  * what the field is in: a closed record in `<lt-rows>`, the panel of a tab
  * that is not selected in `<lt-tabs>`.
@@ -622,36 +665,34 @@ export function watcher(
  * time WebKit has decided that it cannot, unless the app prevented the event
  * to show the message itself.
  *
- * Only the first `invalid` after the reader pressed a button or Enter: the
- * browser goes to the first field that is wrong, the others wait their turn,
- * and `checkValidity()`, which an app calls while the reader types, sends the
- * same event and must not move anything. `invalid` does not leave a shadow
- * root, so it is heard on the host's.
+ * Only the first `invalid` of a form the reader is sending: the browser
+ * goes to the first field that is wrong, and the others wait their turn.
+ * `checkValidity()`, which an app calls while the reader types or presses
+ * another button, sends the same event and must not move anything. A send is
+ * a press on a button that submits that form, or Enter in a field of it that
+ * submits it. A press on any button and any Enter counted before, and an app
+ * that checked the form on a `type="button"`, or on input from Enter in a
+ * text area, moved the reader to another panel. `requestSubmit()` from a
+ * script is not seen, and is the app's to follow. `invalid` does not leave a
+ * shadow root, so it is heard on the host's.
  */
 export function formStops(reveal: (field: HTMLElement) => boolean): {
   start(host: Element): void
   stop(): void
 } {
-  let sending = false
+  let sending: HTMLFormElement | null = null
   let root: Document | ShadowRoot | undefined
   const send = (event: Event): void => {
-    const target = event.composedPath()[0]
-    const sends =
-      event instanceof KeyboardEvent
-        ? event.key === "Enter"
-        : target instanceof Element &&
-          target.closest(
-            "button, input[type='submit'], input[type='image']",
-          ) !== null
-    if (!sends) return
-    sending = true
+    const form = sentForm(event)
+    if (!form) return
+    sending = form
     setTimeout(() => {
-      sending = false
+      sending = null
     })
   }
   const invalid = (event: Event): void => {
-    if (!sending) return
-    sending = false
+    if (!sending || formOf(event.target) !== sending) return
+    sending = null
     const field = event.target
     const heardIn = event.currentTarget as Document | ShadowRoot
     if (!(field instanceof HTMLElement) || !reveal(field)) return
@@ -674,7 +715,7 @@ export function formStops(reveal: (field: HTMLElement) => boolean): {
       window.removeEventListener("keydown", send, true)
       root?.removeEventListener("invalid", invalid, true)
       root = undefined
-      sending = false
+      sending = null
     },
   }
 }
