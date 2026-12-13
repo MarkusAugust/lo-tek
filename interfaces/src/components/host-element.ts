@@ -610,6 +610,76 @@ export function watcher(
 }
 
 /**
+ * Shows the field a form the reader sent stops on, when a component has hidden
+ * what the field is in: a closed record in `<lt-rows>`, the panel of a tab
+ * that is not selected in `<lt-tabs>`.
+ *
+ * The browser cannot focus a hidden field, and does not reveal
+ * `hidden="until-found"` for its own validation, so the send stopped with
+ * nothing on the screen and a line in the console. Without JavaScript nothing
+ * is hidden, and the browser goes to the field. `reveal` shows it and says
+ * whether it did. The field then gets the focus in the next task, by which
+ * time WebKit has decided that it cannot, unless the app prevented the event
+ * to show the message itself.
+ *
+ * Only the first `invalid` after the reader pressed a button or Enter: the
+ * browser goes to the first field that is wrong, the others wait their turn,
+ * and `checkValidity()`, which an app calls while the reader types, sends the
+ * same event and must not move anything. `invalid` does not leave a shadow
+ * root, so it is heard on the host's.
+ */
+export function formStops(reveal: (field: HTMLElement) => boolean): {
+  start(host: Element): void
+  stop(): void
+} {
+  let sending = false
+  let root: Document | ShadowRoot | undefined
+  const send = (event: Event): void => {
+    const target = event.composedPath()[0]
+    const sends =
+      event instanceof KeyboardEvent
+        ? event.key === "Enter"
+        : target instanceof Element &&
+          target.closest(
+            "button, input[type='submit'], input[type='image']",
+          ) !== null
+    if (!sends) return
+    sending = true
+    setTimeout(() => {
+      sending = false
+    })
+  }
+  const invalid = (event: Event): void => {
+    if (!sending) return
+    sending = false
+    const field = event.target
+    const heardIn = event.currentTarget as Document | ShadowRoot
+    if (!(field instanceof HTMLElement) || !reveal(field)) return
+    setTimeout(() => {
+      if (!event.defaultPrevented && heardIn.activeElement !== field)
+        field.focus()
+    })
+  }
+  return {
+    start(host) {
+      this.stop()
+      const at = host.getRootNode()
+      root = at instanceof ShadowRoot ? at : document
+      window.addEventListener("click", send, true)
+      window.addEventListener("keydown", send, true)
+      root.addEventListener("invalid", invalid, true)
+    },
+    stop() {
+      window.removeEventListener("click", send, true)
+      window.removeEventListener("keydown", send, true)
+      root?.removeEventListener("invalid", invalid, true)
+      root = undefined
+      sending = false
+    },
+  }
+}
+
+/**
  * Puts `open` back on a `<dialog>` that is still in the top layer, when a
  * morph took the attribute the server never sent, and says whether it did.
  *

@@ -1,5 +1,6 @@
 import {
   defineElement,
+  formStops,
   HostElement,
   isServerControlled,
   markWritten,
@@ -98,11 +99,6 @@ export class LtRows extends HostElement {
    */
   private pressed: Element | null = null
   private pressedTimer: ReturnType<typeof setTimeout> | undefined
-  /**
-   * The reader is pressing a button or Enter, which is how a form is sent. The
-   * first field the browser stops on is the one that is shown.
-   */
-  private sending = false
   /** Whether the last round put back an `open` an update had removed. */
   private repaired = false
   /**
@@ -150,20 +146,23 @@ export class LtRows extends HostElement {
       attributeFilter: ["open", "name", "hidden", "aria-hidden", "class", "id"],
     },
   )
-  /** Where `invalid` is heard: it does not leave a shadow root. */
-  private heardIn: Document | ShadowRoot | undefined
+  /** A form the reader sent opens the record of the first field it stops on. */
+  private readonly stops = formStops((field) => {
+    const body = this.recordOf(field)
+    if (!body || this.opener(body)?.open !== false) return false
+    if (!this.content(body)?.contains(field)) return false
+    this.say([body], true)
+    return true
+  })
 
   connectedCallback(): void {
     this.addEventListener("click", this.handleClick, true)
     this.addEventListener("focusin", this.handleFocusIn)
     this.addEventListener("focusout", this.handleFocusOut)
     this.addEventListener("beforematch", this.handleMatch)
-    window.addEventListener("click", this.handleSend, true)
-    window.addEventListener("keydown", this.handleSend, true)
     window.addEventListener("click", this.handleClickDone)
     window.addEventListener("hashchange", this.handleHash)
-    this.heardIn = this.root()
-    this.heardIn.addEventListener("invalid", this.handleInvalid, true)
+    this.stops.start(this)
     this.watch.start(this)
     this.sync()
   }
@@ -173,17 +172,14 @@ export class LtRows extends HostElement {
     this.removeEventListener("focusin", this.handleFocusIn)
     this.removeEventListener("focusout", this.handleFocusOut)
     this.removeEventListener("beforematch", this.handleMatch)
-    window.removeEventListener("click", this.handleSend, true)
-    window.removeEventListener("keydown", this.handleSend, true)
     window.removeEventListener("click", this.handleClickDone)
     window.removeEventListener("hashchange", this.handleHash)
-    this.heardIn?.removeEventListener("invalid", this.handleInvalid, true)
+    this.stops.stop()
     this.watch.stop()
     clearTimeout(this.pressedTimer)
     this.revealing = undefined
     this.held = null
     this.pressed = null
-    this.sending = false
   }
 
   attributeChangedCallback(): void {
@@ -463,44 +459,6 @@ export class LtRows extends HostElement {
         this.revealing = undefined
         if (this.isConnected) this.sync()
       })
-  }
-
-  /**
-   * The reader pressed a button, or Enter: what comes of it in this turn can be
-   * a form that stops on a field. `checkValidity()`, which an app calls while
-   * the reader types, sends the same `invalid`, and must not open anything.
-   */
-  private handleSend = (event: Event): void => {
-    const target = event.composedPath()[0]
-    const sends =
-      event instanceof KeyboardEvent
-        ? event.key === "Enter"
-        : target instanceof Element &&
-          target.closest("button, input[type='submit'], input[type='image']")
-    if (!sends) return
-    this.sending = true
-    setTimeout(() => {
-      this.sending = false
-    })
-  }
-
-  private handleInvalid = (event: Event): void => {
-    if (!this.sending) return
-    // The browser goes to the first field that is wrong, wherever it is. The
-    // others wait their turn.
-    this.sending = false
-    const field = event.target as HTMLElement
-    const body = this.recordOf(field)
-    if (!body || this.opener(body)?.open !== false) return
-    if (!this.content(body)?.contains(field)) return
-    this.say([body], true)
-    // WebKit has decided by now that the field cannot get focus. Only when the
-    // browser was going to say so itself: an app that prevents the event does
-    // its own.
-    setTimeout(() => {
-      if (!event.defaultPrevented && this.root().activeElement !== field)
-        field.focus()
-    })
   }
 
   private handleHash = (): void => {

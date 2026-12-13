@@ -1,6 +1,7 @@
 /// <reference path="../../../types/css.d.ts" />
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { userEvent } from "vitest/browser"
 
 import {
   expectNoAccessibilityViolations,
@@ -1847,5 +1848,125 @@ describe("lt-tabs and a disabled tab the markup would start on", () => {
 
     expect(selected()).toEqual([false, true, false])
     expect(hidden()).toEqual([true, false, true])
+  })
+})
+
+/*
+ * One form across the panels, sent with an empty `required` field in a panel
+ * that is not selected. The browser does not reveal `hidden="until-found"` for
+ * its own validation, so the send stopped with nothing on the screen: the tab
+ * was not selected, the field was not focused, and only the console said
+ * why. Without JavaScript every panel is shown, and the browser goes to the
+ * field. `<lt-rows>` opens a closed record on the same `invalid`.
+ */
+describe("a form that stops on a field in a panel that is not selected", () => {
+  beforeAll(() => {
+    defineLtTabs()
+  })
+
+  const form = (host = "", who = ' value="Vex"') => {
+    mount(`
+      <form>
+        <lt-tabs${host}>
+          <ul class="lt-tabs__list" aria-label="Steps">
+            <li><a href="#who">Who</a></li>
+            <li><a href="#where">Where</a></li>
+          </ul>
+          <section class="lt-tabs__panel" id="who">
+            <label for="name">Name</label><input id="name" required${who}>
+            <label for="note">Note</label><input id="note">
+          </section>
+          <section class="lt-tabs__panel" id="where">
+            <label for="street">Street</label><input id="street" required>
+          </section>
+        </lt-tabs>
+        <button id="send">Send</button>
+      </form>
+      <label for="elsewhere">Elsewhere</label><input id="elsewhere">`)
+    const form = document.querySelector("form") as HTMLFormElement
+    form.addEventListener("submit", (event) => event.preventDefault())
+    return form
+  }
+  const get = <T extends HTMLElement = HTMLElement>(id: string) =>
+    document.getElementById(id) as T
+  const settled = async () => {
+    await paint()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await waitForPaint()
+  }
+
+  for (const [how, send] of Object.entries({
+    "a press on the button": () => userEvent.click(get("send")),
+    "Enter on the button": async () => {
+      get("send").focus()
+      await userEvent.keyboard("{Enter}")
+    },
+    "Enter in another field": async () => {
+      get("note").focus()
+      await userEvent.keyboard("{Enter}")
+    },
+  }))
+    it(`selects the tab of the field on ${how}, and goes to it`, async () => {
+      form()
+      await settled()
+      const told: number[] = []
+      document
+        .querySelector("lt-tabs")
+        ?.addEventListener("tab-select", (event) =>
+          told.push((event as CustomEvent<{ index: number }>).detail.index),
+        )
+      await send()
+      await settled()
+
+      expect(selected()).toEqual([false, true])
+      expect(get("street").checkVisibility()).toBe(true)
+      expect(document.activeElement?.id).toBe("street")
+      expect(told).toEqual([1])
+    })
+
+  it("leaves the tab when the field is in the selected panel", async () => {
+    form("", "")
+    await settled()
+    await userEvent.click(get("send"))
+    await settled()
+
+    expect(selected()).toEqual([true, false])
+    expect(document.activeElement?.id).toBe("name")
+  })
+
+  it("selects nothing when the app asks while the reader types", async () => {
+    const sends = form()
+    await settled()
+    get("elsewhere").addEventListener("input", () => {
+      sends.checkValidity()
+      sends.reportValidity()
+    })
+    get("elsewhere").focus()
+    await userEvent.keyboard("x")
+    await settled()
+
+    expect(selected()).toEqual([true, false])
+  })
+
+  it("selects the tab, and leaves the focus to an app that prevents the event", async () => {
+    form()
+    await settled()
+    get("street").addEventListener("invalid", (event) => event.preventDefault())
+    await userEvent.click(get("send"))
+    await settled()
+
+    expect(selected()).toEqual([false, true])
+    expect(document.activeElement?.id).not.toBe("street")
+  })
+
+  it("lets the selection stand under server-controlled, as a click does", async () => {
+    form(" server-controlled")
+    await settled()
+    await userEvent.click(get("send"))
+    await settled()
+
+    expect(selected()).toEqual([false, true])
+    expect(get("where").hasAttribute("hidden")).toBe(false)
+    expect(document.activeElement?.id).toBe("street")
   })
 })

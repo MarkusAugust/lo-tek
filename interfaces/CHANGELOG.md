@@ -499,6 +499,13 @@ says so under "Breaking".
   every engine when a button stood before the summary, and in Firefox also
   when the summary came first. A field the user had started typing in
   before the script arrived lost the focus the same way.
+- **`lt-tabs` selects the tab of the field a form the user sent stops on.**
+  The browser does not reveal a panel hidden with `hidden="until-found"` for
+  its own validation, so a form with an empty `required` field in a panel
+  that was not selected stopped with nothing on the screen, and only the
+  console said why. The tab is now selected and the field gets the focus, as
+  `lt-rows` does for a closed record. A form sent one step at a time needs
+  `formnovalidate` on the button that sends a step, as the tabs page says.
 
 ## 0.51.0 (2026-12-05)
 

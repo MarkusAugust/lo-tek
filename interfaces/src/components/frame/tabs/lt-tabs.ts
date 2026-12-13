@@ -1,6 +1,7 @@
 import {
   defineElement,
   derivedParts,
+  formStops,
   HostElement,
   isServerControlled,
   type Ownership,
@@ -376,6 +377,19 @@ export class LtTabs extends HostElement {
    * document.
    */
   private root?: Document | ShadowRoot
+  /**
+   * A form the reader sent selects the tab of the first field it stops on,
+   * also under `server-controlled`, like a click, until the server answers.
+   * A field in the selected panel is the browser's to show.
+   */
+  private readonly stops = formStops((field) => {
+    const index = this.tabs.findIndex((tab) =>
+      this.panelFor(tab)?.contains(field),
+    )
+    if (index < 0 || index === this.markedIndex) return false
+    this.select(index)
+    return index === this.markedIndex
+  })
 
   connectedCallback(): void {
     /*
@@ -399,6 +413,7 @@ export class LtTabs extends HostElement {
       root.addEventListener("beforematch", this.handleBeforematch, true)
     }
     window.addEventListener("hashchange", this.handleHashchange)
+    this.stops.start(this)
     this.watch.start(this)
     this.sync()
   }
@@ -426,6 +441,7 @@ export class LtTabs extends HostElement {
     this.root?.removeEventListener("beforematch", this.handleBeforematch, true)
     this.root = undefined
     window.removeEventListener("hashchange", this.handleHashchange)
+    this.stops.stop()
     // If the element is connected again, the address is read again.
     this.started = false
   }
