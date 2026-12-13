@@ -192,6 +192,11 @@ says so under "Breaking".
   field stays empty, while the component writes the text of the chosen
   option in it, so the form sends the text twice and no code. The rule,
   `value-without-field`, is still a warning.
+- **The Kotlin source of `Lt` in the sources jar has no empty branches.**
+  The generator wrote an `if` for every option in every part, also where
+  the option adds nothing, so `Lt.sessionTimeout` had 24 empty ones and
+  `Lt.toast` an `if` around an empty `if`/`else`. What the builder
+  functions return is unchanged.
 - **A field, a suggestion or a radio group that an anatomy marks as required
   gets `required` on its control.** The label or the legend showed the
   marker, and the control did not say it, which `lotek check` notes. An

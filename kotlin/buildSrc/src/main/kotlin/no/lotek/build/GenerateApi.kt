@@ -459,19 +459,34 @@ class Generator(manifest: Map<String, Any?>) {
                     out.append("$indent}\n")
                 }
                 "text", "number" -> {
+                    // A branch is written only where it has a statement. The
+                    // manifest gives the option an entry in the table of every
+                    // part, also one it adds nothing to, and `Lt.kt` is read in
+                    // the sources jar: `Lt.sessionTimeout` had 24 empty `if`s.
                     val template = t["template"] as Map<String, Any?>? ?: emptyMap()
-                    val empty = t["empty"] as Map<String, Any?>?
-                    out.append("${indent}if ($id != null) {\n")
-                    if (empty != null && o.kind == "text") {
-                        out.append("$indent    if ($id.isEmpty()) {\n")
-                        out.append(statements(b, map, empty, "$indent        "))
-                        out.append("$indent    } else {\n")
-                        out.append(statements(b, map, template, "$indent        "))
-                        out.append("$indent    }\n")
-                    } else {
-                        out.append(statements(b, map, template, "$indent    "))
+                    val empty = (t["empty"] as Map<String, Any?>?)?.takeIf { o.kind == "text" }
+                    val whenGiven = statements(b, map, template, "$indent    ")
+                    val whenEmpty = statements(b, map, empty ?: emptyMap(), "$indent    ")
+                    when {
+                        empty == null || whenEmpty == whenGiven -> if (whenGiven.isNotEmpty()) {
+                            out.append("${indent}if ($id != null) {\n").append(whenGiven).append("$indent}\n")
+                        }
+                        whenEmpty.isEmpty() -> {
+                            out.append("${indent}if ($id != null && $id.isNotEmpty()) {\n").append(whenGiven).append("$indent}\n")
+                        }
+                        whenGiven.isEmpty() -> {
+                            out.append("${indent}if ($id != null && $id.isEmpty()) {\n").append(whenEmpty).append("$indent}\n")
+                        }
+                        else -> {
+                            out.append("${indent}if ($id != null) {\n")
+                            out.append("$indent    if ($id.isEmpty()) {\n")
+                            out.append(statements(b, map, empty, "$indent        "))
+                            out.append("$indent    } else {\n")
+                            out.append(statements(b, map, template, "$indent        "))
+                            out.append("$indent    }\n")
+                            out.append("$indent}\n")
+                        }
                     }
-                    out.append("$indent}\n")
                 }
             }
         }
