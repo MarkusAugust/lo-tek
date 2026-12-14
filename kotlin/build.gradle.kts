@@ -283,6 +283,15 @@ tasks.test {
     inputs.files(publishedJars.map { jars -> jars.map { it.second.file } }).withPathSensitivity(PathSensitivity.NONE)
     inputs.file(rootDir.resolve("../LICENSE")).withPathSensitivity(PathSensitivity.NONE)
     systemProperty("licence", rootDir.resolve("../LICENSE").absolutePath)
+    // `lotek.jar` as the release builds it, and what `:cli` bundles in it.
+    val cli = project(":cli")
+    val fatJar = cli.tasks.named<Jar>("fatJar")
+    dependsOn(fatJar)
+    inputs.file(fatJar.flatMap { it.archiveFile }).withPathSensitivity(PathSensitivity.NONE)
+    val bundled = cli.configurations.named("runtimeClasspath").flatMap { it.incoming.artifacts.resolvedArtifacts }.map { artifacts ->
+        artifacts.mapNotNull { it.id.componentIdentifier as? org.gradle.api.artifacts.component.ModuleComponentIdentifier }.joinToString(",") { "${it.group}:${it.module}" }
+    }
+    jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-DlotekJar=${fatJar.get().archiveFile.get().asFile.absolutePath}", "-Dbundled=${bundled.get()}") })
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             val jars = publishedJars.get().joinToString(File.pathSeparator) { (id, artifact) -> "$id@${artifact.classifier.orEmpty()}=${artifact.file.absolutePath}" }

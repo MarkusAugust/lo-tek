@@ -321,7 +321,9 @@ says so under "Breaking".
   `lo-tek-interfaces`, `lo-tek-kotlinx-html`, `lo-tek-cli` and
   `lo-tek-gradle-plugin`, and `lotek.jar` on GitHub. Until now only the POM
   named MIT, so a project that passed the jars on had to add the text
-  itself.
+  itself. `lotek.jar` also has the licence texts and notices of the
+  libraries it bundles, Chicory and the Kotlin standard library with
+  JetBrains' annotations, under `META-INF/licenses/<group>/<artifact>/`.
 
 - **`lotek check` no longer says a muted paragraph looks the same as a
   help text.** For a help text without a variant that no field points to,
