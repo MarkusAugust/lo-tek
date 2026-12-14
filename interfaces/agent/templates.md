@@ -178,10 +178,7 @@ that wants to decide for itself sets `data-theme="light"` or
 rule of your own goes in `@media screen`, or it is printed too.
 
 The attribute is a **theme boundary** and works on any element, not only on
-the root. One theme can sit inside another, both ways.
-
-This is what an embedded component should use. When you put LO-TEK into a page
-you do not control, set the attribute on the component's own root element:
+the root. One theme can sit inside another, both ways:
 
 ```html
 <div data-theme="light">
@@ -189,19 +186,25 @@ you do not control, set the attribute on the component's own root element:
 </div>
 ```
 
-The component is then light whatever the device is set to, and the host is
-left alone.
+A theme for the whole page goes on `<html>`, not on `<body>` or an app's outer
+element: the window's scrollbars follow the root.
 
-**The host's CSS stops at the boundary.** The host often has rules without a
-layer, such as `button { background: none; border: none }` or a normalize, and
-they beat `@layer lotek`. In that case, set `data-lt-boundary` on the same
-root element:
+**When you put LO-TEK into a page you do not control,** set both
+`data-lt-boundary` and `data-theme` on the component's own root element:
 
 ```html
 <div data-lt-boundary data-theme="light">
   <button class="lt-button">Save</button>
 </div>
 ```
+
+The component is then light whatever the device is set to, and the host is
+left alone. `data-lt-boundary` does two things. It keeps LO-TEK's
+`color-scheme` off the host's root, which would otherwise turn the host's
+scrollbars and form controls dark on a dark device. And it stops the host's
+CSS: the host often has rules without a layer, such as
+`button { background: none; border: none }` or a normalize, and they beat
+`@layer lotek`.
 
 Below the root element the browser then ignores the host's CSS without a
 layer, unless a rule of the host's wins on specificity as described below, and
@@ -227,7 +230,8 @@ options of the theme picker below. Do not write `color-scheme` yourself:
 outside a layer it beats `@layer lotek`, and the browser's surfaces stop
 following a chosen theme. The property is inherited, so on a page with an
 element with `data-lt-boundary` and no theme picker, LO-TEK does not set it on
-the root from the system: there the package is only a guest.
+the root from the system, where the package is only a guest, but on the
+boundary element.
 
 ### Letting the user choose a theme
 
