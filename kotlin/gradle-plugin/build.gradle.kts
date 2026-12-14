@@ -55,6 +55,8 @@ gradlePlugin {
     }
 }
 
+val repository = rootDir.resolve("..")
+
 tasks.test {
     useJUnitPlatform()
     // A build that fails inside a test carries its whole output in the
@@ -63,5 +65,33 @@ tasks.test {
     testLogging {
         events("failed")
         exceptionFormat = TestExceptionFormat.FULL
+        showStandardStreams = true
     }
+    filter { excludeTestsMatching("no.lotek.gradle.WriteReleased") }
+    // `PromiseTest` runs the consumer build of the last release, `released/gradle/`.
+    systemProperty("lotek.repository", repository.absolutePath)
+    inputs.files(fileTree(repository.resolve("released"))).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(repository.resolve("interfaces/package.json")).withPathSensitivity(PathSensitivity.NONE)
+}
+
+/*
+ * The Gradle part of the record, `released/gradle/`, from the plugin as it
+ * is. `prepare-version` runs it at a release, with the same command as the JVM
+ * part in `promise`:
+ *
+ *     (cd kotlin && ./gradlew writeReleased -Plotek.package=../interfaces)
+ */
+tasks.register<Test>("writeReleased") {
+    group = "release"
+    description = "Writes released/gradle/: a consumer build that uses every task and property of the plugin."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform()
+    filter { includeTestsMatching("no.lotek.gradle.WriteReleased") }
+    systemProperty("lotek.repository", repository.absolutePath)
+    testLogging {
+        showStandardStreams = true
+        exceptionFormat = TestExceptionFormat.FULL
+    }
+    outputs.upToDateWhen { false }
 }
