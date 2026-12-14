@@ -50,10 +50,18 @@ class PromiseTest {
         return faults
     }
 
+    /**
+     * Whether this is the release itself: the versions are equal, and
+     * "Unreleased" in the changelog is empty, as `prepare-version` leaves it.
+     * The versions alone are equal until the next release is prepared. The
+     * same rule as `isRelease` in `kotlin/promise`.
+     */
     private fun isRelease(): Boolean {
         val recorded = File(ReleasedGradle.released, "version").readText().trim()
         val pkg = (JsonSlurper().parse(File(ReleasedGradle.repository, "interfaces/package.json")) as Map<*, *>)["version"]
-        return recorded == pkg
+        val changelog = File(ReleasedGradle.repository, "interfaces/CHANGELOG.md").readText()
+        val unreleased = changelog.substringAfter("## Unreleased\n", "").lineSequence().takeWhile { !it.startsWith("## ") }
+        return recorded == pkg && unreleased.all { it.isBlank() }
     }
 
     private fun acceptedFaults(): Set<String> {

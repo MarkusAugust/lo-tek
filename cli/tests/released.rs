@@ -240,7 +240,18 @@ fn every_command_line_the_last_release_accepted_is_accepted() {
                 &std::fs::read_to_string(repository().join("interfaces/package.json")).unwrap(),
             )
             .unwrap();
-            if package.get("version").and_then(Json::as_str) == Some(version.trim()) {
+            // The release itself, as `prepare-version` leaves it: the same version, and nothing
+            // under "Unreleased". The versions alone are equal until the next release is prepared.
+            let changelog =
+                std::fs::read_to_string(repository().join("interfaces/CHANGELOG.md")).unwrap();
+            let unreleased = changelog
+                .split_once("## Unreleased\n")
+                .map_or("", |(_, after)| after);
+            let empty = unreleased
+                .lines()
+                .take_while(|l| !l.starts_with("## "))
+                .all(|l| l.trim().is_empty());
+            if empty && package.get("version").and_then(Json::as_str) == Some(version.trim()) {
                 if text != written() {
                     faults.push("promise › record › released/cli.json: differs from what LOTEK_RELEASED=write writes".to_string());
                 }

@@ -58,11 +58,24 @@ object Accepted {
 /** Whether there is a record to check against (spec §3): until `1.0.0-rc.1` is prepared there is none. */
 fun hasRecord(setup: Setup): Boolean = File(setup.released, "version").isFile
 
-/** The version in `released/version` and in `interfaces/package.json`, which are equal in a release (spec §8). */
+/**
+ * Whether this is the release itself (spec §8): the version in
+ * `released/version` is the one in `interfaces/package.json`, and
+ * "Unreleased" in the changelog has nothing in it, as `prepare-version`
+ * leaves it. The versions alone are equal from one release until the next is
+ * prepared, and every change to the public API in between would then differ
+ * from the record; such a change has a line under "Unreleased".
+ */
 fun isRelease(setup: Setup): Boolean {
     val recorded = File(setup.released, "version").readText().trim()
     val pkg = JsonParser.parseString(File(setup.repository, "interfaces/package.json").readText()).asJsonObject["version"].asString
-    return recorded == pkg
+    return recorded == pkg && unreleasedIsEmpty(File(setup.repository, "interfaces/CHANGELOG.md").readText())
+}
+
+/** Whether "## Unreleased" has no line before the next heading of a version. */
+fun unreleasedIsEmpty(changelog: String): Boolean {
+    val after = changelog.substringAfter("## Unreleased\n", "")
+    return after.lineSequence().takeWhile { !it.startsWith("## ") }.all { it.isBlank() }
 }
 
 /**
