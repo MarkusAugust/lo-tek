@@ -323,6 +323,13 @@ says so under "Breaking".
   named MIT, so a project that passed the jars on had to add the text
   itself.
 
+- **`lotek check` no longer says a muted paragraph looks the same as a
+  help text.** For a help text without a variant that no field points to,
+  it suggests `class="lt-paragraph"` with `data-variant="muted"` and
+  `data-size="small"`, and says it has the same colour and is one size
+  larger: the help text is `xs`, the small paragraph `s`. A help text with
+  a variant has another colour, and gets no such advice.
+
 - **The page for the suggestion field says how a server sends text and
   code.** The web component takes a code it did not write as the code of
   the text in the field at that moment. While the user types, a server

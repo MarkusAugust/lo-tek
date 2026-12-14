@@ -1271,9 +1271,15 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                         .unwrap_or_default();
                     // The look of a help text is what a date or a source
                     // elsewhere on the page wants, and it has its own. In a
-                    // group the text is about something in the form.
-                    let elsewhere = if kind == "The help text" && group.is_empty() {
-                        " If it belongs to no field, it is ordinary text: class=\"lt-paragraph\" with data-variant=\"muted\" looks the same."
+                    // group the text is about something in the form. The
+                    // help text is `xs` and the muted paragraph `m`, or `s`
+                    // with data-size="small", in the same colour. A help text
+                    // with a variant has another colour, so it gets no advice.
+                    let elsewhere = if kind == "The help text"
+                        && group.is_empty()
+                        && variant.is_empty()
+                    {
+                        " If it belongs to no field, it is ordinary text: class=\"lt-paragraph\" with data-variant=\"muted\" and data-size=\"small\", which has the same colour and is one size larger."
                     } else {
                         ""
                     };
