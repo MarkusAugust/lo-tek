@@ -245,6 +245,23 @@ lines.push(
   "      ) {",
   "      color-scheme: dark;",
   "    }",
+  "",
+  /*
+   * The guest's own part, when it follows the system. The root is left to
+   * the host, so without this the guest's date fields, lists and scrollbars
+   * were light under dark tokens. Not where a light theme is chosen above
+   * it or on it, since the tokens are light there, and not on a page with a
+   * picker, whose root already carries the choice down. A guest with a
+   * \`data-theme\` of its own gets the scheme from its theme block.
+   */
+  '    :root:not([data-theme="light"]):not(:has(.lt-theme-control))',
+  "      [data-lt-boundary]:not(",
+  "        [data-theme],",
+  '        [data-theme="light"] *,',
+  '        [data-theme="dark"] *',
+  "      ) {",
+  "      color-scheme: dark;",
+  "    }",
   "  }",
   "",
   // When the app forces a theme, the browser's own surfaces must follow.

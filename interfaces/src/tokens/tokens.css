@@ -269,6 +269,15 @@
       ) {
       color-scheme: dark;
     }
+
+    :root:not([data-theme="light"]):not(:has(.lt-theme-control))
+      [data-lt-boundary]:not(
+        [data-theme],
+        [data-theme="light"] *,
+        [data-theme="dark"] *
+      ) {
+      color-scheme: dark;
+    }
   }
 
   [data-theme="light"],

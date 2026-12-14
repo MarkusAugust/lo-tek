@@ -4,19 +4,24 @@ import { waitForPaint } from "./a11y"
 declare module "vitest/browser" {
   interface BrowserCommands {
     /** `scripts/emulate-color-scheme.ts`, wired in `vitest.config.ts`. */
-    emulateColorScheme: (scheme: "light" | "dark" | null) => Promise<void>
+    emulateColorScheme: (
+      scheme: "light" | "dark" | null,
+      media?: "screen" | "print",
+    ) => Promise<void>
   }
 }
 
 /**
- * Tells the page that the machine is set to light or dark, in every engine.
- * `null` takes the emulation away again, which an `afterEach` must do: it
- * applies to the whole page, and would carry over into the next file.
+ * Tells the page that the machine is set to light or dark, and whether it is
+ * printed, in every engine. `null` takes the emulation away again, which an
+ * `afterEach` must do: it applies to the whole page, and would carry over
+ * into the next file.
  */
 export async function setSystemScheme(
   scheme: "light" | "dark" | null,
+  media?: "screen" | "print",
 ): Promise<void> {
-  await commands.emulateColorScheme(scheme)
+  await commands.emulateColorScheme(scheme, media)
   await waitForPaint()
 }
 

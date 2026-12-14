@@ -26,10 +26,9 @@ import "./tokens/tokens.css"
  * on the root again where the tokens are dark, but not on a page with
  * `data-lt-boundary`, which is how a guest marks its part.
  *
- * The file is split. What is only about the attributes runs in all three
- * engines, since that is where the rules live, and so does what the machine
- * is set to, through `setSystemScheme`. Paper is emulated through CDP, which
- * only Chromium has from here.
+ * Most of it runs in all three engines, what the machine is set to and paper
+ * included, through `setSystemScheme`. The block at the end is older and
+ * emulates through CDP, which only Chromium has.
  */
 
 const LIGHT = "#0d4e8c"
@@ -156,8 +155,8 @@ describe("color-scheme follows the tokens in every engine", () => {
 
   it("leaves the scheme of a page it is a guest on alone", async () => {
     /*
-     * A part of a page you do not control has `data-lt-boundary`
-     * (`customising.mdx`). `color-scheme` is inherited, so a value on the
+     * Your part, shown in a page you do not control, has `data-lt-boundary`
+     * on its outermost element (`customising.mdx`). `color-scheme` is inherited, so a value on the
      * host's root gave the whole host dark scrollbars and form controls, and
      * white text from `CanvasText` on a background the host set to white.
      */
@@ -186,6 +185,65 @@ describe("color-scheme follows the tokens in every engine", () => {
     expect(token(get("outside"))).toBe(DARK)
     expect(usedScheme(document.documentElement)).toBe("dark")
     expect(usedScheme(get("inside"))).toBe("light")
+  })
+
+  it("gives a guest that follows the system the scheme of its tokens", async () => {
+    // The root is left to the host, but the guest's own date fields and
+    // lists are drawn by the browser too, under LO-TEK's colours.
+    document.body.innerHTML = `
+      <div data-lt-boundary><p id="inside">inside</p></div>
+    `
+    for (const scheme of ["light", "dark"] as const) {
+      await setSystemScheme(scheme)
+      expect(token(get("inside")), scheme).toBe(
+        scheme === "dark" ? DARK : LIGHT,
+      )
+      expect(usedScheme(get("inside")), scheme).toBe(scheme)
+      expect(
+        getComputedStyle(document.documentElement).colorScheme,
+        scheme,
+      ).toBe("normal")
+    }
+  })
+
+  it("keeps a guest light inside a light theme on a dark machine", async () => {
+    // On <html> and on an element above the guest: the tokens there are
+    // light, so the guest's scheme must be too.
+    await setSystemScheme("dark")
+    document.documentElement.setAttribute("data-theme", "light")
+    document.body.innerHTML = `
+      <div data-lt-boundary><p id="inside">inside</p></div>
+    `
+    expect(token(get("inside")), "on html").toBe(LIGHT)
+    expect(usedScheme(get("inside")), "on html").toBe("light")
+
+    document.documentElement.removeAttribute("data-theme")
+    document.body.innerHTML = `
+      <div data-theme="light">
+        <div data-lt-boundary><p id="inside">inside</p></div>
+      </div>
+    `
+    await waitForPaint()
+    expect(token(get("inside")), "above the guest").toBe(LIGHT)
+    expect(usedScheme(get("inside")), "above the guest").toBe("light")
+  })
+
+  it("is light on paper, also on a dark machine", async () => {
+    // The tokens are light on paper, and `light dark` was drawn dark there
+    // in Chromium and WebKit.
+    document.body.innerHTML = `
+      <p id="outside">outside</p>
+      <div data-lt-boundary><p id="inside">inside</p></div>
+    `
+    await setSystemScheme("dark", "print")
+    expect(token(get("outside"))).toBe(LIGHT)
+    expect(usedScheme(get("outside")), "the page").toBe("light")
+    expect(usedScheme(get("inside")), "a guest").toBe("light")
+
+    choose("auto")
+    await waitForPaint()
+    expect(token(get("outside"))).toBe(LIGHT)
+    expect(usedScheme(get("outside")), "follow the system").toBe("light")
   })
 })
 
@@ -243,6 +301,25 @@ describe("the two theme blocks are symmetric", () => {
       ([name, value]) => media.get(name) !== value,
     )
     expect(mismatches).toEqual([])
+  })
+
+  it("gives way to a stored light theme by its selector, not by its place", () => {
+    /*
+     * The rule that sets \`dark\` beside the dark tokens is (0,2,0) with the
+     * condition, and (0,1,0) without it, the same as \`[data-theme="light"]\`.
+     * Without the condition a stored light choice won only because its block
+     * comes later in the file.
+     */
+    const dark = [
+      ...tokenSource.matchAll(/\n {4}([^{}]+?)\s*\{\s*color-scheme: dark;/g),
+    ]
+      .map((m) => m[1].trim())
+      .filter((selector) => !selector.startsWith('[data-theme="dark"]'))
+    expect(dark.length).toBeGreaterThan(0)
+    for (const selector of dark)
+      expect(selector).toMatch(
+        /^(:root:not\(\[data-theme="light"\]\)|.*:not\(\[data-theme="light"\])/,
+      )
   })
 
   it("does not set color-scheme on bare :root", () => {
@@ -416,9 +493,8 @@ describe("the theme picker works without JavaScript", () => {
 })
 
 /*
- * These emulate through CDP, which only Chromium has from here, and paper
- * needs it. The rules are plain CSS without script, so the blocks above
- * cover the other two engines.
+ * These emulate through CDP, which only Chromium has. Paper and the system's
+ * scheme are also tried in all three engines above.
  */
 describe.skipIf(server.browser !== "chromium")(
   "against what the machine is set to",
