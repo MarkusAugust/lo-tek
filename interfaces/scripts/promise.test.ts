@@ -9,7 +9,7 @@ import {
 } from "./promise.js"
 import { compareCases, flattenResult, uncovered } from "./promise-cases.js"
 import { compareNames, layersIn, type Names } from "./promise-names.js"
-import { notUsed } from "./promise-schemas.js"
+import { checkManifest, notUsed } from "./promise-schemas.js"
 
 const BREAKING = `## Unreleased
 
@@ -228,6 +228,38 @@ describe("the recipes", () => {
     ])
     expect(
       notUsed(schema, [{ weight: "400" }, { weight: 400, radius: 0 }]),
+    ).toEqual([])
+  })
+})
+
+describe("the manifest", () => {
+  const schema = {
+    type: "object",
+    required: ["builders"],
+    properties: {
+      builders: {
+        type: "array",
+        items: {
+          type: "object",
+          required: ["name"],
+          properties: {
+            name: { type: "string" },
+            anatomy: { type: "object", required: ["nodes"] },
+          },
+        },
+      },
+    },
+  }
+
+  test("a field the released schema requires, gone, is a fault", () => {
+    expect(checkManifest(schema, { builders: [{}] })).toEqual([
+      "promise › schemas › manifest: /builders/0 must have required property 'name': name",
+    ])
+  })
+
+  test("a builder's anatomy, outside the promise, is not read", () => {
+    expect(
+      checkManifest(schema, { builders: [{ name: "b", anatomy: {} }] }),
     ).toEqual([])
   })
 })

@@ -235,6 +235,32 @@ export function generateConsumer(packageDir: string): Consumer {
   }
 
   /** The members of a type that the package declares, and a consumer may use. */
+  /**
+   * A left-out type a member is declared with, as written: `table?:
+   * ManifestTables` is a union of object types once resolved, and the name
+   * is only in the declaration.
+   */
+  const declaredLeftOut = (member: ts.Symbol): string | undefined => {
+    let found: string | undefined
+    const visit = (node: ts.Node) => {
+      if (found) return
+      if (ts.isTypeReferenceNode(node)) {
+        const at = checker.getSymbolAtLocation(node.typeName)
+        const symbol =
+          at && at.flags & ts.SymbolFlags.Alias
+            ? checker.getAliasedSymbol(at)
+            : at
+        if (isLeftOutSymbol(symbol)) found = symbol?.name
+      }
+      ts.forEachChild(node, visit)
+    }
+    for (const d of member.declarations ?? []) {
+      const type = (d as { type?: ts.Node }).type
+      if (type) visit(type)
+    }
+    return found
+  }
+
   const members = (type: ts.Type, where: string): ts.Symbol[] =>
     checker.getPropertiesOfType(type).filter((p) => {
       const declarations = p.declarations ?? []
@@ -245,7 +271,7 @@ export function generateConsumer(packageDir: string): Consumer {
         return false
       }
       const t = checker.getTypeOfSymbol(p)
-      const mentioned = mentionsLeftOut(t)
+      const mentioned = mentionsLeftOut(t) ?? declaredLeftOut(p)
       if (mentioned) {
         leftOut.add(
           `${where}.${p.name}: its type ${mentioned} is outside the promise.`,
@@ -258,11 +284,6 @@ export function generateConsumer(packageDir: string): Consumer {
   const named = (symbol: ts.Symbol | undefined) =>
     symbol ? canonical.get(symbol) : undefined
 
-  /**
-   * The released name of a type, where it has one: a type alias, or the
-   * instance type of an interface, a class or an enum. Not the type of a
-   * function or of a class itself, which share the symbol with their value.
-   */
   /** The type parameters a type alias, an interface or a class is declared with. */
   const typeParameters = (symbol: ts.Symbol): readonly ts.Node[] => {
     for (const d of symbol.declarations ?? [])
@@ -276,6 +297,11 @@ export function generateConsumer(packageDir: string): Consumer {
     return []
   }
 
+  /**
+   * The released name of a type, where it has one: a type alias, or the
+   * instance type of an interface, a class or an enum. Not the type of a
+   * function or of a class itself, which share the symbol with their value.
+   */
   const typeName = (type: ts.Type) => {
     const alias = type.aliasSymbol
     const aliasName =

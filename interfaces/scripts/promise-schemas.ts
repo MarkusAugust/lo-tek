@@ -167,7 +167,16 @@ export function checkManifest(
   manifest: unknown,
 ): string[] {
   const validate = ajv().compile(releasedSchema)
-  if (validate(manifest)) return []
+  // The anatomies and tables of the builders are outside the promise, and
+  // optional in the schema: a design tool's change to them is not a break.
+  const promised = structuredClone(manifest) as {
+    builders?: Array<Record<string, unknown>>
+  }
+  for (const b of promised.builders ?? []) {
+    delete b.anatomy
+    delete b.table
+  }
+  if (validate(promised)) return []
   return (validate.errors ?? []).map(
     (e) =>
       `promise › schemas › manifest: ${e.instancePath || "/"} ${e.message}${detail(e.params)}`,
