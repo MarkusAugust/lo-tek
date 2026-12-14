@@ -112,7 +112,7 @@ export const lt = {
    * const field = lt.field({ id: "fixer", required: "text", help: true, error: true, invalid })
    *
    * <label {...field.label}>Fixer's address</label>
-   * <input {...lt.input({ type: "email", state: field.state })} {...field.control} />
+   * <input {...lt.input({ type: "email" })} {...field.control} />
    * <p {...lt.helpText()} {...field.help}>The board writes to the fixer, never to the crew.</p>
    * <p {...lt.errorText()} {...field.error}>Enter the fixer's address, for example fixer@relay.example.</p>
    * ```

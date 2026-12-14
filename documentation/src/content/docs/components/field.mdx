@@ -317,7 +317,7 @@ Only pass `warning: true` when the warning is on the page and shown, since a scr
 
 | Option | Effect |
 | --- | --- |
-| `id` | The id of the input, and required. In React, use `useId()`. Otherwise use the field's name, and in a loop [the name with a key from the data](../../when-the-server-updates-the-page/#an-id-in-a-loop). `createFieldId()` makes a random id, for markup that is rendered only once, as on an Astro page |
+| `id` | The id of the input, and required. In React, use `useId()`. Otherwise use the field's name, and in a loop [the name with a key from the data](../../when-the-server-updates-the-page/#an-id-in-a-loop). `createFieldId()` makes a random id, for markup that is rendered only once, as on an Astro page. An id with whitespace throws, here and in `helpId`, `errorId` and `warningId` |
 | `help`, `error`, `warning` | The field has this text. You get its id in `field.help`, `field.error` and `field.warning` |
 | `invalid` | The field is invalid, and the error text is shown |
 | `required`, `optional` | The marker on the label. Write `required` on the input as well |
@@ -337,8 +337,8 @@ Only pass `warning: true` when the warning is on the page and shown, since a scr
 
 | Part | How it is found | What the web component writes on it |
 | --- | --- | --- |
-| Label | The `<label>` inside, or one outside with `for` | `lt-label`, and `for` when the input has an id and is not inside the label |
-| Input | The first `<input>`, `<textarea>` or `<select>`. `type="hidden"` does not count | `aria-describedby`, and `aria-invalid` and `data-state="invalid"` while the error text is shown. Never an id, since [the server's updates](../../when-the-server-updates-the-page/) would then replace the input |
+| Label | The `<label>` inside, or one outside with `for` | `lt-label`, `for` when the input has an id and is not inside the label, and `data-optional` and `aria-disabled` from `optional` and `disabled` on `<lt-field>` |
+| Input | The first `<input>`, `<textarea>` or `<select>`. `type="hidden"` does not count | `aria-describedby`, `disabled` from `disabled` on `<lt-field>`, and `aria-invalid` and `data-state="invalid"` while the error text is shown. `data-state` only on an `lt-input`, `lt-textarea`, `lt-select`, `lt-checkbox`, `lt-file-upload` or a lone `lt-radio`. Never an id, since [the server's updates](../../when-the-server-updates-the-page/) would then replace the input |
 | Help text | `.lt-help-text`. It is connected while it is shown, as the error text is | An id, when it has none |
 | Error text | `.lt-error-text`. It is shown when it has text and is not hidden with `hidden` or `display: none` | An id, when it has none |
 | Warning | `.lt-error-text` with `data-variant="warning"` | An id, when it has none |
