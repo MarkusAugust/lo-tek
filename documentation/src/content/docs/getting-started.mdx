@@ -22,7 +22,7 @@ The examples below do this and write the same small form, so you only need the o
 
     ```html
     <!doctype html>
-    <html lang="en">
+    <html lang="en" data-theme="auto">
       <head>
         <meta charset="utf-8">
         <title>Order a job</title>
@@ -133,7 +133,7 @@ The examples below do this and write the same small form, so you only need the o
 
     ```html
     <!doctype html>
-    <html lang="en">
+    <html lang="en" data-theme="auto">
       <head>
         <meta charset="utf-8">
         <title>Order a job</title>
@@ -257,7 +257,7 @@ The field has no error message yet. [Form with validation](../patterns/form/) co
 
 ## Give the page its background and font
 
-LO-TEK gives the components their look, and leaves the page around them to you. Until you have done something with it, the form is in the browser's own font and as wide as the window. The components follow the light or dark setting of the user's computer, and so does the browser's own background, but it is not the one LO-TEK's colours are made for.
+LO-TEK gives the components their look, and leaves the page around them to you. Until you have done something with it, the form is in the browser's own font and as wide as the window. The components follow the light or dark setting of the user's computer, so on a computer in dark mode the text is almost invisible on a page that is still white. `data-theme="auto"` on `<html>`, as in the examples, makes the scrollbars follow it too.
 
 The plain HTML and Datastar examples have the few lines of CSS that are needed. In the others, put them in the CSS of your own:
 

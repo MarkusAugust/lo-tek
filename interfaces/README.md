@@ -115,7 +115,7 @@ npx @lo-tek/interfaces takeover button --out=src/ui
 
 ## Customising
 
-The components are in `@layer lotek`, so your own rules win without `!important`. If you embed a component in a page you do not control, `data-lt-boundary` on the root element gives LO-TEK its styles back where the host's unlayered CSS would otherwise take them, and keeps LO-TEK's `color-scheme` off the host's root; see Customising in the documentation. Shape and size are read from `--lt-*` variables with the token value as fallback:
+The components are in `@layer lotek`, so your own rules win without `!important`. If you embed a component in a page you do not control, `data-lt-boundary` on the root element gives LO-TEK its styles back where the host's unlayered CSS would otherwise take them; see Customising in the documentation. Shape and size are read from `--lt-*` variables with the token value as fallback:
 
 ```css
 .lt-button {

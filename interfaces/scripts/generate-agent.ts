@@ -317,10 +317,11 @@ and so is what is in it.`
 
 const THEME = (recipe: Recipe) => `### Light and dark
 
-Without you doing anything, the colours follow the device's setting. A page
-that wants to decide for itself sets \`data-theme="light"\` or
-\`data-theme="dark"\` on \`<html>\`. On paper the colours are always light. A
-dark rule of your own goes in \`@media screen\`, or it is printed too.
+Without you doing anything, the colours follow the device's setting. Write
+\`data-theme="auto"\` on \`<html>\` so the browser's own surfaces follow it
+too. A page that wants to decide for itself sets \`data-theme="light"\` or
+\`data-theme="dark"\` on \`<html>\` instead. On paper the colours are always
+light. A dark rule of your own goes in \`@media screen\`, or it is printed too.
 
 The attribute is a **theme boundary** and works on any element, not only on
 the root. One theme can sit inside another, both ways:
@@ -336,12 +337,10 @@ outer element: the window's scrollbars follow the root.
 ${boundaryExample(recipe)}
 
 The component is then light whatever the device is set to, and the host is
-left alone. \`data-lt-boundary\` does two things. It keeps LO-TEK's
-\`color-scheme\` off the host's root, which would otherwise turn the host's
-scrollbars and form controls dark on a dark device. And it stops the host's
-CSS: the host often has rules without a layer, such as
-\`button { background: none; border: none }\` or a normalize, and they beat
-\`@layer lotek\`.
+left alone. \`data-theme="auto"\` makes it follow the device instead.
+\`data-lt-boundary\` stops the host's CSS: the host often has rules without
+a layer, such as \`button { background: none; border: none }\` or a
+normalize, and they beat \`@layer lotek\`.
 
 Below the root element the browser then ignores the host's CSS without a
 layer, unless a rule of the host's wins on specificity as described below,
@@ -360,15 +359,14 @@ work. Three things follow from it:
   always wins. So do \`!important\` and layers the host has declared after
   \`lotek\`.
 
-LO-TEK sets \`color-scheme\` to match its tokens, so the browser's own
-surfaces (scrollbars, dropdowns and calendar panels) follow them: \`dark\` on
-the root where the system is dark, and \`light\` or \`dark\` on
-\`[data-theme]\` and on the options of the theme picker below. Do not write
-\`color-scheme\` yourself: outside a layer it beats \`@layer lotek\`, and the
-browser's surfaces stop following a chosen theme. The property is inherited,
-so on a page with an element with \`data-lt-boundary\` and no theme picker,
-LO-TEK does not set it on the root from the system, where the package is
-only a guest, but on the boundary element.
+LO-TEK sets \`color-scheme\` only where a theme is chosen, so the browser's
+own surfaces (scrollbars, dropdowns and calendar panels) follow it: on
+\`[data-theme="light"]\` and \`[data-theme="dark"]\`, on the options of the
+theme picker below, and on \`[data-theme="auto"]\`, where it is the system's.
+Bare \`:root\` never gets it: the property is inherited, and the package can
+be a guest on a page that is not its own. Do not write \`color-scheme\`
+yourself: outside a layer it beats \`@layer lotek\`, and the browser's
+surfaces stop following a chosen theme.
 
 ### Letting the user choose a theme
 
@@ -382,7 +380,8 @@ the browser's **own** surfaces from \`color-scheme\`: \`light\` gives \`light\`,
 \`dark\` gives \`dark\`, and \`auto\` gives what the system gives.
 
 "Follow the system" has no theme block, and that is on purpose: a value
-without a block matches nothing, and then the media query applies again.
+without a block matches nothing, and then the media query applies again. It
+has the same \`color-scheme\` rule as \`data-theme="auto"\`.
 
 \`light\` and \`dark\` win over \`data-theme\` on \`<html>\`, so the server can
 send the stored choice while a click still takes effect before the response

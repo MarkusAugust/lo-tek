@@ -92,31 +92,6 @@ says so under "Breaking".
 
 ### Breaking
 
-- **The browser's own parts follow LO-TEK's colours on a page without a
-  theme picker and without `data-theme`.** `tokens.css` sets
-  `color-scheme: dark` on the root where the system is dark, beside the dark
-  tokens, so the scrollbars, the calendar of a date field and the page's
-  canvas are no longer light while the colours are dark. Before, only a
-  chosen theme set it, and the advice to write `color-scheme: light dark` on
-  `<html>` beat a stored `data-theme` outside a layer. "Follow the system" in
-  the theme picker no longer has a rule of its own, which gave `light dark`
-  on paper too, where the colours are light. Your own `color-scheme`,
-  outside a layer or in a layer after `lotek`, still wins. On a page with an
-  element with `data-lt-boundary` and no theme picker, the root is left
-  alone, and the element gets the scheme instead. What to do:
-  - Take away `color-scheme: light dark` from `<html>` if you wrote it.
-  - Your part, when it is shown in a page you do not control, needs
-    `data-lt-boundary` on its outermost element, as "Customising" says.
-    Without it, the page around it gets dark scrollbars and form controls
-    on a dark system, and white text where it has set a white background
-    and no text colour.
-  - A theme for the whole page goes on `<html>`, as the pages show. On
-    `<body>` or an app's outer element, the window's scrollbars follow the
-    system and not the theme.
-  - A frame from another site that is drawn see-through, such as a payment
-    field, gets a white background on a dark system, since its scheme now
-    differs from the page's. Give the frame the scheme of its own page,
-    such as `iframe.payment { color-scheme: light }`.
 - **`lt.term()` and `Lt.term()` write `aria-expanded="false"` on the word
   from the start,** as `lt.term()` from `/react` already did. Safari exposes
   no state for an `aria-expanded` that only a script writes, on a page with
@@ -279,6 +254,21 @@ says so under "Breaking".
 
 ### Added
 
+- **`data-theme="auto"` makes the browser's own parts follow the system.**
+  On `<html>` or on an element, it sets `color-scheme` to `dark` where the
+  system is dark and to `light` elsewhere, on paper too, so the scrollbars,
+  the calendar of a date field and the list of a `<select>` match LO-TEK's
+  colours. Before, a page that followed the system got no `color-scheme`,
+  and the advice to write `color-scheme: light dark` on `<html>` beat a
+  stored `data-theme` outside a layer. Inside a part with `data-theme`
+  `light` or `dark`, `auto` keeps that part's scheme. Bare `:root` still
+  gets nothing, since the stylesheet may be a guest on a page that is not
+  its own. "Follow the system" in the theme picker sets the same, `light`
+  or `dark`, where it set `light dark`, which on paper drew the browser's
+  parts dark under light colours. A frame from another site that is drawn
+  see-through, such as a payment field, gets a white background when its
+  scheme differs from the page's; give it the scheme of its own page, such
+  as `iframe.payment { color-scheme: light }`.
 - **`lotek check` reports a tag that begins inside another tag**, with the
   rule `tag-in-tag`, as when the `>` of the tag before is missing: in
   `<input class="lt-input"` followed by `<p>` on the next line, the browser
