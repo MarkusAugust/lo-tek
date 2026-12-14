@@ -620,6 +620,8 @@ pub fn run(arguments: &[String]) {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     #[test]
     fn an_unknown_flag_is_refused_and_the_known_ones_are_taken() {
         // A typo was read as a file, and the run said only that the file was
@@ -643,8 +645,6 @@ mod tests {
         let valued = accepts(&words(&["--rendered=yes"])).unwrap_err();
         assert!(valued.starts_with("--rendered takes no value."), "{valued}");
     }
-
-    use super::*;
 
     #[test]
     fn normalizes_paths() {

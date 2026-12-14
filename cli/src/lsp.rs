@@ -1056,6 +1056,8 @@ pub fn run(arguments: &[String]) {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     #[test]
     fn an_unknown_flag_is_refused() {
         // Every argument was ignored, so a flag taken away could not be told
@@ -1066,8 +1068,6 @@ mod tests {
         let unknown = accepts(&words(&["--port=1"])).unwrap_err();
         assert!(unknown.starts_with("Unknown flag: --port=1\n"), "{unknown}");
     }
-
-    use super::*;
 
     fn request(id: usize, method: &str, params: &str) -> Json {
         parse(&format!(
