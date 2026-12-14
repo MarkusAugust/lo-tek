@@ -48,5 +48,9 @@ target/
 core/dist/
 interfaces/core/
 
+# The accepted breaks each side of the promise check matched, for
+# prepare-version (interfaces/scripts/check-promise.ts)
+/build/
+
 # The tarball `bun --filter @lo-tek/interfaces pack` makes for the Kotlin package
 interfaces/*.tgz

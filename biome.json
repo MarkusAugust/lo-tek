@@ -10,6 +10,7 @@
     "includes": [
       "**",
       "!presentation",
+      "!released",
       "!interfaces/html-data.json",
       "!interfaces/snippets.json",
       "!interfaces/src/vocabulary/elements.ts",
