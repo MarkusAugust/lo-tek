@@ -9,6 +9,7 @@ import {
 } from "./promise.js"
 import { compareCases, flattenResult, uncovered } from "./promise-cases.js"
 import { compareNames, layersIn, type Names } from "./promise-names.js"
+import { stableMessage } from "./promise-record.js"
 import { checkManifest, notUsed } from "./promise-schemas.js"
 
 const BREAKING = `## Unreleased
@@ -261,5 +262,25 @@ describe("the manifest", () => {
     expect(
       checkManifest(schema, { builders: [{ name: "b", anatomy: {} }] }),
     ).toEqual([])
+  })
+})
+
+describe("the fault lines of the consumer", () => {
+  test("say the package by its name, not by where it was checked out", () => {
+    const dir = "/home/ci/work/lo-tek/interfaces"
+    expect(
+      stableMessage(
+        `Property 'x' does not exist on type 'typeof import("${dir}/dist/tokens/theme-check")'.`,
+        dir,
+      ),
+    ).toBe(
+      `Property 'x' does not exist on type 'typeof import("@lo-tek/interfaces/dist/tokens/theme-check")'.`,
+    )
+    expect(
+      stableMessage(
+        `typeof import("C:/work/interfaces/dist/a")`,
+        "C:\\work\\interfaces",
+      ),
+    ).toBe(`typeof import("@lo-tek/interfaces/dist/a")`)
   })
 })

@@ -372,6 +372,21 @@ export function linkPackage(p: Paths, tsDir: string) {
   )
 }
 
+/**
+ * A message of tsc with the package named as a consumer names it. tsc writes
+ * `typeof import("/the/checkout/interfaces/dist/…")`, and a fault accepted
+ * on one machine must be the same line on the next and in CI.
+ */
+export function stableMessage(message: string, packageDir: string): string {
+  const forward = packageDir.replace(/\\/g, "/").replace(/\/$/, "")
+  const back = forward.replace(/\//g, "\\")
+  return message
+    .split(forward)
+    .join("@lo-tek/interfaces")
+    .split(back)
+    .join("@lo-tek/interfaces")
+}
+
 /** The faults of the consumer in `tsDir`, compiled against the package now. */
 export function compileConsumer(
   p: Paths,
@@ -396,9 +411,13 @@ export function compileConsumer(
   const program = ts.createProgram(config.fileNames, config.options)
   const faults = [...config.errors, ...ts.getPreEmitDiagnostics(program)].map(
     (d) => {
-      const message = ts
-        .flattenDiagnosticMessageText(d.messageText, "\n")
-        .split("\n")[0]
+      const message = stableMessage(
+        ts.flattenDiagnosticMessageText(d.messageText, "\n").split("\n")[0] ??
+          "",
+        realpathSync(p.packageDir),
+      )
+        .split(realpathSync(tsDir))
+        .join(shownAs)
       if (!d.file || d.start === undefined)
         return `promise › ts › ${shownAs}/tsconfig.json: ${message}`
       const line = d.file.getLineAndCharacterOfPosition(d.start).line + 1
