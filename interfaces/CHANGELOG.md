@@ -92,6 +92,22 @@ says so under "Breaking".
 
 ### Breaking
 
+- **The browser's own parts follow LO-TEK's colours on a page without a
+  theme picker and without `data-theme`.** `tokens.css` sets
+  `color-scheme: dark` on the root where the system is dark, beside the dark
+  tokens, so the scrollbars, the calendar of a date field and the page's
+  canvas are no longer light while the colours are dark. Before, only a
+  chosen theme set it, and the advice to write `color-scheme: light dark` on
+  `<html>` beat a stored `data-theme` outside a layer. "Follow the system" in
+  the theme picker no longer has a rule of its own, which gave `light dark`
+  on paper too, where the colours are light. Your own `color-scheme` still
+  wins. On a page with an element with `data-lt-boundary` and no theme
+  picker, the root is left alone. What to do: take away
+  `color-scheme: light dark` from `<html>` if you wrote it. A part of a page
+  you do not control needs `data-lt-boundary`, as "Customising" says;
+  without it, the page around it gets dark scrollbars and form
+  controls on a dark system, and white text where it has set a white
+  background and no text colour.
 - **`lt.term()` and `Lt.term()` write `aria-expanded="false"` on the word
   from the start,** as `lt.term()` from `/react` already did. Safari exposes
   no state for an `aria-expanded` that only a script writes, on a page with
@@ -313,18 +329,6 @@ says so under "Breaking".
   what a web component writes for its own use is left out, a closed type
   of values can get a new value in a minor version, and the anatomies are
   not covered yet.
-- **The browser's own parts follow LO-TEK's colours on a page without a
-  theme picker and without `data-theme`.** `tokens.css` sets
-  `color-scheme: dark` on the root where the system is dark, beside the dark
-  tokens, so the scrollbars, the calendar of a date field and the page's
-  canvas are no longer light while the colours are dark. Before, only a
-  chosen theme set it, and the advice to write `color-scheme: light dark` on
-  `<html>` beat a stored `data-theme` outside a layer. "Follow the system" in
-  the theme picker no longer has a rule of its own, which gave `light dark`
-  on paper too, where the colours are light. Your own `color-scheme` still
-  wins, and while an element with `data-lt-boundary` is on the page, the
-  root is left alone, as before. What to do: take away `color-scheme: light
-  dark` from `<html>` if you wrote it.
 
 ### Fixed
 

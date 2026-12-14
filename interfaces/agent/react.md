@@ -202,9 +202,9 @@ LO-TEK sets `color-scheme` to match its tokens, so the browser's own surfaces
 where the system is dark, and `light` or `dark` on `[data-theme]` and on the
 options of the theme picker below. Do not write `color-scheme` yourself:
 outside a layer it beats `@layer lotek`, and the browser's surfaces stop
-following a chosen theme. The property is inherited, so while an element with
-`data-lt-boundary` is on the page, LO-TEK leaves the root alone: there the
-package is only a guest.
+following a chosen theme. The property is inherited, so on a page with an
+element with `data-lt-boundary` and no theme picker, LO-TEK does not set it on
+the root from the system: there the package is only a guest.
 
 ### Letting the user choose a theme
 

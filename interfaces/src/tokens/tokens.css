@@ -263,7 +263,10 @@
       --lt-focus-ring: 2px solid var(--lt-color-accent-border-strong);
     }
 
-    :root:not([data-theme="light"]):not(:has([data-lt-boundary])) {
+    :root:not([data-theme="light"]):where(
+        :not(:has([data-lt-boundary])),
+        :has(.lt-theme-control)
+      ) {
       color-scheme: dark;
     }
   }

@@ -235,9 +235,14 @@ lines.push(
    * whole host's: dark scrollbars and form controls, and white text from
    * `CanvasText` on a background the host set to white. A guest marks its
    * part with `data-lt-boundary`, and with that anywhere on the page, the
-   * root is left to the page.
+   * root is left to the page. Unless the page has a theme picker: then the
+   * page is LO-TEK's, and "follow the system" must follow it here too.
+   * `:where` keeps the rule at (0,2,0), below the picker's own options.
    */
-  '    :root:not([data-theme="light"]):not(:has([data-lt-boundary])) {',
+  '    :root:not([data-theme="light"]):where(',
+  "        :not(:has([data-lt-boundary])),",
+  "        :has(.lt-theme-control)",
+  "      ) {",
   "      color-scheme: dark;",
   "    }",
   "  }",

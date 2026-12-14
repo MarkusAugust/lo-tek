@@ -173,6 +173,20 @@ describe("color-scheme follows the tokens in every engine", () => {
       expect(usedScheme(get("inside")), scheme).toBe("light")
     }
   })
+
+  it("follows the system on a page with a theme picker, also with data-lt-boundary", async () => {
+    // A page with the picker owns its root. "Follow the system" lost the
+    // dark scheme there, while the tokens stayed dark.
+    choose("auto")
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<div data-lt-boundary data-theme="light"><p id="inside">inside</p></div>`,
+    )
+    await setSystemScheme("dark")
+    expect(token(get("outside"))).toBe(DARK)
+    expect(usedScheme(document.documentElement)).toBe("dark")
+    expect(usedScheme(get("inside"))).toBe("light")
+  })
 })
 
 /**
