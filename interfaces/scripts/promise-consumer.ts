@@ -618,6 +618,7 @@ export function generateConsumer(packageDir: string): Consumer {
         return {
           key: IDENTIFIER.test(p.name) ? p.name : JSON.stringify(p.name),
           own,
+          optional,
         }
       })
       const index = checker.getIndexInfosOfType(type)
@@ -626,13 +627,24 @@ export function generateConsumer(packageDir: string): Consumer {
           fields.push({
             key: '"lo-tek"',
             own: values(info.type, `${where}[string]`),
+            optional: true,
           })
       const count = Math.max(1, ...fields.map((f) => f.own.length))
-      return Array.from(
+      const literals = Array.from(
         { length: count },
         (_, i) =>
           `{ ${fields.map((f) => `${f.key}: ${f.own[i % f.own.length]}`).join(", ")} }`,
       )
+      // And one with only what is required, since an optional property made
+      // required breaks the consumer that leaves it out, at any depth.
+      if (fields.some((f) => f.optional))
+        literals.push(
+          `{ ${fields
+            .filter((f) => !f.optional)
+            .map((f) => `${f.key}: ${f.own[0]}`)
+            .join(", ")} }`,
+        )
+      return [...new Set(literals)]
     } finally {
       writing.pop()
     }
@@ -641,6 +653,15 @@ export function generateConsumer(packageDir: string): Consumer {
   /** A callback as a consumer writes it: the released parameters, read, and a released value back. */
   const arrow = (signature: ts.Signature, where: string): string => {
     const body = new Lines()
+    // A generic callback, as `evaluate<T>(script: () => Promise<T>)`, is
+    // written generic too, with the released types as they are written:
+    // its type parameters are in scope in it.
+    const generic = signature.getTypeParameters() ?? []
+    const typeText = (t: ts.Type) =>
+      checker.typeToString(t, undefined, ts.TypeFormatFlags.NoTruncation)
+    const mentionsParameter = (t: ts.Type) =>
+      generic.length > 0 &&
+      generic.some((g) => typeText(t).includes(typeText(g)))
     const params = signature.parameters.map((p, i) => {
       const t = checker.getTypeOfSymbol(p)
       const rest = !!(
@@ -649,7 +670,8 @@ export function generateConsumer(packageDir: string): Consumer {
         p.valueDeclaration.dotDotDotToken
       )
       const name = `p${i}_${++current.counter}`
-      const ann = annotation(t, true)
+      const ann =
+        annotation(t, true) ?? (mentionsParameter(t) ? typeText(t) : undefined)
       return { name, t, rest, ann }
     })
     const file = current
@@ -668,7 +690,9 @@ export function generateConsumer(packageDir: string): Consumer {
           ts.TypeFlags.Unknown)
       )
     )
-      inner.add(`return ${values(returned, `${where}()`)[0]}`)
+      inner.add(
+        `return ${mentionsParameter(returned) ? `given<${typeText(returned)}>()` : values(returned, `${where}()`)[0]}`,
+      )
     file.body = saved
     body.lines.push(...inner.lines)
     const list = params
@@ -677,7 +701,9 @@ export function generateConsumer(packageDir: string): Consumer {
           `${p.rest ? "..." : ""}${p.name}${p.ann ? `: ${p.rest && !p.ann.startsWith("readonly") ? `${p.ann}[]` : p.ann}` : ""}`,
       )
       .join(", ")
-    return `(${list}) => { ${body.lines.map((l) => l.trim()).join("; ")} }`
+    const typeParameters =
+      generic.length > 0 ? `<${generic.map(typeText).join(", ")},>` : ""
+    return `${typeParameters}(${list}) => { ${body.lines.map((l) => l.trim()).join("; ")} }`
   }
 
   // ---- Reading values -------------------------------------------------
@@ -800,8 +826,97 @@ export function generateConsumer(packageDir: string): Consumer {
   }
 
   /** Calls a value that can be called, constructs one that can be constructed, and reads every member. */
+  /**
+   * The type a property takes when it is assigned, where the consumer may
+   * assign it: a property declared without `readonly`, or an accessor with a
+   * setter. A tuple is left alone, since assigning one breaks when it grows,
+   * and so is a function.
+   */
+  const writeType = (p: ts.Symbol): ts.Type | undefined => {
+    for (const d of p.declarations ?? []) {
+      if (ts.isSetAccessorDeclaration(d) && d.parameters[0])
+        return checker.getTypeAtLocation(d.parameters[0])
+      if (
+        (ts.isPropertySignature(d) || ts.isPropertyDeclaration(d)) &&
+        !(ts.getCombinedModifierFlags(d) & ts.ModifierFlags.Readonly)
+      ) {
+        const t = checker.getTypeOfSymbol(p)
+        const bare = checker.getNonNullableType(t)
+        // A function is the package's to give, not the consumer's to swap.
+        return checker.isTupleType(bare) || bare.getCallSignatures().length > 0
+          ? undefined
+          : t
+      }
+    }
+    return undefined
+  }
+
+  /**
+   * The members of a union of object types, one by one: narrowed on the
+   * discriminant where one exists (`kind`, `type`), otherwise on a property
+   * only that member has, so a member only one of them has is read too.
+   */
+  const readVariants = (v: string, members: ts.Type[], where: string) => {
+    const out = current.body
+    const literalsOf = (t: ts.Type) =>
+      (t.isUnion() ? t.types : [t]).every(isLiteralLike)
+        ? (t.isUnion() ? t.types : [t]).map((x) => checker.typeToString(x))
+        : undefined
+    const discriminant = checker
+      .getPropertiesOfType(members[0] as ts.Type)
+      .map((p) => p.name)
+      .find((name) => {
+        const sets = members.map((m) => {
+          const q = checker.getPropertyOfType(m, name)
+          return q && !(q.flags & ts.SymbolFlags.Optional)
+            ? literalsOf(checker.getTypeOfSymbol(q))
+            : undefined
+        })
+        if (sets.some((x) => x === undefined)) return false
+        const all = sets.flat()
+        return new Set(all).size === all.length
+      })
+    for (const m of members) {
+      let condition: string | undefined
+      if (discriminant) {
+        const values = literalsOf(
+          checker.getTypeOfSymbol(
+            checker.getPropertyOfType(m, discriminant) as ts.Symbol,
+          ),
+        )
+        condition = (values ?? [])
+          .map((x) => `${property(v, discriminant)} === ${x}`)
+          .join(" || ")
+      } else {
+        const own = checker
+          .getPropertiesOfType(m)
+          .find(
+            (p) =>
+              !(p.flags & ts.SymbolFlags.Optional) &&
+              members.every(
+                (o) => o === m || !checker.getPropertyOfType(o, p.name),
+              ),
+          )
+        if (own) condition = `${JSON.stringify(own.name)} in ${v}`
+      }
+      if (condition)
+        out.block(`if (${condition})`, () => readMembers(v, m, where))
+    }
+  }
+
   const readMembers = (v: string, type: ts.Type, where: string) => {
     const out = current.body
+    if (
+      type.isUnion() &&
+      type.types.length > 1 &&
+      type.types.every(
+        (t) => !!(t.flags & ts.TypeFlags.Object) && !isExternal(t),
+      ) &&
+      !type.types.some((t) => t.getCallSignatures().length > 0)
+    ) {
+      readVariants(v, type.types, where)
+      return
+    }
     type.getCallSignatures().forEach((signature) => {
       call(v, signature, where, "")
     })
@@ -821,11 +936,25 @@ export function generateConsumer(packageDir: string): Consumer {
         continue
       }
       readValue(property(v, p.name), t, `${where}.${p.name}`)
+      // And assigned a released value, where the consumer may assign it.
+      // A text, a number, a flag or one of their values is written as a
+      // released value; an object is given back what was read from it, since
+      // writing a result whole would break on a field the promise lets it gain.
+      const writable = writeType(p)
+      if (writable) {
+        const bare = checker.getNonNullableType(writable)
+        const simple = (bare.isUnion() ? bare.types : [bare]).every(
+          (t) => !!primitiveOf(t) || isLiteralLike(t),
+        )
+        const target = property(v, p.name)
+        out.add(
+          `${target} = ${simple ? values(bare, `${where}.${p.name}`)[0] : target}`,
+        )
+      }
     }
     for (const info of checker.getIndexInfosOfType(type))
       if (info.keyType.flags & ts.TypeFlags.String)
         readValue(`${v}["lo-tek"]`, info.type, `${where}[string]`)
-    void out
   }
 
   /**
@@ -929,6 +1058,9 @@ export function generateConsumer(packageDir: string): Consumer {
       // consumer can only say that the name still takes as many.
       out.add(
         `type T${++current.counter} = ${reference}<${parameters.map(() => "unknown").join(", ")}>`,
+      )
+      leftOut.add(
+        `${entry.name} ${name}: generic, so only named, with unknown for each type parameter; what it maps a consumer's own type to is not held.`,
       )
       return
     }

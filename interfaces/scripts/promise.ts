@@ -22,7 +22,10 @@ import { isVersion } from "./version.js"
 export type Accepted = { fault: string; reason: string }
 
 /** The sides this package checks itself; an accepted entry for another side is matched by that side. */
-export const OWN_SIDES = ["ts", "names", "schemas", "record", "accepted"]
+export const OWN_SIDES = ["ts", "names", "schemas", "react", "accepted"]
+
+/** A fault of the record itself is a hand edit, and is never accepted. */
+export const NEVER_ACCEPTED = ["record"]
 
 /** What to do, printed after each fault. Not part of the fault: `accepted.json` holds the fault alone. */
 export const WHAT_TO_DO =
@@ -122,14 +125,25 @@ export function applyAccepted(
   faults: string[],
   accepted: Accepted[],
 ): { faults: string[]; matched: string[] } {
-  const wanted = new Set(accepted.map(faultOf))
+  const refused = accepted
+    .map(faultOf)
+    .filter((f) => NEVER_ACCEPTED.includes(sideOf(f) ?? ""))
+    .map(
+      (f) =>
+        `promise › accepted › ${f}: a fault of the record cannot be accepted; write the record again with prepare-version`,
+    )
+  const wanted = new Set(
+    accepted
+      .map(faultOf)
+      .filter((f) => !NEVER_ACCEPTED.includes(sideOf(f) ?? "")),
+  )
   const left = faults.filter((f) => !wanted.has(f))
   const found = new Set(faults)
   const matched = [...wanted].filter((f) => found.has(f))
   const unmatched = [...wanted]
     .filter((f) => !found.has(f) && OWN_SIDES.includes(sideOf(f) ?? ""))
     .map((f) => `promise › accepted › ${f}: matches nothing`)
-  return { faults: [...left, ...unmatched], matched }
+  return { faults: [...left, ...unmatched, ...refused], matched }
 }
 
 /** Every entry that no side matched, from the matched lists of all sides. */

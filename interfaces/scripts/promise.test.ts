@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test"
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import {
   applyAccepted,
   gate,
@@ -9,7 +12,11 @@ import {
 } from "./promise.js"
 import { compareCases, flattenResult, uncovered } from "./promise-cases.js"
 import { compareNames, layersIn, type Names } from "./promise-names.js"
-import { stableMessage } from "./promise-record.js"
+import {
+  differencesFromTag,
+  releaseTag,
+  stableMessage,
+} from "./promise-record.js"
 import { checkManifest, notUsed } from "./promise-schemas.js"
 
 const BREAKING = `## Unreleased
@@ -282,5 +289,78 @@ describe("the fault lines of the consumer", () => {
         "C:\\work\\interfaces",
       ),
     ).toBe(`typeof import("@lo-tek/interfaces/dist/a")`)
+  })
+})
+
+describe("a fault of the record", () => {
+  test("cannot be accepted, and the entry is a fault of its own", () => {
+    const fault =
+      "promise › record › released/names.json: is not what the code writes"
+    const result = applyAccepted([fault], [{ fault, reason: "smuggled" }])
+    expect(result.faults).toEqual([
+      fault,
+      `promise › accepted › ${fault}: a fault of the record cannot be accepted; write the record again with prepare-version`,
+    ])
+  })
+})
+
+describe("the record against its tag", () => {
+  const sh = (cwd: string, ...args: string[]) => {
+    const r = Bun.spawnSync(args, { cwd, stderr: "pipe" })
+    if (r.exitCode !== 0) throw new Error(`${args.join(" ")}: ${r.stderr}`)
+  }
+  const repository = () => {
+    const root = mkdtempSync(join(tmpdir(), "lotek-promise-tag-"))
+    const origin = mkdtempSync(join(tmpdir(), "lotek-promise-origin-"))
+    sh(origin, "git", "init", "-q", "--bare")
+    sh(root, "git", "init", "-q", "-b", "master")
+    sh(root, "git", "remote", "add", "origin", origin)
+    mkdirSync(join(root, "released"))
+    writeFileSync(join(root, "released/version"), "1.0.0\n")
+    writeFileSync(join(root, "released/names.json"), "{}\n")
+    sh(root, "git", "add", "-A")
+    sh(
+      root,
+      "git",
+      "-c",
+      "user.name=t",
+      "-c",
+      "user.email=t@localhost",
+      "commit",
+      "-qm",
+      "r",
+    )
+    return {
+      root,
+      paths: {
+        root,
+        packageDir: join(root, "interfaces"),
+        released: join(root, "released"),
+      },
+    }
+  }
+
+  test("before the tag exists on origin, the release is untagged", () => {
+    const { root } = repository()
+    expect(releaseTag(root, "1.0.0")).toBe("untagged")
+  })
+
+  test("after the tag, the record must be what the tag has", () => {
+    const { root, paths } = repository()
+    sh(root, "git", "tag", "v1.0.0")
+    expect(releaseTag(root, "1.0.0")).toBe("tagged")
+    expect(differencesFromTag(paths, "1.0.0")).toEqual([])
+    writeFileSync(join(root, "released/names.json"), "{ }\n")
+    writeFileSync(join(root, "released/extra.json"), "[]\n")
+    expect(differencesFromTag(paths, "1.0.0")).toEqual([
+      "promise › record › released/names.json: is not what v1.0.0 has",
+      "promise › record › released/extra.json: is not in v1.0.0",
+    ])
+  })
+
+  test("outside a repository, git cannot say", () => {
+    expect(
+      releaseTag(mkdtempSync(join(tmpdir(), "lotek-promise-none-")), "1.0.0"),
+    ).toBe("unknown")
   })
 })

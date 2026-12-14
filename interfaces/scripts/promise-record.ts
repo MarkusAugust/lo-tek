@@ -69,6 +69,7 @@ export const TS_PARTS = [
   "accepted.json",
   "ts",
   "cases.json",
+  "react-cases.json",
   "names.json",
   "schemas",
 ]
@@ -241,8 +242,23 @@ export async function recordFiles(p: Paths, version: string): Promise<Written> {
       `The record cannot be written:\n${problems.map((x) => `  ${x}`).join("\n")}`,
     )
 
+  // What `./react` writes for the same cases, where it has the builder and
+  // takes the options.
+  const reactLt = await reactBuilders(p)
+  const reactCases: Case[] = []
+  const warn = console.warn
+  console.warn = () => {}
+  for (const c of cases.cases) {
+    const build = reactLt[c.builder]
+    if (!("expected" in c) || typeof build !== "function") continue
+    try {
+      reactCases.push({ ...c, expected: build(c.options) })
+    } catch {}
+  }
+  console.warn = warn
   const files: Record<string, string> = {
     version: `${version}\n`,
+    "react-cases.json": `${JSON.stringify({ cases: reactCases })}\n`,
     "accepted.json": "[]\n",
     "cases.json": read(join(p.packageDir, "manifest/build-cases.json")),
     "names.json": json(names),
@@ -296,9 +312,10 @@ function readme(
 
 What \`@lo-tek/interfaces\` ${version} promises, written by \`prepare-version\`
 from the code of that release, so that the next one can be held to it. Older
-releases are in the git tags. Do not edit it by hand: when \`version\` is the
-version in \`interfaces/package.json\`, the build writes it again and fails on
-any difference.
+releases are in the git tags. Do not edit it by hand: the build compares
+every file with the tag \`v<version>\`, and before that tag exists it writes
+the record again from the code and compares that. A fault of the record
+cannot be accepted.
 
 The top of \`interfaces/CHANGELOG.md\` says what the promise covers. The
 checks ask one question: would a consumer written against this release, that
@@ -309,7 +326,8 @@ markup? The compilers answer it, against consumers written here:
   result, writes and reads every type, every element, event and JSX
   attribute. \`interfaces/scripts/check-promise.ts\` compiles it with tsc.
 - \`cases.json\`: what every builder function wrote, run through \`lt\` and
-  through \`Lt\` in Kotlin.
+  through \`Lt\` in Kotlin; \`react-cases.json\`: the same cases as the
+  builder functions of \`./react\` wrote them.
 - \`names.json\`: the tags, attributes, events, classes, values and defaults,
   builders and options, variables, layers and symbols.
 - \`schemas/\`: the manifest schema and the theme schema as released, and
@@ -461,6 +479,19 @@ export async function checkPromise(p: Paths): Promise<Result> {
   }
   const cases = compareCases(released.cases, lt)
   faults.push(...cases.faults)
+  const reactLt = await reactBuilders(p)
+  const react = existsSync(join(p.released, "react-cases.json"))
+    ? compareCases(
+        (
+          JSON.parse(read(join(p.released, "react-cases.json"))) as {
+            cases: Case[]
+          }
+        ).cases,
+        reactLt,
+        "react",
+      )
+    : { faults: [], compared: 0 }
+  faults.push(...react.faults)
 
   const names = JSON.parse(read(join(p.released, "names.json"))) as Names
   faults.push(
@@ -500,8 +531,18 @@ export async function checkPromise(p: Paths): Promise<Result> {
       ),
     )
 
-  if (releasedVersion === version)
-    faults.push(...(await differences(p, version)))
+  // A hand edit to the record: against the tag of the release it describes,
+  // or, before that tag exists (the release pull request), against the
+  // record the code writes.
+  const notes: string[] = []
+  const tag = releaseTag(p.root, releasedVersion)
+  if (tag === "tagged") faults.push(...differencesFromTag(p, releasedVersion))
+  else if (tag === "untagged")
+    faults.push(...(await differences(p, releasedVersion)))
+  else
+    notes.push(
+      `promise: could not ask git for the tag v${releasedVersion}, so the record is not compared with it.`,
+    )
 
   let accepted: Accepted[] = []
   try {
@@ -530,8 +571,73 @@ export async function checkPromise(p: Paths): Promise<Result> {
     faults: result.faults,
     matched: result.matched,
     recorded: true,
-    summary: `promise: held ${version} to the record of ${releasedVersion}: compiled ${consumer.files} files of the TypeScript consumer, compared ${cases.compared} cases, ${Object.keys(names.classes).length} classes, ${Object.keys(names.elements).length} elements and ${names.variables.length} variables, read ${recipes.length} recipes; ${accepted.length} accepted.`,
+    summary: `${notes.map((n) => `${n}\n`).join("")}promise: held ${version} to the record of ${releasedVersion}: compiled ${consumer.files} files of the TypeScript consumer, compared ${cases.compared} cases and ${react.compared} through ./react, ${Object.keys(names.classes).length} classes, ${Object.keys(names.elements).length} elements and ${names.variables.length} variables, read ${recipes.length} recipes; ${accepted.length} accepted.`,
   }
+}
+
+/**
+ * Whether the release a record describes is tagged: the tag is here, or on
+ * `origin` and fetched; or it is not on `origin` yet, which is the release
+ * pull request; or git cannot say.
+ */
+export function releaseTag(
+  root: string,
+  version: string,
+): "tagged" | "untagged" | "unknown" {
+  const tag = `v${version}`
+  const git = (...args: string[]) =>
+    Bun.spawnSync(["git", ...args], { cwd: root, stderr: "pipe" }).exitCode
+  if (git("rev-parse", "-q", "--verify", `refs/tags/${tag}`) === 0)
+    return "tagged"
+  const remote = git(
+    "ls-remote",
+    "--exit-code",
+    "--tags",
+    "origin",
+    `refs/tags/${tag}`,
+  )
+  // Documented: git-ls-remote(1), --exit-code exits with 2 when no ref matched.
+  if (remote === 2) return "untagged"
+  if (remote === 0 && git("fetch", "--depth=1", "origin", "tag", tag) === 0)
+    return "tagged"
+  return "unknown"
+}
+
+/** Every file of `released/` that is not byte for byte what the tag has. */
+export function differencesFromTag(p: Paths, version: string): string[] {
+  const tag = `v${version}`
+  const git = (...args: string[]) =>
+    Bun.spawnSync(["git", ...args], { cwd: p.root, stderr: "pipe" })
+  const listed = git("ls-tree", "-r", "--name-only", tag, "--", "released/")
+  if (listed.exitCode !== 0)
+    return [`promise › record › released/: git cannot list it at ${tag}`]
+  const atTag = listed.stdout
+    .toString()
+    .split("\n")
+    .filter((f) => f !== "")
+  const here = new Set(filesUnder(p.released).map((f) => `released/${f}`))
+  const faults: string[] = []
+  for (const path of atTag) {
+    if (!here.has(path)) {
+      faults.push(`promise › record › ${path}: is missing, and ${tag} has it`)
+      continue
+    }
+    here.delete(path)
+    const before = git("show", `${tag}:${path}`).stdout
+    if (!Buffer.from(before).equals(readFileSync(join(p.root, path))))
+      faults.push(`promise › record › ${path}: is not what ${tag} has`)
+  }
+  for (const path of here)
+    faults.push(`promise › record › ${path}: is not in ${tag}`)
+  return faults
+}
+
+/** What the builder functions of `./react` give, by name. */
+async function reactBuilders(p: Paths): Promise<Record<string, unknown>> {
+  const { lt } = (await import(
+    pathToFileURL(join(p.packageDir, "dist/react.js")).href
+  )) as { lt: Record<string, unknown> }
+  return lt
 }
 
 /** The files of the record that are not what the code writes, on the release itself. */

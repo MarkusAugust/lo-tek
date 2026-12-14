@@ -30,6 +30,7 @@ export function flattenResult(value: unknown, path = ""): Map<string, string> {
       v.forEach((x, i) => {
         visit(x, `${at}[${i}]`)
       })
+    else if (typeof v === "function") return
     else if (v && typeof v === "object") {
       for (const [k, x] of Object.entries(v))
         visit(x, at === "" ? k : `${at}.${k}`)
@@ -45,6 +46,7 @@ const call = (c: Case) => `${c.builder}(${JSON.stringify(c.options)})`
 export function compareCases(
   cases: Case[],
   lt: Record<string, unknown>,
+  side = "cases",
 ): { faults: string[]; compared: number } {
   const faults: string[] = []
   let compared = 0
@@ -56,7 +58,7 @@ export function compareCases(
       const build = lt[c.builder]
       if (typeof build !== "function") {
         faults.push(
-          `promise › cases › ${call(c)}: the builder function is gone`,
+          `promise › ${side} › ${call(c)}: the builder function is gone`,
         )
         continue
       }
@@ -65,7 +67,7 @@ export function compareCases(
         result = build(c.options)
       } catch (error) {
         faults.push(
-          `promise › cases › ${call(c)}: throws ${JSON.stringify(error instanceof Error ? error.message : String(error))}`,
+          `promise › ${side} › ${call(c)}: throws ${JSON.stringify(error instanceof Error ? error.message : String(error))}`,
         )
         continue
       }
@@ -75,17 +77,17 @@ export function compareCases(
         const value = now.get(attribute)
         if (value === undefined)
           faults.push(
-            `promise › cases › ${call(c)}: ${attribute} was ${old}, is missing`,
+            `promise › ${side} › ${call(c)}: ${attribute} was ${old}, is missing`,
           )
         else if (value !== old)
           faults.push(
-            `promise › cases › ${call(c)}: ${attribute} was ${old}, is ${value}`,
+            `promise › ${side} › ${call(c)}: ${attribute} was ${old}, is ${value}`,
           )
       }
       for (const [attribute, value] of now)
         if (!before.has(attribute))
           faults.push(
-            `promise › cases › ${call(c)}: ${attribute} is new, ${value}`,
+            `promise › ${side} › ${call(c)}: ${attribute} is new, ${value}`,
           )
       compared++
     }
