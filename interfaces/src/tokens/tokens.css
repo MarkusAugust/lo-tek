@@ -919,7 +919,7 @@
     }
   }
 
-  :root:has(.lt-theme-control:checked) [data-theme="auto"] {
+  :root:has(.lt-theme-control:checked:not([value="auto"])) [data-theme="auto"] {
     color-scheme: inherit;
   }
 

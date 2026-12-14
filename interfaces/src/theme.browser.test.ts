@@ -261,6 +261,19 @@ describe("color-scheme is set where the page has chosen it, in every engine", ()
     }
   })
 
+  it('gives data-theme="auto" the system\'s scheme under the picker\'s "Follow the system"', async () => {
+    // Also inside an element with a `color-scheme` of its own: the tokens
+    // there follow the system, so the browser's parts must too.
+    choose("auto")
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<div style="color-scheme: dark"><div data-theme="auto"><p id="inside">inside</p></div></div>`,
+    )
+    await setSystemScheme("light")
+    expect(token(get("inside"))).toBe(LIGHT)
+    expect(usedScheme(get("inside"))).toBe("light")
+  })
+
   it('lets the picker\'s choice win over data-theme="auto" on <html>', async () => {
     // The theme pattern writes `auto` on every page, and the buttons must
     // still decide on the page they are on.
@@ -358,6 +371,72 @@ function block(selector: string): Map<string, string> {
   )
 }
 
+/**
+ * The selectors in a stylesheet with a costly \`:has()\`: one inside the
+ * argument of \`:not()\`, \`:is()\` or \`:where()\` whose argument also has a
+ * combinator (a space, \`>\`, \`+\` or \`~\`) outside the \`:has()\`, as
+ * \`:not(:root:has(.lt-theme-control:checked) *)\`. The \`:has()\` is then on
+ * a compound the combinator leads away from, such as the root, and its result
+ * reaches every element below it.
+ *
+ * Why: with an element below the root with \`data-theme="auto"\`, that form
+ * made Chromium restyle the whole document on every checkbox toggled, option
+ * selected and \`value\` written: 7 to 15 ms on a page of 10,000 elements,
+ * against 0.1 to 2 ms (reviews c3d and c3e). The \`:is()\` and \`:where()\`
+ * forms cost the same, the latter even with no \`auto\` on the page. A
+ * \`:has()\` on the compound itself, \`:not(:has(x))\`, and one outside a
+ * logical pseudo-class, \`:root:has(x) [data-theme="auto"]\`, cost nothing.
+ */
+function costlyHas(css: string): string[] {
+  const found: string[] = []
+  for (const match of css.matchAll(/:(?:not|is|where)\(/g)) {
+    const start = (match.index ?? 0) + match[0].length
+    // The argument, to its closing parenthesis, split at its own commas.
+    const parts: string[] = []
+    let depth = 0
+    let quote = ""
+    let from = start
+    let at = start
+    for (; at < css.length; at++) {
+      const c = css[at]
+      if (quote) {
+        if (c === quote) quote = ""
+        continue
+      }
+      if (c === '"' || c === "'") quote = c
+      else if (c === "(" || c === "[") depth++
+      else if (c === "]") depth--
+      else if (c === ")") {
+        if (depth === 0) break
+        depth--
+      } else if (c === "," && depth === 0) {
+        parts.push(css.slice(from, at))
+        from = at + 1
+      }
+    }
+    parts.push(css.slice(from, at))
+    for (const part of parts.map((p) => p.trim())) {
+      if (!part.includes(":has(")) continue
+      // A combinator at the part's own depth, outside brackets and quotes.
+      let level = 0
+      let inQuote = ""
+      let combinator = false
+      for (const c of part) {
+        if (inQuote) {
+          if (c === inQuote) inQuote = ""
+          continue
+        }
+        if (c === '"' || c === "'") inQuote = c
+        else if (c === "(" || c === "[") level++
+        else if (c === ")" || c === "]") level--
+        else if (level === 0 && /[\s>+~]/.test(c)) combinator = true
+      }
+      if (combinator) found.push(part.replace(/\s+/g, " "))
+    }
+  }
+  return found
+}
+
 describe("the two theme blocks are symmetric", () => {
   it("declares exactly the same tokens", () => {
     const light = block('[data-theme="light"]')
@@ -388,32 +467,27 @@ describe("the two theme blocks are symmetric", () => {
     expect(mismatches).toEqual([])
   })
 
-  it("has no :has() inside a :not()", () => {
-    /*
-     * Forbidden: \`:has(\` anywhere inside the argument of a \`:not(\` in
-     * tokens.css, such as \`:not(:root:has(.lt-theme-control:checked) *)\`.
-     *
-     * Why: an element below the root with \`data-theme="auto"\` and that
-     * selector made Chromium restyle the whole document on every checkbox
-     * toggled, option selected and \`value\` written, 7 to 11 ms on a page
-     * of 10,000 elements against 0.1 to 1.7 ms without it (review c3d).
-     * Nothing else in the tests sees a cost. A \`:has()\` that stands on the
-     * subject, outside \`:not()\`, as the picker's rules do, is allowed.
-     */
-    const found: string[] = []
-    for (const match of tokenSource.matchAll(/:not\(/g)) {
-      let depth = 1
-      let at = (match.index ?? 0) + match[0].length
-      const start = at
-      while (depth > 0 && at < tokenSource.length) {
-        if (tokenSource[at] === "(") depth++
-        if (tokenSource[at] === ")") depth--
-        at++
-      }
-      const argument = tokenSource.slice(start, at - 1)
-      if (argument.includes(":has(")) found.push(argument.replace(/\s+/g, " "))
-    }
-    expect(found).toEqual([])
+  it("has no costly :has() in tokens.css", () => {
+    expect(costlyHas(tokenSource)).toEqual([])
+  })
+
+  it("tells the costly :has() from the cheap one", () => {
+    // Measured in Chromium on 10,000 elements (reviews c3d and c3e).
+    for (const costly of [
+      '[data-theme="auto"]:not(:root:has(.lt-theme-control:checked) *)',
+      '[data-theme="auto"]:is(:root:has(.lt-theme-control:checked) *)',
+      '[data-theme="auto"]:where(:root:has(.lt-theme-control:checked) *)',
+      '[data-theme="auto"]:not(:where([data-theme="light"] *, :root:has(x) > p))',
+    ])
+      expect(costlyHas(`${costly} { color: red }`), costly).toHaveLength(1)
+    for (const cheap of [
+      ':root:not(:has(.lt-theme-control:checked)) [data-theme="auto"]',
+      ':is(:root:has(.lt-theme-control:checked)) [data-theme="auto"]',
+      ':root:has(.lt-theme-control:checked) [data-theme="auto"]',
+      '[data-theme="auto"]:not(:where([data-theme="light"] *, [data-theme="dark"] *))',
+      '.lt-switch:not([hidden="until-found" i])',
+    ])
+      expect(costlyHas(`${cheap} { color: red }`), cheap).toEqual([])
   })
 
   it("does not set color-scheme on bare :root", () => {

@@ -316,17 +316,21 @@ lines.push(
   "  }",
   "",
   /*
-   * Under the picker's choice, an \`auto\` part takes the scheme of what it
-   * is in, as its tokens do. (0,5,0), above the rule before; it never
-   * matches \`<html>\`, where the picker's own (0,4,0) decides.
+   * Under the picker's light or dark, an \`auto\` part takes the scheme of
+   * what it is in, as its tokens do. Not under its "Follow the system":
+   * there the part follows the system as without a picker, also inside an
+   * element with a \`color-scheme\` of its own. (0,5,0), above the rule
+   * before; it never matches \`<html>\`, where the picker's own (0,4,0)
+   * decides.
    *
-   * Not as a third arm of the \`:not()\` above: a \`:has()\` on \`:root\`
-   * with a descendant subject inside \`:not()\` made Chromium restyle the
-   * whole document on every checkbox, option and \`value\` change while an
-   * \`auto\` element was below the root, 7 to 11 ms on 10,000 elements
-   * (review c3d). \`theme.browser.test.ts\` forbids it.
+   * Not as an arm of the \`:not()\` above: a \`:has()\` on \`:root\` that a
+   * combinator leads away from, inside \`:not()\`, \`:is()\` or \`:where()\`,
+   * made Chromium restyle the whole document on every checkbox, option and
+   * \`value\` change, 7 to 15 ms on 10,000 elements (reviews c3d and c3e).
+   * Here, outside a logical pseudo-class, it costs nothing measurable.
+   * \`theme.browser.test.ts\` forbids the costly form.
    */
-  '  :root:has(.lt-theme-control:checked) [data-theme="auto"] {',
+  '  :root:has(.lt-theme-control:checked:not([value="auto"])) [data-theme="auto"] {',
   "    color-scheme: inherit;",
   "  }",
   "",
