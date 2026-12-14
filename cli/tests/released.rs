@@ -166,15 +166,23 @@ fn accepted() -> Vec<String> {
         .expect("released/accepted.json is not a list")
         .iter()
         .filter_map(|entry| {
-            entry
-                .get("fault")
-                .and_then(Json::as_str)
-                .map(str::to_string)
+            entry.get("fault").and_then(Json::as_str).map(|fault| {
+                fault
+                    .split(SEPARATOR)
+                    .next()
+                    .unwrap_or("")
+                    .trim()
+                    .to_string()
+            })
         })
         .collect()
 }
 
-const WHAT_TO_DO: &str = "Each line is a change a consumer of the last release would notice. Put the code back as it was released, or, before 1.0.0 only, add the line as it stands to released/accepted.json with the reason, and write the change under \"Breaking\" in the CHANGELOG.";
+/// What to do, printed after each fault, in the same words as the other
+/// sides (`interfaces/scripts/promise.ts`). It is not part of the fault: an
+/// entry in `accepted.json` copied with it is read without it.
+const WHAT_TO_DO: &str = "put the code back, or before 1.0.0 add the line to released/accepted.json with a reason and a \"Breaking\" entry in the changelog";
+const SEPARATOR: &str = "  ← ";
 
 #[test]
 fn every_command_line_the_last_release_accepted_is_accepted() {
@@ -257,9 +265,10 @@ fn every_command_line_the_last_release_accepted_is_accepted() {
     let left: Vec<&String> = faults.iter().filter(|f| !accepted.contains(f)).collect();
     assert!(
         left.is_empty(),
-        "\n{}\n\n{WHAT_TO_DO}\n",
+        "{} broken promises:\n{}\n",
+        left.len(),
         left.iter()
-            .map(|f| f.as_str())
+            .map(|f| format!("{f}{SEPARATOR}{WHAT_TO_DO}"))
             .collect::<Vec<_>>()
             .join("\n")
     );

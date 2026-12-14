@@ -30,7 +30,7 @@ class PromiseTest {
         File(ReleasedGradle.repository, "build/promise-matched-gradle.txt").apply { parentFile.mkdirs() }.writeText(matched.joinToString("") { "$it\n" })
         for (fault in matched) println("accepted: $fault")
         val left = faults.filter { it !in accepted }
-        if (left.isNotEmpty()) fail(left.joinToString("\n", postfix = "\n\n$WHAT_TO_DO"))
+        if (left.isNotEmpty()) fail("${left.size} broken promises:\n" + left.joinToString("\n") { "$it$SEPARATOR$WHAT_TO_DO" })
     }
 
     /** `released/gradle/` against what `writeReleased` writes from the plugin as it is (spec §8). */
@@ -59,14 +59,13 @@ class PromiseTest {
     private fun acceptedFaults(): Set<String> {
         val file = File(ReleasedGradle.released, "accepted.json")
         if (!file.isFile) return emptySet()
-        return (JsonSlurper().parse(file) as List<*>).map { (it as Map<*, *>)["fault"] as String }.toSet()
+        return (JsonSlurper().parse(file) as List<*>).map { ((it as Map<*, *>)["fault"] as String).split(SEPARATOR)[0].trim() }.toSet()
     }
 
     companion object {
-        /** The same words as the other sides print after their faults. */
+        /** What to do, printed after each fault, in the same words as the other sides (`interfaces/scripts/promise.ts`). */
         const val WHAT_TO_DO =
-            "Each line is a change a consumer of the last release would notice. Put the code back as it was released, " +
-                "or, before 1.0.0 only, add the line as it stands to released/accepted.json with the reason, " +
-                "and write the change under \"Breaking\" in the CHANGELOG."
+            "put the code back, or before 1.0.0 add the line to released/accepted.json with a reason and a \"Breaking\" entry in the changelog"
+        const val SEPARATOR = "  ← "
     }
 }

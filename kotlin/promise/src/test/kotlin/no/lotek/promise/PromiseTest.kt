@@ -65,7 +65,7 @@ class PromiseTest {
         }
         val left = Accepted.apply("jvm", faults, setup)
         for (fault in faults - left.toSet()) println("accepted: $fault")
-        if (left.isNotEmpty()) fail(left.joinToString("\n", postfix = "\n\n$WHAT_TO_DO"))
+        if (left.isNotEmpty()) fail("${left.size} broken promises:\n" + left.joinToString("\n") { printed(it) })
     }
 
     /** kotlinc's errors in the Kotlin consumer, as `promise › kotlin › released/jvm/kotlin/<file>:<line>: <message>`. */

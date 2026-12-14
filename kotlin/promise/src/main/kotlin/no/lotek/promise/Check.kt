@@ -19,11 +19,17 @@ import kotlin.metadata.jvm.signature
 import kotlin.metadata.kind
 import kotlin.metadata.visibility
 
-/** What a person does about a fault, printed after the faults (spec §7). */
+/**
+ * What a person does about a fault, printed after each one (spec §7), in the
+ * same words as the TypeScript side (`interfaces/scripts/promise.ts`). It is
+ * not part of the fault: `accepted.json` holds the fault alone, and an entry
+ * copied with it is read without it.
+ */
 const val WHAT_TO_DO =
-    "Each line is a change a consumer of the last release would notice. Put the code back as it was released, " +
-        "or, before 1.0.0 only, add the line as it stands to released/accepted.json with the reason, " +
-        "and write the change under \"Breaking\" in the CHANGELOG."
+    "put the code back, or before 1.0.0 add the line to released/accepted.json with a reason and a \"Breaking\" entry in the changelog"
+const val SEPARATOR = "  ← "
+
+fun printed(fault: String) = "$fault$SEPARATOR$WHAT_TO_DO"
 
 /**
  * The breaks accepted until the next release (spec §7): `released/accepted.json`,
@@ -37,7 +43,7 @@ object Accepted {
     fun read(released: File): Set<String> {
         val file = File(released, "accepted.json")
         if (!file.isFile) return emptySet()
-        return JsonParser.parseString(file.readText()).asJsonArray.map { it.asJsonObject["fault"].asString }.toSet()
+        return JsonParser.parseString(file.readText()).asJsonArray.map { it.asJsonObject["fault"].asString.split(SEPARATOR)[0].trim() }.toSet()
     }
 
     /** The faults that are not accepted. Writes the accepted ones that were matched. */
@@ -128,16 +134,20 @@ fun caseFaults(setup: Setup, counted: (Int) -> Unit = {}): List<String> {
     val root = JsonParser.parseString(file.readText())
     val cases = (if (root.isJsonObject) root.asJsonObject["cases"] else root).asJsonArray.map { it.asJsonObject }
     val faults = mutableListOf<String>()
+    var compared = 0
     URLClassLoader((setup.jars + setup.classpath).map { it.toURI().toURL() }.toTypedArray(), Setup::class.java.classLoader).use { loader ->
         val lt = Class.forName("no.lotek.Lt", true, loader)
         val km = (KotlinClassMetadata.readLenient(lt.getAnnotation(Metadata::class.java)) as KotlinClassMetadata.Class).kmClass
         for (case in cases) {
+            // A case that threw in the release is not compared: no consumer relied on it.
+            if (!case.has("expected")) continue
+            compared++
             val builder = case["builder"].asString
             val options = case["options"].asJsonObject
             val prefix = "promise › cases › $builder(${JSON.toJson(options)})"
             val function = km.functions.firstOrNull { it.name == builder && it.visibility == Visibility.PUBLIC }
             if (function == null) {
-                faults += "$prefix: Lt.$builder is gone"
+                faults += "$prefix: the builder function is gone"
                 continue
             }
             val outcome = try {
@@ -151,7 +161,7 @@ fun caseFaults(setup: Setup, counted: (Int) -> Unit = {}): List<String> {
             faults += compare(prefix, case, outcome)
         }
     }
-    counted(cases.size)
+    counted(compared)
     return faults
 }
 
@@ -161,10 +171,9 @@ private class CannotCall(message: String) : Exception(message)
 private val JSON = GsonBuilder().disableHtmlEscaping().create()
 
 private fun call(lt: Class<*>, function: KmFunction, options: JsonObject, loader: ClassLoader): Any? {
+    // An option that is gone is left out, as `lt` in TypeScript leaves out an option it does not know:
+    // the call is then compared by what it writes. That it no longer compiles is the Kotlin consumer's to say.
     val parameters = function.valueParameters
-    for (name in options.keySet()) {
-        if (parameters.none { it.name == name }) throw CannotCall("the option $name is gone")
-    }
     val signature = function.signature ?: throw CannotCall("Lt.${function.name} has no JVM signature")
     val methods = lt.declaredMethods.filter { Modifier.isPublic(it.modifiers) || it.isSynthetic }
     val full = methods.first { it.name == signature.name && descriptor(it) == signature.descriptor }
@@ -217,14 +226,19 @@ private fun convert(value: JsonElement, classifier: KmClassifier, type: Class<*>
     }
 }
 
-/** What a case wrote, attribute by attribute: `class`, and in a group `label.for` and `items[0].class`. */
+/**
+ * What a case wrote, attribute by attribute, as the TypeScript side writes it
+ * (`flattenResult` in `promise-cases.ts`): `class`, and in a group
+ * `label.for` and `items[0].class`, each value as `JSON.stringify` writes it.
+ */
 private fun flatten(value: Any?, path: String, out: MutableMap<String, String>) {
     when (value) {
         null -> {}
         is Map<*, *> -> for ((k, v) in value) flatten(v, if (path.isEmpty()) "$k" else "$path.$k", out)
         is List<*> -> value.forEachIndexed { i, v -> flatten(v, "$path[$i]", out) }
-        is Boolean -> if (value) out[path] = "" else out[path] = "false"
-        else -> out[path] = value.toString()
+        is Boolean -> out[path] = value.toString()
+        is Number -> out[path] = JSON.toJson(value)
+        else -> out[path] = JSON.toJson(value.toString())
     }
 }
 
@@ -233,27 +247,21 @@ private fun flattenJson(value: JsonElement, path: String, out: MutableMap<String
         value.isJsonNull -> {}
         value.isJsonObject -> for ((k, v) in value.asJsonObject.entrySet()) flattenJson(v, if (path.isEmpty()) k else "$path.$k", out)
         value.isJsonArray -> value.asJsonArray.forEachIndexed { i, v -> flattenJson(v, "$path[$i]", out) }
-        // A flag is `true` in TypeScript and the empty text in Kotlin, as HTML writes it.
-        value.asJsonPrimitive.isBoolean -> if (value.asBoolean) out[path] = "" else out[path] = "false"
-        else -> out[path] = value.asString
+        else -> out[path] = JSON.toJson(value)
     }
 }
 
+/**
+ * A flag is `true` in TypeScript and the empty text in Kotlin, as HTML writes
+ * it, so the empty text reads as `true` where the release had `true`, and in
+ * an attribute that is new.
+ */
+private fun asReleased(value: String, released: String?): String =
+    if (value == "\"\"" && (released == "true" || released == null)) "true" else value
+
 private fun compare(prefix: String, case: JsonObject, outcome: Result<Any?>): List<String> {
-    val released = case["throws"]?.asString?.substringAfter(": ")
     val thrown = outcome.exceptionOrNull()
-    if (thrown != null && thrown !is IllegalArgumentException) {
-        return listOf("$prefix: throws ${thrown.javaClass.simpleName}")
-    }
-    val now = (thrown as? IllegalArgumentException)?.message?.substringAfter(": ")
-    if (released != null || now != null) {
-        return when {
-            released == now -> emptyList()
-            now == null -> listOf("$prefix: throws was \"$released\", is missing")
-            released == null -> listOf("$prefix: throws is new, \"$now\"")
-            else -> listOf("$prefix: throws was \"$released\", is \"$now\"")
-        }
-    }
+    if (thrown != null) return listOf("$prefix: throws ${JSON.toJson(thrown.message ?: thrown.javaClass.name)}")
     val result = outcome.getOrNull()
     val written = linkedMapOf<String, String>()
     val shape = when {
@@ -266,14 +274,14 @@ private fun compare(prefix: String, case: JsonObject, outcome: Result<Any?>): Li
     val expected = linkedMapOf<String, String>()
     flattenJson(case["expected"], "", expected)
     val faults = mutableListOf<String>()
-    for ((key, value) in expected) {
-        val got = written[key]
+    for ((key, old) in expected) {
+        val now = written[key]?.let { asReleased(it, old) }
         when {
-            got == null -> faults += "$prefix: $key was \"$value\", is missing"
-            got != value -> faults += "$prefix: $key was \"$value\", is \"$got\""
+            now == null -> faults += "$prefix: $key was $old, is missing"
+            now != old -> faults += "$prefix: $key was $old, is $now"
         }
     }
-    for ((key, value) in written) if (key !in expected) faults += "$prefix: $key is new, \"$value\""
+    for ((key, value) in written) if (key !in expected) faults += "$prefix: $key is new, ${asReleased(value, null)}"
     return faults
 }
 
