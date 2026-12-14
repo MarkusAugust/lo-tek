@@ -1,0 +1,310 @@
+package no.lotek.promise
+
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import java.io.File
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Method
+import java.lang.reflect.Modifier
+import java.net.URLClassLoader
+import java.util.zip.ZipFile
+import kotlin.metadata.KmClassifier
+import kotlin.metadata.KmFunction
+import kotlin.metadata.Visibility
+import kotlin.metadata.declaresDefaultValue
+import kotlin.metadata.jvm.KotlinClassMetadata
+import kotlin.metadata.jvm.signature
+import kotlin.metadata.kind
+import kotlin.metadata.visibility
+
+/** What a person does about a fault, printed after the faults (spec §7). */
+const val WHAT_TO_DO =
+    "Each line is a change a consumer of the last release would notice. Put the code back as it was released, " +
+        "or, before 1.0.0 only, add the line as it stands to released/accepted.json with the reason, " +
+        "and write the change under \"Breaking\" in the CHANGELOG."
+
+/**
+ * The breaks accepted until the next release (spec §7): `released/accepted.json`,
+ * a list of `{ "fault": "<the line>", "reason": "<why>" }`. The gate on when it
+ * may have entries is the TypeScript side's; here a fault on the list is left
+ * out, and what was matched is written to `build/promise-matched-<side>.txt`
+ * at the root of the repository, so `prepare-version` can tell an entry that
+ * matches nothing anywhere.
+ */
+object Accepted {
+    fun read(released: File): Set<String> {
+        val file = File(released, "accepted.json")
+        if (!file.isFile) return emptySet()
+        return JsonParser.parseString(file.readText()).asJsonArray.map { it.asJsonObject["fault"].asString }.toSet()
+    }
+
+    /** The faults that are not accepted. Writes the accepted ones that were matched. */
+    fun apply(side: String, faults: List<String>, setup: Setup): List<String> {
+        val accepted = read(setup.released)
+        val matched = faults.filter { it in accepted }.distinct().sorted()
+        File(setup.repository, "build/promise-matched-$side.txt").apply { parentFile.mkdirs() }.writeText(matched.joinToString("") { "$it\n" })
+        return faults.filter { it !in accepted }
+    }
+}
+
+/** Whether there is a record to check against (spec §3): until `1.0.0-rc.1` is prepared there is none. */
+fun hasRecord(setup: Setup): Boolean = File(setup.released, "version").isFile
+
+/** The version in `released/version` and in `interfaces/package.json`, which are equal in a release (spec §8). */
+fun isRelease(setup: Setup): Boolean {
+    val recorded = File(setup.released, "version").readText().trim()
+    val pkg = JsonParser.parseString(File(setup.repository, "interfaces/package.json").readText()).asJsonObject["version"].asString
+    return recorded == pkg
+}
+
+/**
+ * The binary check (spec §5.2): every method of `consumer.jar`, compiled
+ * against the released jars, run against the jars as they are now. A
+ * `LinkageError` where the consumer calls LO-TEK is a fault. What else a call
+ * throws is not: it is given `null` and zeros.
+ */
+fun binaryFaults(setup: Setup, counted: (Int) -> Unit = {}): List<String> {
+    val consumer = File(setup.released, "jvm/consumer.jar")
+    if (!consumer.isFile) return listOf("promise › binary › released/jvm/consumer.jar is missing")
+    val faults = mutableListOf<String>()
+    var calls = 0
+    val urls = (listOf(consumer) + setup.jars + setup.classpath).map { it.toURI().toURL() }.toTypedArray()
+    URLClassLoader(urls, Setup::class.java.classLoader).use { loader ->
+        val names = ZipFile(consumer).use { zip -> zip.entries().toList().map { it.name }.filter { it.endsWith(".class") } }
+        for (entry in names.sorted()) {
+            val name = entry.removeSuffix(".class").replace('/', '.')
+            val type = try {
+                Class.forName(name, false, loader)
+            } catch (e: LinkageError) {
+                faults += "promise › binary › $name: ${e.javaClass.name}: ${e.message}"
+                continue
+            }
+            for (method in type.declaredMethods.sortedBy { it.name }) {
+                val uses = method.annotations.firstOrNull { it.annotationClass.java.name == "${JavaConsumer.PACKAGE}.Uses" } ?: continue
+                val member = uses.annotationClass.java.getMethod("value").invoke(uses) as String
+                calls++
+                val thrown = try {
+                    method.invoke(null)
+                    null
+                } catch (e: InvocationTargetException) {
+                    e.cause
+                } catch (e: LinkageError) {
+                    e
+                }
+                if (thrown != null && isLinkage(thrown)) faults += "promise › binary › $member: ${thrown.javaClass.name}"
+            }
+        }
+    }
+    counted(calls)
+    return faults
+}
+
+/**
+ * A `LinkageError` the consumer's own call raised: a method, a field or a
+ * released class not where it was. Not one raised inside LO-TEK, and not a
+ * class that failed to initialise.
+ */
+private fun isLinkage(e: Throwable): Boolean {
+    val atConsumer = e.stackTrace.firstOrNull()?.className?.startsWith("${JavaConsumer.PACKAGE}.") == true
+    return atConsumer && when (e) {
+        is ExceptionInInitializerError -> false
+        is NoClassDefFoundError -> e.message.orEmpty().let { (it.startsWith("no/lotek/") || it.startsWith("no.lotek.")) }
+        is IncompatibleClassChangeError -> true
+        else -> false
+    }
+}
+
+/**
+ * The released build cases (spec §4.2, §5.1) through `Lt` as it is now, as a
+ * Kotlin caller makes them: the options by name, the ones left out taking
+ * their defaults. What `Lt` writes is compared with what was released,
+ * attribute by attribute, in any order.
+ */
+fun caseFaults(setup: Setup, counted: (Int) -> Unit = {}): List<String> {
+    val file = File(setup.released, "cases.json")
+    if (!file.isFile) return listOf("promise › cases › released/cases.json is missing")
+    val root = JsonParser.parseString(file.readText())
+    val cases = (if (root.isJsonObject) root.asJsonObject["cases"] else root).asJsonArray.map { it.asJsonObject }
+    val faults = mutableListOf<String>()
+    URLClassLoader((setup.jars + setup.classpath).map { it.toURI().toURL() }.toTypedArray(), Setup::class.java.classLoader).use { loader ->
+        val lt = Class.forName("no.lotek.Lt", true, loader)
+        val km = (KotlinClassMetadata.readLenient(lt.getAnnotation(Metadata::class.java)) as KotlinClassMetadata.Class).kmClass
+        for (case in cases) {
+            val builder = case["builder"].asString
+            val options = case["options"].asJsonObject
+            val prefix = "promise › cases › $builder(${JSON.toJson(options)})"
+            val function = km.functions.firstOrNull { it.name == builder && it.visibility == Visibility.PUBLIC }
+            if (function == null) {
+                faults += "$prefix: Lt.$builder is gone"
+                continue
+            }
+            val outcome = try {
+                Result.success(call(lt, function, options, loader))
+            } catch (e: CannotCall) {
+                faults += "$prefix: ${e.message}"
+                continue
+            } catch (e: InvocationTargetException) {
+                Result.failure(e.cause ?: e)
+            }
+            faults += compare(prefix, case, outcome)
+        }
+    }
+    counted(cases.size)
+    return faults
+}
+
+private class CannotCall(message: String) : Exception(message)
+
+/** `JSON.stringify` as the TypeScript side writes the options: compact, in order, `<` as it is. */
+private val JSON = GsonBuilder().disableHtmlEscaping().create()
+
+private fun call(lt: Class<*>, function: KmFunction, options: JsonObject, loader: ClassLoader): Any? {
+    val parameters = function.valueParameters
+    for (name in options.keySet()) {
+        if (parameters.none { it.name == name }) throw CannotCall("the option $name is gone")
+    }
+    val signature = function.signature ?: throw CannotCall("Lt.${function.name} has no JVM signature")
+    val methods = lt.declaredMethods.filter { Modifier.isPublic(it.modifiers) || it.isSynthetic }
+    val full = methods.first { it.name == signature.name && descriptor(it) == signature.descriptor }
+    val arguments = parameters.mapIndexed { i, p ->
+        val given = options[p.name] ?: return@mapIndexed absent(full.parameterTypes[i])
+        convert(given, p.type.classifier, full.parameterTypes[i], p.name)
+    }
+    // The way a Kotlin caller leaves an option out: the `$default` method with a bit for each one.
+    val defaulted = parameters.withIndex().filter { (_, p) -> p.declaresDefaultValue && options[p.name] == null }
+    val instance = if (Modifier.isStatic(full.modifiers)) null else lt.getField("INSTANCE").get(null)
+    if (defaulted.isEmpty()) return full.invoke(instance, *arguments.toTypedArray())
+    val default = methods.first { it.name == "${signature.name}\$default" }
+    var mask = 0
+    for ((i, _) in defaulted) mask = mask or (1 shl i)
+    val leading = if (default.parameterTypes.firstOrNull() == lt) listOf(instance) else emptyList()
+    return default.invoke(null, *(leading + arguments + listOf(mask, null)).toTypedArray())
+}
+
+/** The text of a generated enum constant, `ButtonVariant.SECONDARY.value`. */
+private fun valueOf(constant: Any): String =
+    runCatching { constant.javaClass.getMethod("getValue").invoke(constant) as String }.getOrElse { constant.toString() }
+
+private fun descriptor(m: Method) = "(" + m.parameterTypes.joinToString("") { descriptorOf(it) } + ")" + descriptorOf(m.returnType)
+
+private fun absent(type: Class<*>): Any? = when (type) {
+    java.lang.Boolean.TYPE -> false
+    Integer.TYPE -> 0
+    java.lang.Long.TYPE -> 0L
+    java.lang.Double.TYPE -> 0.0
+    else -> null
+}
+
+/** A value of the case as the parameter's type now: an enum by its text, a number, a list of texts. */
+private fun convert(value: JsonElement, classifier: KmClassifier, type: Class<*>, option: String): Any? {
+    if (value.isJsonNull) return null
+    val name = (classifier as? KmClassifier.Class)?.name
+    fun wrong(): Nothing = throw CannotCall("the option $option does not take ${JSON.toJson(value)}")
+    return when {
+        type.isEnum -> type.enumConstants.firstOrNull { valueOf(it) == value.asString } ?: wrong()
+        name == "kotlin/String" && value.isJsonPrimitive && value.asJsonPrimitive.isString -> value.asString
+        name == "kotlin/Boolean" && value.isJsonPrimitive && value.asJsonPrimitive.isBoolean -> value.asBoolean
+        name == "kotlin/Number" && value.isJsonPrimitive && value.asJsonPrimitive.isNumber -> value.asNumber.let { n ->
+            // A whole number as an Int, as a Kotlin caller writes it, and otherwise a Double.
+            val d = n.toDouble()
+            if (d == Math.rint(d) && Math.abs(d) < Int.MAX_VALUE) d.toInt() else d
+        }
+        name == "kotlin/Int" && value.isJsonPrimitive && value.asJsonPrimitive.isNumber -> value.asInt
+        name == "kotlin/collections/List" && value.isJsonArray -> value.asJsonArray.map { if (it.isJsonPrimitive && it.asJsonPrimitive.isString) it.asString else wrong() }
+        else -> wrong()
+    }
+}
+
+/** What a case wrote, attribute by attribute: `class`, and in a group `label.for` and `items[0].class`. */
+private fun flatten(value: Any?, path: String, out: MutableMap<String, String>) {
+    when (value) {
+        null -> {}
+        is Map<*, *> -> for ((k, v) in value) flatten(v, if (path.isEmpty()) "$k" else "$path.$k", out)
+        is List<*> -> value.forEachIndexed { i, v -> flatten(v, "$path[$i]", out) }
+        is Boolean -> if (value) out[path] = "" else out[path] = "false"
+        else -> out[path] = value.toString()
+    }
+}
+
+private fun flattenJson(value: JsonElement, path: String, out: MutableMap<String, String>) {
+    when {
+        value.isJsonNull -> {}
+        value.isJsonObject -> for ((k, v) in value.asJsonObject.entrySet()) flattenJson(v, if (path.isEmpty()) k else "$path.$k", out)
+        value.isJsonArray -> value.asJsonArray.forEachIndexed { i, v -> flattenJson(v, "$path[$i]", out) }
+        // A flag is `true` in TypeScript and the empty text in Kotlin, as HTML writes it.
+        value.asJsonPrimitive.isBoolean -> if (value.asBoolean) out[path] = "" else out[path] = "false"
+        else -> out[path] = value.asString
+    }
+}
+
+private fun compare(prefix: String, case: JsonObject, outcome: Result<Any?>): List<String> {
+    val released = case["throws"]?.asString?.substringAfter(": ")
+    val thrown = outcome.exceptionOrNull()
+    if (thrown != null && thrown !is IllegalArgumentException) {
+        return listOf("$prefix: throws ${thrown.javaClass.simpleName}")
+    }
+    val now = (thrown as? IllegalArgumentException)?.message?.substringAfter(": ")
+    if (released != null || now != null) {
+        return when {
+            released == now -> emptyList()
+            now == null -> listOf("$prefix: throws was \"$released\", is missing")
+            released == null -> listOf("$prefix: throws is new, \"$now\"")
+            else -> listOf("$prefix: throws was \"$released\", is \"$now\"")
+        }
+    }
+    val result = outcome.getOrNull()
+    val written = linkedMapOf<String, String>()
+    val shape = when {
+        result is Map<*, *> -> result
+        result != null -> runCatching { result.javaClass.getMethod("toMap").invoke(result) }.getOrNull()
+            ?: return listOf("$prefix: returns ${result.javaClass.simpleName}, which has no toMap()")
+        else -> null
+    }
+    flatten(shape, "", written)
+    val expected = linkedMapOf<String, String>()
+    flattenJson(case["expected"], "", expected)
+    val faults = mutableListOf<String>()
+    for ((key, value) in expected) {
+        val got = written[key]
+        when {
+            got == null -> faults += "$prefix: $key was \"$value\", is missing"
+            got != value -> faults += "$prefix: $key was \"$value\", is \"$got\""
+        }
+    }
+    for ((key, value) in written) if (key !in expected) faults += "$prefix: $key is new, \"$value\""
+    return faults
+}
+
+/**
+ * The record against what the code writes (spec §8), when `released/version`
+ * is the version being released: the release pull request and the tag. A
+ * hand edit to a consumer, or a consumer written from other jars, differs.
+ * `consumer.jar` is held to its class list; its sources are held as text.
+ */
+fun recordFaults(setup: Setup): List<String> {
+    val jvm = File(setup.released, "jvm")
+    val written = Record.write(setup)
+    val faults = mutableListOf<String>()
+    fun compareTree(folder: String, expected: Map<String, String>) {
+        val root = File(jvm, folder)
+        val actual = root.walkTopDown().filter { it.isFile }.associate { it.relativeTo(root).invariantSeparatorsPath to it.readText() }
+        for ((path, text) in expected) {
+            when (actual[path]) {
+                null -> faults += "promise › record › released/jvm/$folder/$path: is missing, and writeReleased writes it"
+                text -> {}
+                else -> faults += "promise › record › released/jvm/$folder/$path: differs from what writeReleased writes"
+            }
+        }
+        for (path in actual.keys - expected.keys) faults += "promise › record › released/jvm/$folder/$path: writeReleased does not write it"
+    }
+    compareTree("kotlin", written.kotlin)
+    compareTree("java", written.java)
+    val jar = File(jvm, "consumer.jar")
+    val classes = if (jar.isFile) ZipFile(jar).use { zip -> zip.entries().toList().map { it.name }.sorted() } else emptyList()
+    if (classes != written.classNames) faults += "promise › record › released/jvm/consumer.jar: has other classes than writeReleased writes"
+    val counts = File(jvm, "counts.txt")
+    if (!counts.isFile || counts.readText() != written.counts) faults += "promise › record › released/jvm/counts.txt: differs from what writeReleased writes"
+    return faults
+}
