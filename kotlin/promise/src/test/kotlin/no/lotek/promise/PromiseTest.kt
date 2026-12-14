@@ -59,10 +59,7 @@ class PromiseTest {
             println("promise › cases: ran $cases released cases through Lt.")
             assertTrue(cases > 0, "released/cases.json has no cases, so the comparison said nothing.")
         }
-        if (isRelease(setup)) {
-            faults += recordFaults(setup)
-            println("promise › record: released/jvm/ compared with what writeReleased writes, since released/version is the version.")
-        }
+        faults += recordFaults(setup)
         val left = Accepted.apply("jvm", faults, setup)
         for (fault in faults - left.toSet()) println("accepted: $fault")
         if (left.isNotEmpty()) fail("${left.size} broken promises:\n" + left.joinToString("\n") { printed(it) })

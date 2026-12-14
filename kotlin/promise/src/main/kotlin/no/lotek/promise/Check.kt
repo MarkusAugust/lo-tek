@@ -49,9 +49,11 @@ object Accepted {
     /** The faults that are not accepted. Writes the accepted ones that were matched. */
     fun apply(side: String, faults: List<String>, setup: Setup): List<String> {
         val accepted = read(setup.released)
-        val matched = faults.filter { it in accepted }.distinct().sorted()
+        // A hand edit of the record is never accepted: the record is what the release was.
+        val acceptable = { fault: String -> fault in accepted && !fault.startsWith("promise › record ›") }
+        val matched = faults.filter(acceptable).distinct().sorted()
         File(setup.repository, "build/promise-matched-$side.txt").apply { parentFile.mkdirs() }.writeText(matched.joinToString("") { "$it\n" })
-        return faults.filter { it !in accepted }
+        return faults.filterNot(acceptable)
     }
 }
 
@@ -59,23 +61,60 @@ object Accepted {
 fun hasRecord(setup: Setup): Boolean = File(setup.released, "version").isFile
 
 /**
- * Whether this is the release itself (spec §8): the version in
- * `released/version` is the one in `interfaces/package.json`, and
- * "Unreleased" in the changelog has nothing in it, as `prepare-version`
- * leaves it. The versions alone are equal from one release until the next is
- * prepared, and every change to the public API in between would then differ
- * from the record; such a change has a line under "Unreleased".
+ * The record against the release it describes (spec §8, as corrected): a
+ * hand edit to `released/` must not get through.
+ *
+ * - When the tag `v<released/version>` exists, here or on `origin`, every file
+ *   of [part] must be the same bytes as at that tag: the record describes that
+ *   release and changes only with the next one.
+ * - When `origin` has no such tag, this is the release pull request, between
+ *   `prepare-version` and the tag: [written] gives the part as the code writes
+ *   it, and the files must be that.
+ * - When `origin` cannot be asked, one note is printed and nothing compared.
+ *
+ * The same rule is in `gradle-plugin`'s `PromiseTest` and in `cli/tests/released.rs`.
  */
-fun isRelease(setup: Setup): Boolean {
-    val recorded = File(setup.released, "version").readText().trim()
-    val pkg = JsonParser.parseString(File(setup.repository, "interfaces/package.json").readText()).asJsonObject["version"].asString
-    return recorded == pkg && unreleasedIsEmpty(File(setup.repository, "interfaces/CHANGELOG.md").readText())
-}
-
-/** Whether "## Unreleased" has no line before the next heading of a version. */
-fun unreleasedIsEmpty(changelog: String): Boolean {
-    val after = changelog.substringAfter("## Unreleased\n", "")
-    return after.lineSequence().takeWhile { !it.startsWith("## ") }.all { it.isBlank() }
+fun recordAgainstRelease(repository: File, part: String, written: () -> Map<String, ByteArray>): List<String> {
+    val version = File(repository, "released/version").readText().trim()
+    val tag = "v$version"
+    fun git(vararg args: String): Pair<Int, ByteArray> {
+        val process = ProcessBuilder("git", *args).directory(repository).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+        val out = process.inputStream.readBytes()
+        return process.waitFor() to out
+    }
+    val local = git("rev-parse", "-q", "--verify", "refs/tags/$tag").first == 0
+    val tagged = local || when (git("ls-remote", "--exit-code", "--tags", "origin", "refs/tags/$tag").first) {
+        0 -> git("fetch", "-q", "--depth=1", "origin", "tag", tag).first == 0 || run {
+            println("promise › record: $tag is on origin but could not be fetched, so released/$part was not compared with it.")
+            return emptyList()
+        }
+        2 -> false
+        else -> {
+            println("promise › record: origin could not be asked for $tag, so released/$part was not compared with the release.")
+            return emptyList()
+        }
+    }
+    val folder = File(repository, "released/$part")
+    val actual = folder.walkTopDown().filter { it.isFile }.associate { it.relativeTo(folder).invariantSeparatorsPath to it.readBytes() }
+    val source = if (tagged) "the file at $tag" else "what writeReleased writes"
+    val expected: Map<String, ByteArray> =
+        if (tagged) {
+            String(git("ls-tree", "-r", "--name-only", tag, "released/$part/").second).lines().filter { it.isNotBlank() }
+                .associate { it.removePrefix("released/$part/") to git("show", "$tag:$it").second }
+        } else {
+            written()
+        }
+    println("promise › record: released/$part compared with " + if (tagged) "the release $tag." else "what writeReleased writes, since $tag is not tagged yet.")
+    val faults = mutableListOf<String>()
+    for ((path, bytes) in expected) {
+        val now = actual[path]
+        when {
+            now == null -> faults += "promise › record › released/$part/$path: is missing, and $source has it"
+            !now.contentEquals(bytes) -> faults += "promise › record › released/$part/$path: differs from $source"
+        }
+    }
+    for (path in actual.keys - expected.keys) faults += "promise › record › released/$part/$path: is not in ${if (tagged) tag else source}"
+    return faults
 }
 
 /**
@@ -299,33 +338,18 @@ private fun compare(prefix: String, case: JsonObject, outcome: Result<Any?>): Li
 }
 
 /**
- * The record against what the code writes (spec §8), when `released/version`
- * is the version being released: the release pull request and the tag. A
- * hand edit to a consumer, or a consumer written from other jars, differs.
- * `consumer.jar` is held to its class list; its sources are held as text.
+ * `released/jvm/` against the release (see [recordAgainstRelease]). Written
+ * again, `consumer.jar` is held to its class list, not its bytes: the sources
+ * it is compiled from are held as text.
  */
-fun recordFaults(setup: Setup): List<String> {
-    val jvm = File(setup.released, "jvm")
-    val written = Record.write(setup)
-    val faults = mutableListOf<String>()
-    fun compareTree(folder: String, expected: Map<String, String>) {
-        val root = File(jvm, folder)
-        val actual = root.walkTopDown().filter { it.isFile }.associate { it.relativeTo(root).invariantSeparatorsPath to it.readText() }
-        for ((path, text) in expected) {
-            when (actual[path]) {
-                null -> faults += "promise › record › released/jvm/$folder/$path: is missing, and writeReleased writes it"
-                text -> {}
-                else -> faults += "promise › record › released/jvm/$folder/$path: differs from what writeReleased writes"
-            }
-        }
-        for (path in actual.keys - expected.keys) faults += "promise › record › released/jvm/$folder/$path: writeReleased does not write it"
+fun recordFaults(setup: Setup): List<String> =
+    recordAgainstRelease(setup.repository, "jvm") {
+        val record = Record.write(setup)
+        val jar = File(setup.released, "jvm/consumer.jar")
+        val classes = if (jar.isFile) ZipFile(jar).use { zip -> zip.entries().toList().map { it.name }.sorted() } else emptyList()
+        // The committed jar stands for itself when it has the classes the code compiles.
+        val consumer = if (classes == record.classNames) jar.readBytes() else Record.jar(record.classes)
+        record.kotlin.mapKeys { "kotlin/${it.key}" }.mapValues { it.value.toByteArray() } +
+            record.java.mapKeys { "java/${it.key}" }.mapValues { it.value.toByteArray() } +
+            mapOf("consumer.jar" to consumer, "counts.txt" to record.counts.toByteArray())
     }
-    compareTree("kotlin", written.kotlin)
-    compareTree("java", written.java)
-    val jar = File(jvm, "consumer.jar")
-    val classes = if (jar.isFile) ZipFile(jar).use { zip -> zip.entries().toList().map { it.name }.sorted() } else emptyList()
-    if (classes != written.classNames) faults += "promise › record › released/jvm/consumer.jar: has other classes than writeReleased writes"
-    val counts = File(jvm, "counts.txt")
-    if (!counts.isFile || counts.readText() != written.counts) faults += "promise › record › released/jvm/counts.txt: differs from what writeReleased writes"
-    return faults
-}

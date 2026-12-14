@@ -184,6 +184,71 @@ fn accepted() -> Vec<String> {
 const WHAT_TO_DO: &str = "put the code back, or before 1.0.0 add the line to released/accepted.json with a reason and a \"Breaking\" entry in the changelog";
 const SEPARATOR: &str = "  ← ";
 
+fn git(args: &[&str]) -> Option<(i32, Vec<u8>)> {
+    let out = std::process::Command::new("git")
+        .args(args)
+        .current_dir(repository())
+        .stderr(std::process::Stdio::null())
+        .output()
+        .ok()?;
+    Some((out.status.code().unwrap_or(-1), out.stdout))
+}
+
+/// `released/cli.json` against the release (spec §8, as corrected; the same rule as
+/// `recordAgainstRelease` in `kotlin/promise`): the bytes at the tag
+/// `v<released/version>` when it exists, here or on `origin`; what
+/// `LOTEK_RELEASED=write` writes when `origin` has no such tag, as in the release
+/// pull request; and one note when `origin` cannot be asked.
+fn record(text: &str) -> Option<String> {
+    let version = std::fs::read_to_string(released().join("version")).unwrap();
+    let tag = format!("v{}", version.trim());
+    let local = matches!(
+        git(&["rev-parse", "-q", "--verify", &format!("refs/tags/{tag}")]),
+        Some((0, _))
+    );
+    let tagged = local
+        || match git(&[
+            "ls-remote",
+            "--exit-code",
+            "--tags",
+            "origin",
+            &format!("refs/tags/{tag}"),
+        ]) {
+            Some((0, _)) => {
+                if !matches!(
+                    git(&["fetch", "-q", "--depth=1", "origin", "tag", &tag]),
+                    Some((0, _))
+                ) {
+                    println!("promise › record: {tag} is on origin but could not be fetched, so released/cli.json was not compared with it.");
+                    return None;
+                }
+                true
+            }
+            Some((2, _)) => false,
+            _ => {
+                println!("promise › record: origin could not be asked for {tag}, so released/cli.json was not compared with the release.");
+                return None;
+            }
+        };
+    if tagged {
+        println!("promise › record: released/cli.json compared with the release {tag}.");
+        return match git(&["show", &format!("{tag}:released/cli.json")]) {
+            Some((0, bytes)) if bytes == text.as_bytes() => None,
+            Some((0, _)) => Some(format!(
+                "promise › record › released/cli.json: differs from the file at {tag}"
+            )),
+            _ => Some(format!(
+                "promise › record › released/cli.json: is not in {tag}"
+            )),
+        };
+    }
+    println!("promise › record: released/cli.json compared with what LOTEK_RELEASED=write writes, since {tag} is not tagged yet.");
+    (text != written()).then(|| {
+        "promise › record › released/cli.json: differs from what LOTEK_RELEASED=write writes"
+            .to_string()
+    })
+}
+
 #[test]
 fn every_command_line_the_last_release_accepted_is_accepted() {
     // The colour contract `theme` knows its flags from, as the hosts give it.
@@ -234,32 +299,16 @@ fn every_command_line_the_last_release_accepted_is_accepted() {
                 "promise › cli: {} released command lines through the parsing of the command line.",
                 lines.len()
             );
-            // The record against what this version writes, in the release itself (spec §8).
-            let version = std::fs::read_to_string(released().join("version")).unwrap();
-            let package = parse(
-                &std::fs::read_to_string(repository().join("interfaces/package.json")).unwrap(),
-            )
-            .unwrap();
-            // The release itself, as `prepare-version` leaves it: the same version, and nothing
-            // under "Unreleased". The versions alone are equal until the next release is prepared.
-            let changelog =
-                std::fs::read_to_string(repository().join("interfaces/CHANGELOG.md")).unwrap();
-            let unreleased = changelog
-                .split_once("## Unreleased\n")
-                .map_or("", |(_, after)| after);
-            let empty = unreleased
-                .lines()
-                .take_while(|l| !l.starts_with("## "))
-                .all(|l| l.trim().is_empty());
-            if empty && package.get("version").and_then(Json::as_str) == Some(version.trim()) {
-                if text != written() {
-                    faults.push("promise › record › released/cli.json: differs from what LOTEK_RELEASED=write writes".to_string());
-                }
-                println!("promise › record: released/cli.json compared with what LOTEK_RELEASED=write writes, since released/version is the version.");
+            if let Some(fault) = record(&text) {
+                faults.push(fault);
             }
         }
     }
-    let accepted = accepted();
+    // A hand edit of the record is never accepted: the record is what the release was.
+    let accepted: Vec<String> = accepted()
+        .into_iter()
+        .filter(|f| !f.starts_with("promise › record ›"))
+        .collect();
     let mut matched: Vec<&String> = faults.iter().filter(|f| accepted.contains(f)).collect();
     matched.sort();
     matched.dedup();
