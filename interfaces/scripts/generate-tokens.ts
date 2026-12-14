@@ -222,11 +222,7 @@ const autoRule = (scheme: "light" | "dark", indent: string) => {
   return [
     // The ancestor list is written out, for Biome's line length.
     '[data-theme="auto"]:not(',
-    `${more}  :where(`,
-    `${more}    [data-theme="light"] *,`,
-    `${more}    [data-theme="dark"] *,`,
-    `${more}    :root:has(.lt-theme-control:checked:not([value="auto"])) *`,
-    `${more}  )`,
+    `${more}  :where([data-theme="light"] *, [data-theme="dark"] *)`,
     `${more}),`,
     ':root:not([data-theme="light"]):not([data-theme="dark"]):has(',
     `${more}  .lt-theme-control[value="auto"]:checked`,
@@ -302,23 +298,36 @@ lines.push(
    * the browser choose, and Chromium and WebKit drew it dark on paper under
    * light tokens.
    *
-   * \`auto\` is not a token block, so inside a chosen theme, an attribute or
-   * the picker's light or dark, it would have said dark over light tokens;
-   * there it leaves the theme's scheme alone.
+   * \`auto\` is not a token block, so inside a chosen theme it would have
+   * said dark over light tokens; there it leaves the theme's scheme alone.
+   * Under the picker's choice the rule after the media query does the same.
    * The picker's \`auto\` gives way to the server's \`data-theme\` on the
    * root, as its tokens do: without that, \`:has()\` being more specific,
    * it won on \`color-scheme\` and gave dark colours with light scrollbars.
    * It asks about the value, so a typo behaves like no attribute.
    *
-   * The ancestors are in \`:where()\`. \`:not()\` takes the specificity of
-   * its most specific argument, matched or not, and the picker's \`:has()\`
-   * in it lifted the rule to (0,5,0), above the picker's own choices (0,4,0)
-   * on an \`<html>\` with \`data-theme="auto"\`.
+   * The ancestors are in \`:where()\`, so the rule stays (0,1,0) on an
+   * \`<html>\` with \`data-theme="auto"\`, below the picker's choices.
    */
   ...autoRule("light", "  "),
   "",
   "  @media screen and (prefers-color-scheme: dark) {",
   ...autoRule("dark", "    "),
+  "  }",
+  "",
+  /*
+   * Under the picker's choice, an \`auto\` part takes the scheme of what it
+   * is in, as its tokens do. (0,5,0), above the rule before; it never
+   * matches \`<html>\`, where the picker's own (0,4,0) decides.
+   *
+   * Not as a third arm of the \`:not()\` above: a \`:has()\` on \`:root\`
+   * with a descendant subject inside \`:not()\` made Chromium restyle the
+   * whole document on every checkbox, option and \`value\` change while an
+   * \`auto\` element was below the root, 7 to 11 ms on 10,000 elements
+   * (review c3d). \`theme.browser.test.ts\` forbids it.
+   */
+  '  :root:has(.lt-theme-control:checked) [data-theme="auto"] {',
+  "    color-scheme: inherit;",
   "  }",
   "",
   /*

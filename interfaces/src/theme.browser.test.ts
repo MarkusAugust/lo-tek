@@ -388,6 +388,34 @@ describe("the two theme blocks are symmetric", () => {
     expect(mismatches).toEqual([])
   })
 
+  it("has no :has() inside a :not()", () => {
+    /*
+     * Forbidden: \`:has(\` anywhere inside the argument of a \`:not(\` in
+     * tokens.css, such as \`:not(:root:has(.lt-theme-control:checked) *)\`.
+     *
+     * Why: an element below the root with \`data-theme="auto"\` and that
+     * selector made Chromium restyle the whole document on every checkbox
+     * toggled, option selected and \`value\` written, 7 to 11 ms on a page
+     * of 10,000 elements against 0.1 to 1.7 ms without it (review c3d).
+     * Nothing else in the tests sees a cost. A \`:has()\` that stands on the
+     * subject, outside \`:not()\`, as the picker's rules do, is allowed.
+     */
+    const found: string[] = []
+    for (const match of tokenSource.matchAll(/:not\(/g)) {
+      let depth = 1
+      let at = (match.index ?? 0) + match[0].length
+      const start = at
+      while (depth > 0 && at < tokenSource.length) {
+        if (tokenSource[at] === "(") depth++
+        if (tokenSource[at] === ")") depth--
+        at++
+      }
+      const argument = tokenSource.slice(start, at - 1)
+      if (argument.includes(":has(")) found.push(argument.replace(/\s+/g, " "))
+    }
+    expect(found).toEqual([])
+  })
+
   it("does not set color-scheme on bare :root", () => {
     // There it would also hold on paper, where the tokens are light. `block`
     // throws if the selector is missing, so this cannot pass empty.

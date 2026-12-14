@@ -900,11 +900,7 @@
   }
 
   [data-theme="auto"]:not(
-    :where(
-      [data-theme="light"] *,
-      [data-theme="dark"] *,
-      :root:has(.lt-theme-control:checked:not([value="auto"])) *
-    )
+    :where([data-theme="light"] *, [data-theme="dark"] *)
   ),
   :root:not([data-theme="light"]):not([data-theme="dark"]):has(
     .lt-theme-control[value="auto"]:checked
@@ -914,17 +910,17 @@
 
   @media screen and (prefers-color-scheme: dark) {
     [data-theme="auto"]:not(
-        :where(
-          [data-theme="light"] *,
-          [data-theme="dark"] *,
-          :root:has(.lt-theme-control:checked:not([value="auto"])) *
-        )
+        :where([data-theme="light"] *, [data-theme="dark"] *)
       ),
     :root:not([data-theme="light"]):not([data-theme="dark"]):has(
         .lt-theme-control[value="auto"]:checked
       ) {
       color-scheme: dark;
     }
+  }
+
+  :root:has(.lt-theme-control:checked) [data-theme="auto"] {
+    color-scheme: inherit;
   }
 
   :is(

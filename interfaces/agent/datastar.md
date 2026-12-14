@@ -183,11 +183,11 @@ element: the window's scrollbars follow the root.
 
 The component is then light whatever the device is set to, and the host is
 left alone. `data-theme="auto"` makes it follow the device instead, or the
-page's own theme where the page has `data-theme` `light` or `dark`; it gets
-its own background and text colour either way. `data-lt-boundary` stops the
-host's CSS: the host often has rules without a layer, such as
-`button { background: none; border: none }` or a normalize, and they beat
-`@layer lotek`.
+theme it is inside: a `data-theme` `light` or `dark` around it, or the choice
+of a theme picker. It gets its own background and text colour either way.
+`data-lt-boundary` stops the host's CSS: the host often has rules without a
+layer, such as `button { background: none; border: none }` or a normalize, and
+they beat `@layer lotek`.
 
 Below the root element the browser then ignores the host's CSS without a
 layer, unless a rule of the host's wins on specificity as described below, and
