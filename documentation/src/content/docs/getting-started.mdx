@@ -33,7 +33,6 @@ The examples below do this and write the same small form, so you only need the o
         </script>
         <!-- The page itself is yours: the background, the font and the layout. -->
         <style>
-          html { color-scheme: light dark; }
           body {
             margin: 2rem;
             background: var(--lt-color-neutral-canvas);
@@ -146,7 +145,6 @@ The examples below do this and write the same small form, so you only need the o
         <script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
         <!-- The page itself is yours: the background, the font and the layout. -->
         <style>
-          html { color-scheme: light dark; }
           body {
             margin: 2rem;
             background: var(--lt-color-neutral-canvas);
@@ -259,15 +257,11 @@ The field has no error message yet. [Form with validation](../patterns/form/) co
 
 ## Give the page its background and font
 
-LO-TEK gives the components their look, and leaves the page around them to you. Until you have done something with it, the form is in the browser's own font and as wide as the window. The components also follow the light or dark setting of the user's computer, so on a computer in dark mode the text is almost invisible on a page that is still white.
+LO-TEK gives the components their look, and leaves the page around them to you. Until you have done something with it, the form is in the browser's own font and as wide as the window. The components follow the light or dark setting of the user's computer, and so does the browser's own background, but it is not the one LO-TEK's colours are made for.
 
 The plain HTML and Datastar examples have the few lines of CSS that are needed. In the others, put them in the CSS of your own:
 
 ```css
-html {
-  color-scheme: light dark;
-}
-
 body {
   background: var(--lt-color-neutral-canvas);
   color: var(--lt-color-neutral-text);
@@ -275,7 +269,7 @@ body {
 }
 ```
 
-If you [let the user choose the theme](../patterns/theme/) later, take away the line with `color-scheme`, since LO-TEK sets it then. [Light and dark](../customising/#light-and-dark) explains more about the two themes.
+[Light and dark](../customising/#light-and-dark) explains more about the two themes.
 
 ## How the components are divided
 

@@ -111,8 +111,6 @@ private fun UL.incident(name: String, reported: String, status: P.() -> Unit) = 
 private fun HEAD.layout() = style {
     unsafe {
         +"""
-        /* The scrollbar and the browser's own controls follow the system too. */
-        html { color-scheme: light dark; }
         body {
           margin: 0;
           background: var(--lt-color-neutral-canvas);

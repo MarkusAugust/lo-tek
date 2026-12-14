@@ -7320,12 +7320,6 @@
           "section": "Light and dark"
         },
         {
-          "lang": "css",
-          "meta": null,
-          "code": ":root {\n\tcolor-scheme: light dark;\n}",
-          "section": "Light and dark"
-        },
-        {
           "lang": "html",
           "meta": null,
           "code": "<div data-lt-boundary data-theme=\"light\">\n\t<button type=\"button\" class=\"lt-button\">Try again</button>\n</div>",
@@ -7374,6 +7368,9 @@
         "color-scheme",
         "data-theme",
         "data-theme",
+        "<html>",
+        "data-lt-boundary",
+        "color-scheme",
         "<html>",
         "data-lt-boundary",
         "button { background: none }",
@@ -7664,7 +7661,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\">\n    <title>Order a job</title>\n    <link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n    <script type=\"module\">\n      import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n      defineLt()\n    </script>\n    <!-- The page itself is yours: the background, the font and the layout. -->\n    <style>\n      html { color-scheme: light dark; }\n      body {\n        margin: 2rem;\n        background: var(--lt-color-neutral-canvas);\n        color: var(--lt-color-neutral-text);\n        font-family: system-ui, sans-serif;\n      }\n      form { display: grid; gap: 1rem; justify-items: start; }\n    </style>\n  </head>\n  <body>\n    <form>\n      <lt-field>\n        <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">\n          Fixer's address\n        </label>\n        <input class=\"lt-input\" id=\"fixer\" name=\"fixer\" type=\"email\" required>\n        <p class=\"lt-help-text\">\n          The board writes to the fixer, never to the crew.\n        </p>\n      </lt-field>\n      <button class=\"lt-button\">Order the job</button>\n    </form>\n  </body>\n</html>"
+              "code": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\">\n    <title>Order a job</title>\n    <link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n    <script type=\"module\">\n      import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n      defineLt()\n    </script>\n    <!-- The page itself is yours: the background, the font and the layout. -->\n    <style>\n      body {\n        margin: 2rem;\n        background: var(--lt-color-neutral-canvas);\n        color: var(--lt-color-neutral-text);\n        font-family: system-ui, sans-serif;\n      }\n      form { display: grid; gap: 1rem; justify-items: start; }\n    </style>\n  </head>\n  <body>\n    <form>\n      <lt-field>\n        <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">\n          Fixer's address\n        </label>\n        <input class=\"lt-input\" id=\"fixer\" name=\"fixer\" type=\"email\" required>\n        <p class=\"lt-help-text\">\n          The board writes to the fixer, never to the crew.\n        </p>\n      </lt-field>\n      <button class=\"lt-button\">Order the job</button>\n    </form>\n  </body>\n</html>"
             }
           ],
           "setup": {
@@ -7748,7 +7745,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\">\n    <title>Order a job</title>\n    <link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n    <script type=\"module\">\n      import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n      defineLt()\n    </script>\n    <script type=\"module\" src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n    <!-- The page itself is yours: the background, the font and the layout. -->\n    <style>\n      html { color-scheme: light dark; }\n      body {\n        margin: 2rem;\n        background: var(--lt-color-neutral-canvas);\n        color: var(--lt-color-neutral-text);\n        font-family: system-ui, sans-serif;\n      }\n      form { display: grid; gap: 1rem; justify-items: start; }\n    </style>\n  </head>\n  <body>\n    <form data-on:submit=\"@post('/jobs', {contentType: 'form'})\">\n      <lt-field>\n        <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">\n          Fixer's address\n        </label>\n        <input class=\"lt-input\" id=\"fixer\" name=\"fixer\" type=\"email\" required>\n        <p class=\"lt-help-text\">\n          The board writes to the fixer, never to the crew.\n        </p>\n      </lt-field>\n      <button class=\"lt-button\">Order the job</button>\n    </form>\n  </body>\n</html>"
+              "code": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\">\n    <title>Order a job</title>\n    <link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n    <script type=\"module\">\n      import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n      defineLt()\n    </script>\n    <script type=\"module\" src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n    <!-- The page itself is yours: the background, the font and the layout. -->\n    <style>\n      body {\n        margin: 2rem;\n        background: var(--lt-color-neutral-canvas);\n        color: var(--lt-color-neutral-text);\n        font-family: system-ui, sans-serif;\n      }\n      form { display: grid; gap: 1rem; justify-items: start; }\n    </style>\n  </head>\n  <body>\n    <form data-on:submit=\"@post('/jobs', {contentType: 'form'})\">\n      <lt-field>\n        <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">\n          Fixer's address\n        </label>\n        <input class=\"lt-input\" id=\"fixer\" name=\"fixer\" type=\"email\" required>\n        <p class=\"lt-help-text\">\n          The board writes to the fixer, never to the crew.\n        </p>\n      </lt-field>\n      <button class=\"lt-button\">Order the job</button>\n    </form>\n  </body>\n</html>"
             }
           ],
           "setup": {
@@ -7810,7 +7807,7 @@
         {
           "lang": "css",
           "meta": null,
-          "code": "html {\n  color-scheme: light dark;\n}\n\nbody {\n  background: var(--lt-color-neutral-canvas);\n  color: var(--lt-color-neutral-text);\n  font-family: system-ui, sans-serif;\n}",
+          "code": "body {\n  background: var(--lt-color-neutral-canvas);\n  color: var(--lt-color-neutral-text);\n  font-family: system-ui, sans-serif;\n}",
           "section": "Give the page its background and font"
         },
         {
@@ -7831,7 +7828,6 @@
         "staticResources(\"/webjars\", \"META-INF/resources/webjars\")",
         "Lt.field()",
         "<lt-field>",
-        "color-scheme",
         "data-variant=\"secondary\"",
         "defineLt()",
         "defineLt()",
@@ -8251,8 +8247,6 @@
         "<h2>",
         "data-size=\"s\"",
         "<h4>",
-        "color-scheme: light dark",
-        "<html>",
         "data-orientation=\"vertical\"",
         "48rem",
         "64rem",

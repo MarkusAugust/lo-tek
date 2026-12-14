@@ -129,7 +129,6 @@ private fun HEAD.layout() = style {
           main { padding-inline: var(--lt-spacing-8); border-block-start: 0; }
         }
 
-        html { color-scheme: light dark; }
         body {
           margin: 0;
           background: var(--lt-color-neutral-canvas);

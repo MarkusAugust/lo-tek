@@ -54,7 +54,7 @@ GET /jobs            Cookie: theme=dark
 - **Write no `data-theme` for `auto`.** The attribute wins over "Follow the system", so take it away when the user chooses that.
 - **Show the stored choice when the user goes back.** The browser may bring back the page as it was left, with the old theme. Both versions therefore read the choice again at `pageshow`. For that reason the cookie cannot be `HttpOnly`.
 - **Send `Vary: Cookie` if the page is cached.** Otherwise the browser can show a stored page in the old theme.
-- **Do not set `color-scheme` on `<html>` yourself.** Each choice sets it, so the scrollbars and the calendar follow the theme. Yours would win, and they would follow the system instead.
+- **Do not set `color-scheme` on `<html>` yourself.** LO-TEK sets it from the choice, so the scrollbars and the calendar follow the theme. Yours would win over the choice.
 
 Only have one theme picker on a page, and not in a shadow root, since it sets the theme of the whole document. You can also give [a part of the page](../../customising/#light-and-dark) a theme of its own.
 
