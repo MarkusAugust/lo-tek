@@ -536,8 +536,9 @@ async function holdToPromise(when: string) {
 console.log(`The version is set to ${newVersion}, dated ${date}.
 
 To release it: every file that carries the version has been written, and
-released/ describes this version, so one commit is enough. "Generated files are up to date" in the check asks git whether the
-build changed anything, and would otherwise stop on the files just written.
+released/ describes this version, so one commit is enough. "Generated files
+are up to date" in the check asks git whether the build changed anything,
+and would otherwise stop on the files just written.
 
   git checkout -b release-${newVersion}
   git add -A && git commit -m "Version ${newVersion}"
