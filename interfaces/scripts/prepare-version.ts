@@ -11,9 +11,6 @@
  * Before it writes anything it runs the accessibility contracts in Safari
  * (`check-accessibility-safari.ts`), which CI cannot run, on the commit as it
  * is: the working tree must be clean, and the package is built first.
- * Before that, on every path, it checks the parameters of `Lt` in the
- * source against the ones released (`check-option-order.ts`), and at the
- * end it freezes them as this version releases them.
  *
  * Run with: bun run prepare-version <next version>
  *       or: bun run prepare-version <next version> --without-safari "<why>"
@@ -22,14 +19,7 @@
 import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import {
-  checkOptionOrder,
-  RELEASED_OPTION_ORDER,
-  recordFile,
-  report,
-} from "./check-option-order.js"
 import { englishDate } from "./english-date.js"
-import { files as manifestFiles } from "./generate-manifest.js"
 import { hasHeading, isHigher, isVersion } from "./version.js"
 
 const packageDir = fileURLToPath(new URL("../", import.meta.url))
@@ -222,23 +212,6 @@ if (!lockPattern.test(lock)) {
   )
 }
 
-/*
- * The parameters of `Lt` against the ones released. The build runs the same
- * check, but `--without-safari` skips the build, and the record written at
- * the end freezes what this version releases: a reordering that got past
- * here would be released, and then held to by every later version. So the
- * check stands here, on every path, before anything is written. The
- * manifest is made in memory from the source, as `generate-manifest.ts`
- * writes it below, since the one on disk is only up to date after a build.
- */
-const order = checkOptionOrder(
-  RELEASED_OPTION_ORDER,
-  JSON.parse(manifestFiles()["manifest/manifest.json"]),
-)
-console.log(order.summary)
-if (order.faults.length > 0)
-  stop(`\n✗ ${report(order.faults)}\n\nNothing has been written.`)
-
 // The last check before anything is written: a version is not prepared
 // while a known security advisory stands against a dependency.
 const advisories = Bun.spawnSync(
@@ -348,24 +321,6 @@ for (const generator of ["generate-agent.ts", "generate-manifest.ts"]) {
     )
   }
 }
-
-/*
- * The parameters of `Lt` are frozen as this version releases them, so a new
- * option in the next version can only come after them, and optional
- * (`check-option-order.ts`). They are the ones checked before anything was
- * written, from the same source as the manifest just written, so they keep
- * every parameter released before.
- */
-const recordPath = join(packageDir, "scripts", "released-option-order.json")
-writeFileSync(recordPath, recordFile(order.current))
-const formatted = Bun.spawnSync(
-  ["bunx", "biome", "format", "--write", recordPath],
-  { cwd: monorepoRoot, stdio: ["inherit", "inherit", "inherit"] },
-)
-if (formatted.exitCode !== 0)
-  stop(
-    `Biome could not format ${recordPath}. The version is already set to ${newVersion}. Run bunx biome format --write on it.`,
-  )
 
 console.log(`The version is set to ${newVersion}, dated ${date}.
 

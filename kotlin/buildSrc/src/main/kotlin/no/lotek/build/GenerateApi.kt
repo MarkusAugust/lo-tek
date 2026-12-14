@@ -319,13 +319,11 @@ class Generator(manifest: Map<String, Any?>) {
     /**
      * The parameters, the required ones first, then the manifest's order.
      * Java passes them by position, and Kotlin may, so a released option
-     * keeps its place, its type and whether it is required:
-     * `check-option-order.ts` in `interfaces/scripts` works the parameters
-     * out as this function and [kotlinType] do, and stops on a change to a
-     * released one and on a new one anywhere but last. A change here is a
-     * change there, and `ReleasedParametersTest` holds the compiled `Lt` to
-     * the same record, so it sees one made here only. `@JvmOverloads`
-     * leaves out options from the back: in the
+     * keeps its place, its type and whether it is required. The promise
+     * check in `kotlin/promise` holds the compiled `Lt` to the last release:
+     * Java code written then calls each function by position with every
+     * arity, so a change here that moves a released option fails there.
+     * `@JvmOverloads` leaves out options from the back: in the
      * manifest's order `Lt.suggestion` needed nine `null`s before its `id`.
      */
     private fun signature(b: Map<String, Any?>): String =
