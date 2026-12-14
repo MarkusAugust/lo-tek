@@ -97,6 +97,9 @@
         "GrayText",
         "Canvas",
         "GrayText",
+        "GrayText",
+        "Canvas",
+        "GrayText",
         "Highlight",
         "Highlight",
         "Highlight",
@@ -110,7 +113,7 @@
         "data-picker=\"styled\"",
         "scroll-behavior: smooth",
         "prefers-reduced-motion: reduce",
-        ".lt-table-scroll",
+        "lt.tableScroll({ label })",
         "padding-inline-start",
         "padding-left"
       ]
@@ -7553,7 +7556,7 @@
         {
           "lang": "tsx",
           "meta": null,
-          "code": "<lt-toast {...toast.host} class={`${toast.host.class} app-toast`} />",
+          "code": "const toast = lt.toast()\n\n<lt-toast {...toast.host} class={`${toast.host.class} app-toast`} />",
           "section": "React"
         },
         {
@@ -7825,6 +7828,8 @@
         "body",
         "defineLt()",
         "useEffect",
+        "<lt-rows>",
+        "<lt-dialog>",
         "class",
         "lt",
         "@lo-tek/interfaces/react",
@@ -7934,6 +7939,7 @@
       ],
       "inline": [
         "io.github.markusaugust",
+        "io.github.markusaugust.lo-tek",
         "LotekWebJar",
         "META-INF/resources/webjars/lo-tek/VERSION/",
         "Lt",
@@ -8016,7 +8022,8 @@
         "Anatomies.withItem(…)",
         "Anatomies.variants(anatomy, instance)",
         "Anatomies.render(Lotek.manifest, \"tabs\", instance)",
-        "Anatomies.canDrop(Lotek.manifest, name, path)"
+        "Anatomies.canDrop(Lotek.manifest, name, path)",
+        "Anatomies"
       ]
     },
     {
@@ -8063,6 +8070,8 @@
         "<lt-session-timeout>",
         "<lt-toast>",
         "<lt-connection-status>",
+        "lt.tabs()",
+        "/react",
         "lotek check",
         "for",
         "aria-describedby",
@@ -8333,6 +8342,7 @@
       "rest": [],
       "inline": [
         "lotek check",
+        "1.0.0-rc.1",
         "lotek lsp",
         "cargo install --git"
       ]
@@ -8730,7 +8740,11 @@
         "closeLabel",
         "show()",
         "offline-text",
+        "offlineText",
+        "lt.connectionStatus()",
         "online-text",
+        "onlineText",
+        "lt.connectionStatus()",
         "count-none",
         "count-one",
         "{n} matches",
@@ -8837,6 +8851,7 @@
         "htmlFor",
         "class",
         "for",
+        "class",
         "variant",
         "button",
         "card",
@@ -8928,6 +8943,7 @@
         "error-summary.css",
         "fieldset.css",
         "search.css",
+        "menu.css",
         "session-timeout.css",
         "suggestion.css",
         "@lo-tek/interfaces/sr-only.css",
@@ -8990,6 +9006,10 @@
         "/theme-check",
         "@lo-tek/interfaces/anatomy",
         "renderAnatomy",
+        "@lo-tek/interfaces/manifest.json",
+        "@lo-tek/interfaces/color-contract.json",
+        "@lo-tek/interfaces/theme.schema.json",
+        "@lo-tek/interfaces/core.wasm",
         "defineLt",
         "dialog.open = true",
         "<div {...lt.button()} />",
