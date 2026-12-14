@@ -316,5 +316,5 @@ See [Customising](../../customising/).
 | An action in the menu sends another form | The menu is [inside that form](#a-menu-inside-a-form) |
 | The panel opens again when your code has removed `open` | The web component cannot see that it was you, and not an update from the server. Use `hide()`, or write `server-controlled` |
 | The panel does not stay closed when the user presses the button again | The panel has `popover`, and the button lacks `popovertarget`, so the browser takes the press for one outside. Write both |
-| In Safari, Escape closes both a dialog and a panel when one is inside the other | Safari closes both on one press, in either order. Move a dialog out of a panel. A panel inside a dialog has no way around it |
+| In Safari, Escape closes both a dialog and the panel it is in | Safari closes both on one press when the dialog is inside the panel. Move the dialog out of the panel. A panel inside a dialog closes alone |
 | The console says "a server update replaced the panel while it was open", and the focus is lost | The panel had another id than last time. [Make the id from a key in the data](../../when-the-server-updates-the-page/#an-id-in-a-loop) |
