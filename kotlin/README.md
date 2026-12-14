@@ -120,6 +120,22 @@ java -jar cli/build/libs/lotek.jar --help
 from `cli/` in the Gradle process. `LotekPluginTest` runs it in a
 small project with Gradle TestKit, also with the configuration cache.
 
+## The promise check
+
+`promise/` holds every later version to the last release, as the top of
+`interfaces/CHANGELOG.md` promises. At a release `./gradlew writeReleased`
+writes `../released/jvm/`: a Kotlin program that calls every public function
+of `no.lotek` and `no.lotek.html` with named arguments, a Java program that
+calls every public method by position with every arity `@JvmOverloads`
+gives, and the Java compiled against the released jars as `consumer.jar`.
+The same command writes `../released/gradle/`, a build that uses every task
+and property of the plugin, from `gradle-plugin`. `./gradlew test` compiles
+the two programs against the jars as they are, runs `consumer.jar` against
+them, runs the released build cases through `Lt` and runs the build with
+TestKit. Each fault is one line, and the compilers, the JVM and Gradle
+decide what is one. Before the first record, at `1.0.0-rc.1`, there is
+nothing to check against.
+
 ## Running
 
 ```bash

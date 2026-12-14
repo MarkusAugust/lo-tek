@@ -34,6 +34,16 @@ has installed. If there is no package, the program says so and stops. See
 
 Installed from the repository: `cargo install --git https://github.com/MarkusAugust/lo-tek lotek`.
 
+## The commands and flags of the last release
+
+Every command reads its arguments in a function of its own, `accepts`, and
+refuses a flag it does not read. `tests/released.rs` passes every command line
+in `../released/cli.json` through `lotek::parse`, the same reading, and fails
+when the command line as it is refuses one the last release took. At a
+release, `LOTEK_RELEASED=write cargo test --test released` writes the file from
+`COMMANDS` and the flags each command reads, and stops when they are not the
+ones `lotek --help` lists.
+
 ## Every host answers the same
 
 The CLI used to be written in TypeScript. Every host gives the same answer, byte for
