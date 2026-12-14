@@ -52,7 +52,7 @@ import { lt } from "@lo-tek/interfaces/react"
 // Without JSX, on a label that is already on the page
 import { lt } from "@lo-tek/interfaces"
 
-const label = document.querySelector<HTMLLabelElement>("#fixer-label")
+const label = document.querySelector<HTMLLabelElement>('label[for="fixer"]')
 if (!label) throw new Error("element not found")
 
 lt.setAttributes(label, lt.label({ required: "symbol" }))
