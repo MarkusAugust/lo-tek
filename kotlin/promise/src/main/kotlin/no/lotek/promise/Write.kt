@@ -117,7 +117,10 @@ fun compileJava(sources: Map<String, String>, classpath: List<File>): Compiled {
         }
         val errors = diagnostics.diagnostics.filter { it.kind == javax.tools.Diagnostic.Kind.ERROR }.map { d ->
             val file = d.source?.let { File(it.toUri()).relativeTo(src).invariantSeparatorsPath } ?: "?"
-            "$file:${d.lineNumber}: ${d.getMessage(null).lineSequence().first()}"
+            // javac says what it cannot find on a line of its own: `symbol: method badge()`.
+            val message = d.getMessage(null).lines()
+            val symbol = message.firstOrNull { it.trim().startsWith("symbol:") }?.trim()?.removePrefix("symbol:")?.trim()
+            "$file:${d.lineNumber}: ${message.first()}" + (symbol?.let { ": $it" } ?: "")
         }
         val classes = out.walkTopDown().filter { it.isFile }.associate { it.relativeTo(out).invariantSeparatorsPath to it.readBytes() }
         return Compiled(classes, errors)

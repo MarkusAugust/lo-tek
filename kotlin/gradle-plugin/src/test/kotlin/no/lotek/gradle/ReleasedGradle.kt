@@ -105,7 +105,8 @@ object ReleasedGradle {
             for (p in surface.properties) appendLine("    ${setter(p)} // lotek.${p.name}")
             appendLine("}")
             appendLine()
-            for (t in surface.tasks) appendLine("tasks.named<${t.type}>(\"${t.name}\") // task ${t.name}")
+            // Not the inline `named<T>`: Gradle gives the line of an error in inlined code past the end of the file.
+            for (t in surface.tasks) appendLine("tasks.named(\"${t.name}\", ${t.type}::class.java) // task ${t.name}")
         }
         val counts = buildString {
             appendLine("The plugin $ID, applied in TestKit: ${surface.tasks.size} tasks, ${surface.properties.size} properties of the extension lotek (${surface.extension}).")
@@ -134,15 +135,21 @@ object ReleasedGradle {
             val (built, output) = runner(project, *(tasks + "--dry-run").toTypedArray())
             println("promise › gradle: ran released/gradle with ${tasks.size} tasks, --dry-run.")
             if (built) return emptyList()
-            fun subject(line: Int?): String = line?.let { lines.getOrNull(it - 1) }?.let { Regex("// (?:task |plugin )?(\\S+)$").find(it)?.groupValues?.get(1) } ?: "build"
+            val subjects = lines.mapNotNull { Regex("// (?:task |plugin )?(\\S+)$").find(it)?.groupValues?.get(1) }
+            // What the line uses, or, where Gradle names no line of its own (a plugin not found is told at `plugins {`), what the message names.
+            fun subject(line: Int?, message: String = ""): String =
+                line?.let { lines.getOrNull(it - 1) }?.let { Regex("// (?:task |plugin )?(\\S+)$").find(it)?.groupValues?.get(1) }
+                    ?: subjects.firstOrNull { "'$it'" in message || "'${it.removePrefix("lotek.")}'" in message }
+                    ?: "build"
             // A script that does not compile: `e: file:///…/build.gradle.kts:12:5: Unresolved reference 'rendered'.`
             val compiled = output.lines().mapNotNull { Regex("^e: .*build\\.gradle\\.kts:(\\d+):\\d+: (.*)$").find(it) }
             if (compiled.isNotEmpty()) return compiled.map { "promise › gradle › ${subject(it.groupValues[1].toInt())}: ${it.groupValues[2]}" }
             // Anything else: the line in "* Where:" and the first line of "* What went wrong:".
             val all = output.lines()
-            val line = all.firstNotNullOfOrNull { Regex("line: (\\d+)").find(it)?.groupValues?.get(1)?.toInt() }
+            val where = all.indexOfFirst { it.startsWith("* Where:") }
+            val line = all.getOrNull(where + 1)?.takeIf { where >= 0 }?.let { Regex("line: (\\d+)").find(it)?.groupValues?.get(1)?.toInt() }
             val wrong = all.indexOfFirst { it.startsWith("* What went wrong:") }.takeIf { it >= 0 }?.let { all.getOrNull(it + 1)?.trim() } ?: "the build failed"
-            return listOf("promise › gradle › ${subject(line)}: ${wrong.substringBefore(" in any of the following sources")}")
+            return listOf("promise › gradle › ${subject(line, wrong)}: ${wrong.substringBefore(" in any of the following sources")}")
         } finally {
             project.deleteRecursively()
         }

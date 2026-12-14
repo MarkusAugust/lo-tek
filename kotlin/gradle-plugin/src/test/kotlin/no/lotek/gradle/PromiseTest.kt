@@ -35,7 +35,14 @@ class PromiseTest {
 
     /** `released/gradle/` against what `writeReleased` writes from the plugin as it is (spec §8). */
     private fun recordFaults(): List<String> {
-        val expected = ReleasedGradle.write(ReleasedGradle.probe())
+        // The plugin as it is may not apply at all, as when its id has changed: that is said, not thrown.
+        val expected = try {
+            ReleasedGradle.write(ReleasedGradle.probe())
+        } catch (e: IllegalStateException) {
+            val lines = e.message.orEmpty().lines()
+            val wrong = lines.getOrNull(lines.indexOfFirst { it.startsWith("* What went wrong:") } + 1)?.takeIf { it.isNotBlank() } ?: lines.first()
+            return listOf("promise › record › released/gradle: writeReleased cannot write it: ${wrong.trim().substringBefore(" in any of the following sources")}")
+        }
         val folder = File(ReleasedGradle.released, "gradle")
         val actual = folder.walkTopDown().filter { it.isFile }.associate { it.relativeTo(folder).invariantSeparatorsPath to it.readText() }
         val faults = mutableListOf<String>()
