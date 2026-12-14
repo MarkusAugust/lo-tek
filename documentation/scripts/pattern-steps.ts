@@ -1130,11 +1130,20 @@ export async function theme(page: Page, open: Open, expect: Expect) {
   const state = () =>
     page.evaluate(() => {
       const root = getComputedStyle(document.documentElement)
+      // The scheme the browser draws its own parts in. The computed
+      // `color-scheme` is only what was written: "follow the system" has no
+      // value of its own.
+      const probe = document.createElement("span")
+      probe.style.color = "CanvasText"
+      document.body.append(probe)
+      const text = getComputedStyle(probe).color.match(/\d+/g) ?? []
+      probe.remove()
+      const bright = text.slice(0, 3).reduce((sum, n) => sum + Number(n), 0)
       return {
         chosen: document.querySelector<HTMLInputElement>(
           ".lt-theme-control:checked",
         )?.value,
-        scheme: root.colorScheme,
+        scheme: bright > 382 ? "dark" : "light",
         dark: root.getPropertyValue("--lt-color-neutral-canvas").trim(),
       }
     })
@@ -1169,14 +1178,14 @@ export async function theme(page: Page, open: Open, expect: Expect) {
   await page.reload()
   await is("light on a dark machine", "light", "light", light)
 
-  // Following the system takes effect at once, and asks for both schemes.
+  // Following the system takes effect at once, the browser's parts too.
   await choose("Follow the system")
   await page.waitForTimeout(300)
-  await is("the system, which is dark", "auto", "light dark", dark)
+  await is("the system, which is dark", "auto", "dark", dark)
   await page.reload()
-  await is("the system, loaded again", "auto", "light dark", dark)
+  await is("the system, loaded again", "auto", "dark", dark)
   await page.emulateMedia({ colorScheme: "light" })
-  await is("the system, which is light", "auto", "light dark", light)
+  await is("the system, which is light", "auto", "light", light)
 
   // The page the user comes back to has the choice made since.
   const first = page.url()

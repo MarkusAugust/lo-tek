@@ -197,16 +197,14 @@ it:
   always wins. So do `!important` and layers the host has declared after
   `lotek`.
 
-LO-TEK sets `color-scheme` only where someone has chosen a theme: on
-`[data-theme="light"]`, on `[data-theme="dark"]` and on the options of the
-theme picker below. Bare `:root` never gets it. The property controls the
-browser's own surfaces, that is, scrollbars, dropdowns and calendar panels,
-and it is inherited. A child can opt out with `color-scheme: normal`, but that
-is a counter-rule the host never asked to have to write: with the value on the
-root, it applied to the whole document, including where the package is only a
-guest. If the whole page should follow the system, write
-`color-scheme: light dark` on `<html>` yourself, in the same way as you set
-the layer order yourself.
+LO-TEK sets `color-scheme` to match its tokens, so the browser's own surfaces
+(scrollbars, dropdowns and calendar panels) follow them: `dark` on the root
+where the system is dark, and `light` or `dark` on `[data-theme]` and on the
+options of the theme picker below. Do not write `color-scheme` yourself:
+outside a layer it beats `@layer lotek`, and the browser's surfaces stop
+following a chosen theme. The property is inherited, so while an element with
+`data-lt-boundary` is on the page, LO-TEK leaves the root alone: there the
+package is only a guest.
 
 ### Letting the user choose a theme
 
@@ -236,16 +234,10 @@ a string.
 
 The choice controls two things. LO-TEK's colours come from the tokens, and the
 browser's **own** surfaces from `color-scheme`: `light` gives `light`, `dark`
-gives `dark`, and `auto` gives `light dark`. `light dark` is not a theme, but
-the statement that the page works in both, so the browser can choose by the
-system.
+gives `dark`, and `auto` gives what the system gives.
 
 "Follow the system" has no theme block, and that is on purpose: a value
 without a block matches nothing, and then the media query applies again.
-
-Do not write `color-scheme` yourself when the picker is in use. Such a rule
-outside a layer beats `@layer lotek` and locks the browser's surfaces to the
-system while the user has chosen something else.
 
 `light` and `dark` win over `data-theme` on `<html>`, so the server can send
 the stored choice while a click still takes effect before the response is

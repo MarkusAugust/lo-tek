@@ -83,28 +83,26 @@ for (const key of Object.keys(all)) {
  * :root is now enough.
  */
 /*
- * `color-scheme` is set only where someone has chosen a theme, never on bare
- * `:root`.
+ * `color-scheme` follows the tokens, so the browser's own parts follow them.
  *
- * The property controls the browser's own surfaces: the dropdown of a
- * `<select>`, scrollbars, the calendar panel of a date field and the default
- * colour of a page without a background of its own. It is therefore needed,
- * but it is inherited from `<html>` downwards. A child can opt out with
- * `color-scheme: normal`, but that is a counter-rule the host never asked to
- * have to write.
+ * The property controls what the browser draws itself: the dropdown of a
+ * `<select>`, scrollbars, the calendar panel of a date field and the canvas
+ * of a page without a background of its own. Wherever the tokens are dark,
+ * it is `dark`, and that is written in the same places as the dark tokens:
+ * beside the media query (with one condition, below), in the theme blocks and
+ * in the picker's options. Where the tokens are light, it is `light` in a
+ * light theme block, and otherwise the browser's own light default.
  *
- * On `:root`, LO-TEK took over the colour scheme of a document that is not
- * its own. A component that loads `lotek.css` into a host page gave the whole
- * host dark scrollbars and form controls in dark mode, far outside the
- * component itself, and the host had never asked for it.
+ * Before, a page without a picker and without `data-theme` got none, and its
+ * scrollbars and calendar stayed light on a dark machine while the tokens
+ * were dark. The advice was to write `color-scheme: light dark` on `<html>`,
+ * but outside a layer that beat `@layer lotek`, and a stored dark theme got
+ * light scrollbars on a light machine. A page's own `color-scheme` still
+ * wins, since the rules here are in the layer.
  *
- * A page that wants the browser's surfaces to follow the system therefore
- * writes `color-scheme: light dark` on `<html>` itself. It is the same
- * arrangement as for the layer order: two lines the consumer writes.
- *
- * The exception is the theme picker below. Each of the three options sets
- * `color-scheme` itself, and then the consumer should not write it: a rule
- * outside a layer beats `@layer lotek`.
+ * It is not `color-scheme: light dark` on `:root`. On paper the tokens are
+ * light, and Chromium and WebKit drew `light dark` dark when the machine was,
+ * so `CanvasText` came out white.
  */
 const lines = [
   "/* Generated. Edit tokens.ts, not this file. */",
@@ -202,19 +200,11 @@ const derivedLines = DERIVED.map((name) => {
  * The selector becomes an extra line on the theme blocks rather than a copy
  * of them, so the 90 tokens are in one place.
  *
- * "Follow the system" needs no theme block: a value without a block matches
- * nothing, and then `:root` and the media query apply again.
- *
- * It still needs `color-scheme`, which was found along the way. LO-TEK does
- * not set it on bare `:root`, since the package can be a guest on a page that
- * is not its own, so the advice has been for the consumer to write
- * `color-scheme: light dark` on `<html>` themselves. Done outside a layer,
- * that rule beats `@layer lotek`, and a chosen dark theme got light
- * scrollbars and form controls. Answering "put it in a layer before lotek" is
- * a trap: the layer order is already established by tokens.css, which loads
- * first, so a later `@layer` statement puts the layer behind. The control
- * therefore takes care of it itself, and whoever uses it does not need to
- * write `color-scheme` at all.
+ * "Follow the system" needs no rule at all: a value without a block matches
+ * nothing, and then `:root` and the media query apply again, `color-scheme`
+ * included. It once had a rule of its own for `color-scheme`, from when bare
+ * `:root` got none; on paper it drew the browser's parts dark under light
+ * tokens.
  *
  * The control wins over `data-theme` on the same element, since `:has()`
  * takes the specificity of its argument. That is on purpose: the server
@@ -237,6 +227,18 @@ lines.push(
   '    :root:not([data-theme="light"]) {',
   ...darkLines,
   ...derivedLines,
+  "    }",
+  "",
+  /*
+   * The browser's parts follow the dark tokens, except on a page where
+   * LO-TEK is a guest. `color-scheme` is inherited, so on the root it is the
+   * whole host's: dark scrollbars and form controls, and white text from
+   * `CanvasText` on a background the host set to white. A guest marks its
+   * part with `data-lt-boundary`, and with that anywhere on the page, the
+   * root is left to the page.
+   */
+  '    :root:not([data-theme="light"]):not(:has([data-lt-boundary])) {',
+  "      color-scheme: dark;",
   "    }",
   "  }",
   "",
@@ -283,32 +285,6 @@ lines.push(
   "  }",
   "",
   ...surfaceLines(),
-  "",
-  /*
-   * No tokens here: `auto` is meant to fall back on the media query. Only
-   * the browser's own surfaces need to be told that both are fine.
-   *
-   * The condition matters. `auto` means "no override from me", so if the
-   * server has written a theme, the server's value stands, both for the
-   * tokens and for the surfaces. Without the condition, `auto` won on
-   * `color-scheme` because `:has()` is more specific than the attribute,
-   * while the tokens came from the attribute block: dark colours with light
-   * scrollbars, exactly the mismatch the blocks above exist to prevent.
-   *
-   * It asks about the **value** and not whether the attribute exists. A
-   * `data-theme` without a block, such as `auto` or a typo, lets the tokens
-   * fall to `:root` and the media query. Had we asked only
-   * `:not([data-theme])`, the `auto` rule would be blocked by such a value,
-   * and `color-scheme` would be unset while the tokens followed the system:
-   * the same mismatch, triggered from the other end.
-   */
-  // The line break is inside `:has(…)`. A line break between the parts
-  // outside the parenthesis would become a descendant selector. The form is Biome's.
-  '  :root:not([data-theme="light"]):not([data-theme="dark"]):has(',
-  '    .lt-theme-control[value="auto"]:checked',
-  "  ) {",
-  "    color-scheme: light dark;",
-  "  }",
   "",
   /*
    * `hidden` must hide, also a component that sets `display` itself.

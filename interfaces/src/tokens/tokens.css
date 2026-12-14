@@ -262,6 +262,10 @@
       --lt-color-disabled-text: var(--lt-color-neutral-border);
       --lt-focus-ring: 2px solid var(--lt-color-accent-border-strong);
     }
+
+    :root:not([data-theme="light"]):not(:has([data-lt-boundary])) {
+      color-scheme: dark;
+    }
   }
 
   [data-theme="light"],
@@ -896,12 +900,6 @@
       --lt-icon-check: var(--lt-theme-icon-check);
       --lt-icon-dash: var(--lt-theme-icon-dash);
     }
-  }
-
-  :root:not([data-theme="light"]):not([data-theme="dark"]):has(
-    .lt-theme-control[value="auto"]:checked
-  ) {
-    color-scheme: light dark;
   }
 
   :is(
