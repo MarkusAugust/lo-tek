@@ -1602,6 +1602,7 @@
         "reportFailure is not a function",
         "reportFailure(element)",
         "data-ignore-morph",
+        "<lt-connection-status>",
         "<lt-connection-status>"
       ]
     },
@@ -8150,7 +8151,7 @@
         {
           "lang": "js",
           "meta": null,
-          "code": "try {\n  answer = await orderJob(new FormData(form))\n} catch {\n  // The alert is announced by itself.\n  notOrdered.hidden = false\n  return\n}",
+          "code": "try {\n  answer = await orderJob(new FormData(form))\n} catch {\n  // The box has role=\"alert\".\n  notOrdered.hidden = false\n  return\n}",
           "section": "When the server does not answer"
         },
         {

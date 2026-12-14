@@ -198,7 +198,7 @@
         try {
           answer = await orderJob(new FormData(form))
         } catch {
-          // The alert is announced by itself.
+          // The box has role="alert".
           notOrdered.hidden = false
           return
         }

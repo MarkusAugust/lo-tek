@@ -233,4 +233,4 @@ See [Customising](../../customising/).
 | The bar stays although the server answers | Your code does not call `reportSuccess()`. With Datastar, an answer without content, such as 204, or with `text/javascript` does not count, and the bar goes away at the next update |
 | `reportFailure is not a function` | The call came before the element was registered. Use the function `reportFailure(element)`, which waits |
 | The user does not see the bar while a dialog is open | Everything outside a modal dialog is below its backdrop. The user sees the bar when the dialog is closed |
-| In Firefox, the message is read out again after an update | The bar was taken out and put back. Write `data-ignore-morph` on `<lt-connection-status>`. idiomorph does not know it, so with idiomorph put the bar outside the part the server sends again |
+| In Firefox, the message is read out again after an update | The bar was taken out and put back. Write `data-ignore-morph` on `<lt-connection-status>`. idiomorph does not know it, so with idiomorph put `<lt-connection-status>` outside the part the server sends again |

@@ -63,7 +63,7 @@ If something went wrong that is not about a field, for example that the server d
 try {
   answer = await orderJob(new FormData(form))
 } catch {
-  // The alert is announced by itself.
+  // The box has role="alert".
   notOrdered.hidden = false
   return
 }
