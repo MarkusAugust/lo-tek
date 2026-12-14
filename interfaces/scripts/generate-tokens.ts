@@ -222,9 +222,11 @@ const autoRule = (scheme: "light" | "dark", indent: string) => {
   return [
     // The ancestor list is written out, for Biome's line length.
     '[data-theme="auto"]:not(',
-    `${more}  [data-theme="light"] *,`,
-    `${more}  [data-theme="dark"] *,`,
-    `${more}  :root:has(.lt-theme-control:checked:not([value="auto"])) *`,
+    `${more}  :where(`,
+    `${more}    [data-theme="light"] *,`,
+    `${more}    [data-theme="dark"] *,`,
+    `${more}    :root:has(.lt-theme-control:checked:not([value="auto"])) *`,
+    `${more}  )`,
     `${more}),`,
     ':root:not([data-theme="light"]):not([data-theme="dark"]):has(',
     `${more}  .lt-theme-control[value="auto"]:checked`,
@@ -307,6 +309,11 @@ lines.push(
    * root, as its tokens do: without that, \`:has()\` being more specific,
    * it won on \`color-scheme\` and gave dark colours with light scrollbars.
    * It asks about the value, so a typo behaves like no attribute.
+   *
+   * The ancestors are in \`:where()\`. \`:not()\` takes the specificity of
+   * its most specific argument, matched or not, and the picker's \`:has()\`
+   * in it lifted the rule to (0,5,0), above the picker's own choices (0,4,0)
+   * on an \`<html>\` with \`data-theme="auto"\`.
    */
   ...autoRule("light", "  "),
   "",

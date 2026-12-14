@@ -257,9 +257,11 @@ The field has no error message yet. [Form with validation](../patterns/form/) co
 
 ## Give the page its background and font
 
-LO-TEK gives the components their look, and leaves the page around them to you. Until you have done something with it, the form is in the browser's own font and as wide as the window. The components follow the light or dark setting of the user's computer, so on a computer in dark mode the text is almost invisible on a page that is still white. `data-theme="auto"` on `<html>`, as in the examples, makes the scrollbars follow it too. In React, Astro and templates, write it on the `<html>` of your layout, and in kotlinx.html with `attributes["data-theme"] = "auto"`.
+LO-TEK gives the components their look, and leaves the page around them to you. Until you have done something with it, the form is in the browser's own font and as wide as the window. The components follow the light or dark setting of the user's computer, so on a computer in dark mode the text is almost invisible on a page that is still white.
 
-The plain HTML and Datastar examples have the few lines of CSS that are needed. In the others, put them in the CSS of your own:
+`data-theme="auto"` on `<html>` makes the scrollbars follow the setting too. The plain HTML and Datastar examples have it; elsewhere, write it on the `<html>` of your layout, or with `attributes["data-theme"] = "auto"` in kotlinx.html.
+
+The plain HTML and Datastar examples also have the few lines of CSS that are needed. In the others, put them in the CSS of your own:
 
 ```css
 body {

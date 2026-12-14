@@ -261,6 +261,24 @@ describe("color-scheme is set where the page has chosen it, in every engine", ()
     }
   })
 
+  it('lets the picker\'s choice win over data-theme="auto" on <html>', async () => {
+    // The theme pattern writes `auto` on every page, and the buttons must
+    // still decide on the page they are on.
+    const html = document.documentElement
+    for (const [choice, system] of [
+      ["light", "dark"],
+      ["dark", "light"],
+    ] as const) {
+      html.setAttribute("data-theme", "auto")
+      choose(choice)
+      await setSystemScheme(system)
+      expect(token(get("outside")), choice).toBe(
+        choice === "dark" ? DARK : LIGHT,
+      )
+      expect(getComputedStyle(html).colorScheme, choice).toBe(choice)
+    }
+  })
+
   it('gives data-theme="auto" on an element its own background and text', async () => {
     /*
      * As `light` and `dark` do. A guest that follows the system on a host
