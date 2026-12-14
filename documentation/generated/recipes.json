@@ -1084,7 +1084,7 @@
             {
               "lang": "ts",
               "meta": null,
-              "code": "// Without JSX, here with a variant from an API\nimport { lt, type ButtonVariant } from \"@lo-tek/interfaces\"\n\nconst button = document.querySelector<HTMLButtonElement>(\"#order\")\n\nconst variant: ButtonVariant = lt.button.isVariant(response.variant)\n  ? response.variant\n  : \"primary\"\n\nlt.setAttributes(button, lt.button({ variant }))"
+              "code": "// Without JSX, here with a variant from an API\nimport { lt, type ButtonVariant } from \"@lo-tek/interfaces\"\n\nconst button = document.querySelector<HTMLButtonElement>(\".lt-button\")\nconst job: { variant: string } = await fetch(\"/api/jobs/222-0483\").then((r) => r.json())\n\nconst variant: ButtonVariant = lt.button.isVariant(job.variant)\n  ? job.variant\n  : \"primary\"\n\nlt.setAttributes(button, lt.button({ variant }))"
             },
             {
               "lang": "tsx",
@@ -1597,7 +1597,8 @@
         "text/javascript",
         "reportFailure is not a function",
         "reportFailure(element)",
-        "data-ignore-morph"
+        "data-ignore-morph",
+        "<lt-connection-status>"
       ]
     },
     {
@@ -1878,7 +1879,7 @@
         {
           "lang": "tsx",
           "meta": null,
-          "code": "import { lt } from \"@lo-tek/interfaces/react\"\nimport { defineLtDialog } from \"@lo-tek/interfaces/dialog\"\n\ndefineLtDialog()\n\nconst box = lt.dialog({ titleId: \"order-title\", open: true })\n\n<lt-dialog {...box.host}>\n  <dialog {...box.dialog}>\n    <h2 {...box.title}>The order is placed</h2>\n    <div {...box.body}>Job 222-0481 is open to crews.</div>\n    <form method=\"dialog\" {...box.footer}>\n      <button {...lt.button()} value=\"close\">Close</button>\n    </form>\n  </dialog>\n</lt-dialog>",
+          "code": "import { lt } from \"@lo-tek/interfaces/react\"\nimport { defineLtDialog } from \"@lo-tek/interfaces/dialog\"\n\n// In an app rendered on the server, call it in a useEffect at the root,\n// as Framework notes says.\ndefineLtDialog()\n\nconst box = lt.dialog({ titleId: \"order-title\", open: true })\n\n<lt-dialog {...box.host}>\n  <dialog {...box.dialog}>\n    <h2 {...box.title}>The order is placed</h2>\n    <div {...box.body}>Job 222-0481 is open to crews.</div>\n    <form method=\"dialog\" {...box.footer}>\n      <button {...lt.button()} value=\"close\">Close</button>\n    </form>\n  </dialog>\n</lt-dialog>",
           "section": "When the server opens the dialog"
         },
         {
@@ -1996,6 +1997,11 @@
         "open",
         "<dialog>",
         "data-show",
+        "<dialog>",
+        "<dialog>",
+        "<lt-dialog>",
+        "<lt-dialog>",
+        "lotek check",
         "value",
         "open",
         "showModal()",
@@ -2186,13 +2192,16 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n\n<!-- Datastar last, so the web component is there at the first request. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n\n  defineLt()\n</script>\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n\n<!-- Hidden until the form fails. Then the server sends the box again,\n     filled in and without `hidden`, and the focus moves to it. -->\n<lt-error-summary id=\"errors\" aria-labelledby=\"errors-title\" hidden>\n  <h2 id=\"errors-title\"></h2>\n  <ul class=\"lt-list\"></ul>\n</lt-error-summary>"
+              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n\n<!-- Datastar last, so the web component is there at the first request. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n\n  defineLt()\n</script>\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n\n<!-- Hidden until the form fails. Then the server answers with two\n     patches: the box with `hidden`, and the box filled in and without\n     it, so the focus moves to it also when the form fails again. -->\n<form novalidate data-on:submit__prevent=\"@post('/jobs', {contentType: 'form'})\">\n  <lt-error-summary id=\"errors\" aria-labelledby=\"errors-title\" hidden>\n    <h2 id=\"errors-title\"></h2>\n    <ul class=\"lt-list\"></ul>\n  </lt-error-summary>\n\n  <label class=\"lt-label\" for=\"fixer\">Fixer's address</label>\n  <input class=\"lt-input\" id=\"fixer\" type=\"email\" name=\"fixer\" />\n  <button class=\"lt-button\">Order the job</button>\n</form>"
             }
           ],
           "setup": {
             "stylesheets": [
               "tokens.css",
-              "error-summary.css"
+              "error-summary.css",
+              "label.css",
+              "input.css",
+              "button.css"
             ],
             "register": [
               "defineLtErrorSummary"
@@ -2249,6 +2258,8 @@
         "lt.errorSummary({ count, id })",
         "Lt.errorSummary()",
         "count",
+        "<id>-title",
+        "titleId",
         "aria-labelledby",
         "role=\"alert\"",
         "tabindex=\"-1\"",
@@ -2570,6 +2581,9 @@
         "id",
         "useId()",
         "createFieldId()",
+        "helpId",
+        "errorId",
+        "warningId",
         "help",
         "error",
         "warning",
@@ -2598,13 +2612,28 @@
         "for",
         "lt-label",
         "for",
+        "data-optional",
+        "aria-disabled",
+        "optional",
+        "disabled",
+        "<lt-field>",
         "<input>",
         "<textarea>",
         "<select>",
         "type=\"hidden\"",
         "aria-describedby",
+        "disabled",
+        "disabled",
+        "<lt-field>",
         "aria-invalid",
         "data-state=\"invalid\"",
+        "data-state",
+        "lt-input",
+        "lt-textarea",
+        "lt-select",
+        "lt-checkbox",
+        "lt-file-upload",
+        "lt-radio",
         ".lt-help-text",
         ".lt-error-text",
         "hidden",
@@ -2668,12 +2697,12 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<fieldset {...lt.fieldset({ state: \"invalid\" })}>\n  <legend {...lt.legend()}>How does the crew report back?</legend>\n</fieldset>"
+              "code": "// React. In Astro and everything else: import from \"@lo-tek/interfaces\"\nimport { lt } from \"@lo-tek/interfaces/react\"\n\n<fieldset {...lt.fieldset({ state: \"invalid\" })}>\n  <legend {...lt.legend()}>Who takes the job?</legend>\n</fieldset>"
             },
             {
               "lang": "ts",
               "meta": null,
-              "code": "// Without JSX, on a group that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst group = document.querySelector<HTMLFieldSetElement>(\"#delivery\")\nconst title = document.querySelector<HTMLLegendElement>(\"#delivery-title\")\n\nlt.setAttributes(group, lt.fieldset({ state: \"invalid\" }))\nlt.setAttributes(title, lt.legend({ required: \"symbol\" }))"
+              "code": "// Without JSX, on a group that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst group = document.querySelector(\"[name='crew']\")?.closest(\"fieldset\")\nconst title = group?.querySelector(\"legend\")\n\nlt.setAttributes(group, lt.fieldset({ state: \"invalid\" }))\nlt.setAttributes(title, lt.legend({ required: \"symbol\" }))"
             }
           ],
           "kotlin": [
@@ -2725,7 +2754,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<fieldset class=\"lt-fieldset\" disabled>\n  <legend class=\"lt-legend\" aria-disabled=\"true\">Delivery method</legend>\n</fieldset>",
+          "code": "<!-- lt.fieldset({ disabled: true }) and lt.legend({ disabled: true }) write the two. -->\n<fieldset class=\"lt-fieldset\" disabled>\n  <legend class=\"lt-legend\" aria-disabled=\"true\">Delivery method</legend>\n</fieldset>",
           "section": "Disabling the whole group"
         }
       ],
@@ -2849,7 +2878,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<!-- The field has to have a `name` and be in the <form>, which the script reads. -->\n<form action=\"/tickets/0331/firmware\">\n  <label class=\"lt-label\" for=\"firmware\">Upload firmware</label>\n  <input class=\"lt-file-upload\" type=\"file\" id=\"firmware\" name=\"firmware\" multiple />\n  <ul class=\"lt-file-upload-list\" role=\"list\"></ul>\n  <button class=\"lt-button\" type=\"submit\">Send</button>\n</form>",
+          "code": "<!-- The field has to have a `name` and be in the <form>, which the script reads. -->\n<form action=\"/tickets/0331/firmware\" method=\"post\" enctype=\"multipart/form-data\">\n  <label class=\"lt-label\" for=\"firmware\">Upload firmware</label>\n  <input class=\"lt-file-upload\" type=\"file\" id=\"firmware\" name=\"firmware\" multiple />\n  <ul class=\"lt-file-upload-list\" role=\"list\"></ul>\n  <button class=\"lt-button\" type=\"submit\">Send</button>\n</form>",
           "section": "The list of chosen files"
         },
         {
@@ -3273,7 +3302,7 @@
             {
               "lang": "ts",
               "meta": null,
-              "code": "// Without JSX, on a label that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst label = document.querySelector<HTMLLabelElement>(\"#fixer-label\")\nif (!label) throw new Error(\"element not found\")\n\nlt.setAttributes(label, lt.label({ required: \"symbol\" }))\n// You write `for` yourself.\nlabel.htmlFor = \"fixer\""
+              "code": "// Without JSX, on a label that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst label = document.querySelector<HTMLLabelElement>('label[for=\"fixer\"]')\nif (!label) throw new Error(\"element not found\")\n\nlt.setAttributes(label, lt.label({ required: \"symbol\" }))\n// You write `for` yourself.\nlabel.htmlFor = \"fixer\""
             },
             {
               "lang": "ts",
@@ -4268,8 +4297,9 @@
         "toggle()",
         "<lt-popover>",
         "popover-toggle",
-        "menu.open = true",
-        "menu.open = false",
+        "open",
+        "true",
+        "false",
         "open",
         "<lt-popover>",
         "open",
@@ -4311,10 +4341,13 @@
         "--lt-popover-top",
         "--lt-popover-left",
         "popovertarget",
+        "popover",
         "lt-popover",
         "<lt-popover>",
+        "lotek check",
         "<button>",
         "<lt-popover>",
+        "lotek check",
         "aria-expanded",
         "open",
         "data-attr:aria-expanded",
@@ -4812,7 +4845,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<label class=\"lt-label lt-sr-only\" for=\"search\">Search the catalogue</label>\n<input class=\"lt-input lt-search\" type=\"search\" id=\"search\" name=\"q\" />\n<p class=\"lt-sr-only\" role=\"status\" id=\"matches\"></p>\n\n<script type=\"module\">\n  const field = document.getElementById(\"search\")\n  const status = document.getElementById(\"matches\")\n  let timeout\n\n  field.addEventListener(\"input\", () => {\n    // The search waits until the user has stopped typing. Otherwise the number of\n    // matches is read out on every keystroke.\n    clearTimeout(timeout)\n    timeout = setTimeout(async () => {\n      const query = field.value\n      const response = await fetch(`/api/breakers?q=${encodeURIComponent(query)}`)\n      const breakers = await response.json()\n\n      // The answer to an earlier search can arrive last.\n      if (query !== field.value) return\n\n      renderResults(breakers) // your own function, which shows the list\n      status.textContent = `${breakers.length} matches`\n    }, 300)\n  })\n</script>",
+          "code": "<label class=\"lt-label lt-sr-only\" for=\"search\">Search the catalogue</label>\n<input class=\"lt-input lt-search\" type=\"search\" id=\"search\" name=\"q\" />\n<p class=\"lt-sr-only\" role=\"status\" id=\"matches\"></p>\n\n<script type=\"module\">\n  const field = document.getElementById(\"search\")\n  const status = document.getElementById(\"matches\")\n  let timeout\n\n  field.addEventListener(\"input\", () => {\n    // The search waits until the user has stopped typing. Otherwise the number of\n    // matches is read out on every keystroke.\n    clearTimeout(timeout)\n    timeout = setTimeout(async () => {\n      const query = field.value\n      const response = await fetch(`/api/breakers?q=${encodeURIComponent(query)}`)\n      const breakers = await response.json()\n\n      // The answer to an earlier search can arrive last.\n      if (query !== field.value) return\n\n      renderResults(breakers) // your own function, which shows the list\n      status.textContent = breakers.length === 1 ? \"1 match\" : `${breakers.length} matches`\n    }, 300)\n  })\n</script>",
           "section": "Searching as the user types"
         }
       ],
@@ -4856,7 +4889,7 @@
             {
               "lang": "ts",
               "meta": null,
-              "code": "// Without JSX, on a field that is already on the page\nimport { lt, type FieldState } from \"@lo-tek/interfaces\"\n\nconst field = document.querySelector<HTMLSelectElement>(\"#building\")\nif (!field) throw new Error(\"element not found\")\n\nfield.addEventListener(\"change\", () => {\n  const state: FieldState = field.value === \"\" ? \"invalid\" : \"default\"\n\n  // Give all the options every time. The ones you leave out are taken away.\n  lt.setAttributes(field, lt.select({ state, picker: \"styled\" }))\n})"
+              "code": "// Without JSX, on a field that is already on the page\nimport { lt, type FieldState } from \"@lo-tek/interfaces\"\n\nconst field = document.querySelector<HTMLSelectElement>(\"#building\")\nif (!field) throw new Error(\"element not found\")\n\nfield.addEventListener(\"change\", () => {\n  const state: FieldState = field.value === \"\" ? \"invalid\" : \"default\"\n\n  // Give all the options every time. The ones you leave out are taken away.\n  lt.setAttributes(field, lt.select({ state }))\n})"
             }
           ],
           "kotlin": [
@@ -5098,6 +5131,8 @@
         "expiresAt",
         "activityInterval",
         "titleId",
+        "descriptionId",
+        "-description",
         "session-warn",
         "session-extend",
         "session-logout",
@@ -5117,6 +5152,7 @@
         ".lt-session-timeout__title",
         ".lt-session-timeout__text",
         ".lt-session-timeout__count",
+        ".lt-session-timeout__description",
         ".lt-session-timeout__actions",
         "--lt-session-timeout-width",
         "26rem",
@@ -5132,6 +5168,7 @@
         "data-ignore-morph",
         "<lt-session-timeout>",
         "warn-at",
+        "lotek check",
         "<dialog>",
         "<lt-session-timeout>",
         ".lt-session-timeout__count",
@@ -5625,7 +5662,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n\n<!-- Once, in the page template, outside what the server sends again.\n     Datastar last, so the web component is there at the first request. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n\n<!-- The server answers with <ul class=\"lt-suggestion__list\" id=\"breakers\">,\n     an <li> for each match, and the <p id=\"breakers-empty\">, with `hidden`\n     when there are matches. `prefiltered` shows them as they are. -->\n<lt-suggestion prefiltered\n               data-on:input__debounce.300ms=\"@get('/breakers?q=' + encodeURIComponent(evt.target.value))\"\n               data-on:suggestion-select=\"$breaker = evt.detail.value\">\n  <label class=\"lt-label\" for=\"breaker\">Breaker</label>\n  <input class=\"lt-input\" id=\"breaker\" name=\"breaker\" type=\"text\">\n  <ul class=\"lt-suggestion__list\" id=\"breakers\"></ul>\n  <p class=\"lt-suggestion__empty\" id=\"breakers-empty\" hidden>No matches</p>\n  <span class=\"lt-sr-only\" role=\"status\"></span>\n</lt-suggestion>"
+              "code": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n\n<!-- Once, in the page template, outside what the server sends again.\n     Datastar last, so the web component is there at the first request. -->\n<script type=\"module\">\n  import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n  defineLt()\n</script>\n<script type=\"module\"\n        src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n\n<!-- The server answers with <ul class=\"lt-suggestion__list\" id=\"breakers\">,\n     an <li> for each match, and the <p id=\"breakers-empty\">, with `hidden`\n     when there are matches. `prefiltered` shows them as they are. -->\n<lt-suggestion prefiltered\n               data-on:input__debounce.300ms=\"@get('/breakers?q=' + encodeURIComponent(evt.target.value))\">\n  <label class=\"lt-label\" for=\"breaker\">Breaker</label>\n  <input class=\"lt-input\" id=\"breaker\" name=\"breaker\" type=\"text\">\n  <ul class=\"lt-suggestion__list\" id=\"breakers\"></ul>\n  <p class=\"lt-suggestion__empty\" id=\"breakers-empty\" hidden>No matches</p>\n  <span class=\"lt-sr-only\" role=\"status\"></span>\n</lt-suggestion>"
             }
           ],
           "setup": {
@@ -5802,7 +5839,9 @@
         "<label>",
         "for",
         "id",
-        "hx-history=\"false\""
+        "hx-history=\"false\"",
+        "cloneNode(true)",
+        "<template>"
       ]
     },
     {
@@ -6993,6 +7032,8 @@
         "clear()",
         "remove()",
         "data-ignore-morph",
+        "<lt-toast>",
+        "<lt-toast>",
         "Datastar-Request"
       ]
     },
@@ -7017,7 +7058,7 @@
             {
               "lang": "ts",
               "meta": null,
-              "code": "// Without JSX, on a group that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst group = document.querySelector<HTMLFieldSetElement>(\"#view\")\nif (!group) throw new Error(\"element not found\")\n\nlt.setAttributes(group, lt.toggleGroup())\n\n// The choice is read as from any radio button.\ngroup.addEventListener(\"change\", (event) => {\n  const selected = (event.target as HTMLInputElement).value\n})"
+              "code": "// Without JSX, on a group that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst group = document.querySelector(\"[name='view']\")?.closest(\"fieldset\")\nif (!group) throw new Error(\"element not found\")\n\nlt.setAttributes(group, lt.toggleGroup())\n\n// The choice is read as from any radio button.\ngroup.addEventListener(\"change\", (event) => {\n  const selected = (event.target as HTMLInputElement).value\n})"
             }
           ],
           "kotlin": [
@@ -7114,7 +7155,7 @@
             {
               "lang": "ts",
               "meta": null,
-              "code": "// Without JSX, on an element that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst wrapper = document.querySelector<HTMLElement>(\"#appraise\")\n\nlt.setAttributes(wrapper, lt.tooltip())"
+              "code": "// Without JSX, on an element that is already on the page\nimport { lt } from \"@lo-tek/interfaces\"\n\nconst wrapper = document.getElementById(\"appraise-hint\")?.parentElement\n\nlt.setAttributes(wrapper, lt.tooltip())"
             }
           ],
           "kotlin": [
@@ -7561,6 +7602,7 @@
         "<lt-toast>",
         "<lt-error-summary>",
         "<lt-session-timeout>",
+        "<lt-connection-status>",
         "/react",
         "class",
         "className",
