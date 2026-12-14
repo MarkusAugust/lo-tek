@@ -736,9 +736,7 @@
         "<summary>",
         "open",
         "open",
-        "data-preserve-attr=\"open\"",
-        "<details>",
-        "<summary>"
+        "data-preserve-attr=\"open\""
       ]
     },
     {
@@ -4379,7 +4377,8 @@
         "hide()",
         "server-controlled",
         "popover",
-        "popovertarget"
+        "popovertarget",
+        "<lt-popover>"
       ]
     },
     {
