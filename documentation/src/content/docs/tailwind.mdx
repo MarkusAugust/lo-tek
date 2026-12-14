@@ -29,7 +29,7 @@ The first line decides what wins when LO-TEK and Tailwind set the same property.
 
 ## Change a component with a class
 
-A Tailwind class wins over the component's own value, so you can change one thing and keep the rest. These buttons keep their colours, the ring when they have focus and the look when they are disabled:
+A Tailwind class wins over the component's own value, so you can change one thing and keep the rest. These buttons keep their colours and the ring when they have focus:
 
 <TailwindExample styles={["button"]} layout="stack" maxWidth="26rem" code={`
 <button class="lt-button">Order the job</button>
@@ -67,7 +67,7 @@ The colours are named `<utility>-lt-<family>-<role>`, after the [families and ro
 | `max-w-lt-aside`, `max-w-lt-wide-content` | Widths for page layout. They are fixed, so for other widths, add your own to `@theme` |
 | `shadow-lt-overlay` | The shadow under what lies above the page |
 
-Spacing needs no classes of its own, since `p-4` is the same as `--lt-spacing-4`. This stays so when you [change the scale](../design-tokens/#change-the-scale), as long as you change all the steps. The breakpoints are also the same, so `md:` works as usual.
+Spacing needs no classes of its own, since `p-4` is the same as `--lt-spacing-4`. This stays so when you [change the scale](../design-tokens/#change-the-scale), as long as you multiply every step by the same number. The breakpoints are also the same, so `md:` works as usual.
 
 ## Layer order
 

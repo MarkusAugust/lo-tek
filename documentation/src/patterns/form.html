@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="auto">
   <!-- fold: the page, its stylesheet and the layout -->
   <head>
     <meta charset="utf-8">
@@ -198,7 +198,7 @@
         try {
           answer = await orderJob(new FormData(form))
         } catch {
-          // The alert is announced by itself.
+          // The box has role="alert".
           notOrdered.hidden = false
           return
         }

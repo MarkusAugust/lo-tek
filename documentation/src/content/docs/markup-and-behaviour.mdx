@@ -63,7 +63,7 @@ This is what each web component does in the browser, and what you would have to 
 
 ## Before the component is registered
 
-The browser shows your HTML as soon as it arrives, also before the script has run, so the user can read the page and fill in fields right away. Two components hide a part of themselves until they are registered, so the page does not jump. [Tabs](/components/tabs/#before-the-component-is-registered) shows only one panel, and [Suggestion](/components/suggestion/) keeps its list closed. If the user has turned JavaScript off, all the panels are shown.
+The browser shows your HTML as soon as it arrives, also before the script has run, so the user can read the page and fill in fields right away. Two components hide a part of themselves until they are registered, so the page does not jump. [Tabs](/components/tabs/#before-the-component-is-registered) shows only one panel, and [Suggestion](/components/suggestion/) keeps its list closed. If the user has turned JavaScript off, all the panels are shown, except those the markup hides itself, as `lt.tabs()` from `/react` does.
 
 ## Errors from the check and the console
 

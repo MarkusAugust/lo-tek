@@ -61,7 +61,7 @@ field.addEventListener("change", () => {
   const state: FieldState = field.value === "" ? "invalid" : "default"
 
   // Give all the options every time. The ones you leave out are taken away.
-  lt.setAttributes(field, lt.select({ state, picker: "styled" }))
+  lt.setAttributes(field, lt.select({ state }))
 })
 ```
 

@@ -89,7 +89,12 @@ export type FieldAttributes = {
   help: { id: string }
   error: { id: string; hidden?: true }
   warning: { id: string }
-  /** The state the control should have, for `input()`, `textarea()` and `select()`. */
+  /**
+   * The state of the field, `invalid` or `default`, for code of your own.
+   * `control` already writes it as `aria-invalid` and `data-state`, so do not
+   * give it to `input()`, `textarea()` or `select()` as well: Astro then
+   * writes `aria-invalid` twice.
+   */
   state: FieldState
 }
 

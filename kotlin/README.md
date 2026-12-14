@@ -8,7 +8,7 @@ val field = Lt.field(id = "fixer", required = RequiredMarker.TEXT, error = true,
 
 """
 <label ${field.label.toHtml()}>Fixer's address</label>
-<input ${(Lt.input(type = InputType.EMAIL, state = field.state) + field.control).toHtml()}>
+<input ${(Lt.input(type = InputType.EMAIL) + field.control).toHtml()}>
 <p ${(Lt.errorText() + field.error).toHtml()}>Enter the fixer's address, for example fixer@relay.example.</p>
 """
 ```

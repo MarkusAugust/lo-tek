@@ -463,7 +463,7 @@ See [Customising](../../customising/).
 | What you see | Why, and what to do |
 | --- | --- |
 | The last rows are cut off in a container you gave a height | Without `data-axis="both"` it only scrolls sideways |
-| The focus is at the top of the page after the user has sorted | The button was replaced when the table was written again. Give the focus to the new one, as [List with filters](../../patterns/list/) does |
+| The focus is at the top of the page after the user has sorted | The button was replaced when the table was written again. Replace only the rows, or give the buttons an id so the update keeps them, as [List with filters](../../patterns/list/) does |
 | A screen reader does not say that the order has changed | Some do not announce a change in `aria-sort`. Write it in an element with `role="status"` |
 | A screen reader pauses at an odd place in the caption | The hidden text begins with a comma, and browsers read a space before it. Begin with a word, or with a parenthesis as in the example |
 | An amount is split over two lines, with "EB" on the first | Put the table in `.lt-table-scroll`, where the amounts stay on one line |

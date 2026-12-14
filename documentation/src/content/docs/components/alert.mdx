@@ -111,7 +111,14 @@ Which role the message needs depends on when it appears.
 | It appears while the user is working | `role="status"`. The screen reader finishes what it is saying first |
 | It appears, and the user has to stop and do something | `role="alert"`. It interrupts the screen reader |
 
-The element with the role has to be on the page from the start, and empty. Put the box in it when there is a message. If the role comes together with the text, some screen readers say nothing.
+The element with the role has to be on the page before there is a message. There are two ways to do it, and the contract under Accessibility checks both. Adding an element with its role and its text at once is not checked.
+
+| Way | Checked in |
+| --- | --- |
+| An empty element with the role. Put the box in it when there is a message | Chromium and Safari for `role="alert"`, and Firefox too for `role="status"` |
+| The box itself with `role="alert"`, hidden. Take `hidden` away when there is a message, as the [patterns](../../patterns/form/) do | Chromium and Safari |
+
+The first way:
 
 ```html
 <!-- On the page from the start. It has no look of its own while it is empty. -->
@@ -125,6 +132,28 @@ The element with the role has to be on the page from the start, and empty. Put t
         <p class="lt-alert__title">Your routes were not saved</p>
         <p>The wire did not respond. Try again in a moment.</p>
       </div>`
+  }
+</script>
+```
+
+The second way:
+
+```html
+<!-- On the page from the start, and hidden. -->
+<div class="lt-alert" data-color="danger" role="alert" id="not-saved" hidden>
+  <p class="lt-alert__title">Your routes were not saved</p>
+  <p>The wire did not respond. Try again in a moment.</p>
+</div>
+
+<script type="module">
+  const notSaved = document.getElementById("not-saved")
+  // Hide it before each new try, or a second failure changes nothing and is
+  // not read.
+  function beforeSaving() {
+    notSaved.hidden = true
+  }
+  function showNotSaved() {
+    notSaved.hidden = false
   }
 </script>
 ```

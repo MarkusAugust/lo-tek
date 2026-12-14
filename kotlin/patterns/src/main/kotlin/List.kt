@@ -238,6 +238,8 @@ private const val DATASTAR =
 
 fun HTML.floorsPage(content: FlowContent.() -> Unit) {
     lang = "en"
+    // The browser's own parts, such as the scrollbars, follow the system too.
+    attributes["data-theme"] = "auto"
     head {
         meta(charset = "utf-8")
         meta(name = "viewport", content = "width=device-width, initial-scale=1")

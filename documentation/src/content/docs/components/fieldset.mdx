@@ -33,7 +33,7 @@ A group of controls that answer the same question, such as radio buttons. The sc
 import { lt } from "@lo-tek/interfaces/react"
 
 <fieldset {...lt.fieldset({ state: "invalid" })}>
-  <legend {...lt.legend()}>How does the crew report back?</legend>
+  <legend {...lt.legend()}>Who takes the job?</legend>
 </fieldset>
 ```
 
@@ -41,8 +41,8 @@ import { lt } from "@lo-tek/interfaces/react"
 // Without JSX, on a group that is already on the page
 import { lt } from "@lo-tek/interfaces"
 
-const group = document.querySelector<HTMLFieldSetElement>("#delivery")
-const title = document.querySelector<HTMLLegendElement>("#delivery-title")
+const group = document.querySelector("[name='crew']")?.closest("fieldset")
+const title = group?.querySelector("legend")
 
 lt.setAttributes(group, lt.fieldset({ state: "invalid" }))
 lt.setAttributes(title, lt.legend({ required: "symbol" }))
@@ -122,6 +122,7 @@ For a few short options in one frame, see [Toggle Group](../toggle-group/#with-a
 `disabled` on the `<fieldset>` disables everything in it, also fields that are added later:
 
 ```html
+<!-- lt.fieldset({ disabled: true }) and lt.legend({ disabled: true }) write the two. -->
 <fieldset class="lt-fieldset" disabled>
   <legend class="lt-legend" aria-disabled="true">Delivery method</legend>
 </fieldset>

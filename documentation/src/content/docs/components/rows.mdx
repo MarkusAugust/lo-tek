@@ -348,7 +348,7 @@ A [Table](../table/) where a row opens to show more about it, such as a text, a 
 </Tabs>
 
 - One `<tbody>` is one record. The first row is always shown, and the rest of the `<tbody>` is what opens.
-- Make the id on each `<tbody>` from a key in the data, and not from its place in the list. The record is found again by the id after an update. See [An id in a loop](/when-the-server-updates-the-page/#an-id-in-a-loop).
+- Make the id on each `<tbody>` from a key in the data, and not from its place in the list. The record is found again by the id after an update. See [An id in a loop](../../when-the-server-updates-the-page/#an-id-in-a-loop).
 - Only the opener opens the record. The reader can still mark the text in the other cells, and the row can have a checkbox, a link or a menu of its own.
 - The opener can be in any cell of the first row. If the heading is a link to the record's own page, you can open the record from its status, and say there which record it is: `<summary>Denied<span class="lt-sr-only">, LR-2079-0112</span></summary>`.
 - To open a record from the server, write `open` on its `<details>`.

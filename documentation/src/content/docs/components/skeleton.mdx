@@ -77,11 +77,13 @@ fun FlowContent.loading() {
 
 ## Saying that something is loading
 
-A screen reader gets nothing from the shapes, since `aria-hidden="true"` hides them. `lt.skeleton()` writes it for you. Say what is loading in an element with `role="status"`:
+A screen reader gets nothing from the shapes, since `aria-hidden="true"` hides them. `lt.skeleton()` writes it for you. Have an empty element with `role="status"` on the page from the start, outside the content that is loading, and write what is loading into it when the shapes are shown, as with a [Spinner](../spinner/):
 
 ```html
+<!-- "Fetching the sector map" is written into it when the shapes are shown. -->
+<p class="lt-sr-only" role="status" id="loading"></p>
+
 <div id="content" aria-busy="true">
-  <p class="lt-sr-only" role="status">Fetching the sector map</p>
   <div class="lt-skeleton" data-variant="text" aria-hidden="true"></div>
   <div class="lt-skeleton" data-variant="text" aria-hidden="true"></div>
 </div>

@@ -163,12 +163,19 @@ A list of what is wrong in a form, with a link to each field. The focus moves to
     <script type="module"
             src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
 
-    <!-- Hidden until the form fails. Then the server sends the box again,
-         filled in and without `hidden`, and the focus moves to it. -->
-    <lt-error-summary id="errors" aria-labelledby="errors-title" hidden>
-      <h2 id="errors-title"></h2>
-      <ul class="lt-list"></ul>
-    </lt-error-summary>
+    <!-- Hidden until the form fails. Then the server answers with two
+         patches: the box with `hidden`, and the box filled in and without
+         it, so the focus moves to it also when the form fails again. -->
+    <form novalidate data-on:submit__prevent="@post('/jobs', {contentType: 'form'})">
+      <lt-error-summary id="errors" aria-labelledby="errors-title" hidden>
+        <h2 id="errors-title"></h2>
+        <ul class="lt-list"></ul>
+      </lt-error-summary>
+
+      <label class="lt-label" for="fixer">Fixer's address</label>
+      <input class="lt-input" id="fixer" type="email" name="fixer" />
+      <button class="lt-button">Order the job</button>
+    </form>
     ```
 
   </TabItem>
@@ -230,11 +237,11 @@ A list of what is wrong in a form, with a link to each field. The focus moves to
   </TabItem>
 </Tabs>
 
-- `lt.errorSummary({ count, id })` and `Lt.errorSummary()` write everything on the box, and hide it when `count` is 0. You write the heading and the list inside it.
+- `lt.errorSummary({ count, id })` and `Lt.errorSummary()` write everything on the box, and hide it when `count` is 0. The heading gets the id `<id>-title`, or `titleId` if you pass one, and an id with whitespace throws. You write the heading and the list inside it.
 - In a template that cannot call them, write an id on the heading and `aria-labelledby` on the box, as in Plain HTML. The web component adds the class, `role="alert"` and `tabindex="-1"`.
 - Let each link point to the id of the field that is wrong. A link to the field's label also takes the user to the field, and a link to a group of fields takes them to the group.
-- Make the ids from something in the data, so they are [the same on every render](/when-the-server-updates-the-page/#an-id-in-a-loop).
-- On a Kotlin server, [With Ktor](/kotlin/#with-ktor) shows the route that answers a form with errors.
+- Make the ids from something in the data, so they are [the same on every render](../../when-the-server-updates-the-page/#an-id-in-a-loop).
+- On a Kotlin server, [With Ktor](../../kotlin/#with-ktor) shows the route that answers a form with errors.
 
 ## What the server sends
 

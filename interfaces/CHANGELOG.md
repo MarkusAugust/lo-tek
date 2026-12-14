@@ -73,9 +73,10 @@ for its own use while it runs, as `data-lt-written`, or a variable that
 neither the manifest nor a page names. A variable a page says the web
 component writes, as `--lt-popover-top`, keeps its name, but is there to be
 read: the web component writes over a value you set. The anatomies are not
-covered yet: `@lo-tek/interfaces/anatomy`, `Anatomies` in Kotlin, and
-`anatomy` and `table` in the manifest. They are made for design tools, and
-change with them in a minor version.
+covered yet: `@lo-tek/interfaces/anatomy`, `Anatomies` in Kotlin,
+`anatomy` and `table` in the manifest, and the types they take and give,
+in TypeScript and Kotlin. They are made for design tools, and change with
+them in a minor version.
 
 Before 1.0 a minor version can also contain breaking changes. They are
 listed under a heading of their own, "Breaking", with what a consumer must
@@ -99,20 +100,20 @@ says so under "Breaking".
   recipes write it too. What to do: nothing where the word comes from the
   builder function; a link written by hand gets `aria-expanded="false"`, as
   on the page.
-- **`lt.toast().host`, `lt.errorSummary().host` and
-  `lt.sessionTimeout().host` from `@lo-tek/interfaces/react` give `class`,
+- **`lt.toast().host`, `lt.errorSummary().host`, `lt.sessionTimeout().host`
+  and `lt.connectionStatus()` from `@lo-tek/interfaces/react` give `class`,
   not `className`.** React 18 writes `className` on a custom element as the
   attribute `classname`, so `<lt-toast>` had no class until the web
   component started, and its server rendering wrote `className="lt-toast"`.
   React 18 and 19 both write `class` on a custom element as `class`. The JSX
   types of the web components take `class`. What to do: read `host.class`
-  where you read `host.className`. A class of your own written as
-  `className` beside `{...host}` must now be joined into `class`, as in
-  ``class={`${host.class} app-toast`}``: on a page rendered on the
-  server, React 19 writes `class` and `className` as two `class`
-  attributes, the browser keeps the first, and hydration reports a
-  mismatch. The other sets from `/react` keep
-  `className`.
+  where you read `host.className`, and `class` where you read `className`
+  from `lt.connectionStatus()`. A class of your own written as `className`
+  beside `{...host}` must now be joined into `class`, as in
+  ``class={`${host.class} app-toast`}``: on a page rendered on the server,
+  React 19 writes `class` and `className` as two `class` attributes, the
+  browser keeps the first, and hydration reports a mismatch. The other sets
+  from `/react` keep `className`.
 - **`lt.table.scroll` and `Lt.table.scroll` are gone.** The constant gave
   the class `lt-table-scroll` alone, and the box around a wide table needs
   `tabindex="0"`, a role and a name as well: without them WebKit's Tab skips
@@ -253,6 +254,25 @@ says so under "Breaking".
 
 ### Added
 
+- **`data-theme="auto"` makes the browser's own parts follow the system.**
+  On `<html>` or on an element, it sets `color-scheme` to `dark` where the
+  system is dark and to `light` elsewhere, on paper too, so the scrollbars,
+  the calendar of a date field and the list of a `<select>` match LO-TEK's
+  colours. Before, a page that followed the system got no `color-scheme`,
+  and the advice to write `color-scheme: light dark` on `<html>` beat a
+  stored `data-theme` outside a layer. Inside a part with `data-theme`
+  `light` or `dark`, or under the theme picker's `light` or `dark`, `auto`
+  keeps that theme's scheme. Bare `:root` still
+  gets nothing, since the stylesheet may be a guest on a page that is not
+  its own. "Follow the system" in the theme picker sets the same, `light`
+  or `dark`, where it set `light dark`, which on paper drew the browser's
+  parts dark under light colours. A frame from another site that is drawn
+  see-through, such as a payment field, gets a white background when its
+  scheme differs from the page's; give it the scheme of its own page, such
+  as `iframe.payment { color-scheme: light }`. On an element, `auto` gives
+  it its own background and text colour, as `light` and `dark` do. If you
+  wrote `color-scheme: light dark` on `<html>`, take it away and write
+  `data-theme="auto"` instead.
 - **`lotek check` reports a tag that begins inside another tag**, with the
   rule `tag-in-tag`, as when the `>` of the tag before is missing: in
   `<input class="lt-input"` followed by `<p>` on the next line, the browser
@@ -315,6 +335,22 @@ says so under "Breaking".
 
 ### Fixed
 
+- **Every jar on Maven Central has the licence text, in
+  `META-INF/LICENSE`:** the jar, the sources and the javadoc of
+  `lo-tek-interfaces`, `lo-tek-kotlinx-html`, `lo-tek-cli` and
+  `lo-tek-gradle-plugin`, and `lotek.jar` on GitHub. Until now only the POM
+  named MIT, so a project that passed the jars on had to add the text
+  itself. `lotek.jar` also has the licence texts and notices of the
+  libraries it bundles, Chicory and the Kotlin standard library with
+  JetBrains' annotations, under `META-INF/licenses/<group>/<artifact>/`.
+
+- **`lotek check` no longer says a muted paragraph looks the same as a
+  help text.** For a help text without a variant that no field points to,
+  it suggests `class="lt-paragraph"` with `data-variant="muted"` and
+  `data-size="small"`, and says it has the same colour and is one size
+  larger: the help text is `xs`, the small paragraph `s`. A help text with
+  a variant has another colour, and gets no such advice.
+
 - **The page for the suggestion field says how a server sends text and
   code.** The web component takes a code it did not write as the code of
   the text in the field at that moment. While the user types, a server
@@ -332,21 +368,22 @@ says so under "Breaking".
   text and the code in state, sets the code from `suggestion-select` and
   empties it when the text changes, rather than writing an old
   `defaultValue` on every render.
-- **The frame components do not report a missing part that a script puts
-  in an empty element later.** An Astro `client:only` island, or a widget
-  that loads late, leaves an empty element where its part comes, and the
-  part came after the components had checked: `<lt-field>` said "found no
-  control to connect", and then connected the control. An empty custom
-  element that is not LO-TEK's, as `<astro-island>`, and a React Suspense
-  boundary that has not been shown now count as a place still to be
-  filled, as an empty component already did. Any other empty element, as
-  an icon font's `<i>`, does not. This holds for the message about the
-  part a component cannot work without: the control in the field and the
-  suggestion field, the `<dialog>` in the dialog and the session timeout,
-  the panel and its button in the popover, the table in the rows, the tabs,
-  the link in the term and the links in the error summary. The other
-  messages still come, as those of the session timeout about the parts in
-  its dialog.
+- **The frame components do not report a missing part that a script puts in
+  an empty element later.** An Astro `client:only` island, or a widget that
+  loads late, leaves an empty element where its part comes, and the part
+  came after the components had checked: `<lt-field>` said "found no control
+  to connect", and then connected the control. An empty custom element that
+  is not LO-TEK's, as `<astro-island>`, and a React Suspense boundary that
+  has not been shown on a page rendered on the server now count as a place
+  still to be filled, as an empty component already did. A boundary React
+  renders in the browser leaves nothing in the page, so its part is still
+  reported once and then connected. Any other empty element, as an icon
+  font's `<i>`, does not. This holds for the message about the part a
+  component cannot work without: the control in the field and the suggestion
+  field, the `<dialog>` in the dialog and the session timeout, the panel and
+  its button in the popover, the table in the rows, the tabs, the link in
+  the term and the links in the error summary. The other messages still
+  come, as those of the session timeout about the parts in its dialog.
 - **`lotek check` counts a part still to come as the components do.** A
   field whose control is in an empty `<astro-island>`, or in a React
   Suspense boundary not yet shown, gave `field-without-control`, and a
@@ -364,17 +401,6 @@ says so under "Breaking".
   says to write the hidden `<span class="lt-session-timeout__description">`
   with that id in the dialog, as `session.description` gives it, and links
   to the session timeout's page.
-  boundary that has not been shown on a page rendered on the server now
-  count as a place still to be filled, as an empty component already did.
-  A boundary React renders in the browser leaves nothing in the page, so
-  its part is still reported once and then connected. Any other empty
-  element, as an icon font's `<i>`, does not count. This holds for the
-  message about the part a component cannot work without: the control in
-  the field and the suggestion field, the `<dialog>` in the dialog and the
-  session timeout, the panel and its button in the popover, the table in
-  the rows, the tabs, the link in the term and the links in the error
-  summary. The other messages still come, as those of the session timeout
-  about the parts in its dialog.
 - **`lotek check` reads `for` on a `<label>` and `popovertarget` as one
   id.** It split them on whitespace, as the lists in `aria-describedby`,
   and said that `for="a b"` points at the ids "a" and "b", which do not
@@ -749,6 +775,12 @@ says so under "Breaking".
   holds it.** It promised what the screen reader says, which nothing
   checked. The accessibility contract now checks that the current step has
   the state current.
+- **The Alert page shows both ways of showing a message later, and the
+  check holds the second.** It said the element with the role had to be
+  empty from the start, while the patterns take `hidden` away from a box
+  that has `role="alert"` and its text. The accessibility contract now
+  checks that way too: the box is read whole in Chromium and Safari, and
+  nothing is read without the role.
 - **VoiceOver reads the divider.** It went from the paragraph before an
   `lt-divider` to the one after without the break, since the line was a
   box 1px tall painted by its background, which VoiceOver leaves out. The

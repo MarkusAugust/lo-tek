@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="auto">
   <!-- fold: the page, its stylesheet and the layout -->
   <head>
     <meta charset="utf-8">
@@ -92,7 +92,7 @@
         try {
           await cancelJob()
         } catch {
-          // The job is as it was, and the alert is announced by itself.
+          // The job is as it was. The box has role="alert".
           notCancelled.hidden = false
           return
         }

@@ -239,8 +239,9 @@ function toReactResult(value: unknown, host = false): unknown {
  */
 function forReact<F extends (...args: never[]) => unknown>(
   fn: F,
+  host = false,
 ): ForReactFn<F> {
-  const wrapped = (...args: Parameters<F>) => toReactResult(fn(...args))
+  const wrapped = (...args: Parameters<F>) => toReactResult(fn(...args), host)
   return Object.assign(wrapped, fn) as unknown as ForReactFn<F>
 }
 
@@ -265,6 +266,11 @@ export type ForReactOptions<F> = F extends (options?: infer O) => infer R
     ? ((options: O) => ReactResult<R>) & { [K in keyof F]: F[K] }
     : F
 
+/** The type of a member of `lt` in `/react` whose whole set is a host. */
+export type ForReactHostFn<F> = F extends (options?: infer O) => infer R
+  ? ((options?: O) => ReactHostAttributes<R>) & { [K in keyof F]: F[K] }
+  : F
+
 /**
  * A guard on `lt`, such as `isState`: it builds nothing, and passes through
  * as the same function. Named `is` and a capital letter, as every guard in
@@ -280,13 +286,25 @@ const BY_HAND = ["tabs", "setAttributes", "toHtml"] as const
 export type ByHand = (typeof BY_HAND)[number]
 
 /**
+ * The builder functions whose whole set goes on a web component's own
+ * element, as `lt.connectionStatus()` on `<lt-connection-status>`. The set
+ * keeps `class`, as one named `host` does: see ReactHostAttributes. Before
+ * 1.0 `lt.connectionStatus()` gave `className`, which React 18 writes on a
+ * custom element as the attribute `classname`.
+ */
+const WHOLE_HOST = ["connectionStatus"] as const
+export type WholeHost = (typeof WHOLE_HOST)[number]
+
+/**
  * Every member of `lt` but those by hand, with the React names. Mapped over
  * `keyof Lt`, and named on `lt` below, so the declaration file refers to it
  * and the documentation on each member in `lt.ts` comes along to the
  * consumer's editor.
  */
 export type ForReact = {
-  [K in keyof Lt as K extends ByHand ? never : K]: ForReactFn<Lt[K]>
+  [K in keyof Lt as K extends ByHand ? never : K]: K extends WholeHost
+    ? ForReactHostFn<Lt[K]>
+    : ForReactFn<Lt[K]>
 }
 
 function everyBuilder(): ForReact {
@@ -295,7 +313,10 @@ function everyBuilder(): ForReact {
     if (!(BY_HAND as readonly string[]).includes(name))
       result[name] =
         typeof value === "function" && !isGuard(name)
-          ? forReact(value as (...args: never[]) => unknown)
+          ? forReact(
+              value as (...args: never[]) => unknown,
+              (WHOLE_HOST as readonly string[]).includes(name),
+            )
           : value
   return result as ForReact
 }

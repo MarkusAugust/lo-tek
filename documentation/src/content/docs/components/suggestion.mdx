@@ -139,8 +139,7 @@ A text field with suggestions that narrow as the user types. If the user has to 
          an <li> for each match, and the <p id="breakers-empty">, with `hidden`
          when there are matches. `prefiltered` shows them as they are. -->
     <lt-suggestion prefiltered
-                   data-on:input__debounce.300ms="@get('/breakers?q=' + encodeURIComponent(evt.target.value))"
-                   data-on:suggestion-select="$breaker = evt.detail.value">
+                   data-on:input__debounce.300ms="@get('/breakers?q=' + encodeURIComponent(evt.target.value))">
       <label class="lt-label" for="breaker">Breaker</label>
       <input class="lt-input" id="breaker" name="breaker" type="text">
       <ul class="lt-suggestion__list" id="breakers"></ul>
@@ -321,7 +320,7 @@ The browser chooses the form from `lang` on the page. See [Translation](../../tr
 
 | Option | Effect |
 | --- | --- |
-| `id` | The id of the field, and required. The other ids are made from it |
+| `id` | The id of the field, and required. The other ids are made from it. An id with whitespace throws, as a key does |
 | `keys` | One key for each suggestion, in the same order |
 | `pending` | The answer to the search has not arrived. "No matches" is hidden, and the list says that it is busy |
 | `open`, `activeIndex` | The list is open, and the number of the highlighted suggestion, counted from 0. For a server that decides this itself, with `server-controlled` |
@@ -386,4 +385,5 @@ See [Customising](../../customising/).
 | The console says "found no `<label>`", or "`<label>` is not connected to the field" | Write `for` on the label and the same `id` on the field |
 | The console says "for on the label pointed to a different id than the field's" | The web component corrected it, but the field has no name without JavaScript. Correct it in the template |
 | After Back with htmx, the field is empty and the form still sends the old code | htmx showed a copy of the page it saved, which has the code but not the text. Write `hx-history="false"` on the page, as in [When the server updates the page](../../when-the-server-updates-the-page/) |
+| The console says "has an id that another element on the page has too" | The field was copied with `cloneNode(true)` after the web component had wired it, and the copy points to the first field's list. Make the new field from a `<template>` or from the server's markup |
 | The console says "a server update replaced the field and lost what the user had typed" | The field had another id than last time. [Make the id from a key in the data](../../when-the-server-updates-the-page/#an-id-in-a-loop) |

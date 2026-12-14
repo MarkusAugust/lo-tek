@@ -22,7 +22,7 @@ The examples below do this and write the same small form, so you only need the o
 
     ```html
     <!doctype html>
-    <html lang="en">
+    <html lang="en" data-theme="auto">
       <head>
         <meta charset="utf-8">
         <title>Order a job</title>
@@ -33,7 +33,6 @@ The examples below do this and write the same small form, so you only need the o
         </script>
         <!-- The page itself is yours: the background, the font and the layout. -->
         <style>
-          html { color-scheme: light dark; }
           body {
             margin: 2rem;
             background: var(--lt-color-neutral-canvas);
@@ -134,7 +133,7 @@ The examples below do this and write the same small form, so you only need the o
 
     ```html
     <!doctype html>
-    <html lang="en">
+    <html lang="en" data-theme="auto">
       <head>
         <meta charset="utf-8">
         <title>Order a job</title>
@@ -146,7 +145,6 @@ The examples below do this and write the same small form, so you only need the o
         <script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
         <!-- The page itself is yours: the background, the font and the layout. -->
         <style>
-          html { color-scheme: light dark; }
           body {
             margin: 2rem;
             background: var(--lt-color-neutral-canvas);
@@ -259,15 +257,13 @@ The field has no error message yet. [Form with validation](../patterns/form/) co
 
 ## Give the page its background and font
 
-LO-TEK gives the components their look, and leaves the page around them to you. Until you have done something with it, the form is in the browser's own font and as wide as the window. The components also follow the light or dark setting of the user's computer, so on a computer in dark mode the text is almost invisible on a page that is still white.
+LO-TEK gives the components their look, and leaves the page around them to you. Until you have done something with it, the form is in the browser's own font and as wide as the window. The components follow the light or dark setting of the user's computer, so on a computer in dark mode the text is almost invisible on a page that is still white.
 
-The plain HTML and Datastar examples have the few lines of CSS that are needed. In the others, put them in the CSS of your own:
+`data-theme="auto"` on `<html>` makes the scrollbars follow the setting too. The plain HTML and Datastar examples have it; elsewhere, write it on the `<html>` of your layout, or with `attributes["data-theme"] = "auto"` in kotlinx.html.
+
+The plain HTML and Datastar examples also have the few lines of CSS that are needed. In the others, put them in the CSS of your own:
 
 ```css
-html {
-  color-scheme: light dark;
-}
-
 body {
   background: var(--lt-color-neutral-canvas);
   color: var(--lt-color-neutral-text);
@@ -275,7 +271,7 @@ body {
 }
 ```
 
-If you [let the user choose the theme](../patterns/theme/) later, take away the line with `color-scheme`, since LO-TEK sets it then. [Light and dark](../customising/#light-and-dark) explains more about the two themes.
+[Light and dark](../customising/#light-and-dark) explains more about the two themes.
 
 ## How the components are divided
 
@@ -297,7 +293,7 @@ These are the mistakes that are easiest to make the first time.
 | --- | --- |
 | The elements have no styling | Check that the page loads `lotek.css` |
 | The text is almost invisible on a computer in dark mode | [Give `body` a background](#give-the-page-its-background-and-font) |
-| The arrow keys do nothing in the tabs, or a method "is not a function" | Call `defineLt()` once, at the top of the script that starts the app. In React, do not call it in a `useEffect`, since that is too late |
+| The arrow keys do nothing in the tabs, or a method "is not a function" | Call `defineLt()` once, at the top of the script that starts the app. In React, do not call it in a `useEffect`, since that is too late. With server rendering, register `<lt-rows>` and `<lt-dialog>` after hydration, as [Framework notes](../frameworks/#register-the-web-components) says |
 | React warns about "Invalid DOM property `class`" | Import `lt` from `@lo-tek/interfaces/react`, which uses `className` |
 | TypeScript does not know `<lt-tabs>` | [Import the types](../type-safe-use/#the-web-components) for the web components |
 

@@ -49,7 +49,7 @@ Or from `node_modules`, if you serve the folder:
 <link rel="stylesheet" href="/node_modules/@lo-tek/interfaces/dist/lotek.css">
 ```
 
-`lotek.css` is 177 kB, 22 kB compressed, and has all the components. Choose
+`lotek.css` is 178 kB, 22 kB compressed, and has all the components. Choose
 it. The alternative is one stylesheet per component, and then `tokens.css`
 defines all the variables, and all the other stylesheets build on it. It must
 be loaded, and comes first out of habit: the order between it and the others
@@ -160,16 +160,14 @@ meant to be read.
 
 ### Light and dark
 
-Without you doing anything, the colours follow the device's setting. A page
-that wants to decide for itself sets `data-theme="light"` or
-`data-theme="dark"` on `<html>`. On paper the colours are always light. A dark
-rule of your own goes in `@media screen`, or it is printed too.
+Without you doing anything, the colours follow the device's setting. Write
+`data-theme="auto"` on `<html>` so the browser's own surfaces follow it too. A
+page that wants to decide for itself sets `data-theme="light"` or
+`data-theme="dark"` on `<html>` instead. On paper the colours are always
+light. A dark rule of your own goes in `@media screen`, or it is printed too.
 
 The attribute is a **theme boundary** and works on any element, not only on
-the root. One theme can sit inside another, both ways.
-
-This is what an embedded component should use. When you put LO-TEK into a page
-you do not control, set the attribute on the component's own root element:
+the root. One theme can sit inside another, both ways:
 
 ```html
 <div data-theme="light">
@@ -177,19 +175,25 @@ you do not control, set the attribute on the component's own root element:
 </div>
 ```
 
-The component is then light whatever the device is set to, and the host is
-left alone.
+A theme for the whole page goes on `<html>`, not on `<body>` or an app's outer
+element: the window's scrollbars follow the root.
 
-**The host's CSS stops at the boundary.** The host often has rules without a
-layer, such as `button { background: none; border: none }` or a normalize, and
-they beat `@layer lotek`. In that case, set `data-lt-boundary` on the same
-root element:
+**When you put LO-TEK into a page you do not control,** set both
+`data-lt-boundary` and `data-theme` on the component's own root element:
 
 ```html
 <div data-lt-boundary data-theme="light">
   <button class="lt-button">Save</button>
 </div>
 ```
+
+The component is then light whatever the device is set to, and the host is
+left alone. `data-theme="auto"` makes it follow the device instead, or the
+theme it is inside: a `data-theme` `light` or `dark` around it, or the choice
+of a theme picker. It gets its own background and text colour either way.
+`data-lt-boundary` stops the host's CSS: the host often has rules without a
+layer, such as `button { background: none; border: none }` or a normalize, and
+they beat `@layer lotek`.
 
 Below the root element the browser then ignores the host's CSS without a
 layer, unless a rule of the host's wins on specificity as described below, and
@@ -208,16 +212,14 @@ Fonts and other inherited properties still come from the host, and the
   always wins. So do `!important` and layers the host has declared after
   `lotek`.
 
-LO-TEK sets `color-scheme` only where someone has chosen a theme: on
-`[data-theme="light"]`, on `[data-theme="dark"]` and on the options of the
-theme picker below. Bare `:root` never gets it. The property controls the
-browser's own surfaces, that is, scrollbars, dropdowns and calendar panels,
-and it is inherited. A child can opt out with `color-scheme: normal`, but that
-is a counter-rule the host never asked to have to write: with the value on the
-root, it applied to the whole document, including where the package is only a
-guest. If the whole page should follow the system, write
-`color-scheme: light dark` on `<html>` yourself, in the same way as you set
-the layer order yourself.
+LO-TEK sets `color-scheme` only where a theme is chosen, so the browser's own
+surfaces (scrollbars, dropdowns and calendar panels) follow it: on
+`[data-theme="light"]` and `[data-theme="dark"]`, on the options of the theme
+picker below, and on `[data-theme="auto"]`, where it is the system's. Bare
+`:root` never gets it: the property is inherited, and the package can be a
+guest on a page that is not its own. Do not write `color-scheme` yourself:
+outside a layer it beats `@layer lotek`, and the browser's surfaces stop
+following a chosen theme.
 
 ### Letting the user choose a theme
 
@@ -244,22 +246,19 @@ CSS, without a line of JavaScript:
 
 The choice controls two things. LO-TEK's colours come from the tokens, and the
 browser's **own** surfaces from `color-scheme`: `light` gives `light`, `dark`
-gives `dark`, and `auto` gives `light dark`. `light dark` is not a theme, but
-the statement that the page works in both, so the browser can choose by the
-system.
+gives `dark`, and `auto` gives what the system gives.
 
 "Follow the system" has no theme block, and that is on purpose: a value
-without a block matches nothing, and then the media query applies again.
-
-Do not write `color-scheme` yourself when the picker is in use. Such a rule
-outside a layer beats `@layer lotek` and locks the browser's surfaces to the
-system while the user has chosen something else.
+without a block matches nothing, and then the media query applies again. It
+has the same `color-scheme` rule as `data-theme="auto"`.
 
 `light` and `dark` win over `data-theme` on `<html>`, so the server can send
 the stored choice while a click still takes effect before the response is
 back. `auto` does not: it means "no override from me", so if the server has
-written `data-theme`, the server's value stands. For "follow the system" to
-work at once, whatever stores the choice must also remove the attribute.
+written `data-theme="light"` or `"dark"`, the server's value stands. For
+"follow the system" to work at once, whatever stores the choice must also set
+the attribute to `auto`, and the server writes `auto` when nothing is stored,
+so every page gets the browser's own surfaces right.
 
 Two things it does not do. It **stores nothing**: submit the group in a form
 and store the choice in a cookie the server reads, or in `localStorage`. And

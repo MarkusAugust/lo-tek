@@ -47,7 +47,7 @@ import { lt } from "@lo-tek/interfaces/react"
 // Without JSX, on an element that is already on the page
 import { lt } from "@lo-tek/interfaces"
 
-const wrapper = document.querySelector<HTMLElement>("#appraise")
+const wrapper = document.getElementById("appraise-hint")?.parentElement
 
 lt.setAttributes(wrapper, lt.tooltip())
 ```

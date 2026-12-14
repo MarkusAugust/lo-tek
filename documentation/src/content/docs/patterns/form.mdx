@@ -57,13 +57,13 @@ In a long form, the error text may be outside the part of the page the user sees
 
 ## When the server does not answer
 
-If something went wrong that is not about a field, for example that the server does not answer, show it in an [Alert](../../components/alert/) above the form. Put it in the page from the start with `hidden`, and take `hidden` away when the request fails. A screen reader then reads it out. What the user has written stays, so they can send it again.
+If something went wrong that is not about a field, for example that the server does not answer, show it in an [Alert](../../components/alert/) above the form. Put it in the page from the start with `hidden`, and take `hidden` away when the request fails. What the user has written stays, so they can send it again.
 
 ```js
 try {
   answer = await orderJob(new FormData(form))
 } catch {
-  // The alert is announced by itself.
+  // The box has role="alert".
   notOrdered.hidden = false
   return
 }

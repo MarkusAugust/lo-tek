@@ -9,7 +9,7 @@ import kotlinx.html.Tag
  * val field = Lt.field(id = "fixer", required = RequiredMarker.TEXT, error = true, invalid = invalid)
  *
  * label { lt(field.label); +"Fixer's address" }
- * input { lt(Lt.input(type = InputType.EMAIL, state = field.state), field.control); name = "fixer" }
+ * input { lt(Lt.input(type = InputType.EMAIL), field.control); name = "fixer" }
  * p { lt(Lt.errorText(), field.error); +"Enter the fixer's address, for example fixer@relay.example." }
  * ```
  *

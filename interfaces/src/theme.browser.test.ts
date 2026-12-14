@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it } from "vitest"
 import { cdp, server } from "vitest/browser"
 import { waitForPaint } from "./testing/a11y"
+import { setSystemScheme, usedScheme } from "./testing/color-scheme"
 import tokenSource from "./tokens/tokens.css?inline"
 
 import "./tokens/tokens.css"
@@ -21,12 +22,14 @@ import "./tokens/tokens.css"
  * while `[data-theme="dark"]` declared all 90 tokens, so the light theme only
  * worked on `<html>`: a child cannot override a variable it inherits without
  * declaring it again. And `color-scheme: light dark` was on `:root`, so the
- * whole host page got dark scrollbars and form controls in dark mode.
+ * whole host page got dark scrollbars and form controls in dark mode. A page
+ * that follows the system now says so with `data-theme="auto"`.
  *
- * The file is split in two. What is only about the attributes runs in all
- * three engines, since that is where the rules live. What needs to know what
- * the machine is set to has to emulate `prefers-color-scheme`, and that goes
- * through CDP, which only Chromium has from here.
+ * Most of it runs in all three engines, what the machine is set to and paper
+ * included, through `setSystemScheme`. On paper Firefox reports a light
+ * preference whatever the machine is set to, so a test of paper can only
+ * fail in Chromium and WebKit. The block at the end is older and emulates
+ * through CDP, which only Chromium has.
  */
 
 const LIGHT = "#0d4e8c"
@@ -82,19 +85,263 @@ describe("data-theme is a theme boundary in every engine", () => {
     expect(token(get("inner"))).toBe(DARK)
   })
 
-  it("sets color-scheme where a theme is chosen, and only there", () => {
-    // Without this, a light field gets a black dropdown under it. But the
-    // property is inherited, so a value on `:root` applies to the whole
-    // document. It must therefore never be there unless someone asked for it.
+  it("sets color-scheme on each theme boundary", () => {
+    // Without this, a light field gets a black dropdown under it.
     document.body.innerHTML = `
       <div id="light" data-theme="light"></div>
       <div id="dark" data-theme="dark"></div>
     `
     expect(getComputedStyle(get("light")).colorScheme).toBe("light")
     expect(getComputedStyle(get("dark")).colorScheme).toBe("dark")
+  })
+})
+
+/**
+ * `color-scheme` is set where the page has chosen a theme, and only there.
+ *
+ * The property tells the browser how to draw its own parts: scrollbars, the
+ * calendar of a date field, the list of a `<select>` and the canvas. It is
+ * inherited, so a value on the root is the whole document's, also where
+ * LO-TEK is only a guest on a page it does not own (0.23.0). A page that
+ * follows the system says so with `data-theme="auto"`, and gets `dark` where
+ * the tokens are dark and `light` elsewhere, on paper included.
+ *
+ * What is compared is the scheme the browser draws in (`usedScheme`), since
+ * the computed value is only what was written.
+ */
+describe("color-scheme is set where the page has chosen it, in every engine", () => {
+  afterEach(async () => {
+    await setSystemScheme(null)
+    document.getElementById("own-scheme")?.remove()
+    document.body.removeAttribute("style")
+    cleanUp()
+  })
+
+  it('follows the system with data-theme="auto" on <html>, and is light on paper', async () => {
+    const html = document.documentElement
+    html.setAttribute("data-theme", "auto")
+    document.body.innerHTML = `<p id="outside">outside</p>`
+
+    await setSystemScheme("light")
+    expect(token(get("outside")), "light").toBe(LIGHT)
+    expect(getComputedStyle(html).colorScheme, "light").toBe("light")
+
+    await setSystemScheme("dark")
+    expect(token(get("outside")), "dark").toBe(DARK)
+    expect(usedScheme(html), "dark").toBe("dark")
+
+    // The tokens are light on paper, and `light dark` was drawn dark there
+    // in Chromium and WebKit.
+    await setSystemScheme("dark", "print")
+    // Firefox reports light on paper by itself; the others keep the dark
+    // preference, so there the rule must be what keeps paper light.
+    expect(matchMedia("(prefers-color-scheme: dark)").matches).toBe(
+      server.browser !== "firefox",
+    )
+    expect(token(get("outside")), "paper").toBe(LIGHT)
+    expect(usedScheme(html), "paper").toBe("light")
+  })
+
+  it("sets nothing on a page that has not chosen", async () => {
+    document.body.innerHTML = `<p id="outside">outside</p>`
+    for (const scheme of ["light", "dark"] as const) {
+      await setSystemScheme(scheme)
+      expect(
+        getComputedStyle(document.documentElement).colorScheme,
+        scheme,
+      ).toBe("normal")
+    }
+  })
+
+  it("keeps a stored data-theme against the system", async () => {
+    document.body.innerHTML = `<p id="outside">outside</p>`
+    const html = document.documentElement
+
+    html.setAttribute("data-theme", "light")
+    await setSystemScheme("dark")
+    expect(token(get("outside"))).toBe(LIGHT)
+    expect(getComputedStyle(html).colorScheme).toBe("light")
+    expect(usedScheme(html)).toBe("light")
+
+    html.setAttribute("data-theme", "dark")
+    await setSystemScheme("light")
+    expect(token(get("outside"))).toBe(DARK)
+    expect(getComputedStyle(html).colorScheme).toBe("dark")
+    expect(usedScheme(html)).toBe("dark")
+  })
+
+  it("lets the page's own color-scheme on :root win", async () => {
+    // LO-TEK's rules are in `@layer lotek`, and a rule outside a layer beats them.
+    document.documentElement.setAttribute("data-theme", "auto")
+    document.head.insertAdjacentHTML(
+      "beforeend",
+      `<style id="own-scheme">:root { color-scheme: light }</style>`,
+    )
+    await setSystemScheme("dark")
+    expect(getComputedStyle(document.documentElement).colorScheme).toBe("light")
+    expect(usedScheme(document.documentElement)).toBe("light")
+  })
+
+  it("leaves a host alone when a guest without data-theme is on it", async () => {
+    /*
+     * The guest's stylesheet is on the host's page, so a rule on `:root`
+     * would be the host's: dark scrollbars and form controls, and white text
+     * from `CanvasText` on a background the host set to white. With or
+     * without `data-lt-boundary`, which may come later than the stylesheet.
+     */
+    for (const markup of [
+      `<div data-lt-boundary><p id="inside">inside</p></div>`,
+      `<div><p id="inside">inside</p></div>`,
+    ]) {
+      document.body.innerHTML = markup
+      for (const scheme of ["light", "dark"] as const) {
+        await setSystemScheme(scheme)
+        const where = `${scheme}, ${markup}`
+        expect(
+          getComputedStyle(document.documentElement).colorScheme,
+          where,
+        ).toBe("normal")
+        expect(getComputedStyle(get("inside")).colorScheme, where).toBe(
+          "normal",
+        )
+      }
+    }
+  })
+
+  it('lets data-theme="auto" on a guest change only the guest', async () => {
+    document.body.innerHTML = `
+      <div data-lt-boundary data-theme="auto"><p id="inside">inside</p></div>
+    `
+    await setSystemScheme("dark")
+    expect(token(get("inside")), "dark").toBe(DARK)
+    expect(usedScheme(get("inside")), "dark").toBe("dark")
     expect(getComputedStyle(document.documentElement).colorScheme).toBe(
       "normal",
     )
+
+    await setSystemScheme("light")
+    expect(getComputedStyle(get("inside")).colorScheme, "light").toBe("light")
+
+    await setSystemScheme("dark", "print")
+    expect(usedScheme(get("inside")), "paper").toBe("light")
+  })
+
+  it('gives data-theme="auto" inside a chosen theme the scheme of that theme', async () => {
+    // `auto` is not a token block: inside a chosen theme the tokens are that
+    // theme's, so the browser's parts must be too.
+    document.body.innerHTML = `
+      <div data-theme="light"><div data-theme="auto"><p id="light">light</p></div></div>
+      <div data-theme="dark"><div data-theme="auto"><p id="dark">dark</p></div></div>
+    `
+    for (const scheme of ["light", "dark"] as const) {
+      await setSystemScheme(scheme)
+      expect(usedScheme(get("light")), `in light, ${scheme}`).toBe("light")
+      expect(usedScheme(get("dark")), `in dark, ${scheme}`).toBe("dark")
+    }
+  })
+
+  it('gives data-theme="auto" under the picker\'s choice the scheme of that choice', async () => {
+    // The picker's light and dark are on the root, not in an attribute, so
+    // an `auto` part asked only about the attribute and followed the system
+    // under the picker's tokens.
+    for (const [choice, system] of [
+      ["light", "dark"],
+      ["dark", "light"],
+    ] as const) {
+      choose(choice)
+      document.body.insertAdjacentHTML(
+        "beforeend",
+        `<div data-theme="auto"><p id="inside">inside</p></div>`,
+      )
+      await setSystemScheme(system)
+      expect(token(get("inside")), choice).toBe(
+        choice === "dark" ? DARK : LIGHT,
+      )
+      expect(usedScheme(get("inside")), choice).toBe(choice)
+    }
+  })
+
+  it('gives data-theme="auto" the system\'s scheme under the picker\'s "Follow the system"', async () => {
+    // Also inside an element with a `color-scheme` of its own: the tokens
+    // there follow the system, so the browser's parts must too.
+    choose("auto")
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<div style="color-scheme: dark"><div data-theme="auto"><p id="inside">inside</p></div></div>`,
+    )
+    await setSystemScheme("light")
+    expect(token(get("inside"))).toBe(LIGHT)
+    expect(usedScheme(get("inside"))).toBe("light")
+  })
+
+  it('lets the picker\'s choice win over data-theme="auto" on <html>', async () => {
+    // The theme pattern writes `auto` on every page, and the buttons must
+    // still decide on the page they are on.
+    const html = document.documentElement
+    for (const [choice, system] of [
+      ["light", "dark"],
+      ["dark", "light"],
+    ] as const) {
+      html.setAttribute("data-theme", "auto")
+      choose(choice)
+      await setSystemScheme(system)
+      expect(token(get("outside")), choice).toBe(
+        choice === "dark" ? DARK : LIGHT,
+      )
+      expect(getComputedStyle(html).colorScheme, choice).toBe(choice)
+    }
+  })
+
+  it('gives data-theme="auto" on an element its own background and text', async () => {
+    /*
+     * As `light` and `dark` do. A guest that follows the system on a host
+     * with a white page had near-white text on white on a dark machine.
+     */
+    document.body.style.background = "rgb(255, 255, 255)"
+    document.body.style.color = "rgb(0, 0, 0)"
+    document.body.innerHTML = `
+      <div data-lt-boundary data-theme="auto" id="guest">Text</div>
+    `
+    const guest = get("guest")
+    const resolved = (name: string) => {
+      const probe = document.createElement("span")
+      probe.style.color = `var(${name})`
+      guest.append(probe)
+      const value = getComputedStyle(probe).color
+      probe.remove()
+      return value
+    }
+    for (const scheme of ["light", "dark"] as const) {
+      await setSystemScheme(scheme)
+      expect(getComputedStyle(guest).backgroundColor, scheme).toBe(
+        resolved("--lt-color-neutral-canvas"),
+      )
+      expect(getComputedStyle(guest).color, scheme).toBe(
+        resolved("--lt-color-neutral-text"),
+      )
+    }
+    expect(getComputedStyle(guest).backgroundColor).not.toBe(
+      "rgb(255, 255, 255)",
+    )
+  })
+
+  it("follows the system on a page with a theme picker, also with data-lt-boundary", async () => {
+    choose("auto")
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<div data-lt-boundary data-theme="light"><p id="inside">inside</p></div>`,
+    )
+    await setSystemScheme("dark")
+    expect(token(get("outside"))).toBe(DARK)
+    expect(usedScheme(document.documentElement)).toBe("dark")
+    expect(usedScheme(get("inside"))).toBe("light")
+  })
+
+  it("is light on paper with the picker, also on a dark machine", async () => {
+    choose("auto")
+    await setSystemScheme("dark", "print")
+    expect(token(get("outside"))).toBe(LIGHT)
+    expect(usedScheme(get("outside")), "follow the system").toBe("light")
   })
 })
 
@@ -122,6 +369,72 @@ function block(selector: string): Map<string, string> {
       (m) => [m[1], m[2].trim()],
     ),
   )
+}
+
+/**
+ * The selectors in a stylesheet with a costly \`:has()\`: one inside the
+ * argument of \`:not()\`, \`:is()\` or \`:where()\` whose argument also has a
+ * combinator (a space, \`>\`, \`+\` or \`~\`) outside the \`:has()\`, as
+ * \`:not(:root:has(.lt-theme-control:checked) *)\`. The \`:has()\` is then on
+ * a compound the combinator leads away from, such as the root, and its result
+ * reaches every element below it.
+ *
+ * Why: with an element below the root with \`data-theme="auto"\`, that form
+ * made Chromium restyle the whole document on every checkbox toggled, option
+ * selected and \`value\` written: 7 to 15 ms on a page of 10,000 elements,
+ * against 0.1 to 2 ms (reviews c3d and c3e). The \`:is()\` and \`:where()\`
+ * forms cost the same, the latter even with no \`auto\` on the page. A
+ * \`:has()\` on the compound itself, \`:not(:has(x))\`, and one outside a
+ * logical pseudo-class, \`:root:has(x) [data-theme="auto"]\`, cost nothing.
+ */
+function costlyHas(css: string): string[] {
+  const found: string[] = []
+  for (const match of css.matchAll(/:(?:not|is|where)\(/g)) {
+    const start = (match.index ?? 0) + match[0].length
+    // The argument, to its closing parenthesis, split at its own commas.
+    const parts: string[] = []
+    let depth = 0
+    let quote = ""
+    let from = start
+    let at = start
+    for (; at < css.length; at++) {
+      const c = css[at]
+      if (quote) {
+        if (c === quote) quote = ""
+        continue
+      }
+      if (c === '"' || c === "'") quote = c
+      else if (c === "(" || c === "[") depth++
+      else if (c === "]") depth--
+      else if (c === ")") {
+        if (depth === 0) break
+        depth--
+      } else if (c === "," && depth === 0) {
+        parts.push(css.slice(from, at))
+        from = at + 1
+      }
+    }
+    parts.push(css.slice(from, at))
+    for (const part of parts.map((p) => p.trim())) {
+      if (!part.includes(":has(")) continue
+      // A combinator at the part's own depth, outside brackets and quotes.
+      let level = 0
+      let inQuote = ""
+      let combinator = false
+      for (const c of part) {
+        if (inQuote) {
+          if (c === inQuote) inQuote = ""
+          continue
+        }
+        if (c === '"' || c === "'") inQuote = c
+        else if (c === "(" || c === "[") level++
+        else if (c === ")" || c === "]") level--
+        else if (level === 0 && /[\s>+~]/.test(c)) combinator = true
+      }
+      if (combinator) found.push(part.replace(/\s+/g, " "))
+    }
+  }
+  return found
 }
 
 describe("the two theme blocks are symmetric", () => {
@@ -154,8 +467,32 @@ describe("the two theme blocks are symmetric", () => {
     expect(mismatches).toEqual([])
   })
 
+  it("has no costly :has() in tokens.css", () => {
+    expect(costlyHas(tokenSource)).toEqual([])
+  })
+
+  it("tells the costly :has() from the cheap one", () => {
+    // Measured in Chromium on 10,000 elements (reviews c3d and c3e).
+    for (const costly of [
+      '[data-theme="auto"]:not(:root:has(.lt-theme-control:checked) *)',
+      '[data-theme="auto"]:is(:root:has(.lt-theme-control:checked) *)',
+      '[data-theme="auto"]:where(:root:has(.lt-theme-control:checked) *)',
+      '[data-theme="auto"]:not(:where([data-theme="light"] *, :root:has(x) > p))',
+    ])
+      expect(costlyHas(`${costly} { color: red }`), costly).toHaveLength(1)
+    for (const cheap of [
+      ':root:not(:has(.lt-theme-control:checked)) [data-theme="auto"]',
+      ':is(:root:has(.lt-theme-control:checked)) [data-theme="auto"]',
+      ':root:has(.lt-theme-control:checked) [data-theme="auto"]',
+      '[data-theme="auto"]:not(:where([data-theme="light"] *, [data-theme="dark"] *))',
+      '.lt-switch:not([hidden="until-found" i])',
+    ])
+      expect(costlyHas(`${cheap} { color: red }`), cheap).toEqual([])
+  })
+
   it("does not set color-scheme on bare :root", () => {
-    // `block` throws if the selector is missing, so this cannot pass empty.
+    // There it would also hold on paper, where the tokens are light. `block`
+    // throws if the selector is missing, so this cannot pass empty.
     expect([...block("  :root").keys()]).not.toContain("color-scheme")
     expect(tokenSource.slice(0, tokenSource.indexOf("\n  }"))).not.toContain(
       "color-scheme",
@@ -203,7 +540,10 @@ function choose(theme: "auto" | "light" | "dark" | "none"): void {
  * to the same, and then it would not have asserted anything.
  */
 describe("the theme picker works without JavaScript", () => {
-  afterEach(cleanUp)
+  afterEach(async () => {
+    await setSystemScheme(null)
+    cleanUp()
+  })
 
   it("beats the server's light choice when the user picks dark", () => {
     document.documentElement.setAttribute("data-theme", "light")
@@ -218,9 +558,8 @@ describe("the theme picker works without JavaScript", () => {
   })
 
   it("lets the server decide when the user chooses to follow the system", () => {
-    // "Follow the system" has no rule, and that is the whole point: three
-    // states out of two selectors. If `auto` matches anything, it is one rule
-    // too many.
+    // "Follow the system" has no token block, and that is the whole point:
+    // three states out of two selectors. Its only rule is for `color-scheme`.
     document.documentElement.setAttribute("data-theme", "dark")
     choose("auto")
     expect(token(get("outside"))).toBe(DARK)
@@ -256,26 +595,25 @@ describe("the theme picker works without JavaScript", () => {
     }
   })
 
-  it('lets each option decide color-scheme, "follow the system" included', () => {
+  it('lets each option decide color-scheme, "follow the system" included', async () => {
     /*
-     * This is the one rule `auto` has, and it came from a trap.
-     *
-     * The advice was that the consumer writes `color-scheme: light dark` on
-     * `<html>` themselves. If they do that outside a layer, the rule beats
-     * `@layer lotek`, and a chosen dark theme got light scrollbars. The
-     * control takes care of it instead, so whoever uses it does not write
-     * `color-scheme` at all.
+     * `light` and `dark` set it in their blocks, and "follow the system" in
+     * the same rule as `data-theme="auto"`: `dark` where the tokens are dark,
+     * `light` elsewhere, on paper too.
      */
-    const scheme = () => getComputedStyle(document.documentElement).colorScheme
+    const html = document.documentElement
+    for (const system of ["light", "dark"] as const) {
+      await setSystemScheme(system)
 
-    choose("auto")
-    expect(scheme()).toBe("light dark")
+      choose("auto")
+      expect(usedScheme(html), `auto on a ${system} machine`).toBe(system)
 
-    choose("light")
-    expect(scheme()).toBe("light")
+      choose("light")
+      expect(getComputedStyle(html).colorScheme).toBe("light")
 
-    choose("dark")
-    expect(scheme()).toBe("dark")
+      choose("dark")
+      expect(getComputedStyle(html).colorScheme).toBe("dark")
+    }
   })
 
   it('lets "follow the system" give way to the server\'s data-theme', () => {
@@ -283,10 +621,9 @@ describe("the theme picker works without JavaScript", () => {
      * The tokens and `color-scheme` must always say the same thing.
      *
      * `auto` has no token block, so the server's `data-theme="dark"` stays.
-     * Without `:not([data-theme])` on the `auto` rule, `auto` still won on
-     * `color-scheme`, since `:has()` is more specific than the attribute. The
-     * result was dark colours with light scrollbars, exactly the mismatch the
-     * theme blocks exist to prevent.
+     * Its `color-scheme` rule asks for no `data-theme` of light or dark on
+     * the root: without that it won over the attribute, since `:has()` is
+     * more specific, and gave dark colours with light scrollbars.
      */
     document.documentElement.setAttribute("data-theme", "dark")
     choose("auto")
@@ -302,33 +639,28 @@ describe("the theme picker works without JavaScript", () => {
     expect(getComputedStyle(document.documentElement).colorScheme).toBe("light")
   })
 
-  it("lets a data-theme without a block behave like no data-theme", () => {
+  it("lets a data-theme without a block behave like no data-theme", async () => {
     /*
-     * The condition on the `auto` rule asks about the value, not about
-     * whether the attribute exists.
-     *
-     * Had it asked `:not([data-theme])`, a value without a block, such as
-     * `auto` or a typo, blocked the whole rule. The tokens fell back to
-     * `:root` and the media query, while `color-scheme` was left unset: the
-     * same mismatch as above, triggered from the other end.
+     * The rules ask about the value, not about whether the attribute exists.
+     * Had they asked `:not([data-theme])`, a typo would have taken the page
+     * off the system.
      */
+    await setSystemScheme("dark")
     choose("auto")
-    const without = token(get("outside"))
+    const html = document.documentElement
+    expect(token(get("outside"))).toBe(DARK)
+    expect(usedScheme(html)).toBe("dark")
 
-    document.documentElement.setAttribute(
-      "data-theme",
-      "something-that-does-not-exist",
-    )
-    expect(token(get("outside"))).toBe(without)
-    expect(getComputedStyle(document.documentElement).colorScheme).toBe(
-      "light dark",
-    )
+    html.setAttribute("data-theme", "something-that-does-not-exist")
+    await waitForPaint()
+    expect(token(get("outside"))).toBe(DARK)
+    expect(usedScheme(html)).toBe("dark")
   })
 })
 
 /*
- * The emulation goes through CDP and only exists in Chromium. The rules are
- * plain CSS without script, so the block above covers the other two engines.
+ * These emulate through CDP, which only Chromium has. Paper and the system's
+ * scheme are also tried in all three engines above.
  */
 describe.skipIf(server.browser !== "chromium")(
   "against what the machine is set to",
@@ -414,6 +746,9 @@ describe.skipIf(server.browser !== "chromium")(
       `
       await print("dark")
       expect(token(get("outside")), "the system's dark theme").toBe(LIGHT)
+      expect(usedScheme(get("outside")), "the system's dark theme").toBe(
+        "light",
+      )
       expect(token(get("inside")), "a dark section").toBe(LIGHT)
 
       document.documentElement.setAttribute("data-theme", "dark")
@@ -426,15 +761,9 @@ describe.skipIf(server.browser !== "chromium")(
 
       choose("dark")
       expect(token(get("outside")), "the theme picker").toBe(LIGHT)
-    })
 
-    it("leaves color-scheme on html alone in both modes", async () => {
-      for (const scheme of ["light", "dark"] as const) {
-        await setSystemTheme(scheme)
-        expect(getComputedStyle(document.documentElement).colorScheme).toBe(
-          "normal",
-        )
-      }
+      choose("auto")
+      expect(usedScheme(get("outside")), "follow the system").toBe("light")
     })
   },
 )

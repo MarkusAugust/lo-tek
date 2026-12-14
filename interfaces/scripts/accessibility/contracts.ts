@@ -1511,6 +1511,51 @@ const alertLater = (role: "alert" | "status"): Contract => ({
 })
 
 /*
+ * The other route, which the patterns take: the box has role="alert" and
+ * its text, and no name, in the page and hidden from the start, and is
+ * shown by removing hidden. The role and the text then come into the tree
+ * together, which the page warns some screen readers say nothing about.
+ * An alert that is shown is read whole, as the error summary without
+ * autofocus is.
+ *
+ * Not in Firefox, for the reason in the check given at the error summary
+ * without autofocus: Firefox 150 reports the shown box as a child added to
+ * the body, with its text, and the AT-SPI adapter only counts text in a
+ * region that has a `live` object attribute, which Firefox does not give
+ * role=alert (seen 2026-12-14). The same events come without the role, so
+ * the check cannot tell the two apart there.
+ */
+const ALERT_SHOWN =
+  '<div class="lt-alert" data-color="danger" role="alert" id="dark" hidden>\n<p class="lt-alert__title">Sector 9 is dark</p>\n<p>Crews are on the way.</p>\n</div>'
+
+const alertShown: Contract = {
+  component: "alert",
+  example: 0,
+  engines: ["chromium", "safari"],
+  variant: {
+    name: "a message in the page from the start, shown by removing hidden",
+    replace: [[ALERT_BOX, ALERT_SHOWN]],
+  },
+  steps: [
+    {
+      name: "message-shown",
+      do: [{ run: 'document.getElementById("dark").hidden = false' }],
+      announce: {
+        politeness: "assertive",
+        text: "Sector 9 is dark Crews are on the way.",
+      },
+    },
+  ],
+  mutations: [
+    {
+      name: "the role left out",
+      replace: [' role="alert" id="dark"', ' id="dark"'],
+      failsAt: "message-shown",
+    },
+  ],
+}
+
+/*
  * Initials beside the name are decoration: aria-hidden keeps them from being
  * read as "D P" before the name. Neither the element nor its text may be in
  * the tree.
@@ -3019,6 +3064,7 @@ export const CONTRACTS: Contract[] = [
   accordion,
   alertLater("alert"),
   alertLater("status"),
+  alertShown,
   avatar,
   avatarStack,
   badge,

@@ -185,6 +185,9 @@ describe("lt from /react", () => {
   /** These take the sets the builder functions give, and build nothing. */
   const NOT_BUILDER_FUNCTIONS = ["setAttributes", "toHtml"]
 
+  /** Their whole set goes on a web component's own element, a host. */
+  const WHOLE_HOST = ["connectionStatus"]
+
   const builders = Object.entries(ltReact).filter(
     ([name, value]) =>
       typeof value === "function" && !NOT_BUILDER_FUNCTIONS.includes(name),
@@ -203,7 +206,8 @@ describe("lt from /react", () => {
   it("has no keys React would complain about", () => {
     for (const [name, builder] of builders) {
       for (const result of calls(builder)) {
-        for (const key of allKeys(result)) {
+        const set = WHOLE_HOST.includes(name) ? { host: result } : result
+        for (const key of allKeys(set)) {
           expect(SPELLED_DIFFERENTLY, `${name}() gives "${key}"`).not.toContain(
             key,
           )
@@ -262,7 +266,9 @@ describe("lt from /react", () => {
         }
         // The guards answer a boolean and build nothing.
         if (typeof expected !== "object") continue
-        expect(builder(options), `${name}()`).toEqual(renamed(expected))
+        expect(builder(options), `${name}()`).toEqual(
+          renamed(expected, WHOLE_HOST.includes(name)),
+        )
         compared++
       }
     }
@@ -432,6 +438,11 @@ describe("the host of a web component from /react", () => {
     "lt.errorSummary().host": ltReact.errorSummary({ count: 1, id: "errors" })
       .host,
     "lt.sessionTimeout().host": ltReact.sessionTimeout({ titleId: "t" }).host,
+    // The whole set goes on `<lt-connection-status>`, so all of it is a host.
+    "lt.connectionStatus()": ltReact.connectionStatus() as Record<
+      string,
+      unknown
+    >,
   }
   for (const [name, host] of Object.entries(hosts)) {
     it(`${name} gives class, and no className`, () => {
@@ -454,6 +465,7 @@ describe("the host of a web component from /react", () => {
           ltReact.errorSummary({ count: 1, id: "errors" }).host,
         ],
         ["lt-session-timeout", ltReact.sessionTimeout({ titleId: "t" }).host],
+        ["lt-connection-status", ltReact.connectionStatus()],
       ] as const) {
         const html = renderToString(createElement(tag, host as never))
         expect(html).toContain(`class="${host.class}"`)

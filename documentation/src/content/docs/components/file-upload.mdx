@@ -98,7 +98,7 @@ The field only remembers the last selection. To let the user add more files, and
 
 ```html
 <!-- The field has to have a `name` and be in the <form>, which the script reads. -->
-<form action="/tickets/0331/firmware">
+<form action="/tickets/0331/firmware" method="post" enctype="multipart/form-data">
   <label class="lt-label" for="firmware">Upload firmware</label>
   <input class="lt-file-upload" type="file" id="firmware" name="firmware" multiple />
   <ul class="lt-file-upload-list" role="list"></ul>

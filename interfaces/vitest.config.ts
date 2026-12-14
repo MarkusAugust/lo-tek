@@ -1,5 +1,6 @@
 import { playwright } from "@vitest/browser-playwright"
 import { defineConfig } from "vitest/config"
+import { emulateColorScheme } from "./scripts/emulate-color-scheme"
 import { firefoxLaunch } from "./scripts/firefox-launch"
 
 export default defineConfig({
@@ -54,6 +55,8 @@ export default defineConfig({
       // piled up. The error message says the same. Set it back to true if you
       // ever need the image.
       screenshotFailures: false,
+      // What the page reads from `prefers-color-scheme`, in all three engines.
+      commands: { emulateColorScheme },
     },
   },
 })
