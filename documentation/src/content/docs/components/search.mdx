@@ -96,7 +96,7 @@ The number of matches goes in an element with `role="status"`, so that someone w
       if (query !== field.value) return
 
       renderResults(breakers) // your own function, which shows the list
-      status.textContent = `${breakers.length} matches`
+      status.textContent = breakers.length === 1 ? "1 match" : `${breakers.length} matches`
     }, 300)
   })
 </script>
@@ -107,7 +107,7 @@ The number of matches goes in an element with `role="status"`, so that someone w
 | Class | What it is |
 | --- | --- |
 | `.lt-search` | The search field, together with `.lt-input`. The icon is `--lt-icon-search`, and follows the theme |
-| `.lt-search-row` | The row with the field and the button |
+| `.lt-search-row` | The row with the field and the button. Where the two do not fit side by side, the button goes under the field |
 
 | Variable | Default |
 | --- | --- |

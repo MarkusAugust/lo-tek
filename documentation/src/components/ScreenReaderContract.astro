@@ -44,14 +44,14 @@ const used = shown.every((c) => c.variant)
   : shown.length > 1
     ? "when the examples above are used"
     : shown[0].example === undefined
-      ? "when the recipe above is used"
+      ? "when the Plain HTML tab above is used"
       : "when the example above is used"
 
 /** Which markup a contract is on, when the page shows more than one. */
 function which(c: Contract): string {
   if (c.variant)
     return `${c.variant.name.charAt(0).toUpperCase()}${c.variant.name.slice(1)}`
-  if (c.example === undefined) return "The recipe"
+  if (c.example === undefined) return "The Plain HTML tab"
   return `The ${ORDINALS[c.example] ?? `${c.example + 1}th`} example`
 }
 

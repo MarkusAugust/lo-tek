@@ -31,10 +31,11 @@ import { lt } from "@lo-tek/interfaces/react"
 // Without JSX, here with a variant from an API
 import { lt, type ButtonVariant } from "@lo-tek/interfaces"
 
-const button = document.querySelector<HTMLButtonElement>("#order")
+const button = document.querySelector<HTMLButtonElement>(".lt-button")
+const job: { variant: string } = await fetch("/api/jobs/222-0483").then((r) => r.json())
 
-const variant: ButtonVariant = lt.button.isVariant(response.variant)
-  ? response.variant
+const variant: ButtonVariant = lt.button.isVariant(job.variant)
+  ? job.variant
   : "primary"
 
 lt.setAttributes(button, lt.button({ variant }))
