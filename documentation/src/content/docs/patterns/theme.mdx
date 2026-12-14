@@ -51,7 +51,7 @@ GET /jobs            Cookie: theme=dark
 
 - **The script in `<head>` cannot have `defer`.** The browser would then show the page in the wrong theme before the script has run.
 - **Only accept `light` and `dark`.** Anyone can write something else in the cookie or in `localStorage`. With a value that does not exist, the page follows the system, and no button is chosen.
-- **Write no `data-theme` for `auto`.** The attribute wins over "Follow the system", so take it away when the user chooses that.
+- **Write `data-theme="auto"` for `auto`, not nothing.** A stored `light` or `dark` would stand in front of "Follow the system", so set `auto` when the user chooses that. Then every page, also those without the buttons, gets the browser's own parts right.
 - **Show the stored choice when the user goes back.** The browser may bring back the page as it was left, with the old theme. Both versions therefore read the choice again at `pageshow`. For that reason the cookie cannot be `HttpOnly`.
 - **Send `Vary: Cookie` if the page is cached.** Otherwise the browser can show a stored page in the old theme.
 - **Do not set `color-scheme` on `<html>` yourself.** LO-TEK sets it from the choice, so the scrollbars and the calendar follow the theme. Yours would win over the choice.
@@ -68,11 +68,8 @@ With Astro's router, a new page is put in without being loaded. The script in `<
   {
     const applyTheme = () => {
       const stored = localStorage.getItem("theme")
-      if (stored === "light" || stored === "dark") {
-        document.documentElement.dataset.theme = stored
-      } else {
-        delete document.documentElement.dataset.theme
-      }
+      document.documentElement.dataset.theme =
+        stored === "light" || stored === "dark" ? stored : "auto"
     }
     applyTheme()
     // The router gives <html> the attributes of the new page
@@ -109,9 +106,9 @@ With Astro's router, a new page is put in without being loaded. The script in `<
     if (!(event.target instanceof HTMLInputElement)) return
     if (!event.target.matches(".lt-theme-control")) return
     localStorage.setItem("theme", event.target.value)
-    // The attribute has to go, or it stands in front of "Follow the
-    // system", which has no theme block to win with.
-    delete document.documentElement.dataset.theme
+    // A stored light or dark would stand in front of "Follow the system".
+    // auto does not, and the buttons win over it.
+    document.documentElement.dataset.theme = "auto"
   })
 </script>
 ```

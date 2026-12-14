@@ -337,7 +337,9 @@ outer element: the window's scrollbars follow the root.
 ${boundaryExample(recipe)}
 
 The component is then light whatever the device is set to, and the host is
-left alone. \`data-theme="auto"\` makes it follow the device instead.
+left alone. \`data-theme="auto"\` makes it follow the device instead, or the
+page's own theme where the page has \`data-theme\` \`light\` or \`dark\`; it
+gets its own background and text colour either way.
 \`data-lt-boundary\` stops the host's CSS: the host often has rules without
 a layer, such as \`button { background: none; border: none }\` or a
 normalize, and they beat \`@layer lotek\`.
@@ -386,8 +388,10 @@ has the same \`color-scheme\` rule as \`data-theme="auto"\`.
 \`light\` and \`dark\` win over \`data-theme\` on \`<html>\`, so the server can
 send the stored choice while a click still takes effect before the response
 is back. \`auto\` does not: it means "no override from me", so if the server
-has written \`data-theme\`, the server's value stands. For "follow the system"
-to work at once, whatever stores the choice must also remove the attribute.
+has written \`data-theme="light"\` or \`"dark"\`, the server's value stands.
+For "follow the system" to work at once, whatever stores the choice must also
+set the attribute to \`auto\`, and the server writes \`auto\` when nothing is
+stored, so every page gets the browser's own surfaces right.
 
 Two things it does not do. It **stores nothing**: submit the group in a form
 and store the choice in a cookie the server reads, or in \`localStorage\`. And

@@ -30,7 +30,8 @@ private fun ApplicationCall.storedTheme() = request.cookies["theme"]?.takeIf { i
 /** Every page of the app. The theme is in the HTML, so the page is never drawn in the wrong one. */
 fun HTML.page(theme: String?, heading: String, content: FlowContent.() -> Unit) {
     lang = "en"
-    if (theme != null) attributes["data-theme"] = theme
+    // "auto" when nothing is stored, so the browser's own parts follow the system.
+    attributes["data-theme"] = theme ?: "auto"
     head {
         meta(charset = "utf-8")
         meta(name = "viewport", content = "width=device-width, initial-scale=1")
@@ -96,8 +97,9 @@ fun FlowContent.themePicker(theme: String?) {
 private const val KEEP = """
 const form = document.getElementById("theme")
 form.addEventListener("change", () => {
-  // Or the attribute stands in front of "Follow the system".
-  delete document.documentElement.dataset.theme
+  // A stored light or dark would stand in front of "Follow the system".
+  // auto does not, and the buttons win over it.
+  document.documentElement.dataset.theme = "auto"
   // The request is finished also if the user goes on to another page.
   fetch(form.action, {
     method: "POST",
@@ -110,8 +112,7 @@ form.addEventListener("change", () => {
 // Back can bring a page as it was left, with the old choice.
 function showStored() {
   const stored = document.cookie.match(/(?:^|; )theme=(light|dark)/)?.[1]
-  if (stored) document.documentElement.dataset.theme = stored
-  else delete document.documentElement.dataset.theme
+  document.documentElement.dataset.theme = stored ?? "auto"
   for (const button of form.elements.theme) button.checked = button.value === (stored ?? "auto")
 }
 window.addEventListener("pageshow", showStored)

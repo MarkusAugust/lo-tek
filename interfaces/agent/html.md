@@ -49,7 +49,7 @@ Or from `node_modules`, if you serve the folder:
 <link rel="stylesheet" href="/node_modules/@lo-tek/interfaces/dist/lotek.css">
 ```
 
-`lotek.css` is 177 kB, 22 kB compressed, and has all the components. Choose
+`lotek.css` is 178 kB, 22 kB compressed, and has all the components. Choose
 it. The alternative is one stylesheet per component, and then `tokens.css`
 defines all the variables, and all the other stylesheets build on it. It must
 be loaded, and comes first out of habit: the order between it and the others
@@ -188,10 +188,12 @@ element: the window's scrollbars follow the root.
 ```
 
 The component is then light whatever the device is set to, and the host is
-left alone. `data-theme="auto"` makes it follow the device instead.
-`data-lt-boundary` stops the host's CSS: the host often has rules without a
-layer, such as `button { background: none; border: none }` or a normalize, and
-they beat `@layer lotek`.
+left alone. `data-theme="auto"` makes it follow the device instead, or the
+page's own theme where the page has `data-theme` `light` or `dark`; it gets
+its own background and text colour either way. `data-lt-boundary` stops the
+host's CSS: the host often has rules without a layer, such as
+`button { background: none; border: none }` or a normalize, and they beat
+`@layer lotek`.
 
 Below the root element the browser then ignores the host's CSS without a
 layer, unless a rule of the host's wins on specificity as described below, and
@@ -253,8 +255,10 @@ has the same `color-scheme` rule as `data-theme="auto"`.
 `light` and `dark` win over `data-theme` on `<html>`, so the server can send
 the stored choice while a click still takes effect before the response is
 back. `auto` does not: it means "no override from me", so if the server has
-written `data-theme`, the server's value stands. For "follow the system" to
-work at once, whatever stores the choice must also remove the attribute.
+written `data-theme="light"` or `"dark"`, the server's value stands. For
+"follow the system" to work at once, whatever stores the choice must also set
+the attribute to `auto`, and the server writes `auto` when nothing is stored,
+so every page gets the browser's own surfaces right.
 
 Two things it does not do. It **stores nothing**: submit the group in a form
 and store the choice in a cookie the server reads, or in `localStorage`. And

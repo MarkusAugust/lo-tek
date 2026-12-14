@@ -261,14 +261,18 @@ says so under "Breaking".
   colours. Before, a page that followed the system got no `color-scheme`,
   and the advice to write `color-scheme: light dark` on `<html>` beat a
   stored `data-theme` outside a layer. Inside a part with `data-theme`
-  `light` or `dark`, `auto` keeps that part's scheme. Bare `:root` still
+  `light` or `dark`, or under the theme picker's `light` or `dark`, `auto`
+  keeps that theme's scheme. Bare `:root` still
   gets nothing, since the stylesheet may be a guest on a page that is not
   its own. "Follow the system" in the theme picker sets the same, `light`
   or `dark`, where it set `light dark`, which on paper drew the browser's
   parts dark under light colours. A frame from another site that is drawn
   see-through, such as a payment field, gets a white background when its
   scheme differs from the page's; give it the scheme of its own page, such
-  as `iframe.payment { color-scheme: light }`.
+  as `iframe.payment { color-scheme: light }`. On an element, `auto` gives
+  it its own background and text colour, as `light` and `dark` do. If you
+  wrote `color-scheme: light dark` on `<html>`, take it away and write
+  `data-theme="auto"` instead.
 - **`lotek check` reports a tag that begins inside another tag**, with the
   rule `tag-in-tag`, as when the `>` of the tag before is missing: in
   `<input class="lt-input"` followed by `<p>` on the next line, the browser
