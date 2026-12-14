@@ -20,6 +20,7 @@ import {
   KNOWN_DEVIATIONS,
   KNOWN_ROLE_DEVIATIONS,
 } from "../../../interfaces/scripts/accessibility/platform"
+import recipes from "../../generated/recipes.json"
 
 type Props = { component: string }
 const { component } = Astro.props
@@ -36,6 +37,20 @@ if (shown.length === 0)
 
 const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth"]
 
+/**
+ * The recipe is the page's one "Plain HTML" tab, as `fixture.ts` reads it,
+ * named by the heading it is under. An `<Example>` has a tab with the same
+ * label, so "the Plain HTML tab above" alone could be either: on the switch
+ * page the first one is the example's, and the contract runs on the form
+ * under "Saving immediately".
+ */
+const section = recipes.pages
+  .find((p) => p.path === `components/${component}.mdx`)
+  ?.tabs.find((t) => t.label === "Plain HTML")?.section
+const recipe = section
+  ? `the Plain HTML tab under "${section}"`
+  : "the Plain HTML tab"
+
 /** What the steps are run on: the recipe, the examples, or cases made from them. */
 const used = shown.every((c) => c.variant)
   ? shown.length > 1
@@ -44,14 +59,15 @@ const used = shown.every((c) => c.variant)
   : shown.length > 1
     ? "when the examples above are used"
     : shown[0].example === undefined
-      ? "when the Plain HTML tab above is used"
+      ? `when ${recipe} is used`
       : "when the example above is used"
 
 /** Which markup a contract is on, when the page shows more than one. */
 function which(c: Contract): string {
   if (c.variant)
     return `${c.variant.name.charAt(0).toUpperCase()}${c.variant.name.slice(1)}`
-  if (c.example === undefined) return "The Plain HTML tab"
+  if (c.example === undefined)
+    return `${recipe.charAt(0).toUpperCase()}${recipe.slice(1)}`
   return `The ${ORDINALS[c.example] ?? `${c.example + 1}th`} example`
 }
 

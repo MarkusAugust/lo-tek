@@ -129,8 +129,8 @@ export type Contract = {
    */
   component: string
   /**
-   * The pages for the CSS components have no "Plain HTML" tab: their markup
-   * is the `code` of an `<Example>`. This is its place on the page, from 0,
+   * A contract on the `code` of an `<Example>` instead of the recipe, as on
+   * the pages for the CSS components. This is its place on the page, from 0,
    * and the stylesheets are the ones the example lists in `styles`.
    */
   example?: number
