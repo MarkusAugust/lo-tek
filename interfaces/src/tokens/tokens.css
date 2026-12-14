@@ -470,7 +470,8 @@
 
   :where(
     [data-theme="light"]:not(:root, lt-toast),
-    [data-theme="dark"]:not(:root, lt-toast)
+    [data-theme="dark"]:not(:root, lt-toast),
+    [data-theme="auto"]:not(:root, lt-toast)
   ) {
     background-color: var(--lt-color-neutral-canvas);
     color: var(--lt-color-neutral-text);
@@ -898,7 +899,11 @@
     }
   }
 
-  [data-theme="auto"]:not([data-theme="light"] *, [data-theme="dark"] *),
+  [data-theme="auto"]:not(
+    [data-theme="light"] *,
+    [data-theme="dark"] *,
+    :root:has(.lt-theme-control:checked:not([value="auto"])) *
+  ),
   :root:not([data-theme="light"]):not([data-theme="dark"]):has(
     .lt-theme-control[value="auto"]:checked
   ) {
@@ -906,7 +911,11 @@
   }
 
   @media screen and (prefers-color-scheme: dark) {
-    [data-theme="auto"]:not([data-theme="light"] *, [data-theme="dark"] *),
+    [data-theme="auto"]:not(
+        [data-theme="light"] *,
+        [data-theme="dark"] *,
+        :root:has(.lt-theme-control:checked:not([value="auto"])) *
+      ),
     :root:not([data-theme="light"]):not([data-theme="dark"]):has(
         .lt-theme-control[value="auto"]:checked
       ) {

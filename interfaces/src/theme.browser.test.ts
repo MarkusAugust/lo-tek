@@ -26,8 +26,10 @@ import "./tokens/tokens.css"
  * that follows the system now says so with `data-theme="auto"`.
  *
  * Most of it runs in all three engines, what the machine is set to and paper
- * included, through `setSystemScheme`. The block at the end is older and
- * emulates through CDP, which only Chromium has.
+ * included, through `setSystemScheme`. On paper Firefox reports a light
+ * preference whatever the machine is set to, so a test of paper can only
+ * fail in Chromium and WebKit. The block at the end is older and emulates
+ * through CDP, which only Chromium has.
  */
 
 const LIGHT = "#0d4e8c"
@@ -111,6 +113,7 @@ describe("color-scheme is set where the page has chosen it, in every engine", ()
   afterEach(async () => {
     await setSystemScheme(null)
     document.getElementById("own-scheme")?.remove()
+    document.body.removeAttribute("style")
     cleanUp()
   })
 
@@ -130,6 +133,11 @@ describe("color-scheme is set where the page has chosen it, in every engine", ()
     // The tokens are light on paper, and `light dark` was drawn dark there
     // in Chromium and WebKit.
     await setSystemScheme("dark", "print")
+    // Firefox reports light on paper by itself; the others keep the dark
+    // preference, so there the rule must be what keeps paper light.
+    expect(matchMedia("(prefers-color-scheme: dark)").matches).toBe(
+      server.browser !== "firefox",
+    )
     expect(token(get("outside")), "paper").toBe(LIGHT)
     expect(usedScheme(html), "paper").toBe("light")
   })
@@ -230,6 +238,60 @@ describe("color-scheme is set where the page has chosen it, in every engine", ()
       expect(usedScheme(get("light")), `in light, ${scheme}`).toBe("light")
       expect(usedScheme(get("dark")), `in dark, ${scheme}`).toBe("dark")
     }
+  })
+
+  it('gives data-theme="auto" under the picker\'s choice the scheme of that choice', async () => {
+    // The picker's light and dark are on the root, not in an attribute, so
+    // an `auto` part asked only about the attribute and followed the system
+    // under the picker's tokens.
+    for (const [choice, system] of [
+      ["light", "dark"],
+      ["dark", "light"],
+    ] as const) {
+      choose(choice)
+      document.body.insertAdjacentHTML(
+        "beforeend",
+        `<div data-theme="auto"><p id="inside">inside</p></div>`,
+      )
+      await setSystemScheme(system)
+      expect(token(get("inside")), choice).toBe(
+        choice === "dark" ? DARK : LIGHT,
+      )
+      expect(usedScheme(get("inside")), choice).toBe(choice)
+    }
+  })
+
+  it('gives data-theme="auto" on an element its own background and text', async () => {
+    /*
+     * As `light` and `dark` do. A guest that follows the system on a host
+     * with a white page had near-white text on white on a dark machine.
+     */
+    document.body.style.background = "rgb(255, 255, 255)"
+    document.body.style.color = "rgb(0, 0, 0)"
+    document.body.innerHTML = `
+      <div data-lt-boundary data-theme="auto" id="guest">Text</div>
+    `
+    const guest = get("guest")
+    const resolved = (name: string) => {
+      const probe = document.createElement("span")
+      probe.style.color = `var(${name})`
+      guest.append(probe)
+      const value = getComputedStyle(probe).color
+      probe.remove()
+      return value
+    }
+    for (const scheme of ["light", "dark"] as const) {
+      await setSystemScheme(scheme)
+      expect(getComputedStyle(guest).backgroundColor, scheme).toBe(
+        resolved("--lt-color-neutral-canvas"),
+      )
+      expect(getComputedStyle(guest).color, scheme).toBe(
+        resolved("--lt-color-neutral-text"),
+      )
+    }
+    expect(getComputedStyle(guest).backgroundColor).not.toBe(
+      "rgb(255, 255, 255)",
+    )
   })
 
   it("follows the system on a page with a theme picker, also with data-lt-boundary", async () => {

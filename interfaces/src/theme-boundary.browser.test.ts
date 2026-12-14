@@ -117,10 +117,11 @@ describe("a theme boundary", () => {
   })
 
   it("leaves a data-theme without a theme block alone", () => {
-    page(`<div data-theme="auto" id="auto">Text</div>`)
-    const auto = document.getElementById("auto") as HTMLElement
+    // A typo; `auto` follows the system, and gets a surface like light and dark.
+    page(`<div data-theme="sepia" id="typo">Text</div>`)
+    const typo = document.getElementById("typo") as HTMLElement
 
-    expect(getComputedStyle(auto).backgroundColor).toBe("rgba(0, 0, 0, 0)")
+    expect(getComputedStyle(typo).backgroundColor).toBe("rgba(0, 0, 0, 0)")
   })
 
   it("gives the focus ring and the disabled state the theme of the section", async () => {

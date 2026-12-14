@@ -216,11 +216,16 @@ const derivedLines = DERIVED.map((name) => {
  * keeps the text colour, so a page in the dark theme was printed as pale grey
  * on white. On paper nothing here matches, and the values from `:root` apply.
  */
-// Biome indents the inside of `:has(` two more inside an `@media`.
+// Biome indents the inside of `:has(` and `:not(` two more inside an `@media`.
 const autoRule = (scheme: "light" | "dark", indent: string) => {
   const more = indent.length > 2 ? "  " : ""
   return [
-    '[data-theme="auto"]:not([data-theme="light"] *, [data-theme="dark"] *),',
+    // The ancestor list is written out, for Biome's line length.
+    '[data-theme="auto"]:not(',
+    `${more}  [data-theme="light"] *,`,
+    `${more}  [data-theme="dark"] *,`,
+    `${more}  :root:has(.lt-theme-control:checked:not([value="auto"])) *`,
+    `${more}),`,
     ':root:not([data-theme="light"]):not([data-theme="dark"]):has(',
     `${more}  .lt-theme-control[value="auto"]:checked`,
     `${more}) {`,
@@ -266,9 +271,10 @@ lines.push(
    * A theme boundary also gives the surface and the text. Without this, a
    * `<div data-theme="dark">` on a light page was transparent: the tokens
    * turned dark, but the background was still the page's white, and the
-   * body text was 1.23:1. Only `light` and `dark`: other values have no theme
-   * block. `:where` gives zero specificity, so a component with `data-theme`
-   * on it keeps its own surface.
+   * body text was 1.23:1. `auto` too, with the colours it inherits: a guest
+   * that followed the system on a white host had near-white text on white
+   * on a dark machine. A typo gets nothing. `:where` gives zero specificity,
+   * so a component with `data-theme` on it keeps its own surface.
    *
    * The root gets nothing. The package can be a guest on a page that is not
    * its own, and a background on `<html>` stopped the page's own `body`
@@ -277,7 +283,8 @@ lines.push(
    */
   "  :where(",
   '    [data-theme="light"]:not(:root, lt-toast),',
-  '    [data-theme="dark"]:not(:root, lt-toast)',
+  '    [data-theme="dark"]:not(:root, lt-toast),',
+  '    [data-theme="auto"]:not(:root, lt-toast)',
   "  ) {",
   "    background-color: var(--lt-color-neutral-canvas);",
   "    color: var(--lt-color-neutral-text);",
@@ -293,8 +300,9 @@ lines.push(
    * the browser choose, and Chromium and WebKit drew it dark on paper under
    * light tokens.
    *
-   * \`auto\` is not a token block, so inside a chosen theme it would have
-   * said dark over light tokens; there it leaves the theme's scheme alone.
+   * \`auto\` is not a token block, so inside a chosen theme, an attribute or
+   * the picker's light or dark, it would have said dark over light tokens;
+   * there it leaves the theme's scheme alone.
    * The picker's \`auto\` gives way to the server's \`data-theme\` on the
    * root, as its tokens do: without that, \`:has()\` being more specific,
    * it won on \`color-scheme\` and gave dark colours with light scrollbars.
