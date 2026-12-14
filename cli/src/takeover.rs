@@ -33,7 +33,7 @@
 //! `package.rs`), so the copy is of the version the project uses.
 
 use crate::output::{error, fail, shown};
-use crate::{refuse_unknown_flags, refuse_without_value, Arguments};
+use crate::{unknown_flags, value_flags, without_value, Arguments, Flag};
 use lotek_core::json::{parse, Json};
 use lotek_core::takeover::{fragment, own_names, rename, renamed};
 
@@ -540,13 +540,31 @@ fn using_the_copy(plan: &Plan, installed: bool, package_name: &str) -> Vec<Strin
     lines
 }
 
-pub fn run(arguments: &[String]) {
+/// The flags `lotek takeover` reads.
+pub fn flags() -> Vec<Flag> {
+    vec![Flag::value("out"), Flag::switch("overwrite")]
+}
+
+/// The arguments as `lotek takeover` reads them, with whether to overwrite,
+/// or what it says when it does not take them. The name of the component is
+/// checked when the package is read.
+fn read(arguments: &[String]) -> Result<(Arguments, bool), String> {
     let mut parsed = Arguments::read(arguments);
-    let overwrite = parsed.switch("overwrite");
+    let overwrite = parsed.switch("overwrite")?;
     // As in `agent`: `--out src/ui` without an equals sign was read as two
     // file names, and the copy quietly ended up in the default folder.
-    refuse_without_value(&parsed);
-    refuse_unknown_flags(&parsed, &["out"]);
+    without_value(&parsed)?;
+    unknown_flags(&parsed, &value_flags(&flags()))?;
+    Ok((parsed, overwrite))
+}
+
+/// Whether `lotek takeover` takes the arguments, or what it says when it does not.
+pub fn accepts(arguments: &[String]) -> Result<(), String> {
+    read(arguments).map(|_| ())
+}
+
+pub fn run(arguments: &[String]) {
+    let (parsed, overwrite) = read(arguments).unwrap_or_else(|message| fail(&message));
 
     let name = parsed.files.first().map(String::as_str);
     let all_components = components();
