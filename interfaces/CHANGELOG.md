@@ -316,6 +316,13 @@ says so under "Breaking".
 
 ### Fixed
 
+- **Every jar on Maven Central has the licence text, in
+  `META-INF/LICENSE`:** the jar, the sources and the javadoc of
+  `lo-tek-interfaces`, `lo-tek-kotlinx-html`, `lo-tek-cli` and
+  `lo-tek-gradle-plugin`, and `lotek.jar` on GitHub. Until now only the POM
+  named MIT, so a project that passed the jars on had to add the text
+  itself.
+
 - **The page for the suggestion field says how a server sends text and
   code.** The web component takes a code it did not write as the code of
   the text in the field at that moment. While the user types, a server

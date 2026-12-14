@@ -8043,6 +8043,7 @@
       "examples": [],
       "rest": [],
       "inline": [
+        "META-INF/LICENSE",
         "lotek takeover"
       ]
     },
