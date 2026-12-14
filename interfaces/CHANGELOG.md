@@ -740,6 +740,12 @@ says so under "Breaking".
   holds it.** It promised what the screen reader says, which nothing
   checked. The accessibility contract now checks that the current step has
   the state current.
+- **The Alert page shows both ways of showing a message later, and the
+  check holds the second.** It said the element with the role had to be
+  empty from the start, while the patterns take `hidden` away from a box
+  that has `role="alert"` and its text. The accessibility contract now
+  checks that way too: the box is read whole in Chromium and Safari, and
+  nothing is read without the role.
 - **VoiceOver reads the divider.** It went from the paragraph before an
   `lt-divider` to the one after without the break, since the line was a
   box 1px tall painted by its background, which VoiceOver leaves out. The

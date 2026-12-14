@@ -785,6 +785,12 @@
           "meta": null,
           "code": "<!-- On the page from the start. It has no look of its own while it is empty. -->\n<div role=\"alert\" id=\"routes\"></div>\n\n<script type=\"module\">\n  // Call it when the routes could not be saved.\n  function showNotSaved() {\n    document.getElementById(\"routes\").innerHTML = `\n      <div class=\"lt-alert\" data-color=\"danger\">\n        <p class=\"lt-alert__title\">Your routes were not saved</p>\n        <p>The wire did not respond. Try again in a moment.</p>\n      </div>`\n  }\n</script>",
           "section": "A message that appears later"
+        },
+        {
+          "lang": "html",
+          "meta": null,
+          "code": "<!-- On the page from the start, and hidden. -->\n<div class=\"lt-alert\" data-color=\"danger\" role=\"alert\" id=\"not-saved\" hidden>\n  <p class=\"lt-alert__title\">Your routes were not saved</p>\n  <p>The wire did not respond. Try again in a moment.</p>\n</div>\n\n<script type=\"module\">\n  const notSaved = document.getElementById(\"not-saved\")\n  // Hide it before each new try, or a second failure changes nothing and is\n  // not read.\n  function beforeSaving() {\n    notSaved.hidden = true\n  }\n  function showNotSaved() {\n    notSaved.hidden = false\n  }\n</script>",
+          "section": "A message that appears later"
         }
       ],
       "inline": [
@@ -795,6 +801,10 @@
         "danger",
         "role=\"status\"",
         "role=\"alert\"",
+        "role=\"alert\"",
+        "role=\"status\"",
+        "role=\"alert\"",
+        "hidden",
         ".lt-alert",
         "data-color",
         ".lt-alert__title",
