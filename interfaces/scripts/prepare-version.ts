@@ -15,11 +15,29 @@
  * source against the ones released (`check-option-order.ts`), and at the
  * end it freezes them as this version releases them.
  *
+ * The promise of the last release is held the same way, on every side
+ * (`check-promise.ts` for TypeScript, `./gradlew test` for Kotlin and Java,
+ * `cargo test` for the command line), before anything is written, and an
+ * accepted break that no side matched stops it. At the end the record in
+ * `released/` is written again from the code being released, by each side,
+ * and must pass its own check: a generator that writes a consumer the
+ * release itself does not satisfy has a fault.
+ *
  * Run with: bun run prepare-version <next version>
  *       or: bun run prepare-version <next version> --without-safari "<why>"
+ *
+ * `--only-typescript "<why>"` leaves out the Kotlin, Java and command line
+ * sides of the promise, for a trial release in a copy where they cannot run.
+ * It says so loudly, and a real release does not use it.
  */
 
-import { readFileSync, writeFileSync } from "node:fs"
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import {
@@ -30,6 +48,13 @@ import {
 } from "./check-option-order.js"
 import { englishDate } from "./english-date.js"
 import { files as manifestFiles } from "./generate-manifest.js"
+import { parseAccepted, unmatchedAnywhere } from "./promise.js"
+import {
+  checkPromise,
+  pathsFrom,
+  report as promiseReport,
+  writeRecord,
+} from "./promise-record.js"
 import { hasHeading, isHigher, isVersion } from "./version.js"
 
 const packageDir = fileURLToPath(new URL("../", import.meta.url))
@@ -57,6 +82,13 @@ const withoutSafari =
 if (withoutSafari === "")
   stop(
     '--without-safari takes the reason: --without-safari "Safari 28 breaks the recorder"',
+  )
+const only = process.argv.indexOf("--only-typescript")
+const onlyTypescript =
+  only === -1 ? undefined : (process.argv[only + 1] ?? "").trim()
+if (onlyTypescript === "")
+  stop(
+    '--only-typescript takes the reason: --only-typescript "a trial release in a copy"',
   )
 
 if (!newVersion) {
@@ -300,6 +332,28 @@ if (withoutSafari !== undefined) {
   console.log(`✓ The Safari check is green on ${head}.`)
 }
 
+/*
+ * The promise of the last release, on every side, the last check before
+ * anything is written. It reads the built package, so the build runs here
+ * when the Safari check did not run it.
+ */
+const promise = pathsFrom(monorepoRoot)
+const run = (what: string, command: string[], cwd: string) => {
+  console.log(`\n${what}: ${command.join(" ")} (in ${cwd})`)
+  const result = Bun.spawnSync(command, {
+    cwd,
+    env: { ...process.env },
+    stdio: ["inherit", "inherit", "inherit"],
+  })
+  return result.exitCode === 0
+}
+if (
+  withoutSafari !== undefined &&
+  !run("Building the package", ["bun", "run", "build"], packageDir)
+)
+  stop("The build failed, see above. Nothing has been written.")
+await holdToPromise("before anything is written")
+
 await Bun.write(
   changelogPath,
   changelog.replace(UNRELEASED, `${UNRELEASED}\n\n## ${newVersion} (${date})`),
@@ -367,14 +421,127 @@ if (formatted.exitCode !== 0)
     `Biome could not format ${recordPath}. The version is already set to ${newVersion}. Run bunx biome format --write on it.`,
   )
 
+/*
+ * The record of this release, written from its code by each side, and held
+ * to that code at once. The package is built again first, since the record
+ * is written from what is built, and now carries the new version.
+ */
+if (!run("Building the package", ["bun", "run", "build"], packageDir))
+  stop(
+    `The build failed, see above. The version is already set to ${newVersion}; released/ is not written.`,
+  )
+const recorded = await writeRecord(promise, newVersion)
+console.log(
+  `Wrote the TypeScript parts of released/: ${recorded.counts.reduce((n, c) => n + c.values, 0)} runtime and ${recorded.counts.reduce((n, c) => n + c.types, 0)} type exports of ${recorded.counts.length} entries named by the consumer.`,
+)
+if (onlyTypescript !== undefined)
+  console.warn(
+    `\n!!! The Kotlin, Java and command line parts of released/ are NOT written: ${onlyTypescript}\n`,
+  )
+else {
+  if (
+    !run("Packing the package for Kotlin", ["bun", "run", "pack"], packageDir)
+  )
+    stop("bun run pack failed, see above. released/ is only partly written.")
+  if (
+    !run(
+      "Writing the Kotlin, Java and Gradle parts of released/",
+      ["./gradlew", "writeReleased", "-Plotek.package=../interfaces"],
+      join(monorepoRoot, "kotlin"),
+    )
+  )
+    stop(
+      "./gradlew writeReleased failed, see above. released/ is only partly written.",
+    )
+  if (
+    !run(
+      "Writing the command line part of released/",
+      ["env", "LOTEK_RELEASED=write", "cargo", "test", "--test", "released"],
+      join(monorepoRoot, "cli"),
+    )
+  )
+    stop(
+      "Writing released/cli.json failed, see above. released/ is only partly written.",
+    )
+}
+await holdToPromise("the new record, against the code it was written from")
+
+/**
+ * Holds the code to `released/` on every side, and stops on a fault or on an
+ * accepted break that no side matched.
+ */
+async function holdToPromise(when: string) {
+  console.log(`\nThe promise, ${when}:`)
+  const own = await checkPromise(promise)
+  console.log(promiseReport(own))
+  if (own.faults.length > 0)
+    stop(`\n✗ The promise is broken on the TypeScript side, see above.`)
+  if (!own.recorded) return
+  const matched = [...own.matched]
+  if (onlyTypescript !== undefined) {
+    console.warn(
+      `\n!!! The Kotlin, Java and command line sides of the promise are NOT checked: ${onlyTypescript}\n`,
+    )
+  } else {
+    // What a side matched in an earlier run must not count for this one.
+    const build = join(monorepoRoot, "build")
+    if (existsSync(build))
+      for (const file of readdirSync(build).filter(
+        (f) =>
+          f.startsWith("promise-matched-") && f !== "promise-matched-ts.txt",
+      ))
+        rmSync(join(build, file))
+    if (
+      !run("Packing the package for Kotlin", ["bun", "run", "pack"], packageDir)
+    )
+      stop("bun run pack failed, see above.")
+    if (
+      !run(
+        "The Kotlin and Java sides of the promise",
+        ["./gradlew", "test", "-Plotek.package=../interfaces"],
+        join(monorepoRoot, "kotlin"),
+      )
+    )
+      stop("\n✗ ./gradlew test failed, see above.")
+    if (
+      !run(
+        "The command line side of the promise",
+        ["cargo", "test"],
+        join(monorepoRoot, "cli"),
+      )
+    )
+      stop("\n✗ cargo test failed, see above.")
+    if (existsSync(build))
+      for (const file of readdirSync(build).filter(
+        (f) =>
+          f.startsWith("promise-matched-") && f !== "promise-matched-ts.txt",
+      ))
+        matched.push(
+          ...readFileSync(join(build, file), "utf8")
+            .split("\n")
+            .filter((l) => l.trim() !== ""),
+        )
+  }
+  const accepted = parseAccepted(
+    readFileSync(join(promise.released, "accepted.json"), "utf8"),
+  )
+  const unmatched =
+    onlyTypescript === undefined ? unmatchedAnywhere(accepted, matched) : []
+  if (unmatched.length > 0)
+    stop(
+      `\n✗ ${unmatched.join("\n✗ ")}\n\nTake the entry out of released/accepted.json.`,
+    )
+}
+
 console.log(`The version is set to ${newVersion}, dated ${date}.
 
-To release it: every file that carries the version has been written, so one
-commit is enough. "Generated files are up to date" in the check asks git whether the
-build changed anything, and would otherwise stop on the files just written.
+To release it: every file that carries the version has been written, and
+released/ describes this version, so one commit is enough. "Generated files
+are up to date" in the check asks git whether the build changed anything,
+and would otherwise stop on the files just written.
 
   git checkout -b release-${newVersion}
-  git commit -am "Version ${newVersion}"
+  git add -A && git commit -m "Version ${newVersion}"
   bun run check
   git push -u origin release-${newVersion} && gh pr create --fill
 

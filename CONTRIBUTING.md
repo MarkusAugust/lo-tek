@@ -238,7 +238,7 @@ When a version is to be released:
 
 ```bash
 bun run prepare-version 0.4.0
-git checkout -b release-0.4.0 && git commit -am "Version 0.4.0"
+git checkout -b release-0.4.0 && git add -A && git commit -m "Version 0.4.0"
 bun run check
 git push -u origin release-0.4.0 && gh pr create --fill
 ```
@@ -293,6 +293,20 @@ Do it when a change concerns the Kotlin consumers, not for every tag. The Maven 
 A release candidate, as `1.0.0-rc.1`, is the code that is to become a version, released to be tried in applications first. It is prepared, merged and tagged as any version, with `bun run prepare-version 1.0.0-rc.1`, and sorts before `1.0.0`. It is published as any version too, under `latest` on npm and as a release on GitHub, since the documentation on master describes it and its `npm install` and `npx` must give the same. When nothing has to change, the same code is released as `1.0.0`: write under `Unreleased` that it is the candidate without changes, since `prepare-version` refuses an empty one. The rule for the numbers is in `interfaces/scripts/version.ts`, and only `rc.` with a number is allowed after the hyphen.
 
 When the major number goes up is said once, at the top of the changelog. It is what a user of the package relies on, so a change to it goes there and nowhere else.
+
+### The record of the last release
+
+`released/` at the root describes the last released version, and nothing else: the older ones are in the git tags. `prepare-version` writes it from the code of the release, and it goes in the release commit. It holds consumers written against that release, and the compilers and parsers judge whether the code now still serves them: a consumer that keeps to the promise at the top of the changelog must not stop compiling, linking or parsing, or get other markup. `released/README.md` says what each part is.
+
+| Part | Written by | Checked by |
+| --- | --- | --- |
+| `ts/`, `cases.json`, `names.json`, `schemas/` | `interfaces/scripts/check-promise.ts --write` | `check:promise`, last in `bun run build` |
+| `jvm/`, `gradle/` | `./gradlew writeReleased -Plotek.package=../interfaces` in `kotlin` | `./gradlew test` |
+| `cli.json` | `LOTEK_RELEASED=write cargo test --test released` in `cli` | `cargo test --workspace` |
+
+A fault is one line, `promise › <side> › <where>: <what>`. Put the code back, or, before 1.0.0 and for a candidate of a new major version such as `2.0.0-rc.1`, accept the break: copy the line into `released/accepted.json` with the reason, and write what a consumer must do under "Breaking" in "Unreleased". From 1.0.0, `check:promise` fails on any entry there, and on an entry that matches no fault. The next release empties the file. Do not edit the rest of `released/` by hand: the build compares every file in it with the same file at the tag `v<released/version>`, fetching just that tag when it is not here, and on the release pull request, before the tag exists, it writes the record again from the code and compares that. A fault of the record (`promise › record › …`) cannot be accepted.
+
+`prepare-version` holds the code to the record on every side before it writes anything, and stops on an accepted entry no side matched. At the end it writes the new record and holds the code to it once more, so a generator that writes a consumer the release itself does not satisfy stops the release.
 
 ## The editor extension
 
