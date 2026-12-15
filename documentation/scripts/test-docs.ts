@@ -35,6 +35,7 @@ const CHECKS = [
   "check-component-demos",
   "check-theme-palettes",
   "check-mobile",
+  "check-grid-rows",
   "check-theme-review",
   "check-theme-resting",
   "check-theme-exchange",
