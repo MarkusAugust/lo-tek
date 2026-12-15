@@ -1,0 +1,23 @@
+{
+  "shape": {
+    "buttonBorderWidth": 0,
+    "buttonRadius": 0,
+    "fieldRadius": 0,
+    "surfaceRadius": 0
+  },
+  "typography": {
+    "lineHeights": {
+      "article": 1.7,
+      "compact": 1.25,
+      "default": 1.5,
+      "heading": 1.2
+    },
+    "weights": {
+      "bold": 700,
+      "button": 500,
+      "medium": 500,
+      "regular": 400,
+      "semibold": 600
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "shape": {
+    "buttonBorderWidth": "2px",
+    "buttonRadius": "999px",
+    "fieldRadius": 0,
+    "surfaceRadius": "calc(0.5rem + 2px)"
+  },
+  "typography": {
+    "fontFamily": "\"Segoe UI\", Arial, sans-serif",
+    "lineHeights": {
+      "default": 1.5,
+      "heading": "1.2"
+    },
+    "weights": {
+      "bold": 700,
+      "button": 600,
+      "regular": 400
+    }
+  }
+}

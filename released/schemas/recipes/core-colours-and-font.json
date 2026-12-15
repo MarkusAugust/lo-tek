@@ -1,0 +1,7 @@
+{
+  "accent": "#0b6e4f",
+  "danger": "#b3261e",
+  "typography": {
+    "fontFamily": "Inter"
+  }
+}

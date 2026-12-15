@@ -1,0 +1,11 @@
+{
+  "accent": "#ff0000",
+  "brand1": "#ffd600",
+  "brand2": "#39ff14",
+  "brand3": "#00bcd4",
+  "danger": "#ff00ff",
+  "neutral": "#2b2b2b",
+  "success": "#00e676",
+  "visited": "#ff8800",
+  "warning": "#8a5a00"
+}

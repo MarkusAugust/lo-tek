@@ -90,6 +90,8 @@ says so under "Breaking".
 
 ## Unreleased
 
+## 1.0.0-rc.1 (2026-12-15)
+
 ### Breaking
 
 - **`lt.term()` and `Lt.term()` write `aria-expanded="false"` on the word

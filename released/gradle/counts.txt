@@ -1,0 +1,2 @@
+The plugin no.sobernetics.lo-tek, applied in TestKit: 3 tasks, 5 properties of the extension lotek (no.lotek.gradle.LotekExtension).
+The consumer build names 3 tasks by name and type, and sets 5 properties.
