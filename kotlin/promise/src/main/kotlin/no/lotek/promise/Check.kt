@@ -196,7 +196,7 @@ fun caseFaults(setup: Setup, counted: (Int) -> Unit = {}): List<String> {
             compared++
             val builder = case["builder"].asString
             val options = case["options"].asJsonObject
-            val prefix = "promise › cases › $builder(${JSON.toJson(options)})"
+            val prefix = caseCall(case)
             val function = km.functions.firstOrNull { it.name == builder && it.visibility == Visibility.PUBLIC }
             if (function == null) {
                 faults += "$prefix: the builder function is gone"
@@ -220,7 +220,13 @@ fun caseFaults(setup: Setup, counted: (Int) -> Unit = {}): List<String> {
 private class CannotCall(message: String) : Exception(message)
 
 /** `JSON.stringify` as the TypeScript side writes the options: compact, in order, `<` as it is. */
-private val JSON = GsonBuilder().disableHtmlEscaping().create()
+internal val JSON = GsonBuilder().disableHtmlEscaping().create()
+
+/** `promise › cases › button({"variant":"ghost"})`, as the TypeScript side begins a case's fault. */
+fun caseCall(case: JsonObject) = "promise › cases › ${case["builder"].asString}(${JSON.toJson(case["options"])})"
+
+/** A case's faults, for the positional run in `Cases.kt` too. */
+fun compareCase(prefix: String, case: JsonObject, outcome: Result<Any?>): List<String> = compare(prefix, case, outcome)
 
 private fun call(lt: Class<*>, function: KmFunction, options: JsonObject, loader: ClassLoader): Any? {
     // An option that is gone is left out, as `lt` in TypeScript leaves out an option it does not know:
@@ -351,5 +357,5 @@ fun recordFaults(setup: Setup): List<String> =
         val consumer = if (classes == record.classNames) jar.readBytes() else Record.jar(record.classes)
         record.kotlin.mapKeys { "kotlin/${it.key}" }.mapValues { it.value.toByteArray() } +
             record.java.mapKeys { "java/${it.key}" }.mapValues { it.value.toByteArray() } +
-            mapOf("consumer.jar" to consumer, "counts.txt" to record.counts.toByteArray())
+            mapOf("consumer.jar" to consumer, "counts.txt" to record.counts.toByteArray(), "html.txt" to record.html.toByteArray())
     }

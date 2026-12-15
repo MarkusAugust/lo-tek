@@ -55,6 +55,14 @@ class PromiseTest {
                 assertTrue(calls > 0, "consumer.jar has no calls, so the binary check said nothing.")
             }
         }
+        faults += positionalCaseFaults(setup) { cases ->
+            println("promise › cases: ran $cases released cases by position from released/jvm/consumer.jar.")
+            assertTrue(cases > 0, "consumer.jar has no positional cases, so the comparison by position said nothing.")
+        }
+        faults += Html.faults(setup) { renderings ->
+            println("promise › html: rendered $renderings released calls of the kotlinx.html extensions again.")
+            assertTrue(renderings > 0, "released/jvm/html.txt is empty, so the HTML said nothing.")
+        }
         faults += caseFaults(setup) { cases ->
             println("promise › cases: ran $cases released cases through Lt.")
             assertTrue(cases > 0, "released/cases.json has no cases, so the comparison said nothing.")
