@@ -260,8 +260,9 @@ async function checkPopover(
   source: string,
   placement: PopoverPlacement,
 ) {
-  const report = (text: string) =>
+  const report = (text: string) => {
     failures.push(`${engine}, ${source}, ${placement}: ${text}`)
+  }
   // Room on every side of the button, so the panel gets the side it asks for.
   await page.setContent(
     pageFor(

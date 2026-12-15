@@ -958,8 +958,7 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
     }
 
     for (n, node) in nodes.iter().enumerate() {
-        if let Some(id) = value(node, "id").filter(|a| a.non_empty_value().is_some()) {
-            let v = id.value.as_ref().unwrap();
+        if let Some((id, v)) = value(node, "id").and_then(|a| a.non_empty_value().map(|v| (a, v))) {
             let decoded = decode(v);
             if let std::collections::hash_map::Entry::Vacant(ledig) = ids.entry(decoded) {
                 ledig.insert(n);
@@ -1039,10 +1038,10 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
 
     for (n, node) in nodes.iter().enumerate() {
         for (name, loses) in REFERENCES {
-            let Some(a) = value(node, name).filter(|a| a.non_empty_value().is_some()) else {
+            let Some((a, v)) = value(node, name).and_then(|a| a.non_empty_value().map(|v| (a, v)))
+            else {
                 continue;
             };
-            let v = a.value.as_ref().unwrap();
             // The dialog of a session timeout is described by a part the
             // builder functions give, `description`, since 0.52.0, and
             // markup from before has the attribute without the part.

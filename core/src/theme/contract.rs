@@ -122,6 +122,10 @@ pub fn loaded() -> bool {
 }
 
 /// The contract the host has given. In the tests, the one in the package.
+#[expect(
+    clippy::expect_used,
+    reason = "lib.rs asks loaded() first, and the CLI exits in load_contract() when it fails"
+)]
 pub fn contract() -> Arc<Contract> {
     #[cfg(test)]
     loaded();
@@ -408,9 +412,11 @@ pub fn breaks_as_fill(
 /// `neutral` gets `canvas` and `raised` in addition to its roles. They only
 /// belong there: a red page is not a state the system has.
 pub fn build_matrix(brands: &[(String, String)], appearance: Appearance) -> Result<Matrix, String> {
-    let Some((_, neutral)) = brands.iter().find(|(n, _)| n == "neutral") else {
+    let Some(at) = brands.iter().position(|(n, _)| n == "neutral") else {
         return Err("The matrix needs a neutral family. It carries the page, the text and the borders, and the other families are checked against it.".into());
     };
+    let neutral = &brands[at].1;
+    // In the order of `brands`, so the neutral family is at `at` here too.
     let families = brands
         .iter()
         .map(|(name, brand)| Ok((name.clone(), build_family(brand, appearance)?)))
@@ -426,7 +432,7 @@ pub fn build_matrix(brands: &[(String, String)], appearance: Appearance) -> Resu
             h,
         }))
     };
-    let neutral_family = &families.iter().find(|(n, _)| n == "neutral").unwrap().1;
+    let neutral_family = &families[at].1;
     let layers = Layers {
         canvas: layer(&contract().canvas),
         surface: role(neutral_family, "surface")

@@ -811,8 +811,8 @@ impl Ends {
                 level[p + 1 - from]
             };
             let next = tag[p + 1 - from];
-            tag[p - from] = if c == DOUBLE_QUOTE || c == SINGLE_QUOTE {
-                at(&tag, after(quote(c).unwrap()))
+            tag[p - from] = if let (DOUBLE_QUOTE | SINGLE_QUOTE, Some(k)) = (c, quote(c)) {
+                at(&tag, after(k))
             } else if c == LT
                 && matches!(t.get(p + 1), Some(&m) if m == b'?' as u16 || m == b'%' as u16)
             {
@@ -929,8 +929,8 @@ pub fn read_attributes(body: &[u16], offset: usize) -> Vec<ReadAttribute> {
             i += 1;
             skip_space(&mut i);
             let open = body.get(i).copied();
-            if open == Some(DOUBLE_QUOTE) || open == Some(SINGLE_QUOTE) {
-                let close = find_unit(body, i + 1, open.unwrap());
+            if let Some(quote @ (DOUBLE_QUOTE | SINGLE_QUOTE)) = open {
+                let close = find_unit(body, i + 1, quote);
                 value_start = i + 1;
                 let to = close.unwrap_or(body.len());
                 value = Some(body[value_start.min(to)..to].to_vec());
@@ -1528,9 +1528,10 @@ fn check_classes(
             start,
             end: start + token.len(),
             severity: Severity::Warning,
-            link: meant.as_ref().map_or(DOCS.to_string(), |(m, _)| {
-                find_class(vocabulary, &utf16(m)).unwrap().link.clone()
-            }),
+            link: meant
+                .as_ref()
+                .and_then(|(m, _)| find_class(vocabulary, &utf16(m)))
+                .map_or(DOCS.to_string(), |class| class.link.clone()),
             message: {
                 // A taken-over component is no longer LO-TEK's.
                 let place = if starts_at(token, 0, "lt-") {
