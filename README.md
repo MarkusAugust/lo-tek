@@ -104,6 +104,13 @@ Eight checks keep this in place, and `bun run check` runs them:
 | Tag constant | `LT_` + SCREAMING_SNAKE | `LT_SESSION_TIMEOUT_TAG` |
 | Variant | `data-variant` | `data-variant="secondary"` |
 | State | `data-state` | `data-state="invalid"` |
+| Attribute with the accessible name of a control | ends in `-label` | `close-label` on `lt-toast` |
+| Attribute with a message shown or announced | ends in `-text` | `offline-text` on `lt-connection-status` |
+| Plural forms of one message | `count-` + plural category | `count-one`, `count-other` on `lt-suggestion` |
+| Event | element + what happened, without `lt-` | `toast-dismiss`, `tab-select` |
+
+An event name always has a hyphen. The browser's own events never do, so
+the platform cannot take the name later.
 
 ### Two things that are easy to get wrong
 

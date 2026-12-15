@@ -9,4 +9,20 @@ The components fall into three groups, after who writes the HTML and whether a w
 
 Every page has an example you can try, and the code for it in plain HTML and in Kotlin with kotlinx.html. The CSS components have one tab for TypeScript, with React in it. The web components have tabs of their own for React and Datastar, and most of them for Astro.
 
-<ComponentOverview />
+## CSS components
+
+A class and a few data attributes on a plain HTML element. No JavaScript is loaded.
+
+<ComponentOverview category="css" />
+
+## Frame components
+
+You write the markup, and the web component adds keyboard handling, focus and the wiring on top. The elements stay in the plain DOM.
+
+<ComponentOverview category="frame" />
+
+## Standalone components
+
+The component makes its own content, which you usually add by calling a method. A toast can also show a message the server writes.
+
+<ComponentOverview category="standalone" />

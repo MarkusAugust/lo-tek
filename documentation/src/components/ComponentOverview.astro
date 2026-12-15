@@ -1,6 +1,9 @@
 ---
 /**
- * The overview of every component, read from what exists.
+ * The components of one group, read from what exists. The overview page
+ * calls it once for each group, under a heading of its own in the MDX, so
+ * the headings are in the table of contents: written here, Starlight did not
+ * see them.
  *
  * Nothing here is written by hand. The title and description come from the
  * frontmatter of each component page, and the category from the folder the
@@ -30,30 +33,11 @@ const categoryOf = new Map<string, Category>()
 for (const path of Object.keys(SOURCES)) {
   const parts = path.split("/")
   const folder = parts.at(-2)
-  const category = parts.at(-3) as Category
-  if (folder && category) categoryOf.set(folder, category)
+  const kind = parts.at(-3) as Category
+  if (folder && kind) categoryOf.set(folder, kind)
 }
 
-const GROUPS: { category: Category; title: string; explanation: string }[] = [
-  {
-    category: "css",
-    title: "CSS components",
-    explanation:
-      "A class and a few data attributes on a plain HTML element. No JavaScript is loaded.",
-  },
-  {
-    category: "frame",
-    title: "Frame components",
-    explanation:
-      "You write the markup, and the web component adds keyboard handling, focus and the wiring on top. The elements stay in the plain DOM.",
-  },
-  {
-    category: "standalone",
-    title: "Standalone components",
-    explanation:
-      "The component makes its own content, which you usually add by calling a method. A toast can also show a message the server writes.",
-  },
-]
+const { category } = Astro.props as { category: Category }
 
 const pages = (await getCollection("docs"))
   .filter((page) => page.id.startsWith("components/"))
@@ -65,45 +49,33 @@ const pages = (await getCollection("docs"))
   }))
   .filter((page) => page.name !== "" && !page.name.includes("/"))
 
-const groups = GROUPS.map((group) => ({
-  ...group,
-  pages: pages
-    .filter((page) => categoryOf.get(page.name) === group.category)
-    .sort((a, b) => a.title.localeCompare(b.title, "en")),
-})).filter((group) => group.pages.length > 0)
-
 /*
- * An overview that has lost half its list looks like a short overview. So what
- * was actually placed is counted, and the build stops if a page fell out of the
- * categorisation.
+ * An overview that has lost half its list looks like a short overview. So a
+ * page that is in no group stops the build, whichever group is asked for.
  */
-const placed = groups.reduce((sum, g) => sum + g.pages.length, 0)
-if (placed !== pages.length) {
-  const missing = pages
-    .filter((s) => !categoryOf.has(s.name))
-    .map((s) => s.name)
+const missing = pages.filter((p) => !categoryOf.has(p.name)).map((p) => p.name)
+if (missing.length > 0)
   throw new Error(
-    `ComponentOverview: ${placed} of ${pages.length} pages ended up in a group. No folder under interfaces/src/components: ${missing.join(", ")}`,
+    `ComponentOverview: no folder under interfaces/src/components for ${missing.join(", ")}`,
   )
-}
+
+const listed = pages
+  .filter((page) => categoryOf.get(page.name) === category)
+  .sort((a, b) => a.title.localeCompare(b.title, "en"))
+if (listed.length === 0)
+  throw new Error(`ComponentOverview: no components in the group "${category}"`)
 ---
 
-{
-  groups.map((group) => (
-    <section class="overview">
-      <h2 id={group.category}>{group.title}</h2>
-      <p>{group.explanation}</p>
-      <ul class="overview__list">
-        {group.pages.map((page) => (
-          <li class="overview__card">
-            <a href={page.address}>{page.title}</a>
-            <span>{page.description}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  ))
-}
+<ul class="overview__list">
+  {
+    listed.map((page) => (
+      <li class="overview__card">
+        <a href={page.address}>{page.title}</a>
+        <span>{page.description}</span>
+      </li>
+    ))
+  }
+</ul>
 
 <style>
   .overview__list {

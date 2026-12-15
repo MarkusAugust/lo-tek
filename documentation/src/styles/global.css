@@ -388,6 +388,28 @@
     font-weight: 700;
   }
 
+  /* An accordion in the body text is LO-TEK's and not Starlight's
+     `<details>`. Starlight's indent, its marker and its margins are in a
+     layer before `lotek`, but on properties the accordion leaves alone, so
+     they came through, with two arrows. A heading in the summary names the
+     accordion and is not drawn as a section, so it has no rule under it. */
+  .sl-markdown-content .lt-accordion {
+    padding-inline-start: 0;
+  }
+
+  .sl-markdown-content .lt-accordion > summary {
+    margin: 0;
+  }
+
+  .sl-markdown-content .lt-accordion > summary::before {
+    content: none;
+  }
+
+  .sl-markdown-content .lt-accordion > summary > h2 {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
   .sl-markdown-content h3 {
     margin-top: var(--lt-spacing-10);
     font-size: var(--lt-font-size-l);
