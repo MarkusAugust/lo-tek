@@ -11,7 +11,7 @@
 //! a typo must not look as if the command did what you asked.
 
 use crate::output::{error, fail, log, shown};
-use crate::{refuse_unknown_flags, refuse_without_value, Arguments};
+use crate::{unknown_flags, without_value, Arguments, Flag};
 use lotek_core::json::{parse, Json};
 use lotek_core::theme::contract::contract;
 use lotek_core::theme::{
@@ -126,23 +126,93 @@ fn brand_lines(brands: &[Brand]) -> Vec<String> {
     lines
 }
 
-pub fn run(arguments: &[String]) {
-    let arguments = Arguments::read(arguments);
+/// The flags `lotek theme` reads: a colour family for each one the contract
+/// has, a key of `typography` and `shape` for each one that has a flag, and
+/// `out`. The flag, the recipe key and the family have the same name, and
+/// the contract says which exist. `SHOWN` is only the order they are listed
+/// in when a flag is unknown, the one in the help text. A family the
+/// contract has and `SHOWN` lacks comes after them. The colour contract must
+/// be loaded.
+fn known() -> Vec<String> {
+    let contract = contract();
+    let families = || contract.families.iter().map(String::as_str);
+    SHOWN
+        .into_iter()
+        .filter(|shown| families().any(|family| family == *shown))
+        .chain(families().filter(|family| !SHOWN.contains(family)))
+        .map(str::to_string)
+        .chain(block_flags().into_iter().map(|(flag, _)| flag))
+        .chain(["out".to_string()])
+        .collect()
+}
+
+/// The flags `lotek theme` reads, all with a value. Reads the colour
+/// contract from the package.
+pub fn flags() -> Vec<Flag> {
+    crate::package::load_contract();
+    known().iter().map(|name| Flag::value(name)).collect()
+}
+
+/// One recipe at most, and every flag with a value.
+fn shape(arguments: &Arguments) -> Result<(), String> {
     // `--out theme.css` without an equals sign was read as two file names
     // after the recipe. The theme then went to standard output, and no file
     // was written.
-    refuse_without_value(&arguments);
+    without_value(arguments)?;
     if arguments.files.len() > 1 {
         let files: Vec<String> = arguments
             .files
             .iter()
             .map(|f| format!("\"{}\"", shown(f)))
             .collect();
-        fail(&format!(
+        return Err(format!(
             "A theme is built from one recipe, but got {} files: {}.\n\nMerge them into one JSON file, or set the rest as flags. See `lotek --help`.\n",
             files.len(),
             files.join(", ")
         ));
+    }
+    Ok(())
+}
+
+/// The flags against the ones the theme has: a flag for a key that has moved
+/// is told where it went, and an unknown one is refused. The colour contract
+/// must be loaded.
+fn known_flags(arguments: &Arguments) -> Result<(), String> {
+    let flags = block_flags();
+    // A flag for a key that has moved: the core says where the key went, and
+    // this says what the flag is now. It is not left to "unknown flag".
+    for (old, new) in moved_keys() {
+        let old_flag = flag_of(&old[1..]);
+        let new_flag = flags
+            .iter()
+            .find(|(_, path)| path.iter().eq(new.iter()))
+            .map(|(flag, _)| flag.as_str());
+        if let (Some(sentence), Some(new_flag), Some(_)) =
+            (moved_sentence(&old), new_flag, arguments.flag(&old_flag))
+        {
+            return Err(format!(
+                "{sentence} The flag is --{new_flag}, not --{old_flag}.\n\nFull overview: lotek --help\n"
+            ));
+        }
+    }
+    let known = known();
+    let known: Vec<&str> = known.iter().map(String::as_str).collect();
+    unknown_flags(arguments, &known)
+}
+
+/// The arguments as `lotek theme` takes them, or what it says when it does
+/// not. The recipe file is read when the theme is built.
+pub fn accepts(arguments: &[String]) -> Result<(), String> {
+    let arguments = Arguments::read(arguments);
+    shape(&arguments)?;
+    crate::package::load_contract();
+    known_flags(&arguments)
+}
+
+pub fn run(arguments: &[String]) {
+    let arguments = Arguments::read(arguments);
+    if let Err(message) = shape(&arguments) {
+        fail(&message);
     }
     let recipe: Object = match arguments.files.first() {
         Some(path) => read_recipe(path),
@@ -166,37 +236,12 @@ pub fn run(arguments: &[String]) {
         fail(&format!("{refusal}\n\nFull overview: lotek --help\n"));
     }
 
-    // The colour families. The flag, the recipe key and the family have the
-    // same name, and the contract says which exist. `SHOWN` is only the
-    // order they are listed in when a flag is unknown, the one in the help
-    // text. A family the contract has and `SHOWN` lacks comes after them.
-    let contract = contract();
-    let families = || contract.families.iter().map(String::as_str);
-    let flags = block_flags();
-    // A flag for a key that has moved: the core says where the key went, and
-    // this says what the flag is now. It is not left to "unknown flag".
-    for (old, new) in moved_keys() {
-        let old_flag = flag_of(&old[1..]);
-        let new_flag = flags
-            .iter()
-            .find(|(_, path)| path.iter().eq(new.iter()))
-            .map(|(flag, _)| flag.as_str());
-        if let (Some(sentence), Some(new_flag), Some(_)) =
-            (moved_sentence(&old), new_flag, arguments.flag(&old_flag))
-        {
-            fail(&format!(
-                "{sentence} The flag is --{new_flag}, not --{old_flag}.\n\nFull overview: lotek --help\n"
-            ));
-        }
+    // The flags after the recipe, so a mistake in the recipe is reported first.
+    if let Err(message) = known_flags(&arguments) {
+        fail(&message);
     }
-    let known: Vec<&str> = SHOWN
-        .into_iter()
-        .filter(|shown| families().any(|family| family == *shown))
-        .chain(families().filter(|family| !SHOWN.contains(family)))
-        .chain(flags.iter().map(|(flag, _)| flag.as_str()))
-        .chain(["out"])
-        .collect();
-    refuse_unknown_flags(&arguments, &known);
+    let contract = contract();
+    let flags = block_flags();
 
     // The recipe goes to the core as it is written, and a flag wins over the
     // same key in the file.

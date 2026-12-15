@@ -11,31 +11,48 @@
 
 use crate::check::read_fragments;
 use crate::output::{count, error, fail, log, shown};
-use crate::{refuse_without_value, Arguments};
+use crate::{without_value, Arguments, Flag};
 use lotek_core::json::Json;
 use lotek_core::manifest::merged;
 
-pub fn run(arguments: &[String]) {
+/// The flags `lotek manifest` reads.
+pub fn flags() -> Vec<Flag> {
+    vec![Flag::value("manifest"), Flag::value("out")]
+}
+
+/// The arguments as `lotek manifest` takes them, or what it says when it does not.
+pub fn accepts(arguments: &[String]) -> Result<(), String> {
     let parsed = Arguments::read(arguments);
-    refuse_without_value(&parsed);
-    let manifests: Vec<&str> = arguments
-        .iter()
-        .filter_map(|a| a.strip_prefix("--manifest="))
-        .collect();
+    without_value(&parsed)?;
+    let known: Vec<String> = flags().into_iter().map(|f| f.name).collect();
     let unknown: Vec<String> = parsed
         .flags
         .iter()
-        .map(|(n, _)| n.as_str())
-        .filter(|n| !["manifest", "out"].contains(n))
+        .map(|(n, _)| n.clone())
+        .filter(|n| !known.contains(n))
         .map(|n| format!("--{n}"))
         .chain(parsed.files.iter().cloned())
         .collect();
     if !unknown.is_empty() {
-        fail(&format!(
-            "Unknown argument: {}\n\nKnown flags: --manifest, --out\n\nFull overview: lotek --help\n",
-            unknown.join(", ")
+        let shown: Vec<String> = known.iter().map(|n| format!("--{n}")).collect();
+        return Err(format!(
+            "Unknown argument: {}\n\nKnown flags: {}\n\nFull overview: lotek --help\n",
+            unknown.join(", "),
+            shown.join(", ")
         ));
     }
+    Ok(())
+}
+
+pub fn run(arguments: &[String]) {
+    if let Err(message) = accepts(arguments) {
+        fail(&message);
+    }
+    let parsed = Arguments::read(arguments);
+    let manifests: Vec<&str> = arguments
+        .iter()
+        .filter_map(|a| a.strip_prefix("--manifest="))
+        .collect();
 
     let base = crate::package::manifest();
     let texts = read_fragments(&base, &manifests);

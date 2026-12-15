@@ -38,6 +38,7 @@ use std::io::{Read, Write};
 use std::rc::Rc;
 use std::time::SystemTime;
 
+use crate::Flag;
 use lotek_core::json::{parse, Json};
 use lotek_core::strings::{
     complete_in_strings, diagnose_strings, hover_in_strings, strings_with_html,
@@ -978,7 +979,38 @@ fn parse_error(reason: &str) -> Json {
     ])
 }
 
-pub fn run(_arguments: &[String]) {
+/// The flags `lotek lsp` reads: none of its own. `--stdio` is the only way
+/// it talks, and is taken because many clients add it to the command.
+pub fn flags() -> Vec<Flag> {
+    vec![Flag::switch("stdio").hidden()]
+}
+
+/// The arguments as `lotek lsp` takes them, or what it says when it does
+/// not. Every argument was ignored before, so a flag taken away could not be
+/// told from one that never was.
+pub fn accepts(arguments: &[String]) -> Result<(), String> {
+    let known: Vec<String> = flags()
+        .into_iter()
+        .map(|f| format!("--{}", f.name))
+        .collect();
+    let unknown: Vec<String> = arguments
+        .iter()
+        .filter(|a| a.starts_with('-') && !known.contains(a))
+        .cloned()
+        .collect();
+    if unknown.is_empty() {
+        return Ok(());
+    }
+    Err(format!(
+        "Unknown flag: {}\n\n`lotek lsp` takes no flags: an editor starts it, and it talks over standard input and output.\n\nFull overview: lotek --help\n",
+        unknown.join(", ")
+    ))
+}
+
+pub fn run(arguments: &[String]) {
+    if let Err(message) = accepts(arguments) {
+        crate::output::fail(&message);
+    }
     let mut server = Server::new();
     server.deferred = true;
     let stdin = std::io::stdin();
@@ -1025,6 +1057,17 @@ pub fn run(_arguments: &[String]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_unknown_flag_is_refused() {
+        // Every argument was ignored, so a flag taken away could not be told
+        // from one that never was. `--stdio` is what many clients add.
+        let words = |list: &[&str]| list.iter().map(|w| w.to_string()).collect::<Vec<_>>();
+        assert_eq!(accepts(&words(&[])), Ok(()));
+        assert_eq!(accepts(&words(&["--stdio"])), Ok(()));
+        let unknown = accepts(&words(&["--port=1"])).unwrap_err();
+        assert!(unknown.starts_with("Unknown flag: --port=1\n"), "{unknown}");
+    }
 
     fn request(id: usize, method: &str, params: &str) -> Json {
         parse(&format!(

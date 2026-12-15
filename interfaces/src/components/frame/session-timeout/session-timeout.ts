@@ -36,7 +36,7 @@ export type SessionTimeoutOptions = {
    *
    * Last, after the options 0.51.0 had: `Lt` in Java and Kotlin takes the
    * options by position, and a new option anywhere else moves the ones after
-   * it. `scripts/check-option-order.ts` holds the order.
+   * it. The promise check in `kotlin/promise` holds the order.
    */
   descriptionId?: string
 }

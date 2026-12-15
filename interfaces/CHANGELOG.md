@@ -335,6 +335,12 @@ says so under "Breaking".
 
 ### Fixed
 
+- **`lotek check` and `lotek lsp` refuse a flag they do not know.**
+  `lotek check --renderd` read `--renderd` as a file and said it was not
+  found, and `lotek lsp` ignored every argument. Both now name the flag
+  they do not know, as the other commands do. `--stdio`, which editors pass
+  to a language server, is still accepted.
+
 - **Every jar on Maven Central has the licence text, in
   `META-INF/LICENSE`:** the jar, the sources and the javadoc of
   `lo-tek-interfaces`, `lo-tek-kotlinx-html`, `lo-tek-cli` and
