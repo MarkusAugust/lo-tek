@@ -839,14 +839,14 @@ fn text_in_label(page: &Page, vocabulary: &Vocabulary) -> Vec<Finding> {
 fn generated_ids(page: &Page, vocabulary: &Vocabulary) -> Vec<Finding> {
     let mut out = Vec::new();
     for node in page.nodes {
-        let Some(id) = non_empty(node, "id") else {
+        let Some((a, id)) = value(node, "id").and_then(|a| a.non_empty_value().map(|v| (a, v)))
+        else {
             continue;
         };
         let text = lossy(id);
         let Some(link) = creator(&text, vocabulary) else {
             continue;
         };
-        let a = value(node, "id").unwrap();
         out.push(Finding {
             start: a.value_start,
             end: a.value_start + id.len(),

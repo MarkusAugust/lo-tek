@@ -38,6 +38,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 import {
+  type Core,
   type Finding,
   loadCore,
 } from "../../interfaces/src/diagnostics/core.js"
@@ -637,6 +638,58 @@ for (const [name, { recipe }] of Object.entries(recipes)) {
         failures.push(
           `buildTheme crashed on ${name}, ${JSON.stringify(broken)}: ${e}`,
         )
+    }
+  }
+}
+
+// A broken colour contract from the host: the core may refuse it when it is
+// given, or answer that the theme cannot be checked, but never crash. A
+// contract without a neutral family, or with a brand colour that is not a
+// colour, was taken, and `inspectTheme` then stopped at an `expect`.
+const CONTRACT_SOURCE = JSON.parse(
+  readFileSync(join(ROOT, "interfaces/src/tokens/color-contract.json"), "utf8"),
+)
+const crashed = (e: unknown) =>
+  !(e instanceof Error) || /unreachable|RuntimeError/.test(String(e))
+for (const [what, contract] of Object.entries({
+  "no neutral family": {
+    ...CONTRACT_SOURCE,
+    brands: (({ neutral: _, ...rest }) => rest)(CONTRACT_SOURCE.brands),
+  },
+  "a brand that is not a colour": {
+    ...CONTRACT_SOURCE,
+    brands: { ...CONTRACT_SOURCE.brands, neutral: "x" },
+  },
+  "a promise about a role that does not exist": {
+    ...CONTRACT_SOURCE,
+    promises: [
+      ...CONTRACT_SOURCE.promises,
+      { ...CONTRACT_SOURCE.promises[0], foreground: "nowhere" },
+    ],
+  },
+})) {
+  for (const [call, run] of [
+    ["inspectTheme", (core: Core) => core.inspectTheme(themeSources[0])],
+    [
+      "buildTheme",
+      (core: Core) => core.buildTheme(Object.values(recipes)[0].recipe),
+    ],
+  ] as const) {
+    count += 1
+    // A fresh module for each, since a crash leaves an instance unusable.
+    const fresh = loadCore(readFileSync(MODULE))
+    try {
+      fresh.loadContract(JSON.stringify(contract))
+    } catch (e) {
+      if (crashed(e))
+        failures.push(`loadContract crashed on a contract with ${what}: ${e}`)
+      continue
+    }
+    try {
+      run(fresh)
+    } catch (e) {
+      if (crashed(e))
+        failures.push(`${call} crashed on a contract with ${what}: ${e}`)
     }
   }
 }

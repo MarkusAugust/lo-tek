@@ -720,10 +720,9 @@ impl Server {
         let actions = document
             .findings
             .iter()
-            .filter(|f| f.fix.is_some())
-            .filter(|f| at(f.start) <= to && from <= at(f.end))
-            .map(|f| {
-                let fix = f.fix.as_ref().unwrap();
+            .filter_map(|f| Some((f, f.fix.as_ref()?)))
+            .filter(|(f, _)| at(f.start) <= to && from <= at(f.end))
+            .map(|(f, fix)| {
                 // One code action with all the edits: the editor applies them
                 // together, so `id` on the field and `for` on the label come
                 // together.

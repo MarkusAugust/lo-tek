@@ -100,6 +100,12 @@ says so under "Breaking".
   popover and the suggestion, the page could scroll the button or the field
   out of sight while the panel stayed open. In Chromium the wheel over one
   of them that is too short to scroll no longer scrolls the page either.
+- **`inspectTheme` answers when the colour contract is broken, where it
+  crashed.** A contract given to `loadContract` without a neutral family,
+  with a brand colour that is not a colour, or with a promise about a role
+  that does not exist was taken, and `inspectTheme` then stopped the
+  module with "unreachable". It now answers with one problem and checks
+  nothing, as it does when no contract was given.
 
 ## 1.0.0-rc.1 (2026-12-15)
 

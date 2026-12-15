@@ -2,6 +2,9 @@
 //! and the language server read it. Each case was a false alarm on a correct
 //! app, or a fault nothing found.
 
+// The helpers unwrap too, as the tests may (see clippy.toml).
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
 use lotek_core::text::{lossy, utf16};
 use lotek_core::types::{Finding, Reading, Vocabulary};
 use lotek_core::{diagnose, manifest};

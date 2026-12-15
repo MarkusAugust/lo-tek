@@ -8,6 +8,9 @@
 //! Everything here goes through `lotek_core::takeover`, as the command line
 //! does.
 
+// The helpers unwrap too, as the tests may (see clippy.toml).
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
 use lotek_core::json::{parse, Json};
 use lotek_core::manifest::{self, with_fragments};
 use lotek_core::takeover::{fragment, own_names, rename, renamed, PREFIX};
