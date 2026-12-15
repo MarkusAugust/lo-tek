@@ -41,6 +41,17 @@ fn positional(command: &str) -> Vec<String> {
     }
 }
 
+/// Words to give a command where its arguments go: files, addresses or a component.
+fn words(command: &str) -> [&'static str; 3] {
+    match command {
+        "check" => ["page.html", "form.html", "list.html"],
+        "check-theme" => ["theme.css", "dark.css", "print.css"],
+        "theme" => ["lotek.theme.json", "brand.json", "other.json"],
+        "takeover" => ["button", "card", "dialog"],
+        _ => ["one", "two", "three"],
+    }
+}
+
 /// The command lines of this version, and the count against `lotek --help`.
 fn lines() -> (Vec<Vec<String>>, String) {
     let mut lines: Vec<Vec<String>> = vec![vec!["--help".into()], vec!["--version".into()]];
@@ -51,6 +62,18 @@ fn lines() -> (Vec<Vec<String>>, String) {
             .chain(positional(command))
             .collect();
         lines.push(base.clone());
+        // The arguments it takes besides flags, optional ones too, as its own parsing
+        // takes them now: one word, two and three, kept where the command accepts them.
+        // `lotek theme lotek.theme.json` is the documented use, and a recipe file
+        // refused later was not seen without this (finding H2 of the evaluation).
+        for count in 1..=3 {
+            let line: Vec<String> = std::iter::once(command.to_string())
+                .chain(words(command).iter().take(count).map(|w| w.to_string()))
+                .collect();
+            if !lines.contains(&line) && lotek::parse(&line).is_ok() {
+                lines.push(line);
+            }
+        }
         for flag in lotek::flags(command).into_iter().filter(|f| !f.hidden) {
             let written = if flag.value {
                 format!("--{}=x", flag.name)
