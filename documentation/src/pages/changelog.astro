@@ -30,7 +30,27 @@ const markdown = await createMarkdownProcessor({
   syntaxHighlight: false,
 })
 const { code, metadata } = await markdown.render(source)
-const headings = metadata.headings.filter((h) => h.depth === 2)
+
+/*
+ * The versions before 1.0 are more than four fifths of the page, and are
+ * behind one closed accordion, with one row for them in the table of
+ * contents. The page is rendered whole and cut after, so every heading keeps
+ * the id it had: the ids of the repeated `### Fixed` and `### Added` are
+ * numbered through the whole file, and two renders would have numbered them
+ * again from the start. The build stops if the cut is not found, rather than
+ * putting everything behind the accordion or nothing.
+ */
+const versions = metadata.headings.filter((h) => h.depth === 2)
+const before = versions.filter((h) => h.text.startsWith("0."))
+const cut = before[0] && code.indexOf(`<h2 id="${before[0].slug}"`)
+if (!cut || cut < 0)
+  throw new Error(`changelog.astro: found no heading for ${before[0]?.text}`)
+const oldest = (text: string | undefined) => text?.split(" ")[0]
+const range = `${oldest(before.at(-1)?.text)} to ${oldest(before[0].text)}`
+const headings = [
+  ...versions.filter((h) => !before.includes(h)),
+  { depth: 2, slug: "before-1-0", text: "Before 1.0" },
+]
 ---
 
 <StarlightPage
@@ -40,7 +60,15 @@ const headings = metadata.headings.filter((h) => h.depth === 2)
   }}
   headings={headings}
 >
-  <Fragment set:html={code} />
+  <Fragment set:html={code.slice(0, cut)} />
+  <details class="lt-accordion before-1-0">
+    <summary>
+      <h2 id="before-1-0">Before 1.0 <span class="range">{range}</span></h2>
+    </summary>
+    <div class="lt-accordion__content">
+      <Fragment set:html={code.slice(cut)} />
+    </div>
+  </details>
 </StarlightPage>
 
 <style>
@@ -53,5 +81,23 @@ const headings = metadata.headings.filter((h) => h.depth === 2)
   :global(.sl-markdown-content pre) {
     white-space: pre-wrap;
     overflow-wrap: break-word;
+  }
+
+  /*
+   * On the other pages the space above a version's heading is on Starlight's
+   * `.sl-heading-wrapper`, and `global.css` takes it off the `<h2>`. This
+   * page renders its own markdown, without the wrapper, so the heading stood
+   * right under the last line of the version before. It gets what the
+   * wrapper gets: 1.5 times Starlight's size for a second-level heading.
+   */
+  :global(.sl-markdown-content :not(h1, h2, h3, h4, h5, h6) + h2) {
+    margin-top: calc(1.5 * var(--sl-text-h2));
+  }
+
+  .range {
+    margin-inline-start: var(--lt-spacing-2);
+    font-size: var(--lt-font-size-m);
+    font-weight: var(--lt-font-weight-regular);
+    color: var(--lt-color-neutral-text-subtle);
   }
 </style>
