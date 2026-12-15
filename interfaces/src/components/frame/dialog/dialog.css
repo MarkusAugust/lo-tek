@@ -167,6 +167,9 @@
     margin: max(-6px, var(--lt-dialog-padding, var(--lt-spacing-5)) * -1);
     padding: min(6px, var(--lt-dialog-padding, var(--lt-spacing-5)));
     overflow-y: auto;
+    /* Scrolling on past the end stops here, as in the term's card. It went
+       on to the page behind the dialog. */
+    overscroll-behavior: contain;
   }
 
   .lt-dialog__footer {

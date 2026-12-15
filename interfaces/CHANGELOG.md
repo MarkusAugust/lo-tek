@@ -90,6 +90,14 @@ says so under "Breaking".
 
 ## Unreleased
 
+### Fixed
+
+- **Scrolling past the end of a dialog's body or a popover's panel no
+  longer scrolls the page behind it.** `.lt-dialog__body` and `.lt-popover`
+  have `overscroll-behavior: contain`, as the term's card already had. With
+  the popover, the page could scroll its button out of sight while the
+  panel stayed open.
+
 ## 1.0.0-rc.1 (2026-12-15)
 
 ### Breaking
