@@ -405,9 +405,9 @@ export type Deviation = {
    */
   | { name: string; on?: string; unstable?: true }
   /**
-   * Text the engine inserts into a live region once more at a step the
-   * contract has `quiet`: a node the component puts back, which the engine
-   * takes for a new one.
+   * Text the engine inserts into a live region at a step the contract has
+   * `quiet`: a node the component puts back, which the engine takes for a
+   * new one, or a dialog the engine announces by its name as it is shown.
    */
   | { extraAnnouncement: string }
   /**
@@ -716,5 +716,11 @@ export const KNOWN_DEVIATIONS: Deviation[] = [
     at: "connection-status (the bar taken out and put back):put-back",
     extraAnnouncement: DEFAULT_TEXTS.connectionOffline,
     seen: "Firefox 150, 2026-11-29: the bar the component puts back during an outage is inserted text in the live region, and Chromium says nothing. The owner decided to keep the repair and say so on the page",
+  },
+  {
+    engine: "safari",
+    at: "session-timeout:warn",
+    extraAnnouncement: "Your session is ending",
+    seen: "Safari 27.2 (macOS 27.2.1, 26B7131), 2026-12-15: the warning's alertdialog, opened with showModal(), is inserted text in a live region by its name, as a named alert that is shown is announced by its name (error-summary above). It is not the status, which stays empty as the warning opens. `quiet` at warn came on 2026-12-13 (d71aa78a) and was run in Chromium and Firefox only; the first Safari run after it was red on this alone",
   },
 ]
