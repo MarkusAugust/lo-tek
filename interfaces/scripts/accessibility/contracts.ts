@@ -1459,6 +1459,55 @@ const accordion: Contract = {
 }
 
 /*
+ * The page's "Heading inside": with a heading in the <summary>, the page
+ * promises that a screen reader can jump between the panels, so the heading
+ * is in the tree with its level while the question is still the button.
+ */
+const accordionWithHeading: Contract = {
+  component: "accordion",
+  example: 0,
+  variant: {
+    name: "heading in the summary",
+    replace: [
+      [
+        `<summary>${ACCORDION_QUESTION}</summary>`,
+        `<summary><h3>${ACCORDION_QUESTION}</h3></summary>`,
+      ],
+    ],
+  },
+  steps: [
+    {
+      name: "focus-closed-question",
+      do: [{ focus: "details:first-of-type > :first-child" }],
+      focus: {
+        role: "button",
+        name: ACCORDION_QUESTION,
+        states: ["expandable"],
+        notStates: ["expanded"],
+      },
+      nodes: [
+        {
+          element: "details:first-of-type h3",
+          is: {
+            role: "heading",
+            name: ACCORDION_QUESTION,
+            properties: { level: "3" },
+          },
+        },
+      ],
+    },
+  ],
+  mutations: [
+    {
+      // The heading made into nothing: the jump the page promises is gone.
+      name: "the heading without its role",
+      replace: ["<h3>", '<h3 role="none">'],
+      failsAt: "focus-closed-question",
+    },
+  ],
+}
+
+/*
  * A box in the markup when the page loads has no role. One that appears
  * later is put in a live region, which is empty on the page beforehand, as the
  * page says: role="alert" when the user must stop, role="status" otherwise.
@@ -3062,6 +3111,7 @@ export const CONTRACTS: Contract[] = [
   iconWithTitle,
   steps,
   accordion,
+  accordionWithHeading,
   alertLater("alert"),
   alertLater("status"),
   alertShown,

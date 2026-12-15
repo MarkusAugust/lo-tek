@@ -18,6 +18,9 @@
       min(32rem, 100%, calc(100vw - var(--lt-spacing-8)))
     );
     max-block-size: calc(100vh - var(--lt-spacing-16));
+    /* When the body is not a direct child, the dialog scrolls itself, and
+       scrolling on past its end went on to the page, as from the body. */
+    overscroll-behavior: contain;
     padding: var(--lt-dialog-padding, var(--lt-spacing-5));
     font-family: inherit;
     font-size: var(--lt-font-size-m);
@@ -167,6 +170,15 @@
     margin: max(-6px, var(--lt-dialog-padding, var(--lt-spacing-5)) * -1);
     padding: min(6px, var(--lt-dialog-padding, var(--lt-spacing-5)));
     overflow-y: auto;
+  }
+
+  /* Scrolling on past the end stops here, as in the term's card. It went on
+     to the page behind the dialog. Only where the body is the part that
+     scrolls: inside a form the dialog scrolls, and Chromium holds the wheel
+     over a box with `contain` even when it cannot scroll, so the dialog did
+     not move under it. */
+  .lt-dialog > .lt-dialog__body {
+    overscroll-behavior: contain;
   }
 
   .lt-dialog__footer {

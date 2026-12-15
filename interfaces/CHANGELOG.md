@@ -90,6 +90,17 @@ says so under "Breaking".
 
 ## Unreleased
 
+### Fixed
+
+- **Scrolling past the end of a dialog, a popover's panel or a
+  suggestion's list no longer scrolls the page behind it.** `.lt-dialog`,
+  `.lt-dialog__body` where it is a direct child of the dialog,
+  `.lt-popover` and `.lt-suggestion__list` have
+  `overscroll-behavior: contain`, as the term's card already had. With the
+  popover and the suggestion, the page could scroll the button or the field
+  out of sight while the panel stayed open. In Chromium the wheel over one
+  of them that is too short to scroll no longer scrolls the page either.
+
 ## 1.0.0-rc.1 (2026-12-15)
 
 ### Breaking
