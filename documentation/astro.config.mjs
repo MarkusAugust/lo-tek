@@ -123,11 +123,18 @@ export default defineConfig({
        * of here, it had so few importers that Vite wrote no stylesheet for it,
        * and a page that imported it itself came out with unstyled buttons. `scripts/check-stylesheets.ts` found it, and is the
        * reason that check exists.
+       *
+       * `accordion.css` is for the changelog, which puts the versions before
+       * 1.0 in one. Imported by the page itself, Vite put it in a `<style>` in
+       * the head before the stylesheet with the layer order in `global.css`,
+       * so `lotek` was named before `starlight` and Starlight's own rules for
+       * `<details>` won. Here it comes after.
        */
       customCss: [
         "./src/styles/global.css",
         "@lo-tek/interfaces/tokens.css",
         "@lo-tek/interfaces/button.css",
+        "@lo-tek/interfaces/accordion.css",
       ],
       sidebar: [
         {
