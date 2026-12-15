@@ -38,7 +38,7 @@ fun main() {
 }
 
 /** The jars the record is written from or checked against, and where the repository is. */
-class Setup(val jars: List<File>, val classpath: List<File>, val repository: File) {
+class Setup(val jars: List<File>, val classpath: List<File>, val repository: File, val render: List<File> = emptyList()) {
     val released = File(repository, "released")
 
     companion object {
@@ -46,13 +46,13 @@ class Setup(val jars: List<File>, val classpath: List<File>, val repository: Fil
             fun files(property: String) = System.getProperty(property).orEmpty().split(File.pathSeparator).filter { it.isNotEmpty() }.map(::File)
             val jars = files("lotek.jars")
             check(jars.size == 2) { "Expected the jars of lo-tek-interfaces and lo-tek-kotlinx-html in lotek.jars, got $jars." }
-            return Setup(jars, files("lotek.classpath"), File(System.getProperty("lotek.repository")))
+            return Setup(jars, files("lotek.classpath"), File(System.getProperty("lotek.repository")), files("lotek.render"))
         }
     }
 }
 
 /** The JVM part of the record, in memory. */
-class Record(val kotlin: Map<String, String>, val java: Map<String, String>, val classes: Map<String, ByteArray>, val counts: String) {
+class Record(val kotlin: Map<String, String>, val java: Map<String, String>, val classes: Map<String, ByteArray>, val counts: String, val html: String) {
     /** The class names in `consumer.jar`, which the up-to-date check compares instead of the bytes. */
     val classNames: List<String> get() = classes.keys.sorted()
 
@@ -61,6 +61,7 @@ class Record(val kotlin: Map<String, String>, val java: Map<String, String>, val
         for ((path, text) in java) File(jvm, "java/$path").apply { parentFile.mkdirs() }.writeText(text)
         File(jvm, "consumer.jar").writeBytes(jar(classes))
         File(jvm, "counts.txt").writeText(counts)
+        File(jvm, "html.txt").writeText(html)
     }
 
     companion object {
@@ -70,12 +71,18 @@ class Record(val kotlin: Map<String, String>, val java: Map<String, String>, val
             check(problems.isEmpty()) { "The public surface does not add up, and nothing was written:\n" + problems.joinToString("\n") }
             val kotlinConsumer = KotlinConsumer(surface)
             val kotlin = kotlinConsumer.files()
-            val java = JavaConsumer.files(surface)
+            val cases = releasedCases(setup)
+            check(cases.isNotEmpty()) { "released/cases.json has no cases: the TypeScript side writes it before this, and nothing was written." }
+            val java = JavaConsumer.files(surface) + CaseConsumer.files(surface, cases)
             val compiled = compileJava(java, setup.jars + setup.classpath)
             check(compiled.errors.isEmpty()) {
                 "The Java consumer does not compile against the jars it was written from, and nothing was written:\n" + compiled.errors.joinToString("\n")
             }
-            Record(kotlin, java, compiled.classes, Counts.text(surface, javap, kotlinConsumer))
+            val html = Html.lines(setup, cases)
+            val counts = Counts.text(surface, javap, kotlinConsumer) +
+                "Positional cases: ${cases.count { it.has("expected") }} released cases called by position in released/jvm/java/released/cases/.\n" +
+                "kotlinx.html: ${html.size} renderings in html.txt, ${html.count { it.startsWith("lt(") }} of them released sets through Tag.lt.\n"
+            Record(kotlin, java, compiled.classes, counts, html.joinToString("") { "$it\n" })
         }
 
         /** A jar with the same bytes for the same classes: sorted entries, a fixed time, no manifest. */
