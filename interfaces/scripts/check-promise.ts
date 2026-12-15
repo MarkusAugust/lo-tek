@@ -49,6 +49,26 @@ if (write !== -1) {
   process.exit(0)
 }
 
+// `prepare-version` builds once more after it has set the new version, to
+// write the new record from what is built. It holds the promise itself, before
+// and after, so this build leaves it out, and says so. Only while the package
+// already carries the version named, so the variable cannot turn the check off
+// in an ordinary build.
+const writing = process.env.LOTEK_PROMISE_WRITING
+if (
+  writing !== undefined &&
+  (
+    (await Bun.file(join(paths.packageDir, "package.json")).json()) as {
+      version: string
+    }
+  ).version === writing
+) {
+  console.log(
+    `The promise is not held in this build: prepare-version is writing the record of ${writing}, and holds it to the code right after.`,
+  )
+  process.exit(0)
+}
+
 const result = await checkPromise(paths)
 mkdirSync(join(root, "build"), { recursive: true })
 writeFileSync(

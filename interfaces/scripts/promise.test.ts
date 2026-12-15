@@ -358,6 +358,29 @@ describe("the record against its tag", () => {
     ])
   })
 
+  test("after the tag, an accepted break is not an edit of the record", () => {
+    const { root, paths } = repository()
+    writeFileSync(join(root, "released/accepted.json"), "[]\n")
+    sh(root, "git", "add", "-A")
+    sh(
+      root,
+      "git",
+      "-c",
+      "user.name=t",
+      "-c",
+      "user.email=t@localhost",
+      "commit",
+      "-qm",
+      "a",
+    )
+    sh(root, "git", "tag", "v1.0.0")
+    writeFileSync(
+      join(root, "released/accepted.json"),
+      '[{ "fault": "promise › names › exports › ./badge: was released, is gone", "reason": "r" }]\n',
+    )
+    expect(differencesFromTag(paths, "1.0.0")).toEqual([])
+  })
+
   test("outside a repository, git cannot say", () => {
     expect(
       releaseTag(mkdtempSync(join(tmpdir(), "lotek-promise-none-")), "1.0.0"),

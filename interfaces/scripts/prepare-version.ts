@@ -37,7 +37,7 @@ import {
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { englishDate } from "./english-date.js"
-import { parseAccepted, unmatchedAnywhere } from "./promise.js"
+import { gate, parseAccepted, unmatchedAnywhere } from "./promise.js"
 import {
   checkPromise,
   pathsFrom,
@@ -326,6 +326,23 @@ if (
   stop("The build failed, see above. Nothing has been written.")
 await holdToPromise("before anything is written")
 
+/*
+ * The gate on accepted breaks, for the version being prepared. The build
+ * holds `accepted.json` to the version in package.json, which here is still
+ * the last release, so a break accepted for a minor version (1.1.0) passed
+ * it; it is this version that carries the breaks out.
+ */
+const acceptedPath = join(promise.released, "accepted.json")
+const gated = gate(
+  existsSync(acceptedPath)
+    ? parseAccepted(readFileSync(acceptedPath, "utf8"))
+    : [],
+  newVersion,
+  changelog,
+)
+if (gated.length > 0)
+  stop(`\n✗ ${gated.join("\n✗ ")}\n\nNothing has been written.`)
+
 await Bun.write(
   changelogPath,
   changelog.replace(UNRELEASED, `${UNRELEASED}\n\n## ${newVersion} (${date})`),
@@ -380,7 +397,15 @@ for (const generator of ["generate-agent.ts", "generate-manifest.ts"]) {
  * to that code at once. The package is built again first, since the record
  * is written from what is built, and now carries the new version.
  */
-if (!run("Building the package", ["bun", "run", "build"], packageDir))
+// The build would hold the code to the last record, with the changelog
+// already moved under the new heading and the accepted breaks not yet
+// emptied, so the gate stops it whatever was accepted. The code was held
+// before anything was written, and the new record is held to it below, so
+// the build leaves the promise to this script.
+process.env.LOTEK_PROMISE_WRITING = newVersion
+const built = run("Building the package", ["bun", "run", "build"], packageDir)
+delete process.env.LOTEK_PROMISE_WRITING
+if (!built)
   stop(
     `The build failed, see above. The version is already set to ${newVersion}; released/ is not written.`,
   )

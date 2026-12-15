@@ -194,9 +194,14 @@ function pluginLines(text: string): string[] {
 }
 
 function maven(): Query[] {
-  const files = Bun.spawnSync(["git", "ls-files", "*.gradle.kts"], {
-    cwd: ROOT,
-  })
+  // `released/gradle/` is the promise check's consumer of the Gradle plugin,
+  // written at a release and run only by its test: it applies the plugin by
+  // id with no version and fetches nothing, so it has no dependency to ask
+  // about, and reading it stopped `bun run tag` on the missing version.
+  const files = Bun.spawnSync(
+    ["git", "ls-files", "--", "*.gradle.kts", ":(exclude)released/"],
+    { cwd: ROOT },
+  )
     .stdout.toString()
     .split("\n")
     .filter(Boolean)

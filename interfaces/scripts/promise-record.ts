@@ -603,7 +603,13 @@ export function releaseTag(
   return "unknown"
 }
 
-/** Every file of `released/` that is not byte for byte what the tag has. */
+/**
+ * Every file of `released/` that is not byte for byte what the tag has,
+ * except `accepted.json`: it is the one file that is meant to change
+ * between two releases, when a break is accepted, and the gate on it holds
+ * it instead. The other sides compare only their own parts, so they leave
+ * it out too.
+ */
 export function differencesFromTag(p: Paths, version: string): string[] {
   const tag = `v${version}`
   const git = (...args: string[]) =>
@@ -611,11 +617,13 @@ export function differencesFromTag(p: Paths, version: string): string[] {
   const listed = git("ls-tree", "-r", "--name-only", tag, "--", "released/")
   if (listed.exitCode !== 0)
     return [`promise › record › released/: git cannot list it at ${tag}`]
+  const changing = "released/accepted.json"
   const atTag = listed.stdout
     .toString()
     .split("\n")
-    .filter((f) => f !== "")
+    .filter((f) => f !== "" && f !== changing)
   const here = new Set(filesUnder(p.released).map((f) => `released/${f}`))
+  here.delete(changing)
   const faults: string[] = []
   for (const path of atTag) {
     if (!here.has(path)) {
