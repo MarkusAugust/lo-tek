@@ -23,13 +23,32 @@
  * live template test failed in CI that nothing here had run.
  *
  * Run with: bun run check
+ *
+ * `bun run check --affected` runs the same steps, but the browser tests and
+ * the model tests only for the files the branch can reach, against
+ * `origin/master`, or against what `--affected=<branch>` names. It is for
+ * while you work. The run before a release is the one without it.
  */
 
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
+import { holdTestSlot } from "../interfaces/scripts/test-slot"
 import { runRecorded } from "./check-record"
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url))
+
+// Read by `interfaces/scripts/affected.ts`, in the steps that run vitest.
+const flags = process.argv.slice(2)
+const affected = flags.find((flag) => /^--affected(=.+)?$/.test(flag))
+if (flags.length > (affected ? 1 : 0)) {
+  console.error(
+    `✗ bun run check takes --affected or --affected=<branch>, and nothing else. Got: ${flags.join(" ")}`,
+  )
+  process.exit(2)
+}
+if (affected)
+  process.env.LOTEK_AFFECTED = affected.split("=")[1] ?? "origin/master"
+else delete process.env.LOTEK_AFFECTED
 
 type Step = {
   name?: string
@@ -49,13 +68,20 @@ type Part = Record<string, string>
 /** The same step, skipped in each of the jobs named, for the same reason. */
 const inJobs = (jobs: string[], step: string, reason: string) =>
   Object.fromEntries(jobs.map((job) => [`${job}/${step}`, reason]))
-const CONTAINER_JOBS = ["browsers", "hosts", "accessibility", "docs", "model"]
+const CONTAINER_JOBS = [
+  "browsers",
+  "hosts",
+  "accessibility",
+  "docs",
+  "patterns",
+  "model",
+]
 
 /** Jobs and steps that are not run locally, with the reason. */
 const SKIPPED = new Map<string, string>(
   Object.entries({
     changes:
-      "decides whether CI may skip the heavy jobs because only the presentation changed, and the model tests because no frame component did. Here every job runs",
+      "decides whether CI may skip the heavy jobs because only the presentation changed. Here every job runs",
     presentation:
       "runs the wording and version checks when only the presentation changed. Here `check` runs both in its build",
     windows:
@@ -109,14 +135,14 @@ const JOB_KEYS = new Set([
   "permissions",
 ])
 /*
- * The conditions on a job the script accepts: CI skips the heavy jobs when
- * only the presentation changed, and the model tests when no frame component
- * did, and the `changes` job decides both. Here every job runs, which is more
- * than CI, never less. Any other `if` on a job stops the script.
+ * The condition on a job the script accepts: CI skips the heavy jobs when
+ * only the presentation changed, and the `changes` job decides that. Here
+ * every job runs, which is more than CI, never less. Any other `if` on a job
+ * stops the script.
  */
 const PRESENTATION_ONLY = "needs.changes.outputs.only-presentation == 'true'"
 const SKIPPED_BY_CHANGES =
-  /^\$\{\{ !cancelled\(\) && needs\.changes\.outputs\.(only-presentation != 'true'|frame != 'false') \}\}$/
+  /^\$\{\{ !cancelled\(\) && needs\.changes\.outputs\.only-presentation != 'true' \}\}$/
 
 const WORKFLOW_KEYS = new Set([
   "name",
@@ -158,14 +184,18 @@ const parse = async (file: string) =>
   ) as Workflow
 
 /*
- * What the branch changes against master, committed or not, as the path
- * filter on a pull request sees it. Without a master to compare with, every
+ * What the branch changes against the branch it goes into, committed or
+ * not, as the path filter on a pull request sees it: `origin/master`, or
+ * what `--affected=<branch>` names. Against master alone, a branch for a
+ * release branch ran the IntelliJ workflow for everything the release
+ * branch had and master did not. Without a branch to compare with, every
  * filtered workflow runs: running too much is safe, and too little is not.
  */
+const into = process.env.LOTEK_AFFECTED ?? "origin/master"
 function changedFiles(): string[] | undefined {
   const git = (...args: string[]) =>
     Bun.spawnSync(["git", ...args], { cwd: ROOT })
-  const base = git("merge-base", "HEAD", "origin/master")
+  const base = git("merge-base", "HEAD", into)
   if (base.exitCode !== 0) return undefined
   return [
     // Both sides of a rename: a file moved out of a filtered folder still
@@ -192,11 +222,13 @@ for (const file of FILTERED) {
   const globs = paths.map((path) => new Bun.Glob(path))
   const hit = changed?.find((path) => globs.some((glob) => glob.match(path)))
   if (changed && !hit) {
-    console.log(`${file} does not run: the branch changes none of its paths.`)
+    console.log(
+      `${file} does not run: the branch changes none of its paths against ${into}.`,
+    )
     continue
   }
   console.log(
-    `${file} runs: ${hit ? `the branch changes ${hit}` : "found no origin/master to compare with"}.`,
+    `${file} runs: ${hit ? `the branch changes ${hit}` : `found no ${into} to compare with`}.`,
   )
   workflows.push([file, workflow])
 }
@@ -318,6 +350,10 @@ if (steps.length === 0) {
 
 let done = 0
 const started = performance.now()
+// The whole run is one browser run to the machine: the steps find the slot
+// in their environment, and no other session starts browsers between two
+// of them. See interfaces/scripts/test-slot.ts.
+await holdTestSlot("bun run check")
 for (const step of steps) {
   console.log(`\n▶ ${step.key}`)
   const at = performance.now()
@@ -355,6 +391,10 @@ for (const step of steps) {
 }
 
 const minutes = ((performance.now() - started) / 60000).toFixed(1)
+if (affected)
+  console.log(
+    `\nWith --affected: the browser tests and the model tests ran only for what the branch changes against ${process.env.LOTEK_AFFECTED}. Each of those steps says what it chose.`,
+  )
 console.log(
   `\n${done} of ${steps.length} steps from ${workflows.map(([file]) => file).join(" and ")} are green, in ${minutes} min. Skipped: ${[...SKIPPED.keys()].join(", ")}, and ${actions} steps that set up the CI machine.`,
 )

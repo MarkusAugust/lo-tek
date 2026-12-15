@@ -31,6 +31,8 @@
     font-size: var(--lt-font-size-l);
     font-weight: var(--lt-font-weight-semibold);
     line-height: var(--lt-line-height-compact);
+    /* A long word ran out of the card on a phone. As in the heading. */
+    overflow-wrap: break-word;
   }
 
   /* Only the element counts, so a class on the paragraph wins: `lt-paragraph`

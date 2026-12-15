@@ -122,7 +122,7 @@ pub(crate) fn check_names(
             if let Some((own, range)) = &own {
                 // The template decides the markup in the host: no rule
                 // judges it, WAI-ARIA's below neither.
-                if templated_host(source, nodes, own, *range) {
+                if templated_host(source, nodes, own, range) {
                     done.insert(h);
                     done.extend(own.iter().copied());
                     continue;
@@ -334,21 +334,12 @@ fn indent_before(source: &[u16], at: usize) -> String {
 
 /// Whether there is an icon in the node: an `<svg>`, an `<img>` or `lt-icon`.
 fn icon_inside(nodes: &[Node], n: usize) -> bool {
-    (n + 1..nodes.len())
-        .take_while(|&m| {
-            let mut p = nodes[m].parent;
-            while let Some(i) = p {
-                if i == n {
-                    return true;
-                }
-                p = nodes[i].parent;
-            }
-            false
-        })
-        .any(|m| {
-            matches!(nodes[m].name.as_str(), "svg" | "img")
-                || has_class(&nodes[m], |c| equals(c, "lt-icon"))
-        })
+    // The nodes in it are those after it up to its last: looked up through
+    // the parents of each, a dialog nested a thousand deep took the cube.
+    (n + 1..=nodes[n].last).any(|m| {
+        matches!(nodes[m].name.as_str(), "svg" | "img")
+            || has_class(&nodes[m], |c| equals(c, "lt-icon"))
+    })
 }
 
 #[allow(clippy::too_many_arguments)]

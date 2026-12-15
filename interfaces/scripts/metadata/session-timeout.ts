@@ -9,7 +9,7 @@ export const sessionTimeout: ComponentDoc = {
   element: element<typeof LtSessionTimeout>(
     LT_SESSION_TIMEOUT_TAG,
     "session-timeout",
-    'Warns before a signed-in session expires, and counts down. The renderer writes the dialog and the text inside the element: a `<dialog>` with `.lt-session-timeout__count` for the number, `[role=status]` for the announcement and the buttons in a `<form method="dialog">`. Dispatches `session-warn` when the dialog opens, `session-extend` when the user wants to continue, `session-logout` when the user logs out with a button that closes the dialog, `session-expired` when time is up, and `session-activity` at most once per `activity-interval` while the user is active, so the app can keep the server session alive.',
+    'Warns before a signed-in session expires, and counts down. The renderer writes the dialog and the text inside the element: a `<dialog>` with `.lt-session-timeout__count` for the number, `[role=status]` for the announcement, a hidden `.lt-session-timeout__description` that `aria-describedby` on the dialog points at, and the buttons in a `<form method="dialog">`. Dispatches `session-warn` when the dialog opens, `session-extend` when the user wants to continue, `session-logout` when the user logs out with a button that closes the dialog, `session-expired` when time is up, and `session-activity` at most once per `activity-interval` while the user is active, so the app can keep the server session alive.',
     {
       "warn-at": number("Seconds without activity before the warning appears."),
       "expires-at": number(
@@ -66,6 +66,11 @@ export const sessionTimeout: ComponentDoc = {
         "The announcement. The element is left empty, and the component fills it.",
       content: "none",
     },
+    description: {
+      description:
+        "The dialog's description, which its `aria-describedby` points at: a hidden element, left empty, that the component fills with the paragraph and the time in words, so the time is read as the warning opens.",
+      content: "none",
+    },
     button: {
       description:
         'The buttons in `<form method="dialog">`, which extend the session or log out.',
@@ -107,6 +112,12 @@ export const sessionTimeout: ComponentDoc = {
             "The announcement. Left empty, and the component fills it.",
           content: "none",
         },
+        description: {
+          selector: ".lt-session-timeout__description",
+          description:
+            "The dialog's description, hidden. Left empty, and the component fills it with the time in words.",
+          content: "none",
+        },
         actions: {
           selector: ".lt-session-timeout__actions",
           description: 'The button row, a `<form method="dialog">`.',
@@ -146,6 +157,12 @@ export const sessionTimeout: ComponentDoc = {
           description: "The announcement, which the component fills.",
           content: "none",
         },
+        description: {
+          selector: ".lt-session-timeout__description",
+          description:
+            "The dialog's description, hidden, which the component fills.",
+          content: "none",
+        },
         actions: {
           selector: ".lt-session-timeout__actions",
           description: 'The button row, a `<form method="dialog">`.',
@@ -172,6 +189,11 @@ export const sessionTimeout: ComponentDoc = {
       tags: [{ tag: "p" }, ANY],
     },
     "lt-session-timeout__count": {
+      content: "none",
+      tags: [{ tag: "span" }, ANY],
+      partOf: "lt-session-timeout",
+    },
+    "lt-session-timeout__description": {
       content: "none",
       tags: [{ tag: "span" }, ANY],
       partOf: "lt-session-timeout",
@@ -226,6 +248,9 @@ export const sessionTimeout: ComponentDoc = {
       },
       options: {
         titleId: { hole: "title-id" },
+        descriptionId: {
+          tool: "Left out: the id of the description is made from the heading's.",
+        },
         expiresAt: { tool: "The server says when the session ends." },
       },
       nodes: [
@@ -252,6 +277,7 @@ export const sessionTimeout: ComponentDoc = {
                   ],
                 },
                 { tag: "span", from: ["sessionTimeout.live"] },
+                { tag: "span", from: ["sessionTimeout.description"] },
                 {
                   tag: "form",
                   from: ["sessionTimeout.actions"],
@@ -283,6 +309,7 @@ export const sessionTimeout: ComponentDoc = {
       text: { element: LT_SESSION_TIMEOUT_TAG, part: "text" },
       count: { element: LT_SESSION_TIMEOUT_TAG, part: "count" },
       live: { element: LT_SESSION_TIMEOUT_TAG, part: "status" },
+      description: { element: LT_SESSION_TIMEOUT_TAG, part: "description" },
       actions: null,
       extend: { element: LT_SESSION_TIMEOUT_TAG, part: "button" },
       logout: { element: LT_SESSION_TIMEOUT_TAG, part: "button" },

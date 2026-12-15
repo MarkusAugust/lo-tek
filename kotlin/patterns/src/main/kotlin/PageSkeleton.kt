@@ -18,6 +18,8 @@ private val PLACES = listOf("/incidents" to "Incidents", "/sectors" to "Sectors"
 /** Every page of the app. [at] is the address of the page. */
 fun HTML.page(at: String, heading: String, content: FlowContent.() -> Unit) {
     lang = "en"
+    // The browser's own parts, such as the scrollbars, follow the system too.
+    attributes["data-theme"] = "auto"
     head {
         meta(charset = "utf-8")
         meta(name = "viewport", content = "width=device-width, initial-scale=1")
@@ -60,7 +62,7 @@ fun HTML.page(at: String, heading: String, content: FlowContent.() -> Unit) {
 
         footer {
             p(classes = "width") {
-                lt(Lt.paragraph(size = Size.SMALL))
+                lt(Lt.paragraph(size = ParagraphSize.SMALL))
                 +"Meridian Lattice, operations. The duty crew is on the wire around the clock."
             }
         }
@@ -102,7 +104,7 @@ private fun UL.incident(name: String, reported: String, status: P.() -> Unit) = 
     article {
         lt(Lt.card())
         h3 { lt(Lt.card.title); +name }
-        p { lt(Lt.paragraph(size = Size.SMALL)); +reported }
+        p { lt(Lt.paragraph(size = ParagraphSize.SMALL)); +reported }
         p { status() }
     }
 }
@@ -111,8 +113,6 @@ private fun UL.incident(name: String, reported: String, status: P.() -> Unit) = 
 private fun HEAD.layout() = style {
     unsafe {
         +"""
-        /* The scrollbar and the browser's own controls follow the system too. */
-        html { color-scheme: light dark; }
         body {
           margin: 0;
           background: var(--lt-color-neutral-canvas);

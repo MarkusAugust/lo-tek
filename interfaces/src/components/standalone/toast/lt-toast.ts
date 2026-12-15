@@ -6,7 +6,12 @@ import {
   warnAboutMarkup,
   whenUpgraded,
 } from "../../host-element.js"
-import { TOAST_CLASS, TOAST_CLOSE_CLASS, TOAST_MESSAGE_CLASS } from "./toast.js"
+import {
+  TOAST_CLASS,
+  TOAST_CLOSE_CLASS,
+  TOAST_MESSAGE_CLASS,
+  TOAST_STATUS_CLASS,
+} from "./toast.js"
 
 export const LT_TOAST_TAG = "lt-toast" as const
 
@@ -21,11 +26,45 @@ const DEFAULT_DURATION = 6000
 const DEFAULT_CLOSE_LABEL = DEFAULT_TEXTS.toastClose
 
 /**
- * The attributes that give the region a name, which leaves it silent in
- * Safari: VoiceOver said nothing about any message in a region named by any
- * of them (Safari 27.2, 2026-11-16).
+ * The attributes that made the region itself live, as `lt.toast()` wrote
+ * them before 1.0. With them a message is announced twice, the second time
+ * with its close button.
  */
-const NAMING = ["aria-label", "aria-labelledby", "title"] as const
+const LIVE = ["role", "aria-live", "aria-atomic"] as const
+
+/**
+ * How long the text of a message stays in the status element. Long enough
+ * for every screen reader to have taken it, and short enough that someone
+ * who reads the page line by line meets it only once, in the message.
+ */
+const ANNOUNCED_FOR = 7000
+
+/**
+ * How long the status element stands in the region, empty, before a text is
+ * written into it. A live region that is inserted with its text in it is not
+ * announced, and Safari also misses a text written into one inserted a
+ * moment before: React Aria waits 100 milliseconds for the same reason, as
+ * shorter waits were not announced every time.
+ */
+const SETTLE = 100
+
+/**
+ * What makes the status element live. `status` is atomic by default, and
+ * then every text still in it is read again for each new one.
+ */
+const STATUS_ATTRIBUTES = [
+  ["role", "status"],
+  ["aria-live", "polite"],
+  ["aria-atomic", "false"],
+] as const
+
+/** The text of a message, without its close button. */
+function textOf(message: Element): string {
+  const copy = message.cloneNode(true) as Element
+  for (const close of copy.querySelectorAll(`.${TOAST_CLOSE_CLASS}`))
+    close.remove()
+  return (copy.textContent ?? "").replace(/\s+/g, " ").trim()
+}
 
 export type ShowOptions = {
   /** What the message means. Default: `neutral`. */
@@ -55,17 +94,27 @@ export type ShowOptions = {
  * repair: Firefox passes a message put back to the screen reader again,
  * and it has lost focus.
  *
- * The container is a `role="status"` region, not `role="alert"`. A message
- * that appears in the corner should not interrupt what the screen reader is
- * doing; if the message is important enough to interrupt, it belongs in an
- * [Alert](../../css/alert/alert.js) in the page itself. The region has
- * `aria-atomic="false"`: `status` is atomic by default, and then the whole
- * stack was announced again for every new message.
+ * Each message is announced through a `role="status"` element of the
+ * component's own, hidden from sight, which gets the text of the message
+ * and not its close button. The region with the visible messages is not
+ * live: as a live region, it had a screen reader read "Close message", or
+ * "×", after every message. A status is polite, not `role="alert"`. A
+ * message that appears in the corner should not interrupt what the screen
+ * reader is doing; if the message is important enough to interrupt, it
+ * belongs in an [Alert](../../css/alert/alert.js) in the page itself. The
+ * status element has `aria-atomic="false"`, so only the new text is read,
+ * and not every message that is still there.
  *
- * The region has no name. Safari announces nothing put into a live region
- * with an accessible name, and until 0.45.0 the component named it
- * "Notifications", so VoiceOver in Safari said nothing about any message.
- * The component warns when the markup names it anyway.
+ * The component makes the status element with the first message there is
+ * to announce, not when the region connects: a server renderer such as
+ * React's sends the region empty, and a child it did not render, there
+ * when it hydrates, is a mismatch that has the tree made again. The first
+ * message is therefore announced a tenth of a second after it shows.
+ *
+ * A message the server writes into the region after it connected is
+ * announced the same way, and so is a new text the server writes into a
+ * message in place, as a live region did. One that was there when the page
+ * loaded is not, as a live region does not read what it had from the start.
  *
  * Messages that disappear by themselves are an accessibility trap: someone
  * who reads slowly or uses magnification does not have time to read them. So
@@ -184,6 +233,8 @@ export class LtToast extends HostElement {
       if (!message || message.parentNode === this) continue
       this.insertBefore(message, this.placeFor(message))
     }
+    // The status element too, last, where it is made, once there is one.
+    if (this.status && this.status.parentNode !== this) this.statusElement()
     this.stood = [...this.children]
   }
 
@@ -241,68 +292,212 @@ export class LtToast extends HostElement {
     // In the capture phase, so an app that stops the click inside the
     // message does not leave its close button dead.
     this.addEventListener("click", this.closeFromClick, true)
+    // First, so a status element in the markup is the one put back.
+    this.adoptStatus()
     // The region may have been emptied while it was out of the document.
     this.restoreMessages()
     this.childObserver?.disconnect()
-    this.childObserver = new MutationObserver(() => this.restoreMessages())
-    this.childObserver.observe(this, { childList: true })
-    // If the server wrote the region with lt.toast(), all of this is
-    // already there. Here it is only set when missing, so a plain HTML page
-    // without a builder function also gets a region the screen reader
-    // understands.
+    this.childObserver = new MutationObserver((records) => {
+      this.restoreMessages()
+      this.followOthers(records)
+    })
+    // The whole tree, for a text the server changes inside a message.
+    this.childObserver.observe(this, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    })
     // The class carries the position. It is set here too, so a region
     // without a builder function, or registered under another name, ends up
     // in the corner.
     this.classList.add(TOAST_CLASS)
-    const late = ["role", "aria-live", "aria-atomic"].some(
-      (name) => !this.hasAttribute(name),
-    )
-    if (!this.hasAttribute("role")) this.setAttribute("role", "status")
-    if (!this.hasAttribute("aria-live")) {
-      this.setAttribute("aria-live", "polite")
-    }
-    if (!this.hasAttribute("aria-atomic")) {
-      this.setAttribute("aria-atomic", "false")
-    }
-    this.warnIfNamed()
-    /*
-     * Safari does not take in a `role` or `aria-live` set on a node that
-     * already exists until something else in the tree changes (measured in
-     * Safari 27.2): the messages were shown, and VoiceOver said nothing. A node that is inserted with them is taken in,
-     * so the region is put back where it stands. It connects once more,
-     * finds all three, and stops here.
-     *
-     * The cost is the server's to avoid by writing the role, as `lt.toast()`
-     * does: a message that had focus loses it, and a framework that acts on
-     * insertion, as Datastar does with `data-init`, acts once more.
-     */
-    if (late) this.parentNode?.insertBefore(this, this.nextSibling)
+    // What the messages there now say is not news.
+    for (const message of this.querySelectorAll<HTMLElement>(
+      `:scope > .${TOAST_MESSAGE_CLASS}`,
+    ))
+      if (!this.said.has(message)) this.said.set(message, textOf(message))
+    this.warnIfLive()
   }
 
   /*
-   * A warning, never a removal: the name is the markup's, and taking it
-   * away would fight the framework or morph that wrote it. On connect, and
-   * again on each message, for a name a framework sets later.
+   * A warning, never a removal: the attributes are the markup's, and taking
+   * them away would fight the framework or morph that wrote them. On
+   * connect, and again on each message, for one a framework sets later.
    */
-  private warnIfNamed(): void {
-    if (this.named())
+  private warnIfLive(): void {
+    const live = LIVE.filter((name) => this.hasAttribute(name))
+    if (live.length > 0)
       warnAboutMarkup(
         this,
-        `the region has a name (${NAMING.filter((a) => this.hasAttribute(a)).join(", ")}), ` +
-          "and Safari announces nothing put into a named live region, so VoiceOver " +
-          "says nothing about the messages. Take the name away: a status " +
-          "region needs none.",
-        () => this.named(),
+        `the region has ${live.join(", ")}, as lt.toast() wrote before 1.0. ` +
+          "The component announces each message through a status element of " +
+          "its own, and with the region live as well, a screen reader reads " +
+          "the message twice, the second time with its close button. Take " +
+          "the attributes away.",
+        () => LIVE.some((name) => this.hasAttribute(name)),
       )
   }
 
-  private named(): boolean {
-    return NAMING.some((name) => this.hasAttribute(name))
+  /**
+   * The component's status element, made with the first message to
+   * announce and put back last in the region when an update took it. It is
+   * made with its role, since Safari does not take in a role set on a node
+   * that already exists until something else in the tree changes (Safari
+   * 27.2), and a node inserted with it is taken in.
+   */
+  private status?: HTMLElement
+
+  /** When the status element was last put in the region. */
+  private statusSince = 0
+
+  /**
+   * Takes over a status element that is in the markup, as in a region
+   * copied from the page: htmx keeps a copy for the history, and brings it
+   * back with Back. Its lines are from another page and would stay for
+   * good, since no timer of this one takes them away, so they go. Without
+   * this the region got a second status element.
+   */
+  private adoptStatus(): void {
+    if (this.status?.parentNode === this) return
+    const [found, ...copies] = this.querySelectorAll<HTMLElement>(
+      `:scope > .${TOAST_STATUS_CLASS}`,
+    )
+    // More than one copy would leave the others live, with their old text.
+    for (const copy of copies) if (copy !== this.status) copy.remove()
+    if (!found || found === this.status) return
+    for (const line of [...found.childNodes]) line.remove()
+    // What is missing, as on one written by hand.
+    for (const [name, value] of STATUS_ATTRIBUTES)
+      if (!found.hasAttribute(name)) found.setAttribute(name, value)
+    this.status = found
+    this.statusSince = performance.now()
+  }
+
+  private statusElement(): HTMLElement {
+    let status = this.status
+    // A morph that took the class made the node into something else.
+    if (!status?.classList.contains(TOAST_STATUS_CLASS)) {
+      status = document.createElement("div")
+      // An id the server never sends, as on a message: idiomorph matches a
+      // node without one to the server's first node of the same tag, and
+      // made the status element into the server's message.
+      status.id = uniqueId("lt-toast-status")
+      status.className = TOAST_STATUS_CLASS
+      for (const [name, value] of STATUS_ATTRIBUTES)
+        status.setAttribute(name, value)
+      this.status = status
+    }
+    if (status.parentNode !== this) {
+      this.append(status)
+      this.statusSince = performance.now()
+    }
+    return status
+  }
+
+  /** The text in the status element for each message, while it is there. */
+  private spoken = new Map<HTMLElement, HTMLElement>()
+
+  /**
+   * The text each message had when it was last announced, or when the
+   * region found it. A change the server makes that leaves the text as it
+   * was, as a morph that writes the same text again, is no news.
+   */
+  private said = new WeakMap<Element, string>()
+
+  /** The lines waiting for the status element to settle, in order. */
+  private waiting: Array<[message: HTMLElement, line: HTMLElement]> = []
+
+  private writeTimer?: number
+
+  /** Has a screen reader read the text of `message`, and not its button. */
+  private announce(message: HTMLElement): void {
+    const text = textOf(message)
+    if (text === "" || this.said.get(message) === text) return
+    this.said.set(message, text)
+    // A new text for the same message takes the place of the old one.
+    this.silence(message)
+    const line = document.createElement("p")
+    line.textContent = text
+    this.spoken.set(message, line)
+    this.waiting.push([message, line])
+    if (this.writeTimer === undefined) this.write()
+  }
+
+  /**
+   * Writes the waiting lines into the status element, at once when it has
+   * stood in the region long enough, otherwise once it has.
+   */
+  private write = (settled = false): void => {
+    this.writeTimer = undefined
+    const since = this.statusSince
+    const status = this.statusElement()
+    // A timer that fired is the wait over, whatever the clock says: with a
+    // clock that does not move with the timers, it would wait for ever.
+    const wait = this.statusSince + SETTLE - performance.now()
+    if ((!settled || this.statusSince !== since) && wait > 0) {
+      this.writeTimer = window.setTimeout(() => this.write(true), wait)
+      return
+    }
+    for (const [message, line] of this.waiting.splice(0)) {
+      // Silenced while it waited.
+      if (this.spoken.get(message) !== line) continue
+      status.append(line)
+      window.setTimeout(() => {
+        if (this.spoken.get(message) === line) this.silence(message)
+      }, ANNOUNCED_FOR)
+    }
+  }
+
+  /** Takes the text of `message` out of the status element. */
+  private silence(message: HTMLElement): void {
+    this.spoken.get(message)?.remove()
+    this.spoken.delete(message)
+  }
+
+  /** The message a record inside the region is in, if it is in one. */
+  private messageAround(node: Node): HTMLElement | null {
+    const element = node instanceof Element ? node : node.parentElement
+    const message = element?.closest<HTMLElement>(`.${TOAST_MESSAGE_CLASS}`)
+    return message?.parentNode === this ? message : null
+  }
+
+  /**
+   * A message someone else wrote into the region, as a server does, is
+   * announced as it comes, and its text goes with it. The component's own
+   * are announced by `show()`, and an update that takes one and the
+   * component that puts it back are no news. A new text inside a message
+   * is announced, whoever wrote it.
+   */
+  private followOthers(records: MutationRecord[]): void {
+    for (const record of records) {
+      if (record.target !== this) {
+        // The component's own lines in the status element are not news.
+        if (this.status?.contains(record.target)) continue
+        const message = this.messageAround(record.target)
+        if (message) this.announce(message)
+        continue
+      }
+      for (const node of record.addedNodes)
+        if (
+          node instanceof HTMLElement &&
+          node.classList.contains(TOAST_MESSAGE_CLASS) &&
+          !this.own.includes(node) &&
+          node.parentNode === this
+        )
+          this.announce(node)
+      for (const node of record.removedNodes)
+        if (
+          node instanceof HTMLElement &&
+          !this.own.includes(node) &&
+          node.parentNode !== this
+        )
+          this.silence(node)
+    }
   }
 
   /** Shows a message, and returns the element it was put in. */
   show(message: string, options: ShowOptions = {}): HTMLElement {
-    this.warnIfNamed()
+    this.warnIfLive()
     const {
       color = "neutral",
       duration = this.duration,
@@ -342,6 +537,7 @@ export class LtToast extends HostElement {
     // Now, not when the observer comes round: an update can take the
     // message in the same turn.
     this.stood = [...this.children]
+    this.announce(toast)
 
     // A number written as text, as a Datastar expression or a data
     // attribute gives it, is the number.
@@ -393,8 +589,14 @@ export class LtToast extends HostElement {
      * from: the one below, otherwise the one above.
      */
     const hadFocus = this.holdsFocus(toast)
-    const neighbour = toast.nextElementSibling ?? toast.previousElementSibling
+    // A message, and not the status element after the last one.
+    const isMessage = (node: Element | null) =>
+      node?.classList.contains(TOAST_MESSAGE_CLASS) ? node : null
+    const neighbour =
+      isMessage(toast.nextElementSibling) ??
+      isMessage(toast.previousElementSibling)
     toast.remove()
+    this.silence(toast)
     if (hadFocus) {
       const next = neighbour?.querySelector<HTMLElement>(
         `.${TOAST_CLOSE_CLASS}`,
@@ -412,8 +614,11 @@ export class LtToast extends HostElement {
   clear(): void {
     if (this.holdsFocus(this)) this.restoreFocus()
     this.own = []
-    for (const toast of this.querySelectorAll(`.${TOAST_MESSAGE_CLASS}`)) {
+    for (const toast of this.querySelectorAll<HTMLElement>(
+      `.${TOAST_MESSAGE_CLASS}`,
+    )) {
       toast.remove()
+      this.silence(toast)
     }
   }
 }

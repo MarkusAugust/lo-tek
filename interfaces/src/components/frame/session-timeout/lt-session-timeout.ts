@@ -1,6 +1,7 @@
 import {
   addClass,
   defineElement,
+  documentOf,
   HostElement,
   hasName,
   languageOf,
@@ -18,6 +19,7 @@ import {
   SESSION_LOGOUT,
   SESSION_TIMEOUT_CLASS,
   SESSION_TIMEOUT_COUNT_CLASS,
+  SESSION_TIMEOUT_DESCRIPTION_CLASS,
   SESSION_TIMEOUT_DIALOG_CLASS,
   SESSION_TIMEOUT_TEXT_CLASS,
 } from "./session-timeout.js"
@@ -35,6 +37,7 @@ export const LT_SESSION_TIMEOUT_PARTS = {
   text: `.${SESSION_TIMEOUT_TEXT_CLASS}`,
   count: `.${SESSION_TIMEOUT_COUNT_CLASS}`,
   status: "[role='status']",
+  description: `.${SESSION_TIMEOUT_DESCRIPTION_CLASS}`,
   button: 'form[method="dialog" i] button',
 } as const
 
@@ -134,8 +137,8 @@ function isSeconds(raw: string | null): boolean {
  * `activeElement` is null when focus is outside it. The descent goes from
  * the document in through each open shadow root to the element itself.
  */
-function deepActiveElement(): HTMLElement | null {
-  let active = document.activeElement
+function deepActiveElement(page: Document): HTMLElement | null {
+  let active = page.activeElement
   while (active?.shadowRoot?.activeElement) {
     active = active.shadowRoot.activeElement
   }
@@ -153,26 +156,30 @@ function deepActiveElement(): HTMLElement | null {
  * The renderer writes the dialog and the text, so the warning is in the
  * language the app uses, with the translation tool the app already has. The
  * component keeps time: it counts activity, opens the dialog with
- * `showModal()`, fills in the number and announces the countdown. That is all
- * it writes, along with what a template may have forgotten: the class
- * `lt-session-timeout__dialog` on the dialog, `role="alertdialog"`, and the
- * name from the first heading, with an id on the heading when it lacks one.
+ * `showModal()`, fills in the number, the description and the announcement.
+ * That is all it writes, along with what a template may have forgotten: the
+ * class `lt-session-timeout__dialog` on the dialog, `role="alertdialog"`, and
+ * the name from the first heading, with an id on the heading when it lacks
+ * one.
  *
  * The parts are recognised by what must be there anyway: a `<dialog>` inside
  * the host, `.lt-session-timeout__count` for the number, `[role=status]` for
- * the announcement and the buttons in a `<form method="dialog">`. A button
- * with `value="logout"` logs out. Every other way of closing the dialog,
- * Escape and the button with `value="extend"` included, means "I am here",
- * and extends the session.
+ * the announcement, `.lt-session-timeout__description` for the time in words
+ * that the dialog's `aria-describedby` points at, and the buttons in a
+ * `<form method="dialog">`. A button with `value="logout"` logs out. Every
+ * other way of closing the dialog, Escape and the button with
+ * `value="extend"` included, means "I am here", and extends the session.
  *
  * ```html
  * <lt-session-timeout warn-at="1500" expires-at="1800" data-ignore-morph>
- *   <dialog class="lt-session-timeout__dialog" role="alertdialog" aria-labelledby="session">
+ *   <dialog class="lt-session-timeout__dialog" role="alertdialog" aria-labelledby="session"
+ *           aria-describedby="session-description">
  *     <h2 class="lt-session-timeout__title" id="session">Your session is ending</h2>
  *     <p class="lt-session-timeout__text">
  *       Your session on the Lattice ends in <span class="lt-session-timeout__count" aria-hidden="true"></span>. Unsaved routes will be lost.
  *     </p>
  *     <span class="lt-sr-only" role="status"></span>
+ *     <span class="lt-session-timeout__description" id="session-description" hidden></span>
  *     <form method="dialog" class="lt-session-timeout__actions">
  *       <button class="lt-button" value="extend">Stay connected</button>
  *       <button class="lt-button" data-variant="secondary" value="logout">Log out</button>
@@ -194,6 +201,8 @@ export class LtSessionTimeout extends HostElement {
   ] as const
 
   private ticker?: number
+  /** The document the activity is heard in. See `documentOf()`. */
+  private page?: Document
   private lastActivity = Date.now()
   /**
    * When the component last sent `session-activity`, and whether the user has
@@ -224,6 +233,17 @@ export class LtSessionTimeout extends HostElement {
   /** The id the component gave the heading, so the same one comes back. */
   private titleId?: string
   /**
+   * The id the component gave a description when neither the heading nor
+   * the dialog had an id to derive one from, so the same one comes back.
+   */
+  private descriptionId?: string
+  /**
+   * The seconds left at the last announcement while the warning shows, which
+   * the description says. A morph that empties the description has it
+   * written again from this, and not left empty until the next threshold.
+   */
+  private describedLeft?: number
+  /**
    * The `aria-labelledby` the component wrote on the dialog. Another value
    * there is the renderer's, and stays; the component's own follows the
    * heading, so a patch that replaces the heading does not leave the name
@@ -253,7 +273,13 @@ export class LtSessionTimeout extends HostElement {
         ),
       )
       const attributes = records.some((record) => record.type === "attributes")
-      if (!replaced && !attributes) return
+      // A morph that sends the description empty changes only its text.
+      const described = records.some(
+        (record) =>
+          record.target instanceof Element &&
+          record.target.matches(LT_SESSION_TIMEOUT_PARTS.description),
+      )
+      if (!replaced && !attributes && !described) return
       this.repairOpen()
       /*
        * A morph of the open warning takes the role and the name the component
@@ -265,7 +291,9 @@ export class LtSessionTimeout extends HostElement {
        */
       // A heading the renderer replaced, too.
       const dialog = this.dialog
-      if (dialog?.matches(":modal")) this.wire(dialog)
+      if (!dialog?.matches(":modal")) return
+      this.wire(dialog)
+      this.describeAgain(dialog)
     },
     {
       subtree: true,
@@ -278,6 +306,7 @@ export class LtSessionTimeout extends HostElement {
         "id",
         "aria-labelledby",
         "aria-label",
+        "aria-describedby",
       ],
     },
   )
@@ -312,8 +341,9 @@ export class LtSessionTimeout extends HostElement {
   connectedCallback(): void {
     addClass(this, SESSION_TIMEOUT_CLASS)
 
+    this.page = documentOf(this)
     for (const name of ACTIVITY_EVENTS) {
-      document.addEventListener(name, this.registerActivity, ACTIVITY_OPTIONS)
+      this.page.addEventListener(name, this.registerActivity, ACTIVITY_OPTIONS)
     }
     /*
      * `close` does not bubble, but it passes through the host in the capture
@@ -341,12 +371,13 @@ export class LtSessionTimeout extends HostElement {
 
   disconnectedCallback(): void {
     for (const name of ACTIVITY_EVENTS) {
-      document.removeEventListener(
+      this.page?.removeEventListener(
         name,
         this.registerActivity,
         ACTIVITY_OPTIONS,
       )
     }
+    this.page = undefined
     this.removeEventListener("close", this.handleClose, true)
     this.watch.stop()
     if (this.ticker) window.clearInterval(this.ticker)
@@ -449,6 +480,12 @@ export class LtSessionTimeout extends HostElement {
     )
     warnAboutMarkup(
       this,
+      `found no .${SESSION_TIMEOUT_DESCRIPTION_CLASS} in the dialog. A ` +
+        "screen reader is not told the time left as the warning opens.",
+      () => !this.dialog?.querySelector(LT_SESSION_TIMEOUT_PARTS.description),
+    )
+    warnAboutMarkup(
+      this,
       'found no button in a <form method="dialog">. The user can only ' +
         "extend the session with Escape, and cannot log out from the " +
         "warning.",
@@ -475,6 +512,88 @@ export class LtSessionTimeout extends HostElement {
       return title.id
     })
     if (name === "none") this.warnNameless()
+    this.wireDescription(dialog)
+  }
+
+  /**
+   * Points the dialog at the description, as `lt.sessionTimeout()` does, so
+   * a template without it gets the same wiring: an id on the description
+   * when it has none, and `aria-describedby` when the renderer wrote none.
+   * The id goes on a hidden element the user cannot be in. It is the
+   * heading's id with `-description` after it, as the builder function
+   * derives it, else the dialog's. A random id per node changed on every
+   * morph: the server's markup has no id there, so idiomorph and Datastar
+   * replace the node, and the new node got a new id and the dialog a new
+   * `aria-describedby`. An `aria-describedby` the renderer wrote stays, as
+   * the name does.
+   */
+  private wireDescription(dialog: HTMLDialogElement): void {
+    const NAME = "aria-describedby"
+    const description = dialog.querySelector(
+      LT_SESSION_TIMEOUT_PARTS.description,
+    )
+    if (description && !description.id)
+      setAttr(description, "id", this.idForDescription(dialog, description))
+    const current = dialog.getAttribute(NAME)?.trim() || null
+    const ours =
+      current !== null &&
+      this.own.knows(dialog, NAME) &&
+      this.own.serverWord(dialog, NAME) === null
+    if (current !== null && !ours) {
+      this.own.forget(dialog, NAME)
+      return
+    }
+    if (!description) {
+      if (ours) this.own.release(dialog, NAME)
+      return
+    }
+    this.own.write(dialog, NAME, description.id, { server: null, mark: true })
+  }
+
+  /**
+   * `<heading id>-description` or `<dialog id>-description`, unless another
+   * element on the page has that id already. Otherwise an id the component
+   * keeps, which is the same through every morph.
+   */
+  private idForDescription(
+    dialog: HTMLDialogElement,
+    description: Element,
+  ): string {
+    const root = this.getRootNode() as Document | ShadowRoot
+    for (const base of [
+      dialog.querySelector(LT_SESSION_TIMEOUT_PARTS.title)?.id,
+      dialog.id,
+    ]) {
+      if (!base) continue
+      const id = `${base}-description`
+      const taken = root.getElementById?.(id) ?? null
+      if (taken === null || taken === description) return id
+    }
+    this.descriptionId ??= uniqueId("lt-session-timeout-description")
+    return this.descriptionId
+  }
+
+  /** Whether the dialog's `aria-describedby` points at its description. */
+  private described(dialog: HTMLDialogElement): boolean {
+    const id = dialog.querySelector(LT_SESSION_TIMEOUT_PARTS.description)?.id
+    return (
+      !!id &&
+      (dialog.getAttribute("aria-describedby") ?? "").split(/\s+/).includes(id)
+    )
+  }
+
+  /**
+   * Writes the description again after a morph sent it empty, since the
+   * renderer does not write its text. Not the status: text written into it
+   * again is announced again.
+   */
+  private describeAgain(dialog: HTMLDialogElement): void {
+    if (this.describedLeft === undefined) return
+    const description = dialog.querySelector(
+      LT_SESSION_TIMEOUT_PARTS.description,
+    )
+    if (description?.textContent !== "") return
+    setText(description, this.sentence(dialog, this.describedLeft))
   }
 
   /**
@@ -541,9 +660,15 @@ export class LtSessionTimeout extends HostElement {
     const dialog = event.target
     if (!(dialog instanceof HTMLDialogElement) || dialog !== this.dialog) return
     this.shownDialog = undefined
+    this.describedLeft = undefined
 
-    const live = dialog.querySelector(LT_SESSION_TIMEOUT_PARTS.status)
-    if (live) setText(live, "")
+    for (const part of [
+      LT_SESSION_TIMEOUT_PARTS.status,
+      LT_SESSION_TIMEOUT_PARTS.description,
+    ]) {
+      const filled = dialog.querySelector(part)
+      if (filled) setText(filled, "")
+    }
     this.previousFocus?.focus()
     this.previousFocus = null
 
@@ -618,33 +743,59 @@ export class LtSessionTimeout extends HostElement {
     this.show(dialog, left, crossed)
   }
 
-  /** Writes the number, and the announcement when `announce` is true. */
+  /**
+   * Writes the number, and when `announce` is true the announcement and the
+   * description.
+   *
+   * The description is what the dialog's `aria-describedby` points at, and
+   * says the time as the warning opens: an `alertdialog` is read with its
+   * name and description as the focus moves into it. The status alone did
+   * not, since it is filled before the dialog opens, and a live region that
+   * appears full has not changed: Firefox and VoiceOver said nothing. It
+   * says the last time announced, as the status does, so it does not change
+   * every second.
+   *
+   * As the warning `opens`, the status is left empty when the description
+   * is wired: Chromium read both, and said the sentence twice. Without the
+   * description the status is all there is, and it is written.
+   */
   private show(
     dialog: HTMLDialogElement,
     left: number,
     announce: boolean,
+    opens = false,
   ): void {
     const count = dialog.querySelector(LT_SESSION_TIMEOUT_PARTS.count)
     if (count) setText(count, clock(left))
     if (!announce) return
 
     const live = dialog.querySelector(LT_SESSION_TIMEOUT_PARTS.status)
-    if (!live) return
+    const description = dialog.querySelector(
+      LT_SESSION_TIMEOUT_PARTS.description,
+    )
+    if (!live && !description) return
+    const sentence = this.sentence(dialog, left)
+    if (description) {
+      setText(description, sentence)
+      this.describedLeft = left
+    }
+    if (live && !(opens && this.described(dialog))) setText(live, sentence)
+  }
+
+  /**
+   * The announcement: the paragraph, with the number spoken. That way it is
+   * in the language the renderer wrote, without a separate text for the
+   * screen reader. Without a paragraph holding the number, the duration is
+   * read on its own.
+   */
+  private sentence(dialog: HTMLDialogElement, left: number): string {
+    const count = dialog.querySelector(LT_SESSION_TIMEOUT_PARTS.count)
     const duration = spoken(left, languageOf(this))
-    /*
-     * The announcement is the paragraph, with the number spoken. That way it is
-     * in the language the renderer wrote, without a separate text for the
-     * screen reader. Without a paragraph holding the number, the duration is
-     * read on its own.
-     */
     const text = dialog.querySelector(LT_SESSION_TIMEOUT_PARTS.text)
     // If the number is outside the paragraph, the paragraph would be read without a number.
-    if (!text || !count || !text.contains(count)) {
-      setText(live, duration)
-      return
-    }
-    const sentence = readAloud(text, count, duration)
-    setText(live, sentence.replace(/\s+/g, " ").trim())
+    return !text || !count || !text.contains(count)
+      ? duration
+      : readAloud(text, count, duration).replace(/\s+/g, " ").trim()
   }
 
   private openDialog(left: number, continuing = false): void {
@@ -682,15 +833,16 @@ export class LtSessionTimeout extends HostElement {
      * goes back to where it was before that warning, not to `<body>`, where
      * it is now, and `session-warn` has been sent already.
      */
-    if (!continuing) this.previousFocus = deepActiveElement()
+    if (!continuing) this.previousFocus = deepActiveElement(documentOf(this))
     /*
      * The text must be in place before the dialog opens, since `alertdialog` is
-     * announced as it appears. The number in the paragraph is `aria-hidden`, so
-     * without the announcement here the screen reader heard the paragraph
-     * without a number, and the first number came only at the next threshold,
-     * minutes later.
+     * read with its description as it appears. The number in the paragraph is
+     * `aria-hidden`, so without the sentence here the screen reader heard the
+     * paragraph without a number, and the first number came only at the next
+     * threshold, minutes later. `wire()` above has pointed the dialog at the
+     * description, so `show()` knows whether the status must say it instead.
      */
-    this.show(dialog, left, true)
+    this.show(dialog, left, true, true)
     this.previousLeft = left
     // Activity before the warning is already counted in the clock here. Sent
     // while the warning is showing, it kept the server session alive while the

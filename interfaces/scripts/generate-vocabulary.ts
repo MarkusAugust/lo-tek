@@ -256,25 +256,46 @@ function idsIn(body: string): string[] {
 }
 
 /**
- * The pointers to an id: `for`, `aria-labelledby`, `aria-controls`,
- * `popovertarget` and `href="#…"`. `write(name, value)` rewrites the attribute
- * where the value is the id.
+ * The attributes that point to an id: every one in HTML and ARIA that takes
+ * an id or a list of them. A pointer left out of this list kept the recipe's
+ * id while the id itself became a place to fill in, so the snippet pointed
+ * at nothing (`aria-describedby` in the session timeout).
  */
-function mirror(
-  body: string,
-  id: string,
-  write: (attribute: string, prefix: string) => string,
-): string {
-  const esc = escapeRegex(id)
+const ID_POINTERS = [
+  "for",
+  "form",
+  "list",
+  "headers",
+  "popovertarget",
+  "commandfor",
+  "aria-activedescendant",
+  "aria-controls",
+  "aria-describedby",
+  "aria-details",
+  "aria-errormessage",
+  "aria-flowto",
+  "aria-labelledby",
+  "aria-owns",
+]
+
+/**
+ * The pointers to an id, in `ID_POINTERS` and `href="#…"`, with `place`
+ * where the id was, also when it is one of several in a list.
+ */
+function mirror(body: string, id: string, place: string): string {
   return body
     .replace(
-      new RegExp(
-        `\\b(for|aria-labelledby|aria-controls|popovertarget)="${esc}"`,
-        "g",
-      ),
-      (_, attribute: string) => write(attribute, ""),
+      new RegExp(`\\b(${ID_POINTERS.join("|")})="([^"]*)"`, "g"),
+      (whole, attribute: string, value: string) => {
+        const ids = value.split(" ")
+        if (!ids.includes(id)) return whole
+        return `${attribute}="${ids.map((t) => (t === id ? place : t)).join(" ")}"`
+      },
     )
-    .replace(new RegExp(`\\bhref="#${esc}"`, "g"), () => write("href", "#"))
+    .replace(
+      new RegExp(`\\bhref="#${escapeRegex(id)}"`, "g"),
+      () => `href="#${place}"`,
+    )
 }
 
 /**
@@ -294,11 +315,7 @@ function withTabstops(body: string): string {
       new RegExp(`\\bid="${escapeRegex(id)}"`, "g"),
       () => `id="$${n}"`,
     )
-    out = mirror(
-      out,
-      id,
-      (attribute, prefix) => `${attribute}="${prefix}$${n}"`,
-    )
+    out = mirror(out, id, `$${n}`)
   })
   return out
 }
@@ -471,11 +488,7 @@ export function liveTemplates(): string {
         new RegExp(`\\bid="${escapeRegex(id)}"`, "g"),
         () => `id="$${name}$"`,
       )
-      body = mirror(
-        body,
-        id,
-        (attribute, prefix) => `${attribute}="${prefix}$${name}$"`,
-      )
+      body = mirror(body, id, `$${name}$`)
       // Empty, as in the snippets: see `withTabstops`.
       return `    <variable name="${name}" expression="" defaultValue="" alwaysStopAt="true" />`
     })
@@ -625,7 +638,7 @@ const STRUCTURAL = [":not(", ":has("]
  * otherwise never report. A text in `SHOWN_IN_A_STATE` is left out, since
  * no markup says where it is.
  */
-function textsInCss(
+export function textsInCss(
   css: string,
   file: string,
 ): { name: string; text: ManifestCssText }[] {

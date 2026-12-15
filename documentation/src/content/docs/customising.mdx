@@ -105,7 +105,7 @@ dialog.lt-dialog:not([open]):not(:is(:popover-open)) {
 
 ## Light and dark
 
-The components follow the light or dark setting in the user's system. LO-TEK does not set a background on the page itself, so you do that. Without it, a user with a dark system gets light text on a white page.
+The components follow the light or dark setting in the user's system. LO-TEK does not set a background on the page itself, so you do that. Without it, the page has the browser's own background, which is not the one LO-TEK's colours are made for. Write `data-theme="auto"` on `<html>` as well, so the browser's own parts follow the system too, as [below](#scrollbars-calendars-and-lists).
 
 ```css
 body {
@@ -114,7 +114,7 @@ body {
 }
 ```
 
-If the page should always have the same theme, set `data-theme` to `light` or `dark` on `<html>`:
+If the page should always have the same theme, set `data-theme` to `light` or `dark` on `<html>` instead, and not on `<body>`, since the window's scrollbars follow `<html>`:
 
 ```html
 <html data-theme="light">
@@ -134,9 +134,25 @@ If the page should always have the same theme, set `data-theme` to `light` or `d
 
 A component that has `data-theme` itself, such as a card, keeps its own background. So does an element you have given one, unless your CSS is in a layer before `lotek`.
 
+A link, a button or a card you can click takes its theme from an element around it, with 4 pixels of room, the width and the offset of LO-TEK's own ring:
+
+```html
+<div data-theme="dark" class="claim">
+	<a class="lt-card" data-interactive href="/claims/av-2079-0481">Claim AV-2079-0481</a>
+</div>
+```
+
+```css
+.claim {
+	padding: 4px;
+}
+```
+
+The focus ring is drawn outside the element, on what is around it, and with `data-theme` `light` or `dark` on the element itself it would have the colour of the other theme there.
+
 ### A colour for each theme
 
-A colour you set on `:root` is the same in both themes, and it does not reach an element with `data-theme`, since that element gets all of LO-TEK's colours anew. To have one value for each theme, and have them apply everywhere, write these four rules:
+A colour you set on `:root` is the same in both themes, and it does not reach an element with `data-theme` `light` or `dark`, since that element gets all of LO-TEK's colours anew. To have one value for each theme, and have them apply everywhere, write these four rules:
 
 ```css
 :root {
@@ -168,19 +184,13 @@ A colour you set on `:root` is the same in both themes, and it does not reach an
 
 `screen` is there because browsers leave out the backgrounds on paper. LO-TEK is therefore always light when the page is printed, and your colours should be too.
 
-`--lt-focus-ring`, `--lt-color-disabled-surface` and `--lt-color-disabled-text` are also set anew by `data-theme`, so write those in all four rules as well.
+`--lt-focus-ring`, `--lt-color-disabled-surface`, `--lt-color-disabled-text` and the icons, such as `--lt-icon-check` and `--lt-icon-dash`, are also set anew by `data-theme` `light` or `dark`, so write those in all four rules as well.
 
 ### Scrollbars, calendars and lists
 
-The browser draws some things itself, such as scrollbars, the calendar of a date field and the list of a `<select>`. The CSS property `color-scheme` decides whether they are light or dark. LO-TEK sets it where a theme has been chosen, with `data-theme` or in a theme picker. It does not set it on a page that only follows the system, and there they stay light. If you have such a page, write this yourself:
+The browser draws some things itself, such as scrollbars, the calendar of a date field and the list of a `<select>`. The CSS property `color-scheme` decides whether they are light or dark. LO-TEK sets it where the page has chosen: with `data-theme`, with `auto` to the system's, and with a theme picker. Without a choice it sets nothing, since the page may not be yours. Do not write it yourself: outside a layer it wins over a choice.
 
-```css
-:root {
-	color-scheme: light dark;
-}
-```
-
-Leave it out if you have a theme picker. Your rule would win over the one the picker sets, and the scrollbars would follow the system and not the user's choice.
+A frame from another site that is meant to be see-through, such as a payment field, is drawn with a white background when its page and yours have different schemes. Give the frame the scheme of its page, such as `iframe.payment { color-scheme: light }`.
 
 ## LO-TEK in a page you do not control
 
@@ -192,7 +202,7 @@ You may be building something that is shown inside a page others have made. Two 
 </div>
 ```
 
-`data-theme` gives your part a fixed theme, whatever the system is set to. Do not set it on `<html>`, since that belongs to the page around you.
+`data-theme` gives your part a fixed theme, whatever the system is set to, or `auto` to follow the system, or the theme it is inside: a `data-theme` `light` or `dark` around it, or the choice of a theme picker. Your part gets its own background and text colour either way. Do not set it on `<html>`, since that belongs to the page around you. LO-TEK reads `data-theme` `light`, `dark` and `auto` wherever they are, also on the page around you.
 
 `data-lt-boundary` stops the CSS of the page at your element. Such a page often has rules like `button { background: none }`, and since they are not in a layer, they win over LO-TEK. The attribute is part of `lotek.css`. If you import the stylesheets one by one, you need `@lo-tek/interfaces/boundary.css` too. This is what it does inside your element:
 

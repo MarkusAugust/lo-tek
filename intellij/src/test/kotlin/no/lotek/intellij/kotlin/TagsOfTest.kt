@@ -22,6 +22,7 @@ class TagsOfTest : TestCase() {
             ".lt-error-text[data-variant='warning']" to null,
             ".lt-help-text" to null,
             ".lt-session-timeout__count" to null,
+            ".lt-session-timeout__description" to null,
             ".lt-session-timeout__text" to null,
             ".lt-suggestion__empty" to null,
             ".lt-table__content" to null,

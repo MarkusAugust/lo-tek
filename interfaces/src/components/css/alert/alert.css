@@ -16,6 +16,9 @@
        themes. */
     border-inline-start: var(--lt-alert-accent, var(--lt-spacing-1)) solid
       var(--lt-color-neutral-text);
+    /* A long word ran out of the alert on a phone, in the title and in the
+       message. As in the heading. */
+    overflow-wrap: break-word;
   }
 
   .lt-alert__title {

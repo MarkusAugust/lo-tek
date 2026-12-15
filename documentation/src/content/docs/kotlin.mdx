@@ -8,13 +8,13 @@ This page is for an app on the JVM that writes its own HTML, for example with Kt
 ```kotlin
 // build.gradle.kts
 dependencies {
-    implementation("io.github.markusaugust:lo-tek-interfaces:VERSION")
+    implementation("no.sobernetics:lo-tek-interfaces:VERSION")
     // Only when you use kotlinx.html. It brings the package above with it.
-    implementation("io.github.markusaugust:lo-tek-kotlinx-html:VERSION")
+    implementation("no.sobernetics:lo-tek-kotlinx-html:VERSION")
 }
 ```
 
-The package needs Java 21 or newer. A version number means the same LO-TEK here as on npm, but not every version on npm is also on Maven Central. If yours is not [on Central](https://central.sonatype.com/artifact/io.github.markusaugust/lo-tek-interfaces), use the newest one that is.
+The package needs Java 21 or newer. A version number means the same LO-TEK here as on npm, but not every version on npm is also on Maven Central. If yours is not [on Central](https://central.sonatype.com/artifact/no.sobernetics/lo-tek-interfaces), use the newest one that is. Versions up to 0.51.0 are under the group `io.github.markusaugust`, and the plugin under the id `io.github.markusaugust.lo-tek`.
 
 ## Load the CSS and the web components
 
@@ -208,7 +208,7 @@ The plugin checks the template files when you build, without a test that renders
 ```kotlin
 // build.gradle.kts
 plugins {
-    id("io.github.markusaugust.lo-tek") version "VERSION"
+    id("no.sobernetics.lo-tek") version "VERSION"
 }
 
 lotek {
@@ -225,7 +225,7 @@ lotek {
 
 Write `rendered = true` in `lotek { }` when the files are whole pages. The plugin is on Maven Central, and Gradle finds it there without a `pluginManagement` block.
 
-If you have [taken over a component](../command-line/#takeover), add its fragment to `manifests`. Then the plugin and [the editor](../the-editor/) know it too. A test has to read the manifest from the file, and wait for the task that writes it:
+If you have [taken over a component](../command-line/#takeover), add its fragment to `manifests`. Then the plugin and [the editor](../the-editor/) know it too. The copy of a CSS component works as it is. A web component is copied as TypeScript, which needs a build step before a browser runs it. A test has to read the manifest from the file, and wait for the task that writes it:
 
 ```kotlin
 lotek {
@@ -253,3 +253,5 @@ An editor or a design tool on the JVM can ask the package what the design system
 | `Anatomies.variants(anatomy, instance)` | The component with each of its alternatives and optional parts |
 | `Anatomies.render(Lotek.manifest, "tabs", instance)` | The HTML for it |
 | `Anatomies.canDrop(Lotek.manifest, name, path)` | Whether a component can be dropped in a place, and why not when it cannot |
+
+The `Anatomies` calls are not covered by the [1.0 promise](/changelog/) yet, and can change in a minor version.

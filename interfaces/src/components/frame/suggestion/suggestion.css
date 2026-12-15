@@ -34,7 +34,12 @@
      Without the popover, as in a list no web component has handled, it sits
      in the flow below the field. `--lt-suggestion-left` is the distance from
      the left edge of the viewport; in a right-to-left document it is flipped
-     below, as in `<lt-popover>`. */
+     below, as in `<lt-popover>`. While no part of the field can be seen,
+     because it is scrolled out of its box or out of the window, the web
+     component sets `--lt-suggestion-clip` and the list is shrunk away as
+     `.lt-sr-only` is: it is still open, and a screen reader is told what it
+     was told before. `visibility: hidden` would take it from the screen
+     reader too. */
   .lt-suggestion__list:popover-open,
   .lt-suggestion__empty:popover-open {
     position: fixed;
@@ -43,6 +48,7 @@
     inset-inline-start: var(--lt-suggestion-left, 0);
     inline-size: var(--lt-suggestion-width, auto);
     margin: 0;
+    clip-path: var(--lt-suggestion-clip, none);
   }
 
   .lt-suggestion__list:popover-open:dir(rtl),

@@ -43,6 +43,7 @@ import {
   exploreSequences,
   exploreStates,
   type Model,
+  pointer,
   settle,
   unchecked,
 } from "../../../testing/model"
@@ -51,7 +52,7 @@ import { markupBlocks } from "../../../testing/recipes"
 import { renderedMarkup } from "../../../testing/rendered"
 import { type Replacement, replace } from "../../../testing/update"
 import { defineLtTerm } from "./lt-term"
-import { term, termWithState } from "./term"
+import { term } from "./term"
 
 import "../../../tokens/tokens.css"
 import "./term.css"
@@ -90,13 +91,13 @@ if (
   !ENTRY_ID ||
   !TERM_TEXT ||
   !RECIPE_BLOCK.includes(ENTRY_TAG) ||
-  /class=|aria-/.test(WORD_TAG)
+  /class=|aria-(?!expanded="false")/.test(WORD_TAG)
 )
   throw new Error("the recipe is not a bare link to an entry with an id")
 
-/** What `lt.term()` writes, and with the state `/react` adds. */
-const builder = (state: boolean) => {
-  const sets = state ? termWithState({ id: ENTRY_ID }) : term({ id: ENTRY_ID })
+/** What `lt.term()` writes, with the state, as `/react` does too. */
+const builder = () => {
+  const sets = term({ id: ENTRY_ID })
   return swap(
     swap(RECIPE_BLOCK, WORD_TAG, `<a ${attr(sets.word)}>`),
     ENTRY_TAG,
@@ -112,9 +113,13 @@ const article = (content: string) =>
 /** What the server can send: the whole article. */
 const VERSIONS: Record<string, string> = {
   recipe: article(RECIPE_BLOCK),
-  builder: article(builder(false)),
-  // With `aria-expanded="false"`, as `/react` writes it.
-  state: article(builder(true)),
+  builder: article(builder()),
+  // All the component writes on the link while the card is closed: what
+  // `lt.term()` and `/react` write, sent as the markup that says everything.
+  state: article(builder()),
+  // A bare link, as a hand-written template or an older recipe sends it: no
+  // aria-expanded on the word.
+  bare: article(swap(builder(), / aria-expanded="false"/, "")),
   // The explanation changed.
   text: article(
     swap(RECIPE_BLOCK, /<\/dd>/, " It is reviewed every year.</dd>"),
@@ -457,14 +462,14 @@ async function apply(step: Step): Promise<void> {
       if (a) a.innerHTML = INFO[step.send].inner
     } else replace(step.way, ARTICLE_ID, VERSIONS[step.send])
     if (under && (step.way === "innerHTML" || step.way === "outerHTML"))
-      await userEvent.hover(outside())
+      await pointer.hover(outside())
     return
   }
   expectation = expectAction(current, step.user)
   const word = wordOf()
   switch (step.user) {
     case "click word":
-      if (word) await userEvent.click(word)
+      if (word) await pointer.click(word)
       break
     case "tap word":
       // A finger: `pointerType` "touch", and the tap's click.
@@ -474,25 +479,25 @@ async function apply(step: Step): Promise<void> {
       word?.click()
       break
     case "click outside":
-      await userEvent.click(outside())
+      await pointer.click(outside())
       break
     case "click in card": {
       const card = openEntries()[0] ?? targetOf()
       const dt = card?.querySelector("dt")
-      if (dt) await userEvent.click(dt)
-      else await userEvent.click(outside())
+      if (dt) await pointer.click(dt)
+      else await pointer.click(outside())
       break
     }
     case "hover word":
-      if (word) await userEvent.hover(word)
+      if (word) await pointer.hover(word)
       break
     case "hover card": {
       const card = openEntries()[0] ?? targetOf()
-      await userEvent.hover(card?.querySelector("dt") ?? outside())
+      await pointer.hover(card?.querySelector("dt") ?? outside())
       break
     }
     case "hover outside":
-      await userEvent.hover(outside())
+      await pointer.hover(outside())
       break
     case "Enter":
       await userEvent.keyboard("{Enter}")
@@ -836,7 +841,7 @@ const model: Model<Step, Snapshot, Context> = {
     document.body.innerHTML =
       '<div id="lt-park" style="position: fixed; inset-block-end: 0; inset-inline-end: 0; inline-size: 8px; block-size: 8px"></div>'
     vi.useRealTimers()
-    await userEvent.hover(document.getElementById("lt-park") as HTMLElement)
+    await pointer.hover(document.getElementById("lt-park") as HTMLElement)
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
     current = INITIAL
   },

@@ -17,6 +17,7 @@
  * memory cannot be copied. Nothing here knows a component; each test brings
  * its steps, its snapshot and its invariants.
  */
+import { userEvent } from "vitest/browser"
 import { mount } from "./a11y"
 import { renderedMarkup } from "./rendered"
 
@@ -65,6 +66,25 @@ export const settle = () =>
     waiting.push(done)
     channel.port2.postMessage(null)
   })
+
+/**
+ * The mouse, as the model tests use it: Playwright's click and hover, with
+ * `force`.
+ *
+ * Without it, Playwright first waits for the element to keep its box over
+ * two animation frames. That wait was most of a click, 25 ms against 7 for
+ * a key press, and the tests click and hover thousands of times: two thirds
+ * of lt-term's 171 s in Chromium (2026-12-12). A round trip to Playwright is
+ * also what grows most with the load on the machine: with the browser held
+ * to the CPU's background share, a click took 537 ms and a snapshot read in
+ * the page 1.9 ms, and the tests ran into their deadlines. The models choose
+ * only elements a user can reach, and nothing in them moves, so the wait
+ * checked nothing. A click on an element that is not rendered still throws.
+ */
+export const pointer = {
+  click: (element: Element) => userEvent.click(element, { force: true }),
+  hover: (element: Element) => userEvent.hover(element, { force: true }),
+}
 
 /**
  * Which node each element is: a number given the first time a replay sees

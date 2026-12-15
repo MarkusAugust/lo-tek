@@ -7,7 +7,7 @@ plugins {
     id("com.vanniktech.maven.publish") version "0.37.0"
 }
 
-group = "io.github.markusaugust"
+group = "no.sobernetics"
 
 // The version is in `gradle.properties`, and is the same as the npm package's.
 
@@ -54,7 +54,7 @@ java {
  * Everything the package is built from comes from the npm package for the
  * same version: the core, the manifest and the files for the browser. The
  * build therefore needs neither Rust nor Bun, and
- * `io.github.markusaugust:lo-tek-interfaces` is built from exactly the files
+ * `no.sobernetics:lo-tek-interfaces` is built from exactly the files
  * `@lo-tek/interfaces` with the same version consists of.
  *
  * Without `-Plotek.package` the version is fetched from npm. Between two
@@ -214,6 +214,12 @@ val signeringsnokkel = providers.gradleProperty("signingInMemoryKey").orNull?.is
 val published = listOf(rootProject, project(":kotlinx-html"), project(":cli"), project(":gradle-plugin"))
 configure(published) {
     pluginManager.apply("com.vanniktech.maven.publish")
+    // MIT asks for the licence text to follow every copy, and the POM only names it.
+    // Every jar, the sources and the javadoc included, has it in `META-INF`. The
+    // javadoc jar is not a `bundling.Jar`, so the type is the one both extend.
+    tasks.withType<org.gradle.jvm.tasks.Jar>().configureEach {
+        from(rootProject.rootDir.resolve("../LICENSE")) { into("META-INF") }
+    }
     extensions.configure<MavenPublishBaseExtension> {
         publishToMavenCentral()
         if (signeringsnokkel) signAllPublications()
@@ -252,4 +258,40 @@ configure(published) {
             }
         }
     }
+}
+
+/*
+ * `PublishedJarsTest` opens every jar the publications above send to Maven
+ * Central, read from the publications themselves so that a jar added to one
+ * is held to the same. The publications are made when the projects are
+ * evaluated, so they are read when the test runs.
+ */
+val publishedJars = provider {
+    published.flatMap { module ->
+        module.extensions.getByType<PublishingExtension>().publications.withType<MavenPublication>().flatMap { publication ->
+            publication.artifacts.filter { it.extension == "jar" }.map { publication.artifactId to it }
+        }
+    }
+}
+tasks.test {
+    dependsOn(publishedJars.map { jars -> jars.map { it.second.buildDependencies } })
+    // The jars and the text as inputs, or a jar built again without the file leaves the test up to date.
+    inputs.files(publishedJars.map { jars -> jars.map { it.second.file } }).withPathSensitivity(PathSensitivity.NONE)
+    inputs.file(rootDir.resolve("../LICENSE")).withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("licence", rootDir.resolve("../LICENSE").absolutePath)
+    // `lotek.jar` as the release builds it, and what `:cli` bundles in it.
+    val cli = project(":cli")
+    val fatJar = cli.tasks.named<Jar>("fatJar")
+    dependsOn(fatJar)
+    inputs.file(fatJar.flatMap { it.archiveFile }).withPathSensitivity(PathSensitivity.NONE)
+    val bundled = cli.configurations.named("runtimeClasspath").flatMap { it.incoming.artifacts.resolvedArtifacts }.map { artifacts ->
+        artifacts.mapNotNull { it.id.componentIdentifier as? org.gradle.api.artifacts.component.ModuleComponentIdentifier }.joinToString(",") { "${it.group}:${it.module}" }
+    }
+    jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-DlotekJar=${fatJar.get().archiveFile.get().asFile.absolutePath}", "-Dbundled=${bundled.get()}") })
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            val jars = publishedJars.get().joinToString(File.pathSeparator) { (id, artifact) -> "$id@${artifact.classifier.orEmpty()}=${artifact.file.absolutePath}" }
+            listOf("-DpublishedJars=$jars")
+        },
+    )
 }

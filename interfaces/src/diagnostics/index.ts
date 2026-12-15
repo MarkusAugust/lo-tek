@@ -32,6 +32,7 @@ export type {
   ManifestAnatomyHoleDeclaration,
   ManifestAnatomyNode,
   ManifestAnatomyOption,
+  ManifestAnatomyWhen,
   ManifestAttribute,
   ManifestBuilder,
   ManifestBuilderOptionType,
@@ -52,7 +53,7 @@ export type {
   ManifestTokens,
 } from "../vocabulary/types.js"
 
-import { defaultCore } from "./default-core.js"
+import { checkingCore } from "./default-core.js"
 
 export {
   type Core,
@@ -90,6 +91,12 @@ export type DiagnoseOptions = {
    * taken-over component without the CSS getting it.
    */
   css?: string[]
+  /**
+   * The text of a `manifest.json` to check against instead of the one in the
+   * package: the one `lotek manifest` writes, with the components the project
+   * has taken over. A manifest the core cannot read throws, with the reason.
+   */
+  manifest?: string
 }
 
 /** Every finding in the text: the vocabulary, for a template or a fragment of a page. */
@@ -97,9 +104,10 @@ export function diagnoseMarkup(
   text: string,
   options: DiagnoseOptions = {},
 ): Finding[] {
+  const core = checkingCore(options.manifest)
   return options.css
-    ? defaultCore().diagnoseStyled(text, options.css, false)
-    : defaultCore().diagnoseMarkup(text)
+    ? core.diagnoseStyled(text, options.css, false)
+    : core.diagnoseMarkup(text)
 }
 
 /**
@@ -120,9 +128,10 @@ export function diagnosePage(
   text: string,
   options: DiagnoseOptions = {},
 ): Finding[] {
+  const core = checkingCore(options.manifest)
   return options.css
-    ? defaultCore().diagnoseStyled(text, options.css, true)
-    : defaultCore().diagnosePage(text)
+    ? core.diagnoseStyled(text, options.css, true)
+    : core.diagnosePage(text)
 }
 
 /** What `diagnoseRendered` needs from a page: `evaluate`, as in Playwright. */
@@ -184,9 +193,13 @@ export const READ_RENDERED_PAGE = async (): Promise<{
  * expect(await diagnoseRendered(page)).toEqual([])
  * ```
  *
- * `page` is a Playwright page, or anything with `evaluate`.
+ * `page` is a Playwright page, or anything with `evaluate`. `manifest` is as
+ * for `diagnoseMarkup`.
  */
-export async function diagnoseRendered(page: RenderedPage): Promise<Finding[]> {
+export async function diagnoseRendered(
+  page: RenderedPage,
+  options: Pick<DiagnoseOptions, "manifest"> = {},
+): Promise<Finding[]> {
   const { html, css } = await page.evaluate(READ_RENDERED_PAGE)
-  return defaultCore().diagnoseStyled(html, css, true)
+  return checkingCore(options.manifest).diagnoseStyled(html, css, true)
 }

@@ -27,6 +27,7 @@ import { radio } from "./components/css/radio/radio.js"
 import { search } from "./components/css/search/search.js"
 import { select } from "./components/css/select/select.js"
 import {
+  checkedIds,
   fieldStates,
   isFieldState,
   isRequiredMarker,
@@ -45,7 +46,10 @@ import { toggleGroup } from "./components/css/toggle-group/toggle-group.js"
 import { tooltip } from "./components/css/tooltip/tooltip.js"
 import { dialog } from "./components/frame/dialog/dialog.js"
 import { errorSummary } from "./components/frame/error-summary/error-summary.js"
-import { computeFieldAttributes } from "./components/frame/field/field-core.js"
+import {
+  computeFieldAttributes,
+  type FieldOptions,
+} from "./components/frame/field/field-core.js"
 import { popover } from "./components/frame/popover/popover.js"
 import { sessionTimeout } from "./components/frame/session-timeout/session-timeout.js"
 import { suggestion } from "./components/frame/suggestion/suggestion.js"
@@ -108,7 +112,7 @@ export const lt = {
    * const field = lt.field({ id: "fixer", required: "text", help: true, error: true, invalid })
    *
    * <label {...field.label}>Fixer's address</label>
-   * <input {...lt.input({ type: "email", state: field.state })} {...field.control} />
+   * <input {...lt.input({ type: "email" })} {...field.control} />
    * <p {...lt.helpText()} {...field.help}>The board writes to the fixer, never to the crew.</p>
    * <p {...lt.errorText()} {...field.error}>Enter the fixer's address, for example fixer@relay.example.</p>
    * ```
@@ -116,7 +120,17 @@ export const lt = {
    * The same calculation `<lt-field>` does in the browser, but as data, for
    * the code that renders the markup. Then no web component is needed.
    */
-  field: computeFieldAttributes,
+  // The ids are checked here and not in `computeFieldAttributes`, which
+  // `<lt-field>` applies to the markup the server wrote, and must not throw.
+  field: (options: FieldOptions) => {
+    checkedIds("lt.field()", {
+      id: options.id,
+      helpId: options.helpId,
+      errorId: options.errorId,
+      warningId: options.warningId,
+    })
+    return computeFieldAttributes(options)
+  },
   /** A group of controls that belong together. Its label is `lt.legend`. */
   fieldset,
   heading,

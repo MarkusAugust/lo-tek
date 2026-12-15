@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/JetBrains/web-types/master/schema/web-types.json",
   "name": "@lo-tek/interfaces",
-  "version": "0.51.0",
+  "version": "1.0.0-rc.1",
   "description-markup": "markdown",
   "contributions": {
     "html": {
@@ -178,7 +178,7 @@
         },
         {
           "name": "lt-term",
-          "description": "A word in the text that shows its glossary entry in a card by the word. A link to the entry's id is enough; the component sets the class, `aria-details` and `aria-expanded` on the link, and shows the entry itself in the top layer while the card is open. Without JavaScript the word is a link to the glossary.",
+          "description": "A word in the text that shows its glossary entry in a card by the word. A link to the entry's id with `aria-expanded=\"false\"` is enough; the component sets the class and `aria-details` on the link, keeps `aria-expanded` up to date, and shows the entry itself in the top layer while the card is open. `aria-expanded` is in the markup from the start, since Safari may not announce one only a script writes. Without JavaScript the word is a link to the glossary.",
           "doc-url": "https://lo-tek.sobernetics.no/components/term/",
           "attributes": []
         },
@@ -329,7 +329,7 @@
         },
         {
           "name": "lt-session-timeout",
-          "description": "Warns before a signed-in session expires, and counts down. The renderer writes the dialog and the text inside the element: a `<dialog>` with `.lt-session-timeout__count` for the number, `[role=status]` for the announcement and the buttons in a `<form method=\"dialog\">`. Dispatches `session-warn` when the dialog opens, `session-extend` when the user wants to continue, `session-logout` when the user logs out with a button that closes the dialog, `session-expired` when time is up, and `session-activity` at most once per `activity-interval` while the user is active, so the app can keep the server session alive.",
+          "description": "Warns before a signed-in session expires, and counts down. The renderer writes the dialog and the text inside the element: a `<dialog>` with `.lt-session-timeout__count` for the number, `[role=status]` for the announcement, a hidden `.lt-session-timeout__description` that `aria-describedby` on the dialog points at, and the buttons in a `<form method=\"dialog\">`. Dispatches `session-warn` when the dialog opens, `session-extend` when the user wants to continue, `session-logout` when the user logs out with a button that closes the dialog, `session-expired` when time is up, and `session-activity` at most once per `activity-interval` while the user is active, so the app can keep the server session alive.",
           "doc-url": "https://lo-tek.sobernetics.no/components/session-timeout/",
           "attributes": [
             {
@@ -821,6 +821,11 @@
           "doc-url": "https://lo-tek.sobernetics.no/components/session-timeout/"
         },
         {
+          "name": "lt-session-timeout__description",
+          "description": "**Session Timeout**\n\nWarns before a logged-in session expires, and counts down. You write the dialog, the component keeps the time.",
+          "doc-url": "https://lo-tek.sobernetics.no/components/session-timeout/"
+        },
+        {
           "name": "lt-session-timeout__actions",
           "description": "**Session Timeout**\n\nWarns before a logged-in session expires, and counts down. You write the dialog, the component keeps the time.",
           "doc-url": "https://lo-tek.sobernetics.no/components/session-timeout/"
@@ -877,6 +882,11 @@
         },
         {
           "name": "lt-toast",
+          "description": "**Toast**\n\nA queue of short messages in the corner of the screen. Standalone component.",
+          "doc-url": "https://lo-tek.sobernetics.no/components/toast/"
+        },
+        {
+          "name": "lt-toast__status",
           "description": "**Toast**\n\nA queue of short messages in the corner of the screen. Standalone component.",
           "doc-url": "https://lo-tek.sobernetics.no/components/toast/"
         },

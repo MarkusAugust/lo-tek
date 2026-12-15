@@ -1,15 +1,22 @@
 /// <reference path="../../../types/css.d.ts" />
 
+import { createElement as h, useActionState, useEffect } from "react"
+import { createRoot } from "react-dom/client"
 import { beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-
+import { lt as ltReact } from "../../../react"
 import {
   expectNoAccessibilityViolations,
   mount,
   waitForPaint,
 } from "../../../testing/a11y"
+import { setAddress } from "../../../testing/address"
 import { attr } from "../../../testing/markup"
-import { datastarPatch, replace } from "../../../testing/update"
+import { recipePage } from "../../../testing/recipe-pages"
+import { blocks } from "../../../testing/recipes"
+import { datastarPatch, REPLACEMENTS, replace } from "../../../testing/update"
+import { defineLtTabs } from "../tabs/lt-tabs"
+import { tabsWithState } from "../tabs/tabs"
 import { errorSummary } from "./error-summary"
 import { defineLtErrorSummary } from "./lt-error-summary"
 
@@ -476,6 +483,168 @@ describe("lt-error-summary moves focus where it can actually land", () => {
     expect(
       document.getElementById("name-label")?.hasAttribute("tabindex"),
     ).toBe(false)
+  })
+})
+
+/*
+ * A link the browser follows opens what hides its target: a closed
+ * <details>, and an element with `hidden="until-found"`, which first gets
+ * `beforematch`, so a tab or a record opens itself. The web component follows
+ * the link itself, and did neither: a link to a field in a closed section,
+ * another tab or a closed record left the section closed and the focus on
+ * the link. Without the web component the same link worked.
+ * Documented: https://html.spec.whatwg.org/multipage/interaction.html#ancestor-revealing-algorithm
+ */
+describe("lt-error-summary opens what hides the field, as a link does", () => {
+  beforeAll(() => {
+    defineLtErrorSummary()
+    defineLtTabs()
+  })
+
+  const box = (href: string) => `
+    <lt-error-summary ${attr(ERRORS.host)} data-autofocus="false">
+      <h2 ${attr(ERRORS.title)}>The claim has one error</h2>
+      <ul><li><a href="#${href}" id="the-link">Enter the policy number</a></li></ul>
+    </lt-error-summary>`
+  const follow = () =>
+    (document.getElementById("the-link") as HTMLElement).click()
+
+  it("opens a closed <details> around the field", async () => {
+    mount(`${box("policy")}
+      <details id="section"><summary>The policy</summary>
+        <label for="policy">Policy number</label><input id="policy" />
+      </details>`)
+    await settle()
+    follow()
+
+    expect(
+      (document.getElementById("section") as HTMLDetailsElement).open,
+    ).toBe(true)
+    expect(document.activeElement?.id).toBe("policy")
+  })
+
+  it("reveals hidden=until-found around the field, and sends beforematch first", async () => {
+    mount(`${box("policy")}
+      <div id="panel" hidden="until-found">
+        <label for="policy">Policy number</label><input id="policy" />
+      </div>`)
+    await settle()
+    const panel = document.getElementById("panel") as HTMLElement
+    const seen: (string | null)[] = []
+    panel.addEventListener("beforematch", () =>
+      seen.push(panel.getAttribute("hidden")),
+    )
+    follow()
+
+    expect(seen, "beforematch, while the panel is still hidden").toEqual([
+      "until-found",
+    ])
+    expect(panel.hasAttribute("hidden")).toBe(false)
+    expect(document.activeElement?.id).toBe("policy")
+  })
+
+  it("opens every level, for a link to a label", async () => {
+    mount(`${box("policy-label")}
+      <details id="outer"><summary>The claim</summary>
+        <div id="panel" hidden="until-found">
+          <label id="policy-label" for="policy">Policy number</label><input id="policy" />
+        </div>
+      </details>`)
+    await settle()
+    follow()
+
+    expect((document.getElementById("outer") as HTMLDetailsElement).open).toBe(
+      true,
+    )
+    expect(document.getElementById("panel")?.hasAttribute("hidden")).toBe(false)
+    expect(document.activeElement?.id).toBe("policy")
+  })
+
+  it("reveals HIDDEN=UNTIL-FOUND, since the value is not case-sensitive", async () => {
+    mount(`${box("policy")}
+      <div id="panel" hidden="UNTIL-FOUND">
+        <label for="policy">Policy number</label><input id="policy" />
+      </div>`)
+    await settle()
+    follow()
+
+    expect(document.getElementById("panel")?.hasAttribute("hidden")).toBe(false)
+    expect(document.activeElement?.id).toBe("policy")
+  })
+
+  it("opens a <details> for a field in a second <summary>, which is content", async () => {
+    // Only the first <summary> is the summary. A second one is part of what
+    // the <details> hides.
+    mount(`${box("policy")}
+      <details id="section"><summary>The policy</summary>
+        <summary><label for="policy">Policy number</label><input id="policy" /></summary>
+      </details>`)
+    await settle()
+    follow()
+
+    expect(
+      (document.getElementById("section") as HTMLDetailsElement).open,
+    ).toBe(true)
+    expect(document.activeElement?.id).toBe("policy")
+  })
+
+  /*
+   * `lt.tabs()` in React writes plain `hidden` on the panels that are not
+   * selected, since React cannot write `until-found`. The browser sends no
+   * `beforematch` to such a panel, so a link to a field in another tab did
+   * nothing at all: the tab stayed, and the focus stayed on the link. A plain
+   * link on the same page reaches it, through the address.
+   */
+  for (const host of ["", " server-controlled"])
+    it(`selects the tab of a field in a panel with plain hidden, as lt.tabs() writes it in React, in <lt-tabs${host}>`, async () => {
+      const tabs = tabsWithState({
+        id: "file",
+        keys: ["claim", "policy"],
+        label: "Parts of the claim",
+        selected: 0,
+      })
+      mount(`${box("policy")}
+      <lt-tabs${host}>
+        <ul ${attr(tabs.list)}>${tabs.tabs
+          .map(
+            (tab, i) =>
+              `<li ${attr(tabs.item)}><a ${attr(tab)}>Part ${i}</a></li>`,
+          )
+          .join("")}</ul>
+        <section ${attr(tabs.panels[0])}><h2>Claim</h2></section>
+        <section ${attr(tabs.panels[1])}><h2>Policy</h2>
+          <label for="policy">Policy number</label><input id="policy" />
+        </section>
+      </lt-tabs>`)
+      await settle()
+      await customElements.whenDefined("lt-tabs")
+      await waitForPaint()
+      const panel = document.getElementById("file-policy") as HTMLElement
+      expect(panel.getAttribute("hidden")).toBe("")
+
+      follow()
+
+      expect(document.activeElement?.id, "the field, at once").toBe("policy")
+      await waitForPaint()
+      expect({
+        selected: document
+          .getElementById("file-policy-tab")
+          ?.getAttribute("aria-selected"),
+        hidden: panel.hasAttribute("hidden"),
+        focus: document.activeElement?.id,
+      }).toEqual({ selected: "true", hidden: false, focus: "policy" })
+      await setAddress("")
+    })
+
+  it("leaves a plain hidden alone, as the browser does", async () => {
+    mount(`${box("policy")}
+      <div id="panel" hidden>
+        <label for="policy">Policy number</label><input id="policy" />
+      </div>`)
+    await settle()
+    follow()
+
+    expect(document.getElementById("panel")?.getAttribute("hidden")).toBe("")
   })
 })
 
@@ -1470,5 +1639,301 @@ describe("lt-error-summary when the form is swapped and focus is put back in the
 
       expect(document.activeElement).toBe(page().outside)
     })
+  })
+})
+
+/*
+ * React 19 sends a form with `<form action>` and `useActionState`. The errors
+ * come back as the action's state, there is no submit handler to call
+ * `flushSync` and `focus()` in, and the box stays visible from the first
+ * failure to the second, so the second left the focus on `<body>`: the button
+ * had it, and was disabled while the action ran. The page shows an effect on
+ * the action's state, and the component below has its lines word for word.
+ */
+describe("lt-error-summary with a React 19 form action", () => {
+  beforeAll(() => {
+    defineLtErrorSummary()
+  })
+
+  type Found = { id: string; message: string }
+
+  it("takes the focus after each failure, with the new heading, from the effect on the page", async () => {
+    const answers: Found[][] = [
+      [
+        { id: "codename", message: "Enter a codename" },
+        { id: "crew", message: "Enter the size of the crew" },
+      ],
+      [{ id: "codename", message: "Enter a codename" }],
+    ]
+    async function order(_previous: { errors: Found[] }) {
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      return { errors: answers.shift() ?? [] }
+    }
+    function Order() {
+      const [state, action, pending] = useActionState(order, { errors: [] }) // order is your action
+
+      useEffect(() => {
+        if (state.errors.length > 0) document.getElementById("errors")?.focus()
+      }, [state])
+
+      const { errors } = state
+      const box = ltReact.errorSummary({ count: errors.length, id: "errors" })
+      return h(
+        "form",
+        { action, noValidate: true },
+        h(
+          "lt-error-summary",
+          box.host,
+          h(
+            "h2",
+            box.title,
+            errors.length === 1
+              ? "The form has one error"
+              : `The form has ${errors.length} errors`,
+          ),
+          h(
+            "ul",
+            null,
+            errors.map((e) =>
+              h("li", { key: e.id }, h("a", { href: `#${e.id}` }, e.message)),
+            ),
+          ),
+        ),
+        h("input", {
+          id: "codename",
+          name: "codename",
+          "aria-label": "Codename",
+        }),
+        h("input", { id: "crew", name: "crew", "aria-label": "Crew" }),
+        h(
+          "button",
+          { id: "send", type: "submit", disabled: pending },
+          "Order the job",
+        ),
+      )
+    }
+    // The page's lines are this component's, without the comment, which the
+    // transform takes out.
+    const flat = (code: string) =>
+      code
+        .replace(/\/\/.*$/gm, "")
+        .replace(/\s+/g, " ")
+        .trim()
+    const snippet = blocks(recipePage("error-summary"), {
+      tab: "rest",
+      lang: "tsx",
+    }).find((code) => code.includes("useActionState"))
+    expect(snippet, "the snippet on the page").toBeDefined()
+    for (const line of (snippet ?? "").split("\n").map(flat).filter(Boolean))
+      expect(flat(Order.toString())).toContain(line)
+
+    const surface = mount("<div></div>").firstElementChild as HTMLElement
+    const root = createRoot(surface)
+    root.render(h(Order))
+    await settle()
+    const heard: string[] = []
+    document.addEventListener(
+      "focusin",
+      (event) => {
+        const box = event.target as HTMLElement
+        if (box.id === "errors")
+          heard.push(box.querySelector("h2")?.textContent ?? "")
+      },
+      true,
+    )
+    const sent = async (left: number) => {
+      await userEvent.click(document.getElementById("send") as HTMLElement)
+      for (let i = 0; i < 100 && answers.length !== left; i++)
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      await settle()
+    }
+
+    await sent(1)
+    expect(document.activeElement?.id, "after the first failure").toBe("errors")
+    await userEvent.click(document.getElementById("codename") as HTMLElement)
+    await sent(0)
+    expect(document.activeElement?.id, "after the second failure").toBe(
+      "errors",
+    )
+    expect(heard).toEqual(["The form has 2 errors", "The form has one error"])
+    root.unmount()
+  })
+})
+
+/*
+ * A box the page arrived with, when the script comes later: the user may be
+ * in a field already, typing, and the box took the focus from there, and
+ * the rest of the typing went nowhere. It takes the focus when nobody has
+ * acted: the focus is on `<body>`, or on a field the page gave it with
+ * `autofocus` and the user has not typed in, as on a failed sign-in, where
+ * the message must still be heard. A box put in after the script, as an update does, takes it as
+ * before. Each test has a tag of its own, so the box is in the page before
+ * it is defined.
+ */
+describe("lt-error-summary that was in the page before the script", () => {
+  // Not `settle()`, which waits for `lt-error-summary`: each test defines a
+  // tag of its own.
+  let count = 0
+  function arrived(field = "") {
+    const tag = `late-summary-${++count}`
+    mount(`
+      <${tag} ${attr(ERRORS.host)}>
+        <h2 ${attr(ERRORS.title)}>The form has one error</h2>
+        <ul><li><a href="#codename">Enter a codename</a></li></ul>
+      </${tag}>
+      <label for="codename">Codename</label><input id="codename" aria-invalid="true">
+      <label for="fixer">Fixer</label><input id="fixer"${field}>`)
+    return {
+      tag,
+      box: () => document.querySelector(tag) as HTMLElement,
+      fixer: document.getElementById("fixer") as HTMLInputElement,
+    }
+  }
+
+  it("takes the focus when nobody has put it anywhere", async () => {
+    const { tag, box } = arrived()
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    defineLtErrorSummary(tag)
+    await waitForPaint()
+    await waitForPaint()
+
+    expect(document.activeElement).toBe(box())
+  })
+
+  it("leaves the focus, and what the user types, in the field the user went into", async () => {
+    const { tag, fixer } = arrived()
+    await userEvent.click(fixer)
+    await userEvent.keyboard("ma")
+    defineLtErrorSummary(tag)
+    await waitForPaint()
+    await waitForPaint()
+    await userEvent.keyboard("sk")
+
+    expect(document.activeElement).toBe(fixer)
+    expect(fixer.value).toBe("mask")
+  })
+
+  it("takes the focus from a field the page gave it with autofocus", async () => {
+    const { tag, box, fixer } = arrived(" autofocus")
+    // The browser gives the field the focus at a rendering of its own, as it
+    // does on a page that loads.
+    await waitForPaint()
+    await waitForPaint()
+    fixer.focus()
+    defineLtErrorSummary(tag)
+    await waitForPaint()
+    await waitForPaint()
+
+    expect(document.activeElement).toBe(box())
+  })
+
+  // The browser put the focus in the user name, and the user started typing
+  // there: the rest of the name went to the box.
+  it("leaves the focus, and what the user types, in the autofocus field the user typed in", async () => {
+    const { tag, fixer } = arrived(" autofocus")
+    await waitForPaint()
+    await waitForPaint()
+    fixer.focus()
+    await userEvent.keyboard("ma")
+    defineLtErrorSummary(tag)
+    await waitForPaint()
+    await waitForPaint()
+    await userEvent.keyboard("sk")
+
+    expect(document.activeElement).toBe(fixer)
+    expect(fixer.value).toBe("mask")
+  })
+
+  // A screen reader user who explores the field before the message comes
+  // has changed nothing, and must still hear it.
+  it("takes the focus from an autofocus field the user only moved in", async () => {
+    const { tag, box, fixer } = arrived(' autofocus value="Mask"')
+    await waitForPaint()
+    await waitForPaint()
+    fixer.focus()
+    await userEvent.keyboard("{ArrowLeft}{Home}{End}")
+    defineLtErrorSummary(tag)
+    await waitForPaint()
+    await waitForPaint()
+
+    expect(fixer.value).toBe("Mask")
+    expect(document.activeElement).toBe(box())
+  })
+
+  it("takes the focus when it is put in after the script, while a field has it", async () => {
+    const { tag, fixer } = arrived()
+    defineLtErrorSummary(tag)
+    await waitForPaint()
+    await waitForPaint()
+    // No box now: the update brings one, as when a form fails.
+    ;(document.querySelector(tag) as HTMLElement).remove()
+    await waitForPaint()
+    await waitForPaint()
+    fixer.focus()
+    fixer.insertAdjacentHTML(
+      "afterend",
+      `<${tag} ${attr(ERRORS.host)}><h2 ${attr(ERRORS.title)}>The form has one error</h2>
+        <ul><li><a href="#codename">Enter a codename</a></li></ul></${tag}>`,
+    )
+    await waitForPaint()
+    await waitForPaint()
+
+    expect(document.activeElement).toBe(document.querySelector(tag))
+  })
+})
+
+/*
+ * The box is shown, the user has gone to a field to correct it, and the
+ * server sends the shown box again, with one error fewer, as live
+ * validation does. The page says a change in the list does not move the
+ * focus. A morph keeps the box; htmx's `outerHTML` makes a new one, which
+ * took the focus as for a new submission. A shown box that takes the place
+ * of a shown box with the same id now carries on where that one was.
+ */
+describe("lt-error-summary sent again while the user corrects a field", () => {
+  beforeAll(() => {
+    defineLtErrorSummary()
+  })
+
+  const box = (ids: string[], hidden = false) =>
+    `<lt-error-summary id="errors" aria-labelledby="errors-title"${hidden ? " hidden" : ""}>` +
+    `<h2 id="errors-title">The form has ${ids.length} errors</h2><ul>` +
+    ids.map((id) => `<li><a href="#${id}">Correct ${id}</a></li>`).join("") +
+    `</ul></lt-error-summary>`
+  const form = () =>
+    mount(
+      `<form>${box([], true)}` +
+        `<label for="fixer">Fixer's address</label><input id="fixer">` +
+        `<label for="date">Date</label><input id="date"></form>`,
+    )
+
+  for (const way of REPLACEMENTS)
+    it(`leaves the focus and the typing in the field: ${way}`, async () => {
+      form()
+      await settle()
+      replace(way, "errors", box(["fixer", "date"]))
+      await settle()
+      expect(document.activeElement?.id).toBe("errors")
+      await userEvent.click(document.getElementById("fixer") as HTMLElement)
+      await userEvent.keyboard("vex@stack")
+      replace(way, "errors", box(["date"]))
+      await settle()
+      await userEvent.keyboard(".example")
+
+      expect(document.activeElement?.id).toBe("fixer")
+      expect((document.getElementById("fixer") as HTMLInputElement).value).toBe(
+        "vex@stack.example",
+      )
+    })
+
+  it("takes the focus when a hidden box is replaced by a shown one with outerHTML", async () => {
+    form()
+    await settle()
+    await userEvent.click(document.getElementById("fixer") as HTMLElement)
+    replace("outerHTML", "errors", box(["fixer"]))
+    await settle()
+
+    expect(document.activeElement?.id).toBe("errors")
   })
 })

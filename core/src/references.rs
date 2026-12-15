@@ -10,8 +10,8 @@ use std::collections::{HashMap, HashSet};
 
 use crate::accessibility::is_known_role;
 use crate::diagnose::{
-    attribute, class_from_elsewhere, followed_by_end, read_attributes, spread, tag_end,
-    ReadAttribute,
+    attribute, class_from_elsewhere, followed_by_end, read_attributes, spread, ReadAttribute,
+    TagEnds,
 };
 use crate::text::*;
 use crate::types::*;
@@ -21,6 +21,7 @@ const LABEL_LINK: &str = "https://lo-tek.sobernetics.no/components/label/";
 const FIELDSET_LINK: &str = "https://lo-tek.sobernetics.no/components/fieldset/";
 const SUMMARY_LINK: &str = "https://lo-tek.sobernetics.no/components/error-summary/";
 const IDS_LINK: &str = "https://lo-tek.sobernetics.no/markup-and-behaviour/";
+const SESSION_TIMEOUT_LINK: &str = "https://lo-tek.sobernetics.no/components/session-timeout/";
 
 /// What can point at an id, in the order a message names them. A link is
 /// `href="#…"`, and the last.
@@ -111,6 +112,27 @@ const REFERENCES: &[(&str, &str)] = &[
     ("popovertarget", ""),
 ];
 
+/// The ids an attribute names, with where each starts in the value. The ARIA
+/// attributes and `for` on an `<output>` are lists split on whitespace as
+/// JavaScript counts it: HTML splits only on ASCII whitespace, but Chromium
+/// splits on U+3000, U+000B and most of the rest too, and an id with one gave
+/// no description there. Undocumented: Chromium 148, seen 2026-12-13 in its
+/// accessibility tree; Firefox and WebKit resolved the whole id. `for`
+/// on a label and `popovertarget` name one id, the whole value, which is how
+/// the browser looks them up: `for="a b"` labels the field with `id="a b"`.
+/// Split, it was reported as two missing ids, "a" and "b".
+fn targets<'a>(node: &Node, name: &str, v: &'a [u16]) -> Vec<(usize, &'a [u16])> {
+    let one = name == "popovertarget" || (name == "for" && node.name != "output");
+    if !one {
+        return words(v);
+    }
+    if v.iter().all(|&c| is_space(c)) {
+        Vec::new()
+    } else {
+        vec![(0, v)]
+    }
+}
+
 const LABELABLE: &[&str] = &[
     "button", "input", "meter", "output", "progress", "select", "textarea",
 ];
@@ -126,6 +148,22 @@ pub(crate) struct Node {
     pub(crate) name: String,
     pub(crate) name_start: usize,
     pub(crate) name_end: usize,
+    /// The index of the `>` that ends the tag.
+    pub(crate) end: usize,
+    /// The last node in the element, the element itself when it is empty.
+    /// The nodes come in document order, so those in it are the ones after
+    /// it up to this one.
+    pub(crate) last: usize,
+    /// Where the element's content ends: at the `<` of its closing tag, of
+    /// the closing tag of an element around it that closes it too, or at
+    /// the end of the text. A void element has none.
+    pub(crate) close: usize,
+    /// Just after the element: after its closing tag, or where `close` is
+    /// when another tag closed it.
+    pub(crate) after: usize,
+    /// Whether an element around it is a `<template>`, whose content is not
+    /// on the page.
+    pub(crate) in_template: bool,
     pub(crate) attributes: Vec<ReadAttribute>,
     pub(crate) parent: Option<usize>,
 }
@@ -142,6 +180,36 @@ pub(crate) fn has_class(node: &Node, test: impl Fn(&[u16]) -> bool) -> bool {
     value(node, "class")
         .and_then(|a| a.value.as_deref())
         .is_some_and(|v| words(v).iter().any(|(_, t)| test(t)))
+}
+
+/// Whether the node is the dialog of an `<lt-session-timeout>`: the first
+/// `<dialog>` in it, as the component finds it.
+fn session_dialog(nodes: &[Node], n: usize) -> bool {
+    nodes[n].name == "dialog"
+        && ancestors(nodes, n)
+            .skip(1)
+            .find(|&a| nodes[a].name == "lt-session-timeout")
+            .is_some_and(|t| {
+                (t + 1..=nodes[t].last).find(|&d| nodes[d].name == "dialog") == Some(n)
+            })
+}
+
+/// Whether a missing `id` in the session timeout's dialog `n` is meant for
+/// its description: the id the builder functions write,
+/// `<titleId>-description`, or, when no id in `aria-describedby` is that
+/// one, any id while the dialog has no description.
+fn session_description(nodes: &[Node], n: usize, describedby: &[u16], id: &[u16]) -> bool {
+    const DESCRIPTION: &str = "lt-session-timeout__description";
+    let built = |id: &[u16]| {
+        non_empty(&nodes[n], "aria-labelledby").is_some_and(|by| {
+            words(by)
+                .iter()
+                .any(|(_, title)| decode(id) == [decode(title), utf16("-description")].concat())
+        })
+    };
+    built(id)
+        || (!words(describedby).iter().any(|(_, other)| built(other))
+            && !(n + 1..=nodes[n].last).any(|d| has_class(&nodes[d], |c| equals(c, DESCRIPTION))))
 }
 
 /// The node itself and its ancestors, nearest first.
@@ -181,6 +249,19 @@ const ENTITIES: &[(&str, char)] = &[
     ("quot", '"'),
     ("apos", '\''),
     ("nbsp", '\u{a0}'),
+    // The spaces with a name, which `trim()` takes away like `&nbsp;`.
+    ("nonbreakingspace", '\u{a0}'),
+    ("tab", '\t'),
+    ("newline", '\n'),
+    ("ensp", '\u{2002}'),
+    ("emsp", '\u{2003}'),
+    ("numsp", '\u{2007}'),
+    ("puncsp", '\u{2008}'),
+    ("thinsp", '\u{2009}'),
+    ("thinspace", '\u{2009}'),
+    ("hairsp", '\u{200a}'),
+    ("verythinspace", '\u{200a}'),
+    ("mediumspace", '\u{205f}'),
 ];
 
 /// A code point as UTF-16. A surrogate stays on its own, as
@@ -367,6 +448,7 @@ pub fn page_source_with_comments(text: &[u16]) -> Utf16 {
 /// The text with what is not part of the page blanked out, and the comments
 /// too when `comments` is true.
 fn hidden(text: &[u16], comments: bool) -> Utf16 {
+    let mut ends = TagEnds::default();
     let mut ranges: Vec<(usize, usize)> = Vec::new();
     let mut i = 0;
     while i < text.len() {
@@ -374,7 +456,7 @@ fn hidden(text: &[u16], comments: bool) -> Utf16 {
             break;
         };
         if starts_at(text, lt, "<!--") {
-            let end = find_at(text, lt + 4, "-->").map_or(text.len(), |c| c + 3);
+            let (_, end) = comment_end(text, lt);
             if comments {
                 ranges.push((lt, end));
             }
@@ -385,7 +467,7 @@ fn hidden(text: &[u16], comments: bool) -> Utf16 {
             i = lt + 1;
             continue;
         };
-        let Some(end) = tag_end(text, name_end) else {
+        let Some(end) = ends.at(text, name_end) else {
             break;
         };
         i = end + 1;
@@ -477,13 +559,15 @@ pub(crate) fn walk(source: &[u16], reading: Reading) -> (Vec<Node>, Vec<Item>) {
     let mut items: Vec<Item> = Vec::new();
     let mut stack: Vec<usize> = Vec::new();
     let mut text_start = 0;
+    let mut ends = TagEnds::default();
+    let mut in_foreign: Vec<bool> = Vec::new();
     let mut i = 0;
     while i < source.len() {
         let Some((closer, name_start, name_end)) = tag_at(source, i) else {
             i += 1;
             continue;
         };
-        let Some(end) = tag_end(source, name_end) else {
+        let Some(end) = ends.at(source, name_end) else {
             break;
         };
         if i > text_start {
@@ -493,11 +577,20 @@ pub(crate) fn walk(source: &[u16], reading: Reading) -> (Vec<Node>, Vec<Item>) {
                 end: i,
             });
         }
+        let lt = i;
         text_start = end + 1;
         i = end + 1;
         let name = name_of(&source[name_start..name_end], reading);
         if closer {
+            // The closing tag closes the nearest open element of its name,
+            // and every element opened in it that is still open.
             if let Some(at) = stack.iter().rposition(|&n| nodes[n].name == name) {
+                let last = nodes.len() - 1;
+                for (k, &open) in stack[at..].iter().enumerate() {
+                    nodes[open].last = last;
+                    nodes[open].close = lt;
+                    nodes[open].after = if k == 0 { end + 1 } else { lt };
+                }
                 stack.truncate(at);
             }
             continue;
@@ -506,11 +599,11 @@ pub(crate) fn walk(source: &[u16], reading: Reading) -> (Vec<Node>, Vec<Item>) {
         // A compiler closes every tag with a slash, also right after an
         // attribute: `<button {...props}/>`.
         let self_closes = self_closing(b) || (reading.compiled() && b.last() == Some(&SLASH));
-        let foreign = name == "svg"
-            || name == "math"
-            || stack
-                .iter()
-                .any(|&n| nodes[n].name == "svg" || nodes[n].name == "math");
+        // In SVG or MathML: the element, or one it is in. Kept for each
+        // node, since looking through the open elements for each was the
+        // square of how deep they nest.
+        let foreign =
+            name == "svg" || name == "math" || stack.last().is_some_and(|&p| in_foreign[p]);
         let mut attributes =
             read_attributes(if self_closes { &b[..b.len() - 1] } else { b }, name_end);
         if reading == Reading::Jsx {
@@ -523,18 +616,34 @@ pub(crate) fn walk(source: &[u16], reading: Reading) -> (Vec<Node>, Vec<Item>) {
         nodes.push(Node {
             name_start,
             name_end: name_start + (name_end - name_start),
+            end,
+            last: nodes.len(),
+            close: source.len(),
+            after: source.len(),
+            in_template: stack
+                .last()
+                .is_some_and(|&p| nodes[p].in_template || nodes[p].name == "template"),
             attributes,
             parent: stack.last().copied(),
             name,
         });
         let index = nodes.len() - 1;
+        in_foreign.push(foreign);
         items.push(Item::Element(index));
         if !VOID.contains(&nodes[index].name.as_str())
             // A browser closes a tag with a slash only in SVG and MathML.
             && !(self_closes && (foreign || reading.compiled()))
         {
             stack.push(index);
+        } else {
+            // Nothing in it: its content ends where it does.
+            nodes[index].close = end + 1;
+            nodes[index].after = end + 1;
         }
+    }
+    // What is still open holds everything after it.
+    for &open in &stack {
+        nodes[open].last = nodes.len() - 1;
     }
     if source.len() > text_start {
         items.push(Item::Text {
@@ -860,7 +969,8 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
         }
         for (kind, name) in POINTERS.iter().enumerate().take(4) {
             if let Some(v) = value(node, name).and_then(|a| a.value.as_deref()) {
-                for (_, part) in words(&decode(v)) {
+                let decoded = decode(v);
+                for (_, part) in targets(node, name, &decoded) {
                     pointed.entry(part.to_vec()).or_default()[kind] = true;
                     if *name == "aria-describedby" && is_field(node) {
                         described_by.insert(part.to_vec());
@@ -933,9 +1043,25 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                 continue;
             };
             let v = a.value.as_ref().unwrap();
-            for (offset, target) in words(v) {
+            // The dialog of a session timeout is described by a part the
+            // builder functions give, `description`, since 0.52.0, and
+            // markup from before has the attribute without the part.
+            let session = *name == "aria-describedby" && session_dialog(&nodes, n);
+            for (offset, target) in targets(node, name, v) {
                 let at = a.value_start + offset;
                 match ids.get(&decode(target)) {
+                    None if session && session_description(&nodes, n, v, target) => out.push(findings(
+                        "id-not-found",
+                        at,
+                        at + target.len(),
+                        Severity::Error,
+                        SESSION_TIMEOUT_LINK,
+                        format!(
+                            "aria-describedby=\"{}\" points at the id \"{id}\", which does not exist on the page. The screen reader loses the description, which says the time left as the warning of <lt-session-timeout> opens. Write the hidden description in the dialog, <span class=\"lt-session-timeout__description\" id=\"{id}\" hidden></span>, as session.description gives it, or take the id out of aria-describedby.",
+                            lossy(v),
+                            id = lossy(target),
+                        ),
+                    )),
                     None => out.push(findings(
                     "id-not-found",
                         at,
@@ -1145,9 +1271,15 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                         .unwrap_or_default();
                     // The look of a help text is what a date or a source
                     // elsewhere on the page wants, and it has its own. In a
-                    // group the text is about something in the form.
-                    let elsewhere = if kind == "The help text" && group.is_empty() {
-                        " If it belongs to no field, it is ordinary text: class=\"lt-paragraph\" with data-variant=\"muted\" looks the same."
+                    // group the text is about something in the form. The
+                    // help text is `xs` and the muted paragraph `m`, or `s`
+                    // with data-size="small", in the same colour. A help text
+                    // with a variant has another colour, so it gets no advice.
+                    let elsewhere = if kind == "The help text"
+                        && group.is_empty()
+                        && variant.is_empty()
+                    {
+                        " If it belongs to no field, it is ordinary text: class=\"lt-paragraph\" with data-variant=\"muted\" and data-size=\"small\", which has the same colour and is one size larger."
                     } else {
                         ""
                     };

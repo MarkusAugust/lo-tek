@@ -13,7 +13,9 @@ use std::io::ErrorKind;
 use crate::output::{error, fail, log, shown};
 use lotek_core::theme::check::{inspect_theme, verdict, VerdictKind};
 
-pub fn run(arguments: &[String]) {
+/// The arguments as `lotek check-theme` takes them: file names and no
+/// flags, or what it says when it does not.
+pub fn accepts(arguments: &[String]) -> Result<(), String> {
     // An unknown flag stops the run instead of disappearing: a typo in a flag
     // looks as if the command did what you asked.
     let unknown: Vec<&str> = arguments
@@ -22,13 +24,20 @@ pub fn run(arguments: &[String]) {
         .map(String::as_str)
         .collect();
     if !unknown.is_empty() {
-        fail(&format!(
+        return Err(format!(
             "Unknown flag: {}.\n\n`lotek check-theme` takes only file names.\n",
             unknown.join(", ")
         ));
     }
     if arguments.is_empty() {
-        fail("Give at least one CSS file: `lotek check-theme theme.css`.\n\nThe command reads the --lt-color-* values in the file and checks that every contrast promise holds, in every block.\n");
+        return Err("Give at least one CSS file: `lotek check-theme theme.css`.\n\nThe command reads the --lt-color-* values in the file and checks that every contrast promise holds, in every block.\n".to_string());
+    }
+    Ok(())
+}
+
+pub fn run(arguments: &[String]) {
+    if let Err(message) = accepts(arguments) {
+        fail(&message);
     }
 
     // Files that could not be read are collected and reported together.

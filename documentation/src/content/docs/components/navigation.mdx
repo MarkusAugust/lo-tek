@@ -153,7 +153,7 @@ The column has no width or surface of its own. [Page skeleton](../../patterns/pa
 
 ## Where it folds
 
-The places are behind the button when the window is narrower than `48rem`, or `64rem` with `data-fold="lg"`. The frame below is narrower than that, and you can open it in a new tab to see the row:
+The places are behind the button when the window is narrower than `48rem`, or `64rem` with `data-fold="lg"`. The frame below is narrower, so open it in a new tab to see the row:
 
 <FramedPage src="/demo/page-skeleton/" title="The folded navigation" height="26rem" />
 
@@ -163,7 +163,7 @@ The browser closes the menu on Escape, on a click outside and when a new page lo
 
 - The user chooses a place, and the app changes the page without loading a new one.
 - The user comes back to the page with the back button.
-- The user goes on past the last place with Tab.
+- The user goes on past the last place with Tab (Option-Tab in Safari).
 
 A few lines of script close it in all three:
 
@@ -276,7 +276,7 @@ The button has the variables of the [Button](../button/). See [Customising](../.
 
 - Write what the button opens as text, "Menu". If it only has an icon, give it an `aria-label`.
 - Put a [Skip Link](../skip-link/) before the navigation, so that someone with a keyboard does not have to go through it on every page.
-- The user goes from place to place with Tab. The arrow keys do nothing, since these are links and not a menu of actions.
+- The user goes from place to place with Tab, or Option-Tab in Safari. The arrow keys do nothing, since these are links and not a menu of actions.
 
 <ScreenReaderContract component="navigation" />
 

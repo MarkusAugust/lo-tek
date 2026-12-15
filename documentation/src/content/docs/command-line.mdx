@@ -25,7 +25,7 @@ The commands also run [without Node](#without-node), with Java or as a program o
 
 ## check
 
-`check` finds classes, elements, attributes and values that LO-TEK does not have, and markup that a component needs and does not find. You can give it files, an address, or a page on standard input:
+`check` finds classes, elements, attributes and values that LO-TEK does not have, and markup a component cannot work without, such as a popover without a panel. A part a component only prefers, it names in the browser console. You can give it files, an address, or a page on standard input:
 
 ```bash
 npx @lo-tek/interfaces check templates/*.html
@@ -105,6 +105,8 @@ The check knows the syntax from the name of the file.
 | `.vue` | The same, and only the markup in `<template>` is read |
 | All others | As the browser reads them, where `<button />` is a button that is still open |
 
+In the script of a `.jsx`, `.tsx`, `.astro` or `.svelte` file, a comment is left out when it begins its line, when it is `{/* … */}`, or when it is a `//` after code on the same line. A tag in a `/* … */` after code is read as markup, so write such a comment on a line of its own.
+
 ### With the stylesheets
 
 Markup can be right and still look wrong, because a stylesheet is not loaded or has no rule for a variant. With `--css` you give the check the stylesheets the page loads, and it reports what none of them style:
@@ -149,7 +151,9 @@ expect(diagnoseMarkup(template)).toEqual([]) // a template or a piece of a page
 expect(diagnosePage(html)).toEqual([]) // a whole page, with the connections
 ```
 
-Each finding has `start`, `end`, `line`, `column`, `severity`, `rule` and `message`, and some have a `fix`. `severity` is `error`, `warning` or `info`, so you can leave out the last one. On the JVM you use [`assertLotek`](../kotlin/#check-the-html-in-your-tests). In other languages, let the test send the HTML to `lotek check --rendered` and look at the exit code.
+Each finding has `start`, `end`, `line`, `column`, `severity`, `rule`, `message` and `link`, the component's page, and some have a `fix`. `severity` is `error`, `warning` or `info`, so you can leave out the last one. On the JVM you use [`assertLotek`](../kotlin/#check-the-html-in-your-tests). In other languages, let the test send the HTML to `lotek check --rendered` and look at the exit code.
+
+If you have [taken over](#takeover) components, give the three functions the manifest that [`manifest`](#manifest) writes, as text, and they check against it instead of the one in the package: `diagnosePage(html, { manifest: readFileSync("build/lotek/manifest.json", "utf8") })`, and `diagnoseRendered(page, { manifest })` in the same way.
 
 ### The rendered page
 
@@ -164,7 +168,7 @@ test("the form is right as it is shown", async ({ page }) => {
 })
 ```
 
-A stylesheet from another address is only read when its server answers with `Access-Control-Allow-Origin`, as jsDelivr and unpkg do. In Kotlin the function is [`assertLotekRendered`](../kotlin/#the-rendered-page).
+A stylesheet from another address is fetched again, and its server has to answer with `Access-Control-Allow-Origin`, as jsDelivr and unpkg do. Otherwise `diagnoseRendered` fails. In Kotlin the function is [`assertLotekRendered`](../kotlin/#the-rendered-page).
 
 ## agent
 
@@ -199,6 +203,8 @@ Without a name, the command lists the components. This is what it writes for `bu
 | `src/ui/button/button.ts` and `button.css` | The component. `lt-button` has become `app-button` everywhere, so the copy can be used next to the original. The variables from the theme, `--lt-*`, have the same names |
 | `src/ui/button/lotek-manifest.json` | The fragment, which tells the check about the classes and values of the copy. If you add a variant, add it here too |
 | `src/ui/lotek-shared.ts` | What the copies in the folder are built on. A web component also gets `lotek-host-element.ts`, and `lotek-default-texts.ts` if it writes texts |
+
+The copy of a web component, such as `popover`, is TypeScript, and can import `@lo-tek/interfaces` by name. A browser runs it once a build step has compiled it and resolved those imports, as a bundler does in an npm project. An app without one, such as a Kotlin app, can serve the stylesheet of a copy beside LO-TEK's own and give the fragment to the check. A copy of a CSS component needs nothing more.
 
 Without the fragment, the check says nothing about names that do not begin with `lt-`. With it, the markup for the copy is checked too:
 
@@ -237,7 +243,8 @@ npx @lo-tek/interfaces theme lotek.theme.json --out=theme.css
 | `--brand1`, `--brand2`, `--brand3` | Brand colours for surfaces and categories |
 | `--font-family` | The fonts the theme uses |
 | `--button-radius`, `--field-radius`, `--surface-radius` | The corners of buttons, fields and surfaces |
-| `--button-border-width`, `--button-font-weight` | The border of the button, and the weight of its text |
+| `--weights-button` | The weight of the text in a button |
+| `--button-border-width` | The border of the button |
 | `--out=<file>` | Writes to a file instead of to standard output |
 
 The command also says what each colour became, on standard error. A light colour often becomes much darker, and [What became of your colour](../your-own-theme/#what-became-of-your-colour) explains why.

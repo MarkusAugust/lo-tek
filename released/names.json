@@ -1,0 +1,2145 @@
+{
+  "attributes": {
+    "data-surface": [
+      "accent",
+      "brand1",
+      "brand2",
+      "brand3"
+    ]
+  },
+  "builders": {
+    "accordion": [
+      "variant"
+    ],
+    "alert": [
+      "color"
+    ],
+    "avatar": [
+      "size",
+      "variant"
+    ],
+    "badge": [
+      "color"
+    ],
+    "breadcrumbs": [],
+    "button": [
+      "iconOnly",
+      "size",
+      "variant"
+    ],
+    "card": [
+      "interactive",
+      "variant"
+    ],
+    "checkbox": [
+      "state"
+    ],
+    "connectionStatus": [
+      "offlineText",
+      "onlineText"
+    ],
+    "descriptionList": [
+      "variant"
+    ],
+    "dialog": [
+      "color",
+      "open",
+      "titleId"
+    ],
+    "divider": [
+      "variant"
+    ],
+    "errorSummary": [
+      "count",
+      "id",
+      "titleId"
+    ],
+    "errorText": [
+      "variant"
+    ],
+    "field": [
+      "describedBy",
+      "disabled",
+      "error",
+      "errorId",
+      "help",
+      "helpId",
+      "id",
+      "invalid",
+      "optional",
+      "required",
+      "warning",
+      "warningId"
+    ],
+    "fieldset": [
+      "disabled",
+      "state"
+    ],
+    "fileUpload": [
+      "accept",
+      "multiple",
+      "state"
+    ],
+    "heading": [
+      "size"
+    ],
+    "helpText": [
+      "variant"
+    ],
+    "icon": [
+      "label"
+    ],
+    "input": [
+      "state",
+      "type"
+    ],
+    "label": [
+      "disabled",
+      "optional",
+      "required"
+    ],
+    "legend": [
+      "disabled",
+      "optional",
+      "required"
+    ],
+    "link": [
+      "disabled"
+    ],
+    "list": [
+      "variant"
+    ],
+    "menu": [],
+    "navigation": [
+      "fold",
+      "id",
+      "label",
+      "orientation"
+    ],
+    "pagination": [],
+    "paragraph": [
+      "size",
+      "variant"
+    ],
+    "popover": [
+      "id",
+      "menu",
+      "open",
+      "placement"
+    ],
+    "progress": [
+      "color",
+      "label",
+      "max",
+      "value",
+      "valueText"
+    ],
+    "radio": [
+      "state"
+    ],
+    "search": [
+      "state"
+    ],
+    "select": [
+      "picker",
+      "state"
+    ],
+    "sessionTimeout": [
+      "activityInterval",
+      "descriptionId",
+      "expiresAt",
+      "titleId",
+      "warnAt"
+    ],
+    "skeleton": [
+      "variant"
+    ],
+    "skipLink": [],
+    "spinner": [
+      "label",
+      "size"
+    ],
+    "srOnly": [],
+    "steps": [],
+    "suggestion": [
+      "activeIndex",
+      "describedBy",
+      "disabled",
+      "error",
+      "errorId",
+      "help",
+      "helpId",
+      "id",
+      "invalid",
+      "keys",
+      "open",
+      "optional",
+      "pending",
+      "required",
+      "warning",
+      "warningId"
+    ],
+    "switchControl": [
+      "disabled"
+    ],
+    "table": [
+      "density",
+      "hoverable",
+      "sticky",
+      "variant"
+    ],
+    "tableScroll": [
+      "axis",
+      "label"
+    ],
+    "tableSort": [
+      "direction",
+      "link"
+    ],
+    "tabs": [
+      "id",
+      "keys",
+      "label"
+    ],
+    "tag": [
+      "selectable",
+      "variant"
+    ],
+    "term": [
+      "id"
+    ],
+    "textarea": [
+      "state"
+    ],
+    "toast": [
+      "closeLabel"
+    ],
+    "toggleGroup": [],
+    "tooltip": []
+  },
+  "classes": {
+    "lt-accordion": {
+      "attributes": {
+        "data-variant": {
+          "default": "default",
+          "values": [
+            "default",
+            "ghost",
+            "plain"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [
+        "content",
+        "summary"
+      ],
+      "tags": [
+        "details"
+      ]
+    },
+    "lt-accordion__content": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "div"
+      ]
+    },
+    "lt-alert": {
+      "attributes": {
+        "data-color": {
+          "values": [
+            "danger",
+            "info",
+            "success",
+            "warning"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [
+        "title"
+      ],
+      "tags": [
+        "*",
+        "div"
+      ]
+    },
+    "lt-alert__title": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "p"
+      ]
+    },
+    "lt-avatar": {
+      "attributes": {
+        "data-size": {
+          "default": "medium",
+          "values": [
+            "large",
+            "medium",
+            "small"
+          ]
+        },
+        "data-variant": {
+          "default": "circle",
+          "values": [
+            "circle",
+            "square"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [
+        "image"
+      ],
+      "tags": [
+        "*",
+        "button",
+        "span"
+      ]
+    },
+    "lt-avatar-stack": {
+      "attributes": {},
+      "flags": [],
+      "parts": [
+        "avatar",
+        "item"
+      ],
+      "tags": [
+        "*",
+        "ul"
+      ]
+    },
+    "lt-badge": {
+      "attributes": {
+        "data-color": {
+          "default": "info",
+          "values": [
+            "danger",
+            "info",
+            "neutral",
+            "success",
+            "warning"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "span"
+      ]
+    },
+    "lt-breadcrumbs": {
+      "attributes": {},
+      "flags": [],
+      "parts": [
+        "item",
+        "link"
+      ],
+      "tags": [
+        "menu",
+        "ol",
+        "ul"
+      ]
+    },
+    "lt-button": {
+      "attributes": {
+        "data-size": {
+          "default": "medium",
+          "values": [
+            "medium",
+            "small"
+          ]
+        },
+        "data-variant": {
+          "default": "primary",
+          "values": [
+            "danger",
+            "ghost",
+            "primary",
+            "secondary"
+          ]
+        }
+      },
+      "flags": [
+        "data-icon-only"
+      ],
+      "parts": [],
+      "tags": [
+        "a",
+        "button",
+        "input",
+        "summary"
+      ]
+    },
+    "lt-card": {
+      "attributes": {
+        "data-variant": {
+          "default": "outline",
+          "values": [
+            "filled",
+            "outline"
+          ]
+        }
+      },
+      "flags": [
+        "data-interactive"
+      ],
+      "parts": [
+        "title"
+      ],
+      "tags": [
+        "*",
+        "a",
+        "article",
+        "button",
+        "div",
+        "section"
+      ]
+    },
+    "lt-card__title": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6"
+      ]
+    },
+    "lt-checkbox": {
+      "attributes": {
+        "data-state": {
+          "default": "default",
+          "values": [
+            "default",
+            "invalid",
+            "success"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "input"
+      ]
+    },
+    "lt-checkbox-row": {
+      "attributes": {},
+      "flags": [],
+      "parts": [
+        "control",
+        "label"
+      ],
+      "tags": [
+        "*",
+        "div"
+      ]
+    },
+    "lt-connection-status": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "lt-connection-status"
+      ]
+    },
+    "lt-connection-status__bar": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "div"
+      ]
+    },
+    "lt-description-list": {
+      "attributes": {
+        "data-variant": {
+          "default": "default",
+          "values": [
+            "default",
+            "divided"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [
+        "label",
+        "pair",
+        "value"
+      ],
+      "tags": [
+        "dl"
+      ]
+    },
+    "lt-dialog": {
+      "attributes": {
+        "data-color": {
+          "default": "neutral",
+          "values": [
+            "brand",
+            "danger",
+            "info",
+            "neutral",
+            "success",
+            "warning"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [
+        "body",
+        "footer",
+        "header",
+        "subtitle",
+        "title"
+      ],
+      "tags": [
+        "dialog"
+      ]
+    },
+    "lt-dialog__body": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "div"
+      ]
+    },
+    "lt-dialog__footer": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "div",
+        "form"
+      ]
+    },
+    "lt-dialog__header": {
+      "attributes": {},
+      "flags": [],
+      "parts": [
+        "subtitle",
+        "title"
+      ],
+      "tags": [
+        "*",
+        "div"
+      ]
+    },
+    "lt-dialog__subtitle": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "p"
+      ]
+    },
+    "lt-dialog__title": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6"
+      ]
+    },
+    "lt-divider": {
+      "attributes": {
+        "data-variant": {
+          "default": "default",
+          "values": [
+            "default",
+            "strong",
+            "subtle"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "hr"
+      ]
+    },
+    "lt-error-summary": {
+      "attributes": {},
+      "flags": [],
+      "parts": [
+        "link",
+        "list",
+        "title"
+      ],
+      "tags": [
+        "lt-error-summary"
+      ]
+    },
+    "lt-error-summary__title": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6"
+      ]
+    },
+    "lt-error-text": {
+      "attributes": {
+        "data-variant": {
+          "default": "error",
+          "values": [
+            "error",
+            "warning"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "p",
+        "span"
+      ]
+    },
+    "lt-fieldset": {
+      "attributes": {
+        "data-state": {
+          "default": "default",
+          "values": [
+            "default",
+            "invalid",
+            "success"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [
+        "error",
+        "help",
+        "legend"
+      ],
+      "tags": [
+        "fieldset"
+      ]
+    },
+    "lt-file-upload": {
+      "attributes": {
+        "data-state": {
+          "default": "default",
+          "values": [
+            "default",
+            "invalid",
+            "success"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "input"
+      ]
+    },
+    "lt-file-upload-list": {
+      "attributes": {},
+      "flags": [],
+      "parts": [
+        "item",
+        "remove"
+      ],
+      "tags": [
+        "menu",
+        "ol",
+        "ul"
+      ]
+    },
+    "lt-heading": {
+      "attributes": {
+        "data-size": {
+          "default": "l",
+          "values": [
+            "l",
+            "m",
+            "mega",
+            "s",
+            "xl",
+            "xs"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6"
+      ]
+    },
+    "lt-help-text": {
+      "attributes": {
+        "data-variant": {
+          "default": "muted",
+          "values": [
+            "muted",
+            "strong",
+            "success",
+            "warning"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "p",
+        "span"
+      ]
+    },
+    "lt-icon": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "svg"
+      ]
+    },
+    "lt-input": {
+      "attributes": {
+        "data-state": {
+          "default": "default",
+          "values": [
+            "default",
+            "invalid",
+            "success"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "input"
+      ]
+    },
+    "lt-label": {
+      "attributes": {
+        "data-required": {
+          "values": [
+            "symbol",
+            "text"
+          ]
+        }
+      },
+      "flags": [
+        "data-optional"
+      ],
+      "parts": [],
+      "tags": [
+        "label"
+      ]
+    },
+    "lt-legend": {
+      "attributes": {
+        "data-required": {
+          "values": [
+            "symbol",
+            "text"
+          ]
+        }
+      },
+      "flags": [
+        "data-optional"
+      ],
+      "parts": [],
+      "tags": [
+        "legend"
+      ]
+    },
+    "lt-link": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "a"
+      ]
+    },
+    "lt-list": {
+      "attributes": {
+        "data-variant": {
+          "default": "default",
+          "values": [
+            "default",
+            "divided",
+            "plain"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [
+        "item"
+      ],
+      "tags": [
+        "menu",
+        "ol",
+        "ul"
+      ]
+    },
+    "lt-menu": {
+      "attributes": {},
+      "flags": [],
+      "parts": [
+        "group",
+        "item"
+      ],
+      "tags": [
+        "ul"
+      ]
+    },
+    "lt-menu__group": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "li"
+      ]
+    },
+    "lt-navigation": {
+      "attributes": {
+        "data-fold": {
+          "default": "md",
+          "values": [
+            "lg",
+            "md"
+          ]
+        },
+        "data-orientation": {
+          "default": "horizontal",
+          "values": [
+            "horizontal",
+            "vertical"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [
+        "button",
+        "heading",
+        "link",
+        "list"
+      ],
+      "tags": [
+        "nav"
+      ]
+    },
+    "lt-navigation__heading": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "h2",
+        "h3",
+        "p",
+        "span"
+      ]
+    },
+    "lt-navigation__list": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "ul"
+      ]
+    },
+    "lt-pagination": {
+      "attributes": {},
+      "flags": [],
+      "parts": [
+        "gap",
+        "item",
+        "link"
+      ],
+      "tags": [
+        "menu",
+        "ol",
+        "ul"
+      ]
+    },
+    "lt-pagination__gap": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "span"
+      ]
+    },
+    "lt-paragraph": {
+      "attributes": {
+        "data-size": {
+          "default": "medium",
+          "values": [
+            "large",
+            "medium",
+            "small"
+          ]
+        },
+        "data-variant": {
+          "default": "default",
+          "values": [
+            "default",
+            "lead",
+            "muted"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "p",
+        "span",
+        "time"
+      ]
+    },
+    "lt-popover": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "div",
+        "ul"
+      ]
+    },
+    "lt-progress": {
+      "attributes": {
+        "data-color": {
+          "values": [
+            "danger",
+            "success",
+            "warning"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "progress"
+      ]
+    },
+    "lt-radio": {
+      "attributes": {
+        "data-state": {
+          "default": "default",
+          "values": [
+            "default",
+            "invalid",
+            "success"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "input"
+      ]
+    },
+    "lt-radio-row": {
+      "attributes": {},
+      "flags": [],
+      "parts": [
+        "control",
+        "label"
+      ],
+      "tags": [
+        "*",
+        "div"
+      ]
+    },
+    "lt-search": {
+      "attributes": {
+        "data-state": {
+          "default": "default",
+          "values": [
+            "default",
+            "invalid",
+            "success"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "input"
+      ]
+    },
+    "lt-search-row": {
+      "attributes": {},
+      "flags": [],
+      "parts": [
+        "button",
+        "control",
+        "label"
+      ],
+      "tags": [
+        "*",
+        "form"
+      ]
+    },
+    "lt-select": {
+      "attributes": {
+        "data-picker": {
+          "default": "auto",
+          "values": [
+            "auto",
+            "styled"
+          ]
+        },
+        "data-state": {
+          "default": "default",
+          "values": [
+            "default",
+            "invalid",
+            "success"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "select"
+      ]
+    },
+    "lt-session-timeout": {
+      "attributes": {},
+      "flags": [],
+      "parts": [
+        "actions",
+        "button",
+        "count",
+        "description",
+        "dialog",
+        "status",
+        "text",
+        "title"
+      ],
+      "tags": [
+        "lt-session-timeout"
+      ]
+    },
+    "lt-session-timeout__actions": {
+      "attributes": {},
+      "flags": [],
+      "parts": [
+        "button"
+      ],
+      "tags": [
+        "form"
+      ]
+    },
+    "lt-session-timeout__count": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "span"
+      ]
+    },
+    "lt-session-timeout__description": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "span"
+      ]
+    },
+    "lt-session-timeout__dialog": {
+      "attributes": {},
+      "flags": [],
+      "parts": [
+        "actions",
+        "count",
+        "description",
+        "status",
+        "text",
+        "title"
+      ],
+      "tags": [
+        "dialog"
+      ]
+    },
+    "lt-session-timeout__text": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "p"
+      ]
+    },
+    "lt-session-timeout__title": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6"
+      ]
+    },
+    "lt-skeleton": {
+      "attributes": {
+        "data-variant": {
+          "default": "block",
+          "values": [
+            "block",
+            "circle",
+            "text"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "div"
+      ]
+    },
+    "lt-skip-link": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "a"
+      ]
+    },
+    "lt-spinner": {
+      "attributes": {
+        "data-size": {
+          "default": "medium",
+          "values": [
+            "large",
+            "medium",
+            "small"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "span"
+      ]
+    },
+    "lt-sr-only": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*"
+      ]
+    },
+    "lt-steps": {
+      "attributes": {},
+      "flags": [],
+      "parts": [
+        "step"
+      ],
+      "tags": [
+        "menu",
+        "ol",
+        "ul"
+      ]
+    },
+    "lt-suggestion__empty": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "p"
+      ]
+    },
+    "lt-suggestion__list": {
+      "attributes": {},
+      "flags": [],
+      "parts": [
+        "option"
+      ],
+      "tags": [
+        "menu",
+        "ol",
+        "ul"
+      ]
+    },
+    "lt-suggestion__option": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "li"
+      ]
+    },
+    "lt-suggestion__value": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "input"
+      ]
+    },
+    "lt-switch": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "input"
+      ]
+    },
+    "lt-switch-row": {
+      "attributes": {},
+      "flags": [],
+      "parts": [
+        "control",
+        "label"
+      ],
+      "tags": [
+        "*",
+        "div"
+      ]
+    },
+    "lt-table": {
+      "attributes": {
+        "data-density": {
+          "default": "default",
+          "values": [
+            "compact",
+            "default"
+          ]
+        },
+        "data-variant": {
+          "default": "default",
+          "values": [
+            "default",
+            "striped"
+          ]
+        }
+      },
+      "flags": [
+        "data-hoverable",
+        "data-sticky"
+      ],
+      "parts": [
+        "body",
+        "caption",
+        "cell",
+        "content",
+        "foot",
+        "head",
+        "opener",
+        "select",
+        "sort"
+      ],
+      "tags": [
+        "table"
+      ]
+    },
+    "lt-table-scroll": {
+      "attributes": {
+        "data-axis": {
+          "default": "inline",
+          "values": [
+            "both",
+            "inline"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [
+        "table"
+      ],
+      "tags": [
+        "*",
+        "div"
+      ]
+    },
+    "lt-table__content": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "div"
+      ]
+    },
+    "lt-table__opener": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "details"
+      ]
+    },
+    "lt-table__select": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "label",
+        "span"
+      ]
+    },
+    "lt-table__sort": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "a",
+        "button"
+      ]
+    },
+    "lt-tabs__list": {
+      "attributes": {},
+      "flags": [],
+      "parts": [
+        "tab"
+      ],
+      "tags": [
+        "menu",
+        "ol",
+        "ul"
+      ]
+    },
+    "lt-tabs__panel": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "div",
+        "section"
+      ]
+    },
+    "lt-tag": {
+      "attributes": {
+        "data-variant": {
+          "default": "outline",
+          "values": [
+            "filled",
+            "outline"
+          ]
+        }
+      },
+      "flags": [
+        "data-selectable"
+      ],
+      "parts": [],
+      "tags": [
+        "*",
+        "button",
+        "li",
+        "span"
+      ]
+    },
+    "lt-term": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "a"
+      ]
+    },
+    "lt-term__entry": {
+      "attributes": {},
+      "flags": [],
+      "parts": [
+        "description",
+        "term"
+      ],
+      "tags": [
+        "div"
+      ]
+    },
+    "lt-textarea": {
+      "attributes": {
+        "data-state": {
+          "default": "default",
+          "values": [
+            "default",
+            "invalid",
+            "success"
+          ]
+        }
+      },
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "textarea"
+      ]
+    },
+    "lt-theme-control": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "input"
+      ]
+    },
+    "lt-toast": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "lt-toast"
+      ]
+    },
+    "lt-toast__close": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "button"
+      ]
+    },
+    "lt-toast__message": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "div"
+      ]
+    },
+    "lt-toast__status": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "div"
+      ]
+    },
+    "lt-toggle-group": {
+      "attributes": {},
+      "flags": [],
+      "parts": [
+        "legend",
+        "option",
+        "radio"
+      ],
+      "tags": [
+        "div",
+        "fieldset"
+      ]
+    },
+    "lt-toggle-group__option": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "label"
+      ]
+    },
+    "lt-tooltip": {
+      "attributes": {},
+      "flags": [],
+      "parts": [
+        "bubble",
+        "trigger"
+      ],
+      "tags": [
+        "*",
+        "span"
+      ]
+    },
+    "lt-tooltip__bubble": {
+      "attributes": {},
+      "flags": [],
+      "parts": [],
+      "tags": [
+        "*",
+        "span"
+      ]
+    }
+  },
+  "elements": {
+    "lt-connection-status": {
+      "attributes": {
+        "offline-text": {
+          "type": "text"
+        },
+        "online-text": {
+          "type": "text"
+        }
+      },
+      "events": {
+        "connection-lost": [],
+        "connection-restored": []
+      },
+      "parts": [],
+      "texts": [
+        "connectionOffline",
+        "connectionOnline"
+      ]
+    },
+    "lt-dialog": {
+      "attributes": {
+        "open": {
+          "type": "flag"
+        },
+        "server-controlled": {
+          "type": "flag"
+        }
+      },
+      "events": {
+        "dialog-toggle": [
+          "open",
+          "returnValue"
+        ]
+      },
+      "parts": [
+        "body",
+        "dialog",
+        "title"
+      ],
+      "texts": []
+    },
+    "lt-error-summary": {
+      "attributes": {
+        "data-autofocus": {
+          "type": "values",
+          "values": [
+            "false",
+            "true"
+          ]
+        },
+        "hidden": {
+          "type": "flag"
+        }
+      },
+      "events": {},
+      "parts": [
+        "link",
+        "title"
+      ],
+      "texts": []
+    },
+    "lt-field": {
+      "attributes": {
+        "described-by": {
+          "type": "text"
+        },
+        "disabled": {
+          "type": "flag"
+        },
+        "optional": {
+          "type": "flag"
+        }
+      },
+      "events": {},
+      "parts": [
+        "control",
+        "error",
+        "help",
+        "label",
+        "warning"
+      ],
+      "texts": []
+    },
+    "lt-popover": {
+      "attributes": {
+        "open": {
+          "type": "flag"
+        },
+        "placement": {
+          "type": "values",
+          "values": [
+            "bottom-end",
+            "bottom-start",
+            "top-end",
+            "top-start"
+          ]
+        },
+        "server-controlled": {
+          "type": "flag"
+        }
+      },
+      "events": {
+        "popover-toggle": [
+          "open"
+        ]
+      },
+      "parts": [
+        "panel",
+        "trigger"
+      ],
+      "texts": []
+    },
+    "lt-rows": {
+      "attributes": {
+        "server-controlled": {
+          "type": "flag"
+        }
+      },
+      "events": {},
+      "parts": [
+        "content",
+        "opener",
+        "table"
+      ],
+      "texts": []
+    },
+    "lt-session-timeout": {
+      "attributes": {
+        "activity-interval": {
+          "type": "number"
+        },
+        "expires-at": {
+          "type": "number"
+        },
+        "warn-at": {
+          "type": "number"
+        }
+      },
+      "events": {
+        "session-activity": [],
+        "session-expired": [],
+        "session-extend": [],
+        "session-logout": [],
+        "session-warn": []
+      },
+      "parts": [
+        "button",
+        "count",
+        "description",
+        "dialog",
+        "status",
+        "text",
+        "title"
+      ],
+      "texts": []
+    },
+    "lt-suggestion": {
+      "attributes": {
+        "count-few": {
+          "type": "text"
+        },
+        "count-many": {
+          "type": "text"
+        },
+        "count-none": {
+          "type": "text"
+        },
+        "count-one": {
+          "type": "text"
+        },
+        "count-other": {
+          "type": "text"
+        },
+        "count-two": {
+          "type": "text"
+        },
+        "count-zero": {
+          "type": "text"
+        },
+        "prefiltered": {
+          "type": "flag"
+        },
+        "server-controlled": {
+          "type": "flag"
+        }
+      },
+      "events": {
+        "suggestion-select": [
+          "label",
+          "value"
+        ]
+      },
+      "parts": [
+        "control",
+        "empty",
+        "label",
+        "list",
+        "option",
+        "status",
+        "value"
+      ],
+      "texts": [
+        "suggestionNone",
+        "suggestionOne",
+        "suggestionOther"
+      ]
+    },
+    "lt-tabs": {
+      "attributes": {
+        "activation": {
+          "type": "values",
+          "values": [
+            "automatic",
+            "manual"
+          ]
+        },
+        "server-controlled": {
+          "type": "flag"
+        }
+      },
+      "events": {
+        "tab-select": [
+          "index"
+        ]
+      },
+      "parts": [
+        "list",
+        "panel",
+        "tab"
+      ],
+      "texts": []
+    },
+    "lt-term": {
+      "attributes": {},
+      "events": {},
+      "parts": [
+        "word"
+      ],
+      "texts": []
+    },
+    "lt-toast": {
+      "attributes": {
+        "close-label": {
+          "type": "text"
+        },
+        "duration": {
+          "type": "number"
+        }
+      },
+      "events": {
+        "toast-dismiss": []
+      },
+      "parts": [],
+      "texts": [
+        "toastClose"
+      ]
+    }
+  },
+  "exports": [
+    ".",
+    "./accordion",
+    "./accordion.css",
+    "./alert",
+    "./alert.css",
+    "./anatomy",
+    "./avatar",
+    "./avatar.css",
+    "./badge",
+    "./badge.css",
+    "./boundary.css",
+    "./breadcrumbs",
+    "./breadcrumbs.css",
+    "./button",
+    "./button.css",
+    "./card",
+    "./card.css",
+    "./checkbox",
+    "./checkbox.css",
+    "./color-contract.json",
+    "./connection-status",
+    "./connection-status.css",
+    "./core.wasm",
+    "./description-list",
+    "./description-list.css",
+    "./diagnostics",
+    "./dialog",
+    "./dialog.css",
+    "./divider",
+    "./divider.css",
+    "./dom",
+    "./error-summary",
+    "./error-summary.css",
+    "./error-text",
+    "./error-text.css",
+    "./field",
+    "./field-core",
+    "./field.css",
+    "./fieldset",
+    "./fieldset.css",
+    "./file-upload",
+    "./file-upload.css",
+    "./heading",
+    "./heading.css",
+    "./help-text",
+    "./help-text.css",
+    "./icon",
+    "./icon.css",
+    "./input",
+    "./input.css",
+    "./label",
+    "./label.css",
+    "./link",
+    "./link.css",
+    "./list",
+    "./list.css",
+    "./lotek.css",
+    "./lotek.js",
+    "./manifest.json",
+    "./menu",
+    "./menu.css",
+    "./navigation",
+    "./navigation.css",
+    "./package.json",
+    "./pagination",
+    "./pagination.css",
+    "./paragraph",
+    "./paragraph.css",
+    "./popover",
+    "./popover.css",
+    "./progress",
+    "./progress.css",
+    "./radio",
+    "./radio.css",
+    "./react",
+    "./react-jsx",
+    "./register",
+    "./rows",
+    "./rows.css",
+    "./search",
+    "./search.css",
+    "./select",
+    "./select.css",
+    "./session-timeout",
+    "./session-timeout.css",
+    "./skeleton",
+    "./skeleton.css",
+    "./skip-link",
+    "./skip-link.css",
+    "./spinner",
+    "./spinner.css",
+    "./sr-only",
+    "./sr-only.css",
+    "./steps",
+    "./steps.css",
+    "./suggestion",
+    "./suggestion.css",
+    "./switch",
+    "./switch.css",
+    "./table",
+    "./table.css",
+    "./tabs",
+    "./tabs.css",
+    "./tag",
+    "./tag.css",
+    "./tailwind.css",
+    "./term",
+    "./term.css",
+    "./textarea",
+    "./textarea.css",
+    "./theme",
+    "./theme-check",
+    "./theme.schema.json",
+    "./toast",
+    "./toast.css",
+    "./toggle-group",
+    "./toggle-group.css",
+    "./tokens",
+    "./tokens.css",
+    "./tooltip",
+    "./tooltip.css"
+  ],
+  "layers": [
+    "lotek"
+  ],
+  "symbols": [
+    "lotek.managed"
+  ],
+  "variables": [
+    "--lt-accordion-padding",
+    "--lt-accordion-padding-inline",
+    "--lt-accordion-radius",
+    "--lt-alert-accent",
+    "--lt-alert-padding",
+    "--lt-alert-radius",
+    "--lt-avatar-radius",
+    "--lt-avatar-size",
+    "--lt-avatar-stack-overlap",
+    "--lt-badge-padding",
+    "--lt-badge-radius",
+    "--lt-breadcrumbs-gap",
+    "--lt-button-border-width",
+    "--lt-button-font-weight",
+    "--lt-button-line-height",
+    "--lt-button-padding",
+    "--lt-button-radius",
+    "--lt-card-padding",
+    "--lt-card-radius",
+    "--lt-checkbox-radius",
+    "--lt-checkbox-size",
+    "--lt-color-accent-border",
+    "--lt-color-accent-border-strong",
+    "--lt-color-accent-border-subtle",
+    "--lt-color-accent-content",
+    "--lt-color-accent-fill",
+    "--lt-color-accent-surface",
+    "--lt-color-accent-text",
+    "--lt-color-accent-text-strong",
+    "--lt-color-accent-text-subtle",
+    "--lt-color-brand1-border",
+    "--lt-color-brand1-border-strong",
+    "--lt-color-brand1-border-subtle",
+    "--lt-color-brand1-content",
+    "--lt-color-brand1-fill",
+    "--lt-color-brand1-surface",
+    "--lt-color-brand1-text",
+    "--lt-color-brand1-text-strong",
+    "--lt-color-brand1-text-subtle",
+    "--lt-color-brand2-border",
+    "--lt-color-brand2-border-strong",
+    "--lt-color-brand2-border-subtle",
+    "--lt-color-brand2-content",
+    "--lt-color-brand2-fill",
+    "--lt-color-brand2-surface",
+    "--lt-color-brand2-text",
+    "--lt-color-brand2-text-strong",
+    "--lt-color-brand2-text-subtle",
+    "--lt-color-brand3-border",
+    "--lt-color-brand3-border-strong",
+    "--lt-color-brand3-border-subtle",
+    "--lt-color-brand3-content",
+    "--lt-color-brand3-fill",
+    "--lt-color-brand3-surface",
+    "--lt-color-brand3-text",
+    "--lt-color-brand3-text-strong",
+    "--lt-color-brand3-text-subtle",
+    "--lt-color-danger-border",
+    "--lt-color-danger-border-strong",
+    "--lt-color-danger-border-subtle",
+    "--lt-color-danger-content",
+    "--lt-color-danger-fill",
+    "--lt-color-danger-surface",
+    "--lt-color-danger-text",
+    "--lt-color-danger-text-strong",
+    "--lt-color-danger-text-subtle",
+    "--lt-color-disabled-surface",
+    "--lt-color-disabled-text",
+    "--lt-color-neutral-border",
+    "--lt-color-neutral-border-strong",
+    "--lt-color-neutral-border-subtle",
+    "--lt-color-neutral-canvas",
+    "--lt-color-neutral-content",
+    "--lt-color-neutral-fill",
+    "--lt-color-neutral-raised",
+    "--lt-color-neutral-surface",
+    "--lt-color-neutral-text",
+    "--lt-color-neutral-text-strong",
+    "--lt-color-neutral-text-subtle",
+    "--lt-color-overlay",
+    "--lt-color-success-border",
+    "--lt-color-success-border-strong",
+    "--lt-color-success-border-subtle",
+    "--lt-color-success-content",
+    "--lt-color-success-fill",
+    "--lt-color-success-surface",
+    "--lt-color-success-text",
+    "--lt-color-success-text-strong",
+    "--lt-color-success-text-subtle",
+    "--lt-color-visited-border",
+    "--lt-color-visited-border-strong",
+    "--lt-color-visited-border-subtle",
+    "--lt-color-visited-content",
+    "--lt-color-visited-fill",
+    "--lt-color-visited-surface",
+    "--lt-color-visited-text",
+    "--lt-color-visited-text-strong",
+    "--lt-color-visited-text-subtle",
+    "--lt-color-warning-border",
+    "--lt-color-warning-border-strong",
+    "--lt-color-warning-border-subtle",
+    "--lt-color-warning-content",
+    "--lt-color-warning-fill",
+    "--lt-color-warning-surface",
+    "--lt-color-warning-text",
+    "--lt-color-warning-text-strong",
+    "--lt-color-warning-text-subtle",
+    "--lt-connection-status-layer",
+    "--lt-connection-status-padding",
+    "--lt-connection-status-top",
+    "--lt-description-list-gap",
+    "--lt-description-list-label-width",
+    "--lt-dialog-layer",
+    "--lt-dialog-padding",
+    "--lt-dialog-radius",
+    "--lt-dialog-width",
+    "--lt-divider-space",
+    "--lt-error-summary-padding",
+    "--lt-error-summary-radius",
+    "--lt-fieldset-gap",
+    "--lt-file-upload-padding",
+    "--lt-file-upload-radius",
+    "--lt-focus-ring",
+    "--lt-font-size-l",
+    "--lt-font-size-m",
+    "--lt-font-size-mega",
+    "--lt-font-size-reference",
+    "--lt-font-size-s",
+    "--lt-font-size-xl",
+    "--lt-font-size-xs",
+    "--lt-font-size-xxl",
+    "--lt-font-size-xxs",
+    "--lt-font-weight-bold",
+    "--lt-font-weight-medium",
+    "--lt-font-weight-regular",
+    "--lt-font-weight-semibold",
+    "--lt-heading-font-weight",
+    "--lt-heading-line-height",
+    "--lt-icon-calendar",
+    "--lt-icon-check",
+    "--lt-icon-clock",
+    "--lt-icon-dash",
+    "--lt-icon-search",
+    "--lt-input-padding",
+    "--lt-input-radius",
+    "--lt-input-width",
+    "--lt-label-optional-text",
+    "--lt-label-required-symbol",
+    "--lt-label-required-text",
+    "--lt-line-height-article",
+    "--lt-line-height-compact",
+    "--lt-line-height-default",
+    "--lt-line-height-heading",
+    "--lt-list-gap",
+    "--lt-menu-item-padding",
+    "--lt-navigation-gap",
+    "--lt-navigation-menu-radius",
+    "--lt-navigation-padding-block",
+    "--lt-navigation-padding-inline",
+    "--lt-navigation-radius",
+    "--lt-pagination-gap",
+    "--lt-pagination-radius",
+    "--lt-pagination-size",
+    "--lt-paragraph-gap",
+    "--lt-paragraph-line-height",
+    "--lt-paragraph-width",
+    "--lt-popover-left",
+    "--lt-popover-padding",
+    "--lt-popover-radius",
+    "--lt-popover-top",
+    "--lt-popover-width",
+    "--lt-progress-border",
+    "--lt-progress-fill",
+    "--lt-progress-height",
+    "--lt-progress-radius",
+    "--lt-progress-track",
+    "--lt-radio-size",
+    "--lt-search-icon-size",
+    "--lt-search-icon-space",
+    "--lt-select-option-padding",
+    "--lt-select-padding",
+    "--lt-select-radius",
+    "--lt-select-viewport-margin",
+    "--lt-select-width",
+    "--lt-session-timeout-padding",
+    "--lt-session-timeout-radius",
+    "--lt-session-timeout-width",
+    "--lt-shadow-overlay",
+    "--lt-skeleton-height",
+    "--lt-skeleton-radius",
+    "--lt-skip-link-padding",
+    "--lt-skip-link-radius",
+    "--lt-spacing-0-5",
+    "--lt-spacing-1",
+    "--lt-spacing-10",
+    "--lt-spacing-12",
+    "--lt-spacing-16",
+    "--lt-spacing-2",
+    "--lt-spacing-3",
+    "--lt-spacing-4",
+    "--lt-spacing-5",
+    "--lt-spacing-6",
+    "--lt-spacing-7",
+    "--lt-spacing-8",
+    "--lt-spacing-px",
+    "--lt-spinner-size",
+    "--lt-spinner-thickness",
+    "--lt-steps-done-icon",
+    "--lt-steps-done-text",
+    "--lt-steps-marker-size",
+    "--lt-suggestion-max-height",
+    "--lt-suggestion-option-padding",
+    "--lt-suggestion-radius",
+    "--lt-surface-content",
+    "--lt-surface-fill",
+    "--lt-surface-icon-check",
+    "--lt-surface-icon-dash",
+    "--lt-surface-ring",
+    "--lt-surface-text",
+    "--lt-switch-height",
+    "--lt-switch-width",
+    "--lt-table-cell-padding",
+    "--lt-table-content-padding",
+    "--lt-table-scroll-height",
+    "--lt-table-sticky-offset",
+    "--lt-table-surface",
+    "--lt-tabs-gap",
+    "--lt-tabs-padding",
+    "--lt-tabs-panel-space",
+    "--lt-tag-padding",
+    "--lt-tag-radius",
+    "--lt-term-accent-color",
+    "--lt-term-gap",
+    "--lt-term-label-font",
+    "--lt-term-label-text",
+    "--lt-term-left",
+    "--lt-term-padding",
+    "--lt-term-radius",
+    "--lt-term-sheet-height",
+    "--lt-term-top",
+    "--lt-term-underline-color",
+    "--lt-term-width",
+    "--lt-textarea-min-height",
+    "--lt-textarea-padding",
+    "--lt-textarea-radius",
+    "--lt-theme-accent-fill",
+    "--lt-theme-focus-ring",
+    "--lt-toast-layer",
+    "--lt-toast-padding",
+    "--lt-toast-radius",
+    "--lt-toast-space",
+    "--lt-toast-width",
+    "--lt-toggle-group-height",
+    "--lt-toggle-group-padding",
+    "--lt-toggle-group-radius",
+    "--lt-tooltip-padding",
+    "--lt-tooltip-pointer-events",
+    "--lt-tooltip-radius",
+    "--lt-tooltip-width"
+  ]
+}

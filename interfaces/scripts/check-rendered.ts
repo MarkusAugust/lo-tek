@@ -38,6 +38,7 @@ import {
   READ_RENDERED_PAGE,
 } from "../src/diagnostics/index.js"
 import { elements } from "../src/vocabulary/elements.js"
+import { holdTestSlot } from "./test-slot"
 
 const pkg = fileURLToPath(new URL("..", import.meta.url))
 const lotekCss = readFileSync(join(pkg, "dist/lotek.css"), "utf8")
@@ -113,6 +114,7 @@ const expect = (claim: boolean, description: string) => {
   if (!claim) errors.push(description)
 }
 
+await holdTestSlot("the rendered page")
 const browser = await chromium.launch()
 try {
   const tab = await browser.newPage()

@@ -348,7 +348,7 @@ A [Table](../table/) where a row opens to show more about it, such as a text, a 
 </Tabs>
 
 - One `<tbody>` is one record. The first row is always shown, and the rest of the `<tbody>` is what opens.
-- Make the id on each `<tbody>` from a key in the data, and not from its place in the list. The record is found again by the id after an update. See [An id in a loop](/when-the-server-updates-the-page/#an-id-in-a-loop).
+- Make the id on each `<tbody>` from a key in the data, and not from its place in the list. The record is found again by the id after an update. See [An id in a loop](../../when-the-server-updates-the-page/#an-id-in-a-loop).
 - Only the opener opens the record. The reader can still mark the text in the other cells, and the row can have a checkbox, a link or a menu of its own.
 - The opener can be in any cell of the first row. If the heading is a link to the record's own page, you can open the record from its status, and say there which record it is: `<summary>Denied<span class="lt-sr-only">, LR-2079-0112</span></summary>`.
 - To open a record from the server, write `open` on its `<details>`.
@@ -360,7 +360,7 @@ The opener is the browser's own `<details>`, and the stylesheet shows the rest o
 | What you need | What `<lt-rows>` does |
 | --- | --- |
 | The server sends the table again while the page is open | The records the reader has opened stay open, and the focus stays where it was |
-| A link, the browser's search in the page or a form with an error leads to something in a closed record | The record opens |
+| A link, the browser's search in the page or a form with an error leads to something in a closed record | The record opens. In Safari the search does not open it, [as below](#if-something-is-wrong) |
 | A button that opens every record | [`openAll()`](#open-all) opens them |
 
 ## When the server sends the table again
@@ -459,7 +459,7 @@ They are all in `table.css`. You only need `rows.css` with `<lt-rows>`. See [Cus
 ## Accessibility
 
 - Write something about the record in the opener, such as its reference, and not "Show more". A screen reader user can go from button to button, and then hears only that text.
-- The opener opens with Enter and Space. Tab goes on to the next control in the row, and then into the content.
+- The opener opens with Enter and Space. Tab (Option-Tab in Safari) goes on to the next control in the row, and then into the content.
 - A closed record is one row to a screen reader, and its content is neither read nor counted.
 
 <ScreenReaderContract component="rows" />
@@ -470,4 +470,6 @@ They are all in `table.css`. You only need `rows.css` with `<lt-rows>`. See [Cus
 | --- | --- |
 | After an update a record has closed, or another one is open, and the console says `a <tbody> that opens has no id` | Give each `<tbody>` an id made from the data |
 | Every record closes when the server sends the table | There is no `<lt-rows>`, or it is part of what the server replaces. Put it outside |
+| In Safari, the search in the page does not find text in a closed record | It is a fault in WebKit: the search does not open an element with `hidden="until-found"` inside one with `display: contents`, and `<lt-rows>` has both. A link to something in the record and a form with an error in it do open the record |
+| In Safari, a table with about a thousand records is slow to register and to update | One rule in `tabs.css`, which [shows the right panel before registration](../tabs/#before-the-component-is-registered) when the address points at a later one, makes WebKit check it again each time `hidden` is written anywhere on the page, also where there are no tabs. A thousand records take about 0.9 seconds to register and 1.6 seconds to update with a morph, against about 60 milliseconds without that rule. Show fewer records at a time, or, with a build step, [import the stylesheets one by one](../../getting-started/#loading-less) and leave out `tabs.css` on pages without tabs |
 | React reports attributes it did not write, on a page rendered on the server | `<lt-rows>` marked the closed content before React had hydrated. Call `defineLtRows()` in a `useEffect` at the root, or leave `<lt-rows>` out |

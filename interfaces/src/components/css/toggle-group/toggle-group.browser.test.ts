@@ -277,6 +277,38 @@ describe("a toggle group with too little room", () => {
     })
   }
 
+  // An option that wraps had its lines at the start, under options whose
+  // one line was in the middle. Seen at 200 % text on a phone.
+  for (const direction of ["ltr", "rtl"]) {
+    it(`puts every line of an option that wraps in the middle (${direction})`, async () => {
+      mount(`
+        <div dir="${direction}" style="inline-size: 140px">
+          <fieldset class="lt-toggle-group">
+            <legend class="lt-sr-only">How often</legend>
+            <label class="lt-toggle-group__option" id="wraps">
+              <input type="radio" name="often" value="change" /> When the claim changes
+            </label>
+          </fieldset>
+        </div>
+      `)
+      await waitForPaint()
+      const option = document.getElementById("wraps") as HTMLElement
+      const text = [...option.childNodes].find(
+        (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+      ) as Text
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      const lines = [...range.getClientRects()].filter((r) => r.width > 0)
+      const box = option.getBoundingClientRect()
+      const middle = (box.left + box.right) / 2
+
+      expect(lines.length, "the option wraps").toBeGreaterThan(1)
+      // Within a space: a line's box can hold the space it broke at.
+      for (const line of lines)
+        expect(Math.abs((line.left + line.right) / 2 - middle)).toBeLessThan(4)
+    })
+  }
+
   it("is no wider than its options when there is room", () => {
     const { group, options } = wrapped("ltr")
     ;(group.parentElement as HTMLElement).style.inlineSize = "900px"

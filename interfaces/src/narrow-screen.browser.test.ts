@@ -37,6 +37,17 @@ const NARROW = 320
 const LONG =
   "Order the job against Kestrel Dynamics before the end of the third quarter of 2079"
 
+/** What a user typed in an address field: one word, wider than the window. */
+const ADDRESS =
+  "night.shift.fixer.for.floor.two.two.two.of.saltline.tower@relaystation.example"
+
+/**
+ * A German compound: one word with no hyphen, wider than the window even in
+ * the smallest of the titles.
+ */
+const COMPOUND =
+  "Grundstücksverkehrsgenehmigungszuständigkeitsübertragungsverordnung"
+
 type Case = {
   markup: string
   /** What opens the component or shows the state to be checked. */
@@ -66,6 +77,12 @@ const COMPONENTS: Record<string, Case[]> = {
       markup: `<div class="lt-alert" data-color="danger">
         <p class="lt-alert__title">Sector 9 is dark</p>
         <p>Crews are on the way. Try the relay again in a moment.</p>
+      </div>`,
+    },
+    {
+      markup: `<div class="lt-alert" data-color="warning" lang="de">
+        <p class="lt-alert__title">${COMPOUND} fehlt</p>
+        <p>Laden Sie die Bescheinigung hoch.</p>
       </div>`,
     },
   ],
@@ -108,6 +125,12 @@ const COMPONENTS: Record<string, Case[]> = {
         <p>Filed 4 March 2079. Status: denied.</p>
       </div>`,
     },
+    {
+      markup: `<div class="lt-card" lang="de">
+        <h3 class="lt-card__title">${COMPOUND}</h3>
+        <p>Eingereicht am 4. März 2079.</p>
+      </div>`,
+    },
   ],
   checkbox: [
     {
@@ -127,6 +150,9 @@ const COMPONENTS: Record<string, Case[]> = {
   "error-text": [
     {
       markup: `<p class="lt-error-text">Enter the budget as a whole number, without spaces or the EB code</p>`,
+    },
+    {
+      markup: `<p class="lt-error-text">The board has no fixer at ${ADDRESS}</p>`,
     },
   ],
   fieldset: [
@@ -152,10 +178,17 @@ const COMPONENTS: Record<string, Case[]> = {
     {
       markup: `<h1 class="lt-heading" data-size="xl">Runner's policies and claims for the whole of calendar year 2079</h1>`,
     },
+    // A long compound has no space to break at.
+    {
+      markup: `<h1 class="lt-heading" data-size="xl" lang="de">${COMPOUND}</h1>`,
+    },
   ],
   "help-text": [
     {
       markup: `<p class="lt-help-text">A whole number. The board approves anything under EB 5,000,000 without a meeting.</p>`,
+    },
+    {
+      markup: `<p class="lt-help-text">The board writes to ${ADDRESS} unless you name another fixer.</p>`,
     },
   ],
   icon: [
@@ -386,6 +419,16 @@ const COMPONENTS: Record<string, Case[]> = {
         </ul>
       </lt-error-summary>`,
     },
+    // An error often repeats what the user typed, and an address has no
+    // space to break at.
+    {
+      markup: `<lt-error-summary class="lt-error-summary" role="alert" tabindex="-1" data-autofocus="false">
+        <h2 class="lt-error-summary__title">The order has one error</h2>
+        <ul class="lt-list">
+          <li><a href="#fixer">The board has no fixer at ${ADDRESS}</a></li>
+        </ul>
+      </lt-error-summary>`,
+    },
   ],
   field: [
     {
@@ -581,5 +624,154 @@ describe(`the components in a window ${NARROW} pixels wide`, () => {
       expect(onTop, "did not find the open element").toBeGreaterThan(0)
 
     for (const dialog of document.querySelectorAll("dialog")) dialog.close()
+  })
+})
+
+/*
+ * A word wider than the window in a message. The text of a toast is a flex
+ * item beside the close button, and kept the width of its longest word, so
+ * the button was pushed out of a window it is fixed in, and the message
+ * could not be closed. The message of an alert ran out of its box, and the
+ * page could be dragged sideways. The cases above have no such word.
+ */
+describe(`a word wider than the window, in a window ${NARROW} pixels wide`, () => {
+  beforeAll(async () => {
+    defineLt()
+    await page.viewport(NARROW, 640)
+  })
+
+  afterAll(async () => {
+    document.body.innerHTML = ""
+    await page.viewport(414, 896)
+  })
+
+  const CASES: [string, string, (() => void)?][] = [
+    [
+      "a toast from show()",
+      `<lt-toast></lt-toast>`,
+      () =>
+        element<HTMLElement & { show(text: string, options: object): void }>(
+          "lt-toast",
+        ).show(`The receipt went to ${ADDRESS}`, { duration: 0 }),
+    ],
+    [
+      "a toast the server writes",
+      `<lt-toast>
+        <div class="lt-toast__message" data-color="success">
+          <span>The receipt went to ${ADDRESS}</span>
+          <button class="lt-toast__close" type="button" aria-label="Close message">×</button>
+        </div>
+      </lt-toast>`,
+    ],
+    [
+      "the message of an alert",
+      `<div class="lt-alert" data-color="success">
+        <p class="lt-alert__title">Receipt sent</p>
+        <p>The receipt went to ${ADDRESS}</p>
+      </div>`,
+    ],
+  ]
+
+  it.each(
+    CASES,
+  )("%s keeps its parts in the window", async (_name, markup, open) => {
+    mount(markup)
+    await waitForPaint()
+    open?.()
+    await waitForPaint()
+    await waitForPaint()
+
+    const root = document.documentElement
+    expect(
+      root.scrollWidth,
+      "the page is wider than the window",
+    ).toBeLessThanOrEqual(root.clientWidth)
+    const out: string[] = []
+    let checked = 0
+    for (const node of document.querySelectorAll(
+      ".lt-toast__message, .lt-toast__message > *, .lt-alert, .lt-alert > *",
+    )) {
+      const box = node.getBoundingClientRect()
+      if (
+        box.left < -0.5 ||
+        box.right > NARROW + 0.5 ||
+        node.scrollWidth > node.clientWidth + 1
+      )
+        out.push(
+          `${node.localName}.${node.className}: ${Math.round(box.left)}..${Math.round(box.right)}, content ${node.scrollWidth} in ${node.clientWidth}`,
+        )
+      checked += 1
+    }
+    expect(out).toEqual([])
+    expect(checked).toBe(3)
+  })
+})
+
+/*
+ * A word that fits is not broken. The texts under a field and the error
+ * summary may break a word that does not fit on its own line, such as an
+ * address, but that must not make them narrower where the page lets them
+ * shrink to their content. With `overflow-wrap: anywhere` an error summary
+ * in a flex row beside a paragraph broke "deposit" in the middle, and a help
+ * text in a table cell left its column narrower than its longest word.
+ */
+describe("a text under a field, or an error summary, where it can shrink", () => {
+  /** The words of `element` that are split over two lines. */
+  function splitWords(element: Element): string[] {
+    const split: string[] = []
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (const word of (node.textContent ?? "").matchAll(/\S+/g)) {
+        const range = document.createRange()
+        range.setStart(node, word.index)
+        range.setEnd(node, word.index + word[0].length)
+        const lines = new Set(
+          [...range.getClientRects()]
+            .filter((rect) => rect.width > 0)
+            .map((rect) => Math.round(rect.top)),
+        )
+        if (lines.size > 1) split.push(word[0])
+      }
+    }
+    return split
+  }
+
+  const BESIDE = "Kestrel Dynamics recovery order for the quarter of the year"
+  const CASES: [string, string][] = [
+    [
+      "an error summary in a flex row",
+      `<div style="display: flex; inline-size: 280px; gap: 8px">
+        <lt-error-summary class="lt-error-summary target" tabindex="-1">
+          <h2 class="lt-error-summary__title">The order has two errors</h2>
+          <ul><li><a href="#deposit">Enter the deposit</a></li></ul>
+        </lt-error-summary>
+        <p>${BESIDE}</p>
+      </div>`,
+    ],
+    [
+      "an error text in a table cell",
+      `<table style="inline-size: 280px; border-collapse: collapse"><tr>
+        <td>${BESIDE}</td>
+        <td><p class="lt-error-text target">Enter the deposit amount</p></td>
+        <td>Saltline tower floor two two two</td>
+      </tr></table>`,
+    ],
+    [
+      "a help text in a table cell",
+      `<table style="inline-size: 280px; border-collapse: collapse"><tr>
+        <td>${BESIDE}</td>
+        <td><p class="lt-help-text target">Whole number, without decimals</p></td>
+        <td>Saltline tower floor two two two</td>
+      </tr></table>`,
+    ],
+  ]
+
+  it.each(CASES)("%s breaks no word that fits", async (_name, markup) => {
+    mount(markup)
+    await waitForPaint()
+    const target = document.querySelector(".target") as HTMLElement
+    expect(target.getBoundingClientRect().width).toBeGreaterThan(0)
+
+    expect(splitWords(target)).toEqual([])
   })
 })

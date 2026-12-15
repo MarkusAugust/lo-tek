@@ -121,19 +121,28 @@ fn always_written(reading: Reading, a: &ReadAttribute, value: &[u16]) -> bool {
 /// what turns the flag on. A condition inside the value does not help: the
 /// attribute is there regardless.
 fn has_condition(body: &[u16], offset: usize, attributes: &[ReadAttribute]) -> bool {
-    let inside = |i: usize| {
-        attributes.iter().any(|a| {
-            a.value.as_ref().is_some_and(|v| {
-                i + offset >= a.value_start && i + offset < a.value_start + v.len()
-            })
-        })
-    };
-    let compact: Utf16 = body
+    // The values, in the order of the text: read alongside it, and not each
+    // for every character, which made a tag with many values quadratic.
+    let values: Vec<(usize, usize)> = attributes
         .iter()
-        .enumerate()
-        .filter(|&(i, &c)| !is_space(c) && !inside(i))
-        .map(|(_, &c)| c)
+        .filter_map(|a| {
+            a.value
+                .as_ref()
+                .map(|v| (a.value_start, a.value_start + v.len()))
+        })
         .collect();
+    let mut k = 0;
+    let mut compact: Utf16 = Vec::new();
+    for (i, &c) in body.iter().enumerate() {
+        let at = i + offset;
+        while values.get(k).is_some_and(|&(_, end)| end <= at) {
+            k += 1;
+        }
+        let inside = values.get(k).is_some_and(|&(start, _)| start <= at);
+        if !is_space(c) && !inside {
+            compact.push(c);
+        }
+    }
     [
         "{{if",
         "{{-if",
@@ -326,12 +335,17 @@ fn blank_frontmatter(out: &mut [u16]) {
 }
 
 /// The comments in the script around the markup, as `// The <form> sends …`
-/// in a `.tsx` file. Only one that begins its line, or stands alone in braces
-/// as `{/* … */}` does in JSX: `//` and `/*` elsewhere can be part of an
-/// address, an expression or the text of an element, and only a reader of the
-/// whole language can tell.
+/// in a `.tsx` file: one that begins its line, one that stands alone in
+/// braces as `{/* … */}` does in JSX, and a `//` after code on its line.
+/// `//` and `/*` elsewhere can be part of an address, a regular expression,
+/// a string or the text of an element, and only a reader of the whole
+/// language can always tell. A `//` after code is taken for a comment only
+/// where nothing before it on the line can make it part of something else:
+/// see [`Line`]. A `/*` after code is read, since one in a regular
+/// expression, as `/\/*$/`, hid the file down to the next comment.
 fn blank_script_comments(out: &mut [u16]) {
     let mut line_start = true;
+    let mut line = Line::default();
     // Once no comment ends after a place, none does after a later one.
     let (mut ends, mut ends_in_braces) = (true, true);
     let mut i = 0;
@@ -347,6 +361,11 @@ fn blank_script_comments(out: &mut [u16]) {
             end
         } else if line_start && starts_at(out, i, "//") {
             Some(find_unit(out, i, b'\n' as u16).unwrap_or(out.len()))
+        } else if line.after_code() && starts_at(out, i, "//") {
+            let end = find_unit(out, i, b'\n' as u16).unwrap_or(out.len());
+            // `{done(a)} // {total}</a>` is text, and the tag closes the
+            // element.
+            (!contains_str(&out[i..end], "</")).then_some(end)
         } else {
             None
         };
@@ -356,7 +375,50 @@ fn blank_script_comments(out: &mut [u16]) {
             continue;
         }
         line_start = c == b'\n' as u16 || (line_start && is_space(c));
+        line.read(c);
         i += 1;
+    }
+}
+
+/// What stands before a place on its line in a script with markup, for a
+/// `//` after code.
+#[derive(Default)]
+struct Line {
+    /// A sign only code has: `=`, `;`, a parenthesis or a bracket.
+    code: bool,
+    /// A `<` or `>`: a tag, a type or a comparison, after which the line can
+    /// be the text of an element.
+    tag: bool,
+    /// A `/`, which can begin a regular expression the `//` is in.
+    slash: bool,
+    /// The quote that is open, if one is.
+    quote: Option<u16>,
+    last: u16,
+}
+
+impl Line {
+    fn read(&mut self, c: u16) {
+        if c == b'\n' as u16 {
+            *self = Line::default();
+            return;
+        }
+        match self.quote {
+            Some(q) if c == q && self.last != b'\\' as u16 => self.quote = None,
+            Some(_) => {}
+            None if matches!(c, DOUBLE_QUOTE | SINGLE_QUOTE | BACKTICK) => self.quote = Some(c),
+            None => {
+                self.tag |= c == LT || c == GT;
+                self.slash |= c == SLASH;
+                self.code |= c < 0x80 && b"=;()[]".contains(&(c as u8));
+            }
+        }
+        self.last = c;
+    }
+
+    /// Whether a `//` here follows code, and nothing on the line can make
+    /// it part of an address, a regular expression, a string or a text.
+    fn after_code(&self) -> bool {
+        self.code && !self.tag && !self.slash && self.quote.is_none() && self.last != b':' as u16
     }
 }
 
@@ -382,13 +444,15 @@ fn read_vue(out: &mut Utf16) {
     // The markup, as ranges, and where the one that is open begins.
     let mut markup: Vec<(usize, usize)> = Vec::new();
     let mut from: Option<usize> = None;
+    // Only the name of a `<template>` changes below, which no end depends on.
+    let mut ends = TagEnds::default();
     let mut i = 0;
     while i < out.len() {
         let Some((closes, start, end)) = crate::references::tag_at(out, i) else {
             i += 1;
             continue;
         };
-        let Some(tag) = tag_end(out, end) else {
+        let Some(tag) = ends.at(out, end) else {
             break;
         };
         let at = std::mem::replace(&mut i, tag + 1);
@@ -458,7 +522,7 @@ pub fn without_hidden(text: &[u16], reading: Reading) -> Utf16 {
     // The comments first, then the scripts and style sheets in what is left.
     let mut i = 0;
     while let Some(start) = find_at(&out, i, "<!--") {
-        let end = find_at(&out, start + 4, "-->").map_or(out.len(), |e| e + 3);
+        let (_, end) = comment_end(&out, start);
         blank_range(&mut out, start, end);
         i = end.max(start + 1);
     }
@@ -506,7 +570,27 @@ pub fn without_hidden(text: &[u16], reading: Reading) -> Utf16 {
 /// A `>` in braces is part of an expression, as in `onClick={() => save()}`
 /// and `{{ if gt .Count 1 }}`. A brace that never closes, as while it is
 /// being typed, is a character like any other.
+///
+/// It reads forward from `from`, which is quick when the end is near. When it
+/// has to read the rest of the text, the answer comes from [`Ends`], which
+/// does that once. A loop over the tags of one text uses [`TagEnds`].
 pub fn tag_end(t: &[u16], from: usize) -> Option<usize> {
+    match forward(t, from) {
+        Forward::Found(end) => end,
+        Forward::Slow => Ends::new(t, from).tag(from),
+    }
+}
+
+/// What reading a tag forward found.
+enum Forward {
+    /// The end, or that there is none, before the rest of the text was read.
+    Found(Option<usize>),
+    /// It read to the end of the text: for a brace that never closes, for a
+    /// `<?` or `<%` that never closes, or for a `>` that never comes.
+    Slow,
+}
+
+fn forward(t: &[u16], from: usize) -> Forward {
     let mut quote: Option<u16> = None;
     let mut i = from;
     while i < t.len() {
@@ -522,24 +606,249 @@ pub fn tag_end(t: &[u16], from: usize) -> Option<usize> {
             quote = Some(c);
         } else if c == LT && (starts_at(t, i + 1, "?") || starts_at(t, i + 1, "%")) {
             let close = [t[i + 1], GT];
-            let found = (i + 2..t.len().saturating_sub(1)).find(|&k| t[k..k + 2] == close)?;
+            let Some(found) = (i + 2..t.len().saturating_sub(1)).find(|&k| t[k..k + 2] == close)
+            else {
+                return Forward::Slow;
+            };
             i = found + 1;
-        } else if c == b'{' as u16 && (is_space(t[i - 1]) || t[i - 1] == EQUALS) {
-            if let Some(end) = braces_close(t, i) {
-                i = end;
-                continue;
-            }
+        } else if opens_expression(t, i) {
+            let Some(end) = braces_close(t, i) else {
+                return Forward::Slow;
+            };
+            i = end;
+            continue;
         } else if c == b'@' as u16 && is_space(t[i - 1]) {
             if let Some(end) = expression_end(t, i) {
                 i = end;
                 continue;
             }
         } else if c == GT {
-            return Some(i);
+            return Forward::Found(Some(i));
         }
         i += 1;
     }
-    None
+    Forward::Slow
+}
+
+/// The tags that stand in another tag, in a loop over the tags of one text.
+///
+/// A `<` in a tag begins a tag only in an attribute, as `render={() => <b />}`
+/// in JSX does. Anywhere else in the tag, HTML reads `<div` as the name of an
+/// attribute, and the tree in `references.rs` goes on after the `>`. Read as
+/// tags, `<div <div <div … >>>` gave each one all the text up to the `>`,
+/// and the classes in it were reported once for every tag around them.
+#[derive(Default)]
+pub(crate) struct Inside {
+    /// The tags read that have a `<` in them, the innermost last.
+    open: Vec<OpenTag>,
+}
+
+/// A tag with a `<` in it.
+struct OpenTag {
+    /// Where its name is.
+    name: (usize, usize),
+    /// Its `>`.
+    end: usize,
+    /// Its attributes, in order.
+    spans: Vec<(usize, usize)>,
+}
+
+impl Inside {
+    /// The name of the tag read before that the tag at `at` stands in,
+    /// outside its attributes, if it does.
+    pub(crate) fn around(&mut self, at: usize) -> Option<(usize, usize)> {
+        while self.open.last().is_some_and(|tag| at > tag.end) {
+            self.open.pop();
+        }
+        let tag = self.open.last()?;
+        let k = tag.spans.partition_point(|&(start, _)| start <= at);
+        (k == 0 || at >= tag.spans[k - 1].1).then_some(tag.name)
+    }
+
+    /// A tag that was read, with its name at `name`, which ends at `end`,
+    /// with a `<` in its body.
+    pub(crate) fn read(&mut self, name: (usize, usize), end: usize, attributes: &[ReadAttribute]) {
+        self.open.push(OpenTag {
+            name,
+            end,
+            spans: attributes.iter().map(|a| (a.start, a.value_end)).collect(),
+        });
+    }
+}
+
+/// `tag-in-tag`: a tag that begins in another tag, outside its attributes,
+/// after a blank, as when the `>` of the tag before is missing. HTML calls
+/// it a parse error (unexpected-character-in-attribute-name): the browser
+/// reads `<p` as the name of an attribute of the tag around it, and the
+/// element is not there. A `<` straight after a value is the value's, and a
+/// name with a colon, as JSP's `<c:if>`, is not a tag here.
+fn tag_in_tag(
+    source: &[u16],
+    at: usize,
+    name_end: usize,
+    outer: (usize, usize),
+) -> Option<Finding> {
+    if !at.checked_sub(1).is_some_and(|b| is_space(source[b])) {
+        return None;
+    }
+    let inner = lossy(&source[at + 1..name_end]);
+    let outer = lossy(&source[outer.0..outer.1]);
+    Some(Finding {
+        start: at + 1,
+        end: name_end,
+        severity: Severity::Error,
+        link: "https://lo-tek.sobernetics.no/markup-and-behaviour/".into(),
+        message: format!(
+            "<{inner}> begins inside the tag <{outer}>, which has no > before it. The browser reads <{inner} as the name of an attribute of <{outer}>, so there is no <{inner}> element. End the tag <{outer} with >."
+        ),
+        fix: None,
+        rule: "tag-in-tag",
+    })
+}
+
+/// [`tag_end`] for each tag of one text, in order: forward while that is
+/// quick, and from the first tag that reads to the end of the text, from
+/// [`Ends`], worked out once for the rest. A text with many tags that never
+/// end, or with many braces that never close, then costs one reading and not
+/// one per tag, and any other text costs nothing more.
+///
+/// The text is the same at every call, from where the table begins, in what
+/// decides an end: quotes, braces, `<`, `>`, `?`, `%`, `@`, `=` and blanks.
+#[derive(Default)]
+pub(crate) struct TagEnds {
+    ends: Option<Ends>,
+}
+
+impl TagEnds {
+    pub(crate) fn at(&mut self, t: &[u16], from: usize) -> Option<usize> {
+        if let Some(ends) = self.ends.as_ref().filter(|e| from >= e.from) {
+            return ends.tag(from);
+        }
+        // A tag whose end is far away, as one after a brace that closes at
+        // the end of the text, says that the next can be as far.
+        const FAR: usize = 4096;
+        match forward(t, from) {
+            Forward::Found(end) if end.is_none_or(|e| e - from <= FAR) => end,
+            _ => {
+                let ends = Ends::new(t, from);
+                let end = ends.tag(from);
+                self.ends = Some(ends);
+                end
+            }
+        }
+    }
+}
+
+/// Whether the brace at `i` in a tag begins an expression, as `{...props}`
+/// or `onClick={…}`, and not a brace in a value or a name.
+fn opens_expression(t: &[u16], i: usize) -> bool {
+    t[i] == b'{' as u16 && i > 0 && (is_space(t[i - 1]) || t[i - 1] == EQUALS)
+}
+
+/// [`tag_end`] and [`braces_close`] for every place in a text from `from`,
+/// worked out once from the end of the text backwards.
+///
+/// Each of the two reads forward from one place, and a tag that never ends,
+/// or a brace that never closes, is read to the end of the text. A loop over
+/// every tag of a text with many of them, or a tag with many such braces,
+/// then read the rest of the text once for each: several hundred kB of `{`
+/// that never close took over twelve seconds. Read from the end, the answer
+/// at a place is the answer at a place after it, so each is one step.
+pub(crate) struct Ends {
+    from: usize,
+    /// The index of the `>` that ends a tag read from each place.
+    tag: Vec<u32>,
+    /// Just after the `}` that closes the level of braces open at each
+    /// place, as [`braces_close`] reads it from the brace before.
+    level: Vec<u32>,
+}
+
+const NOWHERE: u32 = u32::MAX;
+
+impl Ends {
+    pub(crate) fn new(t: &[u16], from: usize) -> Ends {
+        let n = t.len();
+        let from = from.min(n);
+        let size = n - from + 1;
+        let (mut tag, mut level) = (vec![NOWHERE; size], vec![NOWHERE; size]);
+        // The nearest of each quote after the place, and the nearest `?>`
+        // and `%>` that begins two or more after it.
+        let mut quotes = [NOWHERE; 3];
+        let mut closes = [NOWHERE; 2];
+        let at = |table: &[u32], k: u32| -> u32 {
+            if k == NOWHERE {
+                NOWHERE
+            } else {
+                table[k as usize - from]
+            }
+        };
+        for p in (from..n).rev() {
+            for (q, &mark) in [DOUBLE_QUOTE, SINGLE_QUOTE, BACKTICK].iter().enumerate() {
+                if t.get(p + 1) == Some(&mark) {
+                    quotes[q] = (p + 1) as u32;
+                }
+            }
+            for (k, mark) in [b'?' as u16, b'%' as u16].into_iter().enumerate() {
+                if t.get(p + 2) == Some(&mark) && t.get(p + 3) == Some(&GT) {
+                    closes[k] = (p + 2) as u32;
+                }
+            }
+            let quote = |c: u16| match c {
+                DOUBLE_QUOTE => Some(quotes[0]),
+                SINGLE_QUOTE => Some(quotes[1]),
+                BACKTICK => Some(quotes[2]),
+                _ => None,
+            };
+            let after = |k: u32| if k == NOWHERE { NOWHERE } else { k + 1 };
+            let c = t[p];
+            level[p - from] = if c == b'}' as u16 {
+                (p + 1) as u32
+            } else if let Some(k) = quote(c) {
+                at(&level, after(k))
+            } else if c == b'{' as u16 {
+                at(&level, at(&level, (p + 1) as u32))
+            } else {
+                level[p + 1 - from]
+            };
+            let next = tag[p + 1 - from];
+            tag[p - from] = if c == DOUBLE_QUOTE || c == SINGLE_QUOTE {
+                at(&tag, after(quote(c).unwrap()))
+            } else if c == LT
+                && matches!(t.get(p + 1), Some(&m) if m == b'?' as u16 || m == b'%' as u16)
+            {
+                let k = closes[usize::from(t[p + 1] == b'%' as u16)];
+                if k == NOWHERE {
+                    NOWHERE
+                } else {
+                    at(&tag, k + 2)
+                }
+            } else if opens_expression(t, p) {
+                match level[p + 1 - from] {
+                    NOWHERE => next,
+                    end => at(&tag, end),
+                }
+            } else if c == b'@' as u16 && p > 0 && is_space(t[p - 1]) {
+                expression_end(t, p).map_or(next, |end| at(&tag, end as u32))
+            } else if c == GT {
+                p as u32
+            } else {
+                next
+            };
+        }
+        Ends { from, tag, level }
+    }
+
+    /// [`tag_end`] from `from`, which is at or after where the table begins.
+    pub(crate) fn tag(&self, from: usize) -> Option<usize> {
+        let k = self.tag[from - self.from];
+        (k != NOWHERE).then_some(k as usize)
+    }
+
+    /// [`braces_close`] for the brace at `at`.
+    fn braces_close(&self, at: usize) -> Option<usize> {
+        let k = self.level[at + 1 - self.from];
+        (k != NOWHERE).then_some(k as usize)
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -566,6 +875,8 @@ impl ReadAttribute {
 /// The attributes in a tag, read from the text between the name and `>`.
 pub fn read_attributes(body: &[u16], offset: usize) -> Vec<ReadAttribute> {
     let mut out = Vec::new();
+    // Made at the first brace that never closes, which reads the rest.
+    let mut ends: Option<Ends> = None;
     let mut i = 0;
     let skip_space = |i: &mut usize| {
         while *i < body.len() && is_space(body[*i]) {
@@ -581,8 +892,15 @@ pub fn read_attributes(body: &[u16], offset: usize) -> Vec<ReadAttribute> {
         // not close in the tag, as while it is being typed, is read as a
         // plain name, so it does not swallow the attributes after it.
         if body.get(i) == Some(&(b'{' as u16)) {
-            if let Some(end) = braces_close(body, i) {
-                i = end;
+            let close = match &ends {
+                Some(ends) => ends.braces_close(i),
+                None => braces_close(body, i),
+            };
+            match close {
+                Some(end) => i = end,
+                None => {
+                    ends.get_or_insert_with(|| Ends::new(body, i));
+                }
             }
         }
         // `@Html.Raw("…")`, `@(…)` and Blade's `@disabled(…)` the same way.
@@ -953,6 +1271,7 @@ true,
 /// `/<(input|textarea|select)(?=[\s/>])/gi`, and the first control that is
 /// not `type="hidden"`.
 fn find_control(content: &[u16]) -> Option<Vec<ReadAttribute>> {
+    let mut ends = TagEnds::default();
     let mut i = 0;
     while i < content.len() {
         if content[i] != LT {
@@ -968,7 +1287,7 @@ fn find_control(content: &[u16]) -> Option<Vec<ReadAttribute>> {
         };
         let from = i + 1 + name.len();
         i = from;
-        let Some(to) = tag_end(content, from) else {
+        let Some(to) = ends.at(content, from) else {
             continue;
         };
         let attributes = read_attributes(&content[from..to], 0);
@@ -998,11 +1317,15 @@ fn has_tag(t: &[u16], name: &str) -> bool {
 }
 
 /// Whether something in the content is given by another file, which can give
-/// the control or the dialog: a component, and where a compiler reads the tags
-/// also anything else that [`is_filled_elsewhere`], an expression, as
-/// `{children}`, and the names with a dot or a colon, `<form.Field />` and
-/// `<svelte:element>`. An expression in a `<label>` is its text.
+/// the control or the dialog: a component, and in a template the names with a
+/// dot or a colon, which the template language reads itself, as
+/// `<form.Field />`, `<svelte:element>`, JSP's `<c:if>`, Razor's `<vc:email>`
+/// and `<livewire:email />`. In Blade also `<x-input />`, and where a
+/// compiler reads the tags anything else that [`is_filled_elsewhere`]. Where a compiler reads the tags, an expression, as
+/// `{children}`, is one too. An expression in a `<label>` is its text. On the
+/// page the server sent, an element is what it is.
 fn has_unknown_markup(content: &[u16], reading: Reading) -> bool {
+    let mut ends = TagEnds::default();
     let mut label = false;
     let mut i = 0;
     while i < content.len() {
@@ -1018,14 +1341,31 @@ fn has_unknown_markup(content: &[u16], reading: Reading) -> bool {
                 && content
                     .get(end)
                     .is_some_and(|&c| c == b'.' as u16 || c == b':' as u16);
-            if is_component(&name) || (reading.compiled() && (dotted || is_filled_elsewhere(&name)))
-            {
+            // A custom element is filled by the compiler, and in Blade
+            // `<x-input />`; in any other template it is sent as it is.
+            // `<slot>`, `<component>` and `<fragment>` are the compilers'.
+            let elsewhere = match reading {
+                Reading::Blade => name.starts_with("x-"),
+                _ => reading.compiled() && is_filled_elsewhere(&name),
+            };
+            if is_component(&name) || (!reading.page() && (dotted || elsewhere)) {
                 return true;
             }
             if name == "label" {
                 label = from == i + 1;
             }
-            i = tag_end(content, end).map_or(end.max(i + 1), |e| e + 1);
+            let tag_end = ends.at(content, end);
+            // Razor's `<partial>` and Thymeleaf's `th:replace` give another
+            // file's markup, in a template; on the page it is already there.
+            if !reading.page()
+                && crate::parts::fills_from_elsewhere(
+                    &name,
+                    &read_attributes(&content[end..tag_end.unwrap_or(end).max(end)], 0),
+                )
+            {
+                return true;
+            }
+            i = tag_end.map_or(end.max(i + 1), |e| e + 1);
             continue;
         }
         if c == b'{' as u16 && reading.compiled() && !label {
@@ -1668,15 +2008,22 @@ pub(crate) fn flag_as_written(name: &[u16], value: &[u16]) -> bool {
 
 /// Whether the attribute is a spread, which can give any attribute:
 /// `{...props}` in JSX and Svelte, `v-bind` in Vue, `x-bind` in Alpine,
-/// `@attributes` in Razor, `th:attr` in Thymeleaf, `data-attr` with an
+/// `@attributes` in Razor, `th:attr` and `data-th-attr` in Thymeleaf, `data-attr` with an
 /// object in Datastar, and template syntax where an attribute would be, as
 /// `${attributes}`, `{{ .Attributes }}` and `@Html.Raw(…)`. Not `{value}`, Svelte's shorthand for one attribute,
 /// nor a JSX comment.
 pub(crate) fn is_spread(a: &ReadAttribute) -> bool {
     braced(&a.name).is_some_and(|inner| inner.starts_with("..."))
-        || ["v-bind", "x-bind", "@attributes", "th:attr", "data-attr"]
-            .iter()
-            .any(|n| equals(&a.name, n))
+        || [
+            "v-bind",
+            "x-bind",
+            "@attributes",
+            "th:attr",
+            "data-th-attr",
+            "data-attr",
+        ]
+        .iter()
+        .any(|n| equals(&a.name, n))
         || is_templated(&a.name)
         || starts_at(&a.name, 0, "@html.")
 }
@@ -1713,14 +2060,22 @@ pub(crate) fn attribute<'a>(
     attributes: &'a [ReadAttribute],
     name: &str,
 ) -> Option<&'a ReadAttribute> {
-    attributes.iter().find(|a| {
-        let full = lossy(&lowercase(&a.name));
-        let n = full.strip_suffix(']').unwrap_or(&full);
-        n == name
-            || n.strip_suffix(name)
-                .is_some_and(|p| p.ends_with([':', '.', '[']))
-            || shorthand(a).as_deref() == Some(name)
-    })
+    attributes
+        .iter()
+        .find(|a| equals(&lowercase(&a.name), name) || binds(a, name))
+}
+
+/// Whether the attribute binds `name`, which then has the value a framework
+/// gives it on the page: `:name`, `v-bind:name`, `x-bind:name`,
+/// `data-attr:name`, `[name]`, `[attr.name]`, `th:name`, Svelte's `{name}`,
+/// and the forms with a hyphen, Thymeleaf's `data-th-name` and the
+/// `data-attr-name` of Datastar before 1.0. Case is ignored.
+pub(crate) fn binds(a: &ReadAttribute, name: &str) -> bool {
+    let full = lossy(&lowercase(&a.name));
+    let n = full.strip_suffix(']').unwrap_or(&full);
+    n.strip_suffix(name)
+        .is_some_and(|p| p.ends_with([':', '.', '[']) || p == "data-th-" || p == "data-attr-")
+        || shorthand(a).as_deref() == Some(name)
 }
 
 /// `/<([a-z][a-z0-9-]*)(?=[\s/>])/gi` at `i`: where the name ends.
@@ -1754,24 +2109,289 @@ fn has_class_attribute(b: &[u16]) -> bool {
     })
 }
 
-/// `/<\/name\b/gi` from `from`.
-fn closing_tag(t: &[u16], from: usize, name: &str) -> Option<usize> {
-    (from..t.len()).find(|&i| {
-        t[i] == LT
-            && starts_at(t, i + 1, "/")
-            && starts_at_ci(t, i + 2, name)
-            && t.get(i + 2 + name.len()).is_none_or(|&c| !is_word(c))
-    })
+/// `field-without-control` and `timeout-without-dialog`, on the text of each
+/// host that is its own: up to the closing tag that closes it, matched by
+/// nesting, and without what is in a host of the same kind inside it, as
+/// the component takes its parts. A field whose only control is in a field
+/// inside it has none, as the component warns. A session timeout is read
+/// only when its closing tag is written. Both are silent while the host
+/// holds a place where a script puts the part later, as the components are.
+fn check_own_text(
+    source: &[u16],
+    vocabulary: &Vocabulary,
+    nodes: &[crate::references::Node],
+    to_come: &crate::parts::ToCome,
+    reading: Reading,
+) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    for (h, node) in nodes.iter().enumerate() {
+        let tag = node.name.as_str();
+        let timeout = tag == "lt-session-timeout";
+        if tag != "lt-field" && !timeout {
+            continue;
+        }
+        if (timeout && node.after == node.close) || to_come.in_host(nodes, h) {
+            continue;
+        }
+        let Some(element) = vocabulary.elements.iter().find(|e| e.tag == tag) else {
+            continue;
+        };
+        let is_host = |n: &crate::references::Node| n.name == tag;
+        // An empty host has no nodes of its own, and its text is all there is.
+        let text = crate::parts::host_content(source, nodes, h, &is_host).map_or_else(
+            || vec![(node.end + 1, node.close.max(node.end + 1))],
+            |(_, text)| text,
+        );
+        let content: Utf16 = text
+            .iter()
+            .flat_map(|&(a, b)| source[a..b].iter().copied())
+            .collect();
+        let check = if timeout {
+            check_session_timeout
+        } else {
+            check_field
+        };
+        findings.extend(check(
+            tag,
+            node.name_start,
+            node.name_end,
+            &content,
+            &element.link,
+            reading,
+        ));
+    }
+    findings
+}
+
+/// Whether something in the node can give it an attribute the source does
+/// not show: a spread, a binding of one of `names` (`:class`, `[attr.role]`,
+/// `data-attr:popover`), or a value with template syntax. Then only the page
+/// says whether the node is the part.
+fn may_be_given(node: &crate::references::Node, names: &[&str]) -> bool {
+    spread(&node.attributes)
+        || node
+            .attributes
+            .iter()
+            .any(|a| is_templated(&a.name) || a.value.as_deref().is_some_and(is_templated_value))
+        || names
+            .iter()
+            .any(|name| attribute(&node.attributes, name).is_some_and(|a| !equals(&a.name, name)))
+}
+
+/// A number of seconds as `<lt-session-timeout>` reads it, when the
+/// attribute is written as one: `None` when it is something else, which the
+/// component replaces with its default and `not-a-number` reports.
+fn seconds(value: &[u16]) -> Option<f64> {
+    let text = lossy(value);
+    let n: f64 = text.trim().parse().ok()?;
+    (n.is_finite() && n >= 0.0).then_some(n)
+}
+
+/// What `<lt-dialog>`, `<lt-popover>` and `<lt-suggestion>` cannot work
+/// without, found in the host's own nodes as the component finds its parts,
+/// and a `<lt-session-timeout>` whose warning cannot come before the session
+/// ends. Each component says the same in the console: these are the faults
+/// where it cannot do its job at all, certain from the host's own text, as
+/// for `field-without-control` and `timeout-without-dialog`. A part LO-TEK
+/// only prefers, such as the status of a suggestion, is the console's.
+///
+/// Silent when the host is empty, a region the server has not filled yet as
+/// the components see it, and when it holds a place where a script puts a
+/// part later ([`crate::parts::ToCome`]), except for the suggestion's list,
+/// which its component reports all the same; when it has no closing tag, when the template
+/// decides its content, when another file can give a part, and when a part
+/// can get its attribute from a spread or a binding.
+// Kept out of line: inlined into its caller, the function grew past what the
+// JVM command line can compile to one Java method (Chicory's limit).
+#[inline(never)]
+fn check_needed_parts(
+    source: &[u16],
+    vocabulary: &Vocabulary,
+    nodes: &[crate::references::Node],
+    to_come: &crate::parts::ToCome,
+    reading: Reading,
+) -> Vec<Finding> {
+    use crate::parts::{host_content, matches, parse, templated_host};
+    let mut findings = Vec::new();
+    for (h, node) in nodes.iter().enumerate() {
+        let tag = node.name.as_str();
+        if ![
+            "lt-dialog",
+            "lt-popover",
+            "lt-suggestion",
+            "lt-session-timeout",
+        ]
+        .contains(&tag)
+        {
+            continue;
+        }
+        let Some(element) = vocabulary.elements.iter().find(|e| e.tag == tag) else {
+            continue;
+        };
+        let warn = |rule: &'static str, message: String| Finding {
+            start: node.name_start,
+            end: node.name_end,
+            severity: Severity::Warning,
+            link: element.link.clone(),
+            message,
+            fix: None,
+            rule,
+        };
+        if tag == "lt-session-timeout" {
+            // The warning can never come: certain from the tag when both
+            // numbers are written out, or one is and the other is left to
+            // its default, 1500 and 1800 seconds.
+            if spread(&node.attributes) || may_be_given(node, &["warn-at", "expires-at"]) {
+                continue;
+            }
+            let read = |name: &str, default: f64| match crate::references::value(node, name) {
+                None => Some(default),
+                Some(a) => a.value.as_deref().and_then(seconds),
+            };
+            if let (Some(warn_at), Some(expires_at)) =
+                (read("warn-at", 1500.0), read("expires-at", 1800.0))
+            {
+                if warn_at >= expires_at {
+                    // A number left out is named with its default.
+                    let shown = |name: &str, n: f64| match crate::references::value(node, name) {
+                        Some(_) => format!("{name}=\"{}\"", crate::theme::js_number(n)),
+                        None => {
+                            format!("{name}, {} when it is left out", crate::theme::js_number(n))
+                        }
+                    };
+                    findings.push(warn(
+                        "warning-after-expiry",
+                        format!(
+                            "<{tag}> has {}, which is not less than {}. The warning never comes before the session expires. Make warn-at smaller than expires-at.",
+                            shown("warn-at", warn_at),
+                            shown("expires-at", expires_at)
+                        ),
+                    ));
+                }
+            }
+            continue;
+        }
+        if node.after == node.close {
+            continue;
+        }
+        let is_host = |n: &crate::references::Node| n.name == tag;
+        let Some((own, text)) = host_content(source, nodes, h, &is_host) else {
+            continue;
+        };
+        let content: Utf16 = text
+            .iter()
+            .flat_map(|&(a, b)| source[a..b].iter().copied())
+            .collect();
+        if own.is_empty()
+            || (tag != "lt-suggestion" && to_come.in_host(nodes, h))
+            || templated_host(source, nodes, &own, &text)
+            || is_templated_content(&content)
+            || has_unknown_markup(&content, reading)
+        {
+            continue;
+        }
+        let part = |name: &str| -> Vec<usize> {
+            let Some(p) = element.parts.iter().find(|p| p.name == name) else {
+                return Vec::new();
+            };
+            let Some(list) = parse(&p.selector) else {
+                return Vec::new();
+            };
+            own.iter()
+                .copied()
+                .filter(|&n| matches(nodes, n, h, &list))
+                .collect()
+        };
+        let unsure = |names: &[&str]| own.iter().any(|&n| may_be_given(&nodes[n], names));
+        match tag {
+            "lt-suggestion" => {
+                if !part("control").is_empty()
+                    && part("list").is_empty()
+                    && !unsure(&["role", "class"])
+                {
+                    findings.push(warn(
+                        "suggestion-without-list",
+                        format!(
+                            "<{tag}> found no list: neither a [role=\"listbox\"] nor a .lt-suggestion__list. The options cannot be shown, filtered or chosen with the keyboard. Write the list in the field, as lt.suggestion() gives it."
+                        ),
+                    ));
+                }
+            }
+            "lt-dialog" => {
+                if part("dialog").is_empty() {
+                    let deeper = own.iter().any(|&n| nodes[n].name == "dialog");
+                    findings.push(warn(
+                        "dialog-without-dialog",
+                        if deeper {
+                            format!("<{tag}> found no <dialog> as a direct child: the <dialog> is inside another element. Nothing can open as a modal, and the content stays on the page as a plain box. Put the <dialog> directly in <{tag}>.")
+                        } else {
+                            format!("<{tag}> found no <dialog>. Nothing can open as a modal, and the content stays on the page as a plain box. Write a <dialog> directly in <{tag}>.")
+                        },
+                    ));
+                }
+            }
+            "lt-popover" => {
+                let panels = part("panel");
+                let Some(&panel) = panels.first() else {
+                    if !unsure(&["popover", "class"]) {
+                        findings.push(warn(
+                            "popover-without-panel",
+                            format!("<{tag}> found no panel: an element with popover or the class lt-popover. Without one there is nothing to open or position. Write the panel in <{tag}>, with an id the button points at."),
+                        ));
+                    }
+                    continue;
+                };
+                // As the component finds its button: one that points at the
+                // panel with aria-controls or popovertarget, otherwise a
+                // button outside the panel that points at nothing else.
+                let inside = |n: usize| n > panel && n <= nodes[panel].last;
+                let id = crate::references::non_empty(&nodes[panel], "id")
+                    .map(|v| crate::references::decode(v));
+                let points = |n: usize, name: &str| {
+                    id.as_ref().is_some_and(|id| {
+                        crate::references::non_empty(&nodes[n], name)
+                            .is_some_and(|v| &crate::references::decode(v) == id)
+                    })
+                };
+                let found = own.iter().any(|&n| points(n, "aria-controls"))
+                    || part("trigger").into_iter().any(|n| {
+                        !inside(n)
+                            && (points(n, "popovertarget")
+                                || crate::references::value(&nodes[n], "aria-controls").is_none())
+                    });
+                if !found && !unsure(&["role", "aria-controls", "popovertarget"]) {
+                    findings.push(warn(
+                        "popover-without-button",
+                        format!("<{tag}> found no button: neither one with aria-controls pointing to the panel nor a <button> outside the panel. Nothing opens the popover. Write a <button> in <{tag}> with aria-controls and popovertarget set to the panel's id."),
+                    ));
+                }
+            }
+            _ => {}
+        }
+    }
+    findings
 }
 
 /// All findings in the text, in the order they appear.
 ///
-/// `source` is the text as [`without_hidden`] gives it. On a whole page the
+/// `source` is the text as [`without_hidden`] gives it, and `boundaries`
+/// where React's comments before a boundary still to come were, as
+/// `parts::boundaries_to_come` finds them. On a whole page the
 /// ids the components create themselves are correct; in a template they have
 /// been copied in from DevTools.
-pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, reading: Reading) -> Vec<Finding> {
+pub fn diagnose_visible(
+    source: Utf16,
+    boundaries: &[usize],
+    vocabulary: &Vocabulary,
+    styles: Option<&Styles>,
+    reading: Reading,
+) -> Vec<Finding> {
     let mut findings = Vec::new();
     let mut cache = Cache::new();
+    let mut ends = TagEnds::default();
+    let mut inside = Inside::default();
+    // Where a `<` stands in another tag, and is not a tag.
+    let mut in_tags: Vec<usize> = Vec::new();
 
     // The classes, and the attributes any element can have, on every tag.
     let mut i = 0;
@@ -1780,20 +2400,34 @@ pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, reading: Reading
             i += 1;
             continue;
         };
+        if let Some(outer) = inside.around(i) {
+            findings.extend(tag_in_tag(&source, i, name_end, outer));
+            in_tags.push(i);
+            i = name_end;
+            continue;
+        }
+        let tag_start = i + 1;
         let tag = &source[i + 1..name_end];
         i = name_end;
-        let Some(end) = tag_end(&source, name_end) else {
+        let Some(end) = ends.at(&source, name_end) else {
             continue;
         };
         let b = tag_body(&source, name_end, end);
+        let nested = b.contains(&LT);
         let global = vocabulary
             .attributes
             .iter()
             .any(|a| contains_str(b, &a.name));
-        if !global && !has_class_attribute(b) {
+        if !global && !nested && !has_class_attribute(b) {
             continue;
         }
         let attributes = read_attributes(b, name_end);
+        if nested {
+            inside.read((tag_start, name_end), end, &attributes);
+        }
+        if !global && !has_class_attribute(b) {
+            continue;
+        }
         findings.extend(check_global(vocabulary, &attributes));
         findings.extend(check_classes(
             vocabulary,
@@ -1817,7 +2451,7 @@ pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, reading: Reading
         while j < source.len() && is_name_char(source[j]) {
             j += 1;
         }
-        if !followed_by_end(&source, j) {
+        if !followed_by_end(&source, j) || in_tags.binary_search(&i).is_ok() {
             i += 1;
             continue;
         }
@@ -1840,7 +2474,7 @@ pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, reading: Reading
             });
             continue;
         };
-        let Some(end) = tag_end(&source, name_end) else {
+        let Some(end) = ends.at(&source, name_end) else {
             continue;
         };
         let b = tag_body(&source, name_end, end);
@@ -1888,32 +2522,6 @@ pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, reading: Reading
                 reading,
             ));
         }
-
-        if tag == "lt-session-timeout" {
-            if let Some(close) = closing_tag(&source, end, "lt-session-timeout") {
-                findings.extend(check_session_timeout(
-                    &tag,
-                    name_start,
-                    name_end,
-                    &source[end + 1..close.max(end + 1)],
-                    &element.link,
-                    reading,
-                ));
-            }
-        }
-
-        if tag == "lt-field" {
-            let close = closing_tag(&source, end, "lt-field").unwrap_or(source.len());
-            let content = &source[(end + 1).min(close.max(end + 1))..close.max(end + 1)];
-            findings.extend(check_field(
-                &tag,
-                name_start,
-                name_end,
-                content,
-                &element.link,
-                reading,
-            ));
-        }
     }
     // The tree is built once and shared by the rules that need it. Only when
     // there is something from LO-TEK in the text, or a button or a link,
@@ -1937,13 +2545,22 @@ pub fn diagnose_visible(source: Utf16, vocabulary: &Vocabulary, reading: Reading
         || built
     {
         let nodes = crate::references::tree(&source, reading);
+        let to_come = crate::parts::ToCome::new(&source, &nodes, boundaries);
+        findings.extend(check_own_text(
+            &source, vocabulary, &nodes, &to_come, reading,
+        ));
+        findings.extend(check_needed_parts(
+            &source, vocabulary, &nodes, &to_come, reading,
+        ));
         findings.extend(crate::nesting::check_nesting(&source, &nodes));
         findings.extend(crate::duplicates::check_duplicates(
             &source, &nodes, reading,
         ));
         if ours {
             findings.extend(crate::parts::check_parts(&source, vocabulary, &nodes));
-            findings.extend(crate::parts::check_part_values(&source, vocabulary, &nodes));
+            findings.extend(crate::parts::check_part_values(
+                &source, vocabulary, &nodes, styles,
+            ));
             findings.extend(crate::wiring::check_wiring(
                 &source,
                 vocabulary,
@@ -1984,21 +2601,32 @@ pub fn check_styles_visible(
     reading: Reading,
 ) -> Vec<Finding> {
     let mut findings = Vec::new();
+    let mut ends = TagEnds::default();
+    let mut inside = Inside::default();
     let mut i = 0;
     while i < source.len() {
         let Some(name_end) = tag_name_end(source, i) else {
             i += 1;
             continue;
         };
+        let skip = inside.around(i).is_some();
+        let tag_start = i + 1;
         i = name_end;
-        let Some(end) = tag_end(source, name_end) else {
+        if skip {
+            continue;
+        }
+        let Some(end) = ends.at(source, name_end) else {
             continue;
         };
         let b = tag_body(source, name_end, end);
-        if !has_class_attribute(b) {
+        let nested = b.contains(&LT);
+        if !nested && !has_class_attribute(b) {
             continue;
         }
         let attributes = read_attributes(b, name_end);
+        if nested {
+            inside.read((tag_start, name_end), end, &attributes);
+        }
         let Some(class_attribute) = attributes.iter().find(|a| equals(&a.name, "class")) else {
             continue;
         };
@@ -2099,4 +2727,84 @@ pub fn check_styles_visible(
         ));
     }
     findings
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `tag_end` as it was before [`Ends`]: forward from the place, and
+    /// past a brace that never closes, to the end of the text.
+    fn read_forward(t: &[u16], from: usize) -> Option<usize> {
+        let mut quote: Option<u16> = None;
+        let mut i = from;
+        while i < t.len() {
+            let c = t[i];
+            if let Some(q) = quote {
+                if c == q {
+                    quote = None;
+                }
+                i += 1;
+                continue;
+            }
+            if c == DOUBLE_QUOTE || c == SINGLE_QUOTE {
+                quote = Some(c);
+            } else if c == LT && (starts_at(t, i + 1, "?") || starts_at(t, i + 1, "%")) {
+                let close = [t[i + 1], GT];
+                let found = (i + 2..t.len().saturating_sub(1)).find(|&k| t[k..k + 2] == close)?;
+                i = found + 1;
+            } else if opens_expression(t, i) {
+                if let Some(end) = braces_close(t, i) {
+                    i = end;
+                    continue;
+                }
+            } else if c == b'@' as u16 && i > 0 && is_space(t[i - 1]) {
+                if let Some(end) = expression_end(t, i) {
+                    i = end;
+                    continue;
+                }
+            } else if c == GT {
+                return Some(i);
+            }
+            i += 1;
+        }
+        None
+    }
+
+    #[test]
+    fn the_ends_worked_out_backwards_are_those_read_forwards() {
+        // Texts of the characters that decide an end, with a fixed seed.
+        const PIECES: &[&str] = &[
+            "<", ">", "{", "}", "\"", "'", "`", " ", "=", "@", "(", ")", "?", "%", "a", "<?", "?>",
+            "%>", "@if(", "{{", "}}",
+        ];
+        let mut seed: u64 = 0x2079_0112;
+        let mut next = |n: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed % n as u64) as usize
+        };
+        for _ in 0..3000 {
+            let length = next(40);
+            let text: String = (0..length).map(|_| PIECES[next(PIECES.len())]).collect();
+            let t = utf16(&text);
+            let from = next(t.len() + 1);
+            let ends = Ends::new(&t, from);
+            // As a loop over the tags reads them: in order, the same text.
+            let mut in_order = TagEnds::default();
+            for p in from.max(1)..t.len() {
+                assert_eq!(in_order.at(&t, p), read_forward(&t, p), "{text:?} at {p}");
+            }
+            for p in from..t.len() {
+                assert_eq!(ends.tag(p), read_forward(&t, p), "{text:?} at {p}");
+                if p > 0 {
+                    assert_eq!(tag_end(&t, p), read_forward(&t, p), "{text:?} at {p}");
+                }
+                if t[p] == b'{' as u16 {
+                    assert_eq!(ends.braces_close(p), braces_close(&t, p), "{text:?} at {p}");
+                }
+            }
+        }
+    }
 }

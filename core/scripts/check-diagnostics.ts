@@ -319,7 +319,7 @@ const cases: Case[] = [
   },
   {
     name: "an element that does not exist",
-    html: `<lt-dialog><lt-dialog-header>Title</lt-dialog-header></lt-dialog>`,
+    html: `<lt-dialog><dialog aria-label="Title"><lt-dialog-header>Title</lt-dialog-header></dialog></lt-dialog>`,
     count: 1,
     mentions: ["<lt-dialog-header> does not exist", "lt-dialog"],
     severity: "error",
@@ -354,8 +354,12 @@ const cases: Case[] = [
     count: 0,
   },
   {
+    // On the page, since in a template a custom element can be a component
+    // of the server's, as Blade's <x-input />, which renders the control.
+    // With text in it, since an empty one is a place a script fills later.
     name: "a web component whose name starts with select is not a control",
-    html: `<lt-field><label-x>N</label-x><select-all></select-all></lt-field>`,
+    html: `<lt-field><label-x>N</label-x><select-all>All</select-all></lt-field>`,
+    page: true,
     count: 1,
     mentions: ["found no control"],
   },
@@ -544,6 +548,23 @@ const cases: Case[] = [
     covers: "lt-field",
   },
   {
+    name: "page: a field whose control an Astro island or a React boundary still has to give",
+    html: `<lt-field><label class="lt-label">Deliver by</label><astro-island uid="Z1" client="only"></astro-island></lt-field>
+<lt-field><label class="lt-label">Deliver by</label><!--$?--><template id="B:0"></template><!--/$--></lt-field>
+<lt-dialog><astro-island></astro-island></lt-dialog>
+<lt-popover><astro-island></astro-island></lt-popover>
+<lt-session-timeout><astro-island></astro-island></lt-session-timeout>`,
+    count: 0,
+    page: true,
+  },
+  {
+    name: "page: an icon font's empty <i> is no place a control comes later",
+    html: `<lt-field><label class="lt-label">Deliver by</label><i class="icon"></i></lt-field>`,
+    count: 1,
+    page: true,
+    rule: "field-without-control",
+  },
+  {
     name: "a hidden input is not a control, as in the component",
     html: `<lt-field><label>X</label><input type="hidden" name="csrf"></lt-field>`,
     count: 1,
@@ -569,6 +590,81 @@ const cases: Case[] = [
     mentions: ["found no <dialog>", "without warning"],
     severity: "warning",
     covers: "lt-session-timeout",
+  },
+  {
+    name: "a suggestion without its list",
+    html: `<lt-suggestion><label for="handler">Handler</label><input id="handler"><div role="status"></div></lt-suggestion>`,
+    count: 1,
+    mentions: ["found no list", "chosen with the keyboard"],
+    severity: "warning",
+    rule: "suggestion-without-list",
+    covers: "lt-suggestion",
+  },
+  {
+    name: "a suggestion whose list a spread gives",
+    html: `<lt-suggestion><label for="handler">Handler</label><input id="handler"><ul {...s.list}></ul></lt-suggestion>`,
+    count: 0,
+  },
+  {
+    name: "a dialog whose <dialog> is not a direct child",
+    html: `<lt-dialog><div><dialog aria-label="Archive"><p>Archive the job?</p></dialog></div></lt-dialog>`,
+    count: 1,
+    mentions: ["as a direct child", "directly in <lt-dialog>"],
+    severity: "warning",
+    rule: "dialog-without-dialog",
+    covers: "lt-dialog",
+  },
+  {
+    name: "a dialog the server has not filled yet",
+    html: `<lt-dialog id="confirm"></lt-dialog>`,
+    count: 0,
+  },
+  {
+    name: "a popover without a panel",
+    html: `<lt-popover><button type="button">Actions</button><ul><li>Archive</li></ul></lt-popover>`,
+    count: 1,
+    mentions: ["found no panel", "nothing to open"],
+    severity: "warning",
+    rule: "popover-without-panel",
+    covers: "lt-popover",
+  },
+  {
+    name: "a popover whose only trigger is a link",
+    html: `<lt-popover><a href="#acts">Actions</a><div id="acts" popover>Archive</div></lt-popover>`,
+    count: 1,
+    mentions: ["found no button", "Nothing opens the popover"],
+    severity: "warning",
+    rule: "popover-without-button",
+    covers: "lt-popover",
+  },
+  {
+    name: "a popover whose trigger has the role of a button",
+    html: `<lt-popover><span role="button" tabindex="0">Actions</span><div id="acts" popover>Archive</div></lt-popover>`,
+    count: 0,
+  },
+  {
+    name: "a popover whose button is in a partial",
+    html: `<lt-popover>{{ template "actions" . }}<div id="acts" popover>Archive</div></lt-popover>`,
+    count: 0,
+  },
+  {
+    name: "a dialog whose <dialog> a Thymeleaf fragment gives",
+    html: `<lt-dialog><div th:replace="~{fragments :: archive}"></div></lt-dialog>`,
+    count: 0,
+  },
+  {
+    name: "a session timeout whose warning comes after the session ends",
+    html: `<lt-session-timeout warn-at="1800" expires-at="1500"><dialog aria-label="Ends soon"><p>Ends soon</p></dialog></lt-session-timeout>`,
+    count: 1,
+    mentions: ["not less than", "Make warn-at smaller"],
+    severity: "warning",
+    rule: "warning-after-expiry",
+    covers: "lt-session-timeout",
+  },
+  {
+    name: "a session timeout whose warn-at the template writes",
+    html: `<lt-session-timeout warn-at="{{ .WarnAt }}" expires-at="60"><dialog aria-label="Ends soon"><p>Ends soon</p></dialog></lt-session-timeout>`,
+    count: 0,
   },
   {
     name: "a session timeout with a dialog",
@@ -764,6 +860,28 @@ const cases: Case[] = [
     html: `<lt-field describedBy="vilkar"><label>N <input></label></lt-field>`,
     count: 1,
     mentions: ["Did you mean described-by?"],
+  },
+  {
+    name: "a tag that begins in another tag, where a > is missing",
+    html: `<lt-field>
+  <label class="lt-label" for="c">Codename</label>
+  <input class="lt-input" id="c" name="c"
+  <p>Help</p>
+</lt-field>`,
+    count: 1,
+    mentions: [
+      "<p> begins inside the tag <input>",
+      "End the tag <input with >",
+    ],
+    severity: "error",
+    covers: "p",
+    coversAt: 107,
+    rule: "tag-in-tag",
+  },
+  {
+    name: "a tag in an attribute, a template block or a value is not one in a tag",
+    html: `<input title="<b>bold</b>" {{if lt .A .B}}checked{{end}}><a href="/" title=x<y>Home</a>`,
+    count: 0,
   },
   {
     name: "an unterminated control does not read the rest as its attributes",
@@ -1140,6 +1258,23 @@ cases.push(
     notMentions: ["for on the label", "lt.field(", "the field"],
   },
   {
+    // lt.sessionTimeout() writes aria-describedby on the dialog since 0.52.0,
+    // and a page from before has no description for it to point at.
+    name: "page: a session timeout's dialog without its description is told to write the part",
+    html: `<lt-session-timeout><dialog class="lt-session-timeout__dialog" role="alertdialog" aria-labelledby="session-title" aria-describedby="session-title-description"><h2 class="lt-session-timeout__title" id="session-title">Your session is ending</h2><form class="lt-session-timeout__actions" method="dialog"><button class="lt-button" value="extend">Stay connected</button></form></dialog></lt-session-timeout>`,
+    count: 1,
+    page: true,
+    severity: "error",
+    rule: "id-not-found",
+    covers: "session-title-description",
+    link: "https://lo-tek.sobernetics.no/components/session-timeout/",
+    mentions: [
+      '<span class="lt-session-timeout__description" id="session-title-description" hidden></span>',
+      "session.description",
+    ],
+    notMentions: ["Write that id on the text that describes this element"],
+  },
+  {
     name: "page: aria-labelledby points at an id that does not exist",
     html: `<input class="lt-input" id="sok" aria-labelledby="sok-tittel">`,
     count: 1,
@@ -1355,7 +1490,7 @@ cases.push(
       "The help text is not wired to any field",
       "has no id",
       "Write an id on the text and the same id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby.",
-      'If it belongs to no field, it is ordinary text: class="lt-paragraph" with data-variant="muted" looks the same.',
+      'If it belongs to no field, it is ordinary text: class="lt-paragraph" with data-variant="muted" and data-size="small", which has the same colour and is one size larger.',
     ],
     notMentions: [
       "for on the label",
@@ -1366,6 +1501,21 @@ cases.push(
       "Write that id",
     ],
   },
+  /*
+   * A help text with a variant is strong, green or amber, and the muted
+   * paragraph has the colour of one without. The advice would change the
+   * colour, so it is left out.
+   */
+  ...["strong", "success", "warning"].map((variant) => ({
+    name: `page: a help text with data-variant="${variant}" is not told it has the muted paragraph's colour`,
+    html: `<label class="lt-label" for="a">A</label><input class="lt-input" id="a"><p class="lt-help-text" data-variant="${variant}">Text</p>`,
+    count: 1,
+    page: true,
+    severity: "warning" as const,
+    rule: "text-not-wired",
+    mentions: ["The help text is not wired to any field"],
+    notMentions: ["lt-paragraph"],
+  })),
   {
     name: "page: a help text with an id nothing points at",
     html: `<label class="lt-label" for="a">A</label><input class="lt-input" id="a"><p class="lt-help-text" id="a-text">Text</p>`,
@@ -1807,14 +1957,14 @@ cases.push(
   },
   {
     name: "page: a label without for inside <lt-suggestion> is reported, since the template must write it",
-    html: `<lt-suggestion><label class="lt-label">Target</label><input class="lt-input" type="text"></lt-suggestion>`,
+    html: `<lt-suggestion><label class="lt-label">Target</label><input class="lt-input" type="text"><ul class="lt-suggestion__list"></ul></lt-suggestion>`,
     count: 1,
     page: true,
     mentions: ["The label is not wired"],
   },
   {
     name: "page: a help text inside <lt-suggestion> must be wired",
-    html: `<lt-suggestion><label class="lt-label" for="k">Target</label><input class="lt-input" type="text" id="k"><p class="lt-help-text">Help</p></lt-suggestion>`,
+    html: `<lt-suggestion><label class="lt-label" for="k">Target</label><input class="lt-input" type="text" id="k"><p class="lt-help-text">Help</p><ul class="lt-suggestion__list"></ul></lt-suggestion>`,
     count: 1,
     page: true,
     mentions: ["The help text"],
@@ -2141,9 +2291,40 @@ cases.push(
   },
   {
     name: "a term with its glossary entry",
-    html: `<p><lt-term><a class="lt-term" href="#term-signal">signals</a></lt-term></p><dl><div class="lt-term__entry" id="term-signal"><dt>Signal</dt><dd>A value.</dd></div></dl>`,
+    html: `<p><lt-term><a class="lt-term" href="#term-signal" aria-expanded="false">signals</a></lt-term></p><dl><div class="lt-term__entry" id="term-signal"><dt>Signal</dt><dd>A value.</dd></div></dl>`,
     count: 0,
     page: true,
+  },
+  {
+    name: "a term written by hand without aria-expanded, on a page",
+    html: `<p><lt-term><a class="lt-term" href="#term-signal" aria-details="term-signal">signals</a></lt-term></p><dl><div class="lt-term__entry" id="term-signal"><dt>Signal</dt><dd>A value.</dd></div></dl>`,
+    count: 1,
+    page: true,
+    rule: "term-without-expanded",
+    severity: "warning",
+    link: "https://lo-tek.sobernetics.no/components/term/",
+    mentions: ['aria-expanded="false"', "lt.term()", "Safari", "VoiceOver"],
+    covers: "a",
+    fixed: `<p><lt-term><a aria-expanded="false" class="lt-term" href="#term-signal" aria-details="term-signal">signals</a></lt-term></p><dl><div class="lt-term__entry" id="term-signal"><dt>Signal</dt><dd>A value.</dd></div></dl>`,
+    fixPreferred: true,
+  },
+  {
+    name: "a term written by hand without aria-expanded, in a template",
+    html: `<p><lt-term><a href="#term-signal">signals</a></lt-term></p>`,
+    count: 1,
+    rule: "term-without-expanded",
+    severity: "warning",
+    fixed: `<p><lt-term><a aria-expanded="false" href="#term-signal">signals</a></lt-term></p>`,
+  },
+  {
+    name: "a term whose aria-expanded the template binds",
+    html: `<p><lt-term><a href="#term-signal" th:aria-expanded="\${open}">a</a></lt-term><lt-term><a href="#term-signal" :aria-expanded="open">b</a></lt-term><lt-term><a href="#term-signal" [attr.aria-expanded]="open">c</a></lt-term><lt-term><a href="#term-signal" data-attr:aria-expanded="$open">d</a></lt-term><lt-term><a href="#term-signal" aria-expanded="@open">e</a></lt-term><lt-term><a href="#term-signal" aria-expanded="{{ .Open }}">f</a></lt-term><lt-term><a {...signal.word}>g</a></lt-term><lt-term><a href="#term-signal" data-th-aria-expanded="\${open}">h</a></lt-term><lt-term><a href="#term-signal" data-th-attr="aria-expanded=\${open}">i</a></lt-term><lt-term><a href="#term-signal" data-attr-aria-expanded="$open">j</a></lt-term></p>`,
+    count: 0,
+  },
+  {
+    name: "a link with lt-term outside <lt-term> expands nothing",
+    html: `<p><a class="lt-term" href="#term-signal">signals</a></p>`,
+    count: 0,
   },
   {
     name: "a term pointing at an id the page does not have",
@@ -2177,7 +2358,7 @@ cases.push(
   },
   {
     name: "a term in a template, where the glossary can be in another file",
-    html: `<p><lt-term><a class="lt-term" href="#term-signal">signals</a></lt-term></p>`,
+    html: `<p><lt-term><a class="lt-term" href="#term-signal" aria-expanded="false">signals</a></lt-term></p>`,
     count: 0,
   },
   {
@@ -2496,12 +2677,13 @@ for (const c of cases) {
  * the examples and the tabs, must be clean of class-on-wrong-tag, and of the
  * attributes that do nothing, and every
  * class must have tags and appear on a page: a row nobody shows is a
- * promise nothing holds it to. The three classes a component writes itself
+ * promise nothing holds it to. The four classes a component writes itself
  * are held to the component instead, in its browser test.
  */
 const WRITTEN_BY_THE_COMPONENT = new Set([
   "lt-toast__message",
   "lt-toast__close",
+  "lt-toast__status",
   "lt-connection-status__bar",
 ])
 const pages = (
@@ -2516,6 +2698,7 @@ const ON_THE_PAGES = [
   "unread-attribute",
   "removed-attribute",
   "duplicate-attribute",
+  "tag-in-tag",
 ]
 const wrongTags = () =>
   pages.flatMap((page) =>

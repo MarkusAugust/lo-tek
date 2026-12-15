@@ -475,13 +475,8 @@ const components = [...pages]
 	   and a pointer moving up the bars would be caught by it and never
 	   reach the next bar. So the bubble, and the bridge to it, let the
 	   pointer through. */
-	.glance__bar > .lt-tooltip > .lt-tooltip__bubble {
-		pointer-events: none;
-	}
-
-	.glance__bar > .lt-tooltip::before,
-	.glance__bar > .lt-tooltip::after {
-		pointer-events: none;
+	.glance__bar {
+		--lt-tooltip-pointer-events: none;
 	}
 
 	.glance__bar > .lt-tooltip:hover > .glance__part {

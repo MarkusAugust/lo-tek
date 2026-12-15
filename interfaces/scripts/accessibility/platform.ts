@@ -405,11 +405,16 @@ export type Deviation = {
    */
   | { name: string; on?: string; unstable?: true }
   /**
-   * Text the engine inserts into a live region once more at a step the
-   * contract has `quiet`: a node the component puts back, which the engine
-   * takes for a new one.
+   * Text the engine inserts into a live region at a step the contract has
+   * `quiet`: a node the component puts back, which the engine takes for a
+   * new one, or a dialog the engine announces by its name as it is shown.
    */
   | { extraAnnouncement: string }
+  /**
+   * What the engine announces at a step with `announce`, in place of the
+   * text the contract states.
+   */
+  | { announcement: string }
 )
 
 /**
@@ -571,6 +576,13 @@ export const KNOWN_DEVIATIONS: Deviation[] = [
   },
   {
     engine: "firefox",
+    at: "steps:focus-step-before-current",
+    on: "li[aria-current]",
+    name: "Walls",
+    seen: `Firefox 150, 2026-12-13: ${LISTITEM_NAMED}`,
+  },
+  {
+    engine: "firefox",
     at: "list:read-the-lists",
     on: ":nth-child(2 of .lt-list) > li:nth-child(2)",
     name: "2. Set the budget",
@@ -653,7 +665,7 @@ export const KNOWN_DEVIATIONS: Deviation[] = [
     at: "tabs (aria-labelledby on the tab, pointing to a hidden element):select-the-second-tab",
     name: "Attachments",
     unstable: true,
-    seen: 'Safari 27.2 (macOS 27.2.1), 2026-12-05: in some runs the tab is named from its content and not from the hidden element its aria-labelledby points to, which AccName 1.2, step 2B, follows even when it is hidden. With the same page and the same rendered markup: wrong in every run one night, right in four of six the next morning. Chromium, Firefox and the core give "Enclosures"',
+    seen: 'Safari 27.2 (macOS 27.2.1), 2026-12-05: in some runs the tab is named from its content and not from the hidden element its aria-labelledby points to, which AccName 1.2, step 2B, follows even when it is hidden. With the same page and the same rendered markup: wrong in every run one night, right in four of six the next morning. Chromium, Firefox and the core give "Enclosures". The cause, found 2026-12-12 on a page without LO-TEK: when a script gives the link role="tab" after Safari has built the tree, Safari names it from its content, every time, until another attribute that points to an element changes on it. The component writes aria-controls after the role, which puts the name right in most runs; which comes first inside Safari depends on timing',
   },
   {
     engine: "safari",
@@ -694,15 +706,21 @@ export const KNOWN_DEVIATIONS: Deviation[] = [
     seen: 'Safari 27.2 (macOS 27.2.1), 2026-11-16: a <fieldset> takes its name from the legend without the required marker the stylesheet adds with ::after, "Lease length" where AccName 1.2, step 2F, includes CSS generated content and gives "Lease length *". The same as at radio:focus-checked-option',
   },
   {
-    engine: "firefox",
-    at: "toast (a message taken out and put back):put-back",
-    extraAnnouncement: "Relay 14 is back×",
-    seen: "Firefox 150, 2026-11-29: a message the component puts back after a morph took it is inserted text in the live region, with the close button's text, and Chromium says nothing. The owner decided to keep the repair and say so on the page",
+    engine: "safari",
+    at: "error-summary (without autofocus):submit-with-an-error",
+    announcement: "The form has one error",
+    seen: "Safari 27.2 (macOS 27.2.1), 2026-11-16: a named alert that is shown is announced by its name, with AXPriorityKey 90, where Chromium reads the whole box (the comment on the contract). Not run again since the contract states the whole box (2026-12-13)",
   },
   {
     engine: "firefox",
     at: "connection-status (the bar taken out and put back):put-back",
     extraAnnouncement: DEFAULT_TEXTS.connectionOffline,
     seen: "Firefox 150, 2026-11-29: the bar the component puts back during an outage is inserted text in the live region, and Chromium says nothing. The owner decided to keep the repair and say so on the page",
+  },
+  {
+    engine: "safari",
+    at: "session-timeout:warn",
+    extraAnnouncement: "Your session is ending",
+    seen: "Safari 27.2 (macOS 27.2.1, 26B7131), 2026-12-15: the warning's alertdialog, opened with showModal(), is inserted text in a live region by its name, as a named alert that is shown is announced by its name (error-summary above). It is not the status, which stays empty as the warning opens. `quiet` at warn came on 2026-12-13 (d71aa78a) and was run in Chromium and Firefox only; the first Safari run after it was red on this alone",
   },
 ]

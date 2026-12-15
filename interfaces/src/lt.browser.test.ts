@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 
+import cases from "../manifest/build-cases.json"
 import { lt } from "./lt"
 
 describe("lt: the shared shape", () => {
@@ -328,6 +329,87 @@ describe("lt.field", () => {
   })
 })
 
+describe("an id with whitespace", () => {
+  // `aria-describedby`, `aria-labelledby` and `aria-controls` split on
+  // whitespace, so `lt.field({ id: "a b", help: true })` wrote
+  // `aria-describedby="a b-help"`, which names "a" and "b-help", and the help
+  // text was never read. `lt.tabs()` already refused such an id; every
+  // builder function that writes an id now does, with the same message.
+  const refuses: Array<[string, string, () => unknown]> = [
+    ["lt.field()", "id", () => lt.field({ id: "a b", help: true })],
+    ["lt.field()", "helpId", () => lt.field({ id: "a", helpId: "a b" })],
+    ["lt.field()", "errorId", () => lt.field({ id: "a", errorId: "a b" })],
+    ["lt.field()", "warningId", () => lt.field({ id: "a", warningId: "a b" })],
+    ["lt.suggestion()", "id", () => lt.suggestion({ id: "a b" })],
+    [
+      "lt.suggestion()",
+      "helpId",
+      () => lt.suggestion({ id: "a", helpId: "a b" }),
+    ],
+    ["lt.popover()", "id", () => lt.popover({ id: "a b" })],
+    [
+      "lt.navigation()",
+      "id",
+      () => lt.navigation({ id: "a b", label: "Main" }),
+    ],
+    ["lt.dialog()", "titleId", () => lt.dialog({ titleId: "a b" })],
+    [
+      "lt.sessionTimeout()",
+      "titleId",
+      () => lt.sessionTimeout({ titleId: "a b" }),
+    ],
+    [
+      "lt.tabs()",
+      "id",
+      () => lt.tabs({ id: "a b", keys: ["x"], label: "Tabs" }),
+    ],
+    ["lt.errorSummary()", "id", () => lt.errorSummary({ count: 1, id: "a b" })],
+    ["lt.errorSummary()", "titleId", () => lt.errorSummary({ titleId: "a b" })],
+    ["lt.term()", "id", () => lt.term({ id: "a b" })],
+  ]
+
+  for (const [builder, option, build] of refuses) {
+    it(`${builder} refuses it in ${option}`, () => {
+      expect(build).toThrow(
+        `${builder}: the ${option} "a b" contains whitespace. An id cannot contain whitespace, and an attribute that lists ids, such as aria-describedby, reads it as several.`,
+      )
+    })
+  }
+
+  it("is whitespace as JavaScript counts it, which Chromium splits an id list on", () => {
+    // Chromium split aria-describedby and aria-labelledby on U+000B, U+1680,
+    // U+2000 to U+200A, U+2028, U+205F and U+3000 as well, so an id with one
+    // gave no description (Chromium 148, 2026-12-13). The
+    // field's own aria-describedby is split on all of \s too.
+    for (const id of [
+      "a\tb",
+      "a\nb",
+      "a\u000bb",
+      "a\u00a0b",
+      "a\u2005b",
+      "a\u3000b",
+      "a\ufeffb",
+    ]) {
+      expect(() => lt.popover({ id }), JSON.stringify(id)).toThrow(/whitespace/)
+      expect(
+        () => lt.field({ id: "f", helpId: id, help: true }),
+        JSON.stringify(id),
+      ).toThrow(/whitespace/)
+    }
+  })
+
+  it("leaves an id without whitespace as it was", () => {
+    expect(lt.field({ id: "a-b", help: true }).control).toEqual({
+      id: "a-b",
+      "aria-describedby": "a-b-help",
+    })
+    // `describedBy` is a list of ids, and is split as it always was.
+    expect(
+      lt.field({ id: "a", describedBy: ["x y"] }).control["aria-describedby"],
+    ).toBe("x y")
+  })
+})
+
 describe("lt.field together with the field functions", () => {
   it("does not overlap with input(), so no attribute is set twice", () => {
     const field = lt.field({
@@ -556,6 +638,61 @@ describe("attributes only the morpher reads", () => {
       connectionStatus: ["data-ignore-morph"],
       sessionTimeout: ["data-ignore-morph"],
       toast: ["data-ignore-morph"],
+    })
+  })
+})
+
+/*
+ * `lt.table.scroll` (`Lt.table.scroll` in Kotlin) was a class constant for
+ * the box that `lt.tableScroll({ label })` writes with `tabindex="0"`,
+ * `role="region"` and `aria-label`. The constant gave the class alone: WebKit's
+ * Tab skipped the box, and it had no name. A class constant is for a part no
+ * builder function writes; a class a builder wires is a way past the wiring.
+ */
+describe("the class constants on lt", () => {
+  it("are never a class a builder function writes with more than data-*", () => {
+    const wired = new Map<string, string>()
+    for (const c of (
+      cases as {
+        cases: { builder: string; expected?: Record<string, string> }[]
+      }
+    ).cases) {
+      const written = c.expected
+      if (typeof written?.class !== "string") continue
+      const wiring = Object.keys(written).filter(
+        (k) => k !== "class" && !k.startsWith("data-"),
+      )
+      if (wiring.length === 0) continue
+      for (const name of written.class.split(" "))
+        wired.set(name, `${c.builder}() writes it with ${wiring.join(", ")}`)
+    }
+    expect(wired.size).toBeGreaterThan(0)
+    const traps = Object.entries(lt).flatMap(([builder, f]) =>
+      Object.entries(f as object)
+        .filter(([, v]) => typeof v === "string" && wired.has(v))
+        .map(
+          ([key, v]) =>
+            `lt.${builder}.${key} is "${v}", and ${wired.get(v as string)}`,
+        ),
+    )
+    expect(traps).toEqual([])
+  })
+})
+
+/*
+ * Safari exposes no state for an `aria-expanded` that only a script writes,
+ * on a page with a stylesheet linked in the body or with the word in a shadow
+ * root, and VoiceOver then said neither collapsed nor expanded on the word of
+ * a term. Written in the markup from the start, the state is announced. So
+ * `lt.term()` writes it, as `/react` already did for hydration.
+ */
+describe("lt.term", () => {
+  it("writes aria-expanded on the word from the start", () => {
+    expect(lt.term({ id: "term-act-of-god" }).word).toEqual({
+      class: "lt-term",
+      href: "#term-act-of-god",
+      "aria-details": "term-act-of-god",
+      "aria-expanded": "false",
     })
   })
 })

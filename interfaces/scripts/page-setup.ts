@@ -84,21 +84,32 @@ function brought(sheet: string, seen = new Set<string>()): Set<string> {
 }
 
 /**
- * The function that registers each web component, paired by name with the
- * `LT_*_TAG` constants of the main entry point. Read from the source, since
- * `generate` runs before `dist` is built.
+ * The function that registers each web component, from the `defineLt*` of
+ * the main entry point, with the tag its name gives. Read from the source,
+ * since `generate` runs before `dist` is built. It read the `LT_*_TAG`
+ * constants once, and when they left the main entry the map was empty
+ * without a word: so each `Lt*` class must have its function, and the other
+ * way round.
  */
 const entry: Record<string, unknown> = await import("../src/index")
 /** The `defineLt*` of each tag the package registers. */
 export const DEFINERS = new Map<string, string>()
-for (const [name, tag] of Object.entries(entry)) {
-  const m = name.match(/^LT_([A-Z_]+)_TAG$/)
-  if (!m || typeof tag !== "string") continue
-  const definer = `defineLt${m[1].toLowerCase().replace(/(^|_)([a-z])/g, (_, __, c) => c.toUpperCase())}`
-  if (typeof entry[definer] !== "function")
-    throw new Error(`${name} has no ${definer} in the main entry point`)
-  DEFINERS.set(tag, definer)
+const kebab = (name: string) =>
+  name.replace(/[A-Z]/g, (c, at) => (at ? "-" : "") + c.toLowerCase())
+for (const [name, value] of Object.entries(entry)) {
+  const m = name.match(/^defineLt([A-Z]\w*)$/)
+  if (!m || typeof value !== "function") continue
+  if (typeof entry[`Lt${m[1]}`] !== "function")
+    throw new Error(`${name} has no Lt${m[1]} in the main entry point`)
+  DEFINERS.set(`lt-${kebab(m[1])}`, name)
 }
+const classes = Object.keys(entry).filter(
+  (name) => /^Lt[A-Z]/.test(name) && typeof entry[name] === "function",
+)
+if (DEFINERS.size === 0 || DEFINERS.size !== classes.length)
+  throw new Error(
+    `Found ${DEFINERS.size} defineLt* and ${classes.length} Lt* classes in the main entry point`,
+  )
 
 /**
  * The stylesheet of each web component is the one named after it. Looking

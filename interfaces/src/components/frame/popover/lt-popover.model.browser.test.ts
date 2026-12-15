@@ -42,6 +42,7 @@ import {
   exploreSequences,
   exploreStates,
   type Model,
+  pointer,
   settle,
   unchecked,
 } from "../../../testing/model"
@@ -603,10 +604,10 @@ async function apply(step: Step): Promise<void> {
     // Real clicks: the browser's light dismiss of an `auto` panel listens
     // to the pointer, not to `click()`.
     case "click trigger":
-      if (trigger) await userEvent.click(trigger)
+      if (trigger) await pointer.click(trigger)
       break
     case "click outside":
-      await userEvent.click(outside())
+      await pointer.click(outside())
       break
     case "Tab":
       // Only from the button: from the panel, Tab leaves the page.

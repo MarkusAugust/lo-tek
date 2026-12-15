@@ -243,7 +243,7 @@ In kotlinx.html it is `attributes["form"] = "late-fee"`.
 
 | You want to | Write |
 | --- | --- |
-| Open or close it from a script | `show()`, `hide()` or `toggle()` on `<lt-popover>`. They send `popover-toggle`. `menu.open = true` and `menu.open = false` do the same without the event |
+| Open or close it from a script | `show()`, `hide()` or `toggle()` on `<lt-popover>`. They send `popover-toggle`. Setting the property `open` to `true` or `false` does the same without the event |
 | Open it from the server | `open` on `<lt-popover>` in the HTML you send |
 | Control it with an attribute, as with a signal in Datastar | `open` and `server-controlled` on `<lt-popover>`, as in the Datastar tab |
 
@@ -256,9 +256,11 @@ If the server sends the menu again while it is open, it stays open.
 | The user presses the button again, or outside the panel | Yes |
 | The user presses Escape | Yes, and the focus goes back to the button |
 | The user moves the focus on, as with Tab past the last action | Yes, so it does not cover what has the focus |
-| Another popover opens | Yes, unless it is inside the panel or was opened from a button in it |
+| Another popover opens | Yes, when the user opens it, unless it is inside the panel or was opened from a button in it. When a script or the server opens it, the panel closes only when both have `popover="auto"` |
 | A modal dialog opens | Yes, when the panel has `popover="auto"`. The focus goes back to the button when the dialog closes |
+| The user presses in the card of an [`<lt-term>`](../term/) in the panel, or moves the focus into it | No, since the card belongs to the word in the panel. In a browser whose `showPopover()` does not take `source` yet, a panel with `popover="auto"` closes, and the card with it |
 | The user switches to another window | No |
+| The button is scrolled out of sight, in a box that scrolls or with the page | No. The panel is not shown until part of the button can be seen again, unless the focus is in it |
 | An update from the server replaces the action that has the focus | No |
 | Tab goes straight into an `<iframe>` | No, since not all browsers tell the page |
 
@@ -297,7 +299,7 @@ See [Customising](../../customising/).
 
 ## Accessibility
 
-- The focus stays on the button when the panel opens, and the next Tab goes into the panel. The rest of the page can still be used.
+- The focus stays on the button when the panel opens, and the next Tab (Option-Tab in Safari) goes into the panel. The rest of the page can still be used.
 - Do not put a form the user has to fill in inside the panel, since a press outside closes it. Use a [Dialog](../dialog/).
 - A screen reader says that the button opens something, and whether it is open. You do not write anything for it.
 
@@ -308,10 +310,11 @@ See [Customising](../../customising/).
 | What you see | Why, and what to do |
 | --- | --- |
 | The console says "the panel has no id" | Write an id on the panel, and the same one in `popovertarget` on the button |
-| The console says "found no panel" | There is no element with the class `lt-popover` in `<lt-popover>` |
-| The console says "found no button" | There is no `<button>` in `<lt-popover>` outside the panel |
+| The console says "found no panel" | There is no element with `popover` or the class `lt-popover` in `<lt-popover>`. `lotek check` reports it |
+| The console says "found no button" | There is no `<button>` in `<lt-popover>` outside the panel. `lotek check` reports it |
+| The console says that something else keeps writing `aria-expanded` or `open` | Something binds an attribute the web component writes, such as `data-attr:aria-expanded` on the button, or `data-attr:open` without `server-controlled`, and the web component has given way. Bind `open` on `<lt-popover>` and write `server-controlled`, as in the Datastar tab |
 | An action in the menu sends another form | The menu is [inside that form](#a-menu-inside-a-form) |
 | The panel opens again when your code has removed `open` | The web component cannot see that it was you, and not an update from the server. Use `hide()`, or write `server-controlled` |
 | The panel does not stay closed when the user presses the button again | The panel has `popover`, and the button lacks `popovertarget`, so the browser takes the press for one outside. Write both |
-| In Safari, Escape closes both a dialog and the panel it is in | Move the dialog out of the panel |
+| In Safari, Escape closes both a dialog and the panel it is in | Safari closes both on one press when the dialog is inside the panel. Move the dialog out of the panel. A panel inside a dialog closes alone once `<lt-popover>` is defined; before that, Safari closes both there too |
 | The console says "a server update replaced the panel while it was open", and the focus is lost | The panel had another id than last time. [Make the id from a key in the data](../../when-the-server-updates-the-page/#an-id-in-a-loop) |

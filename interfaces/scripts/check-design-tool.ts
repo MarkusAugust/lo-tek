@@ -69,14 +69,13 @@ const page = (body: string) =>
   `<!doctype html><html lang="en"><head><title>Tool</title></head><body><main><h1>Tool</h1>${body}</main></body></html>`
 
 /*
- * A note is not a fault, here as in `lotek check`. There is one on a field
- * marked as required: the anatomy cannot put `required` on the control yet.
+ * Every finding counts, a note too: what a designer makes is the markup a
+ * developer ships, and a note on it is one the developer gets. A field
+ * marked as required once got one, until the anatomy could put `required`
+ * on the control.
  */
 const findings = (html: string) =>
-  core
-    .diagnosePage(page(html))
-    .filter((f) => f.severity !== "info")
-    .map((f) => `${f.rule}: ${f.message}`)
+  core.diagnosePage(page(html)).map((f) => `${f.rule}: ${f.message}`)
 
 /** A new component, as the tool creates it: with the package's own function. */
 const created = (anatomy: Loose, id: string): Loose =>
@@ -150,7 +149,13 @@ for (const b of palette) {
           : option.type.kind === "number"
             ? [0, 3]
             : option.type.kind === "text"
-              ? ["A text a designer wrote"]
+              ? // An id is refused with whitespace, as the manifest says
+                // under `stableId`, so the panel offers one without.
+                [
+                  option.stableId
+                    ? "an-id-a-designer-wrote"
+                    : "A text a designer wrote",
+                ]
               : [["a"]]
     for (const value of tried) {
       const instance = created(anatomy, "c1")

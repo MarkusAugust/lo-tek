@@ -48,6 +48,18 @@ class JavaCallTest {
     }
 
     @Test
+    void aCallWrittenForTheVersionBeforeMeansWhatItMeant() {
+        // 0.51.0 took (titleId, warnAt, expiresAt, activityInterval), and
+        // the Kotlin page says to write null for the options before the one
+        // you need. A new option is not breaking, so it comes last, and this
+        // call still sets expiresAt. `descriptionId` was once added second,
+        // and the 600 went to warnAt without a word.
+        SessionTimeoutParts session = Lt.sessionTimeout("session-title", null, 600);
+        assertEquals("600", session.getHost().get("expires-at"));
+        assertNull(session.getHost().get("warn-at"));
+    }
+
+    @Test
     void anEmptyIdThrowsAsInKotlin() {
         assertThrows(IllegalArgumentException.class, () -> Lt.field(""));
     }
@@ -61,5 +73,18 @@ class JavaCallTest {
     @Test
     void theClassOfAPartIsAField() {
         assertEquals("class=\"lt-card__title\"", Lt.card.title.toHtml());
+    }
+
+    // Lt.suggestion("breaker", true) set warning, where Lt.field("breaker", true)
+    // sets help: the options came in the order TypeScript happened to create
+    // them. The options the two share are in the same places, as the pages say.
+    @Test
+    void theSuggestionTakesTheFieldOptionsInTheSamePlaces() {
+        assertEquals(
+            Lt.field("breaker", true).getControl().get("aria-describedby"),
+            Lt.suggestion("breaker", true).getControl().get("aria-describedby").split(" ")[0]);
+        assertEquals(
+            Lt.field("breaker", null, true, null, null, null, null, null, null, true).getControl().get("aria-invalid"),
+            Lt.suggestion("breaker", null, true, null, null, null, null, null, null, true).getControl().get("aria-invalid"));
     }
 }

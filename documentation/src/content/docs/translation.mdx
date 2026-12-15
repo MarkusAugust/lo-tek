@@ -26,6 +26,7 @@ export function SessionWarning() {
           {t("session.beforeCount")} <span {...session.count} /> {t("session.afterCount")}
         </p>
         <span {...session.live} />
+        <span {...session.description} />
         <form {...session.actions}>
           <button {...session.extend}>{t("session.continue")}</button>
           <button {...session.logout}>{t("session.logOut")}</button>
@@ -55,8 +56,8 @@ These are all the texts LO-TEK writes on the page. Replace them if your page is 
 | Component | Default text | How to replace it |
 | --- | --- | --- |
 | [Toast](/components/toast/), the close button | Close message | `close-label` on `<lt-toast>`, `closeLabel` in `lt.toast()`, or `closeLabel` in `show()` for a single message |
-| [Connection Status](/components/connection-status/), no connection | No connection. What you type is not being saved. | `offline-text` |
-| [Connection Status](/components/connection-status/), back | Connection restored. | `online-text` |
+| [Connection Status](/components/connection-status/), no connection | No connection. What you type is not being saved. | `offline-text`, or `offlineText` in `lt.connectionStatus()` |
+| [Connection Status](/components/connection-status/), back | Connection restored. | `online-text`, or `onlineText` in `lt.connectionStatus()` |
 | [Suggestion](/components/suggestion/), no matches | No matches | `count-none` |
 | [Suggestion](/components/suggestion/), one match | One match | `count-one` |
 | [Suggestion](/components/suggestion/), several matches | `{n} matches` | `count-other`, and `count-zero`, `count-two`, `count-few` and `count-many` for languages that have them |

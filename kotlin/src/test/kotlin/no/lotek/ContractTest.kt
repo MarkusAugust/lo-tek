@@ -60,6 +60,20 @@ class ContractTest {
     }
 
     @Test
+    fun `the word of a term says from the start that its card is closed`() {
+        // Safari exposes no state for an aria-expanded that only a script writes,
+        // on a page with a stylesheet linked in the body or a shadow root, and
+        // VoiceOver said neither collapsed nor expanded. Written in the markup, it does.
+        assertEquals("false", Lt.term(id = "term-act-of-god").word["aria-expanded"])
+    }
+
+    @Test
+    fun `the table's scroll box has no class constant, only Lt-tableScroll`() {
+        // The constant gave the class without tabindex, role and name, which Lt.tableScroll writes.
+        assertEquals(null, Dispatch.classes["table"]?.get("scroll"))
+    }
+
+    @Test
     fun `the class constants are the ones in the manifest`() {
         // `lt.card.title` and the like: a string on the function in TypeScript, a
         // set with the class here, with the same names on `Lt`.
@@ -96,6 +110,45 @@ class ContractTest {
             @Suppress("UNCHECKED_CAST")
             val sets = normalize(case["sets"]) as List<Map<String, String>>
             assertEquals(case["html"], sets.fold(Attributes()) { all, set -> all + set }.toHtml(), "$sets")
+        }
+    }
+
+    @Test
+    fun `every builder function refuses an id with whitespace, with the same message`() {
+        // The build cases hold this too, from TypeScript. Here it is said by name, for the
+        // generated builder functions as well as the handwritten ones: `Lt.field(id = "a b")`
+        // wrote `aria-describedby="a b-help"`, which names "a" and "b-help".
+        val refuses: List<Triple<String, String, () -> Any>> = listOf(
+            Triple("field", "id", { Lt.field(id = "a b", help = true) }),
+            Triple("field", "helpId", { Lt.field(id = "a", helpId = "a b") }),
+            Triple("field", "errorId", { Lt.field(id = "a", errorId = "a b") }),
+            Triple("field", "warningId", { Lt.field(id = "a", warningId = "a b") }),
+            Triple("suggestion", "id", { Lt.suggestion(id = "a b") }),
+            Triple("suggestion", "helpId", { Lt.suggestion(id = "a", helpId = "a b") }),
+            Triple("popover", "id", { Lt.popover(id = "a b") }),
+            Triple("navigation", "id", { Lt.navigation(id = "a b", label = "Main") }),
+            Triple("dialog", "titleId", { Lt.dialog(titleId = "a b") }),
+            Triple("sessionTimeout", "titleId", { Lt.sessionTimeout(titleId = "a b") }),
+            Triple("tabs", "id", { Lt.tabs(id = "a b", keys = listOf("x"), label = "Tabs") }),
+            Triple("errorSummary", "id", { Lt.errorSummary(count = 1, id = "a b") }),
+            Triple("errorSummary", "titleId", { Lt.errorSummary(titleId = "a b") }),
+            Triple("term", "id", { Lt.term(id = "a b") }),
+        )
+        val wrong = refuses.mapNotNull { (builder, option, build) ->
+            val message = runCatching { build() }.fold(
+                { "returned $it" },
+                { if (it is IllegalArgumentException) it.message else "threw $it" },
+            )
+            val expected = "Lt.$builder: the $option \"a b\" contains whitespace. An id cannot contain whitespace, " +
+                "and an attribute that lists ids, such as aria-describedby, reads it as several."
+            if (message == expected) null else "Lt.$builder($option = \"a b\"): $message"
+        }
+        assertEquals(emptyList(), wrong)
+        // Whitespace as JavaScript counts it: Chromium splits an id list on most of it, and the
+        // field's aria-describedby is split on all of it.
+        for (id in listOf("a\tb", "a\nb", "a\u000Bb", "a\u00a0b", "a\u2005b", "a\u3000b", "a\ufeffb")) {
+            assertFailsWith<IllegalArgumentException>(id) { Lt.popover(id = id) }
+            assertFailsWith<IllegalArgumentException>(id) { Lt.field(id = "f", helpId = id, help = true) }
         }
     }
 

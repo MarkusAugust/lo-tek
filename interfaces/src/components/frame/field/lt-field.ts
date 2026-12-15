@@ -48,6 +48,38 @@ const STATE_CLASSES = [
   "lt-file-upload",
 ]
 
+/**
+ * Whether someone has written in the control since it was made from the
+ * markup: the value is not the one the markup gives, or the box is checked
+ * when the markup did not check it. A control fresh from the server's HTML
+ * holds what the markup says. A `<select>` is not read: the browser selects
+ * an option the markup did not mark, and that is not a choice.
+ *
+ * The browser fills or cleans the value of many inputs itself: a colour is
+ * `#000000` without a value, a range the middle, and a number, an email
+ * address, an address or a date loses what it cannot hold. Compared with
+ * `defaultValue`, the attribute as written, a fresh colour looked written
+ * in, and a server update that replaced one gave no warning. The value is
+ * compared with that of the same markup parsed again, which the browser
+ * fills and cleans the same way.
+ */
+function written(control: HTMLElement): boolean {
+  if (control instanceof HTMLTextAreaElement)
+    return control.value !== control.defaultValue
+  if (!(control instanceof HTMLInputElement)) return false
+  if (control.type === "checkbox" || control.type === "radio")
+    return control.checked !== control.defaultChecked
+  // Parsed, not built with `setAttribute`: the order the attributes are
+  // set in changes the cleaning, and `multiple` set before `value` left an
+  // email input empty in Chromium and WebKit.
+  const parsed = control.ownerDocument.createElement("template")
+  parsed.innerHTML = control.outerHTML
+  return (
+    control.value !==
+    (parsed.content.firstElementChild as HTMLInputElement).value
+  )
+}
+
 type Marker = "none" | "symbol" | "text"
 
 function readMarker(value: string | null | undefined): Marker | undefined {
@@ -78,7 +110,8 @@ const DERIVED_ATTRIBUTES = [
   "data-optional",
   "disabled",
   "hidden",
-  // `data-show` in Datastar hides the error text with `display: none`.
+  // `data-show` in Datastar hides the error text and the help text with
+  // `display: none`.
   "style",
   // What makes an error text a warning.
   "data-variant",
@@ -120,9 +153,9 @@ export class LtField extends HostElement {
 
   /**
    * The children and the derived attributes, watched while connected.
-   * `style` is observed for `display: none` on the error text; a style write
-   * elsewhere in the field, such as a popover positioning its panel, does not
-   * concern the wiring.
+   * `style` is observed for `display: none` on the error text and the help
+   * text; a style write elsewhere in the field, such as a popover positioning
+   * its panel, does not concern the wiring.
    */
   private readonly watch = watcher(
     (records) => {
@@ -130,7 +163,9 @@ export class LtField extends HostElement {
         (r) =>
           r.type === "attributes" &&
           r.attributeName === "style" &&
-          !(r.target as Element).matches?.(`.${ERROR_TEXT_CLASS}`),
+          !(r.target as Element).matches?.(
+            `.${ERROR_TEXT_CLASS}, .${HELP_TEXT_CLASS}`,
+          ),
       )
       if (!onlyForeignStyle) this.sync()
     },
@@ -186,7 +221,7 @@ export class LtField extends HostElement {
    * A reference, not just an entry in `memory`: the replacement is detected
    * by comparing it with the control that is there now, and what the old one
    * contained must be readable after it has left the tree. It keeps one
-   * detached node alive until the next `sync()`, on purpose.
+   * detached node alive until the next `wire()`, on purpose.
    */
   private lastControl?: HTMLElement
 
@@ -235,7 +270,7 @@ export class LtField extends HostElement {
      * The list is limited to what the component derives itself. The other
      * components do the same with their state, each with its own list.
      *
-     * Every write in `sync()` compares first. Without that the observer
+     * Every write in `wire()` compares first. Without that the observer
      * would trigger itself forever.
      */
     this.watch.start(this)
@@ -247,7 +282,56 @@ export class LtField extends HostElement {
   }
 
   attributeChangedCallback(): void {
-    if (this.isConnected) this.sync()
+    // Before `connectedCallback`, during the upgrade, and while the field
+    // waits for its batch, the batch reads the attribute.
+    if (this.isConnected && this.watch.watching && !LtField.pending.has(this))
+      this.wire()
+  }
+
+  /**
+   * The fields waiting to be wired: those that have connected, and those an
+   * update has changed, in the same task.
+   *
+   * Whether a help text, an error text or a warning is shown is read from
+   * its computed style, which forces the browser to compute style when
+   * something has changed. Each field read it after the one before had
+   * written its ids and `disabled`, and in Chromium a write of an attribute
+   * named in a `:has()` argument anywhere, with `:root:has()` in the tokens,
+   * restyles the whole document. n fields cost n restyles of n fields:
+   * registering 4000 took two seconds, and a server update of one field in
+   * a form of 4000, which takes away the ids every field wrote, three and a
+   * half. Now every field in the batch reads first, which computes style
+   * once, and then every field writes.
+   */
+  private static readonly pending = new Set<LtField>()
+
+  /** Wires the field in the next batch. */
+  private sync(): void {
+    if (LtField.pending.size === 0) queueMicrotask(() => LtField.syncPending())
+    LtField.pending.add(this)
+  }
+
+  private static syncPending(): void {
+    const fields = [...LtField.pending].filter((field) => field.isConnected)
+    LtField.pending.clear()
+    const shown = new Map<HTMLElement, boolean>()
+    for (const field of fields) field.readShown(shown)
+    for (const field of fields) field.wire(shown)
+  }
+
+  /** The help text, the error text and the warning, as `sync` finds them. */
+  private texts(): Array<HTMLElement | null> {
+    return [
+      this.ownPart<HTMLElement>(LT_FIELD_PARTS.help),
+      this.ownPart<HTMLElement>(LT_FIELD_PARTS.error),
+      this.ownPart<HTMLElement>(LT_FIELD_PARTS.warning),
+    ]
+  }
+
+  /** Whether each text is shown, read before anything is written. */
+  private readShown(into: Map<HTMLElement, boolean>): void {
+    for (const text of this.texts())
+      if (text) into.set(text, getComputedStyle(text).display !== "none")
   }
 
   /**
@@ -315,6 +399,12 @@ export class LtField extends HostElement {
     if (lost.isConnected || !lost.id || !control.id || lost.id === control.id)
       return
     if (lost.getAttribute("name") !== control.getAttribute("name")) return
+    // A control a script moved in from elsewhere on the page was not made
+    // from the server's HTML: a field has written on it, or it holds what
+    // someone wrote in it. No server update replaced the field's own, and
+    // the id is not the cause. Without `name` on either control, the
+    // comparison above did not tell the two apart.
+    if (this.own.knows(control, "aria-invalid") || written(control)) return
     if (!this.differs(lost, control)) return
 
     warnAboutMarkup(
@@ -361,13 +451,12 @@ export class LtField extends HostElement {
     )
   }
 
-  private sync(): void {
+  /** `displayed` is what `readShown` read, for a field in a batch. */
+  private wire(displayed?: Map<HTMLElement, boolean>): void {
     const control = this.ownPart<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
     >(CONTROL_SELECTOR)
-    const help = this.ownPart<HTMLElement>(LT_FIELD_PARTS.help)
-    const error = this.ownPart<HTMLElement>(LT_FIELD_PARTS.error)
-    const warning = this.ownPart<HTMLElement>(LT_FIELD_PARTS.warning)
+    const [help, error, warning] = this.texts()
 
     if (!control) {
       warnAboutMarkup(
@@ -572,12 +661,18 @@ export class LtField extends HostElement {
       text !== null &&
       !text.hasAttribute("hidden") &&
       (text.textContent ?? "").trim() !== "" &&
-      // Last, since it forces a style computation.
-      getComputedStyle(text).display !== "none"
+      // Last, since it forces a style computation, unless the batch has read
+      // it before anything was written.
+      (displayed?.get(text) ?? getComputedStyle(text).display !== "none")
     const errorShown = shown(error)
     // A warning is read out with the control like the error text, and only
     // while it shows. It says nothing about whether the field is invalid.
     const warningShown = shown(warning)
+    // The help text too. A screen reader reads what aria-describedby points
+    // to also when it is hidden, and a help text that only applies sometimes
+    // was read while nobody could see it. Its id stays, so it is the same
+    // when the text is shown again.
+    const helpShown = shown(help)
     const invalid = serverInvalid || errorShown
     const disabled = this.hasAttribute("disabled") || server.disabled
 
@@ -610,7 +705,7 @@ export class LtField extends HostElement {
       // when it exists; otherwise a stem that is never written, since the
       // component writes neither an id on the control nor `for` from it.
       id: control.id || "lt-field",
-      help: Boolean(help),
+      help: helpShown,
       // Only a visible error text describes the field. If the server says
       // invalid while the message is hidden, the reference must not point to
       // something hidden.

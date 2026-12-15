@@ -140,16 +140,29 @@ fun FlowContent.floorList(search: Search, floors: List<Floor>?) {
         id = "result"
         attributes["data-attr:aria-busy"] = "\$_fetching && 'true'"
         when {
-            floors == null -> failed()
+            floors == null -> {}
             floors.isEmpty() -> empty(search)
             else -> floorTable(search, floors)
         }
     }
+
+    failed(shown = floors == null)
 }
 
-private fun FlowContent.failed() = div {
+/**
+ * Shown when the database did not answer, and by the browser when the server
+ * did not: Datastar then puts nothing in the page, and says so in an event.
+ * The old list is hidden, so it is not taken for the answer.
+ */
+private fun FlowContent.failed(shown: Boolean) = div {
     lt(Lt.alert(color = AlertColor.DANGER))
+    id = "failed"
     role = "alert"
+    hidden = !shown
+    attributes["data-on:datastar-fetch"] =
+        "['error', 'retrying', 'retries-failed'].includes(evt.detail.type) && " +
+        "(el.hidden = false, document.getElementById('result').hidden = true, " +
+        "document.getElementById('matches').textContent = '')"
     p { lt(Lt.alert.title); +"Could not fetch the floors" }
     p { +"The network did not respond. Try again." }
 }
@@ -159,7 +172,7 @@ private fun FlowContent.empty(search: Search) = div {
         lt(Lt.paragraph())
         +(if (search.q != "") "No floors match “${search.q}”." else "No floors have that status.")
     }
-    p { lt(Lt.paragraph(size = Size.SMALL)); +"Try another word, or remove the filters." }
+    p { lt(Lt.paragraph(size = ParagraphSize.SMALL)); +"Try another word, or remove the filters." }
     val all = "/floors?sort=${search.sort}&direction=${search.direction.value}"
     a(href = all) {
         lt(Lt.button(variant = ButtonVariant.SECONDARY))
@@ -225,6 +238,8 @@ private const val DATASTAR =
 
 fun HTML.floorsPage(content: FlowContent.() -> Unit) {
     lang = "en"
+    // The browser's own parts, such as the scrollbars, follow the system too.
+    attributes["data-theme"] = "auto"
     head {
         meta(charset = "utf-8")
         meta(name = "viewport", content = "width=device-width, initial-scale=1")

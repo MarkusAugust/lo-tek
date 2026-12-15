@@ -17,8 +17,8 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import kotlinx.html.*
-import kotlinx.html.InputType
 import no.lotek.*
+import no.lotek.InputType
 import no.lotek.html.lt
 // /fold
 
@@ -30,7 +30,8 @@ private fun ApplicationCall.storedTheme() = request.cookies["theme"]?.takeIf { i
 /** Every page of the app. The theme is in the HTML, so the page is never drawn in the wrong one. */
 fun HTML.page(theme: String?, heading: String, content: FlowContent.() -> Unit) {
     lang = "en"
-    if (theme != null) attributes["data-theme"] = theme
+    // "auto" when nothing is stored, so the browser's own parts follow the system.
+    attributes["data-theme"] = theme ?: "auto"
     head {
         meta(charset = "utf-8")
         meta(name = "viewport", content = "width=device-width, initial-scale=1")
@@ -54,6 +55,8 @@ fun HTML.page(theme: String?, heading: String, content: FlowContent.() -> Unit) 
                   max-inline-size: 34rem;
                   padding: var(--lt-spacing-5);
                 }
+                /* As wide as the page and no wider, also with large text. */
+                main > .lt-card { align-self: stretch; }
                 """.trimIndent()
             }
         }
@@ -77,7 +80,7 @@ fun FlowContent.themePicker(theme: String?) {
             for ((value, name) in THEMES) {
                 label {
                     lt(Lt.toggleGroup.option)
-                    input(type = InputType.radio, name = "theme", classes = "lt-theme-control") {
+                    radioInput(name = "theme", classes = "lt-theme-control") {
                         this.value = value
                         checked = value == (theme ?: "auto")
                     }
@@ -94,8 +97,9 @@ fun FlowContent.themePicker(theme: String?) {
 private const val KEEP = """
 const form = document.getElementById("theme")
 form.addEventListener("change", () => {
-  // Or the attribute stands in front of "Follow the system".
-  delete document.documentElement.dataset.theme
+  // A stored light or dark would stand in front of "Follow the system".
+  // auto does not, and the buttons win over it.
+  document.documentElement.dataset.theme = "auto"
   // The request is finished also if the user goes on to another page.
   fetch(form.action, {
     method: "POST",
@@ -108,8 +112,7 @@ form.addEventListener("change", () => {
 // Back can bring a page as it was left, with the old choice.
 function showStored() {
   const stored = document.cookie.match(/(?:^|; )theme=(light|dark)/)?.[1]
-  if (stored) document.documentElement.dataset.theme = stored
-  else delete document.documentElement.dataset.theme
+  document.documentElement.dataset.theme = stored ?? "auto"
   for (const button of form.elements.theme) button.checked = button.value === (stored ?? "auto")
 }
 window.addEventListener("pageshow", showStored)
@@ -125,7 +128,7 @@ private fun FlowContent.job() = section {
     }
     p { lt(Lt.paragraph()); +"The surfaces, the borders and the text all follow the choice." }
     label { lt(Lt.label()); htmlFor = "deliver-by"; +"Deliver by" }
-    input(type = InputType.date) { lt(Lt.input()); id = "deliver-by"; value = "2079-03-14" }
+    input { lt(Lt.input(type = InputType.DATE)); id = "deliver-by"; value = "2079-03-14" }
 }
 // /fold
 

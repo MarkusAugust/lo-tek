@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="auto">
   <!-- fold: the page, its stylesheet and the layout -->
   <head>
     <meta charset="utf-8">
@@ -72,6 +72,11 @@
         </button>
         <p class="lt-paragraph" role="status" id="chosen"></p>
         <button class="lt-button" data-variant="ghost" type="button" id="again">Fetch again</button>
+      </div>
+      <!-- In the page from the start, or it is not announced. -->
+      <div class="lt-alert" data-color="danger" role="alert" id="not-released" hidden>
+        <p class="lt-alert__title">The recoveries were not released</p>
+        <p>The board did not answer. The chosen rows are still chosen. Try again in a moment.</p>
       </div>
 
       <lt-rows>
@@ -159,9 +164,11 @@
 
       /**
        * Stands in for your server, as the function below does: replace them
-       * with fetch(). "Fetch again" is slow, and fails every third time.
+       * with fetch(). "Fetch again" is slow, and fails every third time. Like
+       * fetch(), both fail when the browser is offline.
        */
       async function fetchRecoveries({ q, sort, direction, again }) {
+        if (!navigator.onLine) throw new TypeError("Failed to fetch")
         await new Promise((done) => setTimeout(done, again ? 700 : 100))
         if (again && ++fetches % 3 === 0) throw new Error("No answer")
         const sign = direction === "ascending" ? 1 : -1
@@ -179,6 +186,7 @@
       }
 
       async function releaseRecoveries(references) {
+        if (!navigator.onLine) throw new TypeError("Failed to fetch")
         recoveries = recoveries.filter((r) => !references.includes(r.reference))
       }
       // /fold
@@ -208,9 +216,17 @@
           changed(chosen)
         }
 
-        // Shift and Space on a box give a click with `shiftKey` too, so the range
-        // works from the keyboard without a line of its own.
+        // Shift and Space on a box give a click with `shiftKey` in Chromium and
+        // WebKit. Firefox gives the click none, so Shift is read from the key,
+        // which comes just before it on the same box.
+        let shiftSpaceOn
+        table.addEventListener("keyup", (event) => {
+          shiftSpaceOn = event.key === " " && event.shiftKey ? event.target : undefined
+        })
+
         table.addEventListener("click", (event) => {
+          const shift = event.shiftKey || event.target === shiftSpaceOn
+          shiftSpaceOn = undefined
           // Firefox does nothing with a press on a label while Shift is held. So
           // the label passes the press on to its box, in every browser.
           const label = event.target.closest(".lt-table__select")
@@ -225,7 +241,7 @@
           const to = every.indexOf(event.target)
           if (to < 0) return
           const start = every.indexOf(from)
-          if (event.shiftKey && start >= 0) {
+          if (shift && start >= 0) {
             const range = every.slice(Math.min(start, to), Math.max(start, to) + 1)
             for (const box of range) box.checked = event.target.checked
           }
@@ -348,9 +364,18 @@
         load()
       })
 
+      const notReleased = document.getElementById("not-released")
+
       release.addEventListener("click", async () => {
         const references = chosen
-        await releaseRecoveries(references)
+        notReleased.hidden = true
+        try {
+          await releaseRecoveries(references)
+        } catch {
+          // Nothing was released, and the choice is as it was.
+          notReleased.hidden = false
+          return
+        }
         await load()
         say(`Released ${howMany(references.length)}`)
         // The button is disabled now, and the focus would be lost with it.

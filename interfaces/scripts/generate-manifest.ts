@@ -257,6 +257,12 @@ type BuilderFunction = Base & {
  * fixed seed, so the file is the same from build to build. The values of
  * each kind are `TRIAL_VALUES` in `builder-sample.ts`.
  */
+const isId = (v: Option) => v.type.kind === "text" && /^id$|Id$/.test(v.name)
+
+/** Whitespace in an id, as `checkedIds` refuses it. */
+const spaced = (x: unknown) =>
+  typeof x === "string" && x.trim() !== "" && /\s/.test(x)
+
 const trialValues = (v: Option) => {
   const values =
     v.type.kind === "values" ? v.type.values : TRIAL_VALUES[v.type.kind]
@@ -283,13 +289,21 @@ type Case = {
 }
 
 function combinations(options: Option[]): Record<string, unknown>[] {
-  const axes = options.map(trialValues)
+  // An id with whitespace throws, so it is tried alone and not drawn into
+  // the combinations: there it left the field with 77 combinations that
+  // return markup, of 256. An id is also tried alone as "a-b": with "x" as
+  // the only value that does not throw, a table that writes `href="#x"`
+  // could not be told from one that writes the id.
+  const axes = options.map((v) =>
+    isId(v) ? trialValues(v).filter((x) => !spaced(x)) : trialValues(v),
+  )
   const base = Object.fromEntries(
     options.flatMap((v, i) => (v.required ? [[v.name, axes[i][0]]] : [])),
   )
   const out: Record<string, unknown>[] = [{ ...base }]
-  options.forEach((v, i) => {
-    for (const value of axes[i]) out.push({ ...base, [v.name]: value })
+  options.forEach((v) => {
+    const alone = isId(v) ? [...trialValues(v), "a-b"] : trialValues(v)
+    for (const value of alone) out.push({ ...base, [v.name]: value })
   })
   // An id of a part meets the flag of that part, which a random draw does
   // not promise: `warningId` without `warning` writes nothing to compare.
@@ -496,9 +510,30 @@ function tableFor(
   return table
 }
 
+/*
+ * Whether the case throws because an id contains whitespace: an option with
+ * `stableId` that is text, as `checkedIds` in `shared.ts` refuses. The
+ * builder functions with a table refuse it too, and the table is read from
+ * the other cases. Another language checks every such option itself before
+ * it reads the table, as `Lt` in Kotlin does, and the build cases hold it to
+ * the same message.
+ */
+function refusesAnId(b: BuilderFunction, t: Case): boolean {
+  return b.options.some((v) => {
+    const value = t.options[v.name]
+    return v.stableId === true && v.type.kind === "text" && spaced(value)
+  })
+}
+
 function tables(b: BuilderFunction, cases: Case[]): ManifestTables | undefined {
-  const own = cases.filter((t) => t.builder === b.name)
-  if (own.length === 0 || own.some((t) => t.throws)) return undefined
+  const all = cases.filter((t) => t.builder === b.name)
+  // Only a case that throws on an id with whitespace may throw, and every
+  // such case must: one that does not is a builder function that does not
+  // check, and the table would say it writes the id.
+  if (all.some((t) => (t.throws !== undefined) !== refusesAnId(b, t)))
+    return undefined
+  const own = all.filter((t) => t.throws === undefined)
+  if (own.length === 0) return undefined
   // The base is the required options, and no others. A value is told by what
   // it is, so two required texts get a trial value each: with the same one,
   // the label of `navigation` was read as its id, and it got no table.
@@ -799,8 +834,53 @@ function fillIn(
         `BUILDER_ANATOMIES has ${name}, and lt has no builder function by that name.`,
       )
   for (const b of builderFunctions)
-    if (anatomies[b.name])
+    if (anatomies[b.name]) {
+      checkWhens(b, anatomies[b.name])
       b.anatomy = withForbidden(b.name, anatomies[b.name], anatomies)
+    }
+}
+
+/**
+ * Every `when` in an anatomy names something that is there: an option of
+ * the builder function, for a node and for an attribute, or, as
+ * `legend.required`, a setting a named node lets the designer give. A name
+ * that is not was caught only by what it did not do, as a marker on a label
+ * whose control never said required, and stops the build here with the
+ * component and the name.
+ */
+function checkWhens(b: BuilderFunction, anatomy: ManifestAnatomy): void {
+  const options = new Set(b.options.map((option) => option.name))
+  const named = new Map<string, ManifestAnatomyNode>()
+  for (const { node, choice } of nodesOf(anatomy)) {
+    const name = node.name ?? choice?.name
+    if (name !== undefined && !named.has(name)) named.set(name, node)
+  }
+  for (const { node } of nodesOf(anatomy)) {
+    if (node.when !== undefined && !options.has(node.when))
+      throw new Error(
+        `lt.${b.name}: a node is there when ${node.when}, and lt.${b.name} has no such option.`,
+      )
+    for (const [attribute, value] of Object.entries(node.attributes ?? {})) {
+      if (typeof value === "string" || !("when" in value)) continue
+      const { when } = value
+      const said = `lt.${b.name}: the attribute ${attribute} follows ${when}`
+      const dot = when.indexOf(".")
+      if (dot < 0) {
+        if (!options.has(when))
+          throw new Error(`${said}, and lt.${b.name} has no such option.`)
+        continue
+      }
+      const name = when.slice(0, dot)
+      const setting = when.slice(dot + 1)
+      const target = named.get(name)
+      if (!target)
+        throw new Error(`${said}, and the anatomy has no node named ${name}.`)
+      if (!(target.settings ?? []).includes(setting))
+        throw new Error(
+          `${said}, and the node ${name} has no setting ${setting}.`,
+        )
+    }
+  }
 }
 
 /*
@@ -913,20 +993,7 @@ function tokensOf({ tokens, components }: Input) {
     // colour of their own.
     "surface",
   ])
-  /*
-   * The variables a web component writes itself, such as `--lt-popover-top`,
-   * are not something the consumer overrides: the inline style beats a
-   * stylesheet. They are read with a fallback in the CSS like all the others,
-   * and are recognised by `setProperty` in the component's own source.
-   */
-  const setByComponent = new Set<string>()
-  for (const { sources } of components)
-    for (const [file, text] of Object.entries(sources))
-      if (file.endsWith(".ts"))
-        for (const m of text.matchAll(
-          /setProperty\(\s*["'](--lt-[a-z0-9-]+)["']/g,
-        ))
-          setByComponent.add(m[1])
+  const setByComponent = setByComponentOf(components)
   const componentVariables: Record<string, Record<string, string>> = {}
   /** The variables whose default is from the stylesheet of their own component. */
   const fromOwner = new Set<string>()
@@ -994,6 +1061,179 @@ function tokensOf({ tokens, components }: Input) {
       Object.entries(componentVariables).sort(([a], [b]) => a.localeCompare(b)),
     ),
   }
+}
+
+/*
+ * The variables a web component writes itself, such as `--lt-popover-top`.
+ * They are not something the consumer overrides, since the inline style
+ * beats a stylesheet, but the CSS reads them with a fallback like all the
+ * others.
+ *
+ * They are read from the syntax tree of the component's own source, not
+ * from its text. Every string there that names an `--lt-` variable is the
+ * first argument of a call to `setProperty`, which writes it, or of one to
+ * `getPropertyValue`, which reads it, or else names a variable the folder
+ * writes in such a call, as a helper that compares before it writes. Any
+ * other string with `--lt-` in it stops the build. The name was once found
+ * by the text `setProperty("--lt-`: a helper by another name got a
+ * variable the component writes into the manifest as the theme's, and so
+ * would a name put together from parts, while a comment with the text in it
+ * took a variable out. A comment is no string, and names nothing.
+ */
+function setByComponentOf(components: Input["components"]): Set<string> {
+  const VARIABLE = /^--lt-[a-z0-9]+(-[a-z0-9]+)*$/
+  const METHODS = new Set(["setProperty", "getPropertyValue", "removeProperty"])
+  const written = new Set<string>()
+  for (const { name, sources } of components) {
+    const writes = new Set<string>()
+    const others: { file: string; variable: string; where: string }[] = []
+    for (const [file, text] of Object.entries(sources)) {
+      if (!file.endsWith(".ts")) continue
+      const source = ts.createSourceFile(
+        file,
+        text,
+        ts.ScriptTarget.Latest,
+        true,
+      )
+      const said = (node: ts.Node) => node.getText(source).replace(/\s+/g, " ")
+      const together = (node: ts.Node) =>
+        new Error(
+          `${file} puts a variable's name together in ${said(node)}, or names it among other text, so the manifest cannot tell which variables <lt-${name}> writes. Write each name out as a string of its own.`,
+        )
+      // The constants of the file, so a name kept in one is read too.
+      const constants = new Map<string, ts.Expression | null>()
+      const collect = (node: ts.Node): void => {
+        ts.forEachChild(node, collect)
+        if (
+          ts.isVariableDeclaration(node) &&
+          ts.isIdentifier(node.name) &&
+          node.initializer &&
+          ts.isVariableDeclarationList(node.parent) &&
+          node.parent.flags & ts.NodeFlags.Const
+        )
+          // Declared twice: it cannot be told which one is meant.
+          constants.set(
+            node.name.text,
+            constants.has(node.name.text) ? null : node.initializer,
+          )
+      }
+      collect(source)
+      /**
+       * The text a string expression always has: a string, strings added
+       * together, a template whose parts are such, a constant holding one.
+       * `undefined` for anything that is only known when the code runs.
+       */
+      const fold = (
+        node: ts.Node,
+        seen = new Set<string>(),
+      ): string | undefined => {
+        if (ts.isStringLiteralLike(node)) return node.text
+        if (ts.isParenthesizedExpression(node))
+          return fold(node.expression, seen)
+        if (
+          ts.isBinaryExpression(node) &&
+          node.operatorToken.kind === ts.SyntaxKind.PlusToken
+        ) {
+          const left = fold(node.left, seen)
+          const right = fold(node.right, seen)
+          return left === undefined || right === undefined
+            ? undefined
+            : left + right
+        }
+        if (ts.isTemplateExpression(node)) {
+          let text = node.head.text
+          for (const span of node.templateSpans) {
+            const part = fold(span.expression, seen)
+            if (part === undefined) return undefined
+            text += part + span.literal.text
+          }
+          return text
+        }
+        if (ts.isIdentifier(node) && !seen.has(node.text)) {
+          const initializer = constants.get(node.text)
+          return initializer
+            ? fold(initializer, new Set([...seen, node.text]))
+            : undefined
+        }
+        return undefined
+      }
+      /** Notes a name, by the call it is the first argument of. */
+      const classify = (variable: string, at: ts.Node) => {
+        let outer: ts.Node = at
+        while (ts.isParenthesizedExpression(outer.parent)) outer = outer.parent
+        const call = ts.isCallExpression(outer.parent)
+          ? outer.parent
+          : undefined
+        const callee = call?.expression
+        const method =
+          callee &&
+          (ts.isPropertyAccessExpression(callee)
+            ? callee.name.text
+            : ts.isIdentifier(callee)
+              ? callee.text
+              : undefined)
+        if (call?.arguments[0] === outer && method === "setProperty")
+          writes.add(variable)
+        else if (call?.arguments[0] !== outer || method !== "getPropertyValue")
+          others.push({ file, variable, where: said(call ?? at) })
+      }
+      const stringy = (node: ts.Node) =>
+        ts.isStringLiteralLike(node) ||
+        ts.isTemplateExpression(node) ||
+        (ts.isBinaryExpression(node) &&
+          node.operatorToken.kind === ts.SyntaxKind.PlusToken)
+      const visit = (node: ts.Node): void => {
+        ts.forEachChild(node, visit)
+        // A string, or strings added together, as a whole: the largest
+        // such expression, not each of its parts.
+        if (
+          stringy(node) &&
+          !stringy(node.parent) &&
+          !ts.isParenthesizedExpression(node.parent) &&
+          !ts.isTemplateSpan(node.parent)
+        ) {
+          const value = fold(node)
+          if (value === undefined) {
+            if (node.getText(source).includes("--lt-")) throw together(node)
+          } else if (value.includes("--lt-")) {
+            if (!VARIABLE.test(value)) throw together(node)
+            classify(value, node)
+          }
+        }
+        // What a call that writes or reads a variable is given. A name the
+        // code passes on, as a helper's parameter or a loop's variable, is
+        // read where it is written out; anything else must be written out.
+        if (!ts.isCallExpression(node)) return
+        const callee = node.expression
+        if (!ts.isPropertyAccessExpression(callee)) return
+        if (!METHODS.has(callee.name.text)) return
+        const first = node.arguments[0]
+        if (!first) return
+        if (stringy(first)) {
+          if (fold(first) === undefined) throw together(node)
+          return
+        }
+        if (ts.isIdentifier(first)) {
+          if (!constants.has(first.text)) return
+          const value = fold(first)
+          if (value === undefined) throw together(node)
+          if (!value.includes("--lt-")) return
+          if (!VARIABLE.test(value)) throw together(node)
+          classify(value, first)
+          return
+        }
+        throw together(node)
+      }
+      visit(source)
+    }
+    for (const { file, variable, where } of others)
+      if (!writes.has(variable))
+        throw new Error(
+          `${file} names ${variable} in ${where}, but never writes it with setProperty("${variable}", …) or reads it with getPropertyValue("${variable}"), so the manifest cannot tell whether a consumer is to set it. Call setProperty with the name written out.`,
+        )
+    for (const variable of writes) written.add(variable)
+  }
+  return written
 }
 
 /*
@@ -1085,7 +1325,7 @@ function anatomyCasesOf(
       for (const [group, { min }] of Object.entries(b.anatomy.repeats ?? {}))
         if (min === 0) base = withItem(b.anatomy, base, group, `${group}1`)
       const made: Omit<AnatomyCase, "builder" | "expected">[] = []
-      for (const variant of variantsOf(b.anatomy))
+      for (const variant of variantsOf(b.anatomy, manifest, b.name))
         made.push({ change: "variant", instance: { ...base, ...variant } })
       for (const group of Object.keys(b.anatomy.repeats ?? {}))
         for (const at of [0, base.repeats?.[group]?.length ?? 0])

@@ -75,7 +75,7 @@ Check the markup when you are done, and fix what it reports:
     npx @lo-tek/interfaces check http://localhost:8080/page
 
 On a JVM server without Node, \`assertLotek(html)\` from the Maven package
-\`io.github.markusaugust:lo-tek-interfaces\` does the same in a test, and
+\`no.sobernetics:lo-tek-interfaces\` does the same in a test, and
 \`java -jar lotek.jar check http://localhost:8080/page\` against the running
 app.
 

@@ -89,14 +89,29 @@ describe("lt from /react", () => {
     "usemap",
   ]
 
-  /** Every attribute name in a result, including those in lists and nested levels. */
+  /**
+   * Every attribute name in a result, including those in lists and nested
+   * levels. `class` on the host of a web component, a set named `host` whose
+   * class begins with `lt-`, is what React wants on a custom element, and is
+   * left out; on anything else it is counted.
+   */
   function allKeys(value: unknown, collected = new Set<string>()): Set<string> {
     if (Array.isArray(value)) {
       for (const part of value) allKeys(part, collected)
     } else if (value && typeof value === "object") {
       for (const [name, child] of Object.entries(value)) {
-        collected.add(name)
-        allKeys(child, collected)
+        const host =
+          name === "host" &&
+          child &&
+          typeof child === "object" &&
+          /^lt-/.test(String((child as Record<string, unknown>).class ?? ""))
+        if (host) {
+          for (const key of Object.keys(child as object))
+            if (key !== "class") collected.add(key)
+        } else {
+          collected.add(name)
+          allKeys(child, collected)
+        }
       }
     }
     return collected
@@ -170,6 +185,9 @@ describe("lt from /react", () => {
   /** These take the sets the builder functions give, and build nothing. */
   const NOT_BUILDER_FUNCTIONS = ["setAttributes", "toHtml"]
 
+  /** Their whole set goes on a web component's own element, a host. */
+  const WHOLE_HOST = ["connectionStatus"]
+
   const builders = Object.entries(ltReact).filter(
     ([name, value]) =>
       typeof value === "function" && !NOT_BUILDER_FUNCTIONS.includes(name),
@@ -188,7 +206,8 @@ describe("lt from /react", () => {
   it("has no keys React would complain about", () => {
     for (const [name, builder] of builders) {
       for (const result of calls(builder)) {
-        for (const key of allKeys(result)) {
+        const set = WHOLE_HOST.includes(name) ? { host: result } : result
+        for (const key of allKeys(set)) {
           expect(SPELLED_DIFFERENTLY, `${name}() gives "${key}"`).not.toContain(
             key,
           )
@@ -204,8 +223,8 @@ describe("lt from /react", () => {
    * `/react` promises for every builder function but the two that give the
    * whole state, so React hydrates without mismatches.
    */
-  function renamed(value: unknown): unknown {
-    if (Array.isArray(value)) return value.map(renamed)
+  function renamed(value: unknown, host = false): unknown {
+    if (Array.isArray(value)) return value.map((item) => renamed(item))
     if (!value || typeof value !== "object") return value
     const entries = Object.entries(value)
     const flat = entries.every(
@@ -213,12 +232,13 @@ describe("lt from /react", () => {
     )
     if (!flat)
       return Object.fromEntries(
-        entries.map(([k, child]) => [k, renamed(child)]),
+        entries.map(([k, child]) => [k, renamed(child, k === "host")]),
       )
     return Object.fromEntries(
       entries.map(([k, child]) => [
         {
-          class: "className",
+          // The host of a web component keeps `class`.
+          class: host ? "class" : "className",
           for: "htmlFor",
           tabindex: "tabIndex",
           autocomplete: "autoComplete",
@@ -228,7 +248,7 @@ describe("lt from /react", () => {
       ]),
     )
   }
-  const WHOLE_STATE = ["tabs", "term"]
+  const WHOLE_STATE = ["tabs"]
 
   it("gives the main entry's result with React's names, for every builder function", () => {
     const main = lt as unknown as Record<string, (o?: unknown) => unknown>
@@ -246,7 +266,9 @@ describe("lt from /react", () => {
         }
         // The guards answer a boolean and build nothing.
         if (typeof expected !== "object") continue
-        expect(builder(options), `${name}()`).toEqual(renamed(expected))
+        expect(builder(options), `${name}()`).toEqual(
+          renamed(expected, WHOLE_HOST.includes(name)),
+        )
         compared++
       }
     }
@@ -400,5 +422,81 @@ describe("lt.setAttributes from /react", () => {
       ltReact.setAttributes(b, forReact)
       expect(b.outerHTML).toBe(a.outerHTML)
     }
+  })
+})
+
+/*
+ * React 18 writes `className` on a custom element as the attribute
+ * `classname`, and its renderToString writes `className="lt-toast"`, so the
+ * host had no class until the web component connected. `class` on a custom
+ * element is written as `class` by React 18 and 19, without a warning in
+ * either. So the host of a web component carries `class`.
+ */
+describe("the host of a web component from /react", () => {
+  const hosts: Record<string, Record<string, unknown>> = {
+    "lt.toast().host": ltReact.toast().host,
+    "lt.errorSummary().host": ltReact.errorSummary({ count: 1, id: "errors" })
+      .host,
+    "lt.sessionTimeout().host": ltReact.sessionTimeout({ titleId: "t" }).host,
+    // The whole set goes on `<lt-connection-status>`, so all of it is a host.
+    "lt.connectionStatus()": ltReact.connectionStatus() as Record<
+      string,
+      unknown
+    >,
+  }
+  for (const [name, host] of Object.entries(hosts)) {
+    it(`${name} gives class, and no className`, () => {
+      expect(Object.keys(host)).not.toContain("className")
+      expect(host.class).toMatch(/^lt-/)
+    })
+  }
+
+  it("is written by React 19 on the server as class, without a word in the console", async () => {
+    const { createElement } = await import("react")
+    const { renderToString } = await import("react-dom/server")
+    const said: unknown[] = []
+    const error = console.error
+    console.error = (...args: unknown[]) => said.push(args)
+    try {
+      for (const [tag, host] of [
+        ["lt-toast", ltReact.toast().host],
+        [
+          "lt-error-summary",
+          ltReact.errorSummary({ count: 1, id: "errors" }).host,
+        ],
+        ["lt-session-timeout", ltReact.sessionTimeout({ titleId: "t" }).host],
+        ["lt-connection-status", ltReact.connectionStatus()],
+      ] as const) {
+        const html = renderToString(createElement(tag, host as never))
+        expect(html).toContain(`class="${host.class}"`)
+        expect(html.toLowerCase()).not.toContain("classname")
+      }
+    } finally {
+      console.error = error
+    }
+    expect(said).toEqual([])
+  })
+
+  /*
+   * A `className` beside the spread is written by React 19 as a second
+   * `class`, and the browser keeps the first. The page on frameworks and the
+   * changelog join the class into `class`, which this holds.
+   */
+  it("takes a class of one's own joined into class, as the page on frameworks shows", async () => {
+    const { createElement } = await import("react")
+    const { renderToString } = await import("react-dom/server")
+    const host = ltReact.toast().host
+    const html = renderToString(
+      createElement("lt-toast", {
+        ...host,
+        class: `${host.class} app-toast`,
+      } as never),
+    )
+    expect(html.match(/ class=/g)).toHaveLength(1)
+    const template = document.createElement("template")
+    template.innerHTML = html
+    expect(template.content.firstElementChild?.className).toBe(
+      "lt-toast app-toast",
+    )
   })
 })

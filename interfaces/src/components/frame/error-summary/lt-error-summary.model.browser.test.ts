@@ -327,19 +327,12 @@ function violations(
   }
   /*
    * An update that keeps the box never takes focus from the field. A plain
-   * `outerHTML` replaces it with a new box, which takes focus as a new
-   * message: the component cannot tell that from a new submission, and the
-   * page says to turn it off with `data-autofocus="false"` for live
-   * validation.
+   * `outerHTML` makes a new box in its place, which carries on where the old
+   * one was, as a morph keeps it.
    */
   const inField = (t: AxNode[]) =>
     t.some((n) => n.role === "textbox" && n.states.includes("focused"))
-  if (
-    "send" in step &&
-    step.way !== "outerHTML" &&
-    hadAlert &&
-    inField(before.tree)
-  ) {
+  if ("send" in step && hadAlert && inField(before.tree)) {
     seen.kept++
     if (!inField(after.tree))
       problems.push("an update took focus from the field")

@@ -9,6 +9,13 @@
     font-weight: var(--lt-font-weight-medium);
     line-height: var(--lt-line-height-compact);
     color: var(--lt-color-danger-text);
+    /* An error often repeats what the user typed, such as an address, which
+       has no space to break at. Without this it ran out of the field and
+       let a phone-width page scroll sideways. `break-word` and not
+       `anywhere`: `anywhere` also lowers the width the text can shrink to,
+       and in a flex row or a table cell it broke words that fit, such as
+       "deposit". */
+    overflow-wrap: break-word;
   }
 
   .lt-error-text[hidden] {

@@ -95,7 +95,11 @@ describe("the anatomies", () => {
   for (const b of builders)
     it(`${b.name}: the parser keeps every element where the anatomy writes it`, () => {
       const anatomy = b.anatomy as ManifestAnatomy
-      for (const variant of variantsOf(anatomy)) {
+      for (const variant of variantsOf(
+        anatomy,
+        manifest as unknown as Manifest,
+        b.name,
+      )) {
         const instance = { ...created(anatomy), ...variant }
         const html = renderAnatomy(
           manifest as unknown as Manifest,

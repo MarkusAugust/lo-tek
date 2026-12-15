@@ -73,7 +73,13 @@ const EVERY_KEY: Recipe = {
   success: "#00e676",
   typography: {
     fontFamily: "Georgia, serif",
-    weights: { regular: "300", medium: "400", semibold: "500", bold: "800" },
+    weights: {
+      regular: "300",
+      medium: "400",
+      semibold: "500",
+      bold: "800",
+      button: "600",
+    },
     lineHeights: {
       default: "1.45",
       heading: "1.1",
@@ -86,7 +92,6 @@ const EVERY_KEY: Recipe = {
     fieldRadius: "0",
     surfaceRadius: "calc(0.5rem + 2px)",
     buttonBorderWidth: "2px",
-    buttonFontWeight: "600",
   },
 }
 const RECIPES: [string, Recipe][] = [

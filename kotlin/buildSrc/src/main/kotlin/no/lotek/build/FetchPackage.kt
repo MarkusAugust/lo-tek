@@ -21,7 +21,7 @@ import java.util.Base64
  *
  * The Kotlin package is built from what the npm package contains: the core,
  * the CLI, the manifest and the files for the browser. That way
- * `io.github.markusaugust:lo-tek-interfaces` and `@lo-tek/interfaces` with the
+ * `no.sobernetics:lo-tek-interfaces` and `@lo-tek/interfaces` with the
  * same version are built from the same files, and the build needs neither
  * Rust nor Bun.
  *

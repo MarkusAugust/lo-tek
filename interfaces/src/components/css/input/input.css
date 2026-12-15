@@ -255,12 +255,29 @@
 
   /* High contrast: the icon is painted into the image with a fixed colour,
      and can become invisible in a dark theme. The browser's own button
-     keeps its picture here, and ours is taken away. */
+     keeps its picture here, and ours is taken away.
+     Undocumented: Chromium 148's emulation of the mode (DevTools, or CDP
+     `Emulation.setEmulatedMedia`) with a light colour scheme paints that
+     picture white on white, on a page without LO-TEK too. Inside an SVG
+     image `WindowText` takes the dark palette while the page takes the
+     light one. With a dark scheme the picture shows. */
   @media (forced-colors: active) {
     .lt-input[type="date"],
     .lt-input[type="time"],
     .lt-input[type="datetime-local"] {
       background-image: none;
+    }
+  }
+
+  /* High contrast: the invalid state is a colour, and the mode forces it
+     away. A thick edge at the start says it instead, and the focus ring is
+     still drawn around it. The field keeps its size while its width is set,
+     as it is by default. With `--lt-input-width: auto` it is 3px wider: a
+     border image would not change the size, but Firefox drops it in the
+     mode. Disabled wins over the state here too. */
+  @media (forced-colors: active) {
+    .lt-input[data-state="invalid"]:not(:disabled, [aria-disabled="true"]) {
+      border-inline-start-width: 4px;
     }
   }
 }

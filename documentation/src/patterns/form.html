@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="auto">
   <!-- fold: the page, its stylesheet and the layout -->
   <head>
     <meta charset="utf-8">
@@ -42,6 +42,12 @@
     <main>
       <h1 class="lt-heading">Order a job</h1>
 
+      <!-- Above the form, and in the page from the start, or it is not announced. -->
+      <div class="lt-alert" data-color="danger" role="alert" id="not-ordered" hidden>
+        <p class="lt-alert__title">The job has not been ordered</p>
+        <p>The board did not answer. Try again in a moment.</p>
+      </div>
+
       <form id="order" novalidate>
         <lt-error-summary id="order-errors" aria-labelledby="order-errors-title" hidden>
           <h2 id="order-errors-title"></h2>
@@ -75,8 +81,12 @@
 
     <script type="module">
       // fold: stands in for your server
-      /** Stands in for your server: replace it with fetch(). */
+      /**
+       * Stands in for your server: replace it with fetch(), and throw when
+       * the answer is not ok. Like fetch(), it fails when the browser is offline.
+       */
       async function orderJob(data) {
+        if (!navigator.onLine) throw new TypeError("Failed to fetch")
         if (data.get("fixer") === "nobody@relay.example") {
           const message = "No fixer on file has that address"
           return { errors: [{ field: "fixer", message }] }
@@ -88,6 +98,7 @@
       const form = document.getElementById("order")
       const summary = document.getElementById("order-errors")
       const receipt = document.getElementById("receipt")
+      const notOrdered = document.getElementById("not-ordered")
       const fields = [...form.querySelectorAll("input")]
 
       // The browser takes fixer@relay, which is right on an internal network
@@ -103,7 +114,7 @@
             : ""
         }
         // A date the browser cannot read, such as 31/02, has an empty value.
-        if (validity.badInput) return "Type the date as 31/05/2079"
+        if (validity.badInput) return "Type a date that exists, with the day, the month and the year"
         if (value === "") return "Enter the delivery date"
         // The date picker on an iPhone offers dates outside min and max.
         return validity.rangeUnderflow || validity.rangeOverflow
@@ -122,39 +133,33 @@
 
       /**
        * The summary is read from the fields, so it cannot say something else.
-       * It is an alert, and every change in it is announced: it is only
-       * written when it says something new, and only a submission shows it.
+       * It is an alert, and a screen reader reads out every change in it, so
+       * it is written only when the form is sent, and left alone while the
+       * user corrects the fields.
        */
-      function summarise(submitted = false) {
+      function summarise() {
         const faulty = fields.filter((field) => !errorText(field).hidden)
-        const list = summary.querySelector("ul")
-        const says = (texts) => texts.map((t) => t.textContent).join("\n")
-        const news = says([...list.children]) !== says(faulty.map(errorText))
-
-        if (submitted || news) {
-          list.replaceChildren(
-            ...faulty.map((field) => {
-              const link = document.createElement("a")
-              link.href = `#${field.id}`
-              link.textContent = errorText(field).textContent
-              const item = document.createElement("li")
-              item.append(link)
-              return item
-            }),
-          )
-          if (faulty.length > 0) {
-            summary.querySelector("h2").textContent =
-              faulty.length === 1
-                ? "The form has one error"
-                : `The form has ${faulty.length} errors`
-          }
+        summary.querySelector("ul").replaceChildren(
+          ...faulty.map((field) => {
+            const link = document.createElement("a")
+            link.href = `#${field.id}`
+            link.textContent = errorText(field).textContent
+            const item = document.createElement("li")
+            item.append(link)
+            return item
+          }),
+        )
+        if (faulty.length > 0) {
+          summary.querySelector("h2").textContent =
+            faulty.length === 1
+              ? "The form has one error"
+              : `The form has ${faulty.length} errors`
         }
 
         // Hidden and shown again, the box takes focus, also the second time.
-        const right = faulty.length === 0
-        if (submitted) summary.hidden = true
-        if (submitted || right) summary.hidden = right
-        return right
+        summary.hidden = true
+        summary.hidden = faulty.length === 0
+        return faulty.length === 0
       }
 
       const typedIn = new Set()
@@ -165,14 +170,12 @@
           typedIn.add(field)
           if (errorText(field).hidden || faultIn(field)) return
           show(field, "")
-          summarise()
         })
 
         // They are done with it, and the message interrupts nobody.
         field.addEventListener("blur", () => {
           if (!typedIn.has(field)) return
           show(field, faultIn(field))
-          summarise()
         })
       }
 
@@ -185,16 +188,25 @@
       form.addEventListener("submit", async (event) => {
         event.preventDefault()
         receipt.hidden = true
+        notOrdered.hidden = true
 
         for (const field of fields) show(field, faultIn(field))
-        if (!summarise(true)) return
+        if (!summarise()) return
 
         // The server has the last word, and its faults go to the same place.
-        const { reference, errors } = await orderJob(new FormData(form))
+        let answer
+        try {
+          answer = await orderJob(new FormData(form))
+        } catch {
+          // The box has role="alert".
+          notOrdered.hidden = false
+          return
+        }
+        const { reference, errors } = answer
         for (const { field, message } of errors) {
           show(form.elements[field], message)
         }
-        if (!summarise(true)) return
+        if (!summarise()) return
 
         receipt.querySelector("p").textContent =
           `Job ${reference} has been ordered.`

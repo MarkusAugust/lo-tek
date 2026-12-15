@@ -277,7 +277,7 @@ const GRAPHICS: {
   {
     what: "the line that separates two parts",
     markup: `<hr class="lt-divider" data-variant="strong" id="it">`,
-    colors: ["background-color"],
+    colors: ["border-top-color"],
   },
   ...["", `data-color="success"`, `data-color="warning"`, `data-color="danger"`]
     .map(
@@ -528,7 +528,6 @@ describe("a component with a surface of its own", () => {
       // A mark or a part of the area's own pattern, with no box of its own.
       ".lt-avatar",
       ".lt-checkbox",
-      ".lt-divider",
       ".lt-progress",
       ".lt-radio",
       ".lt-skeleton",

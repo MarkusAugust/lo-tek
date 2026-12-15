@@ -1,6 +1,7 @@
 /// <reference path="../../../types/css.d.ts" />
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { userEvent } from "vitest/browser"
 
 import {
   expectNoAccessibilityViolations,
@@ -1725,4 +1726,388 @@ describe("lt-tabs and a tab moved from another lt-tabs", () => {
       vi.restoreAllMocks()
     }
   })
+})
+
+/*
+ * Registering a thousand tabs took twelve seconds in Chromium and eighteen in
+ * WebKit (forms-b4 on 2026-12-11). Each tab's name was read with
+ * `getComputedStyle` right after the writes for the tab before it, so every
+ * read made the browser work out the style of the whole page again: a cost
+ * per tab that grows with the tabs. What is counted here is that cause, not
+ * the time: a read of the style that comes after a write. It must not grow
+ * with the number of tabs.
+ */
+describe("lt-tabs with many tabs", () => {
+  beforeAll(() => {
+    defineLtTabs()
+  })
+
+  async function readsAfterWrites(count: number): Promise<number> {
+    const keys = Array.from({ length: count }, (_, i) => `k${i}`)
+    const built = tabs({ id: "many", keys, label: "Parts of the claim" })
+    const links = built.tabs
+      .map((tab, i) => `<li><a ${attr(tab)}>Part ${i}</a></li>`)
+      .join("")
+    const panels = built.panels
+      .map((panel, i) => `<section ${attr(panel)}><h2>Part ${i}</h2></section>`)
+      .join("")
+
+    let wrote = false
+    let reads = 0
+    const read = window.getComputedStyle.bind(window)
+    const set = Element.prototype.setAttribute
+    const remove = Element.prototype.removeAttribute
+    const style = vi
+      .spyOn(window, "getComputedStyle")
+      .mockImplementation((element, pseudo) => {
+        if (wrote) reads += 1
+        wrote = false
+        return read(element, pseudo)
+      })
+    const write = vi
+      .spyOn(Element.prototype, "setAttribute")
+      .mockImplementation(function (this: Element, name, value) {
+        wrote = true
+        set.call(this, name, value)
+      })
+    const unwrite = vi
+      .spyOn(Element.prototype, "removeAttribute")
+      .mockImplementation(function (this: Element, name) {
+        wrote = true
+        remove.call(this, name)
+      })
+    try {
+      mount(`<lt-tabs><ul ${attr(built.list)}>${links}</ul>${panels}</lt-tabs>`)
+      await paint()
+      await paint()
+    } finally {
+      style.mockRestore()
+      write.mockRestore()
+      unwrite.mockRestore()
+    }
+    expect(allTabs()).toHaveLength(count)
+    return reads
+  }
+
+  it("reads the style after a write as often for 40 tabs as for 10", async () => {
+    const few = await readsAfterWrites(10)
+    const many = await readsAfterWrites(40)
+    expect(many).toBe(few)
+  })
+})
+
+/*
+ * A disabled tab cannot be selected, as `tabs.mdx` says, also when the
+ * component picks the tab itself because the markup says nothing. It took
+ * the tab of the first panel whether that tab was disabled or not, in the
+ * usual order and with the tabs in another order than the panels.
+ */
+describe("lt-tabs and a disabled tab the markup would start on", () => {
+  beforeAll(() => {
+    defineLtTabs()
+  })
+
+  it("starts on the next tab when the first is disabled", async () => {
+    const { links, panels } = parts(TABS, [0])
+    mount(
+      `<lt-tabs><ul ${attr(TABS.list)}>${links}</ul>${panels.join("")}</lt-tabs>`,
+    )
+    await paint()
+
+    expect(selected()).toEqual([false, true, false])
+    expect(hidden()).toEqual([true, false, true])
+  })
+
+  it("starts on the tab of the next panel when the tab of the first panel is disabled and the tabs are in another order", async () => {
+    // The tabs lead to the second, the first and the third panel.
+    const { links, panels } = parts(TABS, [0])
+    const items = links.split("</li>").filter(Boolean)
+    const reordered = `${[items[1], items[0], items[2]].join("</li>")}</li>`
+    mount(
+      `<lt-tabs><ul ${attr(TABS.list)}>${reordered}</ul>${panels.join("")}</lt-tabs>`,
+    )
+    await paint()
+
+    // The tab of the first panel is disabled, so the second panel wins,
+    // and its tab stands first.
+    expect(selected()).toEqual([true, false, false])
+    expect(hidden()).toEqual([true, false, true])
+  })
+
+  it("starts on the first tab that can be selected when the server shows only the panel of a disabled tab", async () => {
+    const { links, panels } = parts(TABS, [0])
+    const shown = panels.map((panel, i) =>
+      i === 0
+        ? panel
+        : panel.replace("<section ", '<section hidden="until-found" '),
+    )
+    mount(
+      `<lt-tabs><ul ${attr(TABS.list)}>${links}</ul>${shown.join("")}</lt-tabs>`,
+    )
+    await paint()
+
+    expect(selected()).toEqual([false, true, false])
+    expect(hidden()).toEqual([true, false, true])
+  })
+})
+
+/*
+ * One form across the panels, sent with an empty `required` field in a panel
+ * that is not selected. The browser does not reveal `hidden="until-found"` for
+ * its own validation, so the send stopped with nothing on the screen: the tab
+ * was not selected, the field was not focused, and only the console said
+ * why. Without JavaScript every panel is shown, and the browser goes to the
+ * field. `<lt-rows>` opens a closed record on the same `invalid`.
+ */
+describe("a form that stops on a field in a panel that is not selected", () => {
+  beforeAll(() => {
+    defineLtTabs()
+  })
+
+  const form = (host = "", who = ' value="Vex"') => {
+    mount(`
+      <form>
+        <lt-tabs${host}>
+          <ul class="lt-tabs__list" aria-label="Steps">
+            <li><a href="#who">Who</a></li>
+            <li><a href="#where">Where</a></li>
+          </ul>
+          <section class="lt-tabs__panel" id="who">
+            <label for="name">Name</label><input id="name" required${who}>
+            <label for="note">Note</label><input id="note">
+            <label for="remark">Remark</label><textarea id="remark"></textarea>
+            <button type="button" id="check">Check</button>
+          </section>
+          <section class="lt-tabs__panel" id="where">
+            <label for="street">Street</label><input id="street" required>
+          </section>
+        </lt-tabs>
+        <button id="send">Send</button>
+      </form>
+      <label for="elsewhere">Elsewhere</label><input id="elsewhere">`)
+    const form = document.querySelector("form") as HTMLFormElement
+    form.addEventListener("submit", (event) => event.preventDefault())
+    return form
+  }
+  const get = <T extends HTMLElement = HTMLElement>(id: string) =>
+    document.getElementById(id) as T
+  const settled = async () => {
+    await paint()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await waitForPaint()
+  }
+
+  for (const [how, send] of Object.entries({
+    "a press on the button": () => userEvent.click(get("send")),
+    "Enter on the button": async () => {
+      get("send").focus()
+      await userEvent.keyboard("{Enter}")
+    },
+    "Enter in another field": async () => {
+      get("note").focus()
+      await userEvent.keyboard("{Enter}")
+    },
+  }))
+    it(`selects the tab of the field on ${how}, and goes to it`, async () => {
+      form()
+      await settled()
+      const told: number[] = []
+      document
+        .querySelector("lt-tabs")
+        ?.addEventListener("tab-select", (event) =>
+          told.push((event as CustomEvent<{ index: number }>).detail.index),
+        )
+      await send()
+      await settled()
+
+      expect(selected()).toEqual([false, true])
+      expect(get("street").checkVisibility()).toBe(true)
+      expect(document.activeElement?.id).toBe("street")
+      expect(told).toEqual([1])
+    })
+
+  it("leaves the tab when the field is in the selected panel", async () => {
+    form("", "")
+    await settled()
+    await userEvent.click(get("send"))
+    await settled()
+
+    expect(selected()).toEqual([true, false])
+    expect(document.activeElement?.id).toBe("name")
+  })
+
+  it("selects nothing when the app asks while the reader types", async () => {
+    const sends = form()
+    await settled()
+    get("elsewhere").addEventListener("input", () => {
+      sends.checkValidity()
+      sends.reportValidity()
+    })
+    get("elsewhere").focus()
+    await userEvent.keyboard("x")
+    await settled()
+
+    expect(selected()).toEqual([true, false])
+  })
+
+  /*
+   * Only a submission counts: a press on a button that submits the form, or
+   * Enter in a field that submits it. A press on another button, or Enter in
+   * a text area, in the same task as the app's `checkValidity()` moved the
+   * user to another panel.
+   */
+  for (const [what, act] of Object.entries({
+    "a press on a button that does not submit": async (
+      sends: HTMLFormElement,
+    ) => {
+      get("check").addEventListener("click", () => sends.checkValidity())
+      await userEvent.click(get("check"))
+    },
+    "Enter in a text area": async (sends: HTMLFormElement) => {
+      get("remark").addEventListener("input", () => sends.checkValidity())
+      get("remark").focus()
+      await userEvent.keyboard("{Enter}")
+    },
+    "a press on a button outside the form": async (sends: HTMLFormElement) => {
+      get("elsewhere").insertAdjacentHTML(
+        "afterend",
+        '<button type="button" id="theme">Theme</button>',
+      )
+      get("theme").addEventListener("click", () => sends.checkValidity())
+      await userEvent.click(get("theme"))
+    },
+  }))
+    it(`selects nothing on ${what} when the app asks in the same task`, async () => {
+      const sends = form()
+      await settled()
+      await act(sends)
+      await settled()
+
+      expect(selected()).toEqual([true, false])
+      expect(document.activeElement?.id).not.toBe("street")
+    })
+
+  it("selects the tab, and leaves the focus to an app that prevents the event", async () => {
+    form()
+    await settled()
+    get("street").addEventListener("invalid", (event) => event.preventDefault())
+    await userEvent.click(get("send"))
+    await settled()
+
+    expect(selected()).toEqual([false, true])
+    expect(document.activeElement?.id).not.toBe("street")
+  })
+
+  it("selects the tab of a form-associated custom element the form stops on", async () => {
+    // A date picker or a select from a library is often one: the browser
+    // stops on it as on a native field, and it belongs to the form.
+    if (!customElements.get("lt-test-picker"))
+      customElements.define(
+        "lt-test-picker",
+        class extends HTMLElement {
+          static formAssociated = true
+          internals = this.attachInternals()
+          connectedCallback() {
+            this.tabIndex = 0
+            this.internals.setValidity({ valueMissing: true }, "Pick one", this)
+          }
+        },
+      )
+    form()
+    get("street").replaceWith(
+      Object.assign(document.createElement("lt-test-picker"), {
+        id: "street",
+      }),
+    )
+    await settled()
+    await userEvent.click(get("send"))
+    await settled()
+
+    expect(selected()).toEqual([false, true])
+    expect(document.activeElement?.id).toBe("street")
+  })
+
+  it("lets the selection stand under server-controlled, as a click does", async () => {
+    form(" server-controlled")
+    await settled()
+    await userEvent.click(get("send"))
+    await settled()
+
+    expect(selected()).toEqual([false, true])
+    expect(get("where").hasAttribute("hidden")).toBe(false)
+    expect(document.activeElement?.id).toBe("street")
+  })
+})
+
+/*
+ * An update removes the tab the user chose and marks another, written as
+ * attributes, the way React's commit writes only what changed. Markup that
+ * came with `aria-selected`, as `lt.tabs()` from `/react` writes it, landed
+ * on the first tab: the component's memory still held the first tab's
+ * `aria-selected="true"` from the first render as the server's word, since
+ * its own `"false"` there was still marked. A morph strips the mark, and was
+ * right.
+ */
+describe("lt-tabs when an update removes the user's tab and marks another", () => {
+  beforeAll(() => {
+    defineLtTabs()
+  })
+
+  const KEYS3 = ["c1", "c2", "c3"]
+  function markup(withState: boolean, keys = KEYS3): string {
+    const built = tabsWithState({
+      id: "f",
+      keys,
+      label: "Claims",
+      selected: keys.indexOf("c2") >= 0 && keys.length === 2 ? 1 : 0,
+    })
+    const tab = (i: number) => {
+      const { "aria-selected": _s, tabindex: _t, ...bare } = built.tabs[i]
+      return attr(withState ? built.tabs[i] : bare)
+    }
+    return `<lt-tabs id="claims"><ul ${attr(built.list)}>${keys
+      .map((k, i) => `<li role="presentation"><a ${tab(i)}>${k}</a></li>`)
+      .join("")}</ul>${built.panels
+      .map((p, i) => `<section ${attr(p)}>${keys[i]}</section>`)
+      .join("")}</lt-tabs>`
+  }
+  const state = () => ({
+    selected: [...document.querySelectorAll("lt-tabs [role='tab']")]
+      .filter((t) => t.getAttribute("aria-selected") === "true")
+      .map((t) => t.textContent),
+    shown: [...document.querySelectorAll<HTMLElement>("lt-tabs section")]
+      .filter((p) => !p.hidden)
+      .map((p) => p.textContent),
+  })
+  const C2 = { selected: ["c2"], shown: ["c2"] }
+
+  for (const withState of [true, false])
+    for (const way of ["attributes", "idiomorph"] as const)
+      it(`lands on the tab the server marks, by ${way}, markup ${withState ? "with" : "without"} aria-selected`, async () => {
+        mount(markup(withState))
+        await paint()
+        document.querySelector<HTMLElement>("#f-c3-tab")?.click()
+        await paint()
+        expect(state().selected).toEqual(["c3"])
+
+        if (way === "attributes") {
+          // What React's commit writes when the app closes c3 and selects c2.
+          document.querySelector("#f-c3-tab")?.closest("li")?.remove()
+          document.querySelector("#f-c3")?.remove()
+          document
+            .querySelector("#f-c2-tab")
+            ?.setAttribute("aria-selected", "true")
+          document.querySelector("#f-c2")?.removeAttribute("hidden")
+        } else replace("idiomorph", "claims", markup(withState, ["c1", "c2"]))
+        await paint()
+        expect(state()).toEqual(C2)
+
+        // A later update that says nothing new about the selection.
+        document.querySelector("#f-c2")?.append(" more")
+        await paint()
+        expect({
+          selected: state().selected,
+          shown: state().shown.map((text) => text?.replace(" more", "")),
+        }).toEqual(C2)
+      })
 })

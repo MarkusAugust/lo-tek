@@ -1,0 +1,34 @@
+{
+  "$schema": "https://lo-tek.sobernetics.no/theme.schema.json",
+  "accent": "#7c3aed",
+  "brand1": "#0f766e",
+  "brand2": "#b45309",
+  "brand3": "#be185d",
+  "danger": "#b91c1c",
+  "neutral": "#64748b",
+  "shape": {
+    "buttonBorderWidth": "2px",
+    "buttonRadius": "0.5rem",
+    "fieldRadius": "0.25rem",
+    "surfaceRadius": "1rem"
+  },
+  "success": "#15803d",
+  "typography": {
+    "fontFamily": "Inter, system-ui, sans-serif",
+    "lineHeights": {
+      "article": "1.7",
+      "compact": "1.25",
+      "default": "1.5",
+      "heading": "1.2"
+    },
+    "weights": {
+      "bold": "700",
+      "button": "600",
+      "medium": "500",
+      "regular": "400",
+      "semibold": "600"
+    }
+  },
+  "visited": "#6d28d9",
+  "warning": "#a16207"
+}

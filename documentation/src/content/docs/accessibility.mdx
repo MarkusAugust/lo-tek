@@ -9,7 +9,7 @@ LO-TEK takes care of the part of accessibility that is the same in every applica
 
 - **Write the elements in the order they are to be read.** The keyboard and the screen reader follow the HTML. If you move something with CSS, it is still read where it was.
 - **Choose the heading level from the structure of the page.** `lt.heading({ size })` only changes the size, so a small heading can still be an `<h2>`.
-- **Write texts that help.** An error text should say what to do, such as "Enter the date as 31/05/2079", and not only that something is wrong.
+- **Write texts that help.** An error text should say what to do, such as "Choose a date in 2079", and not only that something is wrong.
 - **Move the focus when the page changes.** If an error, a panel or a new page appears, the user has to be taken there. [Error Summary](../components/error-summary/) does this for forms, and the [page skeleton](../patterns/page-skeleton/#when-the-page-changes-content) shows it for a page.
 - **Describe images and icons.** Give them a text, or hide them from the screen reader with `aria-hidden="true"` if they are only decoration.
 - **Try the page with a keyboard and a screen reader.** Automatic checks find missing labels and low contrast, but not whether the order and the texts make sense.
@@ -25,7 +25,7 @@ If a component from LO-TEK does not work with a keyboard or a screen reader, it 
 | The documentation | axe against every built page, in both themes |
 | The wiring in form fields | One implementation, shared by `lt.field()` and `<lt-field>` |
 | What a screen reader is given | [Step by step](#what-a-screen-reader-is-given), on every component page |
-| Target size | The site navigation keeps 24 pixels, and that is tested. The other components have no such test yet |
+| Target size | [Pagination](../components/pagination/) and [Navigation](../components/navigation/) keep 24 pixels, and that is tested. The other components have no such test yet |
 
 ## What a screen reader is given
 
@@ -54,12 +54,17 @@ The components that show their state with a colour therefore have rules of their
 | --- | --- |
 | [Checkbox](../components/checkbox/), [Radio](../components/radio/), [Switch](../components/switch/), [Select](../components/select/) | Falls back to the browser's own rendering, which is correct in every theme the user can pick |
 | [Toggle Group](../components/toggle-group/), [Tag](../components/tag/), [Pagination](../components/pagination/), [Suggestion](../components/suggestion/) | Shows the selection with `Highlight` and `HighlightText` |
+| [Toggle Group](../components/toggle-group/) with a disabled option | Draws it in `GrayText`, and a selected one in `Canvas` on `GrayText`, as a pressed button that is disabled |
+| [Button](../components/button/), [Link](../components/link/), [Tag](../components/tag/), [Label](../components/label/), [Fieldset](../components/fieldset/), [Pagination](../components/pagination/), disabled | Draws it in `GrayText`, as the browser draws a disabled button. A pressed tag that is disabled is `Canvas` on `GrayText` |
 | [Tabs](../components/tabs/) | Marks the selected tab with `Highlight` on the edge and the text |
 | [Table](../components/table/) | Marks a chosen row with a line in `Highlight` along its edge |
 | [Tooltip](../components/tooltip/) | Gets a border, so the bubble does not float over the content |
+| [Badge](../components/badge/) | Gets a border, so the badge is not read as a word in the text around it |
 | [Spinner](../components/spinner/) | Marks one edge with `Highlight`, so the ring still has a point |
 | [Progress](../components/progress/) | Fills with `Highlight` inside a border in `CanvasText`. The indeterminate stripe is drawn in `Highlight` on `Canvas`, with `forced-color-adjust: none`, since a gradient would otherwise disappear |
 | [Search](../components/search/) | Removes the icon, which has its colour painted into the image, and gives the space back |
+| [Input](../components/input/), [Textarea](../components/textarea/), [Select](../components/select/), [File Upload](../components/file-upload/) | Marks an invalid field with a thick edge at the start, since the red border is forced away |
+| [Checkbox](../components/checkbox/), [Radio](../components/radio/) | Marks an invalid box with a heavier edge, drawn as an outline close to it, which the focus ring replaces while the box has focus |
 | [Input](../components/input/) with a date | Removes the icon and shows the browser's own calendar button instead |
 
 The switch loses its shape in the mode and becomes a plain checkbox. `role="switch"` is still there, so it is announced as on and off.
@@ -90,6 +95,8 @@ Some people get dizzy or unwell from movement on the screen, and can ask for les
 | [Tooltip](../components/tooltip/) | Appears without a transition |
 | [Progress](../components/progress/) | The fill does not slide forward, and the indeterminate stripe moves more slowly, for the same reason as the spinner |
 | [Select](../components/select/) with `data-picker="styled"` | The list opens and the arrow turns, without a transition |
+| [Term](../components/term/) | The card appears without fading in |
+| [Table](../components/table/) with records that open | The arrow turns without a transition |
 
 If your page has `scroll-behavior: smooth`, turn it off under `prefers-reduced-motion: reduce`. It decides how [Error Summary](../components/error-summary/) scrolls to a field.
 
@@ -101,7 +108,7 @@ On a phone, or when the text is made larger, a component has to fit in less spac
 | --- | --- |
 | [Button](../components/button/) | The text wraps rather than bursting the box |
 | [Pagination](../components/pagination/), [Breadcrumbs](../components/breadcrumbs/), [Toggle Group](../components/toggle-group/), [Tabs](../components/tabs/) | The rows wrap onto several lines |
-| [Table](../components/table/) | Scrolls sideways in `.lt-table-scroll`, which you put around it |
+| [Table](../components/table/) | Scrolls sideways in a box from `lt.tableScroll({ label })` around it, which the keyboard can reach |
 | [Dialog](../components/dialog/), [Popover](../components/popover/), [Toast](../components/toast/), [Session Timeout](../components/session-timeout/) | The width is limited by the screen, not just by a fixed value |
 
 ## Right to left

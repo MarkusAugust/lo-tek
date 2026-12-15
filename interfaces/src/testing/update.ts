@@ -39,12 +39,17 @@ export function datastarPatch(
   )
 }
 
-/** idiomorph's `outerHTML` morph, with the text the user typed kept. */
-export function morph(root: Element, html: string): void {
-  Idiomorph.morph(root, html, {
-    morphStyle: "outerHTML",
-    ignoreActiveValue: true,
-  })
+/**
+ * idiomorph's `outerHTML` morph, with the text the user typed kept. htmx
+ * and idiomorph leave `ignoreActiveValue` off by default, and a test of what
+ * a page says about that default passes `{ ignoreActiveValue: false }`.
+ */
+export function morph(
+  root: Element,
+  html: string,
+  { ignoreActiveValue = true }: { ignoreActiveValue?: boolean } = {},
+): void {
+  Idiomorph.morph(root, html, { morphStyle: "outerHTML", ignoreActiveValue })
 }
 
 /**

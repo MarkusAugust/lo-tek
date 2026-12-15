@@ -69,7 +69,7 @@ class ElementsTest {
             ltTerm { a { lt(term.word); +"signals" } }
         }
         assertEquals(
-            "<p>Datastar keeps <lt-term><a class=\"lt-term\" href=\"#term-signal\" aria-details=\"term-signal\">signals</a></lt-term></p>",
+            "<p>Datastar keeps <lt-term><a class=\"lt-term\" href=\"#term-signal\" aria-details=\"term-signal\" aria-expanded=\"false\">signals</a></lt-term></p>",
             html,
         )
     }

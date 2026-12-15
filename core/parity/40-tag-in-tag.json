@@ -1,0 +1,20 @@
+{
+  "markup": [
+    {
+      "start": 24,
+      "end": 25,
+      "severity": "error",
+      "link": "https://lo-tek.sobernetics.no/markup-and-behaviour/",
+      "message": "<p> begins inside the tag <div>, which has no > before it. The browser reads <p as the name of an attribute of <div>, so there is no <p> element. End the tag <div with >."
+    }
+  ],
+  "page": [
+    {
+      "start": 24,
+      "end": 25,
+      "severity": "error",
+      "link": "https://lo-tek.sobernetics.no/markup-and-behaviour/",
+      "message": "<p> begins inside the tag <div>, which has no > before it. The browser reads <p as the name of an attribute of <div>, so there is no <p> element. End the tag <div with >."
+    }
+  ]
+}

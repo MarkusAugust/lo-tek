@@ -72,10 +72,16 @@ const GRADLE_CORE_PLUGINS = new Set([
 ])
 
 /** Our own artifacts, built from this repository. */
-const OWN_GROUP = "io.github.markusaugust:"
+const OWN_GROUP = "no.sobernetics:"
+
+const CSS_WHAT =
+  "css-what below 8.1.0, only through svgo, which Astro uses when the documentation site is built. svgo 4.1.0, its newest version, requires css-what ^7.0.0, and 7.0.0 is the last 7, so no version of svgo reaches the fix. svgo parses only the selectors in our own SVG files, at build time, and never runs in the package or in a browser. Take it out when a svgo with css-what 8.1 is released"
 
 /** Advisories that are known and cannot be fixed yet, with the reason. */
 const ACCEPTED: Record<string, string> = {
+  "GHSA-4x64-245j-54h4": CSS_WHAT,
+  "GHSA-2xp8-p559-r942": CSS_WHAT,
+  "GHSA-9j36-46c5-8qff": CSS_WHAT,
   "GHSA-g3hv-75wg-m249":
     "minimatch below 11.0.1. vscode-languageclient 9 (bundled in the extension) requires ^5, its newest version (11.0.0) ^10.2.6, and @vscode/vsce 4 ^10.2.6 too, so no version of either reaches 11.0.1. The extension matches only its own document selectors with it, never a pattern from the user, and vsce only our own files when the extension is packed",
   "GHSA-c859-jr93-m5j4":
@@ -188,9 +194,14 @@ function pluginLines(text: string): string[] {
 }
 
 function maven(): Query[] {
-  const files = Bun.spawnSync(["git", "ls-files", "*.gradle.kts"], {
-    cwd: ROOT,
-  })
+  // `released/gradle/` is the promise check's consumer of the Gradle plugin,
+  // written at a release and run only by its test: it applies the plugin by
+  // id with no version and fetches nothing, so it has no dependency to ask
+  // about, and reading it stopped `bun run tag` on the missing version.
+  const files = Bun.spawnSync(
+    ["git", "ls-files", "--", "*.gradle.kts", ":(exclude)released/"],
+    { cwd: ROOT },
+  )
     .stdout.toString()
     .split("\n")
     .filter(Boolean)

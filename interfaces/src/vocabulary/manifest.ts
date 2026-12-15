@@ -399,7 +399,11 @@ export type ManifestBuilder = {
     default?: string
     /**
      * The option is an id, or a list of keys ids are made from, that must be
-     * the same on every render. From schemaVersion 2.
+     * the same on every render. A text option with it refuses a value with
+     * whitespace, as JavaScript counts it, in every builder function, and one
+     * with a table refuses it before the table is read: the table was read
+     * from the cases that did not throw. An empty value, or one only of
+     * whitespace, is not refused for it. From schemaVersion 2.
      */
     stableId?: true
   })[]
@@ -492,6 +496,19 @@ export type ManifestAnatomyForbidden = {
 }
 
 /**
+ * An attribute written bare when an option is on, as required on the control
+ * of a field marked as required. when is an option of the anatomy's own
+ * builder function, as "required", or a setting the designer gives a named
+ * node, as "legend.required": the node's name, a dot and the option of a
+ * builder function it calls. The option is on with one of its values, for an
+ * option that has a list of them, and otherwise with any value but false, the
+ * empty text and none.
+ */
+export type ManifestAnatomyWhen = {
+  when: string
+}
+
+/**
  * A place with alternatives the designer chooses between, as a plain or a
  * sortable column heading. The first is the one a tool creates. With repeat,
  * each item in the group chooses for itself.
@@ -529,8 +546,11 @@ export type ManifestAnatomyNode = {
    */
   tag: string | readonly string[]
   from?: readonly string[]
-  /** Attributes no builder function writes: a fixed value, or a hole. */
-  attributes?: Record<string, string | ManifestAnatomyHole>
+  /**
+   * Attributes no builder function writes: a fixed value, a hole, or one that
+   * follows an option or a setting.
+   */
+  attributes?: Record<string, string | ManifestAnatomyHole | ManifestAnatomyWhen>
   children?: readonly ManifestAnatomyChild[]
   /**
    * Options for a builder function, by its name, as { tableSort: { link: true

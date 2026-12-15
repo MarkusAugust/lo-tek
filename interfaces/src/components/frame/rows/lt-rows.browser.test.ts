@@ -8,6 +8,7 @@ import {
   mount,
   waitForPaint,
 } from "../../../testing/a11y"
+import { goTo, setAddress } from "../../../testing/address"
 import { recipePage } from "../../../testing/recipe-pages"
 import { blocks } from "../../../testing/recipes"
 import { REPLACEMENTS, replace } from "../../../testing/update"
@@ -497,6 +498,50 @@ describe("lt-rows", () => {
     expect(shown("A")).toBe(true)
   })
 
+  /*
+   * The browser reveals a match from the inside out: it sends `beforematch` to
+   * the record's content, removes `hidden` itself, and goes on to what is
+   * around the table, a closed `<details>` or a panel hidden with
+   * `until-found`, such as a tab's. Chromium and WebKit stop when `hidden` is
+   * already gone when the event is done. The component removed it in the
+   * event, so the record opened inside something that stayed closed, and the
+   * match was not seen. A real click on a link reveals as find in page does;
+   * `hashchange` is stopped, as find in page sends none, so it is
+   * `beforematch` that has to open the record.
+   */
+  for (const [around, before, after] of [
+    [
+      "a closed <details>",
+      '<details class="lt-accordion" id="around"><summary>Recoveries</summary><div class="lt-accordion__content">',
+      "</div></details>",
+    ],
+    [
+      'a panel hidden with hidden="until-found"',
+      '<section id="around" hidden="until-found">',
+      "</section>",
+    ],
+  ])
+    it(`lets find in page open ${around} around the table too`, async () => {
+      const stop = (e: Event) => e.stopImmediatePropagation()
+      window.addEventListener("hashchange", stop, true)
+      try {
+        mount(
+          `${before}<lt-rows>${list(record("A"), record("B"))}</lt-rows>${after}<a href="#A-field" id="to-field">The note on A</a>`,
+        )
+        await settled()
+        await userEvent.click(get("#to-field"))
+        await settled()
+      } finally {
+        window.removeEventListener("hashchange", stop, true)
+        history.replaceState(null, "", location.pathname + location.search)
+      }
+      expect({
+        record: opener("A").open,
+        other: opener("B").open,
+        seen: get("#A-field").checkVisibility(),
+      }).toEqual({ record: true, other: false, seen: true })
+    })
+
   describe("a form that stops on a field in a closed record", () => {
     const field = (id: string, attributes = "") =>
       `<input id="${id}" required aria-label="${id}" ${attributes}>`
@@ -536,6 +581,20 @@ describe("lt-rows", () => {
       await settled()
       expect([shown("A"), shown("B")]).toEqual([true, false])
       expect(document.activeElement?.id).toBe("a1")
+    })
+
+    it("opens nothing on a press on a button that does not submit, when the app asks in the same task", async () => {
+      const sends = form()
+      get("#other").insertAdjacentHTML(
+        "afterend",
+        '<button type="button" id="check">Check</button>',
+      )
+      await settled()
+      get("#check").addEventListener("click", () => sends.checkValidity())
+      await userEvent.click(get("#check"))
+      await settled()
+      expect([shown("A"), shown("B")]).toEqual([false, false])
+      expect(document.activeElement?.id).not.toBe("a1")
     })
 
     it("opens nothing when the app asks while the reader types", async () => {
@@ -671,4 +730,127 @@ describe("lt-rows", () => {
       expect(performance.now() - start).toBeLessThan(1500)
     },
   )
+})
+
+/*
+ * The page is opened at a record, or at something in one, and the user goes
+ * on to a field further down and types before the record can open: the
+ * script comes late, or the table is filled in later. The record opened,
+ * and the page was scrolled back up to it, away from the field. It scrolls
+ * only when nobody has acted: the focus is on `<body>`, or on a field the
+ * page gave it with `autofocus` and the user has not typed in. The record
+ * opens either way.
+ */
+describe("lt-rows and an address read after the user has acted", () => {
+  afterEach(() => setAddress(""))
+
+  let count = 0
+  const records = (id: string) => `
+    <table>
+      <tbody id="${id}">
+        <tr><th><details class="lt-table__opener"><summary>${id}</summary></details></th></tr>
+        <tr><td><div class="lt-table__content"><p id="${id}-kin">Next of kin: not found.</p></div></td></tr>
+      </tbody>
+    </table>`
+  function arrived(field = "", filled = true) {
+    const tag = `late-rows-${++count}`
+    const id = `R${count}`
+    mount(`
+      <${tag}>${filled ? records(id) : ""}</${tag}>
+      <div style="block-size: 3000px">The rest.</div>
+      <label for="note">Note</label> <input id="note"${field}>`)
+    return {
+      tag,
+      id,
+      host: () => document.querySelector(tag) as HTMLElement,
+      note: document.getElementById("note") as HTMLInputElement,
+    }
+  }
+  const inView = (element: Element) => {
+    const box = element.getBoundingClientRect()
+    return box.top >= 0 && box.bottom <= innerHeight
+  }
+  const opened = () =>
+    (document.querySelector("details") as HTMLDetailsElement).open
+  const later = () => new Promise((resolve) => setTimeout(resolve, 300))
+
+  it("opens the record and shows it when nobody has acted", async () => {
+    const { tag, id } = arrived()
+    await goTo(`#${id}-kin`)
+    scrollTo(0, 2000)
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    defineLtRows(tag)
+    await later()
+
+    expect(opened()).toBe(true)
+    expect(inView(document.getElementById(`${id}-kin`) as HTMLElement)).toBe(
+      true,
+    )
+  })
+
+  it("opens the record and shows it when the focus is where the page put it with autofocus", async () => {
+    const { tag, id, note } = arrived(" autofocus")
+    await goTo(`#${id}-kin`)
+    // The browser gives the field the focus at a rendering of its own, as it
+    // does on a page that loads.
+    await waitForPaint()
+    await waitForPaint()
+    scrollTo(0, 2000)
+    note.focus({ preventScroll: true })
+    defineLtRows(tag)
+    await later()
+
+    expect(opened()).toBe(true)
+    expect(inView(document.getElementById(`${id}-kin`) as HTMLElement)).toBe(
+      true,
+    )
+  })
+
+  for (const how of ["the script comes late", "the table is filled in later"])
+    it(`opens the record and leaves the user at the field when ${how}`, async () => {
+      const filled = how === "the script comes late"
+      const { tag, id, host, note } = arrived("", filled)
+      if (!filled) defineLtRows(tag)
+      await goTo(`#${id}-kin`)
+      note.scrollIntoView({ block: "center" })
+      await userEvent.click(note)
+      await userEvent.keyboard("ma")
+      const before = Math.round(scrollY)
+
+      if (filled) defineLtRows(tag)
+      else host().innerHTML = records(id)
+      await later()
+      // Read before the typing, which scrolls the field into view again.
+      const after = Math.round(scrollY)
+      await userEvent.keyboard("sk")
+
+      expect(opened()).toBe(true)
+      expect(document.activeElement).toBe(note)
+      expect(note.value).toBe("mask")
+      // WebKit has no scroll anchoring, so a record that opens above can
+      // push the field down a little: a margin, and not the field in view.
+      expect(after).toBeGreaterThanOrEqual(before - 50)
+    })
+
+  // A search field the page gave `autofocus`, and the user typing in it.
+  it("opens the record and leaves the user at the autofocus field the user typed in", async () => {
+    const { tag, id, note } = arrived(" autofocus")
+    await goTo(`#${id}-kin`)
+    await waitForPaint()
+    await waitForPaint()
+    note.scrollIntoView({ block: "center" })
+    note.focus({ preventScroll: true })
+    await userEvent.keyboard("ma")
+    const before = Math.round(scrollY)
+
+    defineLtRows(tag)
+    await later()
+    const after = Math.round(scrollY)
+    await userEvent.keyboard("sk")
+
+    expect(opened()).toBe(true)
+    expect(document.activeElement).toBe(note)
+    expect(note.value).toBe("mask")
+    expect(after).toBeGreaterThanOrEqual(before - 50)
+  })
 })

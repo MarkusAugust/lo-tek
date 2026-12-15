@@ -8,7 +8,7 @@ includeBuild("../kotlin") {
     // of its own Gradle no longer substitutes by name, so the root project is
     // named too, or the plugin is built against the release on Maven Central.
     dependencySubstitution {
-        substitute(module("io.github.markusaugust:lo-tek-interfaces")).using(project(":"))
-        substitute(module("io.github.markusaugust:lo-tek-kotlinx-html")).using(project(":kotlinx-html"))
+        substitute(module("no.sobernetics:lo-tek-interfaces")).using(project(":"))
+        substitute(module("no.sobernetics:lo-tek-kotlinx-html")).using(project(":kotlinx-html"))
     }
 }

@@ -90,13 +90,23 @@ pub fn diagnose(
         html.to_vec()
     };
     let visible = diagnose::without_hidden(&source, reading);
+    // React's comments before a boundary still to come, which the blanking
+    // takes away with the other comments. Only those that are comments in
+    // the markup: in a template too, one in a value or a script is text.
+    let boundaries = parts::boundaries_to_come(&references::page_source_with_comments(html));
     let mut findings = Vec::new();
     if let Some(styles) = styles {
         findings.extend(diagnose::check_styles_visible(
             &visible, vocabulary, styles, reading,
         ));
     }
-    findings.extend(diagnose::diagnose_visible(visible, vocabulary, reading));
+    findings.extend(diagnose::diagnose_visible(
+        visible,
+        &boundaries,
+        vocabulary,
+        styles,
+        reading,
+    ));
     if reading.page() {
         findings.extend(references::check_references(&source));
     }
@@ -1438,6 +1448,54 @@ mod tests {
     }
 
     #[test]
+    fn an_id_list_is_split_on_whitespace_as_chromium_reads_it() {
+        // Chromium splits aria-describedby and aria-labelledby on U+3000,
+        // U+2005, U+000B and more of JavaScript's whitespace, and gave no
+        // description for an id with one, though HTML splits only on ASCII
+        // whitespace (Chromium 148, 2026-12-13). The builder
+        // functions refuse such an id, and the check reports the list.
+        let found: Vec<String> = diagnose_page(
+            &utf16("<input id=\"c\" aria-label=\"Name\" aria-describedby=\"a\u{3000}b\"><p id=\"a\u{3000}b\">Help</p>"),
+            &manifest::for_tests(),
+        )
+        .into_iter()
+        .filter(|f| f.rule == "id-not-found")
+        .map(|f| f.message)
+        .collect();
+        assert_eq!(found.len(), 2, "{found:?}");
+    }
+
+    #[test]
+    fn for_on_a_label_and_popovertarget_name_one_id_each() {
+        // Only for on an <output> is a list. On a label, and in
+        // popovertarget, the browser looks the whole value up as one id: a
+        // label with for="a b" labels the field with id="a b" (seen in
+        // three engines).
+        let missing = |html: &str| -> Vec<String> {
+            diagnose_page(&utf16(html), &manifest::for_tests())
+                .into_iter()
+                .filter(|f| f.rule == "id-not-found")
+                .map(|f| f.message)
+                .collect()
+        };
+        for html in [
+            r#"<label class="lt-label" for="a b">Name</label><input id="a b" name="n">"#,
+            r#"<button type="button" popovertarget="a b">Open</button><div id="a b" popover>Panel</div>"#,
+        ] {
+            assert_eq!(missing(html), Vec::<String>::new(), "{html}");
+        }
+        // Missing, it is one id that is missing, not two.
+        let found =
+            missing(r#"<label class="lt-label" for="a b">Name</label><input id="c" name="n">"#);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].starts_with(r#"for="a b" points at the id "a b", which does not exist"#),
+            "{}",
+            found[0]
+        );
+    }
+
+    #[test]
     fn a_text_is_wired_only_by_a_field() {
         let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
         const NOTE: &str = r#"<p class="lt-help-text" id="note">Prices in EB.</p>"#;
@@ -2588,7 +2646,7 @@ mod tests {
             ),
             (
                 r##"<form><label for="a">A</label><input id="a"><p class="lt-help-text" id="h">Help.</p><button>Go</button></form>"##,
-                r##"The help text is not wired to any field: its id "h" is not in aria-describedby on any field. A screen reader does not announce it together with the field. Write that id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby. If it belongs to no field, it is ordinary text: class="lt-paragraph" with data-variant="muted" looks the same."##,
+                r##"The help text is not wired to any field: its id "h" is not in aria-describedby on any field. A screen reader does not announce it together with the field. Write that id in aria-describedby on the field, or put the field and the text in <lt-field>, which wires them in the browser. If the code that renders the markup can call a builder function, lt.field({ id, help: true }) or Lt.field(id = ..., help = true) writes both the id and aria-describedby. If it belongs to no field, it is ordinary text: class="lt-paragraph" with data-variant="muted" and data-size="small", which has the same colour and is one size larger."##,
             ),
             (
                 r##"<fieldset class="lt-fieldset"><legend class="lt-legend">Delivery</legend><label><input type="checkbox" name="d"> By drone</label></fieldset><p class="lt-error-text">Choose how it comes.</p>"##,

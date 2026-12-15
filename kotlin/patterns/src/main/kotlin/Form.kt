@@ -27,8 +27,12 @@ import no.lotek.html.lt
 import no.lotek.html.ltErrorSummary
 // /fold
 
-/** What the browser sent, as it was typed. It goes back when something is wrong. */
-data class Order(val fixer: String = "", val deliverBy: String = "")
+/**
+ * What the browser sent, as it was typed. It goes back when something is
+ * wrong. A date the browser cannot read, such as 31/02, comes as nothing,
+ * with [dateUnreadable].
+ */
+data class Order(val fixer: String = "", val deliverBy: String = "", val dateUnreadable: Boolean = false)
 
 private val ADDRESS = Regex("""[^\s@]+@[^\s@.]+(\.[^\s@.]+)+""")
 
@@ -43,8 +47,8 @@ fun faultsIn(order: Order): Map<String, String> = buildMap {
     }
     val day = runCatching { LocalDate.parse(order.deliverBy) }.getOrNull()
     when {
-        order.deliverBy == "" -> put("deliver-by", "Enter the delivery date")
-        day == null -> put("deliver-by", "Enter a date that exists")
+        order.deliverBy == "" && !order.dateUnreadable -> put("deliver-by", "Enter the delivery date")
+        day == null -> put("deliver-by", "Type a date that exists, with the day, the month and the year")
         day.year != 2079 -> put("deliver-by", "The board only takes jobs for 2079")
     }
 }
@@ -55,11 +59,19 @@ fun FlowContent.orderForm(order: Order = Order(), faults: Map<String, String> = 
         id = "order"
         // The server checks, and the browser's own messages would come first.
         attributes["novalidate"] = ""
-        // Hidden until the answer comes. Shown again, the box takes focus,
-        // also the second time.
-        attributes["data-on:submit"] =
-            "document.getElementById('order-errors').hidden = true; " +
-            "@post('/order', {contentType: 'form'})"
+        // The summary stays as it is until the answer comes. An order that
+        // got no answer is not sent again by itself, since it may have arrived.
+        attributes["data-on:submit"] = "@post('/order', {contentType: 'form', retryMaxCount: 0})"
+        // No answer came, and every field is right by now: the summary has
+        // nothing left to say, as in a form the browser checks first.
+        attributes["data-on:datastar-fetch"] =
+            "evt.detail.el === el && ['error', 'retries-failed'].includes(evt.detail.type) && " +
+            "!el.querySelector('[aria-invalid=true]') && " +
+            "(document.getElementById('order-errors').hidden = true)"
+        // Only the browser knows that a date was typed that it cannot read,
+        // so it says so with the form, also when a field is checked.
+        attributes["data-on:formdata"] =
+            "el.elements['deliver-by'].validity.badInput && evt.formData.set('unreadable', 'deliver-by')"
         // A press on the button leaves the field. A message that came then
         // moved the button away under the press.
         attributes["data-on:mousedown"] = "evt.target.closest('button') && evt.preventDefault()"
@@ -84,9 +96,6 @@ fun FlowContent.faultSummary(faults: Map<String, String>) {
             lt(Lt.list())
             for ((field, message) in faults) li { a(href = "#$field") { +message } }
         }
-        // Sent along while the box shows, so the check of one field knows to
-        // answer with the box too.
-        if (faults.isNotEmpty()) hiddenInput(name = "summary") { value = "shown" }
     }
 }
 
@@ -141,6 +150,26 @@ private fun INPUT.checkedWhenLeft(field: String, typed: String) {
         "@post('/order/check/$field?typing', {contentType: 'form'})"
 }
 
+/**
+ * Above the form, and in the page from the start, or it is not announced.
+ * Datastar puts no answer in the page unless its status is 200, and says so
+ * in an event.
+ */
+fun FlowContent.notOrdered() {
+    div {
+        id = "not-ordered"
+        lt(Lt.alert(color = AlertColor.DANGER))
+        role = "alert"
+        hidden = true
+        attributes["data-on:datastar-fetch"] =
+            "evt.detail.el.id === 'order' && " +
+            "['started', 'error', 'retries-failed'].includes(evt.detail.type) && " +
+            "(el.hidden = evt.detail.type === 'started')"
+        p { lt(Lt.alert.title); +"The job has not been ordered" }
+        p { +"The board did not answer. Try again in a moment." }
+    }
+}
+
 /** In the page from the start, or the message is not announced. */
 fun FlowContent.receipt(reference: String? = null) {
     div {
@@ -161,6 +190,8 @@ private const val DATASTAR =
 
 fun HTML.orderPage(content: FlowContent.() -> Unit) {
     lang = "en"
+    // The browser's own parts, such as the scrollbars, follow the system too.
+    attributes["data-theme"] = "auto"
     head {
         meta(charset = "utf-8")
         meta(name = "viewport", content = "width=device-width, initial-scale=1")
@@ -211,7 +242,7 @@ fun main() {
 
             get("/order") {
                 val reference = call.request.queryParameters["ordered"]?.takeIf(jobs::containsKey)
-                call.respondHtml { orderPage { orderForm(); receipt(reference) } }
+                call.respondHtml { orderPage { notOrdered(); orderForm(); receipt(reference) } }
             }
 
             post("/order") {
@@ -224,20 +255,23 @@ fun main() {
                     // Datastar puts the elements in the page by their ids, and
                     // only when the status is 200.
                     call.isDatastar() -> call.respondElements {
+                        // Hidden and shown again, the summary takes focus,
+                        // also the second time.
+                        faultSummary(emptyMap())
                         orderForm(order, faults)
                         receipt(reference)
                     }
                     reference != null -> call.respondRedirect("/order?ordered=$reference")
                     else -> call.respondHtml(HttpStatusCode.UnprocessableEntity) {
-                        orderPage { orderForm(order, faults); receipt() }
+                        orderPage { notOrdered(); orderForm(order, faults); receipt() }
                     }
                 }
             }
 
-            // One field, with the summary when it shows.
+            // One field. Not the summary: it is an alert, and a screen reader
+            // reads out every change in it, so it waits for the next submission.
             post("/order/check/{field}") {
-                val form = call.receiveParameters()
-                val order = form.toOrder()
+                val order = call.receiveParameters().toOrder()
                 val faults = faultsIn(order)
                 val field = call.parameters["field"]
                 // While the user types, a fault can go away, and no new one comes.
@@ -250,15 +284,17 @@ fun main() {
                         "fixer" -> fixerField(order, faults["fixer"])
                         "deliver-by" -> deliverByField(order, faults["deliver-by"])
                     }
-                    if ("summary" in form) faultSummary(faults)
                 }
             }
         }
     }.start(wait = true)
 }
 
-private fun Parameters.toOrder() =
-    Order(fixer = this["fixer"].orEmpty().trim(), deliverBy = this["deliver-by"].orEmpty())
+private fun Parameters.toOrder() = Order(
+    fixer = this["fixer"].orEmpty().trim(),
+    deliverBy = this["deliver-by"].orEmpty(),
+    dateUnreadable = this["unreadable"] == "deliver-by",
+)
 
 private fun ApplicationCall.isDatastar() = request.header("Datastar-Request") == "true"
 

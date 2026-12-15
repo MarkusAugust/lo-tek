@@ -29,6 +29,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    /* And the lines of a text that wraps, at large text on a phone, which
+       otherwise stood at the start under options in the middle. */
+    text-align: center;
     /* 40 pixels high, like the buttons, so a row of them lines up. */
     min-block-size: var(--lt-toggle-group-height, var(--lt-spacing-10));
     padding: var(--lt-toggle-group-padding, 0 var(--lt-spacing-4));
@@ -119,6 +122,20 @@
 
     .lt-toggle-group__option:has(input:checked:focus-visible) {
       outline-color: HighlightText;
+    }
+
+    /* A disabled option was the same as one that can be chosen: its colours
+       are overridden, and the radio button the browser draws in `GrayText`
+       is hidden. A selected one was `Highlight`, as a selected option that
+       can be changed. The pair is the one `button.css` gives a pressed
+       button that is disabled. */
+    .lt-toggle-group__option:has(input:disabled) {
+      color: GrayText;
+    }
+
+    .lt-toggle-group__option:has(input:checked:disabled) {
+      background-color: GrayText;
+      color: Canvas;
     }
   }
 

@@ -104,4 +104,15 @@
   .lt-file-upload-list li > * {
     min-inline-size: 0;
   }
+
+  /* High contrast: the invalid state is a colour, and the mode forces it
+     away. A thick edge at the start says it instead, solid as on the other
+     fields. The width is set, so the field keeps its size, and the focus
+     ring is still drawn around it. Disabled wins over the state here too. */
+  @media (forced-colors: active) {
+    .lt-file-upload[data-state="invalid"]:not(:disabled) {
+      border-inline-start-width: 4px;
+      border-inline-start-style: solid;
+    }
+  }
 }

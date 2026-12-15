@@ -8,19 +8,20 @@ From 1.0.0, these change only in a new major version:
 
 - the markup and the CSS: the `lt-*` tag names, the attributes and events
   of the elements, the class names, the `data-*` attributes and their
-  values, the `part` names, the token names and `--lt-*` variables, and the
-  names of the cascade layers,
+  values, the names of the parts in the manifest, the tokens and the other
+  `--lt-*` variables the manifest and the pages name, and the names of the
+  cascade layers,
 - what a builder function writes, `aria-*` included. It ends up in the
   consumer's markup, where it can be styled and tested against. What a web
   component sets in the browser is behaviour, and is fixed as behaviour,
 - every entry in `exports` in `package.json`, and every named export of
   each, functions and types alike: `lt` and the builder functions,
   `buildTheme`, `checkTheme` and `inspectTheme`, `Core` and `diagnosePage`,
-  `renderAnatomy`, `setAttributes`, the `Lt*` types for JSX, and the rest,
+  `setAttributes`, the `Lt*` types for JSX, and the rest,
 - in Kotlin, every public declaration in the packages `no.lotek` and
   `no.lotek.html`: `Lotek` and its operations on the core, the generated
   `Lt` with its nested types and enums, `Tag.lt` for kotlinx.html,
-  `assertLotek`, `Anatomies` and the types they take and give,
+  `assertLotek` and the types they take and give,
 - the file formats: the manifest and the theme recipe, as their schemas
   describe them,
 - the key `Symbol.for("lotek.managed")`, under which a set of attributes
@@ -51,19 +52,793 @@ breaking. Adding is not: a new component, attribute, value, option, flag,
 operation on `Core` or field in a result comes in a minor version, as do
 fixes that do not change the markup. So code that implements `Core` itself
 must expect a new operation in a minor version, and code that reads a
-result must accept a field it does not know. A result is for reading: a new
-field changes the constructor of its class in Kotlin.
+result must accept a field it does not know. A new option of a builder
+function is optional and comes after the options it had, so `Lt` in Java
+and Kotlin keeps each option in its place and type, and a call that passes
+them by position means what it meant. A class compiled from Java keeps
+running, since `@JvmOverloads` leaves a method for each number of options.
+Kotlin code is compiled again after an upgrade, as after any new parameter
+with a default in Kotlin: a call that leaves out an option goes through a
+method that takes them all, and the new option changes it. A result is
+for reading: a new field changes the constructor of its class in Kotlin. A
+new value grows the closed type that lists the values, a union in
+TypeScript and an enum in Kotlin, so code that goes through every value,
+with a `when` without `else` or a `switch` that ends in `never`, must
+expect one more.
 
-Not covered: the rule ids of `lotek check` and what each rule reports,
-since a check gets better by finding more, and the wording of a message,
-which is for a person and not for code to decide on.
+Not covered: the rule ids of `lotek check` and what each rule reports, since
+a check gets better by finding more, and the wording of a message, which is
+for a person and not for code to decide on. Nor what a web component writes
+for its own use while it runs, as `data-lt-written`, or a variable that
+neither the manifest nor a page names. A variable a page says the web
+component writes, as `--lt-popover-top`, keeps its name, but is there to be
+read: the web component writes over a value you set. The anatomies are not
+covered yet: `@lo-tek/interfaces/anatomy`, `Anatomies` in Kotlin,
+`anatomy` and `table` in the manifest, and the types they take and give,
+in TypeScript and Kotlin. They are made for design tools, and change with
+them in a minor version.
 
 Before 1.0 a minor version can also contain breaking changes. They are
 listed under a heading of their own, "Breaking", with what a consumer must
 do. Versions up to and including 0.36.0 were written in Norwegian, and list
 them under "Brytende".
 
+A release candidate, as `1.0.0-rc.1`, is the code that is to become that
+version, released to be tried first. It is published as any version. Until
+the version itself is out, a later candidate can still break something, and
+says so under "Breaking".
+
 ## Unreleased
+
+## 1.0.0-rc.1 (2026-12-15)
+
+### Breaking
+
+- **`lt.term()` and `Lt.term()` write `aria-expanded="false"` on the word
+  from the start,** as `lt.term()` from `/react` already did. Safari exposes
+  no state for an `aria-expanded` that only a script writes, on a page with
+  a stylesheet linked in the body or with the word in a shadow root, and
+  VoiceOver then said neither collapsed nor expanded on the word. The
+  recipes write it too. What to do: nothing where the word comes from the
+  builder function; a link written by hand gets `aria-expanded="false"`, as
+  on the page.
+- **`lt.toast().host`, `lt.errorSummary().host`, `lt.sessionTimeout().host`
+  and `lt.connectionStatus()` from `@lo-tek/interfaces/react` give `class`,
+  not `className`.** React 18 writes `className` on a custom element as the
+  attribute `classname`, so `<lt-toast>` had no class until the web
+  component started, and its server rendering wrote `className="lt-toast"`.
+  React 18 and 19 both write `class` on a custom element as `class`. The JSX
+  types of the web components take `class`. What to do: read `host.class`
+  where you read `host.className`, and `class` where you read `className`
+  from `lt.connectionStatus()`. A class of your own written as `className`
+  beside `{...host}` must now be joined into `class`, as in
+  ``class={`${host.class} app-toast`}``: on a page rendered on the server,
+  React 19 writes `class` and `className` as two `class` attributes, the
+  browser keeps the first, and hydration reports a mismatch. The other sets
+  from `/react` keep `className`.
+- **`lt.table.scroll` and `Lt.table.scroll` are gone.** The constant gave
+  the class `lt-table-scroll` alone, and the box around a wide table needs
+  `tabindex="0"`, a role and a name as well: without them WebKit's Tab skips
+  the box, so a keyboard cannot scroll the table, and a screen reader hears
+  no name. What to do: write `lt.tableScroll({ label })` or
+  `Lt.tableScroll(label = …)` on the box instead. `TABLE_SCROLL_CLASS` is still
+  exported from `@lo-tek/interfaces/table`, for a selector.
+- **`Lt.suggestion` takes the options it shares with `Lt.field` in the
+  same places,** `id`, then `help`, `error`, `warning`, `helpId`, `errorId`,
+  `warningId`, `required`, `optional`, `invalid`, `disabled` and
+  `describedBy`, and then its own. The order came from the TypeScript
+  checker, so `Lt.suggestion("breaker", true)` set `warning` where
+  `Lt.field("breaker", true)` sets `help`. The options of every builder
+  function now come in the order the source declares them. What to do: a
+  call with named arguments, as in Kotlin, keeps its meaning; a call from
+  Java that passes the suggestion's options by position must put them in
+  the new order. Compile both again: a Java class compiled against 0.51.0
+  can call a method that is still there, as `Lt.suggestion(String,
+  Boolean)`, and set another option without an error.
+- **Every builder function that writes an id throws on an id with
+  whitespace,** as `lt.tabs()` already did. `lt.field({ id: "a b",
+  help: true })` gave `aria-describedby="a b-help"`, which names "a" and
+  "b-help", so the help text was never read, and `lt.suggestion()`,
+  `lt.popover()`, `lt.navigation()`, `lt.dialog({ titleId })`,
+  `lt.sessionTimeout({ titleId })`, `lt.term()` and `lt.errorSummary()` did
+  the same in `aria-controls`, `aria-labelledby` and `aria-details`. The
+  field's `helpId`, `errorId` and `warningId` are checked too. They throw
+  `Error`, and `Lt` in Kotlin `IllegalArgumentException`, with the same
+  message for all. Whitespace is what JavaScript counts as whitespace, the
+  no-break space too: HTML splits an id list only on spaces, tabs and line
+  breaks, but Chromium splits on U+3000 and most of the others and gave no
+  description for such an id, and the field's own list splits on all of
+  it. What to do: make the id from a key without spaces, such as
+  `customer-4711` rather than the customer's name, or replace the spaces
+  before the call. `computeFieldAttributes`, which `<lt-field>` applies to the
+  server's markup, does not throw.
+- **The main entry point names each of its exports.** It passed on
+  everything the web components' modules exported, and 1.0 would have
+  promised all of it. Gone from `@lo-tek/interfaces`, and where they are
+  now:
+  - the tag constants and the selectors of the parts, as `LT_DIALOG_TAG`
+    and `LT_DIALOG_PARTS`, and `toastColors` and `isToastColor`: in the
+    component's own entry point, as `@lo-tek/interfaces/dialog`,
+  - `selectPickers` and `isSelectPicker`: in `@lo-tek/interfaces/select`,
+    and `tableSortDirections` in `@lo-tek/interfaces/table`,
+  - `computeFieldAttributes` and `joinDescribedBy`: in
+    `@lo-tek/interfaces/field-core`,
+  - `isPopoverPlacement`: `lt.popover.isPlacement`,
+  - `tabsWithState` and `termWithState`: `lt.tabs()` and `lt.term()` in
+    `@lo-tek/interfaces/react` give the same, and `TabsWithStateOptions` is
+    exported there.
+
+  No longer exported at all: the class constants of the web components, as
+  `POPOVER_CLASS`, `TABS_PANEL_CLASS` and `TOAST_MESSAGE_CLASS`, and
+  `popoverPlacements`, `SESSION_EXTEND`, `SESSION_LOGOUT` and
+  `TabsWithStateAttributes`. Write the class or the value itself, or take
+  it from what the builder function returns.
+- **`@lo-tek/interfaces/matrix` and `@lo-tek/interfaces/contract` are
+  gone.** They were what the package's own generators read. The lightness
+  and the contrast of each role are in `@lo-tek/interfaces/color-contract.json`,
+  and LO-TEK's own colours in `colorTokens` and `darkColorTokens` from
+  `@lo-tek/interfaces/tokens`.
+- **`lt.setAttributes()` writes `"true"` and `"false"` where they are
+  values,** as in `aria-expanded`, `aria-pressed` and the other ARIA states
+  that take the word: `{ "aria-expanded": true }` gave `aria-expanded=""`,
+  which a screen reader takes as missing, and `false` took the attribute
+  away. `lt.toHtml()` already wrote the word. On an ARIA attribute that holds
+  ids or text, as `aria-describedby` or `aria-label`, `false` now takes the
+  attribute away in `lt.toHtml()` too, where it wrote `"false"`. A boolean
+  attribute such as `disabled` is set and removed as before.
+- **`lotek` with a flag first and no command is an error.** It built a
+  theme. Write `lotek theme --accent=…`.
+- **`shape.buttonFontWeight` in a theme recipe is now
+  `typography.weights.button`,** beside the other weights, and the flag
+  `--button-font-weight` of `lotek theme` is `--weights-button`. A recipe
+  or a command with the old name is refused, with a message that says where
+  it went. The variable `--lt-button-font-weight` keeps its name.
+- **The Kotlin enums for allowed values are named after their builder
+  function.** An enum had a shared name when several builder functions
+  happened to allow the same values, so a value added to one of them later
+  would have renamed it for all. `Size` is now `AvatarSize`, `ParagraphSize`
+  and `SpinnerSize`, and `SurfaceVariant` is `CardVariant` and `TagVariant`.
+  `FieldState` and `RequiredMarker` keep their names. `Lt.avatar()`,
+  `Lt.paragraph()`, `Lt.spinner()`, `Lt.card()` and `Lt.tag()` take the
+  new types. What to do: write the new name where your code names the
+  enum, and compile the code that calls them again.
+- **The Maven group is `no.sobernetics`, and the Gradle plugin id is
+  `no.sobernetics.lo-tek`.** Change `io.github.markusaugust:lo-tek-…` to
+  `no.sobernetics:lo-tek-…` in your build files, and
+  `id("io.github.markusaugust.lo-tek")` to `id("no.sobernetics.lo-tek")`.
+  Versions up to 0.51.0 stay on Maven Central under the old group. The
+  Kotlin packages `no.lotek` and `no.lotek.html` are unchanged.
+- **`<lt-toast>` is no longer a live region, and a screen reader reads
+  each message without its close button.** The message was added to the
+  region with its button in it, so VoiceOver said "Close message" after
+  every message. The web component now announces the text
+  of each message, from `show()` or written by the server, through a
+  hidden status element of its own, `.lt-toast__status`, made with the
+  first message so that React hydrates the region without a mismatch; that
+  message is read a tenth of a second after it shows. A new text written
+  into a message is announced too. With Datastar, send the whole message
+  with `mode replace`, since `outer` and `inner` skip what is inside
+  `data-ignore-morph`. `lt.toast()` and
+  `Lt.toast()` no longer write `role`, `aria-live` and `aria-atomic` on
+  `<lt-toast>`. Markup written by hand or kept from before must take the
+  three away: a live `<lt-toast>` has each message read twice, the second
+  time with the button. The component warns in the console, and `lotek
+  check` reports the attributes. The messages themselves are written as
+  before. A message put back after an update is no longer read again in
+  Firefox. For seven seconds the text of a message is in the page twice,
+  so a test that looks for a message by its text alone finds two: look for
+  it in `.lt-toast__message`.
+- **The session timeout's warning says the time left as it opens, from a
+  description the dialog points at.** The status was filled before
+  `showModal()`, and a live region that appears full has not changed:
+  Firefox and VoiceOver said the warning's name and not how much time was
+  left. `lt.sessionTimeout()` now gives `description`, a hidden
+  `lt-session-timeout__description`, and `aria-describedby` on `dialog`
+  pointing at it, with the id from the new option `descriptionId`, the
+  last one, or `<titleId>-description`. `<lt-session-timeout>` fills it
+  with the paragraph and the time in words when the warning opens and at
+  each announcement, and an alertdialog is read with its description as the
+  focus moves into it. The status is then left empty as the warning opens,
+  so Chromium does not say the sentence twice, and says it from 2 minutes
+  as before. It is not the status, since Firefox gives no description from
+  an element with `role="status"`. A description written by hand gets an
+  id and the dialog's `aria-describedby` from the web component when they
+  are missing, the id `<heading id>-description` as the builder function
+  derives it, so a morph does not change it. It is written again after a
+  morph sent it empty. What to
+  do: write `<span {...session.description}></span>` in the dialog, beside
+  the status. In the browser, markup without it works as before, with the
+  status said as the warning opens, and the web component says in the
+  console that the part is missing. Markup from `lt.sessionTimeout()` or
+  `Lt.sessionTimeout()` without it has an `aria-describedby` that points
+  at an id nobody writes, and `lotek check` on the rendered page reports
+  it as `id-not-found`, an error.
+
+### Added
+
+- **`data-theme="auto"` makes the browser's own parts follow the system.**
+  On `<html>` or on an element, it sets `color-scheme` to `dark` where the
+  system is dark and to `light` elsewhere, on paper too, so the scrollbars,
+  the calendar of a date field and the list of a `<select>` match LO-TEK's
+  colours. Before, a page that followed the system got no `color-scheme`,
+  and the advice to write `color-scheme: light dark` on `<html>` beat a
+  stored `data-theme` outside a layer. Inside a part with `data-theme`
+  `light` or `dark`, or under the theme picker's `light` or `dark`, `auto`
+  keeps that theme's scheme. Bare `:root` still
+  gets nothing, since the stylesheet may be a guest on a page that is not
+  its own. "Follow the system" in the theme picker sets the same, `light`
+  or `dark`, where it set `light dark`, which on paper drew the browser's
+  parts dark under light colours. A frame from another site that is drawn
+  see-through, such as a payment field, gets a white background when its
+  scheme differs from the page's; give it the scheme of its own page, such
+  as `iframe.payment { color-scheme: light }`. On an element, `auto` gives
+  it its own background and text colour, as `light` and `dark` do. If you
+  wrote `color-scheme: light dark` on `<html>`, take it away and write
+  `data-theme="auto"` instead.
+- **`lotek check` reports a tag that begins inside another tag**, with the
+  rule `tag-in-tag`, as when the `>` of the tag before is missing: in
+  `<input class="lt-input"` followed by `<p>` on the next line, the browser
+  reads `<p` as the name of an attribute of the `<input>`, and there is no
+  `<p>`. HTML calls it a parse error. A tag in an attribute, as
+  `render={() => <b />}` in JSX, in a template block or in a quoted value is
+  not reported.
+- **`lotek check` reports five faults a component cannot work with,** which
+  the component only said in the console: `<lt-suggestion>` without its list
+  (`suggestion-without-list`), `<lt-dialog>` without a `<dialog>` as a
+  direct child (`dialog-without-dialog`), `<lt-popover>` without a panel or
+  without a button (`popover-without-panel`, `popover-without-button`), and
+  `<lt-session-timeout>` whose `warn-at` is not less than `expires-at`
+  (`warning-after-expiry`). They are warnings, and say nothing about an
+  empty host, or one whose content the template or another file decides. A
+  run that passed can now fail on them.
+- **`lotek check` reports the word in `<lt-term>` without
+  `aria-expanded`,** with the rule `term-without-expanded`, a warning, and a
+  fix that writes `aria-expanded="false"`. Safari exposes no state for an
+  `aria-expanded` that only the web component writes, so VoiceOver says
+  neither collapsed nor expanded on a link written by hand from before this
+  version; `lt.term()`, `Lt.term()` and the recipes write it. It applies in a
+  template and on a whole page, and not where the attribute is bound, as
+  `th:aria-expanded` or `aria-expanded={open}`, comes from a spread such as
+  `{...term.word}`, or where the link points at something that is not an
+  entry, which `term-without-entry` reports. A run that passed can now fail
+  on it.
+- **`diagnoseMarkup`, `diagnosePage` and `diagnoseRendered` take the
+  project's own manifest,** as text in the option `manifest`, as `Lotek` does
+  in Kotlin. A test in a project that has taken over components was told
+  that every class of its own does not exist. Without the option, the
+  manifest in the package applies, as before.
+- **`--lt-tooltip-pointer-events` lets the pointer through a tooltip's
+  bubble.** By default the bubble and the bridge to it take the pointer, so
+  the bubble can be moved into and stays, as WCAG 1.4.13 asks. With `none`,
+  set on the tooltip or an element around it, a bubble that lies over what
+  the pointer moves on to, and only repeats what can be seen, no longer
+  catches it.
+
+### Changed
+
+- **A new option of a builder function comes after the ones it had,** and
+  the build stops on one declared anywhere else, on a new one that is
+  required, and on a released one with another type or made optional or
+  required. `Lt` in Java and Kotlin takes the options by position, with the
+  required ones first, so one in the middle moves those after it:
+  `Lt.sessionTimeout("session-title", null, 600)`, written for 0.51.0 to set
+  `expiresAt`, set `warnAt` once `descriptionId` was declared second. It is
+  now the last option, and the call means what it meant, in Java and in
+  Kotlin. A class compiled from Java against 0.51.0 also runs, and Kotlin
+  code is compiled again, since a call that leaves out an option goes
+  through a method that now takes `descriptionId` too. The top of this
+  changelog says so for 1.0. The options of `lt` in TypeScript are named,
+  so their order means nothing there.
+- **The top of this changelog says more exactly what 1.0 promises.** The
+  `--lt-*` variables it covers are those the manifest and the pages name,
+  what a web component writes for its own use is left out, a closed type
+  of values can get a new value in a minor version, and the anatomies are
+  not covered yet.
+
+### Fixed
+
+- **`lotek check` and `lotek lsp` refuse a flag they do not know.**
+  `lotek check --renderd` read `--renderd` as a file and said it was not
+  found, and `lotek lsp` ignored every argument. Both now name the flag
+  they do not know, as the other commands do. `--stdio`, which editors pass
+  to a language server, is still accepted.
+
+- **Every jar on Maven Central has the licence text, in
+  `META-INF/LICENSE`:** the jar, the sources and the javadoc of
+  `lo-tek-interfaces`, `lo-tek-kotlinx-html`, `lo-tek-cli` and
+  `lo-tek-gradle-plugin`, and `lotek.jar` on GitHub. Until now only the POM
+  named MIT, so a project that passed the jars on had to add the text
+  itself. `lotek.jar` also has the licence texts and notices of the
+  libraries it bundles, Chicory and the Kotlin standard library with
+  JetBrains' annotations, under `META-INF/licenses/<group>/<artifact>/`.
+
+- **`lotek check` no longer says a muted paragraph looks the same as a
+  help text.** For a help text without a variant that no field points to,
+  it suggests `class="lt-paragraph"` with `data-variant="muted"` and
+  `data-size="small"`, and says it has the same colour and is one size
+  larger: the help text is `xs`, the small paragraph `s`. A help text with
+  a variant has another colour, and gets no such advice.
+
+- **The page for the suggestion field says how a server sends text and
+  code.** The web component takes a code it did not write as the code of
+  the text in the field at that moment. While the user types, a server
+  updates only the list. An update of the whole field writes the code,
+  except an empty one while the chosen text is in the field: the web
+  component then writes the choice's code again. Datastar keeps the text
+  when its `value` is the one the server sent before, and idiomorph with
+  `ignoreActiveValue` keeps the text of the field with focus, so the form
+  can send the user's text with an old code. A server sends back the text
+  and the code the request carried. With Datastar and with
+  `ignoreActiveValue`, the pair can still be wrong if the user typed while
+  the answer was on its way, which is not solved yet. To take a choice
+  back, a server sends the field with an empty text and code through
+  idiomorph, or patches it with Datastar's `mode replace`. React keeps the
+  text and the code in state, sets the code from `suggestion-select` and
+  empties it when the text changes, rather than writing an old
+  `defaultValue` on every render.
+- **The frame components do not report a missing part that a script puts in
+  an empty element later.** An Astro `client:only` island, or a widget that
+  loads late, leaves an empty element where its part comes, and the part
+  came after the components had checked: `<lt-field>` said "found no control
+  to connect", and then connected the control. An empty custom element that
+  is not LO-TEK's, as `<astro-island>`, and a React Suspense boundary that
+  has not been shown on a page rendered on the server now count as a place
+  still to be filled, as an empty component already did. A boundary React
+  renders in the browser leaves nothing in the page, so its part is still
+  reported once and then connected. Any other empty element, as an icon
+  font's `<i>`, does not. This holds for the message about the part a
+  component cannot work without: the control in the field and the suggestion
+  field, the `<dialog>` in the dialog and the session timeout, the panel and
+  its button in the popover, the table in the rows, the tabs, the link in
+  the term and the links in the error summary. The other messages still
+  come, as those of the session timeout about the parts in its dialog.
+- **`lotek check` counts a part still to come as the components do.** A
+  field whose control is in an empty `<astro-island>`, or in a React
+  Suspense boundary not yet shown, gave `field-without-control`, and a
+  dialog, a popover and a session timeout the same, on a page and in a
+  template, so a built Astro site failed the check. The check now leaves
+  them alone, on the same rule as the components: an empty custom element
+  whose name does not begin with `lt-`, and the comments `$?`, `$~` and
+  `$!` React writes before such a boundary. An empty `<fancy-input>` in a
+  field is therefore no longer reported; an icon font's empty `<i>` is.
+- **`lotek check` names the session timeout's description when it is
+  missing.** A page from `lt.sessionTimeout()` or `Lt.sessionTimeout()`
+  without `session.description` has `aria-describedby` on the dialog
+  pointing at an id that is not there, which is `id-not-found`, an error,
+  as before. The message said only to write the id on some text. It now
+  says to write the hidden `<span class="lt-session-timeout__description">`
+  with that id in the dialog, as `session.description` gives it, and links
+  to the session timeout's page.
+- **`lotek check` reads `for` on a `<label>` and `popovertarget` as one
+  id.** It split them on whitespace, as the lists in `aria-describedby`,
+  and said that `for="a b"` points at the ids "a" and "b", which do not
+  exist, while the browser labels the field with `id="a b"`. Only `for` on
+  an `<output>` is a list.
+- **`lotek check` says what happens to a suggestion's
+  `.lt-suggestion__value` when no option has `data-value`.** It said the
+  field stays empty, while the component writes the text of the chosen
+  option in it, so the form gets no code. The rule,
+  `value-without-field`, is still a warning.
+- **A theme recipe with a corner, a border width, a weight or a line height
+  that is not that CSS value is refused,** as a colour that is not a colour
+  is. `"2.75 rem"`, `"heavy"`, `"tall"` and the number `4` for a corner were
+  written into the theme with "every promise holds", and the button got
+  square corners and a weight of 400. `lotek theme`, `lotekTheme` in
+  Gradle, `buildTheme` and `checkRecipe` now name the key and say what it
+  takes. Any unit, any function such as `calc()` or `var()`, and the
+  keywords CSS has for a weight or a line height are taken, so a recipe the
+  schema describes still builds. A corner or the border width of 0 is
+  written as `0px`, since the stylesheets compute with them, and the border
+  width takes no keyword such as `thin`, which is not a length there.
+- **`lotek takeover` and the page about it say what the copy of a web
+  component is: TypeScript, which runs once a build step has compiled it and
+  resolved its imports of the package.** Without the package in
+  `node_modules`, as in a Kotlin app, the command no longer lists imports
+  of the original to remove, since there are none. It says that the
+  stylesheet works beside LO-TEK's own and the fragment as it is.
+- **The Kotlin source of `Lt` in the sources jar has no empty branches.**
+  The generator wrote an `if` for every option in every part, also where
+  the option adds nothing, so `Lt.sessionTimeout` had 24 empty ones and
+  `Lt.toast` an `if` around an empty `if`/`else`. What the builder
+  functions return is unchanged.
+- **`.lt-search-row` puts the button under the field where the two do not
+  fit side by side.** It never wrapped, and at 320 pixels with 200 % text
+  the field stopped at its padding and the page grew wider than the
+  window. A button of one word looks as before where the row fits. A
+  button of several words keeps them on one line, where it used to wrap
+  them even at 1280 pixels, and the field beside it is narrower.
+- **Registering many `<lt-field>` elements takes time in proportion to
+  their number in Chromium.** Each field read its help text's computed
+  style after the field before had written an id, or `disabled`, which
+  Chromium answers with a restyle of the whole page when the attribute is
+  named in a `:has()`. 4000 fields took two seconds, and now take 80 ms,
+  and a server update of one field in a form of 4000, which takes away the
+  ids every field wrote, took three and a half and now takes a quarter.
+  The fields that connect or change together now read first and write
+  after, so their wiring lands a microtask later.
+- **The list of a select with `data-picker="styled"` stays inside the
+  window sideways.** It was as wide as its longest option, and on a phone a
+  long option ran out of the window, most of it with large text. The list
+  is now no wider than the window less `--lt-select-viewport-margin` on
+  each side, and its options wrap. Where it fits, it looks as before.
+- **In high contrast mode a disabled option in a toggle group looks
+  disabled.** It looked exactly like one that can be chosen, and a
+  selected disabled option like a selected one. They are now drawn in
+  `GrayText`, and `Canvas` on `GrayText`, as a pressed button that is
+  disabled.
+- **`<lt-suggestion prefiltered>` announces no count over a closed
+  list.** When the server sent the field again with other options, as a
+  failed form is answered, a screen reader heard "3 matches" for a search
+  nobody had made. A count is announced only over an open list, as 0.38.0
+  promised. A count that changed while the list was closed takes the old
+  one away, and is said when the list opens.
+- **`<lt-suggestion>` warns when one of its parts has an id another
+  element on the page has too.** A field copied with `cloneNode(true)`
+  after the component had wired it kept the ids it wrote on the list, the
+  label and the options. The copy's field pointed to the first list, and a
+  screen reader named its list after the first field, without a word. The
+  copy is not wired again, as a copied mark in `<lt-field>` is not.
+- **The pages for the skip link and the page skeleton name Option-Tab for
+  Safari.** They told the reader to press Tab to reach the skip link, and
+  in Safari's default setting Tab skips links, so the check failed there.
+- **The Astro tab on the page for the toast keeps the messages across
+  `<ClientRouter />`.** The tab puts `<lt-toast>` in the layout, and the
+  router puts the next page's body in place of the old one, so a message
+  shown just before a navigation was gone. The tab now has
+  `transition:persist` on it, which does nothing without the router.
+- **The Datastar tab on the page for the suggestion field shows "No
+  matches".** It had no `.lt-suggestion__empty`, so when the server
+  answered with no options the open list was a line two pixels high, and
+  nothing on the screen said why. The tab now has the message, and says
+  that the server sends it with the list, with `hidden` when there are
+  matches.
+- **In high contrast mode an invalid field no longer looks like a valid
+  one.** The state was a border colour and a surface, and the mode forces
+  both to the user's colours. An invalid input, textarea, select or file
+  upload now gets a thick edge at the start in the mode, and a checkbox or a
+  radio button a heavier edge around it, which is not the focus ring. A
+  field keeps its size, except one with its width set to `auto`, which is
+  3px wider. Outside the mode nothing changes.
+- **A field, a suggestion or a radio group that an anatomy marks as required
+  gets `required` on its control.** The label or the legend showed the
+  marker, and the control did not say it, which `lotek check` notes. An
+  attribute in an anatomy can now follow an option or a setting,
+  `{ "when": "required" }` for an option of the anatomy's own builder
+  function and `{ "when": "legend.required" }` for a setting on a named
+  node, and `renderAnatomy()`, `Anatomies.render` in Kotlin and
+  `variantsOf()` read it. The anatomies are outside the 1.0 promise.
+- **`lt-tabs` selects the tab of the first panel when the tabs are in
+  another order than the panels,** as the page says. It selected the first
+  tab, whose panel is another, so the panel shown before registration was
+  swapped for another when the component was registered. Now the panel
+  stays, and only the line under the tab moves from the first tab, which
+  `tabs.css` marks before registration, to the selected one.
+- **`lt-tabs` does not start on a disabled tab.** When the markup said
+  nothing about which tab is selected, it took the tab of the first panel
+  even when that tab had `aria-disabled="true"`, which the page says cannot
+  be selected. It now starts on the first panel whose tab can be selected.
+- **Before `lt-tabs` is registered, the first tab does not look selected
+  when the server has hidden a panel that lacks the class.** `tabs.css`
+  looked for `hidden` only on `.lt-tabs__panel`, so the first tab turned
+  semibold and the component then selected another one. It now looks for
+  `hidden` on any element with an id directly in `<lt-tabs>`, as a panel
+  has, which WebKit checks as fast.
+- **`<lt-field>` no longer blames a server update when a script puts
+  another control in place of its own.** A control moved in from elsewhere
+  on the page, after the user had typed in the field's own, gave the
+  warning that a server update had replaced the control because its id
+  changed. Without `name` on the two controls, nothing told the cases
+  apart. The warning is no longer given for a control a field had already
+  wired, or one someone has written in.
+- **An open `lt-suggestion` list is not shown while its field is out of
+  sight.** The list lies on top of the page and follows the field, so when
+  the field was scrolled out of a box with `overflow: auto`, or the page was
+  scrolled past it, the list stayed on screen over what was above the box or
+  at the top of the window. It now stays open, with `aria-expanded` and what
+  a screen reader is told unchanged, but is not shown until part of the field
+  can be seen again. A field that is only partly cut off keeps its list.
+- **An open `lt-popover` panel is not shown while its button is out of
+  sight.** It had the same fault as the suggestion list: the panel stayed
+  over what was above a box that scrolls, or at the top of the window when
+  the page was scrolled past the button. It now stays open, with `open`,
+  `aria-expanded`, the focus and what a screen reader is told unchanged and
+  no `popover-toggle`, but is not shown until part of the button can be seen
+  again. While the focus is in the panel, it is shown as before, so a key
+  press never acts on something nobody sees.
+- **A press in the card of an `lt-term` whose word is in an `lt-popover`
+  panel leaves the panel and the card open.** The card was a popover of its
+  own beside the panel, so the browser, or the component for a `manual`
+  panel, took the press for one outside the panel and closed it, the word
+  was hidden, and the card closed with it. The reader could not select the
+  text of the card. When the word is in an open `auto` popover, a card the
+  reader pinned or pressed in is now shown as `popover="auto"` with the word
+  as its `source`, and `lt-popover` takes a card shown from a word in its
+  panel as part of the panel. A card the mouse opened stays `manual`, so it
+  does not close a second popover opened from the panel. In a browser whose
+  `showPopover()` does not take `source`, the card is `manual` as before.
+- **An `lt-dialog` closed with `close()` without a value stays closed when
+  `open` is written on the host before the close is reported.** The browser
+  sends `close` a task later, and a framework that wrote the same `open`
+  again in between had the component open the dialog again, with no
+  `dialog-toggle`. A close with a button that has a `value` was already
+  kept; now any close of the dialog the component reported open is.
+- **Escape in a popover opened from an `lt-popover` panel in a shadow root
+  gives the focus back to the button it was opened from.** The component
+  read where the focus was from the document, which answers with the shadow
+  host, so the focus was left on a button in the hidden popover.
+- **`lt-term` keeps the page still in a vertical writing mode.** It looked
+  for what scrolls, and measured it, along the height of the page. Where the
+  lines run downwards the glossary's height is its width, and a box at the
+  end of what it scrolls sideways moved by the margin of an entry that went
+  through the glossary when a card opened.
+- **The entries left in a grid or flex glossary are not stretched while an
+  `lt-term` card is open.** The list was held as tall as it was with
+  `min-block-size`, and rows of `1fr`, entries that grow and
+  `align-content: stretch` shared the room out among the entries that were
+  left. A grid or flex list is now held with padding at its end, as much as
+  the open entry took up in it, which is no room to share.
+- **A glossary with an open `lt-term` card follows a patch that takes
+  entries out or puts new ones in.** Its height was held as it was when the
+  card opened, so the list stayed too tall when entries went, and too short
+  by the open entry when entries came, until the card closed. A block list
+  now moves the height it holds by as much as the patch moves the end of
+  its entries.
+- **`lt-tabs` registers many tabs in a time that grows with them, and not
+  with their square.** It read each tab's name, which reads the style, right
+  after writing the wiring for the tab before it, so the browser worked out
+  the style of the page once per tab: a thousand tabs took twelve seconds in
+  Chromium. It now reads every name before it writes, and they take less
+  than a tenth of a second. In WebKit a thousand tabs still take about
+  eighteen seconds, for another reason: the rules in `tabs.css` that show
+  one panel before registration.
+- **`tabs.css` no longer makes WebKit slow at every `role` written on the
+  page.** The look of the first tab before registration checked for roles
+  from the server with `:has()`, and WebKit checked that rule again for
+  every `role` anywhere, also on a page without tabs: a thousand
+  suggestions took eight seconds to register, and now take less than one.
+  The roles are now read on the first tab itself.
+- **The rulebook for React says to register `lt-rows` after hydration on a
+  page rendered on a server,** as the pages for rows and frameworks do. It
+  said that every `defineLt*()` runs at the top of the module, and
+  `defineLt()` there makes React report the attributes `lt-rows` writes on
+  the closed records.
+- **A link to a row or a record in an `lt-table` with `data-sticky`, or to
+  an element with an id deeper in a cell, brings it out from under the
+  headings.** Only a link or a field that got focus was kept clear of them.
+  A link to the page, such as `#LR-2079-0112`, scrolled the record to the
+  top, behind the heading row.
+- **The demos on the page for a form leave the error summary alone while
+  the user corrects the fields,** as the page says. The HTML and the Kotlin
+  app wrote it again at every check of a field, and the summary is an alert,
+  so a screen reader read the whole list out each time the user left a
+  field. It is now written when the form is sent, and the page no longer
+  says the opposite about Datastar.
+- **The script on the page for a working table chooses a range with Shift
+  and Space in Firefox too.** It took Shift from the click that Space gives
+  a checkbox, and Firefox gives that click no `shiftKey`, so only the one box
+  was chosen. It now reads Shift from the key, in the HTML and in the Kotlin
+  app.
+- **Find in page opens what is around a table with `lt-rows` too.** A
+  match in a closed record inside a hidden tab panel or a closed
+  `<details>` opened the record, but not the panel or the `<details>`, so it
+  was not seen. `lt-rows` removed the content's `hidden` during
+  `beforematch`, and Chromium and WebKit then stop revealing. It now leaves
+  that to the browser, as `lt-tabs` does.
+- **The page of `tabs` says that `lt.tabs()` from
+  `@lo-tek/interfaces/react` hides the other panels without JavaScript.**
+  It said that every panel is shown then, which holds for the plain HTML and
+  for `lt.tabs()` from `@lo-tek/interfaces`, but not for the React one,
+  which writes `hidden` on them so that React hydrates without mismatches.
+- **The line down an open record in `lt-table` stays in its first row while
+  the mouse is over the opener.** An opener in the first cell fills it, and
+  its surface under the mouse covered the line.
+- **A long address in an error text, a help text or an error summary breaks
+  onto the next line.** An error that repeated what the user typed, as
+  `fixer.on.call@relaystation.example`, ran out of its box and let a page on
+  a phone, or with large text, scroll sideways.
+- **`<lt-field>` connects a help text only while it is shown,** as it does
+  the error text and the warning. A help text hidden with `hidden`,
+  `display: none` or `data-show` stayed in `aria-describedby`, and a screen
+  reader read it while nobody could see it.
+- **A link in `<lt-error-summary>` opens what hides the field,** as the
+  browser does for a link: a closed `<details>`, a closed record in
+  `lt-rows`, and anything with `hidden="until-found"`, such as a tab panel
+  `<lt-tabs>` has hidden. The focus then goes to the field. Before, nothing
+  happened, and the focus stayed on the link. A panel with plain `hidden`, as
+  `lt.tabs()` writes it in React, gets `beforematch` too, and `lt-tabs`
+  selects its tab and shows it before the focus moves. Anything else with
+  plain `hidden` stays hidden, as it does for the browser.
+- **Every line of a toggle-group option that wraps is in the middle,** as
+  the options on one line are. At large text on a phone the lines of
+  "When it changes" stood at the start.
+- **The date pattern no longer tells the user to type the date as
+  31/05/2079.** The browser decides the order of the day and the month, and
+  Safari set to American English took that example as 5 December, without an
+  error. The help text now says to type them in the order the field shows.
+- **`lt-badge` has an edge in high contrast mode.** Its surface was its only
+  edge, and the mode forces it to the colour of the page, so a badge was
+  bold text in the sentence around it.
+- **A menu opened by a Datastar signal keeps the focus through a patch.**
+  With `server-controlled` and `data-attr:open`, as in the Datastar tabs of
+  the popover and menu pages, a patch takes `open` from `lt-popover` and
+  Datastar writes it back in the next microtask. The component closed the
+  panel on the first half, and the focus went from the action to the
+  button. A close for a removed `open` now waits until the update is done.
+- **A long word in a heading, a card title or an alert title breaks onto the
+  next line.** A compound with no space to break at, as German has, ran out
+  of its box and let a page on a phone scroll sideways. It breaks only when
+  it does not fit on a line of its own, so other headings look as before.
+- **`lotek check`: a component of a server template in `<lt-field>` can be
+  its control,** such as `<x-input />` in a `.blade.php` file, and in any
+  template a tag with a colon, as `<livewire:email />` or Razor's
+  `<vc:email>`. The field was told it had no control, though the server
+  renders one. Any other custom element is sent as it is, and on a whole
+  page an element is what it is.
+- **`lotek check --css` takes a value on a cell that a style sheet reads,**
+  as `.jobs td[data-align="center"]` does. `data-align="center"` in
+  `<table class="lt-table jobs">` was reported as a value the table does not
+  have, also when the page's own style sheet has a rule for it. Without the
+  style sheets it is still reported, since a class on the table, as
+  `w-full`, does not say that anything reads the cell.
+- **`lotek check` and the editors read a text with many tags that never end
+  in a time that grows with the text.** Each tag looked for its end through
+  the rest of the text, and at each `{` that never closes for the brace that
+  closes it, so 400 kB of `<div {`, `<input value={` or `<div ` took more
+  than twenty seconds, and of `<div {>` eleven. Each now takes a few
+  hundredths of a second.
+- **`lotek check` reads a `<` in a tag as a tag only in an attribute,** as
+  `render={() => <b />}` in JSX. Elsewhere in a tag the browser reads `<div`
+  as the name of an attribute, and the check took it for a tag with all the
+  text up to the next `>` in it: a class in it was reported twice, and
+  `<div <div <div … >>>` took time with the square of the text. A tag with
+  many values took the same.
+- **`lotek check` leaves out a `//` comment after code in a `.jsx`, `.tsx`,
+  `.astro` or `.svelte` file,** as in `const a = 1 // the <form> below`. A
+  tag in it was read as markup, and gave a form inside a form. A `//` after
+  a tag, a slash, an open quote or a colon on its line is still read, since
+  it can be text, a regular expression or an address, and so is a `/*`
+  after code.
+- **`lotek check` reads the text of each `<lt-field>` and
+  `<lt-session-timeout>` up to the closing tag that closes it, without what
+  is in another one inside it,** as the components take their parts. A
+  field whose only control is in a field inside it now gets
+  `field-without-control`, as the component warns in the console; before,
+  its text ran to the first `</lt-field>`, and the inner field's control
+  counted for it. Thousands of fields that never close, each in the one
+  before, took the square of their number, and now take a time that grows
+  with them.
+- **`lt-dialog` leaves the focus where it is when it makes a dialog the
+  server sent open modal, and the focus is already inside it.** The error
+  summary of a form answered with 422 focuses itself first, and
+  `showModal()` then moved the focus to the first control in the dialog: in
+  every engine when a button stood before the summary, and in Firefox also
+  when the summary came first. A field the user had started typing in
+  before the script arrived lost the focus the same way.
+- **`lt-tabs` selects the tab of the field a form the user sent stops on.**
+  The browser does not reveal a panel hidden with `hidden="until-found"` for
+  its own validation, so a form with an empty `required` field in a panel
+  that was not selected stopped with nothing on the screen, and only the
+  console said why. The tab is now selected and the field gets the focus, as
+  `lt-rows` does for a closed record. A form sent one step at a time needs
+  `formnovalidate` on the button that sends a step, as the tabs page says.
+- **A pinned `lt-term` card stays open when a script moves the word with
+  `moveBefore()`,** as the browser keeps a popover moved that way. A list
+  that was sorted or dragged closed the card as if the word had been
+  removed. A removal still closes it.
+- **When the server selects another tab under `server-controlled`, a focus
+  in the panel it hid goes to the selected tab.** The browser dropped it on
+  `<body>`, which left a keyboard or screen reader user at the top of the
+  page, and in WebKit the next keys went into the hidden field. A focus
+  elsewhere on the page stays where it is.
+- **`lt-popover` in a shadow root gives the focus in its panel back to the
+  button when `hide()`, `toggle()` or the server closes it.** It read the
+  focus from the document, which answers with the shadow host, and Chromium
+  left the focus on `<body>`. Escape did it already. The same when a
+  dialog opened from the panel closes, which lost the focus in all three
+  engines on the menu demos of the component pages.
+- **`lt-tabs` selects the tab an update marks when it removes the tab the
+  user chose,** also when the first markup came with `aria-selected`, as
+  `lt.tabs()` from `/react` writes it, and the update is written as
+  attributes, as React's commit does. It selected the first tab.
+- **A component gives way, and says so, when something else keeps writing
+  an attribute it writes.** Datastar's `data-attr` on `aria-invalid` or
+  `aria-describedby` on a field's control, on `aria-expanded` on a
+  popover's button, or `data-attr:open` on `<lt-popover>` without
+  `server-controlled`, made the two write it back and forth until the page
+  froze, without a word in the console. After a hundred writes of one
+  attribute on one element in one task, the component stops writing it on
+  that element, the other value stands, and the console says which
+  attribute it was.
+- **A popover or a term moved into another document of the same origin,
+  an `<iframe>` or a Document Picture-in-Picture window, closes again when
+  the focus leaves it, on a click outside and on Escape.** The components
+  listened on the `document` and `window` of the page whose script defined
+  them. The components in `frame/` now listen on, and read the focus and
+  the address from, the document they are in.
+- **`lt-term` leaves the click to the link when the glossary is in a
+  closed section,** as an accordion, a tab that is not selected or a closed
+  record. It cancelled the link, opened a card the browser could not draw,
+  and said the word was expanded. Now the link opens the section and goes
+  to the entry, as it does without JavaScript, and the next click shows the
+  card. A rest of the mouse on the word opens nothing there.
+- **A long word in a toast no longer pushes its close button out of the
+  window, and a long word in an alert's message breaks.** The text of a
+  toast kept the width of its longest word, such as an address at 200 %
+  text on a phone, and the button went past the edge of a window the toast
+  is fixed in. The alert broke a long word only in its title, and the page
+  could be dragged sideways. The text beside the button, also the bare
+  `<span>` a server writes, can now shrink, and breaks a word that does not
+  fit.
+- **Buttons, tags, labels, links, legends and the pagination look
+  disabled in high contrast mode.** A button, a link styled as a button, a
+  tag, a label, a link and the "Next" of the pagination with
+  `aria-disabled="true"`, the legend of a disabled fieldset or with
+  `aria-disabled="true"`, and the label of a disabled control before
+  `<lt-field>` is registered were drawn as if they worked, since the mode
+  replaces the colour that dims them. They are now in `GrayText`, as the
+  browser draws a disabled button. A pressed tag that is disabled is
+  `Canvas` on `GrayText`, as a pressed button, and no longer looks pressed
+  and enabled.
+- **The Steps page says what `aria-current="step"` gives, and the check
+  holds it.** It promised what the screen reader says, which nothing
+  checked. The accessibility contract now checks that the current step has
+  the state current.
+- **The Alert page shows both ways of showing a message later, and the
+  check holds the second.** It said the element with the role had to be
+  empty from the start, while the patterns take `hidden` away from a box
+  that has `role="alert"` and its text. The accessibility contract now
+  checks that way too: the box is read whole in Chromium and Safari, and
+  nothing is read without the role.
+- **VoiceOver reads the divider.** It went from the paragraph before an
+  `lt-divider` to the one after without the break, since the line was a
+  box 1px tall painted by its background, which VoiceOver leaves out. The
+  line is now the border at the start of the block, in a box as tall as
+  before, and looks the same in Chromium. Firefox on a screen above 1x and
+  Safari at 1.25x or 1.5x draw it a little differently, as any 1px border,
+  and nothing after it moves. A page that coloured the line with
+  `background` sets `border-block-start-color` instead.
+- **"When the server updates the page" says what htmx's history does.**
+  Back with htmx shows a copy of the page that htmx saved, with what the
+  components had written in it: a record stays open until the next update,
+  and a field warns about `data-lt-written`. The page, and a row on the
+  Field page, say to write `hx-history="false"` on such a page.
+- **`lt-term` says when its word is in a modal dialog and the entry is
+  not.** The browser makes everything outside a modal dialog inert, so the
+  card opened and could not be read by a screen reader, focused or
+  clicked, without a word. The component warns once in the console, and
+  the Term and Dialog pages say to put the entry inside the dialog.
+- **What the page arrived with no longer takes the user away from a field
+  when the script comes late.** An error summary in the page took the
+  focus from the field the user was typing in, and `lt-rows` scrolled the
+  page back up to the record the address pointed to. Both now act only
+  while nobody has acted: the focus is on `<body>`, or on a field the page
+  gave it with `autofocus` and the user has not typed in, so a failed
+  sign-in still moves the focus to its message. Typing is a value other
+  than the page's after a key or a click: moving in the field with the
+  arrow keys, and a password manager's fill, are not. The record opens
+  either way, and a link the user follows still scrolls to it.
+- **An error summary shown again in place of a shown one carries on where
+  it was,** as with a morph. An `outerHTML` or out-of-band swap of the
+  shown box, as live validation with htmx does, took the focus from the
+  field the user was correcting. A hidden box replaced by a shown one is a
+  new message, and takes the focus as before.
+- **`<lt-dialog open>` inside something closed opens it first.** In a
+  closed `<details>`, a closed record or the panel of a tab that was not
+  selected, the dialog was made modal where nobody could see it, and the
+  page behind it was inert. What hides it is now opened first, as a link in
+  the error summary does, and opened again when the server's next round
+  closes it. In something that cannot be opened, as plain `hidden`, the
+  dialog stays closed and the console says so once. An open dialog hidden
+  in any way closes, as a close from the server does: by an attribute, a
+  rule in a stylesheet, a popover that closes, or a morph that moves it
+  into a hidden wrapper. A dialog left closed opens when an element it is
+  in changes `open` or `hidden`, or when the server sends `open` on the
+  `<dialog>` again. Shown in another way, as by a class or by Datastar's
+  `data-show`, it waits for the server's next round with `open` on the
+  `<dialog>`. A dialog in a closed outer dialog closes with it, without a
+  warning, and opens with it. Something that closes the `<details>` again
+  each time it is opened gets one warning, and the dialog stays closed,
+  rather than the two writing for ever.
 
 ## 0.51.0 (2026-12-05)
 

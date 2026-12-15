@@ -1,5 +1,8 @@
 /// <reference path="../../../types/css.d.ts" />
 
+import { createElement as h } from "react"
+import { hydrateRoot } from "react-dom/client"
+import { renderToString } from "react-dom/server"
 import {
   afterEach,
   beforeAll,
@@ -12,6 +15,7 @@ import {
 } from "vitest"
 import { userEvent } from "vitest/browser"
 
+import { lt as ltReact } from "../../../react"
 import {
   expectNoAccessibilityViolations,
   mount,
@@ -24,6 +28,12 @@ import { toast as ltToast } from "./toast"
 
 import "../../../tokens/tokens.css"
 import "./toast.css"
+
+/**
+ * Long enough for a status element just made to have stood the tenth of a
+ * second the component waits before it writes a text into it.
+ */
+const announced = () => new Promise((done) => setTimeout(done, 200))
 
 async function paint() {
   const toast = document.querySelector("lt-toast") as LtToast
@@ -42,12 +52,92 @@ describe("lt-toast", () => {
     await paint()
   })
 
-  it("is a polite region, not an alert that interrupts", async () => {
-    const toast = await paint()
+  /** The live regions in and around the region. */
+  const liveIn = (toast: Element) =>
+    [toast, ...toast.querySelectorAll("*")].filter((node) =>
+      node.matches("[role=status], [role=alert], [role=log], [aria-live]"),
+    )
 
-    // A message in the corner should not interrupt what the screen reader is doing.
-    expect(toast.getAttribute("role")).toBe("status")
-    expect(toast.getAttribute("aria-live")).toBe("polite")
+  it("announces through a polite status element of its own, not an alert that interrupts", async () => {
+    const toast = await paint()
+    // Nothing until there is something to announce, so a server renderer
+    // finds the region as it sent it.
+    expect(liveIn(toast)).toHaveLength(0)
+    expect(toast.childNodes).toHaveLength(0)
+    toast.show("Relay 14 is back")
+
+    // A message in the corner should not interrupt what the screen reader is
+    // doing. The region itself is not live: its messages have buttons.
+    const live = liveIn(toast)
+    expect(live).toHaveLength(1)
+    const status = live[0] as HTMLElement
+    expect(status).not.toBe(toast)
+    expect(status.getAttribute("role")).toBe("status")
+    expect(status.getAttribute("aria-live")).toBe("polite")
+    // Only the new text is read, not every message still there.
+    expect(status.getAttribute("aria-atomic")).toBe("false")
+    expect(status.getBoundingClientRect().width).toBeLessThanOrEqual(1)
+  })
+
+  /*
+   * The message was added to a live region with its close button in it,
+   * so the button was announced with it: "… Try again. Close message" in
+   * VoiceOver, and "…Try again.×" through AT-SPI.
+   */
+  it("announces the text of a message alone, without its close button", async () => {
+    const toast = await paint()
+    const message = toast.show("Relay 14 refused the restart. Try again.", {
+      color: "danger",
+      duration: 0,
+    })
+
+    const live = liveIn(toast)
+    expect(live).toHaveLength(1)
+    // Not at once: a live region made with its text in it is not read.
+    expect(live[0]?.textContent).toBe("")
+    await announced()
+    expect(live[0]?.textContent?.trim()).toBe(
+      "Relay 14 refused the restart. Try again.",
+    )
+    expect(live[0]?.querySelector("button")).toBeNull()
+    // The visible message is in no live region.
+    for (const region of live) expect(region.contains(message)).toBe(false)
+    // And its button is still there, to be reached and named.
+    const close = message.querySelector(".lt-toast__close") as HTMLElement
+    close.focus()
+    expect(document.activeElement).toBe(close)
+    expect(close.getAttribute("aria-label")).toBe("Close message")
+  })
+
+  it("announces each message as it comes, also the same text twice", async () => {
+    const toast = await paint()
+    toast.show("Relay 14 is back", { duration: 0 })
+    toast.show("Relay 14 is back", { duration: 0 })
+    await announced()
+    toast.show("Relay 14 is back", { duration: 0 })
+    const status = liveIn(toast)[0] as HTMLElement
+    // The third at once, since the status element has stood long enough.
+    expect([...status.children].map((line) => line.textContent)).toEqual([
+      "Relay 14 is back",
+      "Relay 14 is back",
+      "Relay 14 is back",
+    ])
+  })
+
+  it("takes the text of a message out of the status element when it goes", async () => {
+    const toast = await paint()
+    const message = toast.show("Relay 14 is back", { duration: 0 })
+    toast.show("Relay 9 is back", { duration: 0 })
+    toast.dismiss(message)
+    await announced()
+    const status = liveIn(toast)[0] as HTMLElement
+    // Not even once, when it went before its text was written.
+    expect(status.textContent?.trim()).toBe("Relay 9 is back")
+    const third = toast.show("Relay 3 is back", { duration: 0 })
+    toast.dismiss(third)
+    expect(status.textContent?.trim()).toBe("Relay 9 is back")
+    toast.clear()
+    expect(status.textContent?.trim()).toBe("")
   })
 
   it("shows a message with a close button", async () => {
@@ -74,6 +164,8 @@ describe("lt-toast", () => {
     // is the witness that `tags` in the manifest is right.
     expect(onItsTags(message, "lt-toast__message")).toBe(true)
     expect(onItsTags(close, "lt-toast__close")).toBe(true)
+    const status = toast.querySelector(".lt-toast__status") as HTMLElement
+    expect(onItsTags(status, "lt-toast__status")).toBe(true)
   })
 
   it("removes the message when the close button is pressed", async () => {
@@ -204,20 +296,23 @@ describe("lt-toast keeps the pause and focus", () => {
     expect(toast.duration).toBe(6000)
   })
 
-  it("is not atomic, so only the new message is announced", async () => {
+  it("leaves the region without a role, a live setting or a name, from the builder function or the component", async () => {
+    // The component's status element is live; the region with the buttons
+    // is not. Safari announces nothing put into a named live region.
     mount(`<lt-toast></lt-toast>`)
     const toast = await paint()
-    expect(toast.getAttribute("aria-atomic")).toBe("false")
-    expect(ltToast().host["aria-atomic"]).toBe("false")
-  })
-
-  it("has no name, from the builder function or the component", async () => {
-    // Safari announces nothing put into a named live region.
-    mount(`<lt-toast></lt-toast>`)
-    const toast = await paint()
-    for (const name of ["aria-label", "aria-labelledby", "title"])
+    const names = [
+      "role",
+      "aria-live",
+      "aria-atomic",
+      "aria-label",
+      "aria-labelledby",
+      "title",
+    ]
+    for (const name of names) {
       expect(toast.hasAttribute(name), name).toBe(false)
-    expect(Object.keys(ltToast().host)).not.toContain("aria-label")
+      expect(Object.keys(ltToast().host), name).not.toContain(name)
+    }
   })
 
   it("gives an unknown colour no border", async () => {
@@ -240,25 +335,36 @@ describe("lt-toast keeps the pause and focus", () => {
   })
 })
 
-describe("a region that had to be filled in", () => {
-  it("is put back where it stood, with its content", async () => {
+describe("a region registered late", () => {
+  it("stays where it stood, with its content, and gets its status element last, with the first message", async () => {
     mount(
       `<p id="before"></p><lt-toast-bare><b id="inside"></b></lt-toast-bare><p id="after"></p>`,
     )
     const element = document.querySelector("lt-toast-bare") as LtToast
     const inside = document.getElementById("inside")
     await waitForPaint()
+    let inserted = 0
+    const watch = new MutationObserver((records) => {
+      inserted += records.filter((r) =>
+        [...r.addedNodes].includes(element),
+      ).length
+    })
+    watch.observe(document.body, { childList: true, subtree: true })
 
     defineLtToast("lt-toast-bare")
+    await waitForPaint()
+    watch.disconnect()
 
-    expect(element.getAttribute("role")).toBe("status")
-    expect(element.isConnected).toBe(true)
+    // Not put back where it stands, as when the region itself was live.
+    expect(inserted).toBe(0)
+    expect(element.hasAttribute("role")).toBe(false)
     expect(element.previousElementSibling?.id).toBe("before")
     expect(element.nextElementSibling?.id).toBe("after")
     expect(element.firstElementChild).toBe(inside)
-    // It works after the second connect: the message has its close button.
+    expect(element.children).toHaveLength(1)
     const message = element.show("Relay 14 is back")
     expect(message.querySelector("button")).not.toBeNull()
+    expect(element.lastElementChild?.getAttribute("role")).toBe("status")
   })
 })
 
@@ -268,7 +374,7 @@ describe("a region that had to be filled in", () => {
  */
 describe("showToast() waits for the registration", () => {
   it("shows the message only once the element is upgraded", async () => {
-    mount(`<lt-toast-late role="status" aria-live="polite"></lt-toast-late>`)
+    mount(`<lt-toast-late></lt-toast-late>`)
     const element = document.querySelector("lt-toast-late") as Element
 
     let done = false
@@ -375,42 +481,48 @@ describe("lt-toast, focus and name", () => {
     expect(document.activeElement).not.toBe(a)
   })
 
-  for (const name of ["aria-label", "aria-labelledby", "title"])
-    it(`warns about a name from ${name}, and leaves it`, async () => {
-      const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
-      try {
-        mount(
-          `<span id="name">Messages</span><lt-toast ${name}="${name === "aria-labelledby" ? "name" : "Messages"}"></lt-toast>`,
-        )
-        const region = document.querySelector("lt-toast") as LtToast
-        // The warning waits for the page to settle: the parser, then two frames.
-        await waitForPaint()
-        await waitForPaint()
+  /*
+   * The region as `lt.toast()` wrote it before 1.0: a live region of its
+   * own, around the component's status element. A message was then read
+   * twice, the second time with its close button.
+   */
+  it("warns about the live region lt.toast() wrote before 1.0, and leaves it", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    try {
+      mount(
+        `<lt-toast role="status" aria-live="polite" aria-atomic="false"></lt-toast>`,
+      )
+      const region = document.querySelector("lt-toast") as LtToast
+      // The warning waits for the page to settle: the parser, then two frames.
+      await waitForPaint()
+      await waitForPaint()
+      region.show("Saved")
+      await waitForPaint()
+      await waitForPaint()
 
-        expect(warn).toHaveBeenCalledWith(
-          expect.stringContaining(`the region has a name (${name})`),
-          region,
-        )
-        // Never removed: the name is the markup's.
-        expect(region.hasAttribute(name)).toBe(true)
-      } finally {
-        warn.mockRestore()
-      }
-    })
+      const said = warn.mock.calls.map((call) => String(call[0]))
+      expect(said).toHaveLength(1)
+      expect(said[0]).toContain("role, aria-live, aria-atomic")
+      // Never removed: the attributes are the markup's.
+      expect(region.getAttribute("role")).toBe("status")
+    } finally {
+      warn.mockRestore()
+    }
+  })
 
-  it("warns about a name set after it connected, when a message is shown", async () => {
+  it("warns about a live setting written after it connected, when a message is shown", async () => {
     // A framework can fill in the attributes in a later step.
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
     try {
       mount(`<lt-toast></lt-toast>`)
       const region = document.querySelector("lt-toast") as LtToast
       await waitForPaint()
-      region.setAttribute("aria-label", "Messages")
+      region.setAttribute("aria-live", "polite")
       region.show("Saved")
       await waitForPaint()
       await waitForPaint()
       expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining("the region has a name (aria-label)"),
+        expect.stringContaining("the region has aria-live"),
         region,
       )
     } finally {
@@ -418,10 +530,13 @@ describe("lt-toast, focus and name", () => {
     }
   })
 
-  it("does not warn about a region without a name", async () => {
+  it("does not warn about the region lt.toast() writes", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
     try {
-      mount(`<lt-toast></lt-toast>`)
+      mount(`<lt-toast ${attr(ltToast().host)}></lt-toast>`)
+      const region = document.querySelector("lt-toast") as LtToast
+      await waitForPaint()
+      region.show("Saved")
       await waitForPaint()
       await waitForPaint()
       expect(warn).not.toHaveBeenCalled()
@@ -576,10 +691,102 @@ describe("lt-toast and messages from outside, and updates that take messages awa
     },
   }
 
+  const status = (toast: Element) =>
+    toast.querySelector('[role="status"]') as HTMLElement
+
+  it("announces a message added to the region afterwards by its text alone, and takes the text away with it", async () => {
+    const page = await region()
+    page.toast.insertAdjacentHTML(
+      "afterbegin",
+      written("Relay 14 is back") + written("Relay 9 is back"),
+    )
+    await settled()
+    await announced()
+    expect(
+      [...status(page.toast).children].map((line) => line.textContent),
+    ).toEqual(["Relay 14 is back", "Relay 9 is back"])
+    messages(page.toast)[0]?.remove()
+    await settled()
+    expect(status(page.toast).textContent).toBe("Relay 9 is back")
+  })
+
+  it("does not announce a message that was in the markup when the region connected", async () => {
+    const page = await region(written("Relay 14 is back"))
+    await settled()
+    await announced()
+    expect(status(page.toast)).toBeNull()
+  })
+
+  /*
+   * htmx keeps a copy of the page for its history and brings it back with
+   * Back, the status element with it. The region made a second one, and the
+   * copied line stayed in the first for good.
+   */
+  it("takes over a status element copied with the region, without its old text", async () => {
+    const copied = `<div class="lt-toast__status" id="lt-toast-status-copied" role="status" aria-live="polite" aria-atomic="false"><p>Relay 14 is back</p></div>`
+    const page = await region(written("Relay 14 is back") + copied)
+    await settled()
+    const all = () => [...page.toast.querySelectorAll(".lt-toast__status")]
+    expect(all()).toHaveLength(1)
+    expect(all()[0]?.textContent).toBe("")
+    page.toast.show("Relay 9 is back", { duration: 0 })
+    await announced()
+    expect(all()).toHaveLength(1)
+    expect(all()[0]?.textContent).toBe("Relay 9 is back")
+  })
+
+  /*
+   * As a live region, the region announced a text the server changed inside
+   * a message, as "Relay 14 is restarting" that becomes "Relay 14 is back".
+   * With the status element only added messages were.
+   */
+  const lines = (toast: Element) =>
+    [...(status(toast)?.children ?? [])].map((line) => line.textContent)
+  const CHANGES: Record<string, (span: HTMLElement, text: string) => void> = {
+    "the text itself": (span, text) => {
+      ;(span.firstChild as Text).data = text
+    },
+    "the nodes in it": (span, text) => {
+      span.textContent = text
+    },
+  }
+  for (const [how, arrive] of Object.entries(ARRIVES))
+    for (const [what, change] of Object.entries(CHANGES))
+      it(`announces a new text written into ${what} of a message that ${how}, and not the same text again`, async () => {
+        const page = await arrive(["Relay 14 is restarting"])
+        await announced()
+        const span = messages(page.toast)[0]?.querySelector(
+          "span",
+        ) as HTMLElement
+        change(span, "Relay 14 is back")
+        await settled()
+        await announced()
+        expect(lines(page.toast)).toEqual(["Relay 14 is back"])
+        const line = status(page.toast)?.firstElementChild
+        change(span, "Relay 14 is back")
+        await settled()
+        expect(status(page.toast)?.firstElementChild).toBe(line)
+        expect(lines(page.toast)).toEqual(["Relay 14 is back"])
+      })
+
+  it("announces a new text the app writes into a message it showed", async () => {
+    const page = await region()
+    const message = page.toast.show("Relay 14 is restarting", { duration: 0 })
+    await announced()
+    ;(message.querySelector("span") as HTMLElement).textContent =
+      "Relay 14 is back"
+    await settled()
+    expect(lines(page.toast)).toEqual(["Relay 14 is back"])
+  })
+
   for (const [how, arrive] of Object.entries(ARRIVES)) {
     it(`closes a message that ${how}, on a click on its close button`, async () => {
       const { toast, told } = await arrive(["Saved", "Sent"])
       const [first, second] = messages(toast)
+      // The status says the texts a tenth of a second later. Vitest picks a
+      // selector for the element when the click starts, by its text if that
+      // is unique, and it was not by the time the click ran on a slow runner.
+      await announced()
 
       // A press elsewhere in the message is no press on the button.
       await userEvent.click(first.querySelector("span") as HTMLElement)
@@ -688,6 +895,8 @@ describe("lt-toast and messages from outside, and updates that take messages awa
     toast.replaceChildren()
     await settled()
     expect(messages(toast).length, "the messages in the region").toBe(2)
+    // And their texts written, a moment after the status element came back.
+    await announced()
 
     let changes = 0
     const watch = new MutationObserver((records) => {
@@ -1467,5 +1676,80 @@ describe("lt-toast and the edges of its clock", () => {
     toast.dismiss(message)
     await waitForPaint()
     expect(shown(), "after dismiss()").toBe(0)
+  })
+})
+
+/*
+ * The React recipe on the toast page: `defineLtToast()` when the app starts,
+ * and `<lt-toast {...lt.toast().host} />` rendered on the server. The status
+ * element was made when the region connected, before React hydrated it, and
+ * React found a child it had not rendered: "Hydration failed", and the tree
+ * was made again on the client.
+ */
+describe("lt-toast in React, rendered on the server", () => {
+  beforeAll(() => {
+    defineLtToast()
+  })
+
+  it("hydrates without a mismatch, and announces a message shown afterwards", async () => {
+    const App = () =>
+      h(
+        "main",
+        null,
+        h("p", null, "Routes"),
+        h("lt-toast", { id: "messages", ...ltReact.toast().host }),
+      )
+    const surface = mount(renderToString(h(App)))
+    await waitForPaint()
+
+    const faults: unknown[] = []
+    const root = hydrateRoot(surface, h(App), {
+      onRecoverableError: (error) => faults.push(error),
+    })
+    onTestFinished(() => root.unmount())
+    for (let frame = 0; frame < 3; frame++) await waitForPaint()
+    expect(faults.map(String)).toEqual([])
+
+    const toast = document.getElementById("messages") as LtToast
+    toast.show("Relay 14 is back", { duration: 0 })
+    await vi.waitFor(() =>
+      expect(toast.querySelector('[role="status"]')?.textContent?.trim()).toBe(
+        "Relay 14 is back",
+      ),
+    )
+  })
+})
+
+describe("lt-toast, copied status elements and a clock that stands still", () => {
+  beforeAll(() => defineLtToast())
+  afterEach(() => vi.useRealTimers())
+
+  it("adopts the first of two copied status elements and removes the other", async () => {
+    const copy = (id: string) =>
+      `<div class="lt-toast__status" id="${id}" role="status" aria-live="polite" aria-atomic="false"><p>Old</p></div>`
+    mount(
+      `<lt-toast id="r" ${attr(ltToast().host)}>${copy("a")}${copy("b")}</lt-toast>`,
+    )
+    await customElements.whenDefined("lt-toast")
+    await waitForPaint()
+    const region = document.getElementById("r") as LtToast
+    await new Promise((done) => setTimeout(done, 50))
+    expect(
+      [...region.querySelectorAll(".lt-toast__status")].map((n) => [
+        n.id,
+        n.textContent,
+      ]),
+    ).toEqual([["a", ""]])
+  })
+
+  it("runAllTimers ends when only setTimeout is faked", async () => {
+    mount(`<lt-toast id="r" ${attr(ltToast().host)}></lt-toast>`)
+    await customElements.whenDefined("lt-toast")
+    await waitForPaint()
+    const region = document.getElementById("r") as LtToast
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    region.show("One", { duration: 0 })
+    expect(() => vi.runAllTimers()).not.toThrow()
+    expect(region.querySelector(".lt-toast__status")?.children.length).toBe(0)
   })
 })

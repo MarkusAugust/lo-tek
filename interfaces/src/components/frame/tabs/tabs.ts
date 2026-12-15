@@ -1,4 +1,9 @@
-import { attributes, checkedKeys, idOrFallback } from "../../css/shared.js"
+import {
+  attributes,
+  checkedIds,
+  checkedKeys,
+  idOrFallback,
+} from "../../css/shared.js"
 
 export const TABS_LIST_CLASS = "lt-tabs__list" as const
 export const TABS_PANEL_CLASS = "lt-tabs__panel" as const
@@ -46,11 +51,7 @@ function prepare(
   // The stem becomes part of every id, and `aria-controls` splits on
   // whitespace: `"a b"` gave `aria-controls="a b-x"`, which is two ids. The
   // keys throw on the same thing.
-  if (/\s/.test(id)) {
-    throw new Error(
-      `${builder}: the id "${id}" contains whitespace. It becomes part of every id, and an id cannot contain whitespace.`,
-    )
-  }
+  checkedIds(builder, { id })
   // Before the keys, as in Kotlin, so the two throw with the same message.
   if (typeof options.label !== "string" || options.label.trim() === "") {
     throw new Error(

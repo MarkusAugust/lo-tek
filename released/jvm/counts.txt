@@ -1,0 +1,14 @@
+javap -public on no/lotek/ and no/lotek/html/: 201 public classes, 2041 public members.
+Java consumer: uses 1073, in 152 classes.
+  left out, a class the compiler makes for itself: 59
+  left out, anatomy: not covered by the promise: 295
+  left out, data class: primary constructor, copy or componentN: 338
+  left out, internal in Kotlin: 34
+  left out, synthetic: made by the compiler for itself: 191
+  left out, the core as Chicory compiled it, not a declaration in the sources: 51
+Kotlin consumer: uses 3 constructors, 115 enum entries, 346 functions, 304 properties.
+  left out, anatomy: not covered by the promise: 32
+  left out, data class: primary constructor, copy or componentN: 338
+  left out, internal in Kotlin: 72
+Positional cases: 1305 released cases called by position in released/jvm/java/released/cases/.
+kotlinx.html: 6820 renderings in html.txt, 6803 of them released sets through Tag.lt.

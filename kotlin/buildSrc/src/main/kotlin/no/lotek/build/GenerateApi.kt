@@ -50,25 +50,41 @@ class Generator(manifest: Map<String, Any?>) {
     @Suppress("UNCHECKED_CAST")
     private val builders = manifest["builders"] as List<Map<String, Any?>>
 
-    /** Allowed values used in several places get one shared name. */
+    /**
+     * An enum is named after its builder (`AvatarSize`), whatever the other
+     * builders allow, so that a value added to one builder in a minor version
+     * renames nothing. These two options are the exception, since they are one
+     * concept across the field builders. They are shared by the name of the
+     * option, never by whether the values happen to be equal. A builder whose
+     * values differ gets an error from [valuesFile], not a name of its own.
+     */
     private val shared = mapOf(
         "state" to "FieldState",
         "required" to "RequiredMarker",
-        "size" to "Size",
-        "variant" to "SurfaceVariant",
     )
 
     private data class ValueSet(val option: String, val values: List<String>)
 
-    private val uses = mutableMapOf<ValueSet, MutableSet<String>>()
+    /** The enums to write, by name, with the builders that use each. */
+    private val uses = mutableMapOf<String, Pair<ValueSet, MutableSet<String>>>()
 
     init {
         for (b in builders) {
             for (o in options(b)) {
-                values(o)?.let { uses.getOrPut(ValueSet(o.name, it)) { mutableSetOf() }.add(b["name"] as String) }
+                values(o)?.let { use(ValueSet(o.name, it), b["name"] as String) }
             }
             collectReturnValues(b["name"] as String, returns(b))
         }
+    }
+
+    private fun use(set: ValueSet, user: String) {
+        val name = enumName(set, user)
+        val entry = uses.getOrPut(name) { set to mutableSetOf() }
+        // Two different sets with the same name would give one of them the wrong type.
+        check(entry.first == set) {
+            "$name is used for both ${entry.first.values} and ${set.values}. Only `state` and `required` are shared, and they must hold the same values."
+        }
+        entry.second.add(user)
     }
 
     private fun collectReturnValues(builder: String, r: Map<String, Any?>) {
@@ -76,21 +92,15 @@ class Generator(manifest: Map<String, Any?>) {
         when (r["kind"]) {
             "group" -> for ((name, field) in r["fields"] as Map<String, Map<String, Any?>>) {
                 if (field["kind"] == "values") {
-                    uses.getOrPut(ValueSet(name, field["values"] as List<String>)) { mutableSetOf() }
-                        .add("$builder()")
+                    use(ValueSet(name, field["values"] as List<String>), "$builder()")
                 }
             }
         }
     }
 
-    private fun enumName(set: ValueSet, builder: String): String {
-        val users = uses[set].orEmpty()
-        return if (users.size > 1) {
-            shared[set.option] ?: pascal(set.option)
-        } else {
-            pascal(builder) + pascal(set.option)
-        }
-    }
+    /** [builder] is the name of the builder, with `()` after it for a value it returns. */
+    private fun enumName(set: ValueSet, builder: String): String =
+        shared[set.option] ?: (pascal(builder.removeSuffix("()")) + pascal(set.option))
 
     private data class Option(
         val name: String,
@@ -99,6 +109,7 @@ class Generator(manifest: Map<String, Any?>) {
         val raw: Map<String, Any?>,
         val description: String?,
         val default: String?,
+        val stableId: Boolean,
     )
 
     @Suppress("UNCHECKED_CAST")
@@ -112,6 +123,7 @@ class Generator(manifest: Map<String, Any?>) {
                 type,
                 it["description"] as String?,
                 it["default"] as String?,
+                it["stableId"] == true,
             )
         }
 
@@ -170,12 +182,9 @@ class Generator(manifest: Map<String, Any?>) {
     private val header = "// Generated from the manifest of @lo-tek/interfaces $version. Do not edit.\n"
 
     private fun valuesFile(): String {
-        val written = mutableMapOf<String, ValueSet>()
         val out = StringBuilder(header).append("package no.lotek\n")
-        for ((set, users) in uses.entries.sortedBy { enumName(it.key, it.value.first()) }) {
-            val name = enumName(set, users.first())
-            // Two different sets with the same name would give one of them the wrong type.
-            written.put(name, set)?.let { error("$name is used for both ${it.values} and ${set.values}. Give them separate names in Generator.shared.") }
+        for ((name, entry) in uses.entries.sortedBy { it.key }) {
+            val (set, users) = entry
             val where = users.sorted().joinToString(", ") { "`lt.$it`" }
             out.append("\n/** The allowed values for `${set.option}` in $where. */\n")
             out.append("enum class $name(val value: String) {\n")
@@ -308,10 +317,14 @@ class Generator(manifest: Map<String, Any?>) {
     }
 
     /**
-     * The parameters, the required ones first. Kotlin passes them by name, so
-     * the order is only seen from Java, where `@JvmOverloads` leaves out
-     * options from the back: in the manifest's order `Lt.suggestion` needed
-     * nine `null`s before its `id`.
+     * The parameters, the required ones first, then the manifest's order.
+     * Java passes them by position, and Kotlin may, so a released option
+     * keeps its place, its type and whether it is required. The promise
+     * check in `kotlin/promise` holds the compiled `Lt` to the last release:
+     * Java code written then calls each function by position with every
+     * arity, so a change here that moves a released option fails there.
+     * `@JvmOverloads` leaves out options from the back: in the
+     * manifest's order `Lt.suggestion` needed nine `null`s before its `id`.
      */
     private fun signature(b: Map<String, Any?>): String =
         options(b).sortedBy { !it.required }.joinToString(",\n") { "        ${identifier(it.name)}: ${kotlinType(b, it)}" }
@@ -344,6 +357,14 @@ class Generator(manifest: Map<String, Any?>) {
                 out.append("        Handwritten.${identifier(name)}($arguments)\n\n")
             } else {
                 out.append("    fun ${identifier(name)}($parameters): ${returnType(b)} {\n")
+                // An id with whitespace throws before the table is read, as
+                // `checkedIds` in TypeScript: the table was read from the
+                // cases that did not throw.
+                val ids = options(b).filter { it.stableId && it.kind == "text" }
+                if (ids.isNotEmpty()) {
+                    val pairs = ids.joinToString(", ") { "${literal(it.name)} to ${identifier(it.name)}" }
+                    out.append("        requireIds(${literal(name)}, $pairs)\n")
+                }
                 @Suppress("UNCHECKED_CAST")
                 if (table["kind"] == "attributes") {
                     out.append(tableBody(b, table["table"] as Map<String, Any?>, "a", "        "))
@@ -442,19 +463,34 @@ class Generator(manifest: Map<String, Any?>) {
                     out.append("$indent}\n")
                 }
                 "text", "number" -> {
+                    // A branch is written only where it has a statement. The
+                    // manifest gives the option an entry in the table of every
+                    // part, also one it adds nothing to, and `Lt.kt` is read in
+                    // the sources jar: `Lt.sessionTimeout` had 24 empty `if`s.
                     val template = t["template"] as Map<String, Any?>? ?: emptyMap()
-                    val empty = t["empty"] as Map<String, Any?>?
-                    out.append("${indent}if ($id != null) {\n")
-                    if (empty != null && o.kind == "text") {
-                        out.append("$indent    if ($id.isEmpty()) {\n")
-                        out.append(statements(b, map, empty, "$indent        "))
-                        out.append("$indent    } else {\n")
-                        out.append(statements(b, map, template, "$indent        "))
-                        out.append("$indent    }\n")
-                    } else {
-                        out.append(statements(b, map, template, "$indent    "))
+                    val empty = (t["empty"] as Map<String, Any?>?)?.takeIf { o.kind == "text" }
+                    val whenGiven = statements(b, map, template, "$indent    ")
+                    val whenEmpty = statements(b, map, empty ?: emptyMap(), "$indent    ")
+                    when {
+                        empty == null || whenEmpty == whenGiven -> if (whenGiven.isNotEmpty()) {
+                            out.append("${indent}if ($id != null) {\n").append(whenGiven).append("$indent}\n")
+                        }
+                        whenEmpty.isEmpty() -> {
+                            out.append("${indent}if ($id != null && $id.isNotEmpty()) {\n").append(whenGiven).append("$indent}\n")
+                        }
+                        whenGiven.isEmpty() -> {
+                            out.append("${indent}if ($id != null && $id.isEmpty()) {\n").append(whenEmpty).append("$indent}\n")
+                        }
+                        else -> {
+                            out.append("${indent}if ($id != null) {\n")
+                            out.append("$indent    if ($id.isEmpty()) {\n")
+                            out.append(statements(b, map, empty, "$indent        "))
+                            out.append("$indent    } else {\n")
+                            out.append(statements(b, map, template, "$indent        "))
+                            out.append("$indent    }\n")
+                            out.append("$indent}\n")
+                        }
                     }
-                    out.append("$indent}\n")
                 }
             }
         }

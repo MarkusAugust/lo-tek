@@ -139,7 +139,7 @@ fn recipe_name(variable: &str) -> String {
         "--lt-line-height-article" => "lineHeights.article",
         "--lt-line-height-compact" => "lineHeights.compact",
         "--lt-button-border-width" => "buttonBorderWidth",
-        "--lt-button-font-weight" => "buttonFontWeight",
+        "--lt-button-font-weight" => "weights.button",
         _ => "",
     };
     if !named.is_empty() {
@@ -218,7 +218,153 @@ fn checked(name: &str, value: &str) -> Result<String, String> {
             recipe_name(name)
         ));
     }
-    Ok(value.to_string())
+    of_its_kind(name, value)
+}
+
+/// What a value of typography or shape must be, said after one that is not:
+/// the same words for each key of a kind.
+const FUNCTION_TAKEN: &str = "A function such as calc() or var() is taken as it is.";
+
+/// Refuses a value that is not the CSS its key takes.
+///
+/// `"2.75 rem"` for a corner and `"heavy"` for a weight were written into the
+/// theme, which said every promise holds. Both are invalid where the
+/// variable is used, so the button got square corners and a weight of 400:
+/// neither the recipe's value nor LO-TEK's own. A colour that is not a colour
+/// was already refused.
+///
+/// The reading is open in structure, since the schema promises "a CSS
+/// length", "numbers or keywords" and "CSS values": any unit made of
+/// letters, any function, and keywords in any case, as CSS reads them. What
+/// is refused is a value that cannot be one, such as two parts, a word, a
+/// number without a unit for a length, or a weight outside 1 to 1000. The
+/// font family takes any text that cannot break out of the rule.
+///
+/// A corner and the border width are lengths only: the stylesheets compute
+/// with them, as `calc(… - var(--lt-button-border-width, 1px))` in
+/// `button.css`, where a keyword such as `thin` is invalid and a 0 without a
+/// unit is a number. Such a 0 is written as `0px`. A test holds this to every
+/// variable the stylesheets compute with. Returns the value to write.
+fn of_its_kind(name: &str, value: &str) -> Result<String, String> {
+    let v = js_trim(value);
+    let key = recipe_name(name);
+    let refuse = |what: &str| {
+        Err(format!(
+            "The value of {key} must be {what}. {FUNCTION_TAKEN} Got: {value}"
+        ))
+    };
+    let taken = || Ok(value.to_string());
+    if is_function(v) {
+        return taken();
+    }
+    let lower = v.to_ascii_lowercase();
+    let (number, unit) = match css_number(v) {
+        Some((n, rest)) => (Some(n), rest.to_ascii_lowercase()),
+        None => (None, String::new()),
+    };
+    let is_unit = !unit.is_empty() && unit.chars().all(|c| c.is_ascii_alphabetic());
+    let non_negative = number.is_some_and(|n| n >= 0.0);
+    // A length, or 0 without a unit, as CSS reads one.
+    let length = non_negative && (is_unit || (unit.is_empty() && number == Some(0.0)));
+    let percentage = non_negative && unit == "%";
+    // A 0 without a unit, written with one where a stylesheet computes.
+    let zero = || Ok("0px".to_string());
+    if name.ends_with("-radius") {
+        if length && unit.is_empty() {
+            return zero();
+        }
+        if length || percentage {
+            return taken();
+        }
+        return refuse("a CSS length, such as 0.25rem or 4px, a percentage, or 0");
+    }
+    if name == "--lt-button-border-width" {
+        if length && unit.is_empty() {
+            return zero();
+        }
+        if length {
+            return taken();
+        }
+        return refuse("a CSS length, such as 1px, or 0");
+    }
+    if name.contains("-font-weight") {
+        let weight = unit.is_empty() && number.is_some_and(|n| (1.0..=1000.0).contains(&n));
+        if weight || ["normal", "bold", "bolder", "lighter"].contains(&lower.as_str()) {
+            return taken();
+        }
+        return refuse(
+            "a font weight: a number from 1 to 1000, such as 600, or normal, bold, bolder or lighter",
+        );
+    }
+    if name.starts_with("--lt-line-height-") {
+        if (non_negative && unit.is_empty()) || length || percentage || lower == "normal" {
+            return taken();
+        }
+        return refuse(
+            "a line height: a number without a unit, such as 1.5, a CSS length, a percentage, or normal",
+        );
+    }
+    taken()
+}
+
+/// A number at the start of the text as CSS reads one, and what follows it:
+/// an optional sign, digits with an optional fraction or a fraction alone,
+/// and an optional exponent. `"1."` is not one, and `"1em"` is 1 and `em`.
+fn css_number(v: &str) -> Option<(f64, &str)> {
+    let b = v.as_bytes();
+    let digits = |from: usize| {
+        (from..b.len())
+            .take_while(|&i| b[i].is_ascii_digit())
+            .count()
+    };
+    let mut i = usize::from(matches!(b.first(), Some(b'+' | b'-')));
+    let whole = digits(i);
+    i += whole;
+    if b.get(i) == Some(&b'.') && digits(i + 1) > 0 {
+        i += 1 + digits(i + 1);
+    } else if whole == 0 {
+        return None;
+    }
+    if matches!(b.get(i), Some(b'e' | b'E')) {
+        let sign = usize::from(matches!(b.get(i + 1), Some(b'+' | b'-')));
+        let exponent = digits(i + 1 + sign);
+        if exponent > 0 {
+            i += 1 + sign + exponent;
+        }
+    }
+    Some((v[..i].parse().ok()?, &v[i..]))
+}
+
+/// Whether the text is one function, `name(…)`, with the parenthesis after
+/// the name closed at the very end: `calc(1px + 2px)`, but not
+/// `calc(1px) 2px`. What is inside is the browser's to read.
+fn is_function(v: &str) -> bool {
+    let Some(open) = v.find('(') else {
+        return false;
+    };
+    let name = &v[..open];
+    let named = !name.is_empty()
+        && !name.starts_with(|c: char| c.is_ascii_digit())
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    if !named || !v.ends_with(')') {
+        return false;
+    }
+    let mut depth = 0;
+    for (i, c) in v.char_indices().skip(open) {
+        match c {
+            '(' => depth += 1,
+            ')' => {
+                depth -= 1;
+                if depth == 0 {
+                    return i == v.len() - 1;
+                }
+            }
+            _ => {}
+        }
+    }
+    false
 }
 
 /// What a recipe has at a key that takes one value: the value as text, as
@@ -281,6 +427,7 @@ fn typography_declarations(t: &Json) -> Result<Declarations, String> {
         path(weights, "semibold"),
     )?;
     maybe(&mut out, "--lt-font-weight-bold", path(weights, "bold"))?;
+    maybe(&mut out, "--lt-button-font-weight", path(weights, "button"))?;
     let heights = path(t, "lineHeights");
     maybe(
         &mut out,
@@ -320,11 +467,6 @@ fn shape_declarations(f: &Json) -> Result<Declarations, String> {
         &mut out,
         "--lt-button-border-width",
         f.get("buttonBorderWidth"),
-    )?;
-    maybe(
-        &mut out,
-        "--lt-button-font-weight",
-        f.get("buttonFontWeight"),
     )?;
     Ok(out)
 }
@@ -548,30 +690,83 @@ fn brand_fill(
 const BLOCKS: [&str; 3] = ["typography", "shape", "$schema"];
 
 const TYPOGRAPHY_KEYS: [&str; 3] = ["fontFamily", "weights", "lineHeights"];
-const WEIGHT_KEYS: [&str; 4] = ["regular", "medium", "semibold", "bold"];
+const WEIGHT_KEYS: [&str; 5] = ["regular", "medium", "semibold", "bold", "button"];
 const LINE_KEYS: [&str; 4] = ["default", "heading", "article", "compact"];
-const SHAPE_KEYS: [&str; 5] = [
+const SHAPE_KEYS: [&str; 4] = [
     "buttonRadius",
     "fieldRadius",
     "surfaceRadius",
     "buttonBorderWidth",
-    "buttonFontWeight",
 ];
+
+/// Keys a recipe used to have, and where each one went. A recipe written
+/// before the move still has the old key, and "unknown" alone would send its
+/// author looking for a typo. The old key is refused, with this said.
+const MOVED: [(&[&str], &[&str]); 1] = [(
+    &["shape", "buttonFontWeight"],
+    &["typography", "weights", "button"],
+)];
+
+/// Where a key that has moved went, written as a path with dots, or `None`
+/// for a key that never existed. A host that has its own name for the old
+/// key, a flag, asks here for the new place and does not word it itself.
+pub fn moved_to(path: &[String]) -> Option<String> {
+    MOVED
+        .iter()
+        .find(|(old, _)| old.iter().copied().eq(path.iter().map(String::as_str)))
+        .map(|(_, new)| new.join("."))
+}
+
+/// The keys that have moved, as the old path and the new one, for a host
+/// that has a name of its own for them.
+pub fn moved_keys() -> Vec<(Vec<String>, Vec<String>)> {
+    MOVED
+        .iter()
+        .map(|(old, new)| {
+            (
+                old.iter().map(|s| s.to_string()).collect(),
+                new.iter().map(|s| s.to_string()).collect(),
+            )
+        })
+        .collect()
+}
+
+/// The sentence about a key that has moved: where it was and where it is.
+/// A host that has its own name for the old key says this and then its own
+/// name for the new one.
+pub fn moved_sentence(old: &[String]) -> Option<String> {
+    Some(format!(
+        "{} has moved to {}.",
+        old.join("."),
+        moved_to(old)?
+    ))
+}
+
+/// What is said after the unknown keys of a recipe about those that moved.
+fn moved_sentences(unknown: &[Vec<String>]) -> String {
+    unknown
+        .iter()
+        .filter_map(|path| Some(format!(" {}", moved_sentence(path)?)))
+        .collect()
+}
+
 /// The keys of `typography` that are blocks of their own.
 const TYPOGRAPHY_BLOCKS: [&str; 2] = ["weights", "lineHeights"];
 
-/// The keys in `typography` and `shape` that hold one value, as the block
-/// and the key, in the order of the keys: `fontFamily`, and the five of
-/// `shape`. The weights and the line heights are blocks of their own.
+/// The keys in `typography` and `shape` that the command line has a flag
+/// for, each as the segments of its path, in the order of the keys:
+/// `fontFamily`, the weight of the button text, and the four of `shape`.
+/// The other weights and the line heights are set only from a file.
 ///
-/// The command line has a flag for each, named after the key, so a key the
-/// core gains gets its flag here.
-pub fn block_value_keys() -> Vec<(&'static str, &'static str)> {
+/// The flag is the path without the block, written with hyphens, so a key
+/// the core gains here gets its flag.
+pub fn block_value_keys() -> Vec<Vec<&'static str>> {
     TYPOGRAPHY_KEYS
         .into_iter()
         .filter(|key| !TYPOGRAPHY_BLOCKS.contains(key))
-        .map(|key| ("typography", key))
-        .chain(SHAPE_KEYS.into_iter().map(|key| ("shape", key)))
+        .map(|key| vec!["typography", key])
+        .chain([vec!["typography", "weights", "button"]])
+        .chain(SHAPE_KEYS.into_iter().map(|key| vec!["shape", key]))
         .collect()
 }
 
@@ -667,13 +862,14 @@ const NOT_A_RECIPE: &str = "The recipe is not an object. Write it as an object w
 fn variable(block: &str, key: &str) -> String {
     match (block, key) {
         ("typography", "fontFamily") => "--lt-font-family-base".into(),
+        ("weights", "button") => "--lt-button-font-weight".into(),
         ("weights", key) => format!("--lt-font-weight-{key}"),
         ("lineHeights", key) => format!("--lt-line-height-{key}"),
         ("shape", "buttonRadius") => format!("--lt-{}-radius", BUTTONS[0]),
         ("shape", "fieldRadius") => format!("--lt-{}-radius", FIELDS[0]),
         ("shape", "surfaceRadius") => format!("--lt-{}-radius", SURFACES[0]),
         ("shape", "buttonBorderWidth") => "--lt-button-border-width".into(),
-        (_, _) => "--lt-button-font-weight".into(),
+        (_, _) => String::new(),
     }
 }
 
@@ -732,7 +928,13 @@ fn read(input: &Json) -> (Vec<RecipeValue>, Vec<RecipeProblem>) {
     let mut problems: Vec<RecipeProblem> = unknown_paths(input, &contract.families)
         .into_iter()
         .map(|path| RecipeProblem {
-            message: format!("Unknown key in the recipe: {}", path.join(".")),
+            message: match moved_to(&path) {
+                Some(new) => format!(
+                    "Unknown key in the recipe: {}. It has moved to {new}.",
+                    path.join(".")
+                ),
+                None => format!("Unknown key in the recipe: {}", path.join(".")),
+            },
             kind: RecipeKind::Unknown,
             path,
         })
@@ -837,15 +1039,21 @@ fn read(input: &Json) -> (Vec<RecipeValue>, Vec<RecipeProblem>) {
 /// not have, when there are any, since a typo is the most likely reason for
 /// whatever else is wrong, and otherwise the first problem.
 fn refusal(problems: &[RecipeProblem]) -> String {
-    let unknown: Vec<String> = problems
+    let paths: Vec<Vec<String>> = problems
         .iter()
         .filter(|p| p.kind == RecipeKind::Unknown)
-        .map(|p| p.path.join("."))
+        .map(|p| p.path.clone())
         .collect();
-    if unknown.is_empty() {
+    if paths.is_empty() {
         problems[0].message.clone()
     } else {
-        format!("Unknown key in the recipe: {}", unknown.join(", "))
+        let unknown: Vec<String> = paths.iter().map(|p| p.join(".")).collect();
+        let moved = moved_sentences(&paths);
+        let stop = if moved.is_empty() { "" } else { "." };
+        format!(
+            "Unknown key in the recipe: {}{stop}{moved}",
+            unknown.join(", ")
+        )
     }
 }
 
@@ -988,6 +1196,316 @@ mod recipe_tests {
         assert_eq!(t.light.len(), t.dark.len());
     }
 
+    /// The theme's variables that a stylesheet of the package computes with:
+    /// those inside `calc()`, `min()`, `max()` or `clamp()`, as
+    /// `calc(… - var(--lt-button-border-width, 1px))` in `button.css`.
+    fn computed_with() -> std::collections::BTreeSet<String> {
+        fn css_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+            for entry in std::fs::read_dir(dir).unwrap().flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    css_files(&path, out);
+                } else if path.extension().is_some_and(|e| e == "css") {
+                    out.push(path);
+                }
+            }
+        }
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../interfaces/src");
+        let mut files = Vec::new();
+        css_files(&root, &mut files);
+        assert!(files.len() > 40, "only {} style sheets", files.len());
+        let mut out = std::collections::BTreeSet::new();
+        for file in files {
+            let text = std::fs::read_to_string(&file).unwrap();
+            let chars: Vec<char> = text.chars().collect();
+            let mut functions: Vec<String> = Vec::new();
+            let mut i = 0;
+            while i < chars.len() {
+                if chars[i] == '/' && chars.get(i + 1) == Some(&'*') {
+                    while i + 1 < chars.len() && !(chars[i] == '*' && chars[i + 1] == '/') {
+                        i += 1;
+                    }
+                    i += 2;
+                    continue;
+                }
+                if chars[i] == '(' {
+                    let name: String = chars[..i]
+                        .iter()
+                        .rev()
+                        .take_while(|c| c.is_ascii_alphanumeric() || **c == '-')
+                        .collect::<Vec<_>>()
+                        .into_iter()
+                        .rev()
+                        .collect();
+                    if name == "var" {
+                        let variable: String = chars[i + 1..]
+                            .iter()
+                            .take_while(|c| c.is_ascii_alphanumeric() || **c == '-')
+                            .collect();
+                        let math = functions
+                            .iter()
+                            .any(|f| ["calc", "min", "max", "clamp"].contains(&f.as_str()));
+                        if math {
+                            out.insert(variable);
+                        }
+                    }
+                    functions.push(name);
+                } else if chars[i] == ')' {
+                    functions.pop();
+                }
+                i += 1;
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn a_value_a_stylesheet_computes_with_is_a_length_with_a_unit() {
+        // `calc(… - thin)` and `calc(… - 0)` are invalid: a keyword is not a
+        // length in arithmetic, and a 0 without a unit is a number. The
+        // declaration became invalid, and the small button lost its padding.
+        let computed = computed_with();
+        for variable in ["--lt-button-border-width", "--lt-dialog-radius"] {
+            assert!(
+                computed.contains(variable),
+                "{variable} not found in a calc(): {computed:?}"
+            );
+        }
+        let keys = [
+            "shape.buttonRadius",
+            "shape.fieldRadius",
+            "shape.surfaceRadius",
+            "shape.buttonBorderWidth",
+            "typography.weights.regular",
+            "typography.weights.medium",
+            "typography.weights.semibold",
+            "typography.weights.bold",
+            "typography.weights.button",
+            "typography.lineHeights.default",
+            "typography.lineHeights.heading",
+            "typography.lineHeights.article",
+            "typography.lineHeights.compact",
+        ];
+        for key in keys {
+            let built = |value: &str| theme(&at(key, value));
+            let variables: Vec<String> = built("0")
+                .or_else(|_| built("400"))
+                .unwrap()
+                .css
+                .lines()
+                .filter_map(|l| l.trim().split_once(':').map(|(n, _)| n.to_string()))
+                .filter(|n| n.starts_with("--lt-"))
+                .collect();
+            assert!(!variables.is_empty(), "{key} writes no variable");
+            let in_math: Vec<&String> =
+                variables.iter().filter(|v| computed.contains(*v)).collect();
+            if in_math.is_empty() {
+                continue;
+            }
+            // A keyword the key would take elsewhere is refused here.
+            for keyword in ["thin", "medium", "thick", "normal", "bold"] {
+                assert!(
+                    built(&format!("\"{keyword}\"")).is_err(),
+                    "{key} = {keyword} is taken, and {in_math:?} is computed with"
+                );
+            }
+            // A 0 without a unit is written with one.
+            if let Ok(t) = built("0") {
+                for v in &in_math {
+                    assert!(
+                        t.css.contains(&format!("{v}: 0px;")),
+                        "{key} = 0 gives {}",
+                        t.css
+                    );
+                }
+            }
+        }
+    }
+
+    /// The keys of typography and shape that take a CSS value of a kind, and
+    /// a recipe with only that value at that key.
+    fn at(key: &str, value: &str) -> String {
+        let (block, inner) = key.split_once('.').unwrap();
+        let wrapped = match inner.split_once('.') {
+            Some((group, last)) => format!(r#"{{"{group}": {{"{last}": {value}}}}}"#),
+            None => format!(r#"{{"{inner}": {value}}}"#),
+        };
+        format!(r#"{{"{block}": {wrapped}}}"#)
+    }
+
+    #[test]
+    fn a_value_of_shape_or_typography_that_is_not_its_css_is_refused() {
+        // A space typed in a length, a word for a weight: the theme was built
+        // with `--lt-button-radius: 2.75 rem`, and the button got square
+        // corners and a weight of 400, with "every promise holds".
+        let radius = [
+            "shape.buttonRadius",
+            "shape.fieldRadius",
+            "shape.surfaceRadius",
+        ];
+        let mut refused: Vec<(&str, &str)> = Vec::new();
+        for key in radius {
+            for value in [
+                r#""2.75 rem""#,
+                "4",
+                r#""4""#,
+                r#""-2px""#,
+                r#""round""#,
+                r#""1px 2px""#,
+                r#""inherit""#,
+                r#""2.rem""#,
+            ] {
+                refused.push((key, value));
+            }
+        }
+        // A keyword is not a length where button.css computes with it.
+        for value in [
+            r#""2 px""#,
+            "1",
+            r#""10%""#,
+            r#""thicker""#,
+            r#""thin""#,
+            r#""Thick""#,
+        ] {
+            refused.push(("shape.buttonBorderWidth", value));
+        }
+        for key in ["typography.weights.regular", "typography.weights.button"] {
+            for value in [
+                r#""heavy""#,
+                "0",
+                "1001",
+                r#""-1""#,
+                r#""600px""#,
+                r#""bold 600""#,
+            ] {
+                refused.push((key, value));
+            }
+        }
+        for key in [
+            "typography.lineHeights.default",
+            "typography.lineHeights.heading",
+        ] {
+            for value in [r#""tall""#, r#""-1""#, r#""1.5 em""#, r#""auto""#] {
+                refused.push((key, value));
+            }
+        }
+        for (key, value) in refused {
+            let recipe = parse(&at(key, value)).unwrap();
+            let problems = check_recipe(&recipe);
+            assert_eq!(
+                problems
+                    .iter()
+                    .map(|p| p.path.join("."))
+                    .collect::<Vec<_>>(),
+                [key],
+                "{key} = {value}"
+            );
+            let name = key
+                .split_once('.')
+                .unwrap()
+                .1
+                .trim_start_matches("weights.");
+            let name = if key.contains(".weights.") {
+                format!("weights.{name}")
+            } else {
+                name.to_string()
+            };
+            let message = &problems[0].message;
+            assert!(
+                message.starts_with(&format!("The value of {name} must be ")),
+                "{key} = {value}: {message}"
+            );
+            assert!(
+                message.ends_with(&format!("Got: {}", value.trim_matches('"'))),
+                "{message}"
+            );
+            // And the theme refuses it with the same sentence.
+            assert_eq!(
+                build_theme(&recipe).err().as_ref(),
+                Some(message),
+                "{key} = {value}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_value_of_shape_or_typography_that_is_its_css_is_taken() {
+        // The schema promises "a CSS length", "numbers or keywords" and "CSS
+        // values", so the reading is open in structure: any unit, any
+        // function, a keyword in any case.
+        let lengths = [
+            "0",
+            r#""0""#,
+            r#""0.0""#,
+            r#""2.75rem""#,
+            r#""1lh""#,
+            r#""2cqi""#,
+            r#""4PX""#,
+            r#"" 4px ""#,
+            r#""1e1px""#,
+            r#""+.5em""#,
+            r#""calc(0.25rem + 2px)""#,
+            r#""min(1rem, 2vw)""#,
+            r#""max(1px,2px)""#,
+            r#""clamp(1px, 2vw, 8px)""#,
+            r#""var(--x)""#,
+            r#""env(safe-area-inset-top, 4px)""#,
+        ];
+        let mut taken: Vec<(&str, &str)> = Vec::new();
+        for key in [
+            "shape.buttonRadius",
+            "shape.fieldRadius",
+            "shape.surfaceRadius",
+        ] {
+            for value in lengths.iter().copied().chain([r#""50%""#]) {
+                taken.push((key, value));
+            }
+        }
+        for value in lengths {
+            taken.push(("shape.buttonBorderWidth", value));
+        }
+        for key in ["typography.weights.bold", "typography.weights.button"] {
+            for value in [
+                "1",
+                "600",
+                "1000",
+                "650.5",
+                r#""600""#,
+                r#""normal""#,
+                r#""bold""#,
+                r#""Bolder""#,
+                r#""lighter""#,
+                r#""var(--brand-weight)""#,
+                r#""calc(500 + 100)""#,
+            ] {
+                taken.push((key, value));
+            }
+        }
+        for key in [
+            "typography.lineHeights.default",
+            "typography.lineHeights.article",
+        ] {
+            for value in [
+                "0",
+                "1.5",
+                r#""1.666""#,
+                r#""normal""#,
+                r#""1.5em""#,
+                r#""24px""#,
+                r#""150%""#,
+                r#""var(--x)""#,
+                r#""calc(1em + 4px)""#,
+            ] {
+                taken.push((key, value));
+            }
+        }
+        for (key, value) in taken {
+            let recipe = parse(&at(key, value)).unwrap();
+            assert_eq!(check_recipe(&recipe), Vec::new(), "{key} = {value}");
+            assert!(build_theme(&recipe).is_ok(), "{key} = {value}");
+        }
+    }
+
     #[test]
     fn says_which_value_is_dangerous_by_the_name_in_the_recipe() {
         let error = theme(r#"{"shape": {"buttonRadius": "4px; } html { display: none }"}}"#)
@@ -1081,6 +1599,43 @@ mod recipe_tests {
             .err()
             .unwrap();
         assert_eq!(error, "Unknown key in the recipe: dangr");
+    }
+
+    #[test]
+    fn a_key_that_has_moved_says_where_it_went() {
+        // `shape.buttonFontWeight` is now `typography.weights.button`, beside
+        // the other weights. A recipe written before still has the old key,
+        // and "unknown" alone would send its author to look for a typo.
+        let recipe = parse(r#"{"shape": {"buttonFontWeight": 600}}"#).unwrap();
+        let problems = check_recipe(&recipe);
+        assert_eq!(problems.len(), 1);
+        assert_eq!(problems[0].kind, RecipeKind::Unknown);
+        assert_eq!(
+            problems[0].message,
+            "Unknown key in the recipe: shape.buttonFontWeight. It has moved to typography.weights.button."
+        );
+        let error = build_theme(&recipe).err().unwrap();
+        assert_eq!(
+            error,
+            "Unknown key in the recipe: shape.buttonFontWeight. shape.buttonFontWeight has moved to typography.weights.button."
+        );
+        assert_eq!(
+            moved_to(&["shape".into(), "buttonFontWeight".into()]),
+            Some("typography.weights.button".to_string())
+        );
+        assert_eq!(moved_to(&["shape".into(), "buttonRadius".into()]), None);
+    }
+
+    #[test]
+    fn the_weight_of_a_button_is_a_typography_weight() {
+        let css = theme(r#"{"typography": {"weights": {"button": 600}}}"#)
+            .unwrap()
+            .css;
+        assert!(css.contains("--lt-button-font-weight: 600;"), "{css}");
+        let error = theme(r#"{"typography": {"weights": {"button": true}}}"#)
+            .err()
+            .unwrap();
+        assert!(error.contains("weights.button"), "{error}");
     }
 
     #[test]
@@ -1196,7 +1751,8 @@ mod recipe_tests {
         )
         .unwrap()
         .css;
-        assert!(css.contains("--lt-input-radius: 0;"), "{css}");
+        // A corner of 0 is written with a unit, since a stylesheet can compute with it.
+        assert!(css.contains("--lt-input-radius: 0px;"), "{css}");
         assert!(css.contains("--lt-line-height-default: 0;"), "{css}");
     }
 
@@ -1206,15 +1762,14 @@ mod recipe_tests {
             r#"{
                 "typography": {
                     "fontFamily": "Georgia, serif",
-                    "weights": {"regular": 400, "medium": 500, "semibold": 600, "bold": 700},
+                    "weights": {"regular": 400, "medium": 500, "semibold": 600, "bold": 700, "button": 600},
                     "lineHeights": {"default": 1.5, "heading": 1.2, "article": 1.7, "compact": 1.3}
                 },
                 "shape": {
                     "buttonRadius": "1rem",
                     "fieldRadius": "2px",
                     "surfaceRadius": "4px",
-                    "buttonBorderWidth": "2px",
-                    "buttonFontWeight": 600
+                    "buttonBorderWidth": "2px"
                 }
             }"#,
         )
@@ -1408,7 +1963,17 @@ mod recipe_tests {
             .map(|p| p.path.join("."))
             .collect();
         if !unknown.is_empty() {
-            return Some(format!("Unknown key in the recipe: {}", unknown.join(", ")));
+            let paths: Vec<Vec<String>> = problems
+                .iter()
+                .filter(|p| p.kind.as_str() == "unknown")
+                .map(|p| p.path.clone())
+                .collect();
+            let moved = moved_sentences(&paths);
+            let stop = if moved.is_empty() { "" } else { "." };
+            return Some(format!(
+                "Unknown key in the recipe: {}{stop}{moved}",
+                unknown.join(", ")
+            ));
         }
         problems.first().map(|p| p.message.clone())
     }

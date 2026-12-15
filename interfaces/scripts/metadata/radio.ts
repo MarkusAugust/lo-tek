@@ -78,6 +78,8 @@ export const radio: ComponentDoc = {
                     value: { hole: "value" },
                     checked: { hole: "checked" },
                     disabled: { hole: "disabled" },
+                    // The marker on the legend says it; the buttons must too.
+                    required: { when: "legend.required" },
                   },
                 },
                 {

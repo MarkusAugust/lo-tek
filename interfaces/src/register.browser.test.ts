@@ -14,13 +14,18 @@ import { defineLt } from "./register"
 import { waitForPaint } from "./testing/a11y"
 
 /*
- * The tag names come from the main entry point, not from `register.ts`. Then
- * the test fails on a component added to the package without being included
- * in the registration, which is the mistake that would otherwise be silent.
+ * The tag names come from the `defineLt*` functions of the main entry
+ * point, not from `register.ts`. Then the test fails on a component added to
+ * the package without being included in the registration, which is the
+ * mistake that would otherwise be silent.
  */
-const tags = Object.entries(pkg)
-  .filter(([name]) => name.endsWith("_TAG"))
-  .map(([, value]) => value as string)
+const tags = Object.keys(pkg)
+  .map((name) => name.match(/^defineLt([A-Z]\w*)$/)?.[1])
+  .filter((name) => name !== undefined)
+  .map(
+    (name) =>
+      `lt-${name.replace(/[A-Z]/g, (c, at) => (at ? "-" : "") + c.toLowerCase())}`,
+  )
 
 describe("defineLt()", () => {
   it("copes with a component already registered under a custom name", () => {

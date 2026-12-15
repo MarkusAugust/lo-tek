@@ -1,4 +1,4 @@
-import { attributes } from "../../css/shared.js"
+import { attributes, checkedIds } from "../../css/shared.js"
 
 export const TERM_CLASS = "lt-term" as const
 export const TERM_ENTRY_CLASS = "lt-term__entry" as const
@@ -18,6 +18,7 @@ export type TermAttributes = {
     class: typeof TERM_CLASS
     href: string
     "aria-details": string
+    "aria-expanded": "false"
   }
   entry: {
     class: typeof TERM_ENTRY_CLASS
@@ -29,9 +30,18 @@ export type TermAttributes = {
  * The attributes for a word in the text that is explained in a glossary on
  * the same page.
  *
- * Only what holds without JavaScript: the word is a link to the entry, and
- * `aria-details` says the entry explains it. `<lt-term>` around the link
- * opens the entry as a card by the word, and writes `aria-expanded`.
+ * The word is a link to the entry, and `aria-details` says the entry
+ * explains it. `<lt-term>` around the link opens the entry as a card by the
+ * word, and keeps `aria-expanded` up to date.
+ *
+ * `aria-expanded="false"` is written from the start. Safari exposes no state
+ * for an `aria-expanded` that only a script writes, on a page with a
+ * stylesheet linked in the body or with the word in a shadow root, and
+ * VoiceOver then said neither collapsed nor expanded (Safari 27.2 on macOS 27.2, 2026-12-13).
+ * In the markup, the state is announced.
+ *
+ * In React it also avoids a mismatch, which React reports for an attribute
+ * the web component writes on an element React rendered.
  *
  * ```ts
  * const signal = lt.term({ id: "term-signal" })
@@ -52,36 +62,18 @@ export function term({ id }: TermOptions): TermAttributes {
         'such as "term-signal".',
     )
   }
+  // `aria-details` is a list of ids too.
+  checkedIds("lt.term()", { id })
   return {
     word: attributes({
       class: TERM_CLASS,
       href: `#${id}`,
       "aria-details": id,
+      "aria-expanded": "false" as const,
     }),
     entry: attributes({
       class: TERM_ENTRY_CLASS,
       id,
     }),
-  }
-}
-
-/**
- * `lt.term()` with the state `<lt-term>` writes, for `/react`.
- *
- * React reports a mismatch for every attribute a web component writes on an
- * element React has rendered. `aria-expanded="false"` is there from the
- * start, so the web component has nothing to write before React hydrates.
- */
-export function termWithState(options: TermOptions): {
-  word: TermAttributes["word"] & { "aria-expanded": "false" }
-  entry: TermAttributes["entry"]
-} {
-  const built = term(options)
-  return {
-    word: attributes(
-      { ...built.word, "aria-expanded": "false" as const },
-      built.word,
-    ),
-    entry: built.entry,
   }
 }

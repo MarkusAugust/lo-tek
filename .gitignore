@@ -39,6 +39,7 @@ kotlin/kotlinx-html/build/
 kotlin/cli/build/
 kotlin/gradle-plugin/build/
 kotlin/patterns/build/
+kotlin/promise/build/
 kotlin/buildSrc/.gradle/
 kotlin/buildSrc/.kotlin/
 kotlin/buildSrc/build/
@@ -48,5 +49,12 @@ target/
 core/dist/
 interfaces/core/
 
+# The accepted breaks each side of the promise check matched, for
+# prepare-version (interfaces/scripts/check-promise.ts)
+/build/
+
 # The tarball `bun --filter @lo-tek/interfaces pack` makes for the Kotlin package
 interfaces/*.tgz
+
+# What each side of the promise check matched in released/accepted.json
+/build/

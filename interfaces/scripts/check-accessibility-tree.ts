@@ -40,23 +40,18 @@ import { ENGINE_NAMES } from "./accessibility/platform"
 import {
   comparedWithCore,
   report as finish,
+  focusSteps,
   runEngine,
   runsOf,
 } from "./accessibility/runner"
+import { holdTestSlot } from "./test-slot"
 
 const PACKAGE = resolve(import.meta.dir, "..")
 const ROOT = resolve(PACKAGE, "..")
 
 /* Where this runs */
 
-function inContainer(): never {
-  const engine = Bun.which("podman") ?? Bun.which("docker")
-  if (!engine) {
-    console.error(
-      "✗ The accessibility tree is read through AT-SPI, which only Linux has. Outside Linux the check runs in the Playwright image, and needs podman or docker.",
-    )
-    process.exit(1)
-  }
+function inContainer(engine: string): never {
   const playwright = JSON.parse(
     readFileSync(join(PACKAGE, "package.json"), "utf8"),
   ).devDependencies.playwright.replace(/^\^/, "")
@@ -103,14 +98,27 @@ function inContainer(): never {
   process.exit(run.exitCode ?? 1)
 }
 
-if (process.platform !== "linux") inContainer()
-
+// What is missing is said before the wait for the slot, which can be long.
 if (!existsSync(join(PACKAGE, "dist/register.js"))) {
   console.error(
     "✗ interfaces/dist is missing: run bun run build first. The recipes load the package from there.",
   )
   process.exit(1)
 }
+const engine =
+  process.platform === "linux"
+    ? undefined
+    : (Bun.which("podman") ?? Bun.which("docker"))
+if (process.platform !== "linux" && !engine) {
+  console.error(
+    "✗ The accessibility tree is read through AT-SPI, which only Linux has. Outside Linux the check runs in the Playwright image, and needs podman or docker.",
+  )
+  process.exit(1)
+}
+
+// The container runs browsers too, on this machine.
+await holdTestSlot("the accessibility tree")
+if (engine) inContainer(engine)
 
 /* The run */
 
@@ -220,9 +228,14 @@ if (!process.env.LOTEK_A11Y_SESSION) {
         result.failures.push(
           `${engine}: the session exited with ${child.exitCode}`,
         )
-      if (result.compared === 0)
+      // At least once on every step that names the focused node: a run of
+      // contracts where nothing has focus, as LOTEK_A11Y_ONLY=connection-status,
+      // compares nothing, and a run where the comparison stopped after the
+      // first step was green against zero.
+      const wanted = focusSteps(chosen, engine)
+      if (result.compared < wanted)
         result.failures.push(
-          `${engine}: the core's tree was compared with AT-SPI on no step`,
+          `${engine}: the core's tree was compared with AT-SPI on ${result.compared} steps, where the contracts name the focused node on ${wanted}`,
         )
       return result
     } finally {

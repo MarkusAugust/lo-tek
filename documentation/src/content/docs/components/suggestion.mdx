@@ -135,14 +135,15 @@ A text field with suggestions that narrow as the user types. If the user has to 
     <script type="module"
             src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
 
-    <!-- The server answers with <ul class="lt-suggestion__list" id="breakers">
-         and an <li> for each match. `prefiltered` shows them as they are. -->
+    <!-- The server answers with <ul class="lt-suggestion__list" id="breakers">,
+         an <li> for each match, and the <p id="breakers-empty">, with `hidden`
+         when there are matches. `prefiltered` shows them as they are. -->
     <lt-suggestion prefiltered
-                   data-on:input__debounce.300ms="@get('/breakers?q=' + encodeURIComponent(evt.target.value))"
-                   data-on:suggestion-select="$breaker = evt.detail.value">
+                   data-on:input__debounce.300ms="@get('/breakers?q=' + encodeURIComponent(evt.target.value))">
       <label class="lt-label" for="breaker">Breaker</label>
       <input class="lt-input" id="breaker" name="breaker" type="text">
       <ul class="lt-suggestion__list" id="breakers"></ul>
+      <p class="lt-suggestion__empty" id="breakers-empty" hidden>No matches</p>
       <span class="lt-sr-only" role="status"></span>
     </lt-suggestion>
     ```
@@ -209,9 +210,44 @@ The form sends the text in the field. If it has to send a code as well, such as 
 </lt-suggestion>
 ```
 
-The code is empty when the user has written something that is not in the list, or has turned JavaScript off. The server then has to look up the text. With `lt.suggestion()`, the hidden field is `suggestion.value`, and you write `name` on it yourself.
+The code is empty when the user typed something not in the list, or has no JavaScript, and the server then looks up the text. With `lt.suggestion()`, the hidden field is `suggestion.value`, and you write `name` on it yourself.
 
-If your script takes the choice from the event `suggestion-select` instead, for example because the user can choose several, leave out the hidden field and `name`.
+While the user types, update only the list, as the Datastar tab does. An update of the whole field does not always write its text:
+
+| Update | The text in the field |
+| --- | --- |
+| Datastar | Written when its `value` differs from the one the server sent before |
+| idiomorph, as htmx morphs by default | Written |
+| idiomorph with `ignoreActiveValue` | Kept while the field has focus |
+
+Where the text is kept, it goes with the server's code. Send back the text and code the request carried. With Datastar and `ignoreActiveValue`, the pair can still be wrong if the user typed meanwhile.
+
+An empty code does not take a choice back: while the chosen text is in the field, the web component writes its code again. To take a choice back, send the field with an empty text and code through idiomorph without `ignoreActiveValue`, or patch it with Datastar's `mode replace`.
+
+In React, a render writes `defaultValue` on the hidden field again. Keep the text and code in state instead:
+
+```tsx
+const [breaker, setBreaker] = useState("")
+const [code, setCode] = useState("")
+const ref = useRef<HTMLElement>(null)
+
+useEffect(() => {
+  const element = ref.current
+  const chosen = (event: CustomEvent<{ value: string }>) => setCode(event.detail.value)
+  element?.addEventListener("suggestion-select", chosen)
+  return () => element?.removeEventListener("suggestion-select", chosen)
+}, [])
+
+<lt-suggestion ref={ref}>
+  <label {...suggestion.label}>Breaker</label>
+  <input {...suggestion.control} name="breaker-text" value={breaker}
+         onChange={(event) => { setBreaker(event.target.value); setCode("") }} />
+  <input {...suggestion.value} name="breaker" value={code} />
+  …
+</lt-suggestion>
+```
+
+If your script takes the choice from `suggestion-select` instead, for example because the user can choose several, leave out the hidden field and `name`.
 
 ## When you filter the list yourself
 
@@ -284,7 +320,7 @@ The browser chooses the form from `lang` on the page. See [Translation](../../tr
 
 | Option | Effect |
 | --- | --- |
-| `id` | The id of the field, and required. The other ids are made from it |
+| `id` | The id of the field, and required. The other ids are made from it. An id with whitespace throws, as a key does |
 | `keys` | One key for each suggestion, in the same order |
 | `pending` | The answer to the search has not arrived. "No matches" is hidden, and the list says that it is busy |
 | `open`, `activeIndex` | The list is open, and the number of the highlighted suggestion, counted from 0. For a server that decides this itself, with `server-controlled` |
@@ -307,7 +343,7 @@ The browser chooses the form from `lang` on the page. See [Translation](../../tr
 
 | Class | What it is |
 | --- | --- |
-| `.lt-suggestion__list` | The list. It lies on top of the page, below the field, or above it when there is no room below. It has `hidden` when it is closed |
+| `.lt-suggestion__list` | The list. It lies on top of the page, below the field, or above it when there is no room below. It has `hidden` when it is closed. While the field is scrolled out of sight, the list stays open but is not shown |
 | `.lt-suggestion__option` | A suggestion. The highlighted one has `aria-selected="true"` |
 | `.lt-suggestion__empty` | The text when nothing matches, in the same place as the list. Write it after the list |
 | `.lt-suggestion__value` | The hidden field for the code |
@@ -322,7 +358,7 @@ See [Customising](../../customising/).
 
 ## Accessibility
 
-- Write `for` on the label and `id` on the field, or put the label around the field. `lt.suggestion()` writes both. The list gets the same name as the field.
+- Write `for` on the label and `id` on the field, or put the label around the field when it has no marker. `lt.suggestion()` writes both. The list gets the same name as the field.
 - Keep the empty element with `role="status"`. Without it, a user who cannot see the screen is not told that the list has changed.
 - A suggestion with `aria-disabled="true"` is shown, but the arrow keys skip it and it cannot be chosen.
 
@@ -345,6 +381,9 @@ See [Customising](../../customising/).
 | The console says "found no `[role="status"]`" | Write `<span class="lt-sr-only" role="status"></span>` in `<lt-suggestion>` |
 | The console says "found no list" | The suggestions must be in an element with the class `lt-suggestion__list` |
 | The console says "found no field" | There is no `<input>` in `<lt-suggestion>` |
+| A page with hundreds of suggestions is slow to show | Write an id on each label and `aria-labelledby` with it on the list, as `lt.suggestion()` does. `defineLt()` then does not look the label up for each field, which makes the registration two to three times faster in Chromium and Firefox |
 | The console says "found no `<label>`", or "`<label>` is not connected to the field" | Write `for` on the label and the same `id` on the field |
 | The console says "for on the label pointed to a different id than the field's" | The web component corrected it, but the field has no name without JavaScript. Correct it in the template |
+| After Back with htmx, the field is empty and the form still sends the old code | htmx showed a copy of the page it saved, which has the code but not the text. Write `hx-history="false"` on the page, as in [When the server updates the page](../../when-the-server-updates-the-page/) |
+| The console says "has an id that another element on the page has too" | The field was copied with `cloneNode(true)` after the web component had wired it, and the copy points to the first field's list. Make the new field from a `<template>` or from the server's markup |
 | The console says "a server update replaced the field and lost what the user had typed" | The field had another id than last time. [Make the id from a key in the data](../../when-the-server-updates-the-page/#an-id-in-a-loop) |

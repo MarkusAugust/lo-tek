@@ -26,7 +26,7 @@ import { lt } from "@lo-tek/interfaces"
 <a {...lt.link()} href="/jobs/222-0481">View the job</a>
 ```
 
-In React you import `lt` from `@lo-tek/interfaces/react` instead. It is used in the same way, and returns `className` and `htmlFor`, so React does not warn about `class` and `for`.
+In React you import `lt` from `@lo-tek/interfaces/react` instead. It is used in the same way, and returns `className` and `htmlFor`, so React does not warn about `class` and `for`. The host of a web component keeps `class`, as [Framework notes](../frameworks/#a-class-of-your-own-on-a-web-component) explains.
 
 You can always write the variant you want, also when it is the default. The function leaves out an attribute the element does not need:
 
@@ -116,7 +116,7 @@ lt.toHtml(lt.button({ variant: "ghost" }), { class: "toolbar-button", name: "clo
 | `true` or `""` | The name alone, as in `disabled` |
 | `false` | Nothing, and it takes the attribute from an earlier set away |
 | `null` or `undefined` | Nothing, and an earlier set keeps its value |
-| `true` or `false` for `aria-*`, `contenteditable`, `draggable`, `spellcheck` and `writingsuggestions` | The word, as in `aria-expanded="false"` |
+| `true` or `false` for an ARIA state that takes the word, such as `aria-expanded` or `aria-pressed`, and for `contenteditable`, `draggable`, `spellcheck` and `writingsuggestions` | The word, as in `aria-expanded="false"` |
 | A function or an object, such as an event handler or a `style` object | It throws an error. So do names that only React has, such as `className`, and names that cannot be an attribute |
 
 The values are escaped, so text from a user cannot get out of its attribute. Some attributes are still not safe for such text:
@@ -171,7 +171,7 @@ These are the files you can import from the package.
 | --- | --- |
 | `@lo-tek/interfaces/lotek.css` | Everything in one file: the tokens and every component, not the Tailwind theme |
 | `@lo-tek/interfaces/tokens.css` | The CSS variables. The other stylesheets need it |
-| `@lo-tek/interfaces/<component>.css` | One component, with the name of its page. `field.css`, `error-summary.css`, `fieldset.css`, `search.css`, `session-timeout.css` and `suggestion.css` bring the ones they need |
+| `@lo-tek/interfaces/<component>.css` | One component, with the name of its page. `field.css`, `error-summary.css`, `fieldset.css`, `search.css`, `menu.css`, `session-timeout.css` and `suggestion.css` bring the ones they need |
 | `@lo-tek/interfaces/sr-only.css` | `.lt-sr-only`, text only screen readers get |
 | `@lo-tek/interfaces/boundary.css` | The boundary that keeps [the styles of a page around LO-TEK](../customising/) out. It is in `lotek.css` already |
 | `@lo-tek/interfaces/tailwind.css` | LO-TEK's values as a [Tailwind](../tailwind/) theme |
@@ -179,7 +179,7 @@ These are the files you can import from the package.
 | JavaScript | Contents |
 | --- | --- |
 | `@lo-tek/interfaces` | `lt` with all the components, the types, and every `defineLt…` function |
-| `@lo-tek/interfaces/react` | The same `lt`, with `className` and `htmlFor`. The files for one component, such as `/button`, have no React version |
+| `@lo-tek/interfaces/react` | The same `lt`, with `className` and `htmlFor`, except on the host of a web component. The files for one component, such as `/button`, have no React version |
 | `@lo-tek/interfaces/react-jsx` | Types for the web components in JSX |
 | `@lo-tek/interfaces/register` | `defineLt`, which registers all the web components, and the functions you call on them: `showToast`, `reportFailure`, `reportSuccess`, `extendSession` and `resetSession` |
 | `@lo-tek/interfaces/lotek.js` | The same in one minified file, for a page without a build step |
@@ -187,13 +187,20 @@ These are the files you can import from the package.
 | `@lo-tek/interfaces/toast` | The same, and `showToast` |
 | `@lo-tek/interfaces/session-timeout` | The same, and `extendSession` and `resetSession` |
 | `@lo-tek/interfaces/connection-status` | The same, and `reportFailure` and `reportSuccess` |
-| `@lo-tek/interfaces/button`, `/badge`, `/link` and so on | One builder function for a CSS component, with the name of the component. In `/switch` it is `switchControl` |
+| `@lo-tek/interfaces/button`, `/badge`, `/link` and so on | The builder functions for a CSS component, and its lists of values. The function has the name of the component, and in `/switch` it is `switchControl` |
 | `@lo-tek/interfaces/dom` | `setAttributes` |
 | `@lo-tek/interfaces/field-core` | `computeFieldAttributes`, which `lt.field` and `<lt-field>` share |
 | `@lo-tek/interfaces/diagnostics` | `diagnoseMarkup`, `diagnosePage` and `diagnoseRendered`, [the check as functions for your tests](../command-line/#in-tests-and-in-ci) |
 | `@lo-tek/interfaces/tokens` | The tokens as constants and types. See [Design tokens](../design-tokens/) |
 | `@lo-tek/interfaces/theme` and `/theme-check` | The functions that make a theme and check one. See [The theme in code](../the-theme-in-code/) |
-| `@lo-tek/interfaces/anatomy` | `renderAnatomy`, which writes the whole markup of a component from the manifest, for a design tool |
+| `@lo-tek/interfaces/anatomy` | `renderAnatomy`, which writes the whole markup of a component from the manifest, for a design tool. Not covered by the 1.0 promise yet, and can change in a minor version |
+
+| Data | Contents |
+| --- | --- |
+| `@lo-tek/interfaces/manifest.json` | The manifest: the classes, elements and allowed values that the check uses |
+| `@lo-tek/interfaces/color-contract.json` | The lightness of each colour role and the contrast it needs |
+| `@lo-tek/interfaces/theme.schema.json` | The JSON schema of a [theme recipe](../your-own-theme/#help-in-the-editor) |
+| `@lo-tek/interfaces/core.wasm` | The core as WebAssembly, for the theme functions [in the browser](../the-theme-in-code/#in-the-browser) |
 
 `defineLt` and the others can be called more than once, and do nothing on a server, so the file they are in can run in both places. A property set before the registration, such as `dialog.open = true`, takes effect when it comes.
 

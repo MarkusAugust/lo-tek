@@ -16,6 +16,7 @@ import {
   setText,
   warnAboutMarkup,
   watcher,
+  watchInView,
 } from "../../host-element.js"
 import {
   SUGGESTION_EMPTY_CLASS,
@@ -185,6 +186,31 @@ export class LtSuggestion extends HostElement {
   private control?: HTMLInputElement
   private list?: HTMLElement
   private empty?: HTMLElement
+  /**
+   * Whether any part of the field can be seen, as the browser works it out
+   * against every box that scrolls around it and against the window.
+   *
+   * The list lies in the top layer and nothing clips it. When the field was
+   * scrolled out of a box with `overflow: auto`, or the page past it, the
+   * list stayed on screen over what lay above the box, or at the top of the
+   * window, with the focus in a field nobody could see. The list is then not
+   * shown, and comes back with the field. It is still open: `hidden` and
+   * `aria-expanded` are the server's and the user's, and a scroll is
+   * neither of theirs to close it. A field half cut off is in view.
+   *
+   * `IntersectionObserver` and not `position-visibility: anchors-visible`:
+   * that needs the list placed against an anchor, and the list's
+   * `visibility` then computes to `force-hidden`, which takes it from the
+   * screen reader as `hidden` does, while `aria-activedescendant` on the
+   * field points into it.
+   * Documented: https://drafts.csswg.org/css-anchor-position-1/#position-visibility
+   */
+  private fieldInView = true
+  private readonly sight = watchInView((inView) => {
+    if (inView === this.fieldInView) return
+    this.fieldInView = inView
+    this.reposition()
+  })
   /** The options that already have their listener. */
   private readonly bound = new WeakSet<HTMLElement>()
   /** The ids the web component created, per node, so a patch gets the same ones back. */
@@ -258,6 +284,8 @@ export class LtSuggestion extends HostElement {
    * not news. See `announceFiltered`.
    */
   private announcedCount?: number
+  /** The count changed while the list was closed, and is said when it opens. */
+  private countUnsaid = false
   /**
    * The text last written in the status element.
    *
@@ -449,6 +477,12 @@ export class LtSuggestion extends HostElement {
       shown.style.setProperty("--lt-suggestion-left", start)
     if (differs("--lt-suggestion-width", width))
       shown.style.setProperty("--lt-suggestion-width", width)
+    // Shrunk to nothing, as `.lt-sr-only` is, while the field is out of
+    // view: a screen reader is told what it was told before, and a press
+    // there goes to what lies under it. An empty value removes it.
+    const clip = this.fieldInView ? "" : "inset(50%)"
+    if (differs("--lt-suggestion-clip", clip))
+      shown.style.setProperty("--lt-suggestion-clip", clip)
     hearStyleTaken(shown)
   }
 
@@ -681,6 +715,50 @@ export class LtSuggestion extends HostElement {
         setAttr(option, "aria-selected", "false")
       }
     }
+
+    // A field copied with `cloneNode(true)` after the component wired it
+    // keeps the ids written on the first one, since only what is missing is
+    // written. The copy's field then pointed to the first list, and its list
+    // was named after the first field, without a word. An id two elements
+    // share is wrong whoever wrote it, so the warning is never a false alarm.
+    // The copy is not wired again, as a copied mark in `<lt-field>` is not.
+    warnAboutMarkup(
+      this,
+      "has an id that another element on the page has too, as a copy " +
+        "made with cloneNode(true) of a field the component has wired " +
+        "does. The field then points to the other one's list and options, " +
+        "and a screen reader names its list after the other field. Make a " +
+        "new field from a <template> or from the server's markup.",
+      () => this.sharesAnId(),
+    )
+  }
+
+  /**
+   * Whether a part has an id another element in the root has too. Counted,
+   * and not compared with the first element that has it: a copy put before
+   * the field has the ids first, and the field, whose references then lead
+   * to the copy, is not wired again. With `#`, which the browser finds in
+   * its table of ids: `[id="…"]` made Firefox go through every element on
+   * the page for each part. In quirks mode `#` ignores case, so the ids are
+   * compared after.
+   */
+  private sharesAnId(): boolean {
+    const root = this.getRootNode() as Document | ShadowRoot
+    const parts = [
+      this.querySelector(CONTROL_SELECTOR),
+      this.querySelector(LT_SUGGESTION_PARTS.label),
+      this.listElement,
+      this.emptyElement,
+      ...this.options,
+    ]
+    return parts.some(
+      (part) =>
+        part !== null &&
+        part.id !== "" &&
+        [...root.querySelectorAll(`#${CSS.escape(part.id)}`)].filter(
+          (element) => element.id === part.id,
+        ).length > 1,
+    )
   }
 
   /**
@@ -903,6 +981,7 @@ export class LtSuggestion extends HostElement {
       control.removeEventListener("focus", this.handleFocus)
       this.control = undefined
     }
+    this.sight.follow(undefined)
     this.boundForm?.removeEventListener("reset", this.handleReset)
     this.boundForm = undefined
     this.list?.removeEventListener("mousedown", this.handleListMouseDown)
@@ -1009,6 +1088,7 @@ export class LtSuggestion extends HostElement {
       control.addEventListener("keydown", this.handleKeydown)
       control.addEventListener("focus", this.handleFocus)
       this.control = control
+      this.sight.follow(control)
     }
     // The form is read every time: `form` on the field can point to another
     // one without anything moving.
@@ -1185,16 +1265,32 @@ export class LtSuggestion extends HostElement {
    *
    * Only changes are announced. The first count is the starting point and not
    * news, and it is often 0 because the app has not rendered the list yet.
+   * And only over an open list: a closed list the server sent again, as a
+   * failed form is answered, said "3 matches" to a search nobody had made.
+   * A count that changed while the list was closed takes the old one away,
+   * which stood beside a list of another length, and is said when the list
+   * opens. An app whose `input` listener runs before the web component's
+   * and filters at once changes the list just before it opens, and its first
+   * count was otherwise never said.
    */
   private announceFiltered(): void {
     if (!this.prefiltered) return
 
     const hits = this.visible.length
-    if (hits === this.announcedCount) return
+    const open = this.listElement?.hidden === false
+    if (hits === this.announcedCount && !(open && this.countUnsaid)) return
 
     const first = this.announcedCount === undefined
     this.announcedCount = hits
-    if (!first) this.announce(hits)
+    if (first) return
+    this.countUnsaid = !open
+    if (open) {
+      this.announce(hits)
+      return
+    }
+    const status = this.querySelector<HTMLElement>(LT_SUGGESTION_PARTS.status)
+    if (status) setText(status, "")
+    this.announcedText = undefined
   }
 
   /**

@@ -41,7 +41,7 @@
     },
     "interfaces": {
       "name": "@lo-tek/interfaces",
-      "version": "0.51.0",
+      "version": "1.0.0-rc.1",
       "bin": {
         "lotek": "dist/cli.js",
       },

@@ -73,6 +73,12 @@ const CASES = {
       <label>Codename</label>
       <div contenteditable="true" class="control">Molly</div>
     </lt-field>`,
+  // Nor this: its only control is in a field inside it, which is that
+  // field's.
+  nested: `<lt-field>
+      <label>Crew</label>
+      <lt-field><label for="nested-note">Note for the fixer</label><textarea class="lt-textarea" id="nested-note" rows="3"></textarea></lt-field>
+    </lt-field>`,
   // Nor this: a hidden input does not count as one.
   hidden: `<lt-field optional>
       <label>Pick a fixer</label>
@@ -82,7 +88,7 @@ const CASES = {
 }
 type Name = keyof typeof CASES
 /** The fields with no control, which the component leaves as they are. */
-const LEFT_ALONE: Name[] = ["uncontrolled", "hidden"]
+const LEFT_ALONE: Name[] = ["uncontrolled", "nested", "hidden"]
 
 /*
  * The text that marks a field, which the label has in its `::after`. With
@@ -125,6 +131,15 @@ const MARKED = {
   'a label in a div with data-required="symbol"': `<lt-field>
       <div><label for="m9" data-required="symbol">Fixer's address</label></div>
       <input class="lt-input" id="m9" type="email" required />
+    </lt-field>`,
+  // What `field.mdx` says to write for a label that is not a child.
+  "a label with lt-label in a div with data-optional": `<lt-field>
+      <div><label class="lt-label" for="m10" data-optional>Note for the fixer</label></div>
+      <textarea class="lt-textarea" id="m10" rows="3"></textarea>
+    </lt-field>`,
+  "a label with lt-label outside the field with data-optional": `<label class="lt-label" for="m11" data-optional>Note for the fixer</label>
+    <lt-field>
+      <textarea class="lt-textarea" id="m11" rows="3"></textarea>
     </lt-field>`,
 }
 type Mark = keyof typeof MARKED
@@ -429,6 +444,17 @@ describe("the text that marks a field, before and after registration", () => {
       },
     )
 
+  // The way round the limit that `field.mdx` gives: the class and the
+  // marker on the label itself.
+  for (const name of [
+    "a label with lt-label in a div with data-optional",
+    "a label with lt-label outside the field with data-optional",
+  ] as const)
+    it(`says optional before the component is registered, as after: ${name}`, () => {
+      expect(markerAfter[name]).toContain("optional")
+      expect(markerBefore[name]).toBe(markerAfter[name])
+    })
+
   it("says nothing on a label in a field that is neither", () => {
     expect([
       markerBefore["neither, a label without a class"],
@@ -441,17 +467,28 @@ describe("the text that marks a field, before and after registration", () => {
  * A field with nothing in it that the component counts as a control is
  * left as it is: the label gets no class. So it has no look to wait for,
  * and is the browser's before registration too.
+ *
+ * A known limit: a field whose only control is in a field inside it.
+ * `label.css` gives the first label the look while any control is in the
+ * field: a selector cannot tell, at any depth, a control of the field from
+ * one in a field further in. The component warns about the markup,
+ * "found no control to connect". When the test passes, the limit is gone
+ * and `fails` comes off.
  */
 describe("a field without a control, before and after registration", () => {
   for (const [name, title] of [
     ["uncontrolled", "an element the reader can write in"],
+    ["nested", "its only control in a field inside it"],
     ["hidden", "a hidden input and a button"],
   ] as const)
-    it(`leaves the label looking as it did, and moves nothing, with ${title}`, () => {
-      expect(ownLabel(name).classList.contains("lt-label")).toBe(false)
-      expect(look(ownLabel(name))).toEqual(aloneBefore[name])
-      expect(moved(before[name], after[name])).toEqual([])
-    })
+    (name === "nested" ? it.fails : it)(
+      `leaves the label looking as it did, and moves nothing, with ${title}`,
+      () => {
+        expect(ownLabel(name).classList.contains("lt-label")).toBe(false)
+        expect(look(ownLabel(name))).toEqual(aloneBefore[name])
+        expect(moved(before[name], after[name])).toEqual([])
+      },
+    )
 
   it("never says optional about a field with only a hidden input", () => {
     expect([

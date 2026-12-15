@@ -1,6 +1,10 @@
 /// <reference path="../../../types/css.d.ts" />
 
+import { createElement as h } from "react"
+import { flushSync } from "react-dom"
+import { createRoot } from "react-dom/client"
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { userEvent } from "vitest/browser"
 
 import {
   expectNoAccessibilityViolations,
@@ -8,7 +12,14 @@ import {
   waitForPaint,
 } from "../../../testing/a11y"
 import { attr } from "../../../testing/markup"
-import { datastarPatch, REPLACEMENTS, replace } from "../../../testing/update"
+import { recipePage } from "../../../testing/recipe-pages"
+import { blocks } from "../../../testing/recipes"
+import {
+  datastarPatch,
+  morph,
+  REPLACEMENTS,
+  replace,
+} from "../../../testing/update"
 import { defineLtSuggestion, type LtSuggestion } from "./lt-suggestion"
 import { suggestion } from "./suggestion"
 
@@ -293,6 +304,34 @@ describe("lt-suggestion", () => {
 })
 
 /**
+ * The field in the Datastar tab of the documentation, read from the page.
+ * It was written out here once, with a "No matches" the tab did not have,
+ * and the tab's empty answer was drawn as a line two pixels high. Without
+ * its `data-on:`, since the test is the server and Datastar would ask this
+ * one for the matches.
+ */
+/** The server's answer to the Datastar tab: the list and the message, by their ids. */
+const answerFor = (field: Element) => (names: string[]) => {
+  const list = field.querySelector(".lt-suggestion__list") as HTMLElement
+  const empty = field.querySelector(".lt-suggestion__empty") as HTMLElement
+  datastarPatch(
+    `<ul class="lt-suggestion__list" id="${list.id}">${names.map((n) => `<li>${n}</li>`).join("")}</ul>` +
+      `<p class="lt-suggestion__empty" id="${empty.id}"${names.length > 0 ? " hidden" : ""}>No matches</p>`,
+  )
+}
+
+const DATASTAR_TAB = (() => {
+  const field = blocks(recipePage("suggestion"), {
+    tab: "Datastar",
+    lang: "html",
+  })
+    .join("\n")
+    .match(/<lt-suggestion[\s\S]*?<\/lt-suggestion>/)?.[0]
+  if (!field) throw new Error("found no <lt-suggestion> in the Datastar tab")
+  return field.replace(/\sdata-on:[^=]+="[^"]*"/g, "")
+})()
+
+/**
  * A prefiltered field that has not yet got anything to show.
  *
  * This is the markup from the Datastar tab in the documentation: the list is
@@ -308,19 +347,7 @@ describe("lt-suggestion waiting for the first answer", () => {
   })
 
   beforeEach(async () => {
-    const noKeys = suggestion({ id: "breaker", keys: [] })
-
-    mount(`
-      <lt-suggestion prefiltered>
-        <label ${attr(noKeys.label)}>Breaker</label>
-        <div>
-          <input ${attr(noKeys.control)} name="breaker">
-          <ul ${attr(noKeys.list)}></ul>
-          <p ${attr(noKeys.empty)}>No matches</p>
-          <span ${attr(noKeys.status)}></span>
-        </div>
-      </lt-suggestion>
-    `)
+    mount(DATASTAR_TAB)
     await paint()
   })
 
@@ -345,11 +372,35 @@ describe("lt-suggestion waiting for the first answer", () => {
     ).toBe("none")
   })
 
-  it("reports when the server has sent the list", async () => {
+  it("reports when the server has sent the list for what the user typed", async () => {
     const field = await paint()
+    const input = field.querySelector("input") as HTMLInputElement
+    const list = field.querySelector("[role='listbox']") as HTMLElement
+    const status = field.querySelector("[role='status']") as HTMLElement
+
+    // The user types first: a list nobody has searched in has no count to
+    // announce. The answer comes after the keystroke, and only the update
+    // tells the component how many there are.
+    await userEvent.click(input)
+    await userEvent.keyboard("c")
+    await paint()
+    expect(status.textContent).toBe("")
+    list.innerHTML = `
+      <li class="lt-suggestion__option" id="breaker-option-glasscutter" role="option">Glasscutter</li>
+      <li class="lt-suggestion__option" id="breaker-option-corkscrew" role="option">Corkscrew</li>
+    `
+    await paint()
+
+    expect(list.hidden).toBe(false)
+    expect(status.textContent).toBe("2 matches")
+  })
+
+  it("says nothing when the options arrive in a field focused but not typed in", async () => {
+    const field = await paint()
+    const input = field.querySelector("input") as HTMLInputElement
     const list = field.querySelector("[role='listbox']") as HTMLElement
 
-    // The way a patch would do it.
+    await userEvent.click(input)
     list.innerHTML = `
       <li class="lt-suggestion__option" id="breaker-option-glasscutter" role="option">Glasscutter</li>
       <li class="lt-suggestion__option" id="breaker-option-corkscrew" role="option">Corkscrew</li>
@@ -357,7 +408,201 @@ describe("lt-suggestion waiting for the first answer", () => {
     await paint()
 
     const status = field.querySelector("[role='status']") as HTMLElement
-    expect(status.textContent).toBe("2 matches")
+    expect(list.hidden).toBe(true)
+    expect(status.textContent).toBe("")
+  })
+
+  it("counts each answer to what the user typed", async () => {
+    const field = await paint()
+    const input = field.querySelector("input") as HTMLInputElement
+    const status = () =>
+      (field.querySelector("[role='status']") as HTMLElement).textContent
+    const answer = answerFor(field)
+
+    await userEvent.click(input)
+    await userEvent.keyboard("c")
+    answer(["Crowbar", "Crowfoot"])
+    await paint()
+    expect(status()).toBe("2 matches")
+    await userEvent.keyboard("r")
+    answer(["Crowbar"])
+    await paint()
+    expect(status()).toBe("One match")
+    await userEvent.keyboard("zzz")
+    answer([])
+    await paint()
+    expect(status()).toBe("No matches")
+  })
+
+  it("says a count that came while the list was closed when it opens", async () => {
+    // The user typed, and pressed Escape before the answer came. The status
+    // said "3 matches" beside a list of one, also when it was opened again.
+    const field = await paint()
+    const input = field.querySelector("input") as HTMLInputElement
+    const status = () =>
+      (field.querySelector("[role='status']") as HTMLElement).textContent
+    const answer = answerFor(field)
+
+    await userEvent.click(input)
+    await userEvent.keyboard("c")
+    answer(["Crowbar", "Crowfoot", "Corkscrew"])
+    await paint()
+    expect(status()).toBe("3 matches")
+    await userEvent.keyboard("r")
+    await userEvent.keyboard("{Escape}")
+    await paint()
+    answer(["Crowbar"])
+    await paint()
+    const closed = status()
+    await userEvent.keyboard("{ArrowDown}")
+    await paint()
+
+    // Emptied while the list was closed, and said when it opens again.
+    expect(input.getAttribute("aria-expanded")).toBe("true")
+    expect([closed, status()]).toEqual(["", "One match"])
+  })
+
+  it('shows "No matches" when the server answers with none', async () => {
+    const field = await paint()
+    const input = field.querySelector("input") as HTMLInputElement
+    const list = field.querySelector(".lt-suggestion__list") as HTMLElement
+    const empty = field.querySelector(".lt-suggestion__empty") as HTMLElement
+    expect(empty, "the tab has no empty message").not.toBeNull()
+    // The tab's comment says what the server sends: the list and the
+    // message, by their ids, in one answer.
+    const answer = (names: string[]) =>
+      datastarPatch(
+        `<ul class="lt-suggestion__list" id="${list.id}">${names.map((n) => `<li>${n}</li>`).join("")}</ul>` +
+          `<p class="lt-suggestion__empty" id="${empty.id}"${names.length > 0 ? " hidden" : ""}>No matches</p>`,
+      )
+
+    await userEvent.click(input)
+    await userEvent.keyboard("crow")
+    answer(["Crowbar", "Crowfoot"])
+    await paint()
+    await userEvent.keyboard("zzz")
+    answer([])
+    await paint()
+
+    const message = field.querySelector(".lt-suggestion__empty") as HTMLElement
+    expect(input.getAttribute("aria-expanded")).toBe("true")
+    expect(message.matches(":popover-open"), "No matches is not shown").toBe(
+      true,
+    )
+    expect(message.getBoundingClientRect().height).toBeGreaterThan(
+      field.querySelector(".lt-suggestion__list")?.getBoundingClientRect()
+        .height ?? 0,
+    )
+  })
+})
+
+/**
+ * A prefiltered field whose list is closed, and which the server sends
+ * again, as a failed form is answered. The count was announced over the
+ * closed list: "3 matches" to a search nobody had made, between the error
+ * summary's own messages.
+ */
+describe("lt-suggestion prefiltered, a list the server sends again", () => {
+  beforeAll(() => {
+    defineLtSuggestion()
+  })
+
+  const NAMES = ["Vesper", "Okoro", "Lindqvist"]
+  /** What `lt.suggestion()` writes for the names, as the server renders the form. */
+  const form = (names: string[], options: { open?: boolean } = {}) => {
+    const built = suggestion({
+      id: "handler",
+      keys: names.map((n) => n.toLowerCase()),
+      ...options,
+    })
+    return `<lt-suggestion id="handler-search" prefiltered${options.open ? " server-controlled" : ""}>
+      <label ${attr(built.label)}>Handler</label>
+      <input ${attr(built.control)} name="handler" value="Okoro">
+      <ul ${attr(built.list)}>${built.options.map((o, i) => `<li ${attr(o)}>${names[i]}</li>`).join("")}</ul>
+      <p ${attr(built.empty)} hidden>No matches</p>
+      <span ${attr(built.status)}></span>
+    </lt-suggestion>`
+  }
+  const status = () =>
+    (document.querySelector("[role='status']") as HTMLElement).textContent
+
+  for (const way of ["Datastar", "idiomorph", "innerHTML"] as const) {
+    it(`announces no count over a closed list, by ${way}`, async () => {
+      mount(
+        `${form(["Okoro"])}<input id="elsewhere" aria-label="Another field">`,
+      )
+      await paint()
+      ;(document.getElementById("elsewhere") as HTMLInputElement).focus()
+
+      if (way === "innerHTML")
+        (document.querySelector("[role='listbox']") as HTMLElement).innerHTML =
+          NAMES.map(
+            (n, i) =>
+              `<li class="lt-suggestion__option" id="handler-option-${i}" role="option" aria-selected="false">${n}</li>`,
+          ).join("")
+      else replace(way, "handler-search", form(NAMES))
+      await paint()
+      await waitForPaint()
+
+      const list = document.querySelector("[role='listbox']") as HTMLElement
+      expect(list.hidden, "the list stayed closed").toBe(true)
+      expect(status(), "a count over a closed list nobody searched").toBe("")
+    })
+  }
+
+  for (const way of ["Datastar", "idiomorph"] as const)
+    it(`says nothing when the form comes again after a search, by ${way}`, async () => {
+      mount(
+        `${form(["Okoro"])}<input id="elsewhere" aria-label="Another field">`,
+      )
+      await paint()
+      const input = document.querySelector(
+        "#handler-search input",
+      ) as HTMLInputElement
+      await userEvent.click(input)
+      await userEvent.keyboard("{Control>}a{/Control}V")
+      ;(document.querySelector("[role='listbox']") as HTMLElement).innerHTML =
+        NAMES.map(
+          (n, i) =>
+            `<li class="lt-suggestion__option" id="handler-option-${i}" role="option" aria-selected="false">${n}</li>`,
+        ).join("")
+      await paint()
+      expect(status()).toBe("3 matches")
+      await userEvent.keyboard("{Escape}")
+      ;(document.getElementById("elsewhere") as HTMLInputElement).focus()
+      await paint()
+
+      const heard: string[] = []
+      const watch = new MutationObserver(() => heard.push(status() ?? ""))
+      watch.observe(document.querySelector("#handler-search") as Node, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+      })
+      replace(way, "handler-search", form(NAMES))
+      await paint()
+      await waitForPaint()
+      watch.disconnect()
+
+      expect(heard.filter((text) => text !== "")).toEqual([])
+    })
+
+  it("announces the count when the server opens the list in the same answer", async () => {
+    mount(
+      form(["Okoro"], { open: false }).replace(
+        "prefiltered",
+        "prefiltered server-controlled",
+      ),
+    )
+    await paint()
+
+    datastarPatch(form(NAMES, { open: true }))
+    await paint()
+    await waitForPaint()
+
+    const list = document.querySelector("[role='listbox']") as HTMLElement
+    expect(list.hidden).toBe(false)
+    expect(status()).toBe("3 matches")
   })
 })
 
@@ -1086,6 +1331,110 @@ describe("the empty message when the app filters itself", () => {
   })
 })
 
+/*
+ * The recipe in suggestion.mdx, "When you filter the list yourself": the app
+ * searches on every value of the field and renders only the matches. Its
+ * listener can run before the web component's, or after it, and can answer
+ * at once or later.
+ */
+describe("lt-suggestion prefiltered by the app's own input listener", () => {
+  beforeAll(() => {
+    defineLtSuggestion()
+  })
+
+  const ALL = [
+    "Crowbar Ndiaye",
+    "Crowbar Halvard",
+    "Needle Morrow",
+    "Ash Quill",
+  ]
+
+  /** Mounts the field with the app's listener added before or after the component's. */
+  async function field(delay: number, first: boolean) {
+    const built = suggestion({ id: "breaker", keys: [] })
+    const holder = document.createElement("div")
+    holder.innerHTML = `
+      <lt-suggestion prefiltered>
+        <label ${attr(built.label)}>Breaker</label>
+        <input ${attr(built.control)} name="breaker">
+        <ul ${attr(built.list)}></ul>
+        <p ${attr(built.empty)}>No matches</p>
+        <span ${attr(built.status)}></span>
+      </lt-suggestion>`
+    const input = holder.querySelector("input") as HTMLInputElement
+    const list = holder.querySelector("ul") as HTMLElement
+    const search = () => {
+      const query = input.value.trim().toLowerCase()
+      const answer = () => {
+        const names = query
+          ? ALL.filter((n) => n.toLowerCase().includes(query))
+          : []
+        const keyed = suggestion({
+          id: "breaker",
+          keys: names.map((n) => n.toLowerCase().replace(" ", "-")),
+        })
+        list.innerHTML = keyed.options
+          .map((o, i) => `<li ${attr(o)}>${names[i]}</li>`)
+          .join("")
+      }
+      if (delay) setTimeout(answer, delay)
+      else answer()
+    }
+    if (first) input.addEventListener("input", search)
+    mount("").append(holder)
+    const host = await paint()
+    if (!first) input.addEventListener("input", search)
+    const status = host.querySelector("[role=status]") as HTMLElement
+    const writes: string[] = []
+    new MutationObserver(() =>
+      writes.push(`${status.textContent} (list hidden ${list.hidden})`),
+    ).observe(status, { childList: true, characterData: true, subtree: true })
+    return { input, list, status, writes }
+  }
+
+  for (const first of [true, false])
+    for (const delay of [0, 50]) {
+      const how = `the app's listener ${first ? "first" : "last"}, answering ${delay ? `${delay} ms later` : "at once"}`
+
+      it(`says the count while the user types, never over a closed list, ${how}`, async () => {
+        const { input, list, status, writes } = await field(delay, first)
+
+        input.focus()
+        await userEvent.keyboard("cro")
+        await new Promise((resolve) => setTimeout(resolve, delay + 50))
+        await paint()
+
+        expect(list.hidden, "the list did not open").toBe(false)
+        expect(status.textContent).toBe("2 matches")
+        expect(
+          writes.filter(
+            (w) => !w.startsWith(" ") && w.endsWith("(list hidden true)"),
+          ),
+          "said over a closed list",
+        ).toEqual([])
+      })
+
+      it(`announces no count after the choice, ${how}`, async () => {
+        // The choice writes the option's text in the field, which is a new
+        // search, and its answer has one match while the list is closed.
+        const { input, list, writes } = await field(delay, first)
+        input.focus()
+        await userEvent.keyboard("cro")
+        await new Promise((resolve) => setTimeout(resolve, delay + 50))
+        await paint()
+        writes.length = 0
+
+        await userEvent.keyboard("{ArrowDown}{Enter}")
+        await new Promise((resolve) => setTimeout(resolve, delay + 50))
+        await paint()
+
+        expect(input.value).toBe("Crowbar Ndiaye")
+        expect(list.hidden, "the list did not close on the choice").toBe(true)
+        expect(writes.filter((w) => !w.startsWith(" "))).toEqual([])
+      })
+    }
+})
+
 describe("lt-suggestion when a patch replaces the field or the list", () => {
   beforeAll(() => {
     defineLtSuggestion()
@@ -1231,6 +1580,355 @@ function controlledByReact(field: HTMLInputElement | HTMLTextAreaElement) {
   })
   return changes
 }
+
+const BREAKER_OPTIONS =
+  '<li data-value="LDG-117">Crowbar</li><li data-value="LDG-042">Needle</li>'
+
+/**
+ * A code an update writes back after the user has typed past the choice.
+ * The page says the code is empty when the text is not in the list, and the
+ * form sends "Crowbarx" with the code for Crowbar. idiomorph with
+ * `ignoreActiveValue` leaves the text of a field with focus, Datastar leaves
+ * a text whose `value` it sent before, and both write the server's code.
+ * React writes the hidden field's `defaultValue` again on every render.
+ * An open problem
+ * (h4-7): the cases marked `it.fails` are wrong today, and
+ * `lt-suggestion-code.browser.test.ts` has the rest of them.
+ */
+describe("lt-suggestion with a code from an update the user has typed past", () => {
+  beforeAll(() => {
+    defineLtSuggestion()
+  })
+
+  /** The form as the server sends it, with what it last received. */
+  const form = (text = "", code = "", list = BREAKER_OPTIONS) => `
+    <form id="order">
+      <lt-suggestion>
+        <label for="breaker">Breaker</label>
+        <input class="lt-input" id="breaker" name="breaker"${text ? ` value="${text}"` : ""}>
+        <input type="hidden" class="lt-suggestion__value" name="breaker-code"${code ? ` value="${code}"` : ""}>
+        <ul class="lt-suggestion__list">${list}</ul>
+        <span class="lt-sr-only" role="status"></span>
+      </lt-suggestion>
+    </form>`
+  const sent = () =>
+    Object.fromEntries(
+      new FormData(document.getElementById("order") as HTMLFormElement),
+    )
+  const settle = async () => {
+    await waitForPaint()
+    await waitForPaint()
+  }
+  const field = () => document.getElementById("breaker") as HTMLInputElement
+  const type = (text: string) => {
+    field().value = text
+    field().dispatchEvent(new Event("input", { bubbles: true }))
+  }
+
+  async function chooseThenTypePast() {
+    await settle()
+    field().focus()
+    ;(document.querySelector("li") as HTMLElement).click()
+    await settle()
+    expect(sent()).toEqual({ breaker: "Crowbar", "breaker-code": "LDG-117" })
+    type("Crowbarx")
+    expect(sent()).toEqual({ breaker: "Crowbarx", "breaker-code": "" })
+  }
+
+  /** What the form sends after the update, after leaving the field, and after a reset. */
+  async function afterwards() {
+    await settle()
+    const update = sent()
+    field().blur()
+    await settle()
+    const leaving = sent()
+    ;(document.getElementById("order") as HTMLFormElement).reset()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    await settle()
+    return { update, leaving, reset: sent() }
+  }
+  const typedPast = { breaker: "Crowbarx", "breaker-code": "" }
+
+  it.fails("empties the code idiomorph writes back under the text the user typed", async () => {
+    mount(form())
+    await chooseThenTypePast()
+    replace("idiomorph", "order", form("Crowbar", "LDG-117"))
+
+    // idiomorph leaves the `value` attribute of a field with focus as it
+    // was, empty here, so a reset empties both.
+    expect(await afterwards()).toEqual({
+      update: typedPast,
+      leaving: typedPast,
+      reset: { breaker: "", "breaker-code": "" },
+    })
+  })
+
+  it.fails("empties the code written back as React writes defaultValue", async () => {
+    mount(form("Crowbar", "LDG-117"))
+    await chooseThenTypePast()
+    ;(
+      document.querySelector(".lt-suggestion__value") as HTMLInputElement
+    ).setAttribute("value", "LDG-117")
+
+    // The reset brings the server's text back, and its code with it.
+    expect(await afterwards()).toEqual({
+      update: typedPast,
+      leaving: typedPast,
+      reset: { breaker: "Crowbar", "breaker-code": "LDG-117" },
+    })
+  })
+
+  it("keeps a new text and its code a Datastar patch sends together", async () => {
+    mount(form())
+    await chooseThenTypePast()
+    datastarPatch(form("Needle", "LDG-042"))
+    await settle()
+
+    expect(sent()).toEqual({ breaker: "Needle", "breaker-code": "LDG-042" })
+  })
+
+  /**
+   * The three updates "Text and code" in `suggestion.mdx` names, each of a
+   * whole element by its id. idiomorph is htmx's morph, with
+   * `ignoreActiveValue` off as both have it by default, and on.
+   */
+  const STACKS = {
+    Datastar: (_root: Element, html: string) => datastarPatch(html),
+    idiomorph: (root: Element, html: string) =>
+      morph(root, html, { ignoreActiveValue: false }),
+    "idiomorph with ignoreActiveValue": (root: Element, html: string) =>
+      morph(root, html),
+  }
+  type Stack = keyof typeof STACKS
+  const update = (stack: Stack, html: string) =>
+    STACKS[stack](document.getElementById("order") as Element, html)
+  const pick = async (n: number) => {
+    field().focus()
+    ;(document.querySelectorAll("li")[n] as HTMLElement).click()
+    await settle()
+  }
+
+  // What the page tells a server: while the user types, update only the list.
+  for (const stack of Object.keys(STACKS) as Stack[]) {
+    it(`keeps the pair when ${stack} updates only the list while the user types`, async () => {
+      mount(form("Crowbar", "LDG-117"))
+      const list = (items: string) => {
+        const html = `<ul class="lt-suggestion__list" id="breakers">${items}</ul>`
+        STACKS[stack](document.getElementById("breakers") as Element, html)
+      }
+      ;(document.querySelector("ul") as HTMLElement).id = "breakers"
+      await chooseThenTypePast()
+      list('<li data-value="LDG-117">Crowbar</li>')
+      await settle()
+      expect(sent()).toEqual(typedPast)
+      type("Ne")
+      list('<li data-value="LDG-042">Needle</li>')
+      await settle()
+      ;(document.querySelector("li") as HTMLElement).click()
+      await settle()
+      list(BREAKER_OPTIONS)
+      await settle()
+      expect(sent()).toEqual({ breaker: "Needle", "breaker-code": "LDG-042" })
+      field().blur()
+      await settle()
+      expect(sent()).toEqual({ breaker: "Needle", "breaker-code": "LDG-042" })
+    })
+  }
+
+  // The page's table: an update of the whole field writes its code, and its
+  // text as shown here. The server sends the pair the page was loaded with,
+  // after the user chose Needle and typed past it.
+  const oldPair = { breaker: "Needlex", "breaker-code": "LDG-117" }
+  const serversPair = { breaker: "Crowbar", "breaker-code": "LDG-117" }
+  const written: Record<Stack, { focus: object; blur: object }> = {
+    Datastar: { focus: oldPair, blur: oldPair },
+    idiomorph: { focus: serversPair, blur: serversPair },
+    "idiomorph with ignoreActiveValue": { focus: oldPair, blur: serversPair },
+  }
+  for (const stack of Object.keys(STACKS) as Stack[])
+    for (const where of ["focus", "blur"] as const)
+      it(`writes the code, and the text as the page says, when ${stack} updates the field (${where})`, async () => {
+        mount(form("Crowbar", "LDG-117"))
+        await settle()
+        await pick(1)
+        type("Needlex")
+        if (where === "blur") field().blur()
+        await settle()
+        update(stack, form("Crowbar", "LDG-117"))
+        await settle()
+
+        expect(sent()).toEqual(written[stack][where])
+      })
+
+  // The page's rule: send the field with the text and the code the request
+  // carried. That is right in every stack while the user waits, and can be
+  // wrong with Datastar and with ignoreActiveValue when the user typed while
+  // the answer was on its way.
+  for (const stack of Object.keys(STACKS) as Stack[]) {
+    it(`keeps the pair the request carried when ${stack} sends it back`, async () => {
+      mount(form("Crowbar", "LDG-117"))
+      await settle()
+      await pick(1)
+      type("Needlex")
+      await settle()
+      const request = sent()
+      expect(request).toEqual({ breaker: "Needlex", "breaker-code": "" })
+      update(stack, form("Needlex", ""))
+      await settle()
+      expect(sent()).toEqual(request)
+
+      await pick(1)
+      const chosen = sent()
+      expect(chosen).toEqual({ breaker: "Needle", "breaker-code": "LDG-042" })
+      update(stack, form("Needle", "LDG-042"))
+      await settle()
+      expect(sent()).toEqual(chosen)
+    })
+
+    const raced =
+      stack === "idiomorph"
+        ? serversPair
+        : { ...serversPair, breaker: "Crowbarx" }
+    it(`sends ${raced.breaker} with LDG-117 when the user typed while ${stack} brought the pair back`, async () => {
+      mount(form("Crowbar", "LDG-117"))
+      await settle()
+      await pick(0)
+      expect(sent()).toEqual(serversPair)
+      type("Crowbarx")
+      await settle()
+      update(stack, form("Crowbar", "LDG-117"))
+      await settle()
+
+      expect(sent()).toEqual(raced)
+    })
+  }
+
+  // The page: an empty code does not take a choice back. While the chosen
+  // text is in the field, the web component writes its code again, since a
+  // morph of a region rendered without the choice sends an empty code too.
+  // A server takes the choice back, as when the item is sold out, with an
+  // empty text through idiomorph, or with Datastar's `mode replace`.
+  async function chooseAndLeave() {
+    mount(form())
+    await settle()
+    await pick(0)
+    field().blur()
+    await settle()
+    expect(sent()).toEqual({ breaker: "Crowbar", "breaker-code": "LDG-117" })
+  }
+  const chosenPair = { breaker: "Crowbar", "breaker-code": "LDG-117" }
+  for (const stack of ["Datastar", "idiomorph"] as const)
+    it(`writes the chosen code again when ${stack} sends the text with an empty code`, async () => {
+      await chooseAndLeave()
+      update(stack, form("Crowbar", ""))
+      await settle()
+      expect(sent()).toEqual(chosenPair)
+    })
+
+  it("writes the chosen code again when Datastar sends an empty text, which it does not write", async () => {
+    await chooseAndLeave()
+    update("Datastar", form("", ""))
+    await settle()
+    expect(sent()).toEqual(chosenPair)
+  })
+
+  it("takes the choice back when idiomorph sends an empty text and an empty code", async () => {
+    await chooseAndLeave()
+    update("idiomorph", form("", ""))
+    await settle()
+    expect(sent()).toEqual({ breaker: "", "breaker-code": "" })
+  })
+
+  it("takes the choice back when Datastar replaces the field with an empty code", async () => {
+    await chooseAndLeave()
+    datastarPatch(form("Crowbar", ""), { selector: "#order", mode: "replace" })
+    await settle()
+    expect(sent()).toEqual({ breaker: "Crowbar", "breaker-code": "" })
+  })
+
+  it("keeps a code the server sends for a text that is in the list", async () => {
+    // The user typed a whole name without choosing it, and the server looked
+    // it up.
+    mount(form())
+    await settle()
+    field().focus()
+    type("Needle")
+    replace("idiomorph", "order", form("", "LDG-042"))
+    await settle()
+
+    expect(sent()).toEqual({ breaker: "Needle", "breaker-code": "LDG-042" })
+  })
+
+  it("keeps a pair the server rendered with an empty list", async () => {
+    mount(
+      form("Crowbar", "LDG-117", "").replace(
+        "<lt-suggestion>",
+        "<lt-suggestion prefiltered>",
+      ),
+    )
+    await settle()
+    field().focus()
+    field().blur()
+    await settle()
+
+    expect(sent()).toEqual({ breaker: "Crowbar", "breaker-code": "LDG-117" })
+  })
+
+  it.fails("does not take turns with React writing the old defaultValue", async () => {
+    const surface = mount("")
+    const App = ({ render }: { render: number }) =>
+      h(
+        "form",
+        { id: "order", "data-render": render },
+        h("lt-suggestion", null, [
+          h("label", { key: "label", htmlFor: "breaker" }, "Breaker"),
+          h("input", {
+            key: "text",
+            className: "lt-input",
+            id: "breaker",
+            name: "breaker",
+            defaultValue: "Crowbar",
+          }),
+          h("input", {
+            key: "code",
+            type: "hidden",
+            className: "lt-suggestion__value",
+            name: "breaker-code",
+            defaultValue: "LDG-117",
+          }),
+          h("ul", { key: "list", className: "lt-suggestion__list" }, [
+            h("li", { key: "a", "data-value": "LDG-117" }, "Crowbar"),
+            h("li", { key: "b", "data-value": "LDG-042" }, "Needle"),
+          ]),
+          h("span", { key: "status", className: "lt-sr-only", role: "status" }),
+        ]),
+      )
+    const root = createRoot(surface)
+    flushSync(() => root.render(h(App, { render: 0 })))
+    await chooseThenTypePast()
+
+    const code = document.querySelector(".lt-suggestion__value") as HTMLElement
+    const writes: Array<string | null> = []
+    const watch = new MutationObserver((records) => {
+      for (const _ of records) writes.push(code.getAttribute("value"))
+    })
+    watch.observe(code, { attributeFilter: ["value"] })
+    for (const render of [1, 2, 3]) {
+      flushSync(() => root.render(h(App, { render })))
+      await settle()
+    }
+    const after = writes.length
+    await settle()
+
+    expect(sent()).toEqual(typedPast)
+    // At most React's write and the emptying for each render, and nothing
+    // more once React has stopped.
+    expect(after).toBeLessThanOrEqual(6)
+    expect(writes.length).toBe(after)
+    watch.disconnect()
+    root.unmount()
+  })
+})
 
 describe("lt-suggestion with a field React controls", () => {
   beforeAll(() => {

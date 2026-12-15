@@ -17,7 +17,7 @@
 //! on a hole in an anatomy (`generate-manifest.ts`), and
 //! `check-design-tool.ts` holds the two to each other.
 
-use crate::diagnose::{is_templated_content, tag_end};
+use crate::diagnose::is_templated_content;
 use crate::references::{value, Node};
 use crate::text::{contains_str, equals, lowercase};
 use crate::types::*;
@@ -80,11 +80,11 @@ pub(crate) fn check_nesting(source: &[u16], nodes: &[Node]) -> Vec<Finding> {
     let conditional = |outer: usize, inner: usize| {
         let (o, i) = (&nodes[outer], &nodes[inner]);
         // A condition on either tag, or anywhere between them.
-        let to = tag_end(source, i.name_end).map_or(i.name_end, |e| e + 1);
+        let to = i.end + 1;
         let tags = lowercase(&source[o.name_start..to]);
         // Template syntax only after the outer tag, so a value it binds, as
         // href="{{url}}", is not taken for a condition.
-        let from = tag_end(source, o.name_end).map_or(o.name_end, |e| e + 1);
+        let from = o.end + 1;
         let between = &source[from.min(i.name_start)..i.name_start];
         CONDITIONS.iter().any(|c| contains_str(&tags, c)) || is_templated_content(between)
     };

@@ -1,6 +1,8 @@
 import {
   defineElement,
   derivedParts,
+  documentOf,
+  formStops,
   HostElement,
   isServerControlled,
   type Ownership,
@@ -12,6 +14,7 @@ import {
   warnAboutCopiedMark,
   warnAboutMarkup,
   watcher,
+  windowOf,
 } from "../../host-element.js"
 export const LT_TABS_TAG = "lt-tabs" as const
 
@@ -376,6 +379,22 @@ export class LtTabs extends HostElement {
    * document.
    */
   private root?: Document | ShadowRoot
+  /** The document the listeners are on, and its window. See `documentOf()`. */
+  private page?: Document
+  private view?: Window
+  /**
+   * A form the reader sent selects the tab of the first field it stops on,
+   * also under `server-controlled`, like a click, until the server answers.
+   * A field in the selected panel is the browser's to show.
+   */
+  private readonly stops = formStops((field) => {
+    const index = this.tabs.findIndex((tab) =>
+      this.panelFor(tab)?.contains(field),
+    )
+    if (index < 0 || index === this.markedIndex) return false
+    this.select(index)
+    return index === this.markedIndex
+  })
 
   connectedCallback(): void {
     /*
@@ -392,13 +411,16 @@ export class LtTabs extends HostElement {
     // Find in page, or a link to something in a panel hidden with
     // `until-found`. On the document, not on the host: a panel can be outside
     // `<lt-tabs>`, and then the event never reaches the host.
-    document.addEventListener("beforematch", this.handleBeforematch, true)
+    this.page = documentOf(this)
+    this.page.addEventListener("beforematch", this.handleBeforematch, true)
     const root = this.getRootNode() as Document | ShadowRoot
-    if (root !== document) {
+    if (root !== this.page) {
       this.root = root
       root.addEventListener("beforematch", this.handleBeforematch, true)
     }
-    window.addEventListener("hashchange", this.handleHashchange)
+    this.view = windowOf(this)
+    this.view.addEventListener("hashchange", this.handleHashchange)
+    this.stops.start(this)
     this.watch.start(this)
     this.sync()
   }
@@ -422,10 +444,13 @@ export class LtTabs extends HostElement {
     this.watch.stop()
     this.removeEventListener("click", this.handleClick, true)
     this.removeEventListener("keydown", this.handleKeydown, true)
-    document.removeEventListener("beforematch", this.handleBeforematch, true)
+    this.page?.removeEventListener("beforematch", this.handleBeforematch, true)
+    this.view?.removeEventListener("hashchange", this.handleHashchange)
+    this.page = undefined
+    this.view = undefined
     this.root?.removeEventListener("beforematch", this.handleBeforematch, true)
     this.root = undefined
-    window.removeEventListener("hashchange", this.handleHashchange)
+    this.stops.stop()
     // If the element is connected again, the address is read again.
     this.started = false
   }
@@ -619,7 +644,7 @@ export class LtTabs extends HostElement {
   private watchedIds(panels: HTMLElement[]): Set<string> {
     const ids = new Set<string>()
     if (!this.started) {
-      const hash = location.hash.slice(1)
+      const hash = windowOf(this).location.hash.slice(1)
       if (hash !== "") ids.add(hash)
       const plain = decoded(hash)
       if (plain !== null) ids.add(plain)
@@ -753,7 +778,7 @@ export class LtTabs extends HostElement {
     // through the memory, so a new connection does not take the web
     // component's writes for the server's.
     const tabs = this.tabs
-    const hash = location.hash.slice(1)
+    const hash = windowOf(this).location.hash.slice(1)
     const loading =
       !this.started &&
       tabs.length > 0 &&
@@ -797,7 +822,7 @@ export class LtTabs extends HostElement {
      * each of them gave the panel its name in every round, and the observer
      * called itself forever.
      */
-    const named = new Set<HTMLElement>()
+    const named = new Map<HTMLElement, HTMLElement>()
     for (const tab of this.tabs) {
       if (!tab.hasAttribute("role")) {
         this.roledByMe.write(tab, "role", "tab")
@@ -809,10 +834,25 @@ export class LtTabs extends HostElement {
       if (!panel.hasAttribute("role")) {
         this.roledByMe.write(panel, "role", "tabpanel")
       }
-      if (named.has(panel)) continue
-      named.add(panel)
-      this.name(panel, tab)
+      if (!named.has(panel)) named.set(panel, tab)
     }
+    /*
+     * Every name is read before any is written. A name reads the style, to
+     * leave out what is hidden, and a read after a write makes the browser
+     * work out the style of the page again: once per tab, when the names
+     * were read and written tab by tab. A thousand tabs took twelve seconds
+     * to register in Chromium.
+     */
+    const names = [...named].map(([panel, tab]) => {
+      const heading = panel.querySelector<HTMLElement>(HEADING_SELECTOR)
+      return {
+        panel,
+        heading,
+        tabName: accessibleName(tab),
+        headingName: heading ? nameAsReferenced(heading) : null,
+      }
+    })
+    for (const name of names) this.name(name)
   }
 
   /**
@@ -831,12 +871,21 @@ export class LtTabs extends HostElement {
    * without a match is ignored when the name is computed, and then
    * `aria-label` applies.
    */
-  private name(panel: HTMLElement, tab: HTMLElement): void {
+  private name({
+    panel,
+    heading,
+    tabName,
+    headingName,
+  }: {
+    panel: HTMLElement
+    heading: HTMLElement | null
+    tabName: string
+    headingName: string | null
+  }): void {
     const ownLabel = this.labelOwn.written(panel, "aria-label")
     const label = panel.getAttribute("aria-label")
     if (label !== null && label !== ownLabel) return
 
-    const tabName = accessibleName(tab)
     const named = panel.getAttribute("aria-labelledby")
     const remembered = this.headingIds.get(panel)
     if (named !== null && named !== remembered) {
@@ -851,8 +900,7 @@ export class LtTabs extends HostElement {
       this.dropOwnLabel(panel)
       return
     }
-    const heading = panel.querySelector<HTMLElement>(HEADING_SELECTOR)
-    if (heading && nameAsReferenced(heading) === tabName) {
+    if (heading && headingName === tabName) {
       this.dropOwnLabel(panel)
       // If the reference is the web component's, and the heading lost its id
       // in a morph, it gets the same one back.
@@ -900,19 +948,43 @@ export class LtTabs extends HostElement {
    * not count, see `selectedOwn`. `aria-selected` first. When that is missing, as in
    * markup written without JavaScript, `hidden` on the panels says the same:
    * the first panel the server shows belongs to the selected tab. If the
-   * markup says nothing, or hides every panel, it is the first, which is what
-   * a tab list starts on anyway.
+   * markup says nothing, it is the first, which is what a tab list starts on
+   * anyway.
+   *
+   * The first panel in the document, not the panel of the first tab, and the
+   * first tab that leads to it. That is the panel `tabs.css` shows before the
+   * web component is registered, and the one the page says is selected. With
+   * the tabs in another order than the panels, the panel of the first tab was
+   * selected, and the panel shown changed at registration.
+   *
+   * A disabled tab is passed over, as `select()` passes it: the first panel
+   * whose tab can be selected wins, and when no shown panel has one, the
+   * first tab that can be selected. The tab of the first panel was taken
+   * whether it was disabled or not. `aria-selected` from the server is its
+   * word, and stays.
    */
   private get derivedIndex(): number {
     const tabs = this.tabs
     const marked = tabs.findIndex((tab) => this.serverSelected(tab) === "true")
     if (marked >= 0) return marked
 
-    const shown = tabs.findIndex((tab) => {
+    let first: HTMLElement | undefined
+    let index = -1
+    tabs.forEach((tab, at) => {
+      if (this.isDisabled(tab)) return
       const panel = this.panelFor(tab)
-      return panel !== null && this.serverHidden(panel) === null
+      if (panel === null || this.serverHidden(panel) !== null) return
+      if (
+        first === undefined ||
+        panel.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING
+      ) {
+        first = panel
+        index = at
+      }
     })
-    return shown < 0 ? 0 : shown
+    if (index >= 0) return index
+    const enabled = tabs.findIndex((tab) => !this.isDisabled(tab))
+    return enabled < 0 ? 0 : enabled
   }
 
   /**
@@ -982,7 +1054,16 @@ export class LtTabs extends HostElement {
       // The server marked a tab itself. Then that applies, and the panels and
       // the tab stop are written to match it, even when nothing else gave the
       // observer another round.
+      //
+      // What stands now is the server's word, read afresh as `releasePending()`
+      // does. The memory held the first render's `aria-selected="true"` on the
+      // first tab, since the component's own `"false"` there was still marked,
+      // and an answer written as attributes, as React's commit writes only
+      // what changed, landed on the first tab. A morph strips the mark, and
+      // was right.
       if (this.markedIndex >= 0) {
+        this.selectedOwn = ownership(this)
+        this.hiddenOwn = ownership(this)
         const marked = this.derivedIndex
         this.apply(marked)
         this.alignAddress(marked)
@@ -1113,14 +1194,22 @@ export class LtTabs extends HostElement {
     const panel = event.target
     const index = this.tabs.findIndex((tab) => this.panelFor(tab) === panel)
     if (index < 0 || !(panel instanceof Element)) return
+    // After an event from a script the browser reveals nothing, and the web
+    // component shows the panel as it selects the tab. A script that sends
+    // the event, as `<lt-error-summary>` does before it moves the focus into
+    // the panel, then finds it shown, also when the server wrote plain
+    // `hidden`, which the browser never reveals. The panel used to be left
+    // to the next round, and the focus came too early.
+    if (!event.isTrusted) {
+      this.select(index)
+      return
+    }
     // The browser removes `hidden` on the panel itself, see `revealing`.
     this.revealing = panel
     try {
       this.select(index)
     } finally {
-      // After an event from a script, the browser reveals nothing.
-      if (event.isTrusted) setTimeout(() => this.revealed(panel), 0)
-      else this.revealing = undefined
+      setTimeout(() => this.revealed(panel), 0)
     }
   }
 
@@ -1147,7 +1236,7 @@ export class LtTabs extends HostElement {
    * as `#attachments`, or something inside it, such as a heading in the panel.
    */
   private get addressIndex(): number {
-    const hash = location.hash.slice(1)
+    const hash = windowOf(this).location.hash.slice(1)
     if (!hash) return -1
     const target = this.byFragment(hash)
     if (!target) return -1
@@ -1183,6 +1272,7 @@ export class LtTabs extends HostElement {
     // Resolved against the page's address, not against `<base>`: with
     // `<base href="/">`, which Angular has, the path was replaced silently,
     // and with a `<base>` to another origin `replaceState` threw.
+    const { location, history } = windowOf(this)
     const url = new URL(tab.getAttribute("href") ?? "", location.href).href
     try {
       history.replaceState(history.state, "", url)
@@ -1370,6 +1460,23 @@ export class LtTabs extends HostElement {
       if (shown && tabindex === null) setAttr(panel, "tabindex", "0")
       else if (!shown && tabindex === "0") setAttr(panel, "tabindex", null)
     }
+
+    /*
+     * The focus was in a panel that is hidden now: the server moved the user
+     * on to another tab, or the app selected one. The browser's focus fixup
+     * dropped the focus on `<body>`, and a keyboard or screen reader user was
+     * left at the top of the page with nothing said. In WebKit the next keys
+     * even went into the hidden field. The selected tab is where the user
+     * goes on from, with Tab into its panel, as `<lt-rows>` gives the focus
+     * to the opener of a record the server closes. A focus anywhere else
+     * stays where it is.
+     */
+    const active = (this.getRootNode() as Document | ShadowRoot).activeElement
+    if (
+      active &&
+      [...panels].some(([panel, shown]) => !shown && panel.contains(active))
+    )
+      tabs[stop]?.focus({ preventScroll: true })
   }
 }
 

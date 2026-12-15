@@ -15,6 +15,8 @@ import no.lotek.html.lt
 /** Every page of the app. [at] is the address of the page. */
 fun HTML.page(at: String, heading: String, content: FlowContent.() -> Unit) {
     lang = "en"
+    // The browser's own parts, such as the scrollbars, follow the system too.
+    attributes["data-theme"] = "auto"
     head {
         meta(charset = "utf-8")
         meta(name = "viewport", content = "width=device-width, initial-scale=1")
@@ -129,7 +131,6 @@ private fun HEAD.layout() = style {
           main { padding-inline: var(--lt-spacing-8); border-block-start: 0; }
         }
 
-        html { color-scheme: light dark; }
         body {
           margin: 0;
           background: var(--lt-color-neutral-canvas);

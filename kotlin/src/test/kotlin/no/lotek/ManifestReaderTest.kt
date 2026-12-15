@@ -317,6 +317,7 @@ class ManifestReaderTest {
                             c.attributes.mapValues { (_, v) ->
                                 when (v) {
                                     is ManifestAnatomyAttribute.Fixed -> v.value
+                                    is ManifestAnatomyAttribute.When -> mapOf("when" to v.option)
                                     is ManifestAnatomyHole -> holeJson(v)
                                 }
                             },
@@ -407,7 +408,7 @@ class ManifestReaderTest {
         assertEquals(
             listOf(
                 "dialog.titleId", "errorSummary.id", "errorSummary.titleId", "field.errorId", "field.helpId", "field.id", "field.warningId", "navigation.id", "popover.id",
-                "sessionTimeout.titleId", "suggestion.errorId", "suggestion.helpId", "suggestion.id", "suggestion.keys", "suggestion.warningId", "tabs.id", "tabs.keys", "term.id",
+                "sessionTimeout.descriptionId", "sessionTimeout.titleId", "suggestion.errorId", "suggestion.helpId", "suggestion.id", "suggestion.keys", "suggestion.warningId", "tabs.id", "tabs.keys", "term.id",
             ),
             stable.sorted(),
             "the options that are an id which must be the same on every render",

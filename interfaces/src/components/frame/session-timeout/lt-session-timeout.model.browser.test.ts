@@ -17,8 +17,8 @@
  * page and the doc comments promise: the warning opens at `warn-at` seconds
  * without activity and the session expires at `expires-at`; activity counts
  * only while the warning is closed and the session is not over; the warning
- * is announced as it opens and at 2 minutes, 1 minute, 30 and 10 seconds
- * left; `session-activity` comes at the start of an interval and at its end
+ * is described with the time as it opens, and announced at 2 minutes, 1
+ * minute, 30 and 10 seconds left; `session-activity` comes at the start of an interval and at its end
  * when the user did something since, never while the warning shows; after
  * `session-expired` and `session-logout` nothing happens until `extend()` or
  * `reset()`. The component's own clock is not read: the test's clock says
@@ -44,6 +44,7 @@ import {
   exploreSequences,
   exploreStates,
   type Model,
+  pointer,
   settle,
   unchecked,
 } from "../../../testing/model"
@@ -199,6 +200,12 @@ type Info = {
   name: string
   /** What the component must write for the name: nothing, or the heading's id and the reference. */
   named: "labelledby" | "label" | "heading"
+  /**
+   * The dialog is described by the description the component fills: its
+   * `aria-describedby` points at it, or there is none and the component
+   * writes it.
+   */
+  described: boolean
   ids: Set<string>
   /** The paragraph as the status must read it, with the duration in place of the number. */
   sentence(duration: string): string
@@ -233,6 +240,15 @@ function info(html: string): Info {
       ? flat(t.content.getElementById(labelledby)?.textContent)
       : (label ?? flat(heading?.textContent)),
     named: labelledby ? "labelledby" : label ? "label" : "heading",
+    described: (() => {
+      const description = d.querySelector(LT_SESSION_TIMEOUT_PARTS.description)
+      const describedBy = d.getAttribute("aria-describedby")
+      return (
+        description !== null &&
+        (describedBy === null ||
+          describedBy.split(/\s+/).includes(description.id))
+      )
+    })(),
     ids: new Set([...t.content.querySelectorAll("[id]")].map((e) => e.id)),
     sentence: (duration) => flat(`${beforeCount}${duration}${afterCount}`),
     inner: host.innerHTML,
@@ -241,6 +257,15 @@ function info(html: string): Info {
 const INFO = Object.fromEntries(
   Object.entries(VERSIONS).map(([name, html]) => [name, info(html)]),
 )
+/*
+ * Every version describes the dialog, and so does a mix of two, since each
+ * has the description with the same id: the warning then opens with the
+ * time in the description and the status empty. A version without it would
+ * need the model to tell the two apart.
+ */
+for (const [name, v] of Object.entries(INFO))
+  if (!v.described)
+    throw new Error(`the version "${name}" does not describe its dialog`)
 
 /** The number as the dialog shows it. */
 const clock = (s: number) =>
@@ -399,6 +424,10 @@ type Context = {
   count: string | null
   /** What the status must say, or null when a morph mixed the paragraph from two versions. */
   status: string | null
+  /** What the dialog's description must say, or null when it cannot be told. */
+  description: string | null
+  /** The seconds left at the last announcement, which the description says while the warning shows. */
+  describedLeft: number | null
   /** Where the focus goes back to when the warning closes. */
   returnTo: "field" | "body" | null
   /**
@@ -425,6 +454,8 @@ const INITIAL: Context = {
   previousLeft: null,
   count: null,
   status: "",
+  description: "",
+  describedLeft: null,
   returnTo: null,
   interrupted: false,
   seenActivity: null,
@@ -498,8 +529,16 @@ function tick(c: Context, out: Expectation) {
     announce(c, left, out)
 }
 
-function announce(c: Context, left: number, out: Expectation) {
+/**
+ * The sentence goes in the description, and in the status too, except as
+ * the warning opens: the dialog is read with its description then, and the
+ * status as well said it twice.
+ */
+function announce(c: Context, left: number, out: Expectation, opens = false) {
   const sentence = c.body === null ? null : INFO[c.body].sentence(spoken(left))
+  c.description = sentence
+  c.describedLeft = left
+  if (opens) return
   c.status = sentence
   out.announced.push(sentence)
 }
@@ -511,7 +550,7 @@ function open(c: Context, left: number, out: Expectation) {
   // Activity before the warning is already in the clock, and none is
   // reported while it shows.
   c.pending = false
-  announce(c, left, out)
+  announce(c, left, out, true)
   /*
    * A warning whose dialog the server replaced while it showed never
    * closed: the user has been warned the whole time, so the focus still
@@ -529,6 +568,8 @@ function open(c: Context, left: number, out: Expectation) {
 function close(c: Context, out: Expectation) {
   c.phase = "quiet"
   c.status = ""
+  c.description = ""
+  c.describedLeft = null
   out.focus = c.returnTo
   out.closed = true
   c.returnTo = null
@@ -672,6 +713,7 @@ function predict(c0: Context, step: Step): Expectation {
     // The host and its numbers stay; the dialog is new, closed and empty.
     c.body = step.send
     c.status = ""
+    c.description = ""
     c.count = null
     if (c.phase === "open") {
       c.phase = "quiet"
@@ -692,6 +734,15 @@ function predict(c0: Context, step: Step): Expectation {
   c.host = step.send
   c.body = kept ? (c0.body === step.send ? step.send : null) : step.send
   c.status = c.body === null ? null : ""
+  /*
+   * The description comes back empty too, and the component writes it again
+   * while the warning shows, from the last time announced.
+   */
+  c.description = kept
+    ? null
+    : c.phase === "open" && c.describedLeft !== null
+      ? INFO[step.send].sentence(spoken(c.describedLeft))
+      : ""
   if (c.phase === "open") c.count = null
   return out
 }
@@ -768,7 +819,7 @@ async function apply(step: Step): Promise<void> {
     case "click field":
       // Behind a modal dialog the field is inert, and Playwright would wait
       // for it in vain.
-      if (!modal) await userEvent.click(field())
+      if (!modal) await pointer.click(field())
       break
     case "scroll panel": {
       // A real scroll, which the browser reports in the next frame; it does
@@ -790,7 +841,7 @@ async function apply(step: Step): Promise<void> {
       // without `open` is hidden, and Playwright would wait for its button
       // in vain; the invariants report that dialog.
       if (modal && d?.open)
-        await userEvent.click(
+        await pointer.click(
           d?.querySelector(
             `button[value="${step.user === "click stay" ? "extend" : "logout"}"]`,
           ) as HTMLButtonElement,
@@ -877,6 +928,7 @@ const seen = {
   announced: 0,
   quiet: 0,
   status: 0,
+  described: 0,
   warn: 0,
   extend: 0,
   logout: 0,
@@ -991,9 +1043,10 @@ function violations(
   }
 
   /*
-   * The announcements: the paragraph with the duration spoken, as the
-   * warning opens and at 2 minutes, 1 minute, 30 and 10 seconds left, and
-   * at no other moment. The status says the last one until the warning
+   * The announcements: the paragraph with the duration spoken, at 2
+   * minutes, 1 minute, 30 and 10 seconds left, and at no other moment. As
+   * the warning opens the sentence is the dialog's description, and the
+   * status stays empty. The status says the last one until the warning
    * closes, which empties it.
    */
   if (e.announced.length > 0) seen.announced++
@@ -1015,6 +1068,21 @@ function violations(
     seen.status++
     if (after.status !== now.status)
       problems.push(`the status says "${after.status}", not "${now.status}"`)
+  }
+
+  /*
+   * The time is read with the warning as it opens: an alertdialog is read
+   * with its name and description, and the description is the last
+   * sentence, from a hidden element of its own, also after a morph sent it
+   * empty. The status alone said nothing in Firefox and VoiceOver, since it
+   * is filled before the dialog opens.
+   */
+  if (after.modal && now.description !== null && dialogs.length === 1) {
+    seen.described++
+    if (dialogs[0].description !== now.description)
+      problems.push(
+        `the warning is described as "${dialogs[0].description}", not "${now.description}"`,
+      )
   }
 
   /*
@@ -1289,6 +1357,8 @@ const model: Model<Step, Snapshot, Context> = {
       c.previousLeft,
       c.count === null,
       c.status === null,
+      c.description === null,
+      c.describedLeft,
       c.returnTo,
       c.interrupted,
       c.titleId,

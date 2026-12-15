@@ -8,7 +8,7 @@ val field = Lt.field(id = "fixer", required = RequiredMarker.TEXT, error = true,
 
 """
 <label ${field.label.toHtml()}>Fixer's address</label>
-<input ${(Lt.input(type = InputType.EMAIL, state = field.state) + field.control).toHtml()}>
+<input ${(Lt.input(type = InputType.EMAIL) + field.control).toHtml()}>
 <p ${(Lt.errorText() + field.error).toHtml()}>Enter the fixer's address, for example fixer@relay.example.</p>
 """
 ```
@@ -115,10 +115,26 @@ java -jar cli/build/libs/lotek.jar --help
 
 ## The Gradle plugin
 
-`gradle-plugin/` is the plugin `io.github.markusaugust.lo-tek`, with
+`gradle-plugin/` is the plugin `no.sobernetics.lo-tek`, with
 `lotekCheck`, `lotekTheme` and `lotekManifest`. It runs the CLI
 from `cli/` in the Gradle process. `LotekPluginTest` runs it in a
 small project with Gradle TestKit, also with the configuration cache.
+
+## The promise check
+
+`promise/` holds every later version to the last release, as the top of
+`interfaces/CHANGELOG.md` promises. At a release `./gradlew writeReleased`
+writes `../released/jvm/`: a Kotlin program that calls every public function
+of `no.lotek` and `no.lotek.html` with named arguments, a Java program that
+calls every public method by position with every arity `@JvmOverloads`
+gives, and the Java compiled against the released jars as `consumer.jar`.
+The same command writes `../released/gradle/`, a build that uses every task
+and property of the plugin, from `gradle-plugin`. `./gradlew test` compiles
+the two programs against the jars as they are, runs `consumer.jar` against
+them, runs the released build cases through `Lt` and runs the build with
+TestKit. Each fault is one line, and the compilers, the JVM and Gradle
+decide what is one. Before the first record, at `1.0.0-rc.1`, there is
+nothing to check against.
 
 ## Running
 
@@ -130,7 +146,7 @@ cd kotlin && ./gradlew test -Plotek.package=../interfaces
 The build needs only Java. Everything the package consists of comes from the npm package
 `@lo-tek/interfaces` with the version in `gradle.properties`: the core and
 the CLI as WebAssembly, the manifest, the rulebooks and the files for
-the WebJar. `io.github.markusaugust:lo-tek-interfaces` and `@lo-tek/interfaces` with
+the WebJar. `no.sobernetics:lo-tek-interfaces` and `@lo-tek/interfaces` with
 the same version are therefore built from the same files.
 
 With nothing more, the version is fetched from npm, and the file is compared with the integrity

@@ -34,10 +34,15 @@
     pointer-events: none;
   }
 
+  /* The bubble takes the pointer, so it can be moved into and stays while
+     the pointer is on it (WCAG 1.4.13). `--lt-tooltip-pointer-events: none`
+     lets the pointer through the bubble and the bridge to it, for a bubble
+     that lies over what the pointer moves on to and only repeats what can
+     be seen, as on the bars of the theme builder's sheet. */
   .lt-tooltip:is(:hover, :focus-within) .lt-tooltip__bubble {
     display: block;
     opacity: 1;
-    pointer-events: auto;
+    pointer-events: var(--lt-tooltip-pointer-events, auto);
   }
 
   /* The bubble stands centred above the trigger, and part of it can end up
@@ -67,6 +72,7 @@
     inset-inline: 0;
     inset-block-end: 100%;
     block-size: var(--lt-spacing-2);
+    pointer-events: var(--lt-tooltip-pointer-events, auto);
   }
 
   /* Where the browser can place the bubble against the trigger, it keeps it
@@ -129,6 +135,7 @@
       margin-block-start: anchor-size(--lt-tooltip-bubble block);
       position-try-fallbacks: flip-block;
       visibility: hidden;
+      pointer-events: var(--lt-tooltip-pointer-events, auto);
     }
 
     .lt-tooltip:dir(ltr):is(:hover, :focus-within)::after {

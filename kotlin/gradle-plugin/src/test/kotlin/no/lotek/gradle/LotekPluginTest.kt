@@ -38,7 +38,7 @@ class LotekPluginTest {
             """
             plugins {
                 base
-                id("io.github.markusaugust.lo-tek")
+                id("no.sobernetics.lo-tek")
             }
 
             lotek {

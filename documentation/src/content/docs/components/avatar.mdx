@@ -6,7 +6,7 @@ description: Profile picture or initials. A CSS component with two classes and n
 import Example from "../../../components/Example.astro"
 import ScreenReaderContract from "../../../components/ScreenReaderContract.astro"
 
-A round picture of a person, or their initials. The name itself has to stand beside the picture, or be the text of the picture when it stands alone.
+A picture of a person or an organisation, or their initials. The name itself has to stand beside the picture, or be the text of the picture when it stands alone.
 
 ## How to use it
 
@@ -52,9 +52,9 @@ import no.lotek.*
 import no.lotek.html.lt
 
 fun FlowContent.avatars() {
-    span { lt(Lt.avatar(size = Size.SMALL)); attributes["aria-hidden"] = "true"; +"DP" }
+    span { lt(Lt.avatar(size = AvatarSize.SMALL)); attributes["aria-hidden"] = "true"; +"DP" }
     span { lt(Lt.avatar()); attributes["aria-hidden"] = "true"; +"DP" }
-    span { lt(Lt.avatar(size = Size.LARGE)); attributes["aria-hidden"] = "true"; +"DP" }
+    span { lt(Lt.avatar(size = AvatarSize.LARGE)); attributes["aria-hidden"] = "true"; +"DP" }
     span { lt(Lt.avatar(variant = AvatarVariant.SQUARE)); attributes["aria-hidden"] = "true"; +"NS" }
 }
 ```
@@ -97,7 +97,7 @@ When the picture stands alone, its `alt` has to say who it is:
 <p>Dead Pixel, Nine Volt and Cold Kettle have decks in the queue</p>
 `} />
 
-The first picture in the list is the one furthest to the right. Write `role="list"` on the list, since Safari does not count a list without bullets as a list.
+The first picture in the list is last in the row. Write `role="list"` on the list, since Safari does not count a list without bullets as a list.
 
 ## Classes you can style
 

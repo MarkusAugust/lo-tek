@@ -1,5 +1,6 @@
 import { playwright } from "@vitest/browser-playwright"
 import { defineConfig } from "vitest/config"
+import { emulateColorScheme } from "./scripts/emulate-color-scheme"
 import { firefoxLaunch } from "./scripts/firefox-launch"
 
 export default defineConfig({
@@ -8,6 +9,9 @@ export default defineConfig({
     // The model tests run on their own, before a pull request:
     // `vitest.model.config.ts`.
     exclude: ["src/**/*.model.browser.test.ts"],
+    // One browser run at a time on the machine. The run waits here for
+    // another one to finish, and says which.
+    globalSetup: ["./scripts/test-slot-setup.ts"],
     browser: {
       enabled: true,
       provider: playwright(),
@@ -51,6 +55,8 @@ export default defineConfig({
       // piled up. The error message says the same. Set it back to true if you
       // ever need the image.
       screenshotFailures: false,
+      // What the page reads from `prefers-color-scheme`, in all three engines.
+      commands: { emulateColorScheme },
     },
   },
 })

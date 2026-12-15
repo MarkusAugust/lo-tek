@@ -14,9 +14,8 @@
       }
 
       function applyTheme() {
-        const theme = storedTheme()
-        if (theme) document.documentElement.dataset.theme = theme
-        else delete document.documentElement.dataset.theme
+        // "auto" when nothing is stored, so the browser's own parts follow the system.
+        document.documentElement.dataset.theme = storedTheme() ?? "auto"
       }
 
       applyTheme()
@@ -39,6 +38,11 @@
         gap: var(--lt-spacing-5);
         max-inline-size: 34rem;
         padding: var(--lt-spacing-5);
+      }
+
+      /* As wide as the page and no wider, also with large text. */
+      main > .lt-card {
+        align-self: stretch;
       }
     </style>
     <!-- /fold -->
@@ -92,8 +96,9 @@
       for (const button of buttons) {
         button.addEventListener("change", () => {
           localStorage.setItem("theme", button.value)
-          // Or the attribute stands in front of "Follow the system".
-          delete document.documentElement.dataset.theme
+          // A stored light or dark would stand in front of "Follow the system".
+          // auto does not, and the buttons win over it.
+          document.documentElement.dataset.theme = "auto"
         })
       }
     </script>

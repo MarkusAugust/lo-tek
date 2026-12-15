@@ -1,4 +1,9 @@
-import { attributes, createGuard, idOrFallback } from "../../css/shared.js"
+import {
+  attributes,
+  checkedIds,
+  createGuard,
+  idOrFallback,
+} from "../../css/shared.js"
 
 export const DIALOG_CLASS = "lt-dialog" as const
 export const DIALOG_HEADER_CLASS = "lt-dialog__header" as const
@@ -121,6 +126,7 @@ export const dialog = Object.assign(
   }: DialogOptions): DialogAttributes => {
     // The fallback only matters to someone without a type check.
     const titleId = idOrFallback("lt.dialog()", givenId, "titleId")
+    checkedIds("lt.dialog()", { titleId })
 
     return {
       host: attributes({

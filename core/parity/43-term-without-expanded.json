@@ -1,0 +1,42 @@
+{
+  "markup": [
+    {
+      "start": 62,
+      "end": 63,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/term/",
+      "message": "The word in <lt-term> has no aria-expanded. Write aria-expanded=\"false\" on the link, as lt.term() and Lt.term() do, and the component keeps it up to date. Safari exposes no state for an aria-expanded that only a script writes, and VoiceOver then says neither collapsed nor expanded on the word.",
+      "fix": {
+        "title": "Write aria-expanded=\"false\" on the word",
+        "edits": [
+          {
+            "start": 63,
+            "end": 63,
+            "text": " aria-expanded=\"false\""
+          }
+        ],
+        "preferred": true
+      }
+    }
+  ],
+  "page": [
+    {
+      "start": 62,
+      "end": 63,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/term/",
+      "message": "The word in <lt-term> has no aria-expanded. Write aria-expanded=\"false\" on the link, as lt.term() and Lt.term() do, and the component keeps it up to date. Safari exposes no state for an aria-expanded that only a script writes, and VoiceOver then says neither collapsed nor expanded on the word.",
+      "fix": {
+        "title": "Write aria-expanded=\"false\" on the word",
+        "edits": [
+          {
+            "start": 63,
+            "end": 63,
+            "text": " aria-expanded=\"false\""
+          }
+        ],
+        "preferred": true
+      }
+    }
+  ]
+}

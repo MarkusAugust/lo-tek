@@ -39,13 +39,15 @@ They can only do this when the update keeps the element instead of replacing it,
 | `<lt-error-summary>` | Its name and its role | Each link, when another error can come before it |
 | `<lt-term>` | The card that is open | The link, when another word can come before it |
 
-The builder functions write these ids for you, except the one on `<tbody>`. If the label is around the field, the field works without an id, but then htmx cannot find it again to give it the focus.
+The builder functions write these ids for you, except the ones on `<tbody>`, on the links in an error summary and on the word of a term. If the label is around the field, the field works without an id, but then htmx cannot find it again to give it the focus.
 
 If an update replaces an element anyway, and something the user did is lost, the component writes a warning in the console.
 
+**With htmx's history,** Back shows a copy of the page that htmx saved, with what the components had written in it. A record the user had opened is still open until the next update closes it, and a field warns that it found `data-lt-written`. A suggestion field comes back empty with its old code, says nothing, and the form sends the code. Write `hx-history="false"` on such a page, and htmx fetches it from the server instead.
+
 `<lt-toast>`, `<lt-connection-status>` and `<lt-session-timeout>` are different, since they write content of their own. Put them outside the part of the page that is updated, for example last in `<body>`.
 
-If they have to be inside it, write `data-ignore-morph` on them, both in the page and in the answer. This is an attribute from Datastar that tells it to leave an element alone, and the builder functions write it for you. Without it, a message is taken out and put back, and a screen reader may read it once more. htmx does not know the attribute. Its ordinary swaps replace the part they are in, and the message is gone.
+If they have to be inside it, write `data-ignore-morph` on them, both in the page and in the answer. It tells Datastar to leave the element alone, and the builder functions write it. Without it, a message is taken out and put back, loses its focus, and may be read once more. htmx does not know the attribute. Its ordinary swaps replace the part they are in, and the message is gone.
 
 ## An id in a loop
 
@@ -86,7 +88,7 @@ The server then has to know what the user does as well, or the next update undoe
 <lt-tabs server-controlled data-on:tab-select="$tab = evt.detail.index">
 ```
 
-The server then writes `hidden="until-found"` on the panels of the other tabs, and the component selects the one that is left.
+The server then writes `hidden="until-found"` on the panels of the other tabs, and the component selects the one that is left. A focus in a panel that is now hidden goes to that tab.
 
 Leave the attribute out when the server updates the page for another reason, for example because someone else has changed something. The user should not lose their place then.
 

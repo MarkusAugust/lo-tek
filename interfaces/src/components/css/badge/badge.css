@@ -39,4 +39,13 @@
     background: var(--lt-color-neutral-surface);
     color: var(--lt-color-neutral-text);
   }
+
+  /* High contrast: the surface is the only edge the badge has, and it is
+     forced to the page's colour. Without a border "Overdue" was bold text in
+     the sentence around it. */
+  @media (forced-colors: active) {
+    .lt-badge {
+      border: 1px solid CanvasText;
+    }
+  }
 }

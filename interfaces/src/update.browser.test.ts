@@ -496,4 +496,98 @@ describe("the popover through a server update", () => {
       })
     }
   }
+
+  /*
+   * The Datastar tab: a signal opens the panel through `data-attr:open`, so
+   * the host has `server-controlled`. The server's markup has no `open`,
+   * which the signal writes, and a patch takes it away. Datastar writes it
+   * back in the next microtask. The component closed the panel on the half
+   * of the update, and the focus went from the action to the button.
+   */
+  const POPOVER_SIGNAL = (() => {
+    const block = blocks(recipePage("popover"), {
+      tab: "Datastar",
+      lang: "html",
+    }).find((b) => b.includes("data-attr:open"))
+    if (!block) throw new Error("found no Datastar recipe with data-attr:open")
+    return block.replace(/<script[\s\S]*?<\/script>/g, "")
+  })()
+
+  it("the Datastar recipe with a signal: Datastar, while an action has the focus", async () => {
+    expect(POPOVER_SIGNAL).toContain("server-controlled")
+    await mount(POPOVER_SIGNAL)
+    const host = document.querySelector("lt-popover") as HTMLElement & {
+      hide(): void
+    }
+    const panel = document.querySelector(".lt-popover") as HTMLElement
+    ;(document.querySelector("lt-popover > button") as HTMLElement).click()
+    await settle()
+    expect(host.hasAttribute("open"), "the signal did not open it").toBe(true)
+    const option = panel.querySelector("button") as HTMLElement
+    option.focus()
+
+    await update("Datastar", POPOVER_SIGNAL)
+
+    expect(document.querySelector(".lt-popover")).toBe(panel)
+    expect(host.hasAttribute("open")).toBe(true)
+    expect(panel.matches(":popover-open")).toBe(true)
+    expect(document.activeElement).toBe(option)
+    host.hide()
+  })
+
+  /*
+   * The server closes the menu, and the same patch takes away the action
+   * that had the focus, as "Mark returned" does to itself. The focus goes
+   * to the button, as on any close. With the close waiting for the end of
+   * the update, the action was gone first, and the focus was left on
+   * `<body>`.
+   */
+  const CLOSING = (open: boolean, actions: string[]) => `
+    <lt-popover server-controlled${open ? " open" : ""}>
+      <button class="lt-button" type="button">Actions</button>
+      <ul class="lt-popover lt-menu" id="actions" role="list">
+        ${actions.map((id) => `<li><button class="lt-button" type="button" id="${id}">${id}</button></li>`).join("")}
+      </ul>
+    </lt-popover>`
+
+  for (const way of ["Datastar", "idiomorph"] as const) {
+    it(`server-controlled: ${way} closes it and takes the button away`, async () => {
+      // With the close waiting, `sync()` found no button and left the panel
+      // open in the top layer, with nothing that could close it.
+      const markup = (open: boolean, trigger: string) => `
+        <lt-popover server-controlled${open ? " open" : ""}>
+          ${trigger}
+          <ul class="lt-popover lt-menu" id="actions" role="list" popover="manual">
+            <li><button class="lt-button" type="button" id="returned">Mark returned</button></li>
+          </ul>
+        </lt-popover>`
+      await mount(
+        markup(
+          true,
+          '<button class="lt-button" type="button">Actions</button>',
+        ),
+      )
+      const panel = document.querySelector(".lt-popover") as HTMLElement
+      expect(panel.matches(":popover-open")).toBe(true)
+
+      await update(way, markup(false, "<span>Returned</span>"))
+
+      expect(document.querySelector(".lt-popover")).toBe(panel)
+      expect(panel.matches(":popover-open")).toBe(false)
+    })
+
+    it(`server-controlled: ${way} closes it and takes the focused action away`, async () => {
+      await mount(CLOSING(true, ["returned", "late-fee"]))
+      const panel = document.querySelector(".lt-popover") as HTMLElement
+      expect(panel.matches(":popover-open")).toBe(true)
+      ;(document.getElementById("returned") as HTMLElement).focus()
+
+      await update(way, CLOSING(false, ["late-fee"]))
+
+      expect(panel.matches(":popover-open")).toBe(false)
+      expect(document.activeElement).toBe(
+        document.querySelector("lt-popover > button"),
+      )
+    })
+  }
 })

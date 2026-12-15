@@ -1,4 +1,11 @@
+/// <reference path="./testing/vite-url.d.ts" />
+
+import { createElement as h } from "react"
+import { hydrateRoot } from "react-dom/client"
+import { renderToString } from "react-dom/server"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import coreUrl from "../core/lotek-core.wasm?url"
+import manifest from "../manifest/manifest.json"
 import { defineLtDialog } from "./components/frame/dialog/lt-dialog"
 import { defineLtErrorSummary } from "./components/frame/error-summary/lt-error-summary"
 import { defineLtField } from "./components/frame/field/lt-field"
@@ -6,6 +13,9 @@ import { defineLtPopover } from "./components/frame/popover/lt-popover"
 import { defineLtSessionTimeout } from "./components/frame/session-timeout/lt-session-timeout"
 import { defineLtSuggestion } from "./components/frame/suggestion/lt-suggestion"
 import { defineLtTabs } from "./components/frame/tabs/lt-tabs"
+import { defineLtTerm } from "./components/frame/term/lt-term"
+import { loadCore } from "./diagnostics/core"
+import { lt as ltReact } from "./react"
 import { mount, waitForPaint } from "./testing/a11y"
 
 /**
@@ -46,6 +56,7 @@ describe("the component reports markup that does not hold together", () => {
     defineLtErrorSummary()
     defineLtDialog()
     defineLtSessionTimeout()
+    defineLtTerm()
   })
 
   afterEach(() => {
@@ -362,6 +373,91 @@ describe("the component reports markup that does not hold together", () => {
     expect(messages(warn).some((m) => m.includes("<dialog>"))).toBe(true)
   })
 
+  it("the dialog the server opens inside something hidden that cannot be opened", async () => {
+    const warn = listen()
+
+    mount(`
+      <div hidden>
+        <lt-dialog open>
+          <dialog class="lt-dialog" open aria-labelledby="placed">
+            <h2 id="placed">The order is placed</h2>
+          </dialog>
+        </lt-dialog>
+      </div>
+    `)
+    await waitUntilSettled()
+
+    expect(
+      messages(warn).filter((m) => m.includes("cannot be shown")),
+    ).toHaveLength(1)
+  })
+
+  it("but not about one inside a closed <details>, which it opens", async () => {
+    const warn = listen()
+
+    mount(`
+      <details>
+        <summary>More</summary>
+        <lt-dialog open>
+          <dialog class="lt-dialog" open aria-labelledby="placed">
+            <h2 id="placed">The order is placed</h2>
+          </dialog>
+        </lt-dialog>
+      </details>
+    `)
+    await waitUntilSettled()
+
+    expect(messages(warn)).toEqual([])
+    document.querySelector("dialog")?.close()
+  })
+
+  it("but not about one closed with the dialog it is in", async () => {
+    const warn = listen()
+
+    mount(`
+      <lt-dialog id="outer">
+        <dialog class="lt-dialog" aria-label="Job 222-0481">
+          <lt-dialog open>
+            <dialog class="lt-dialog" open aria-labelledby="placed">
+              <h2 id="placed">The order is placed</h2>
+            </dialog>
+          </lt-dialog>
+        </dialog>
+      </lt-dialog>
+    `)
+    await waitUntilSettled()
+
+    expect(messages(warn)).toEqual([])
+  })
+
+  it("the dialog whose <details> is closed again each time it is opened", async () => {
+    const warn = listen()
+
+    mount(`
+      <details id="around">
+        <summary>More</summary>
+        <lt-dialog open>
+          <dialog class="lt-dialog" open aria-labelledby="placed">
+            <h2 id="placed">The order is placed</h2>
+          </dialog>
+        </lt-dialog>
+      </details>
+    `)
+    await waitForPaint()
+    const around = document.getElementById("around") as HTMLDetailsElement
+    const fight = () => {
+      if (around.open) around.open = false
+    }
+    around.addEventListener("toggle", fight)
+    around.open = false
+    await waitUntilSettled()
+    around.removeEventListener("toggle", fight)
+
+    const said = messages(warn).filter((m) => m.includes("cannot be shown"))
+    expect(said).toHaveLength(1)
+    expect(said[0]).toContain("each time it is opened")
+  })
+
   it("the session timeout without a <dialog>", async () => {
     const warn = listen()
 
@@ -412,7 +508,7 @@ describe("the component reports markup that does not hold together", () => {
     expect(messages(warn).some((m) => m.includes("has no name"))).toBe(true)
   })
 
-  it("the session timeout without a count, announcement or buttons", async () => {
+  it("the session timeout without a count, announcement, description or buttons", async () => {
     const warn = listen()
 
     mount(`
@@ -430,6 +526,9 @@ describe("the component reports markup that does not hold together", () => {
       true,
     )
     expect(said.some((m) => m.includes("[role=status]"))).toBe(true)
+    expect(
+      said.some((m) => m.includes(".lt-session-timeout__description")),
+    ).toBe(true)
     expect(said.some((m) => m.includes('<form method="dialog">'))).toBe(true)
   })
 
@@ -483,6 +582,186 @@ describe("the component reports markup that does not hold together", () => {
     await waitUntilSettled()
 
     expect(messages(warn).some((m) => m.includes('[role="status"]'))).toBe(true)
+  })
+
+  /*
+   * A row added with `cloneNode(true)` of a suggestion the component had
+   * wired kept the ids it wrote on the list, the label and the options. The
+   * copy's field pointed to the first list, and its list was named after the
+   * first field, without a word. A copied mark in `<lt-field>` warns, and
+   * the owner chose the warning over wiring the copy again.
+   */
+  const ROW = `
+    <lt-suggestion id="row-1">
+      <label class="lt-label" for="breaker-1">Breaker 1</label>
+      <input class="lt-input" id="breaker-1" name="breaker" />
+      <ul class="lt-suggestion__list"><li>Crowbar</li><li>Needle</li></ul>
+      <span class="lt-sr-only" role="status"></span>
+    </lt-suggestion>`
+  const SHARED = "has an id that another element on the page has too"
+
+  /** A copy of `from` with the ids the app wrote itself changed, as an "Add another" button does. */
+  function addRow(from: Element, n: number): HTMLElement {
+    const row = from.cloneNode(true) as HTMLElement
+    row.id = `row-${n}`
+    const label = row.querySelector("label") as HTMLLabelElement
+    label.htmlFor = `breaker-${n}`
+    label.textContent = `Breaker ${n}`
+    ;(row.querySelector("input") as HTMLInputElement).id = `breaker-${n}`
+    return row
+  }
+
+  it("the suggestion field copied from the page after it was wired", async () => {
+    const warn = listen()
+    const surface = mount(ROW)
+    await waitUntilSettled()
+
+    const copy = addRow(surface.querySelector("lt-suggestion") as Element, 2)
+    surface.append(copy)
+    await waitUntilSettled()
+    // A later update of the copy does not repeat it.
+    copy.querySelector("ul")?.append(document.createElement("li"))
+    await waitUntilSettled()
+
+    const said = warn.mock.calls.filter((call) =>
+      String(call[0]).includes(SHARED),
+    )
+    expect(said).toHaveLength(1)
+    expect(said[0][1]).toBe(copy)
+  })
+
+  it("the suggestion field copied from the page and put before it", async () => {
+    // Newest row first. The copy then has the ids first in the document, and
+    // the first field, whose references now resolve to the copy, is not
+    // wired again, since nothing changed inside it.
+    const warn = listen()
+    const surface = mount(ROW)
+    await waitUntilSettled()
+
+    const copy = addRow(surface.querySelector("lt-suggestion") as Element, 2)
+    surface.prepend(copy)
+    await waitUntilSettled()
+
+    const said = warn.mock.calls.filter((call) =>
+      String(call[0]).includes(SHARED),
+    )
+    expect(said.map((call) => (call[1] as Element).id)).toEqual(["row-2"])
+  })
+
+  it("says nothing about two ids that differ only in case, in quirks mode", async () => {
+    // A page without a doctype matches `#breaker` on `id="Breaker"` too, and
+    // the count found a shared id where there was none.
+    const frame = document.createElement("iframe")
+    const warned = new Promise<string[]>((resolve) => {
+      window.addEventListener("message", function heard(event) {
+        if (event.source !== frame.contentWindow) return
+        window.removeEventListener("message", heard)
+        resolve(event.data as string[])
+      })
+    })
+    const row = (id: string) => `
+      <lt-suggestion>
+        <label for="${id}">Breaker</label>
+        <input id="${id}" name="${id}">
+        <ul class="lt-suggestion__list" id="${id}-list"><li id="${id}-a">Crowbar</li></ul>
+        <span role="status"></span>
+      </lt-suggestion>`
+    // A document of its own, from a blob: one from `srcdoc` is never in
+    // quirks mode.
+    const page = `<html><body>${row("breaker")}${row("Breaker")}
+      <script type="module">
+        const said = []
+        const warn = console.warn
+        console.warn = (...args) => { said.push(String(args[0])); warn(...args) }
+        const { defineLtSuggestion } = await import("${location.origin}/src/components/frame/suggestion/lt-suggestion.ts")
+        defineLtSuggestion()
+        const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+        await frames()
+        await frames()
+        parent.postMessage([document.compatMode, ...said], "*")
+      </script></body></html>`
+    const address = URL.createObjectURL(new Blob([page], { type: "text/html" }))
+    frame.src = address
+    document.body.append(frame)
+    const [mode, ...said] = await warned
+    frame.remove()
+    URL.revokeObjectURL(address)
+
+    expect(mode, "not in quirks mode").toBe("BackCompat")
+    expect(said.filter((m) => m.includes(SHARED))).toEqual([])
+  })
+
+  it("says nothing when a swap puts the new form in before it takes the old one away", async () => {
+    // As htmx can, with every id written by the server.
+    const warn = listen()
+    const FORM = `<form id="order"><lt-suggestion>
+      <label class="lt-label" id="breaker-label" for="breaker">Breaker</label>
+      <input class="lt-input" id="breaker" name="breaker" aria-controls="breaker-list" />
+      <ul class="lt-suggestion__list" id="breaker-list"><li id="breaker-1">Crowbar</li><li id="breaker-2">Needle</li></ul>
+      <p class="lt-suggestion__empty" id="breaker-empty" hidden>No matches</p>
+      <span class="lt-sr-only" role="status"></span>
+    </lt-suggestion></form>`
+    const surface = mount(FORM)
+    await waitUntilSettled()
+    const old = surface.querySelector("#order") as Element
+    const template = document.createElement("template")
+    template.innerHTML = FORM
+    old.before(template.content)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    old.remove()
+    await waitUntilSettled()
+
+    expect(messages(warn)).toEqual([])
+  })
+
+  it("says nothing about a suggestion copied from a template, moved or rendered by React", async () => {
+    const warn = listen()
+    const surface = mount(
+      `<div id="rows">${ROW}</div><div id="elsewhere"></div><template>${ROW}</template>`,
+    )
+    await waitUntilSettled()
+
+    const template = surface.querySelector("template") as HTMLTemplateElement
+    for (const n of [2, 3]) {
+      const fragment = template.content.cloneNode(true) as DocumentFragment
+      surface
+        .querySelector("#rows")
+        ?.append(addRow(fragment.querySelector("lt-suggestion") as Element, n))
+    }
+    surface
+      .querySelector("#elsewhere")
+      ?.append(surface.querySelector("#row-1") as Element)
+    await waitUntilSettled()
+
+    const built = ltReact.suggestion({
+      id: "handler",
+      keys: ["vesper", "okoro"],
+    })
+    const App = () =>
+      h("lt-suggestion", null, [
+        h("label", { ...built.label, key: "l" }, "Handler"),
+        h("input", { ...built.control, key: "c", name: "handler" }),
+        h(
+          "ul",
+          { ...built.list, key: "u" },
+          built.options.map((option, i) =>
+            h("li", { ...option, key: option.id }, ["Vesper", "Okoro"][i]),
+          ),
+        ),
+        h("p", { ...built.empty, key: "e" }, "No matches"),
+        h("span", { ...built.status, key: "s" }),
+      ])
+    const react = document.createElement("div")
+    surface.append(react)
+    react.innerHTML = renderToString(h(App))
+    await waitUntilSettled()
+    const root = hydrateRoot(react, h(App))
+    await waitUntilSettled()
+    root.render(h(App))
+    await waitUntilSettled()
+
+    expect(messages(warn)).toEqual([])
+    root.unmount()
   })
 
   it("the popover without a panel", async () => {
@@ -670,6 +949,149 @@ describe("the component reports markup that does not hold together", () => {
     expect(warn).not.toHaveBeenCalled()
   })
 
+  it("says nothing about a part a script puts in an empty element later", async () => {
+    // An Astro `client:only` island renders an empty <astro-island>, and its
+    // part comes when the island's chunk has loaded, later than any time
+    // the warning waits for. The component wires the part when it comes.
+    const warn = listen()
+    const island = (id: string) => `<astro-island id="${id}"></astro-island>`
+    const surface = mount(`
+      <lt-field>
+        <label class="lt-label" for="deliver">Deliver by</label>
+        ${island("field-island")}
+        <p class="lt-help-text">The crew needs a day's warning.</p>
+      </lt-field>
+      <lt-popover>
+        <button class="lt-button" type="button" popovertarget="actions">Actions</button>
+        ${island("popover-island")}
+      </lt-popover>
+      <lt-suggestion>
+        <label class="lt-label" for="breaker">Breaker</label>
+        ${island("suggestion-island")}
+        <ul class="lt-suggestion__list"><li>Crowbar</li></ul>
+        <span class="lt-sr-only" role="status"></span>
+      </lt-suggestion>
+      <lt-tabs>
+        ${island("tabs-island")}
+        <section class="lt-tabs__panel" id="claim">Claim AV-2079-0481</section>
+      </lt-tabs>
+      <p>Paid unless the death was an <lt-term>${island("term-island")}</lt-term>.</p>
+      <lt-error-summary class="lt-error-summary" role="alert" tabindex="-1"
+                        data-autofocus="false" aria-labelledby="summary-title">
+        <h2 class="lt-error-summary__title" id="summary-title">The form has one error</h2>
+        <ul class="lt-list"><li>${island("summary-island")}</li></ul>
+      </lt-error-summary>
+    `)
+    await waitUntilSettled()
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await waitUntilSettled()
+    expect(messages(warn)).toEqual([])
+
+    const put = (id: string, html: string) => {
+      ;(surface.querySelector(`#${id}`) as Element).outerHTML = html
+    }
+    put("field-island", '<input class="lt-input" id="deliver">')
+    put(
+      "popover-island",
+      '<div class="lt-popover" id="actions" popover>Mark returned</div>',
+    )
+    put("suggestion-island", '<input class="lt-input" id="breaker">')
+    put(
+      "tabs-island",
+      '<ul class="lt-tabs__list" aria-label="Parts"><li><a href="#claim">Claim</a></li></ul>',
+    )
+    put("term-island", '<a href="#term-act-of-god">act of God</a>')
+    put("summary-island", '<a href="#deliver">Enter the date</a>')
+    await waitUntilSettled()
+
+    expect(
+      (surface.querySelector("#deliver") as HTMLElement).getAttribute(
+        "aria-describedby",
+      ),
+      "the field did not wire the control that came",
+    ).toBeTruthy()
+    expect(messages(warn).filter((m) => m.includes("found no"))).toEqual([])
+  })
+
+  it("still says that a part is missing where no empty element waits for it", async () => {
+    const warn = listen()
+    mount(`
+      <lt-field>
+        <label class="lt-label">Deliver by</label>
+        <p class="lt-help-text">The crew needs a day's warning.</p>
+        <p class="lt-error-text"></p>
+      </lt-field>
+      <lt-suggestion>
+        <label class="lt-label">Breaker</label>
+        <ul class="lt-suggestion__list"></ul>
+        <span class="lt-sr-only" role="status"></span>
+        <svg aria-hidden="true"><path d="M0 0h1"></path></svg>
+      </lt-suggestion>
+    `)
+    await waitUntilSettled()
+
+    expect(messages(warn).filter((m) => m.includes("found no")).length).toBe(2)
+  })
+
+  it("still says that a part is missing beside an empty element of the page's own", async () => {
+    // An icon font's <i> and a spacer are empty by design, and no script
+    // fills them: they are not a place where a part is still to come.
+    const warn = listen()
+    mount(`
+      <lt-field>
+        <label class="lt-label">Deliver by</label>
+        <i class="icon icon-calendar" aria-hidden="true"></i>
+        <p class="lt-help-text">The crew needs a day's warning.</p>
+      </lt-field>
+      <lt-dialog>
+        <span class="spacer"></span>
+        <h2>Confirm the route</h2>
+      </lt-dialog>
+    `)
+    await waitUntilSettled()
+
+    expect(
+      messages(warn)
+        .filter((m) => m.includes("found no"))
+        .sort(),
+    ).toEqual([
+      expect.stringContaining("lt-dialog: found no <dialog>"),
+      expect.stringContaining("lt-field: found no control to connect"),
+    ])
+  })
+
+  it("says nothing about a part React streams into a Suspense boundary later", async () => {
+    // What `renderToReadableStream` writes for a boundary that has not
+    // resolved: its content comes in a later chunk, with a script that
+    // moves it in, and React may wait 300 ms more to show it.
+    const warn = listen()
+    const surface = mount(`
+      <lt-field>
+        <label class="lt-label" for="deliver">Deliver by</label>
+        <!--$?--><template id="B:0"></template><!--/$-->
+        <p class="lt-help-text">The crew needs a day's warning.</p>
+      </lt-field>
+    `)
+    await waitUntilSettled()
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await waitUntilSettled()
+    expect(messages(warn)).toEqual([])
+
+    const placeholder = surface.querySelector("template") as Element
+    const opening = placeholder.previousSibling as Comment
+    placeholder.outerHTML = '<input class="lt-input" id="deliver">'
+    opening.data = "$"
+    await waitUntilSettled()
+
+    expect(
+      (surface.querySelector("#deliver") as HTMLElement).getAttribute(
+        "aria-describedby",
+      ),
+      "the field did not wire the control that came",
+    ).toBeTruthy()
+    expect(messages(warn).filter((m) => m.includes("found no"))).toEqual([])
+  })
+
   it("says nothing about an empty region the server has not filled", async () => {
     const warn = listen()
 
@@ -749,11 +1171,12 @@ describe("the component reports markup that does not hold together", () => {
 
         <lt-session-timeout data-ignore-morph>
           <dialog class="lt-session-timeout__dialog" role="alertdialog"
-                  aria-labelledby="session-title">
+                  aria-labelledby="session-title" aria-describedby="session-description">
             <h2 class="lt-session-timeout__title" id="session-title">Your session is ending</h2>
             <p class="lt-session-timeout__text">Your session on the Lattice ends in
               <span class="lt-session-timeout__count" aria-hidden="true"></span>.</p>
             <span class="lt-sr-only" role="status"></span>
+            <span class="lt-session-timeout__description" id="session-description" hidden></span>
             <form method="dialog" class="lt-session-timeout__actions">
               <button class="lt-button" value="extend">Stay connected</button>
               <button class="lt-button" data-variant="secondary" value="logout">Log out</button>
@@ -765,5 +1188,115 @@ describe("the component reports markup that does not hold together", () => {
     await waitUntilSettled()
 
     expect(warn).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * `lotek check` reports a missing part only where the component does:
+ * `ToCome` in `core/src/parts.rs` is the rule of `awaitsContent` in
+ * `host-element.ts` once more, since the component cannot load the core and
+ * the core cannot see a live page. Each case is markup the two must agree
+ * on: a part still to come, in an Astro island or a React boundary, and an
+ * empty element that is no such place. A change to one rule and not the
+ * other fails here (r1-1, 2026-12-13: the components learnt the rule in
+ * 0.52.0, and `lotek check` went on reporting an Astro page).
+ */
+describe("the check says what the component says about a part still to come", () => {
+  const island = "<astro-island></astro-island>"
+  const label = '<label class="lt-label" for="deliver">Deliver by</label>'
+  const CASES: Record<string, string> = {
+    "a field with an island": `<lt-field>${label}${island}</lt-field>`,
+    "a field with an island in a box": `<lt-field>${label}<div>${island}</div></lt-field>`,
+    "a field with a boundary still to come": `<lt-field>${label}<!--$?--><template id="B:0"></template><!--/$--></lt-field>`,
+    "a field with a boundary to be shown": `<lt-field>${label}<!--$~--><template id="B:1"></template><!--/$--></lt-field>`,
+    "a field with a boundary left to the browser": `<lt-field>${label}<!--$!--><template></template><!--/$--></lt-field>`,
+    "a field with a boundary already shown": `<lt-field>${label}<!--$--><span>Soon</span><!--/$--></lt-field>`,
+    "a field with an empty element of its own": `<lt-field>${label}<fancy-input name="codename"></fancy-input></lt-field>`,
+    "a field with an element of its own that has text": `<lt-field>${label}<fancy-input>Codename</fancy-input></lt-field>`,
+    "a field with an icon": `<lt-field>${label}<i class="icon" aria-hidden="true"></i></lt-field>`,
+    "a field with an empty span": `<lt-field>${label}<span></span></lt-field>`,
+    "a field with an island in a template": `<lt-field>${label}<template>${island}</template></lt-field>`,
+    // Empty is `textContent.trim()`, with the references decoded.
+    "a field with an island holding &nbsp;": `<lt-field>${label}<my-x>&nbsp;</my-x></lt-field>`,
+    "a field with an island holding &#32;": `<lt-field>${label}<my-x>&#32;</my-x></lt-field>`,
+    "a field with an island holding &ensp;": `<lt-field>${label}<my-x>&ensp;</my-x></lt-field>`,
+    "a field with an island holding U+3000": `<lt-field>${label}<my-x>\u3000</my-x></lt-field>`,
+    "a field with an island holding U+FEFF": `<lt-field>${label}<my-x>\uFEFF</my-x></lt-field>`,
+    "a field with an element holding U+0085": `<lt-field>${label}<my-x>\u0085</my-x></lt-field>`,
+    "a field with an element holding &#133;": `<lt-field>${label}<my-x>&#133;</my-x></lt-field>`,
+    // What the browser parses: HTML in <foreignObject>, text in <noscript>,
+    // and a comment that ends with --!>.
+    "a field with an island in foreignObject": `<lt-field>${label}<svg><foreignObject>${island}</foreignObject></svg></lt-field>`,
+    "a field with an island in MathML text": `<lt-field>${label}<math><mi>${island}</mi></math></lt-field>`,
+    "a field with an island in SVG in foreignObject": `<lt-field>${label}<svg><foreignObject><svg>${island}</svg></foreignObject></svg></lt-field>`,
+    "a field with an island in noscript": `<lt-field>${label}<noscript>${island}</noscript></lt-field>`,
+    "a field with a boundary in noscript": `<lt-field>${label}<noscript><!--$?--><template></template><!--/$--></noscript></lt-field>`,
+    "a field with a boundary ending in --!>": `<lt-field>${label}<!--$?--!><template id="B:2"></template><!--/$--></lt-field>`,
+    "a field with a boundary in a value": `<lt-field>${label}<p title="<!--$?-->">Soon</p></lt-field>`,
+    "a dialog with an island": `<lt-dialog><h2>Confirm</h2>${island}</lt-dialog>`,
+    "a dialog with a spacer": `<lt-dialog><span class="spacer"></span><h2>Confirm</h2></lt-dialog>`,
+    "a popover with an island": `<lt-popover><button type="button">Actions</button>${island}</lt-popover>`,
+    "a popover with no panel": `<lt-popover><button type="button">Actions</button><ul><li>Archive</li></ul></lt-popover>`,
+    "a session timeout with an island": `<lt-session-timeout><p>Soon</p>${island}</lt-session-timeout>`,
+    "a session timeout with no dialog": `<lt-session-timeout><p>Soon</p></lt-session-timeout>`,
+  }
+  /** The core's rules for a part the component reports with "found no". */
+  const MISSING = new Set([
+    "field-without-control",
+    "dialog-without-dialog",
+    "popover-without-panel",
+    "popover-without-button",
+    "timeout-without-dialog",
+  ])
+
+  beforeAll(() => {
+    defineLtField()
+    defineLtPopover()
+    defineLtDialog()
+    defineLtSessionTimeout()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it("in every case", async () => {
+    const core = loadCore(await (await fetch(coreUrl)).arrayBuffer())
+    core.loadManifest(JSON.stringify(manifest))
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    const surface = mount(
+      Object.values(CASES)
+        .map((html, i) => `<section data-case="${i}">${html}</section>`)
+        .join(""),
+    )
+    await waitUntilSettled()
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await waitUntilSettled()
+
+    const warned = new Set(
+      warn.mock.calls
+        .filter((call) => String(call[0]).includes("found no"))
+        .map((call) =>
+          (call[1] as Element)
+            .closest("[data-case]")
+            ?.getAttribute("data-case"),
+        ),
+    )
+    const disagree = Object.entries(CASES).flatMap(([name, html], i) => {
+      const component = warned.has(String(i))
+      const check = core
+        .diagnosePage(html)
+        .some((finding) => MISSING.has(finding.rule))
+      return component === check
+        ? []
+        : [
+            `${name}: the component ${component ? "warns" : "is silent"}, the check ${check ? "reports" : "is silent"}`,
+          ]
+    })
+    expect(disagree).toEqual([])
+    // Both sides of the rule are here, or the cases prove nothing.
+    expect(warned.size).toBeGreaterThan(0)
+    expect(warned.size).toBeLessThan(Object.keys(CASES).length)
+    expect(surface.isConnected).toBe(true)
   })
 })

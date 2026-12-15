@@ -282,7 +282,7 @@ const field = lt.field({ id: "fixer", required: "text", help: true, error: true,
 
 ## A required or an optional field
 
-Mark the required fields, or mark the optional ones when almost everything in the form has to be filled in. The marker is part of the label, and [you can translate it](../label/#classes-you-can-style).
+Mark the required fields, or mark the optional ones when almost everything in the form has to be filled in. The marker is part of the label, and [you can translate it](../label/#classes-you-can-style). It is drawn at the end of the label, so a marked label goes beside the input, with `for`, and not around it.
 
 | On the label | `lt.field()` | What is shown |
 | --- | --- | --- |
@@ -317,7 +317,7 @@ Only pass `warning: true` when the warning is on the page and shown, since a scr
 
 | Option | Effect |
 | --- | --- |
-| `id` | The id of the input, and required. In React, use `useId()`. Otherwise use the field's name, and in a loop [the name with a key from the data](../../when-the-server-updates-the-page/#an-id-in-a-loop). `createFieldId()` makes a random id, for markup that is rendered only once, as on an Astro page |
+| `id` | The id of the input, and required. In React, use `useId()`. Otherwise use the field's name, and in a loop [the name with a key from the data](../../when-the-server-updates-the-page/#an-id-in-a-loop). `createFieldId()` makes a random id, for markup that is rendered only once, as on an Astro page. An id with whitespace throws, here and in `helpId`, `errorId` and `warningId` |
 | `help`, `error`, `warning` | The field has this text. You get its id in `field.help`, `field.error` and `field.warning` |
 | `invalid` | The field is invalid, and the error text is shown |
 | `required`, `optional` | The marker on the label. Write `required` on the input as well |
@@ -337,9 +337,9 @@ Only pass `warning: true` when the warning is on the page and shown, since a scr
 
 | Part | How it is found | What the web component writes on it |
 | --- | --- | --- |
-| Label | The `<label>` inside, or one outside with `for` | `lt-label`, and `for` when the input has an id and is not inside the label |
-| Input | The first `<input>`, `<textarea>` or `<select>`. `type="hidden"` does not count | `aria-describedby`, and `aria-invalid` and `data-state="invalid"` while the error text is shown. Never an id, since [the server's updates](../../when-the-server-updates-the-page/) would then replace the input |
-| Help text | `.lt-help-text` | An id, when it has none |
+| Label | The `<label>` inside, or one outside with `for` | `lt-label`, `for` when the input has an id and is not inside the label, and `data-optional` and `aria-disabled` from `optional` and `disabled` on `<lt-field>` |
+| Input | The first `<input>`, `<textarea>` or `<select>`. `type="hidden"` does not count | `aria-describedby`, `disabled` from `disabled` on `<lt-field>`, and `aria-invalid` and `data-state="invalid"` while the error text is shown. `data-state` only on an `lt-input`, `lt-textarea`, `lt-select`, `lt-checkbox`, `lt-file-upload` or a lone `lt-radio`. Never an id, since [the server's updates](../../when-the-server-updates-the-page/) would then replace the input |
+| Help text | `.lt-help-text`. It is connected while it is shown, as the error text is | An id, when it has none |
 | Error text | `.lt-error-text`. It is shown when it has text and is not hidden with `hidden` or `display: none` | An id, when it has none |
 | Warning | `.lt-error-text` with `data-variant="warning"` | An id, when it has none |
 
@@ -347,7 +347,7 @@ If the server has written `aria-invalid` on the input, the field is invalid also
 
 ## Accessibility
 
-- Write `for` on the label and `id` on the input, or put the label around the input. The field then has its name before the script has run.
+- Write `for` on the label and `id` on the input, or put the label around the input when it has no marker. The field then has its name before the script has run.
 - Write `required` on the input too. The marker on the label is only something to look at.
 - Show the error text when the user has left the field, and not while they type. An error text or a warning is read when the field gets the focus, and is not announced when it appears. After a submission, an [Error Summary](../error-summary/) takes the user to the fields that failed.
 - Use one `<lt-field>` for each input. Checkboxes and radio buttons that belong together go in a [Fieldset](../fieldset/).
@@ -361,11 +361,13 @@ If the server has written `aria-invalid` on the input, the field is invalid also
 | React reports "A tree hydrated but some attributes of the server rendered HTML didn't match the client properties" | `<lt-field>` changed the HTML before React took over the page, or the id was not the same on the server and in the browser. Use `lt.field()` with `useId()`. `<lt-field>` works in React when there is no server rendering |
 | The console says "`lt.field()`: no id given, so a random one is created" | Give it an `id` |
 | The error is still there after the server has approved the field | The server sent only the input. Send the input and its error text in the same update |
+| The console says that something else keeps writing `aria-invalid` or `aria-describedby` | Something binds an attribute the web component writes, such as Datastar's `data-attr:aria-invalid`, and the web component has given way. Show or hide the error text instead, as with `data-attr:hidden` above, and give your own texts in `described-by` on `<lt-field>` |
 | The console says "a server update replaced the control and lost what the user had typed in it" | The input had another id than last time. [Make the id from a key in the data](../../when-the-server-updates-the-page/#an-id-in-a-loop) |
 | What the user types ends up in another field after an update | The input has no id, and the server has put a field in front of it. Write an id on the input |
 | After an update with htmx, the field has lost the focus | htmx finds the field again by its id. Write one on the input |
-| The console says "found no control to connect" | There is no `<input>`, `<textarea>` or `<select>` in `<lt-field>` |
+| After Back with htmx, the console says `found data-lt-written in the markup it was given` | htmx showed a copy of the page it saved, with what the field had written. Write `hx-history="false"` on the page, as in [When the server updates the page](../../when-the-server-updates-the-page/) |
+| The console says "found no control to connect" | There is no `<input>`, `<textarea>` or `<select>` in `<lt-field>`. A control a script puts in later is connected when it comes. It is not reported while an empty custom element holds its place, as Astro's `client:only` island, or while a React Suspense boundary around it has not been shown on a page rendered on the server. A boundary React renders in the browser leaves no mark in the page, so its control is reported once and then connected |
 | The console says "has more than one control" | Only the first one is connected. Give each its own `<lt-field>` |
 | The console says "found no `<label>`", or "`<label>` is not connected to the field" | Write `for` on the label and the same `id` on the input. An input without a visible label needs `aria-label` |
 | The console says "for on the label pointed to a different id than the field's" | The web component corrected it, but the field has no name without JavaScript. Correct it in the template |
-| The label jumps or changes colour when the page loads | It is not a direct child of `<lt-field>`, so it gets its class when the script runs. Write `class="lt-label"` on it |
+| The label jumps or changes colour when the page loads | It is not a direct child of `<lt-field>`, so it gets its class when the script runs. Write `class="lt-label"` on it, and a marker as `data-required` or `data-optional` on the label, since `optional` on `<lt-field>` reaches it only then |

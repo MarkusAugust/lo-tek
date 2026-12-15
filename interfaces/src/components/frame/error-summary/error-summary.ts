@@ -1,4 +1,4 @@
-import { attributes } from "../../css/shared.js"
+import { attributes, checkedIds } from "../../css/shared.js"
 
 export const ERROR_SUMMARY_CLASS = "lt-error-summary" as const
 export const ERROR_SUMMARY_TITLE_CLASS = "lt-error-summary__title" as const
@@ -75,11 +75,9 @@ export const errorSummary = ({
       ? `${id}-title`
       : undefined
   // `aria-labelledby` splits on whitespace, so the box would point at two
-  // ids, neither of them the heading's.
-  if (titleId !== undefined && /\s/.test(titleId))
-    throw new Error(
-      `lt.errorSummary(): the titleId "${titleId}" contains whitespace. aria-labelledby splits on whitespace, so the box would point at ids that are not the heading's.`,
-    )
+  // ids, neither of them the heading's. The box's own id first, since the
+  // heading's is made from it.
+  checkedIds("lt.errorSummary()", { id, titleId })
   return {
     host: attributes({
       class: ERROR_SUMMARY_CLASS,

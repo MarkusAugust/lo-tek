@@ -12,6 +12,7 @@ import {
   mount,
   waitForPaint,
 } from "../../../testing/a11y"
+import { frameDocument, keepsComponents } from "../../../testing/frame"
 import { attr } from "../../../testing/markup"
 import { datastarPatch, morph } from "../../../testing/update"
 import { defineLtPopover, type LtPopover } from "./lt-popover"
@@ -909,6 +910,109 @@ describe("lt-popover when the app and the server both open and close it", () => 
     expect(document.activeElement).toBe(host().querySelector("button"))
   })
 
+  /*
+   * The same in a shadow root, where `document.activeElement` is the shadow
+   * host: the component did not see the focus in the panel, and Chromium
+   * left it on `<body>`. A focus outside the root stays where it is.
+   */
+  describe("in a shadow root", () => {
+    async function inShadow(open = false, recipe = RECIPE) {
+      mount(
+        `<div id="shadow-host"></div><input id="outside" aria-label="Outside">`,
+      )
+      const root = (
+        document.getElementById("shadow-host") as HTMLElement
+      ).attachShadow({ mode: "open" })
+      root.innerHTML = open
+        ? recipe.replace("<lt-popover", "<lt-popover open")
+        : recipe
+      await paint()
+      const menu = root.getElementById("menu") as LtPopover
+      if (!open) menu.show()
+      await paint()
+      const action = root
+        .getElementById("actions")
+        ?.querySelector("button") as HTMLElement
+      action.focus()
+      return { root, menu, button: menu.querySelector("button") as HTMLElement }
+    }
+
+    for (const [how, close] of Object.entries({
+      "hide()": (menu: LtPopover) => menu.hide(),
+      "toggle()": (menu: LtPopover) => menu.toggle(),
+    }))
+      it(`gives the focus in the panel back to the button when ${how} closes it`, async () => {
+        const { root, menu, button } = await inShadow()
+        close(menu)
+        await paint()
+
+        expect(root.activeElement).toBe(button)
+      })
+
+    for (const way of ["attributes", "idiomorph"] as const)
+      it(`gives the focus back to the button when the server takes open, by ${way}`, async () => {
+        const { root, menu, button } = await inShadow(true)
+        if (way === "attributes") menu.removeAttribute("open")
+        else morph(menu, RECIPE)
+        await paint()
+
+        expect(root.getElementById("actions")?.matches(":popover-open")).toBe(
+          false,
+        )
+        expect(root.activeElement).toBe(button)
+      })
+
+    it("gives the focus back to the button when the patch that takes open also takes the action that had it", async () => {
+      const { root, menu, button } = await inShadow(true)
+      morph(menu, RECIPE.replace(/<li>[\s\S]*<\/li>/, ""))
+      await paint()
+
+      expect(root.activeElement).toBe(button)
+    })
+
+    it("gives the focus back to the button when a dialog opened from the panel closes", async () => {
+      // The menu demos on the component pages are in shadow roots: an action
+      // opens a modal dialog, the browser closes the panel under it, and when
+      // the dialog closes the focus went back to the hidden action, and so
+      // to `<body>`, in all three engines.
+      // `auto`, as the menu recipe writes it: the browser closes the panel
+      // when the dialog opens.
+      const { root, button } = await inShadow(
+        false,
+        RECIPE.replace('id="actions"', 'id="actions" popover="auto"'),
+      )
+      root.append(
+        Object.assign(document.createElement("dialog"), {
+          innerHTML: `<form method="dialog"><button value="no">Keep it</button></form>`,
+        }),
+      )
+      const dialog = root.querySelector("dialog") as HTMLDialogElement
+      const action = root
+        .getElementById("actions")
+        ?.querySelector("button") as HTMLElement
+      action.addEventListener("click", () => dialog.showModal())
+      action.click()
+      await paint()
+      expect(dialog.matches(":modal")).toBe(true)
+
+      await userEvent.keyboard("{Escape}")
+      await paint()
+
+      expect(dialog.open).toBe(false)
+      expect(root.activeElement).toBe(button)
+    })
+
+    it("leaves a focus outside the root where it is", async () => {
+      const { menu } = await inShadow()
+      const outside = document.getElementById("outside") as HTMLElement
+      outside.focus()
+      menu.hide()
+      await paint()
+
+      expect(document.activeElement).toBe(outside)
+    })
+  })
+
   it("keeps the panel open and focus in it when the server sends the same recipe again", async () => {
     /*
      * The morph takes `open` for a moment, and the component puts it back
@@ -927,6 +1031,40 @@ describe("lt-popover when the app and the server both open and close it", () => 
     expect(panel().matches(":popover-open")).toBe(true)
     expect(document.activeElement).toBe(item())
   })
+
+  it.skipIf(!("moveBefore" in Element.prototype))(
+    "closes when the server takes open and the page moves the menu in the same task",
+    async () => {
+      /*
+       * A close for a removed `open` waits for the end of the update. A
+       * move keeps the panel open, and the component, connected again,
+       * took the open panel for one the reader had opened: it wrote `open`
+       * back and sent `popover-toggle`, which undid the server's close.
+       */
+      mount(`<ol id="rows"><li id="first">First</li><li id="row">
+        ${RECIPE.replace("<lt-popover", "<lt-popover server-controlled open")}
+      </li></ol>`)
+      await paint()
+      expect(panel().matches(":popover-open")).toBe(true)
+      const log: boolean[] = []
+      host().addEventListener("popover-toggle", (e) => log.push(e.detail.open))
+      item().focus()
+
+      host().removeAttribute("open")
+      const rows = document.getElementById("rows") as HTMLElement & {
+        moveBefore(node: Node, child: Node | null): void
+      }
+      rows.moveBefore(
+        document.getElementById("row") as HTMLElement,
+        document.getElementById("first"),
+      )
+      await paint()
+
+      expect(host().open).toBe(false)
+      expect(panel().matches(":popover-open")).toBe(false)
+      expect(log).toEqual([])
+    },
+  )
 
   it("takes an element a patch makes a button as its trigger", async () => {
     // The trigger is found by `[role='button']` as well as `button`, so the
@@ -1648,6 +1786,38 @@ describe("lt-popover under something opened from its panel", () => {
     expect(shown("menu")).toBe(false)
   })
 
+  it("gives the focus back one step at a time on Escape in a shadow root", async () => {
+    // `document.activeElement` is the shadow host there, wherever in the
+    // root the focus is, and it is always shown.
+    mount(`<div id="shadow-host"></div>`)
+    const root = id("shadow-host").attachShadow({ mode: "open" })
+    root.innerHTML = `<lt-popover ${attr(box.host)} id="host">
+        <button ${attr(box.trigger)} id="button">Actions</button>
+        <div ${attr(box.panel)}>${SHARE}</div>
+      </lt-popover>
+      ${PANELS}`
+    await paint()
+    const get = (name: string) => root.getElementById(name) as HTMLElement
+    get("button").focus()
+    await userEvent.keyboard("{Enter}")
+    await settled()
+    for (const name of ["share-button", "more-button"]) {
+      get(name).focus()
+      await userEvent.keyboard("{Enter}")
+    }
+    get("mail").focus()
+    await settled()
+    expect(get("more").matches(":popover-open")).toBe(true)
+    const steps: (string | undefined)[] = []
+    for (let i = 0; i < 3; i++) {
+      await userEvent.keyboard("{Escape}")
+      await settled()
+      steps.push(root.activeElement?.id)
+    }
+    expect(steps).toEqual(["more-button", "share-button", "button"])
+    expect(get("menu").matches(":popover-open")).toBe(false)
+  })
+
   it("gives the focus back to the button of a popover inside one opened from an item", async () => {
     const inner = popover({ id: "inner" })
     await opened(
@@ -1838,5 +2008,141 @@ describe("lt-popover in React", () => {
     expect(shown()).toBe(false)
     spy.mockRestore()
     root.unmount()
+  })
+})
+
+/*
+ * A control in the panel that says it has a popover elsewhere open, as
+ * `aria-expanded` with `aria-controls` does, did not open it: the server
+ * left the attributes, or a script opened the popover. Only a popover shown
+ * from an element in the panel, as the card of an `<lt-term>` whose word is
+ * in it, is part of the panel.
+ */
+describe("lt-popover and an open popover a control in its panel names", () => {
+  beforeAll(() => {
+    defineLtPopover()
+  })
+
+  const id = (name: string) => document.getElementById(name) as HTMLElement
+
+  it("closes on a press in it when the control did not open it", async () => {
+    mount(`<lt-popover id="host">
+        <button class="lt-button" type="button" id="button">Actions</button>
+        <div class="lt-popover" id="menu"><button type="button" id="stale" aria-expanded="true" aria-controls="other">Details</button></div>
+      </lt-popover>
+      <div id="other" popover="manual"><button type="button" id="inside">Inside</button></div>`)
+    await paint()
+    ;(id("host") as LtPopover).show()
+    await settled()
+    id("other").showPopover()
+    await settled()
+    expect(id("menu").matches(":popover-open")).toBe(true)
+
+    await userEvent.click(id("inside"))
+    await settled()
+    expect(id("menu").matches(":popover-open")).toBe(false)
+    id("other").hidePopover()
+  })
+})
+
+/*
+ * A popover moved into another document of the same origin, as an app does
+ * with an `<iframe>` or a Document Picture-in-Picture window: `append()`
+ * adopts it, and the element runs its callbacks again there. The button still
+ * opened and closed the panel, but the focus going on past it, a click
+ * outside and Escape were not heard: the listeners were on the `document` of
+ * the window whose script defined the element.
+ */
+describe("lt-popover in another document", () => {
+  beforeAll(() => {
+    defineLtPopover()
+  })
+
+  /** The menu, in the page or moved into a frame, and open. */
+  async function opened(moved: boolean) {
+    const box = popover({ id: "menu" })
+    mount(`<div id="block">
+      <lt-popover ${attr(box.host)} id="menu-host">
+        <button ${attr(box.trigger)} class="lt-button" id="menu-button">Actions</button>
+        <div ${attr(box.panel)}><button type="button" id="first">Archive</button></div>
+      </lt-popover>
+      <button type="button" id="after">After</button>
+    </div>`)
+    const block = document.getElementById("block") as HTMLElement
+    const into = moved ? await frameDocument() : document
+    if (moved) into.body.append(block)
+    await settled()
+    const find = (name: string) => into.getElementById(name) as HTMLElement
+    const host = find("menu-host") as LtPopover
+    host.show()
+    await settled()
+    find("first").focus()
+    await settled()
+    expect(find("menu").matches(":popover-open")).toBe(true)
+    return { into, find, host, block }
+  }
+
+  const click = (target: Element) =>
+    target.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, composed: true, button: 0 }),
+    )
+
+  for (const [where, moved] of [
+    ["in the page", false],
+    ["moved into an iframe", true],
+  ] as const) {
+    it(`closes when the focus goes on past it, ${where}`, async (context) => {
+      if (moved && !(await keepsComponents())) return context.skip()
+      const { into, find } = await opened(moved)
+      find("after").focus()
+      await settled()
+
+      expect(into.activeElement?.id).toBe("after")
+      expect(find("menu").matches(":popover-open")).toBe(false)
+    })
+
+    it(`closes on a click outside, ${where}`, async (context) => {
+      if (moved && !(await keepsComponents())) return context.skip()
+      const { find } = await opened(moved)
+      click(find("after"))
+      await settled()
+
+      expect(find("menu").matches(":popover-open")).toBe(false)
+    })
+
+    it(`gives the focus back to the button on Escape, ${where}`, async (context) => {
+      if (moved && !(await keepsComponents())) return context.skip()
+      const { into, find } = await opened(moved)
+      find("first").dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }),
+      )
+      await settled()
+
+      expect(find("menu").matches(":popover-open")).toBe(false)
+      expect(into.activeElement?.id).toBe("menu-button")
+    })
+  }
+
+  it("stops listening to the frame when it is moved back into the page", async (context) => {
+    if (!(await keepsComponents())) return context.skip()
+    const { into, host, block } = await opened(true)
+    const outside = into.createElement("button")
+    into.body.append(outside)
+    document.getElementById("lt-test-surface")?.append(block)
+    await settled()
+    host.show()
+    await settled()
+    expect(document.getElementById("menu")?.matches(":popover-open")).toBe(true)
+
+    click(outside)
+    await settled()
+
+    expect(document.getElementById("menu")?.matches(":popover-open")).toBe(true)
+    host.hide()
   })
 })

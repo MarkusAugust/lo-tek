@@ -4,7 +4,6 @@ import {
   type TabsWithStateOptions,
   tabsWithState,
 } from "./components/frame/tabs/tabs.js"
-import { termWithState } from "./components/frame/term/term.js"
 import { type Attributes, setAttributes as setHtmlAttributes } from "./dom.js"
 import { lt as html, type Lt } from "./lt.js"
 import { type HtmlAttributes, toHtml as writeHtml } from "./to-html.js"
@@ -69,6 +68,17 @@ export type ReactAttributes<T> = {
 }
 
 /**
+ * The set on the host of a web component, `<lt-toast>` and the others: React
+ * names, but `class` stays `class`. React 18 writes `className` on a custom
+ * element as the attribute `classname`, so the host had no class until the
+ * component started, and renderToString wrote `className="lt-toast"`. React
+ * 18 and 19 both write `class` on a custom element as `class`, without a
+ * warning.
+ */
+export type ReactHostAttributes<T> = ReactAttributes<Omit<T, "class">> &
+  Pick<T, "class" & keyof T>
+
+/**
  * The attributes that have another name in React.
  *
  * `tabindex` came with the compound builder functions, and `autocomplete`
@@ -95,13 +105,16 @@ const REACT_NAMES: Record<string, string> = {
 
 export function toReactAttributes<T extends Record<string, unknown>>(
   attributes: T,
+  { host = false }: { host?: boolean } = {},
 ): ReactAttributes<T> {
   const result: Record<string, unknown> = {}
   for (const [name, value] of Object.entries(attributes)) {
     // `tabindex` is a string in HTML and a number in React. Everything else
     // passes straight through: it is the names that differ, not the values.
-    result[REACT_NAMES[name] ?? name] =
-      name === "tabindex" ? Number(value) : value
+    // On the host of a web component, `class` stays: see ReactHostAttributes.
+    const renamed =
+      host && name === "class" ? name : (REACT_NAMES[name] ?? name)
+    result[renamed] = name === "tabindex" ? Number(value) : value
   }
   // The new object manages the same as the old one, under the new names, so
   // `setAttributes` below can clean up as much as the main entry point.
@@ -109,7 +122,9 @@ export function toReactAttributes<T extends Record<string, unknown>>(
   if (names)
     rememberManaged(
       result,
-      names.map((name) => REACT_NAMES[name] ?? name),
+      names.map((name) =>
+        host && name === "class" ? name : (REACT_NAMES[name] ?? name),
+      ),
     )
   return result as ReactAttributes<T>
 }
@@ -191,7 +206,11 @@ export type ReactResult<R> = R extends readonly (infer Item)[]
   : R extends object
     ? R[keyof R] extends string | number | boolean | null | undefined
       ? ReactAttributes<R>
-      : { [K in keyof R]: ReactResult<R[K]> }
+      : {
+          [K in keyof R]: K extends "host"
+            ? ReactHostAttributes<R[K]>
+            : ReactResult<R[K]>
+        }
     : R
 
 /**
@@ -199,13 +218,18 @@ export type ReactResult<R> = R extends readonly (infer Item)[]
  * `attributes()` notes on every set a builder function makes, not by its
  * shape, so a compound whose parts are all absent is not taken for one.
  */
-function toReactResult(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(toReactResult)
+function toReactResult(value: unknown, host = false): unknown {
+  if (Array.isArray(value)) return value.map((item) => toReactResult(item))
   if (!value || typeof value !== "object") return value
   if (managedNames(value))
-    return toReactAttributes(value as Record<string, unknown>)
+    return toReactAttributes(value as Record<string, unknown>, { host })
+  // The set named `host` is the web component's own element, which keeps
+  // `class`: see ReactHostAttributes.
   return Object.fromEntries(
-    Object.entries(value).map(([name, child]) => [name, toReactResult(child)]),
+    Object.entries(value).map(([name, child]) => [
+      name,
+      toReactResult(child, name === "host"),
+    ]),
   )
 }
 
@@ -215,8 +239,9 @@ function toReactResult(value: unknown): unknown {
  */
 function forReact<F extends (...args: never[]) => unknown>(
   fn: F,
+  host = false,
 ): ForReactFn<F> {
-  const wrapped = (...args: Parameters<F>) => toReactResult(fn(...args))
+  const wrapped = (...args: Parameters<F>) => toReactResult(fn(...args), host)
   return Object.assign(wrapped, fn) as unknown as ForReactFn<F>
 }
 
@@ -241,6 +266,11 @@ export type ForReactOptions<F> = F extends (options?: infer O) => infer R
     ? ((options: O) => ReactResult<R>) & { [K in keyof F]: F[K] }
     : F
 
+/** The type of a member of `lt` in `/react` whose whole set is a host. */
+export type ForReactHostFn<F> = F extends (options?: infer O) => infer R
+  ? ((options?: O) => ReactHostAttributes<R>) & { [K in keyof F]: F[K] }
+  : F
+
 /**
  * A guard on `lt`, such as `isState`: it builds nothing, and passes through
  * as the same function. Named `is` and a capital letter, as every guard in
@@ -249,11 +279,21 @@ export type ForReactOptions<F> = F extends (options?: infer O) => infer R
 const isGuard = (name: string) => /^is[A-Z]/.test(name)
 
 /**
- * What stands by hand in `lt` below: the two that give the whole state, and
+ * What stands by hand in `lt` below: the tabs, which give the whole state, and
  * `setAttributes` and `toHtml`, which take the sets and build nothing.
  */
-const BY_HAND = ["tabs", "term", "setAttributes", "toHtml"] as const
+const BY_HAND = ["tabs", "setAttributes", "toHtml"] as const
 export type ByHand = (typeof BY_HAND)[number]
+
+/**
+ * The builder functions whose whole set goes on a web component's own
+ * element, as `lt.connectionStatus()` on `<lt-connection-status>`. The set
+ * keeps `class`, as one named `host` does: see ReactHostAttributes. Before
+ * 1.0 `lt.connectionStatus()` gave `className`, which React 18 writes on a
+ * custom element as the attribute `classname`.
+ */
+const WHOLE_HOST = ["connectionStatus"] as const
+export type WholeHost = (typeof WHOLE_HOST)[number]
 
 /**
  * Every member of `lt` but those by hand, with the React names. Mapped over
@@ -262,7 +302,9 @@ export type ByHand = (typeof BY_HAND)[number]
  * consumer's editor.
  */
 export type ForReact = {
-  [K in keyof Lt as K extends ByHand ? never : K]: ForReactFn<Lt[K]>
+  [K in keyof Lt as K extends ByHand ? never : K]: K extends WholeHost
+    ? ForReactHostFn<Lt[K]>
+    : ForReactFn<Lt[K]>
 }
 
 function everyBuilder(): ForReact {
@@ -271,7 +313,10 @@ function everyBuilder(): ForReact {
     if (!(BY_HAND as readonly string[]).includes(name))
       result[name] =
         typeof value === "function" && !isGuard(name)
-          ? forReact(value as (...args: never[]) => unknown)
+          ? forReact(
+              value as (...args: never[]) => unknown,
+              (WHOLE_HOST as readonly string[]).includes(name),
+            )
           : value
   return result as ForReact
 }
@@ -297,13 +342,6 @@ export type ReactLt = ForReact & {
   readonly tabs: (
     options: TabsWithStateOptions,
   ) => ReactResult<ReturnType<typeof tabsWithState>>
-  /**
-   * With `aria-expanded`, which `<lt-term>` writes: React reports a mismatch
-   * for an attribute it did not render. See `termWithState`.
-   */
-  readonly term: (
-    options: Parameters<typeof termWithState>[0],
-  ) => ReactResult<ReturnType<typeof termWithState>>
   /** Like `lt.setAttributes` in the main entry, for the sets from here. */
   readonly setAttributes: typeof setAttributes
   /** Like `lt.toHtml` in the main entry, for the sets from here. */
@@ -325,15 +363,6 @@ export const lt: ReactLt = {
   tabs: (options: TabsWithStateOptions) =>
     toReactResult(tabsWithState(options)) as ReactResult<
       ReturnType<typeof tabsWithState>
-    >,
-
-  /**
-   * With `aria-expanded`, which `<lt-term>` writes: React reports a mismatch
-   * for an attribute it did not render. See `termWithState`.
-   */
-  term: (options: Parameters<typeof termWithState>[0]) =>
-    toReactResult(termWithState(options)) as ReactResult<
-      ReturnType<typeof termWithState>
     >,
 
   setAttributes,

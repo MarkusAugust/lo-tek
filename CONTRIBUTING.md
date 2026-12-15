@@ -28,11 +28,12 @@ from day one. The jobs run one after another:
 | Job | What it checks |
 | --- | --- |
 | `authors` | that no commit has an agent as author |
-| `lint` | the Node and Bun versions against every package's engines, lint, and type checking of the code and the tests |
+| `lint` | the Node and Bun versions against every package's engines, lint, the manifest against its generator, and type checking of the code and the tests |
 | `browsers` | the browser tests in Chromium, Firefox and WebKit |
 | `hosts` | the build, the CLI and the language server in every host, the rendered page, the VS Code extension, and that nothing is left ungenerated |
 | `accessibility` | what a screen reader is given, through AT-SPI in Chromium and Firefox |
-| `docs` | the site built with Netlify's command, the checks of it, axe included, and the pattern apps used in a browser |
+| `docs` | the site built with Netlify's command, and the checks of it, axe included |
+| `patterns` | the pattern apps, built in Kotlin and used in a browser |
 | `model` | the model tests, see below |
 | `core` | Rust formatting and clippy, the Rust tests, the WASI module, the core against the expected results, and the Kotlin tests |
 | `check` | in CI only: that all of the above passed. It is the one `master` requires |
@@ -74,6 +75,59 @@ limit, and the browsers draw slowly beside a game. While you work, `bun --filter
 is enough. `bun run test -- --project chromium` does not work: `bun run` appends
 the arguments to the end of the script text, and `test` is two commands in a
 row, so the flags end up on the last one.
+
+### Only the tests a change can reach
+
+`bun run check --affected` runs every step, but the browser tests and the
+model tests only for the test files the branch can reach, compared with
+`origin/master`. `--affected=origin/release-1.2.0` compares with another
+branch. It is for while you work: the run before a release is the one without
+the flag.
+
+CI does the same in a pull request into a release branch. A pull request into
+`master`, a push and a run started by hand run every test, so nothing reaches
+`master` on a part of them.
+
+`interfaces/scripts/affected.ts` decides, and prints what it chose and why
+before it runs anything:
+
+| What changed | What runs |
+| --- | --- |
+| A `.ts`, `.css` or `.js` file under `interfaces/src` | The test files that read it, directly or through other files: those vitest's graph finds, and those that name it in their text, with a query, through `@import` or by address |
+| A page under `documentation/src/content/docs`, or `recipes.json` | The test files that read the recipes |
+| The presentation, the rest of the documentation, Kotlin, the editors, a README or the changelog | No browser test |
+| Anything else, a source file that was removed or renamed, or a comparison that fails | Every test |
+
+A new kind of file runs every test until it gets a row in `RULES`. Give it one
+only when you know which tests read it, or that none does.
+
+### One browser run at a time
+
+Two browser runs at once on one machine have given failures that neither run
+gives alone, so a run waits for the one before it, also when the two are in
+different checkouts or worktrees. This holds for `bun run check`, for every
+vitest run, and for the scripts that start a browser or the Playwright image
+themselves. The run that waits says which one it waits for:
+
+```text
+Waiting for another browser run to finish, since two at once give random failures.
+  pid 26418, vitest, since 21:19, in /code/lo-tek/interfaces: node …/vitest --run
+```
+
+After 45 minutes it gives up and exits with 75, without having run a test.
+The run that holds the slot is named in a file in `~/.cache/lo-tek/test-slots`,
+and a holder that no longer runs does not hold it. A vitest left in watch
+mode, without `--run`, holds the slot until it is closed.
+
+| Variable | What it does |
+| --- | --- |
+| `LOTEK_TEST_SLOTS` | How many runs at once: 1 if not set, 0 for no limit |
+| `LOTEK_TEST_SLOT_WAIT` | How many seconds to wait before giving up |
+| `LOTEK_TEST_SLOT_DIR` | Where the files are, if not in `~/.cache/lo-tek/test-slots` |
+
+A script that starts a browser calls `holdTestSlot()` from
+`interfaces/scripts/test-slot.ts` first. A script that starts such scripts
+calls it too, and they then go through on its slot. Nothing is held in CI.
 
 ## `bun run test:model`
 
@@ -174,7 +228,7 @@ All six come from `interfaces/scripts/metadata.ts`, the CSS and the "Plain HTML"
 
 In the rulebooks the prose is in the generator, while the lists and numbers are read from the package: the classes, the elements, the builder functions and the token names are fetched from where they actually live, so a rulebook cannot promise something that does not exist. `check-agent.ts` checks both.
 
-The build does not stop on an outdated file: `generate` writes them again before any check reads them, so `check:vocabulary`, `check:manifest` and `check:agent` always compare against what was just written. If you forget to regenerate, or to commit what was generated, CI tells you: the step `Generated files are up to date` runs `git status --porcelain` after the build and fails if the build changed a tracked file.
+The build does not stop on an outdated file: `generate` writes them again before any check reads them, so `check:vocabulary` and `check:agent` always compare against what was just written. `check:manifest` is not in the build for that reason, and runs in the job `lint`, on the manifest as it was committed. If you forget to regenerate, or to commit what was generated, CI tells you: the step `Generated files are up to date` runs `git status --porcelain` after the build and fails if the build changed a tracked file.
 
 ## Changelog and releases
 
@@ -184,14 +238,14 @@ When a version is to be released:
 
 ```bash
 bun run prepare-version 0.4.0
-git checkout -b release-0.4.0 && git commit -am "Version 0.4.0"
+git checkout -b release-0.4.0 && git add -A && git commit -m "Version 0.4.0"
 bun run check
 git push -u origin release-0.4.0 && gh pr create --fill
 ```
 
 The commit comes before `check`, not after: `Generated files are up to date` asks git whether the build changed anything, and `prepare-version` has just written every tracked file that carries the version, so run before the commit, `check` stops on them several minutes into the run.
 
-`prepare-version` renames the heading `Unreleased` to the number and the date, adds a new empty one above it, and sets the same number in `interfaces/package.json`, `bun.lock`, `web-types.json`, `kotlin/gradle.properties` and the presentation. Finally it runs `generate-agent.ts` and `generate-manifest.ts`, so `interfaces/agent/*.md` and `interfaces/manifest/*.json`, which also contain the version, carry the new number in the same commit. It refuses to set a version that is not higher than the current one, and to release an empty `Unreleased`, and all the checks come before it writes anything, so an aborted attempt leaves no half-written files.
+`prepare-version` renames the heading `Unreleased` to the number and the date, adds a new empty one above it, and sets the same number in `interfaces/package.json`, `bun.lock`, `web-types.json`, `kotlin/gradle.properties` and the presentation. Finally it runs `generate-agent.ts` and `generate-manifest.ts`, so `interfaces/agent/*.md` and `interfaces/manifest/*.json`, which also contain the version, carry the new number in the same commit. A new option is optional, and declared after the others in its options type. It refuses to set a version that is not higher than the current one, and to release an empty `Unreleased`, and all the checks come before it writes anything, so an aborted attempt leaves no half-written files.
 
 After its own checks, and before it writes anything, `prepare-version` builds the package and runs `bun run check:safari` on the commit, so the working tree must be clean, and the build must leave it clean. On a machine that is not a Mac, or when a Safari update breaks the check before a release that cannot wait, such as one for a security advisory, `bun run prepare-version 0.4.0 --without-safari "<why>"` skips it and says so loudly; say so in the release pull request too.
 
@@ -228,15 +282,31 @@ A version can never be published again or overwritten, and `npm unpublish` is cl
 
 Once the npm package is out, the same workflow runs one more job, built from the published tarball: `lotek.wasm` and `lotek.jar` are attached to the release on GitHub.
 
-The Kotlin package goes to Maven Central as `io.github.markusaugust:lo-tek-interfaces`, `lo-tek-kotlinx-html`, `lo-tek-cli` and `lo-tek-gradle-plugin`, but not by itself. Central has a monthly cap on the number of releases and files for a free organisation, and every run there counts, so the Maven job only runs when you start the workflow by hand on the tag and ask for it:
+The Kotlin package goes to Maven Central as `no.sobernetics:lo-tek-interfaces`, `lo-tek-kotlinx-html`, `lo-tek-cli` and `lo-tek-gradle-plugin`, but not by itself. Central has a monthly cap on the number of releases and files for a free organisation, and every run there counts, so the Maven job only runs when you start the workflow by hand on the tag and ask for it:
 
 ```bash
 gh workflow run publish.yml --ref v0.34.0 -f maven=true
 ```
 
-Do it when a change concerns the Kotlin consumers, not for every tag. The Maven version can skip npm versions: every Maven version is built from the npm package with the same number, so 0.34.3 on Central is the same LO-TEK as 0.34.3 on npm, even when 0.34.1 and 0.34.2 never went there. The version in `kotlin/gradle.properties` is set by `prepare-version`. Central requires a namespace verified on central.sonatype.com, a user token and a GPG key, and the secrets are listed in the comment above the job in `publish.yml`. If they are missing, nothing is published to Central, and the run gets a warning. A version on Central can never be replaced either.
+Do it when a change concerns the Kotlin consumers, not for every tag. The Maven version can skip npm versions: every Maven version is built from the npm package with the same number, so 0.34.3 on Central is the same LO-TEK as 0.34.3 on npm, even when 0.34.1 and 0.34.2 never went there. The version in `kotlin/gradle.properties` is set by `prepare-version`. Central requires the namespace `no.sobernetics` verified on central.sonatype.com, by a DNS TXT record on sobernetics.no, a user token from the account that owns it, and a GPG key, and the secrets are listed in the comment above the job in `publish.yml`. If they are missing, nothing is published to Central, and the run gets a warning. A version on Central can never be replaced either.
+
+A release candidate, as `1.0.0-rc.1`, is the code that is to become a version, released to be tried in applications first. It is prepared, merged and tagged as any version, with `bun run prepare-version 1.0.0-rc.1`, and sorts before `1.0.0`. It is published as any version too, under `latest` on npm and as a release on GitHub, since the documentation on master describes it and its `npm install` and `npx` must give the same. When nothing has to change, the same code is released as `1.0.0`: write under `Unreleased` that it is the candidate without changes, since `prepare-version` refuses an empty one. The rule for the numbers is in `interfaces/scripts/version.ts`, and only `rc.` with a number is allowed after the hyphen.
 
 When the major number goes up is said once, at the top of the changelog. It is what a user of the package relies on, so a change to it goes there and nowhere else.
+
+### The record of the last release
+
+`released/` at the root describes the last released version, and nothing else: the older ones are in the git tags. `prepare-version` writes it from the code of the release, and it goes in the release commit. It holds consumers written against that release, and the compilers and parsers judge whether the code now still serves them: a consumer that keeps to the promise at the top of the changelog must not stop compiling, linking or parsing, or get other markup. `released/README.md` says what each part is.
+
+| Part | Written by | Checked by |
+| --- | --- | --- |
+| `ts/`, `cases.json`, `names.json`, `schemas/` | `interfaces/scripts/check-promise.ts --write` | `check:promise`, last in `bun run build` |
+| `jvm/`, `gradle/` | `./gradlew writeReleased -Plotek.package=../interfaces` in `kotlin` | `./gradlew test` |
+| `cli.json` | `LOTEK_RELEASED=write cargo test --test released` in `cli` | `cargo test --workspace` |
+
+A fault is one line, `promise › <side> › <where>: <what>`. Put the code back, or, before 1.0.0 and for a candidate of a new major version such as `2.0.0-rc.1`, accept the break: copy the line into `released/accepted.json` with the reason, and write what a consumer must do under "Breaking" in "Unreleased". From 1.0.0, `check:promise` fails on any entry there, and on an entry that matches no fault. The next release empties the file. Do not edit the rest of `released/` by hand: the build compares every file in it with the same file at the tag `v<released/version>`, fetching just that tag when it is not here, and on the release pull request, before the tag exists, it writes the record again from the code and compares that. A fault of the record (`promise › record › …`) cannot be accepted.
+
+`prepare-version` holds the code to the record on every side before it writes anything, and stops on an accepted entry no side matched. At the end it writes the new record and holds the code to it once more, so a generator that writes a consumer the release itself does not satisfy stops the release.
 
 ## The editor extension
 

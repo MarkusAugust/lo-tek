@@ -18,6 +18,12 @@
     background: var(--lt-color-danger-surface);
     border-inline-start: var(--lt-spacing-1) solid var(--lt-color-danger-text);
     border-radius: var(--lt-error-summary-radius, var(--lt-spacing-1));
+    /* The links repeat the errors at the fields, and often what the user
+       typed, as an address with no space to break at. Without this a link
+       ran out of the box and let a phone-width page scroll sideways.
+       `break-word`, as in the error text: in a flex row `anywhere` broke
+       ordinary words. */
+    overflow-wrap: break-word;
   }
 
   .lt-error-summary:focus-visible {

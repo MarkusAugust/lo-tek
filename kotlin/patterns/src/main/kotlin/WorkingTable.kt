@@ -108,7 +108,10 @@ private fun FlowContent.controls(view: View, status: String) {
     // down, under the pointer of someone about to choose the next.
     form(action = "/recoveries/release", method = FormMethod.post, classes = "bar") {
         id = "release"
-        attributes["data-on:submit"] = "@post('/recoveries/release', {contentType: 'form'})"
+        // Not sent again by itself when no answer came: the first may have
+        // arrived, and the second would release nothing and say so.
+        attributes["data-on:submit"] =
+            "@post('/recoveries/release', {contentType: 'form', retryMaxCount: 0})"
         status(status)
         button {
             lt(Lt.button(variant = ButtonVariant.SECONDARY))
@@ -124,6 +127,24 @@ private fun FlowContent.controls(view: View, status: String) {
             +"Fetch again"
         }
     }
+    notReleased()
+}
+
+/**
+ * In the page from the start, or it is not announced. Datastar puts nothing
+ * in the page when the release failed, and says so in an event.
+ */
+private fun FlowContent.notReleased() = div {
+    lt(Lt.alert(color = AlertColor.DANGER))
+    id = "not-released"
+    role = "alert"
+    hidden = true
+    attributes["data-on:datastar-fetch"] =
+        "evt.detail.el.id === 'release' && " +
+        "['started', 'error', 'retries-failed'].includes(evt.detail.type) && " +
+        "(el.hidden = evt.detail.type === 'started')"
+    p { lt(Lt.alert.title); +"The recoveries were not released" }
+    p { +"The board did not answer. The chosen rows are still chosen. Try again in a moment." }
 }
 
 private fun FlowContent.status(text: String) = p { lt(Lt.paragraph()); id = "status"; role = "status"; +text }
@@ -213,13 +234,23 @@ private fun FlowContent.below(view: View, found: List<Recovery>?) = div {
     }
     hiddenInput(name = "q") { form = "release"; value = view.q }
 
+    // Shown when the database did not answer, and by the browser when the
+    // server did not: Datastar then puts nothing in the page, and says so in
+    // an event. The status no longer counts the old rows as the answer.
+    div {
+        lt(Lt.alert(color = AlertColor.DANGER))
+        id = "failed"
+        role = "alert"
+        hidden = found != null
+        attributes["data-on:datastar-fetch"] =
+            "!evt.detail.el.closest('#release') && " +
+            "['error', 'retrying', 'retries-failed'].includes(evt.detail.type) && " +
+            "(el.hidden = false, document.getElementById('status').textContent = '')"
+        p { lt(Lt.alert.title); +"Could not fetch the recoveries" }
+        p { +"The rows above are from the last time it worked. Try again." }
+    }
     when {
-        found == null -> div {
-            lt(Lt.alert(color = AlertColor.DANGER))
-            role = "alert"
-            p { lt(Lt.alert.title); +"Could not fetch the recoveries" }
-            p { +"The rows above are from the last time it worked. Try again." }
-        }
+        found == null -> {}
         found.isEmpty() && view.q != "" -> {
             p { lt(Lt.paragraph()); +"No recoveries match “${view.q}”." }
             val all = "/recoveries?sort=${view.sort}&direction=${view.direction.value}"
@@ -264,9 +295,17 @@ function chooseRows(table, changed) {
     changed(chosen)
   }
 
-  // Shift and Space on a box give a click with shiftKey too, so the range
-  // works from the keyboard without a line of its own.
+  // Shift and Space on a box give a click with shiftKey in Chromium and
+  // WebKit. Firefox gives the click none, so Shift is read from the key,
+  // which comes just before it on the same box.
+  let shiftSpaceOn
+  table.addEventListener("keyup", (event) => {
+    shiftSpaceOn = event.key === " " && event.shiftKey ? event.target : undefined
+  })
+
   table.addEventListener("click", (event) => {
+    const shift = event.shiftKey || event.target === shiftSpaceOn
+    shiftSpaceOn = undefined
     // Firefox does nothing with a press on a label while Shift is held. So
     // the label passes the press on to its box, in every browser.
     const label = event.target.closest(".lt-table__select")
@@ -281,7 +320,7 @@ function chooseRows(table, changed) {
     const to = every.indexOf(event.target)
     if (to < 0) return
     const start = every.indexOf(from)
-    if (event.shiftKey && start >= 0) {
+    if (shift && start >= 0) {
       const range = every.slice(Math.min(start, to), Math.max(start, to) + 1)
       for (const box of range) box.checked = event.target.checked
     }
@@ -326,6 +365,8 @@ private const val DATASTAR =
 
 fun HTML.recoveriesPage(content: FlowContent.() -> Unit) {
     lang = "en"
+    // The browser's own parts, such as the scrollbars, follow the system too.
+    attributes["data-theme"] = "auto"
     head {
         meta(charset = "utf-8")
         meta(name = "viewport", content = "width=device-width, initial-scale=1")

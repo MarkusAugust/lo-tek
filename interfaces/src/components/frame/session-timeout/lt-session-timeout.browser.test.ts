@@ -16,7 +16,7 @@ import {
   waitForPaint,
 } from "../../../testing/a11y"
 import { attr } from "../../../testing/markup"
-import { morph } from "../../../testing/update"
+import { datastarPatch, morph } from "../../../testing/update"
 import {
   defineLtSessionTimeout,
   extendSession,
@@ -78,6 +78,7 @@ function warning(
         <h2 ${attr(session.title)}>${texts.title}</h2>
         <p ${attr(session.text)}>${texts.before} <span ${attr(session.count)}></span> ${texts.after}</p>
         <span ${attr(session.live)}></span>
+        <span ${attr(session.description)}></span>
         <form ${attr(session.actions)}>
           <button ${attr(session.extend)}>${texts.stay}</button>
           <button ${attr(session.logout)}>${texts.leave}</button>
@@ -92,6 +93,14 @@ function dialog(): HTMLDialogElement {
 
 function host(): LtSessionTimeout {
   return document.querySelector("lt-session-timeout") as LtSessionTimeout
+}
+
+/** The text of what the dialog's `aria-describedby` points at. */
+function describedBy(): string {
+  const ids = dialog().getAttribute("aria-describedby")?.split(/\s+/) ?? []
+  return ids
+    .map((id) => document.getElementById(id)?.textContent ?? "")
+    .join(" ")
 }
 
 function announced(): string {
@@ -197,15 +206,17 @@ describe("lt-session-timeout", () => {
   })
 
   it("announces the paragraph at a few thresholds, not every second", async () => {
-    await advance(3)
+    mount(`<div lang="nb">${warning({ warnAt: 1, expiresAt: 32 })}</div>`)
+    await advance(1)
+    await advance(1)
     expect(announced()).toBe(
-      "Vi logger deg ut om 10 sekunder for å beskytte opplysningene dine.",
+      "Vi logger deg ut om 30 sekunder for å beskytte opplysningene dine.",
     )
 
     await advance(1)
     // No new announcement one second later.
     expect(announced()).toBe(
-      "Vi logger deg ut om 10 sekunder for å beskytte opplysningene dine.",
+      "Vi logger deg ut om 30 sekunder for å beskytte opplysningene dine.",
     )
   })
 
@@ -296,17 +307,188 @@ describe("lt-session-timeout handles Escape, wrong numbers and an expiry", () =>
     expect(dialog().open).toBe(false)
   })
 
-  it("announces the time left as the dialog opens", async () => {
+  it("says the time left once as the dialog opens, in its description and not in the status too", async () => {
     // The number in the paragraph is `aria-hidden`, so without this the screen
     // reader heard the paragraph without a number, and the first number came
-    // only at the next threshold.
+    // only at the next threshold. Chromium read the description and the
+    // status both, and said the sentence twice.
     await mountShort(warning({ warnAt: 3, expiresAt: 30 }))
     await advance(3)
 
     expect(dialog().open).toBe(true)
+    expect(describedBy()).toBe(
+      "Vi logger deg ut om 27 sekunder for å beskytte opplysningene dine.",
+    )
+    expect(announced()).toBe("")
+  })
+
+  it("announces the time as the dialog opens when nothing describes it", async () => {
+    // The server's own aria-describedby stays, and points elsewhere: the
+    // status is then the only place the time is said.
+    await mountShort(
+      warning({ warnAt: 3, expiresAt: 30 }).replace(
+        'aria-describedby="session-title-description"',
+        'aria-describedby="session-title"',
+      ),
+    )
+    await advance(3)
+
+    expect(dialog().getAttribute("aria-describedby")).toBe("session-title")
     expect(announced()).toBe(
       "Vi logger deg ut om 27 sekunder for å beskytte opplysningene dine.",
     )
+  })
+
+  it("wires a description written by hand, without aria-describedby or an id", async () => {
+    // Two ways to the same wiring: a template without the builder function
+    // gets what lt.sessionTimeout() writes. The id goes on a hidden span the
+    // user cannot be in. A morph that sends the markup again, without the
+    // two, gets them back, and the description its text.
+    const bare = warning({ warnAt: 3, expiresAt: 30 })
+      .replace(' aria-describedby="session-title-description"', "")
+      .replace(' id="session-title-description"', "")
+    await mountShort(bare)
+    await advance(3)
+
+    const description = dialog().querySelector(
+      ".lt-session-timeout__description",
+    ) as HTMLElement
+    const id = description.id
+    expect(id).not.toBe("")
+    expect(dialog().getAttribute("aria-describedby")).toBe(id)
+    expect(describedBy()).toBe(
+      "Vi logger deg ut om 27 sekunder for å beskytte opplysningene dine.",
+    )
+    expect(announced()).toBe("")
+
+    morph(host(), bare)
+    await advance(1)
+    const after = dialog().querySelector(
+      ".lt-session-timeout__description",
+    ) as HTMLElement
+    expect(after.id).not.toBe("")
+    expect(dialog().getAttribute("aria-describedby")).toBe(after.id)
+    expect(describedBy()).toBe(
+      "Vi logger deg ut om 27 sekunder for å beskytte opplysningene dine.",
+    )
+  })
+
+  for (const heading of ["with an id", "without an id"] as const)
+    it(`keeps the id of a description written by hand through two morphs, the heading ${heading}`, async () => {
+      // The id was random per node, and a morph replaces a node that has an
+      // id the server did not send: every morph brought a new id and a new
+      // aria-describedby. It comes from the heading's id now, which the
+      // server wrote or the component keeps.
+      let bare = warning({ warnAt: 3, expiresAt: 30 })
+        .replace(' aria-describedby="session-title-description"', "")
+        .replace(' id="session-title-description"', "")
+      if (heading === "without an id")
+        bare = bare
+          .replace(' aria-labelledby="session-title"', "")
+          .replace(' id="session-title"', "")
+      await mountShort(bare)
+      await advance(3)
+
+      const wiring = () => {
+        const description = dialog().querySelector(
+          ".lt-session-timeout__description",
+        ) as HTMLElement
+        const title = dialog().querySelector("h2") as HTMLElement
+        return {
+          id: description.id,
+          describedBy: dialog().getAttribute("aria-describedby"),
+          derived: `${title.id}-description`,
+          unique: document.querySelectorAll(`[id="${description.id}"]`).length,
+        }
+      }
+      const first = wiring()
+      morph(host(), bare)
+      await advance(1)
+      expect(wiring()).toEqual(first)
+      datastarPatch(bare, { selector: "lt-session-timeout" })
+      await advance(1)
+      expect(wiring()).toEqual(first)
+
+      expect(first.id).toBe(first.derived)
+      expect(first.describedBy).toBe(first.id)
+      expect(first.unique).toBe(1)
+      if (heading === "with an id")
+        expect(first.id).toBe("session-title-description")
+      // The description keeps the time of the last announcement.
+      expect(describedBy()).toBe(
+        "Vi logger deg ut om 27 sekunder for å beskytte opplysningene dine.",
+      )
+    })
+
+  it("fills the description again after a morph that emptied it", async () => {
+    // Without data-ignore-morph, the server sends the description empty,
+    // and the dialog was described by nothing until the next threshold.
+    const open = warning({ warnAt: 3, expiresAt: 100 }).replace(
+      "data-ignore-morph",
+      "",
+    )
+    await mountShort(open)
+    await advance(3)
+    const sentence =
+      "Vi logger deg ut om 1 minutt og 37 sekunder for å beskytte opplysningene dine."
+    expect(describedBy()).toBe(sentence)
+
+    morph(host(), open)
+    await Promise.resolve()
+    await advance(1)
+    expect(describedBy()).toBe(sentence)
+    expect(announced()).toBe("")
+  })
+
+  it("describes the dialog with the time left as it opens", async () => {
+    // Firefox announced nothing as the warning opened: the status is filled
+    // before `showModal()`, and a live region that appears full has not
+    // changed. An alertdialog is read with its name and its description, so
+    // the time is in the element its `aria-describedby` points at. Not the
+    // status: Firefox gives no description from an element with
+    // `role="status"`, even with the text in the markup.
+    await mountShort(warning({ warnAt: 3, expiresAt: 30 }))
+    await advance(3)
+
+    expect(dialog().open).toBe(true)
+    expect(describedBy()).toBe(
+      "Vi logger deg ut om 27 sekunder for å beskytte opplysningene dine.",
+    )
+  })
+
+  it("keeps the description at the last time announced, and empties it as the warning closes", async () => {
+    await mountShort(warning({ warnAt: 3, expiresAt: 40 }))
+    await advance(3)
+    await advance(7)
+
+    // 30 seconds is a threshold; the seconds between are not.
+    expect(describedBy()).toBe(
+      "Vi logger deg ut om 30 sekunder for å beskytte opplysningene dine.",
+    )
+    await advance(1)
+    expect(describedBy()).toBe(
+      "Vi logger deg ut om 30 sekunder for å beskytte opplysningene dine.",
+    )
+
+    await closeAndWait(() => dialog().close())
+    expect(describedBy()).toBe("")
+  })
+
+  it("points the dialog at the description with ids from the builder function", () => {
+    const session = sessionTimeout({ titleId: "warning" })
+    expect(session.dialog["aria-describedby"]).toBe("warning-description")
+    expect(session.description).toEqual({
+      class: "lt-session-timeout__description",
+      id: "warning-description",
+      hidden: true,
+    })
+
+    const own = sessionTimeout({
+      titleId: "warning",
+      descriptionId: "time-left",
+    })
+    expect(own.dialog["aria-describedby"]).toBe("time-left")
+    expect(own.description.id).toBe("time-left")
   })
 
   it("reports numbers that do not add up", async () => {
@@ -862,7 +1044,7 @@ describe("lt-session-timeout: announcements in the page language, and moving", (
     await customElements.whenDefined("lt-session-timeout")
     await advance(1)
 
-    expect(announced()).toBe(
+    expect(describedBy()).toBe(
       "Vi logger deg ut om 1 minutt og 30 sekunder for å beskytte opplysningene dine.",
     )
   })
@@ -874,7 +1056,7 @@ describe("lt-session-timeout: announcements in the page language, and moving", (
     await customElements.whenDefined("lt-session-timeout")
     await advance(1)
 
-    expect(announced()).toBe(
+    expect(describedBy()).toBe(
       "The Lattice logs you out in 1 minute and 30 seconds unless you answer.",
     )
   })
@@ -886,7 +1068,7 @@ describe("lt-session-timeout: announcements in the page language, and moving", (
     await customElements.whenDefined("lt-session-timeout")
     await advance(1)
 
-    expect(announced()).toMatch(/1.*30/)
+    expect(describedBy()).toMatch(/1.*30/)
   })
 
   it("finds lang outside a shadow root", async () => {
@@ -903,7 +1085,9 @@ describe("lt-session-timeout: announcements in the page language, and moving", (
     await customElements.whenDefined("lt-session-timeout")
     await advance(1)
 
-    expect(root.querySelector("[role='status']")?.textContent).toBe(
+    expect(
+      root.querySelector(".lt-session-timeout__description")?.textContent,
+    ).toBe(
       "Vi logger deg ut om 1 minutt og 30 sekunder for å beskytte opplysningene dine.",
     )
   })

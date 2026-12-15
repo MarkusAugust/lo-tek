@@ -87,8 +87,7 @@ const ROLES = [
 ]
 
 /** The keys that are a weight of the font. */
-const isWeight = (key: string) =>
-  key.startsWith("typography.weights.") || key === "shape.buttonFontWeight"
+const isWeight = (key: string) => key.startsWith("typography.weights.")
 /**
  * How the font the sheet gets on this machine draws each weight, as a
  * picture of a line of text: two weights with the same picture cannot be

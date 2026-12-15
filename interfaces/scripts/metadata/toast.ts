@@ -4,7 +4,11 @@ import { type ComponentDoc, element, number, text } from "./shared.js"
 
 /** Why the toast region takes no name, for each attribute that would give it one. */
 const TOAST_UNNAMED =
-  "The region has no name since 0.45.0: Safari announces nothing put into a named live region, so VoiceOver said nothing about the messages."
+  "The region has no name: it is not a region a screen reader lists, and the web component announces the messages through a status element of its own."
+
+/** Why the region is no longer live, for each attribute that made it so. */
+const TOAST_NOT_LIVE =
+  "The region is not live since 1.0: the web component announces each message through a status element of its own, and a live region read each message twice, once with its close button."
 
 export const toast: ComponentDoc = {
   element: element<typeof LtToast>(
@@ -30,12 +34,16 @@ export const toast: ComponentDoc = {
       "aria-label": `${TOAST_UNNAMED} Take \`aria-label\` away.`,
       "aria-labelledby": `${TOAST_UNNAMED} Take \`aria-labelledby\` away.`,
       title: `${TOAST_UNNAMED} Take \`title\` away.`,
+      role: `${TOAST_NOT_LIVE} Take \`role\` away.`,
+      "aria-live": `${TOAST_NOT_LIVE} Take \`aria-live\` away.`,
+      "aria-atomic": `${TOAST_NOT_LIVE} Take \`aria-atomic\` away.`,
     },
   ),
   classes: {
     "lt-toast": { content: "none", tags: [{ tag: "lt-toast" }] },
     "lt-toast__message": { content: "free", tags: [{ tag: "div" }] },
     "lt-toast__close": { content: "text", tags: [{ tag: "button" }] },
+    "lt-toast__status": { content: "free", tags: [{ tag: "div" }] },
   },
   anatomies: {
     toast: {

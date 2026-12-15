@@ -204,10 +204,90 @@ export function setAttr(
   value: string | null | undefined,
 ): void {
   if (value === null || value === undefined) {
-    if (element.hasAttribute(name)) element.removeAttribute(name)
-  } else if (element.getAttribute(name) !== value) {
+    if (element.hasAttribute(name) && mayWrite(element, name))
+      element.removeAttribute(name)
+  } else if (element.getAttribute(name) !== value && mayWrite(element, name)) {
     element.setAttribute(name, value)
   }
+}
+
+/**
+ * How many times a component may write one attribute on one element in one
+ * task before it takes it for a fight with another writer.
+ *
+ * Datastar's `data-attr:<name>` writes the signal's value back whenever
+ * anything else changes the attribute, and a component puts its own value
+ * back whenever anything else changes it. Bound to an attribute a component
+ * writes, as `data-attr:aria-invalid` on a field's control or
+ * `data-attr:open` on `<lt-popover>` without `server-controlled`, the two
+ * wrote it back and forth in a chain of observer callbacks that never
+ * yields, and the page froze without a word. Past the bound the component
+ * gives way for good on that element, as it does under `server-controlled`,
+ * since it cannot win, and says so once.
+ *
+ * A component answers an update once per round. Updates written one after
+ * the other in one task are answered once, when they are done; updates that
+ * come in microtasks, as from a stream whose chunks are all there already,
+ * are answered once each, and a hundred of them in one task is where the
+ * bound lies. A count that is reset in the next task cannot tell a fight from
+ * such a burst any other way.
+ *
+ * The next task is a message on a `MessageChannel`, not `setTimeout()`: a
+ * test that fakes the timers took the reset, and once the fake clock was
+ * thrown away the count was never reset again, and a field gave up after a
+ * hundred ordinary changes.
+ */
+const FIGHT = 100
+let writes: Map<Element, Map<string, number>> | undefined
+let nextTask: MessagePort | undefined
+const givenWay = new WeakMap<Element, Set<string>>()
+
+/**
+ * Whether the component has given way on `name` on `element`: the attribute
+ * is the other writer's now, and a component that reads its state from it
+ * keeps its own word instead.
+ */
+export function gaveWay(element: Element, name: string): boolean {
+  return givenWay.get(element)?.has(name) ?? false
+}
+
+function mayWrite(element: Element, name: string): boolean {
+  // The mark follows the attributes it names, and is written once for each
+  // of them in a round: it stops when they do.
+  if (name === WRITTEN) return true
+  const given = givenWay.get(element)
+  if (given?.has(name)) return false
+  if (!writes) {
+    writes = new Map()
+    if (!nextTask) {
+      const channel = new MessageChannel()
+      channel.port1.onmessage = () => {
+        writes = undefined
+      }
+      nextTask = channel.port2
+    }
+    nextTask.postMessage(null)
+  }
+  let counts = writes.get(element)
+  if (!counts) {
+    counts = new Map()
+    writes.set(element, counts)
+  }
+  const count = (counts.get(name) ?? 0) + 1
+  counts.set(name, count)
+  if (count <= FIGHT) return true
+  givenWay.set(element, (given ?? new Set()).add(name))
+  warnAboutMarkup(
+    element,
+    `something else keeps writing ${name} back each time the web ` +
+      "component writes it, as Datastar's data-attr does on an attribute " +
+      `the component writes. The component has stopped writing ${name} ` +
+      "on this element, and the other value stands. Bind what the " +
+      "component reads instead, such as hidden on an error text, or open " +
+      "on <lt-popover> with server-controlled.",
+    () => true,
+  )
+  return false
 }
 
 /**
@@ -610,6 +690,335 @@ export function watcher(
 }
 
 /**
+ * The form a press or a key sends: a press on a button that submits it, or
+ * Enter in a field that submits it implicitly. Enter on a button comes as a
+ * press, and in a text area it is a new line.
+ */
+function sentForm(event: Event): HTMLFormElement | null {
+  const target = event.composedPath()[0]
+  if (event instanceof KeyboardEvent)
+    return event.key === "Enter" &&
+      target instanceof HTMLInputElement &&
+      !NO_IMPLICIT_SUBMISSION.has(target.type)
+      ? target.form
+      : null
+  const submitter =
+    target instanceof Element ? target.closest("button, input") : null
+  if (submitter instanceof HTMLButtonElement)
+    return submitter.type === "submit" ? submitter.form : null
+  if (submitter instanceof HTMLInputElement)
+    return submitter.type === "submit" || submitter.type === "image"
+      ? submitter.form
+      : null
+  return null
+}
+
+/** The inputs where Enter does not send the form: buttons and files. */
+const NO_IMPLICIT_SUBMISSION = new Set([
+  "button",
+  "reset",
+  "submit",
+  "image",
+  "file",
+])
+
+/**
+ * Shows the field a form the reader sent stops on, when a component has hidden
+ * what the field is in: a closed record in `<lt-rows>`, the panel of a tab
+ * that is not selected in `<lt-tabs>`.
+ *
+ * The browser cannot focus a hidden field, and does not reveal
+ * `hidden="until-found"` for its own validation, so the send stopped with
+ * nothing on the screen and a line in the console. Without JavaScript nothing
+ * is hidden, and the browser goes to the field. `reveal` shows it and says
+ * whether it did. The field then gets the focus in the next task, by which
+ * time WebKit has decided that it cannot, unless the app prevented the event
+ * to show the message itself.
+ *
+ * Only the first `invalid` of a form the reader is sending: the browser
+ * goes to the first field that is wrong, and the others wait their turn.
+ * `checkValidity()`, which an app calls while the reader types or presses
+ * another button, sends the same event and must not move anything. A send is
+ * a press on a button that submits that form, or Enter in a field of it that
+ * submits it. A press on any button and any Enter counted before, and an app
+ * that checked the form on a `type="button"`, or on input from Enter in a
+ * text area, moved the reader to another panel. `requestSubmit()` from a
+ * script is not seen, and is the app's to follow. `invalid` does not leave a
+ * shadow root, so it is heard on the host's.
+ */
+export function formStops(reveal: (field: HTMLElement) => boolean): {
+  start(host: Element): void
+  stop(): void
+} {
+  let sending: HTMLFormElement | null = null
+  let root: Document | ShadowRoot | undefined
+  let view: Window | undefined
+  const send = (event: Event): void => {
+    const form = sentForm(event)
+    if (!form) return
+    sending = form
+    setTimeout(() => {
+      sending = null
+    })
+  }
+  const invalid = (event: Event): void => {
+    // The form's own list, which has its form-associated custom elements and
+    // the fields tied to it with `form`, as the browser's validation does.
+    if (
+      !sending ||
+      !Array.prototype.includes.call(sending.elements, event.target)
+    )
+      return
+    sending = null
+    const field = event.target
+    const heardIn = event.currentTarget as Document | ShadowRoot
+    if (!(field instanceof HTMLElement) || !reveal(field)) return
+    setTimeout(() => {
+      if (!event.defaultPrevented && heardIn.activeElement !== field)
+        field.focus()
+    })
+  }
+  return {
+    start(host) {
+      this.stop()
+      const at = host.getRootNode()
+      root = at instanceof ShadowRoot ? at : documentOf(host)
+      view = windowOf(host)
+      view.addEventListener("click", send, true)
+      view.addEventListener("keydown", send, true)
+      root.addEventListener("invalid", invalid, true)
+    },
+    stop() {
+      view?.removeEventListener("click", send, true)
+      view?.removeEventListener("keydown", send, true)
+      view = undefined
+      root?.removeEventListener("invalid", invalid, true)
+      root = undefined
+      sending = null
+    },
+  }
+}
+
+/**
+ * The document a node is in, and the window of that document.
+ *
+ * Not the global `document` and `window`: those belong to the page whose
+ * script defined the element. An app can move a component into another
+ * document of the same origin, an `<iframe>` or a Document Picture-in-Picture
+ * window, and the focus, the clicks, the keys, the scrolling and the address
+ * are then that document's. A popover listened on the page it came from, and
+ * stopped closing when the focus went past it. A component keeps the target
+ * it put a listener on, and takes the listener off that one.
+ */
+export function documentOf(node: Node): Document {
+  return node.ownerDocument ?? (node as Document)
+}
+
+/**
+ * Opens what hides `target`, as the browser does when it follows a link to
+ * it: an element with `hidden="until-found"` gets `beforematch` and then
+ * loses `hidden`, and a closed `<details>` opens, unless the target is in its
+ * first `<summary>`, which shows anyway. `beforematch` is how a tab or a record
+ * opens itself. The error summary follows its links itself, so without this a
+ * link to a field in a closed section, another tab or a closed record did
+ * nothing, where the same link without the web component worked. A dialog
+ * the server opens there is revealed the same way, or it was modal where
+ * nobody could see it.
+ *
+ * An element with plain `hidden` gets `beforematch` too, which the browser
+ * does not send, but keeps its `hidden`. `lt.tabs()` in React writes plain
+ * `hidden` on the panels that are not selected, since React cannot write
+ * `until-found`, and the browser reaches such a panel through the address
+ * instead, which the web component does not change. With the event
+ * `<lt-tabs>` selects the tab and shows the panel before `focus()`, and
+ * anything else hidden that way, such as a step of a form, stays hidden.
+ * Documented: https://html.spec.whatwg.org/multipage/interaction.html#ancestor-revealing-algorithm
+ */
+export function reveal(target: Element): void {
+  let child: Element = target
+  let node: Element | null = target
+  while (node) {
+    const hidden = node.getAttribute("hidden")
+    if (hidden !== null) {
+      node.dispatchEvent(new Event("beforematch", { bubbles: true }))
+      // The value is not case-sensitive, as `[hidden="until-found" i]` in
+      // tabs.css says.
+      if (hidden.toLowerCase() === "until-found") setFlag(node, "hidden", false)
+    }
+    // Only the first <summary> child is the summary; a second one is
+    // content the <details> hides.
+    if (
+      node instanceof HTMLDetailsElement &&
+      !node.open &&
+      child !== node.querySelector(":scope > summary")
+    ) {
+      setFlag(node, "open", true)
+    }
+    child = node
+    node = parentAcross(node)
+  }
+}
+
+/**
+ * The element `node` is in, and the host of the shadow root it is in, so
+ * `reveal()` and what watches the same elements walk the same way. Not the
+ * slot it is assigned to: what hides a slotted element in the shadow root is
+ * not something a component can open.
+ */
+export function parentAcross(node: Element): Element | null {
+  const root: Node | null = node.parentNode
+  return node.parentElement ?? (root instanceof ShadowRoot ? root.host : null)
+}
+
+/**
+ * Whether nobody has acted on the page yet: the focus is on `<body>`, or on
+ * an element the page gave it with `autofocus` and the user has not typed
+ * in.
+ *
+ * A component that meets what the page arrived with later, when its script
+ * comes after the page or the content after the script, may move the focus
+ * or the view only then. Before, an error summary took the focus from the
+ * field the user was typing in, and a record a link pointed to scrolled the
+ * page away from it. A focus the page gave with `autofocus` is the page's: a
+ * failed sign-in with `autofocus` on its e-mail field must still move the
+ * focus to the message, and a shared link still show its record. Until the
+ * user types there: the rest of what they typed went to the message.
+ */
+export function nobodyActed(node: Node): boolean {
+  const page = documentOf(node)
+  const active = page.activeElement
+  if (!active || active === page.body) return true
+  return active.hasAttribute("autofocus") && !typedIn(active)
+}
+
+/**
+ * Whether the user has typed in a field: its value is not the one the page
+ * arrived with, and the page has had a gesture, a key or a click.
+ *
+ * Both, because neither is enough. A screen reader user who moves in the
+ * field with the arrow keys before the message comes has made a gesture and
+ * changed nothing, and must still hear it. A password manager that fills the
+ * user name changes the value without a gesture, and must not keep the
+ * message from the user. A late script has no other way to know: the events
+ * came before it, and nothing listens from import.
+ *
+ * Chromium, Firefox and WebKit have `navigator.userActivation`, and the
+ * tests of `nobodyActed` ask each of them. Where it is missing, the value
+ * alone decides, and a fill counts as typing.
+ *
+ * A field the browser has filled matches `:autofill` until the user edits
+ * it, and is not typed in either: Chromium can keep a filled value from
+ * script until the first key or click, which would then look like typing.
+ *
+ * A server that writes the `value` attribute of a field nobody has typed in
+ * changes the value too, so the field is still the page's. What this cannot
+ * see, the focus is taken as before: typing that leaves the value as it was
+ * (written and deleted again, or a number not finished, which reads as
+ * empty), and content that can be edited (`contenteditable`), which has no
+ * value the page arrived with. Nor a React input whose `value` comes from
+ * state, since React writes the same in the `value` attribute, but only when
+ * the user typed after hydration and the component was defined after it.
+ * Typing before hydration leaves the server's attribute, and the components
+ * `frameworks.mdx` defines at the top of the module see it.
+ *
+ * The other way, and narrow, after any gesture of the user the field counts
+ * as typed in and the focus stays there: a field a script filled when the
+ * page loaded, as Datastar's `data-bind` does from another signal, and in
+ * WebKit a list without `selected` whose first option is in a disabled
+ * `<optgroup>`. WebKit's parser chooses that option, and its reset the
+ * first that can be chosen (WebKit 26.4, 2026-12-13).
+ */
+function typedIn(field: Element): boolean {
+  const activation: UserActivation | undefined =
+    windowOf(field).navigator.userActivation
+  if (activation && !activation.hasBeenActive) return false
+  try {
+    if (field.matches(":autofill")) return false
+  } catch {
+    // A browser that does not know the selector says so with an error.
+  }
+  return changedFromMarkup(field)
+}
+
+/**
+ * Whether a field's value, choice or tick is not what its markup gives. A
+ * copy of the field is made from what its markup says, in a `<form>` that is
+ * not in the page, and the form is reset, so the browser's own rules decide:
+ * the first option of a list without `selected`, black in a colour field and
+ * the middle of a range without `value`.
+ *
+ * Not the markup read again from `outerHTML`: a page that requires Trusted
+ * Types throws on that string. Not `cloneNode()` either: a clone of a list
+ * makes again what its options contain, and runs the constructor of a
+ * component there. Not a document without a window, where Chromium and
+ * WebKit do not reset a form.
+ */
+function changedFromMarkup(field: Element): boolean {
+  const kind = field.localName
+  if (kind !== "input" && kind !== "textarea" && kind !== "select") return false
+  const page = documentOf(field)
+  const form = page.createElement("form")
+  const fresh = form.appendChild(page.createElement(kind))
+  if (kind === "select") {
+    copyAttributes(field, fresh, ["multiple", "size"])
+    // A group is copied as a group, so its `disabled` is the browser's.
+    const groups = new Map<Element, Element>()
+    for (const option of (field as HTMLSelectElement).options) {
+      const group = option.parentElement
+      let into: Element = fresh
+      if (group?.localName === "optgroup") {
+        into =
+          groups.get(group) ?? fresh.appendChild(page.createElement("optgroup"))
+        copyAttributes(group, into, ["disabled"])
+        groups.set(group, into)
+      }
+      copyAttributes(option, into.appendChild(page.createElement("option")), [
+        "selected",
+        "disabled",
+      ])
+    }
+  } else if (kind === "textarea") {
+    fresh.textContent = (field as HTMLTextAreaElement).defaultValue
+  } else {
+    // What the value of a fresh input is made from: its type, the limits a
+    // range or a date is held to, the list of an e-mail field, and the
+    // alpha and colour space of a colour field.
+    copyAttributes(field, fresh, [
+      "type",
+      "min",
+      "max",
+      "step",
+      "multiple",
+      "alpha",
+      "colorspace",
+      "value",
+      "checked",
+    ])
+  }
+  form.reset()
+  if (kind === "select") {
+    const chosen = (list: Element) =>
+      Array.from((list as HTMLSelectElement).options, (o) => o.selected).join()
+    return chosen(fresh) !== chosen(field)
+  }
+  const [live, markup] = [field, fresh] as HTMLInputElement[]
+  return markup.value !== live.value || markup.checked !== live.checked
+}
+
+/** Copies those of `names` that `from` has to `to`. */
+function copyAttributes(from: Element, to: Element, names: string[]): void {
+  for (const name of names) {
+    const value = from.getAttribute(name)
+    if (value !== null) to.setAttribute(name, value)
+  }
+}
+
+/** The window of the document a node is in. See `documentOf()`. */
+export function windowOf(node: Node): Window {
+  return documentOf(node).defaultView ?? window
+}
+
+/**
  * Puts `open` back on a `<dialog>` that is still in the top layer, when a
  * morph took the attribute the server never sent, and says whether it did.
  *
@@ -642,7 +1051,8 @@ export function restoreModalOpen(
  * again as the app followed along.
  */
 export function setFlag(element: Element, name: string, on: boolean): void {
-  element.toggleAttribute(name, Boolean(on))
+  if (element.hasAttribute(name) !== Boolean(on) && mayWrite(element, name))
+    element.toggleAttribute(name, Boolean(on))
 }
 
 /**
@@ -817,6 +1227,7 @@ export const READS = {
   derivedParts: ["role"],
   rememberedId: ["id"],
   stillMarked: [WRITTEN],
+  reveal: ["hidden", "open"],
 } as const satisfies Record<string, readonly string[]>
 
 /**
@@ -847,6 +1258,54 @@ export const READS = {
 const reported = new WeakMap<Element, Set<string>>()
 const queued = new WeakMap<Element, Set<string>>()
 
+/**
+ * The comments React's streaming writes before a Suspense boundary whose
+ * content is still to come: pending (`$?`), waiting to be shown (`$~`), and
+ * left for the browser to render (`$!`). Once shown, the comment is `$`.
+ */
+const REACT_BOUNDARY_TO_COME = new Set(["$?", "$~", "$!"])
+
+/**
+ * Whether `host` holds a place where a script puts a part a moment later.
+ * The part was then reported missing although it came and was connected,
+ * and no time to wait for is late enough on a slow network. Two places are
+ * known by what the framework writes, and nothing else counts, since an
+ * empty `<i>` for an icon font or a spacer is never filled:
+ *
+ * - an empty custom element that is not LO-TEK's and has no open shadow
+ *   root, as the `<astro-island>` of a `client:only` island. A widget that
+ *   draws its control in its own shadow root gives the component nothing
+ *   to connect, and is reported.
+ * - a React Suspense boundary that has not been shown, in
+ *   `REACT_BOUNDARY_TO_COME`.
+ *
+ * Datastar and htmx leave no such place: they replace an element the server
+ * sent, which looks like any other. The cost is that a component that keeps
+ * such a place and never gets the part says nothing.
+ */
+function awaitsContent(host: Element): boolean {
+  for (const element of host.querySelectorAll("*")) {
+    const name = element.localName
+    if (
+      name.includes("-") &&
+      !name.startsWith("lt-") &&
+      element.namespaceURI === "http://www.w3.org/1999/xhtml" &&
+      element.shadowRoot === null &&
+      element.childElementCount === 0 &&
+      (element.textContent ?? "").trim() === ""
+    )
+      return true
+  }
+  const comments = host.ownerDocument.createTreeWalker(
+    host,
+    NodeFilter.SHOW_COMMENT,
+  )
+  while (comments.nextNode())
+    if (REACT_BOUNDARY_TO_COME.has((comments.currentNode as Comment).data))
+      return true
+  return false
+}
+
 export function warnAboutMarkup(
   element: Element,
   message: string,
@@ -857,7 +1316,8 @@ export function warnAboutMarkup(
     /**
      * An element with no children is a region the server has not filled
      * yet, which is not an error in the markup. field uses it, in place of
-     * `childElementCount > 0` in its `stillBroken`.
+     * `childElementCount > 0` in its `stillBroken`. So is one that holds a
+     * place where a framework puts a part later, see `awaitsContent`.
      */
     silentWhenEmpty?: boolean
   } = {},
@@ -876,7 +1336,11 @@ export function warnAboutMarkup(
   whenSettled(() => {
     pending.delete(message)
     if (!element.isConnected) return
-    if (silentWhenEmpty && element.childElementCount === 0) return
+    if (
+      silentWhenEmpty &&
+      (element.childElementCount === 0 || awaitsContent(element))
+    )
+      return
     if (!stillBroken()) return
 
     let said = reported.get(element)
@@ -1019,12 +1483,16 @@ export function place(
   below: boolean,
   alignRight: boolean,
   gap = 4,
+  page: Document = document,
 ): { top: number; left: number } {
   // The viewport a fixed box lives in, without a classic scrollbar:
   // `innerWidth` counts it, and a panel pushed in from the right edge sat
   // under the scrollbar on Windows and Linux.
-  const width = document.documentElement.clientWidth || window.innerWidth
-  const height = document.documentElement.clientHeight || window.innerHeight
+  const width =
+    page.documentElement.clientWidth || (page.defaultView ?? window).innerWidth
+  const height =
+    page.documentElement.clientHeight ||
+    (page.defaultView ?? window).innerHeight
   let top = below ? anchor.bottom + gap : anchor.top - panel.height - gap
   let left = alignRight ? anchor.right - panel.width : anchor.left
 
@@ -1039,4 +1507,65 @@ export function place(
   top = Math.max(PLACE_EDGE, Math.min(top, height - panel.height - PLACE_EDGE))
 
   return { top: Math.round(top), left: Math.round(left) }
+}
+
+/**
+ * The element each popover was shown from, when a component shows one from
+ * an element elsewhere on the page: `<lt-term>` shows its card, an entry in
+ * the glossary, from the word. The browser keeps it as the popover's
+ * `source` only when the popover is `auto`, and has no way to ask for it.
+ * `<lt-popover>` reads it, so a card shown from a word in its panel is part
+ * of the panel, and a popover a stale `aria-expanded` in the panel names is
+ * not. It lives here so a copy from `lotek takeover` has it in its own
+ * `host-element.ts`.
+ */
+const sources = new WeakMap<Element, Element>()
+
+/** Notes that `popover` is shown from `source`, or, with `null`, no longer. */
+export function noteShownFrom(popover: Element, source: Element | null): void {
+  if (source) sources.set(popover, source)
+  else sources.delete(popover)
+}
+
+/** The element `popover` was shown from, as `noteShownFrom` noted it. */
+export function shownFrom(popover: Element): Element | undefined {
+  return sources.get(popover)
+}
+
+/**
+ * Follows whether any part of one element can be seen, and says so when it
+ * changes. The observer is made the first time there is something to follow.
+ * A replaced element keeps the last answer until the browser has given one
+ * for the new element, so a panel out of view does not flash up for a frame.
+ *
+ * `<lt-suggestion>` follows its field and `<lt-popover>` its button: the
+ * panel lies in the top layer, nothing clips it, and it stayed on screen when
+ * what it is placed against was scrolled out of view. It lives here so a copy
+ * from `lotek takeover` has it in its own `host-element.ts`.
+ */
+export function watchInView(changed: (inView: boolean) => void) {
+  let observer: IntersectionObserver | undefined
+  let followed: Element | undefined
+  return {
+    follow(element: Element | undefined): void {
+      if (element === followed) return
+      if (followed) observer?.unobserve(followed)
+      followed = element
+      if (!element) return
+      observer ??= new IntersectionObserver((entries) => {
+        // The last word on the element followed now: entries for one that
+        // was replaced can still be in the same batch.
+        let inView: boolean | undefined
+        for (const entry of entries)
+          if (entry.target === followed)
+            // An element without a box of its own, as with
+            // `display: contents`, never intersects. What is placed against
+            // it was shown before, against an empty rectangle, and still is.
+            inView =
+              entry.isIntersecting || entry.target.getClientRects().length === 0
+        if (inView !== undefined) changed(inView)
+      })
+      observer.observe(element)
+    },
+  }
 }

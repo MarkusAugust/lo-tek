@@ -34,6 +34,6 @@ In the Kotlin version, the form is sent to the server, and "Keep the job" only c
 
 ## After the answer
 
-- **Say that it is done.** A [Toast](../../components/toast/) is enough when it went well. It disappears after a while, so put an error or an undo button on the page itself.
+- **Say that it is done.** A [Toast](../../components/toast/) is enough when it went well. It disappears after a while, so put an error or an undo button on the page itself. Here an [Alert](../../components/alert/) above the button says so when the server does not answer, and the job stays as it was. Turn the network off in the browser's developer tools to see it.
 - **Move the focus if the button is gone.** The browser gives the focus back to the button that opened the dialog. Here the button disappears when the job is cancelled, so the focus goes to the heading, which has `tabindex="-1"` to be able to take it.
 - **Do not let the action happen twice.** If the button is still there while the server works, write `aria-disabled="true"` on it and ignore more presses. With `disabled`, the button would lose the focus.

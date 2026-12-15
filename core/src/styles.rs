@@ -32,6 +32,10 @@ pub struct Styles {
     /// Every class with an attribute, and the value when the selector
     /// requires one, like `("lt-button", "data-variant", Some("ghost"))`.
     pub attributes: BTreeSet<(String, String, Option<String>)>,
+    /// Every attribute on the element a selector styles, and the value when
+    /// the selector requires one, with or without a class beside it, like
+    /// `("data-align", Some("center"))` from `.jobs td[data-align="center"]`.
+    pub values: BTreeSet<(String, Option<String>)>,
     /// The addresses in `@import`, in order.
     pub imports: Vec<String>,
     /// The custom properties the style sheets set, like `--lt-label-required-text`.
@@ -42,6 +46,7 @@ impl Styles {
     pub fn extend(&mut self, other: Styles) {
         self.classes.extend(other.classes);
         self.attributes.extend(other.attributes);
+        self.values.extend(other.values);
         self.imports.extend(other.imports);
         self.variables.extend(other.variables);
     }
@@ -98,6 +103,7 @@ fn selector_list(text: &str, parents: &[Compound], out: &mut Styles) -> Vec<Comp
 
 fn record(compounds: &[Compound], out: &mut Styles) {
     for compound in compounds {
+        out.values.extend(compound.attributes.iter().cloned());
         for class in &compound.classes {
             out.classes.insert(class.clone());
             for (attribute, value) in &compound.attributes {

@@ -417,7 +417,12 @@ const errorSummaryWithoutFocus: Contract = {
       name: "submit-with-an-error",
       do: [{ press: "Enter" }],
       focus: { role: "textbox", name: "Fixer's address" },
-      announce: { politeness: "assertive", text: "The form has one error" },
+      // An alert is read whole when it is shown: the heading, and the list
+      // with its marker. Safari reads only its name.
+      announce: {
+        politeness: "assertive",
+        text: "The form has one error • Enter the fixer's address with an @",
+      },
     },
   ],
   mutations: [
@@ -582,10 +587,11 @@ const term: Contract = {
       failsAtIn: { safari: "open" },
     },
     {
+      // The recipe writes aria-expanded="false" (v1-2), so the word is
+      // expandable without the component, and the card that never opens fails.
       name: "the component not registered",
       replace: ["defineLt()\n", "\n"],
-      failsAt: "focus-word",
-      failsAtIn: { safari: "open" },
+      failsAt: "open",
     },
   ],
 }
@@ -623,6 +629,10 @@ function definedLate(
   }
 }
 
+/** Keeps the component's status element from being live, from the page. */
+const STATUS_NEVER_LIVE =
+  'const set = Element.prototype.setAttribute; Element.prototype.setAttribute = function (name, value) { if (!(this.className === "lt-toast__status" && (name === "role" || name === "aria-live"))) set.call(this, name, value) }'
+
 const toast: Contract = {
   component: "toast",
   steps: [
@@ -634,9 +644,12 @@ const toast: Contract = {
     {
       // The fixture server answers 404 for the recipe's POST to
       // /relays/14/restart, so the click takes the path where the server is
-      // there and says no. A message never takes the focus.
+      // there and says no. A message never takes the focus. The first
+      // message is announced a tenth of a second after it shows, once the
+      // status element made with it has stood in the page, and the pause
+      // lets that happen before the step ends.
       name: "restart-fails",
-      do: [{ press: "Enter" }],
+      do: [{ press: "Enter" }, { pause: 400 }],
       focus: { role: "button", name: "Restart relay 14" },
       announce: {
         politeness: "polite",
@@ -659,22 +672,21 @@ const toast: Contract = {
   ],
   mutations: [
     {
-      // The cause of the bug fixed in 0.45.0: Safari announces nothing put
-      // into a named live region, and Chromium and Firefox do, so only Safari
-      // runs it.
-      name: "the region named",
+      // The region as lt.toast() wrote it before 1.0: live itself, around
+      // the component's status element. The message is then announced with
+      // its close button, as it was before the fix.
+      name: "the region live, as before 1.0",
       replace: [
-        'aria-atomic="false" data-ignore-morph></lt-toast>',
-        'aria-atomic="false" aria-label="Messages" data-ignore-morph></lt-toast>',
+        'class="lt-toast" data-ignore-morph',
+        'class="lt-toast" role="status" aria-live="polite" aria-atomic="false" data-ignore-morph',
       ],
       failsAt: "restart-fails",
-      engines: ["safari"],
     },
     {
-      // The component only writes aria-live when it is missing, so the
-      // server's "off" stands, and nothing is announced.
-      name: "the region switched off",
-      replace: ['aria-live="polite"', 'aria-live="off"'],
+      // The component's status element is what announces: kept from being
+      // live, nothing is.
+      name: "the status element not live",
+      replace: ["  defineLt()\n", `  ${STATUS_NEVER_LIVE}; defineLt()\n`],
       failsAt: "restart-fails",
     },
     {
@@ -700,40 +712,27 @@ const toast: Contract = {
 }
 
 /**
- * The region from the web component alone, as on a page that writes
- * `<lt-toast>` without `lt.toast()` and loads the package late.
+ * The package defined in a step of its own, after the page has loaded, as
+ * on a page that loads it late from a CDN. The status element is made with
+ * the first message, as always, in a page that already has its
+ * accessibility tree.
  */
 const toastLate = definedLate("defineLt", toast.steps)
-const toastWithoutRegion: Contract = {
+const toastDefinedLate: Contract = {
   ...toast,
   variant: {
-    name: "the region from the web component",
-    replace: [
-      ['role="status" aria-live="polite"\n          aria-atomic="false" ', ""],
-      toastLate.replace,
-    ],
+    name: "the package defined late",
+    replace: [toastLate.replace],
   },
   steps: toastLate.steps,
-  mutations: [
-    {
-      // The fix switched off from the page: the region is not put back, so
-      // its role stays one set on a node that already exists. Chromium and
-      // Firefox take that in, so only Safari runs it.
-      name: "the region not put back",
-      replace: [
-        "window.lotekDefine = defineLt",
-        'window.lotekDefine = () => { const insert = Node.prototype.insertBefore; Node.prototype.insertBefore = function (node, before) { return node.localName === "lt-toast" ? node : insert.call(this, node, before) }; defineLt() }',
-      ],
-      failsAt: "restart-fails",
-      engines: ["safari"],
-    },
-  ],
+  mutations: [],
 }
 
 /**
  * A morph that does not know `data-ignore-morph` takes a shown message out
- * of the region, and the component puts it back. As the page says, Firefox
- * passes it to the screen reader once more, and Chromium does not.
+ * of the region, and the component puts it back. The region is not live, so
+ * no engine says it again. Before 1.0 the region was live, and Firefox
+ * passed the message put back to the screen reader once more.
  *
  * Chromium and Firefox only: those are the engines measured. Safari is for
  * the session on real devices.
@@ -753,8 +752,6 @@ const toastPutBack: Contract = {
         { pause: 500 },
       ],
       focus: { role: "button", name: "Restart relay 14" },
-      // Firefox announces the message once more: a known deviation in
-      // platform.ts. Chromium says nothing.
       quiet: true,
     },
     {
@@ -796,7 +793,19 @@ const sessionTimeout: Contract = {
       name: "warn",
       do: [{ clock: 1_500_000 }],
       focus: { role: "button", name: "Stay connected" },
-      within: { role: "alertdialog", name: "Your session is ending" },
+      // The time left is the dialog's description, read as it opens. The
+      // status is filled before `showModal()`, and Firefox announced nothing
+      // from it (v1-4). The description is a hidden element of its own, not
+      // the status: Firefox gives no description from `role="status"`.
+      within: {
+        role: "alertdialog",
+        name: "Your session is ending",
+        description:
+          "Your session on the Lattice ends in 5 minutes. Unsaved routes will be lost.",
+      },
+      // And the status says nothing then: Chromium read the description and
+      // the status both, and said the sentence twice.
+      quiet: true,
     },
     {
       // The countdown is announced at 2 minutes, 1 minute, 30 and 10 seconds,
@@ -815,6 +824,16 @@ const sessionTimeout: Contract = {
       name: "no status element for the countdown",
       replace: ['<span class="lt-sr-only" role="status"></span>', ""],
       failsAt: "two-minutes-left",
+    },
+    {
+      // The component does not make it, and the browser gives the dialog no
+      // description of its own.
+      name: "no description",
+      replace: [
+        '<span class="lt-session-timeout__description" id="session-description" hidden></span>',
+        "",
+      ],
+      failsAt: "warn",
     },
   ],
 }
@@ -1318,6 +1337,19 @@ const steps: Contract = {
       name: "focus-step-before-current",
       do: [{ focus: "li:nth-child(2) > a" }],
       focus: { role: "link", name: "Completed Survey" },
+      // The step after it is the one the user is on, with the state
+      // current, as the page says.
+      nodes: [
+        {
+          element: "li[aria-current]",
+          is: {
+            role: "listitem",
+            name: "",
+            text: "Walls",
+            properties: { current: "step" },
+          },
+        },
+      ],
     },
   ],
   mutations: [
@@ -1461,9 +1493,11 @@ const alertLater = (role: "alert" | "status"): Contract => ({
     {
       name: "message-appears",
       do: [{ run: ALERT_FILL }],
+      // The whole message, its title and its text, as a live region reads
+      // what is put into it.
       announce: {
         politeness: role === "alert" ? "assertive" : "polite",
-        text: "Your routes were not saved",
+        text: "Your routes were not saved The wire did not respond. Try again in a moment.",
       },
     },
   ],
@@ -1475,6 +1509,51 @@ const alertLater = (role: "alert" | "status"): Contract => ({
     },
   ],
 })
+
+/*
+ * The other route, which the patterns take: the box has role="alert" and
+ * its text, and no name, in the page and hidden from the start, and is
+ * shown by removing hidden. The role and the text then come into the tree
+ * together, which the page warns some screen readers say nothing about.
+ * An alert that is shown is read whole, as the error summary without
+ * autofocus is.
+ *
+ * Not in Firefox, for the reason in the check given at the error summary
+ * without autofocus: Firefox 150 reports the shown box as a child added to
+ * the body, with its text, and the AT-SPI adapter only counts text in a
+ * region that has a `live` object attribute, which Firefox does not give
+ * role=alert (seen 2026-12-14). The same events come without the role, so
+ * the check cannot tell the two apart there.
+ */
+const ALERT_SHOWN =
+  '<div class="lt-alert" data-color="danger" role="alert" id="dark" hidden>\n<p class="lt-alert__title">Sector 9 is dark</p>\n<p>Crews are on the way.</p>\n</div>'
+
+const alertShown: Contract = {
+  component: "alert",
+  example: 0,
+  engines: ["chromium", "safari"],
+  variant: {
+    name: "a message in the page from the start, shown by removing hidden",
+    replace: [[ALERT_BOX, ALERT_SHOWN]],
+  },
+  steps: [
+    {
+      name: "message-shown",
+      do: [{ run: 'document.getElementById("dark").hidden = false' }],
+      announce: {
+        politeness: "assertive",
+        text: "Sector 9 is dark Crews are on the way.",
+      },
+    },
+  ],
+  mutations: [
+    {
+      name: "the role left out",
+      replace: [' role="alert" id="dark"', ' id="dark"'],
+      failsAt: "message-shown",
+    },
+  ],
+}
 
 /*
  * Initials beside the name are decoration: aria-hidden keeps them from being
@@ -2964,7 +3043,7 @@ export const CONTRACTS: Contract[] = [
   rows,
   term,
   toast,
-  toastWithoutRegion,
+  toastDefinedLate,
   toastPutBack,
   sessionTimeout,
   connectionStatus,
@@ -2985,6 +3064,7 @@ export const CONTRACTS: Contract[] = [
   accordion,
   alertLater("alert"),
   alertLater("status"),
+  alertShown,
   avatar,
   avatarStack,
   badge,

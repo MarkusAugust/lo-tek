@@ -46,7 +46,7 @@ import { lt } from "@lo-tek/interfaces/react"
 // Without JSX, on a group that is already on the page
 import { lt } from "@lo-tek/interfaces"
 
-const group = document.querySelector<HTMLFieldSetElement>("#view")
+const group = document.querySelector("[name='view']")?.closest("fieldset")
 if (!group) throw new Error("element not found")
 
 lt.setAttributes(group, lt.toggleGroup())

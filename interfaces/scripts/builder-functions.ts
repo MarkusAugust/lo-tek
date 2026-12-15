@@ -106,6 +106,65 @@ function ordered(values: string[]): string[] {
   return lists.find((l) => [...l].sort().join("\u0000") === set) ?? values
 }
 
+/**
+ * The names a written type declares, in the order of the source: the parts of
+ * an intersection in order, `Omit` and `Pick` from the type they name, an
+ * alias or an interface (with what it extends first) through its declaration.
+ * A heritage clause is read from its own node, since a node made by the
+ * factory has no source file for `getText()` and no symbol for the checker.
+ */
+export function declaredNames(
+  checker: ts.TypeChecker,
+  node: ts.TypeNode | ts.ExpressionWithTypeArguments | undefined,
+): string[] {
+  const declared = (n: typeof node) => declaredNames(checker, n)
+  if (!node) return []
+  if (ts.isParenthesizedTypeNode(node)) return declared(node.type)
+  if (ts.isIntersectionTypeNode(node)) return node.types.flatMap(declared)
+  if (ts.isTypeLiteralNode(node))
+    return node.members.flatMap((m) =>
+      m.name && (ts.isIdentifier(m.name) || ts.isStringLiteral(m.name))
+        ? [m.name.text]
+        : [],
+    )
+  if (ts.isTypeReferenceNode(node) || ts.isExpressionWithTypeArguments(node)) {
+    const reference = ts.isTypeReferenceNode(node)
+      ? node.typeName
+      : node.expression
+    const name = ts.isIdentifier(reference)
+      ? reference.text
+      : ts.isQualifiedName(reference)
+        ? reference.right.text
+        : ts.isPropertyAccessExpression(reference)
+          ? reference.name.text
+          : ""
+    const args = node.typeArguments ?? []
+    if ((name === "Omit" || name === "Pick") && args.length === 2) {
+      const keyType = checker.getTypeFromTypeNode(args[1])
+      const keys = new Set(
+        keyType.isUnion()
+          ? keyType.types.map((t) => String((t as ts.StringLiteralType).value))
+          : [String((keyType as ts.StringLiteralType).value)],
+      )
+      return declared(args[0]).filter((n) => keys.has(n) === (name === "Pick"))
+    }
+    let symbol = checker.getSymbolAtLocation(reference)
+    if (symbol && symbol.flags & ts.SymbolFlags.Alias)
+      symbol = checker.getAliasedSymbol(symbol)
+    const declaration = symbol?.declarations?.[0]
+    if (declaration && ts.isTypeAliasDeclaration(declaration))
+      return declared(declaration.type)
+    if (declaration && ts.isInterfaceDeclaration(declaration))
+      return [
+        ...(declaration.heritageClauses ?? []).flatMap((h) =>
+          h.types.flatMap(declared),
+        ),
+        ...declared(ts.factory.createTypeLiteralNode(declaration.members)),
+      ]
+  }
+  return []
+}
+
 let cached: BuilderFunction[] | undefined
 
 /** The builder functions in `lt`, sorted by name. Read once per process. */
@@ -319,6 +378,38 @@ export function readBuilderFunctions(): BuilderFunction[] {
     }
   }
 
+  /*
+   * The names of the options in the order the source declares them. The
+   * checker gives the properties of a type in the order it created them,
+   * which for `Omit<FieldOptions, "id"> & { … }` was `invalid, error,
+   * disabled, …`: the suggestion's options then stood in other places than
+   * the field's, and `Lt.suggestion("b", true)` set `warning` where
+   * `Lt.field("b", true)` sets `help`. So the type is read as written: the
+   * parts of an intersection in order, `Omit` and `Pick` from the type they
+   * name, an alias or an interface through its declaration.
+   */
+  const declared = (node: ts.TypeNode | undefined) =>
+    declaredNames(checker, node)
+  /** The properties of the options type, in the order of the source. */
+  const inSourceOrder = (
+    builder: string,
+    parameter: ts.Symbol,
+    properties: ts.Symbol[],
+  ): ts.Symbol[] => {
+    const declaration = parameter.valueDeclaration
+    const order = declared(
+      declaration && ts.isParameter(declaration) ? declaration.type : undefined,
+    )
+    const missing = properties.filter((p) => !order.includes(p.name))
+    if (missing.length > 0)
+      throw new Error(
+        `lt.${builder}(): the options ${missing.map((p) => p.name).join(", ")} were not found where the type is written, so their order is the checker's and not the source's. Write the options type as a type literal, an intersection, Omit or Pick, or a named type.`,
+      )
+    return [...properties].sort(
+      (a, b) => order.indexOf(a.name) - order.indexOf(b.name),
+    )
+  }
+
   const builderFunctions: BuilderFunction[] = []
   for (const p of checker.getTypeAtLocation(ltName).getProperties()) {
     const signature = checker.getTypeOfSymbol(p).getCallSignatures()[0]
@@ -338,7 +429,11 @@ export function readBuilderFunctions(): BuilderFunction[] {
       const optionsType = checker.getNonNullableType(
         checker.getTypeOfSymbol(parameter),
       )
-      for (const v of optionsType.getProperties()) {
+      for (const v of inSourceOrder(
+        p.name,
+        parameter,
+        optionsType.getProperties(),
+      )) {
         // Only the first paragraph: the rest is notes for whoever maintains
         // the type, with React advice and history, and does not belong in the contract.
         const description = ts

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="auto">
   <!-- fold: the page, its stylesheet and the layout -->
   <head>
     <meta charset="utf-8">
@@ -38,6 +38,12 @@
         Ordered 4 March 2079.
         <span class="lt-badge" id="job-status">Open to crews</span>
       </p>
+      <!-- On the page, since a toast goes away. In the page from the start, or
+           it is not announced. -->
+      <div class="lt-alert" data-color="danger" role="alert" id="not-cancelled" hidden>
+        <p class="lt-alert__title">The job has not been cancelled</p>
+        <p>The board did not answer. Try again in a moment.</p>
+      </div>
       <button class="lt-button" data-variant="danger" type="button" id="cancel-job">
         Cancel the job
       </button>
@@ -58,17 +64,20 @@
       </dialog>
     </main>
 
-    <lt-toast
-      class="lt-toast" id="messages"
-      role="status" aria-live="polite" aria-atomic="false"
-    ></lt-toast>
+    <lt-toast class="lt-toast" id="messages"></lt-toast>
 
     <script type="module">
-      /** Stands in for your server: replace it with fetch(). */
-      async function cancelJob() {}
+      /**
+       * Stands in for your server: replace it with fetch(), and throw when
+       * the answer is not ok. Like fetch(), it fails when the browser is offline.
+       */
+      async function cancelJob() {
+        if (!navigator.onLine) throw new TypeError("Failed to fetch")
+      }
 
       const button = document.getElementById("cancel-job")
       const question = document.getElementById("question")
+      const notCancelled = document.getElementById("not-cancelled")
 
       button.addEventListener("click", () => {
         // Escape leaves the answer from the last time in place.
@@ -79,7 +88,14 @@
       question.addEventListener("close", async () => {
         if (question.returnValue !== "cancel") return
 
-        await cancelJob()
+        notCancelled.hidden = true
+        try {
+          await cancelJob()
+        } catch {
+          // The job is as it was. The box has role="alert".
+          notCancelled.hidden = false
+          return
+        }
         document.getElementById("job-status").textContent = "Cancelled"
         // The browser gave focus back to the button, which goes now.
         document.getElementById("job").focus()

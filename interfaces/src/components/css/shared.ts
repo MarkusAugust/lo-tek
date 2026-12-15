@@ -52,6 +52,44 @@ export function rememberManaged(set: object, names: readonly string[]): void {
 }
 
 /**
+ * The attributes where `true` and `false` are values and not on and off: the
+ * ARIA states and properties whose value can be the word, and the four in the
+ * HTML standard. Without a value, or left out, they mean something else:
+ * `aria-expanded=""` counts as missing. `lt.toHtml` and `lt.setAttributes`
+ * write the word for these. The other `aria-*` hold ids, text or numbers, and
+ * `false` takes them away: `aria-describedby="false"` would point at an
+ * element with the id `false`.
+ *
+ * Documented: https://www.w3.org/TR/wai-aria-1.2/#state_prop_def, the "Value"
+ * of each (true/false, tristate, or a token list that has true and false).
+ */
+const WORD_VALUED = new Set([
+  "aria-atomic",
+  "aria-busy",
+  "aria-checked",
+  "aria-current",
+  "aria-disabled",
+  "aria-expanded",
+  "aria-grabbed",
+  "aria-haspopup",
+  "aria-hidden",
+  "aria-invalid",
+  "aria-modal",
+  "aria-multiline",
+  "aria-multiselectable",
+  "aria-pressed",
+  "aria-readonly",
+  "aria-required",
+  "aria-selected",
+  "contenteditable",
+  "draggable",
+  "spellcheck",
+  "writingsuggestions",
+])
+export const isWordValued = (name: string): boolean =>
+  WORD_VALUED.has(name.toLowerCase())
+
+/**
  * Removes attributes without a value, so `{...spread}` does not set empty
  * fields.
  *
@@ -175,6 +213,40 @@ export function checkedKeys(builder: string, keys: unknown): string[] {
     seen.add(key)
   }
   return keys
+}
+
+/**
+ * The ids a builder function writes, checked: one with whitespace throws,
+ * with the name of the option.
+ *
+ * `aria-describedby`, `aria-labelledby` and `aria-controls` are lists of ids
+ * split on whitespace, so an id `"a b"` became `aria-describedby="a b-help"`,
+ * which names "a" and "b-help", and the help text was never read. An id
+ * cannot contain whitespace in HTML anyway. Whitespace is what JavaScript
+ * counts as whitespace (`\s`), as for the keys. HTML splits an id list only
+ * on ASCII whitespace, but Chromium splits it on U+3000, U+000B and most of
+ * the rest too, and gave no description for such an id (Chromium 148,
+ * 2026-12-13), and `joinDescribedBy` splits on all of `\s`.
+ *
+ * Every builder function that writes an id calls it, in the order of its
+ * options, and `Lt` in Kotlin throws the same message in the same order.
+ * The web components never call it: they read the ids the server wrote, and
+ * a component that throws breaks the page instead of the wiring.
+ * `computeFieldAttributes`, which `<lt-field>` applies to the markup, does
+ * not check either. An id left out, empty or only whitespace is not checked
+ * here: it counts as none, and `idOrFallback` makes one.
+ */
+export function checkedIds(
+  builder: string,
+  ids: Record<string, string | undefined>,
+): void {
+  for (const [option, id] of Object.entries(ids)) {
+    if (typeof id === "string" && id.trim() !== "" && /\s/.test(id)) {
+      throw new Error(
+        `${builder}: the ${option} "${id}" contains whitespace. An id cannot contain whitespace, and an attribute that lists ids, such as aria-describedby, reads it as several.`,
+      )
+    }
+  }
 }
 
 /**

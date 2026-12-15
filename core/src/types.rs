@@ -14,6 +14,10 @@ pub enum Reading {
     /// A piece of HTML, with or without a template language in it. What the
     /// template writes, the browser reads.
     Template,
+    /// A Blade view, `.blade.php`: a template where `<x-input />` and a name
+    /// with a colon, as `<livewire:email />`, are components the server
+    /// renders.
+    Blade,
     /// A Razor view, `.cshtml`: a template where an attribute that begins with
     /// `data-` is always written. Not a Blazor component, `.razor`, which
     /// leaves out any attribute that is `false` or `null`.
@@ -34,7 +38,11 @@ impl Reading {
     /// editor gives the language. Anything else is HTML with a template
     /// language, if any, also `.js` and `.ts`, where markup is in strings.
     pub fn of(name: &str) -> Reading {
+        if name.ends_with(".blade.php") {
+            return Reading::Blade;
+        }
         match name.rsplit('.').next().unwrap_or(name) {
+            "blade" => Reading::Blade,
             "cshtml" => Reading::Razor,
             "astro" => Reading::Astro,
             "svelte" => Reading::Svelte,
@@ -281,12 +289,18 @@ pub const RULES: &[&str] = &[
     "invalid-class-value",
     "unread-attribute",
     "duplicate-attribute",
+    "tag-in-tag",
     "class-on-wrong-tag",
     "invalid-nesting",
     "disabled-with-href",
     "field-without-control",
     "part-repeated",
     "timeout-without-dialog",
+    "dialog-without-dialog",
+    "popover-without-panel",
+    "popover-without-button",
+    "suggestion-without-list",
+    "warning-after-expiry",
     "duplicate-id",
     "id-not-found",
     "for-points-nowhere",
@@ -301,6 +315,7 @@ pub const RULES: &[&str] = &[
     "tab-link-without-panel",
     "tab-without-link",
     "term-without-entry",
+    "term-without-expanded",
     "text-in-label",
     "value-without-field",
     "error-text-contradicts",

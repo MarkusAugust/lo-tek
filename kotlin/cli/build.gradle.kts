@@ -80,6 +80,53 @@ dependencies {
 }
 
 /*
+ * The licences of the libraries `lotek.jar` bundles, which ask for their text
+ * to follow every copy: Chicory and the Kotlin standard library under
+ * Apache-2.0, and JetBrains' annotations, which the standard library brings.
+ * None of their jars has the text, so it is kept in `licenses/<group>/`, as
+ * each project publishes it, and copied to `META-INF/licenses/<group>/<artifact>/`
+ * for every artifact of the group on the runtime classpath. A library from a
+ * group without a folder stops the build. When a version changes, fetch the
+ * files again from the same place:
+ *
+ * - `com.dylibso.chicory/LICENSE`: `LICENSE` in github.com/dylibso/chicory at
+ *   the tag `1.7.5`, which has no NOTICE.
+ * - `org.jetbrains.kotlin/`: `license/LICENSE.txt` and `license/NOTICE.txt` in
+ *   github.com/JetBrains/kotlin at `v2.2.21`, and from `license/third_party/`
+ *   the four that `license/README.md` names for the standard library on the
+ *   JVM (gwt, threetenbp, guava, boost).
+ * - `org.jetbrains/LICENSE-2.0.txt`: the text at the URL the POM of
+ *   `org.jetbrains:annotations:13.0` names. The project has no file of its own
+ *   for that version.
+ *
+ * `PublishedJarsTest` opens `lotek.jar` and requires a licence for each.
+ */
+val bundledLicences = tasks.register("bundledLicences") {
+    val source = layout.projectDirectory.dir("licenses")
+    val output = layout.buildDirectory.dir("bundled-licences")
+    val modules = configurations.runtimeClasspath.flatMap { it.incoming.artifacts.resolvedArtifacts }.map { artifacts ->
+        artifacts.mapNotNull { it.id.componentIdentifier as? org.gradle.api.artifacts.component.ModuleComponentIdentifier }
+            .map { it.group to it.module }
+            .distinct()
+    }
+    inputs.dir(source).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.property("modules", modules.map { list -> list.map { "${it.first}:${it.second}" } })
+    outputs.dir(output)
+    doLast {
+        val target = output.get().asFile
+        target.deleteRecursively()
+        for ((group, module) in modules.get()) {
+            val folder = source.asFile.resolve(group)
+            check(folder.isDirectory) {
+                "lotek.jar bundles $group:$module, and kotlin/cli/licenses/$group/ has no licence for it. " +
+                    "Copy the project's own licence text, and its NOTICE if it has one, into that folder."
+            }
+            folder.copyRecursively(target.resolve("META-INF/licenses/$group/$module"))
+        }
+    }
+}
+
+/*
  * One file with everything in it, so `java -jar lotek.jar` is the whole
  * installation. The plain jar is without the dependencies, and is the one
  * the Gradle plugin uses.
@@ -89,6 +136,7 @@ val fatJar = tasks.register<Jar>("fatJar") {
     manifest { attributes("Main-Class" to "no.lotek.cli.MainKt") }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from(sourceSets.main.map { it.output })
+    from(bundledLicences)
     from(configurations.runtimeClasspath.map { classpath -> classpath.map { zipTree(it) } })
     exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "META-INF/versions/**/module-info.class", "module-info.class")
 }

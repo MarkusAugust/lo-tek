@@ -10,6 +10,12 @@ import { attributes } from "../../css/shared.js"
 export const TOAST_CLASS = "lt-toast" as const
 export const TOAST_MESSAGE_CLASS = "lt-toast__message" as const
 export const TOAST_CLOSE_CLASS = "lt-toast__close" as const
+/**
+ * The element the web component announces each message through, hidden
+ * from sight. It makes and owns it, with the first message; no markup
+ * writes it, and one copied with the region is taken over.
+ */
+export const TOAST_STATUS_CLASS = "lt-toast__status" as const
 
 export type ToastOptions = {
   /**
@@ -22,9 +28,6 @@ export type ToastOptions = {
 export type ToastAttributes = {
   host: {
     class: typeof TOAST_CLASS
-    role: "status"
-    "aria-live": "polite"
-    "aria-atomic": "false"
     "close-label"?: string
     "data-ignore-morph": ""
   }
@@ -35,17 +38,12 @@ export type ToastAttributes = {
 /**
  * The attributes for the toast region.
  *
- * The region is `role="status"` and not `role="alert"`. A message that comes
- * because something went well should not interrupt what the screen reader is
- * doing.
- *
- * The region has no name. Safari announces nothing put into a live region
- * with an accessible name, whether it comes from `aria-label`,
- * `aria-labelledby` or `title`, and a named region left VoiceOver silent
- * about every message (Safari 27.2, 2026-11-16, measured with
- * `check-accessibility-safari.ts` and by ear; not found documented).
- * WAI-ARIA does not require a name for `status`, and the name is never
- * spoken with a message.
+ * The region is not a live region. Before 1.0 it was `role="status"`, and
+ * each message was announced as it was added, its close button with it: a
+ * screen reader read "Close message", or "×", after every message. The web
+ * component now announces the text of each message through a status
+ * element of its own, hidden from sight, and the visible messages with
+ * their buttons are not read out as they come.
  *
  * `data-ignore-morph` is not optional. `<lt-toast>` creates and removes its
  * message elements inside the region, and without the attribute the Datastar
@@ -57,11 +55,6 @@ export type ToastAttributes = {
 export const toast = ({ closeLabel }: ToastOptions = {}): ToastAttributes => ({
   host: attributes({
     class: TOAST_CLASS,
-    role: "status" as const,
-    "aria-live": "polite" as const,
-    // `status` is atomic by default, and then the whole stack is announced
-    // again for every message that is added.
-    "aria-atomic": "false" as const,
     "close-label": closeLabel,
     "data-ignore-morph": "" as const,
   }),

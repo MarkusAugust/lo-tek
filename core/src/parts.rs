@@ -23,8 +23,9 @@
 //! comma. A selector it does not understand is skipped rather than giving a
 //! finding it cannot stand behind.
 
-use crate::diagnose::{has_own_class, is_templated_content, is_templated_value, tag_end};
+use crate::diagnose::{has_own_class, is_templated_content, is_templated_value};
 use crate::references::{value, Node};
+use crate::styles::Styles;
 use crate::text::*;
 use crate::types::*;
 
@@ -304,18 +305,6 @@ pub(crate) fn matches(nodes: &[Node], n: usize, host: usize, list: &[Complex]) -
         .any(|c| matches_at(nodes, n, host, c, c.compounds.len() - 1))
 }
 
-/// Whether `a` is an ancestor of `n`.
-fn is_ancestor(nodes: &[Node], a: usize, n: usize) -> bool {
-    let mut p = nodes[n].parent;
-    while let Some(i) = p {
-        if i == a {
-            return true;
-        }
-        p = nodes[i].parent;
-    }
-    false
-}
-
 /// Template syntax in the content that can give different markup on the page
 /// than in the source: what `is_templated_content` knows, and an expression
 /// in `{…}` in the text outside the tags, as in Astro and JSX. A `{` in an
@@ -345,22 +334,46 @@ fn decides_markup(content: &[u16]) -> bool {
 /// Alpine's `x-if` and `x-for` go on a `<template>`, which does not count.
 const DIRECTIVES: &[&str] = &["v-if", "v-else", "v-else-if", "v-for", "*ngif", "*ngfor"];
 
+/// The attributes that put another file's markup in the element or in its
+/// place in Thymeleaf, and in its Layout Dialect. Razor's `<partial>` does it
+/// as an element.
+const FILLED_ELSEWHERE: &[&str] = &[
+    "th:replace",
+    "th:insert",
+    "th:include",
+    "data-th-replace",
+    "data-th-insert",
+    "data-th-include",
+    "layout:insert",
+    "layout:replace",
+    "data-layout-insert",
+    "data-layout-replace",
+];
+
+/// Whether the template decides the node: a directive, or markup from
+/// another file.
 fn has_directive(node: &Node) -> bool {
-    node.attributes
-        .iter()
-        .any(|a| DIRECTIVES.iter().any(|d| equals(&a.name, d)))
+    node.name == "partial"
+        || node.attributes.iter().any(|a| {
+            DIRECTIVES
+                .iter()
+                .chain(FILLED_ELSEWHERE)
+                .any(|d| equals(&a.name, d))
+        })
 }
 
-/// Whether the node is inside a `<template>`.
-fn in_template(nodes: &[Node], n: usize) -> bool {
-    let mut p = nodes[n].parent;
-    while let Some(i) = p {
-        if nodes[i].name == "template" {
-            return true;
-        }
-        p = nodes[i].parent;
-    }
-    false
+/// Whether a tag in a template puts another file's markup in the page:
+/// Razor's `<partial>`, or an attribute named in [`FILLED_ELSEWHERE`]. Only
+/// the names count: a title that mentions `th:replace` puts nothing in. For
+/// the rules that read a host's text.
+pub(crate) fn fills_from_elsewhere(
+    name: &str,
+    attributes: &[crate::diagnose::ReadAttribute],
+) -> bool {
+    name == "partial"
+        || attributes
+            .iter()
+            .any(|a| FILLED_ELSEWHERE.iter().any(|d| equals(&a.name, d)))
 }
 
 /// A host: an element or a class with parts.
@@ -383,54 +396,189 @@ fn first_sentence(description: &str) -> String {
     }
 }
 
-/// The nodes that belong to the host `h`, and its content in the text.
+/// The text of a host that is its own, as ranges of the source in order.
+pub(crate) type OwnText = Vec<(usize, usize)>;
+
+/// The nodes that belong to the host `h`, and its own text.
 ///
 /// The nodes are the descendants whose nearest host of the same kind is `h`,
 /// apart from what is inside a `<template>`: a field inside a field belongs
 /// to the inner field, like `part.closest(host.localName) === host` in the
-/// components. The content runs from the end of the opening tag to the
-/// closing tag, not the host's own attributes and not the text after it.
-/// `None` when the host is empty: when there is nothing in it but text, and
-/// no template to write the rest.
+/// components. The text runs from the end of the opening tag to the closing
+/// tag that closes it, matched by nesting, and leaves out what is in a host
+/// of the same kind inside it, as the nodes do; the opening tag of that host
+/// stays, since it is one of the nodes. It is given as ranges of the source,
+/// in order. Each host read its text to its end, through the hosts in it, so
+/// fields that never close, each in the one before, took the square of
+/// their number. `None` when the host is empty: when there is nothing in it
+/// but text, and no template to write the rest.
 pub(crate) fn host_content(
     source: &[u16],
     nodes: &[Node],
     h: usize,
     is_host: &dyn Fn(&Node) -> bool,
-) -> Option<(Vec<usize>, (usize, usize))> {
+) -> Option<(Vec<usize>, OwnText)> {
+    // The nodes in the host whose nearest host it is, outside a <template>.
+    // Another host in it is its own, and what is in that host or in a
+    // <template> is passed over at once: each host looked at every node in
+    // it, and up from each, so thousands of fields in fields took the cube.
     let mut own = Vec::new();
-    let mut last = h;
-    for n in h + 1..nodes.len() {
-        if !is_ancestor(nodes, h, n) {
-            break;
-        }
-        last = n;
-        let mut p = nodes[n].parent;
-        let mut nearest = None;
-        while let Some(i) = p {
-            if is_host(&nodes[i]) {
-                nearest = Some(i);
-                break;
-            }
-            p = nodes[i].parent;
-        }
-        if nearest == Some(h) && !in_template(nodes, n) {
+    let last = nodes[h].last;
+    let in_a_template = nodes[h].in_template;
+    let mut n = h + 1;
+    while n <= last {
+        if !in_a_template {
             own.push(n);
         }
+        n = if is_host(&nodes[n]) || nodes[n].name == "template" {
+            nodes[n].last + 1
+        } else {
+            n + 1
+        };
     }
-    let from = tag_end(source, nodes[h].name_end).map_or(nodes[h].name_end, |e| e + 1);
-    let next = nodes
-        .get(last + 1)
-        .map_or(source.len(), |n| n.name_start.saturating_sub(1));
-    let close = format!("</{}", nodes[h].name);
-    let to = (from..next.max(from))
-        .rev()
-        .find(|&i| starts_at_ci(source, i, &close))
-        .unwrap_or(next.max(from));
-    if own.is_empty() && !decides_markup(&source[from..to]) {
+    let mut text = Vec::new();
+    let mut from = nodes[h].end + 1;
+    for &m in own.iter().filter(|&&m| is_host(&nodes[m])) {
+        text.push((from, nodes[m].end + 1));
+        from = nodes[m].after.max(nodes[m].end + 1);
+    }
+    text.push((from, nodes[h].close.max(from)));
+    if own.is_empty() && !text.iter().any(|&(a, b)| decides_markup(&source[a..b])) {
         return None;
     }
-    Some((own, (from, to)))
+    Some((own, text))
+}
+
+/// The text of the comments React's streaming writes before a Suspense
+/// boundary whose content is still to come: pending (`$?`), waiting to be
+/// shown (`$~`), and left for the browser to render (`$!`). Once shown, the
+/// comment is `$`. The same list as `REACT_BOUNDARY_TO_COME` in
+/// `host-element.ts`.
+const REACT_BOUNDARY_TO_COME: [&str; 3] = ["$?", "$~", "$!"];
+
+/// Where a comment in `text` opens a React Suspense boundary that is still
+/// to come, in order. The comments are found as `without_hidden` finds
+/// them, and `text` is the text before they were blanked, with the same
+/// length: `page_source_with_comments`, in which a comment in a value, a
+/// script or a `<template>` is text and is already gone, in every reading.
+pub(crate) fn boundaries_to_come(text: &[u16]) -> Vec<usize> {
+    let mut found = Vec::new();
+    let mut i = 0;
+    while let Some(start) = find_at(text, i, "<!--") {
+        let (data, end) = comment_end(text, start);
+        if REACT_BOUNDARY_TO_COME
+            .iter()
+            .any(|c| data - start - 4 == c.len() && starts_at(text, start + 4, c))
+        {
+            found.push(start);
+        }
+        i = end.max(start + 1);
+    }
+    found
+}
+
+/// The places in a page where a script puts a part a moment later, which a
+/// component does not report as missing: `awaitsContent` in
+/// `host-element.ts`, the same rule, kept in step by the test "the check
+/// says what the component says about a part still to come" in
+/// `messages.browser.test.ts`. Two places are known by what the framework
+/// writes, and nothing else counts, since an empty `<i>` for an icon font or
+/// a spacer is never filled:
+///
+/// - an empty custom element that is not LO-TEK's, as the `<astro-island>`
+///   of a `client:only` island: a name with a hyphen that does not begin
+///   with `lt-`, outside SVG and MathML or in a `<foreignObject>` in them,
+///   with no element and no text in it. No text is `textContent.trim()`:
+///   the references decoded, and blank by what `trim()` takes away, which
+///   has U+FEFF and not U+0085.
+///   The component also asks for no open shadow root, which the markup does
+///   not show; a declarative one is a `<template>` in it, and it is not
+///   empty then.
+/// - a React Suspense boundary that has not been shown, by its comment in
+///   [`boundaries_to_come`].
+///
+/// What is in a `<template>` in the host is not on the page and does not
+/// count, nor what is in a `<noscript>`, which is text with scripting on.
+/// Read once for the tree, so each host is a look-up: the hosts asked for
+/// each node in them, and fields nested deep took the square.
+pub(crate) struct ToCome {
+    /// How many places there are among the nodes before each index.
+    before: Vec<usize>,
+    /// The boundaries, outside any `<template>` and `<noscript>`.
+    boundaries: Vec<usize>,
+}
+
+impl ToCome {
+    pub(crate) fn new(source: &[u16], nodes: &[Node], boundaries: &[usize]) -> Self {
+        // In SVG or MathML, unless an element where HTML comes back in
+        // stands nearer: `<foreignObject>`, `<desc>` and `<title>` in SVG,
+        // the text elements in MathML, and `<annotation-xml>` with HTML.
+        let foreign = |n: usize| {
+            let mut back: Option<&str> = None;
+            for a in crate::references::ancestors(nodes, n).skip(1) {
+                match nodes[a].name.as_str() {
+                    "svg" => return !matches!(back, Some("svg")),
+                    "math" => return !matches!(back, Some("math")),
+                    "foreignobject" | "desc" | "title" if back.is_none() => back = Some("svg"),
+                    "mi" | "mo" | "mn" | "ms" | "mtext" if back.is_none() => back = Some("math"),
+                    "annotation-xml"
+                        if back.is_none()
+                            && value(&nodes[a], "encoding")
+                                .and_then(|v| v.value.as_deref())
+                                .is_some_and(|v| {
+                                    equals(&lowercase(v), "text/html")
+                                        || equals(&lowercase(v), "application/xhtml+xml")
+                                }) =>
+                    {
+                        back = Some("math")
+                    }
+                    _ => {}
+                }
+            }
+            false
+        };
+        // With scripting on, what is in a `<noscript>` is text.
+        let noscript =
+            |n: usize| crate::references::ancestors(nodes, n).any(|a| nodes[a].name == "noscript");
+        let place = |n: usize| {
+            let node = &nodes[n];
+            node.name.contains('-')
+                && !node.name.starts_with("lt-")
+                && !node.in_template
+                && node.last == n
+                && crate::references::decode(&source[node.end + 1..node.close.max(node.end + 1)])
+                    .iter()
+                    .all(|&c| is_space(c))
+                && !foreign(n)
+                && !noscript(n)
+        };
+        let mut before = Vec::with_capacity(nodes.len() + 1);
+        before.push(0);
+        for n in 0..nodes.len() {
+            before.push(before[n] + usize::from(place(n)));
+        }
+        let text_only: Vec<&Node> = nodes
+            .iter()
+            .filter(|n| n.name == "template" || n.name == "noscript")
+            .collect();
+        let boundaries = boundaries
+            .iter()
+            .copied()
+            .filter(|&b| !text_only.iter().any(|t| b > t.end && b < t.close))
+            .collect();
+        ToCome { before, boundaries }
+    }
+
+    /// Whether the host `h` holds a place where a part is still to come,
+    /// anywhere in it, as the component looks through all of its content.
+    pub(crate) fn in_host(&self, nodes: &[Node], h: usize) -> bool {
+        let host = &nodes[h];
+        if self.before[host.last + 1] > self.before[h + 1] {
+            return true;
+        }
+        let first = self.boundaries.partition_point(|&b| b <= host.end);
+        self.boundaries.get(first).is_some_and(|&b| b < host.close)
+    }
 }
 
 /// Whether the template decides the markup in the host: template syntax in
@@ -439,9 +587,10 @@ pub(crate) fn templated_host(
     source: &[u16],
     nodes: &[Node],
     own: &[usize],
-    (from, to): (usize, usize),
+    text: &[(usize, usize)],
 ) -> bool {
-    decides_markup(&source[from..to]) || own.iter().any(|&n| has_directive(&nodes[n]))
+    text.iter().any(|&(a, b)| decides_markup(&source[a..b]))
+        || own.iter().any(|&n| has_directive(&nodes[n]))
 }
 
 pub(crate) fn check_parts(source: &[u16], vocabulary: &Vocabulary, nodes: &[Node]) -> Vec<Finding> {
@@ -493,7 +642,7 @@ pub(crate) fn check_parts(source: &[u16], vocabulary: &Vocabulary, nodes: &[Node
             let Some((own, range)) = host_content(source, nodes, h, &*host.is) else {
                 continue;
             };
-            if templated_host(source, nodes, &own, range) {
+            if templated_host(source, nodes, &own, &range) {
                 continue;
             }
             for (k, part) in host.parts.iter().enumerate() {
@@ -547,10 +696,16 @@ pub(crate) fn check_parts(source: &[u16], vocabulary: &Vocabulary, nodes: &[Node
 /// `invalid-class-value` on a part: a value the stylesheet does not have, for
 /// an attribute it reads on the part itself, as `data-align="right"` on a
 /// cell in `lt-table`.
+///
+/// A class of the app's own on the part can be what reads the value. A class
+/// on the host or a row cannot be told from one that styles the table, as
+/// `w-full` does, so only the style sheets, when they are given, can say that
+/// something reads the value there: a selector that asks for it.
 pub(crate) fn check_part_values(
     source: &[u16],
     vocabulary: &Vocabulary,
     nodes: &[Node],
+    styles: Option<&Styles>,
 ) -> Vec<Finding> {
     let mut out = Vec::new();
     for class in &vocabulary.classes {
@@ -568,7 +723,6 @@ pub(crate) fn check_part_values(
                     continue;
                 };
                 for &n in own.iter().filter(|&&n| matches(nodes, n, h, &list)) {
-                    // A class of the app's own can be what reads the value.
                     if has_own_class(&nodes[n].attributes) {
                         continue;
                     }
@@ -579,12 +733,18 @@ pub(crate) fn check_part_values(
                         let Some(written) = a.non_empty_value() else {
                             continue;
                         };
+                        let read_by_the_page = || {
+                            styles.is_some_and(|s| {
+                                s.values.contains(&(name.clone(), Some(lossy(written))))
+                            })
+                        };
                         if is_templated_value(written)
                             || takes
                                 .values
                                 .iter()
                                 .chain(&takes.default_value)
                                 .any(|v| equals(written, v))
+                            || read_by_the_page()
                         {
                             continue;
                         }
@@ -618,6 +778,36 @@ pub(crate) fn check_part_values(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_hosts_in_hosts_are_gone_through_in_a_time_that_grows_with_their_square() {
+        // Each host looked at every node in it, and up from each to the
+        // host: for fields that never close, each in the one before, the
+        // cube of their number. Now each host goes through what is its own
+        // and passes over what is in the hosts in it. Its text is still read
+        // to its end, which takes in the hosts in it: the square. Eight times
+        // the hosts take about 64 times as long; the cube took 300 and more.
+        let time = |n: usize| {
+            let source = utf16(&"<lt-field>".repeat(n));
+            let nodes = crate::references::tree(&source, Reading::Template);
+            let is_host = |node: &Node| node.name == "lt-field";
+            let started = std::time::Instant::now();
+            for h in 0..nodes.len() {
+                std::hint::black_box(host_content(&source, &nodes, h, &is_host));
+            }
+            started.elapsed()
+        };
+        let (mut once, mut eight_times) = (std::time::Duration::MAX, std::time::Duration::MAX);
+        for _ in 0..2 {
+            once = once.min(time(500)).min(time(500));
+            eight_times = eight_times.min(time(4000));
+        }
+        let growth = eight_times.as_secs_f64() / once.as_secs_f64();
+        assert!(
+            growth < 150.0,
+            "eight times the hosts took {growth:.1} times as long: {once:?} and {eight_times:?}"
+        );
+    }
 
     #[test]
     fn reads_every_selector_in_the_manifest() {

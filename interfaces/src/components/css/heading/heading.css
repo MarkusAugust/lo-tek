@@ -7,6 +7,12 @@
     color: var(--lt-color-neutral-text-strong);
     /* So a heading over two lines does not end with a single word. */
     text-wrap: balance;
+    /* A long compound, as German has, has no space to break at. It ran out
+       of the window on a phone and let the page scroll sideways.
+       `break-word` breaks a word only when it does not fit on a line of its
+       own. `anywhere` would also lower the width the heading can shrink to
+       in a flex row or a grid, as the error text says. */
+    overflow-wrap: break-word;
     font-size: var(--lt-font-size-xl);
   }
 

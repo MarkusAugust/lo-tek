@@ -270,6 +270,75 @@ const definedTokens = new Set(
   [...tokenSource.matchAll(/^\s*(--[\w-]+)\s*:/gm)].map((match) => match[1]),
 )
 
+/** The selector lists in each `:has(…)` of the rules, nested ones included. */
+function hasArguments(rules: string): string[] {
+  const found: string[] = []
+  for (
+    let at = rules.indexOf(":has(");
+    at >= 0;
+    at = rules.indexOf(":has(", at + 1)
+  ) {
+    let depth = 0
+    let end = at + 4
+    for (; end < rules.length; end++) {
+      if (rules[end] === "(") depth++
+      else if (rules[end] === ")" && --depth === 0) break
+    }
+    found.push(rules.slice(at + 5, end))
+  }
+  return found
+}
+
+/** A selector list split at its own commas, not those in `:is(…)` or `[…]`. */
+function selectorsOf(list: string): string[] {
+  const parts: string[] = []
+  let depth = 0
+  let start = 0
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i]
+    if (c === "(" || c === "[") depth++
+    else if (c === ")" || c === "]") depth--
+    else if (c === "," && depth === 0) {
+      parts.push(list.slice(start, i))
+      start = i + 1
+    }
+  }
+  parts.push(list.slice(start))
+  return parts.map((part) => part.trim())
+}
+
+describe("the rules for tabs before registration", () => {
+  /*
+   * WebKit answers a change of an attribute that a `:has()` in `tabs.css`
+   * looks for by checking the rule again over the whole page, also a page
+   * without tabs. With `.lt-tabs__list [role]` in it, a `role` set on each
+   * of 1000 unrelated list items, each followed by a read of its style, took
+   * 600 ms against 1 ms without the stylesheet, and a thousand suggestions
+   * took eight seconds to register (forms-b5, 2026-12-11). One child step at
+   * a time, `> .lt-tabs__list > li[role]`, cost the same. So the roles from
+   * the server are read on the first tab itself. Measured with
+   * `structure/repro/tabs-role/` in the night's workbench. `aria-selected`
+   * and `hidden` after `~` cost the same, and stay for now: only `:has()`
+   * can see them on another tab, and the tests of the look before
+   * registration hold them.
+   */
+  it("look for no role in a :has()", () => {
+    const source = Object.entries(stylesheets).find(([file]) =>
+      file.endsWith("/tabs/tabs.css"),
+    )?.[1]
+    expect(source).toBeDefined()
+    const arguments_ = hasArguments(onlyRules(source ?? "")).flatMap(
+      selectorsOf,
+    )
+    expect(arguments_.length).toBeGreaterThan(5)
+    expect(
+      arguments_
+        .filter((selector) => selector.includes("[role"))
+        .map((selector) => selector.replace(/\s+/g, " ")),
+    ).toEqual([])
+  })
+})
+
 describe("the variables the components read", () => {
   const componentFiles = files.filter(([name]) => !name.includes("/tokens/"))
 

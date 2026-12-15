@@ -163,12 +163,19 @@ A list of what is wrong in a form, with a link to each field. The focus moves to
     <script type="module"
             src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js"></script>
 
-    <!-- Hidden until the form fails. Then the server sends the box again,
-         filled in and without `hidden`, and the focus moves to it. -->
-    <lt-error-summary id="errors" aria-labelledby="errors-title" hidden>
-      <h2 id="errors-title"></h2>
-      <ul class="lt-list"></ul>
-    </lt-error-summary>
+    <!-- Hidden until the form fails. Then the server answers with two
+         patches: the box with `hidden`, and the box filled in and without
+         it, so the focus moves to it also when the form fails again. -->
+    <form novalidate data-on:submit__prevent="@post('/jobs', {contentType: 'form'})">
+      <lt-error-summary id="errors" aria-labelledby="errors-title" hidden>
+        <h2 id="errors-title"></h2>
+        <ul class="lt-list"></ul>
+      </lt-error-summary>
+
+      <label class="lt-label" for="fixer">Fixer's address</label>
+      <input class="lt-input" id="fixer" type="email" name="fixer" />
+      <button class="lt-button">Order the job</button>
+    </form>
     ```
 
   </TabItem>
@@ -230,11 +237,11 @@ A list of what is wrong in a form, with a link to each field. The focus moves to
   </TabItem>
 </Tabs>
 
-- `lt.errorSummary({ count, id })` and `Lt.errorSummary()` write everything on the box, and hide it when `count` is 0. You write the heading and the list inside it.
+- `lt.errorSummary({ count, id })` and `Lt.errorSummary()` write everything on the box, and hide it when `count` is 0. The heading gets the id `<id>-title`, or `titleId` if you pass one, and an id with whitespace throws. You write the heading and the list inside it.
 - In a template that cannot call them, write an id on the heading and `aria-labelledby` on the box, as in Plain HTML. The web component adds the class, `role="alert"` and `tabindex="-1"`.
 - Let each link point to the id of the field that is wrong. A link to the field's label also takes the user to the field, and a link to a group of fields takes them to the group.
-- Make the ids from something in the data, so they are [the same on every render](/when-the-server-updates-the-page/#an-id-in-a-loop).
-- On a Kotlin server, [With Ktor](/kotlin/#with-ktor) shows the route that answers a form with errors.
+- Make the ids from something in the data, so they are [the same on every render](../../when-the-server-updates-the-page/#an-id-in-a-loop).
+- On a Kotlin server, [With Ktor](../../kotlin/#with-ktor) shows the route that answers a form with errors.
 
 ## What the server sends
 
@@ -256,7 +263,7 @@ The focus moves to the box when `hidden` is taken away. If the box is already vi
 
 You therefore have to hide the box and show it again, as the script in Plain HTML does, or call `focus()` on it. With Datastar, the server sends two patches in the same answer: first the box with `hidden`, and then the box without it.
 
-In React, call `focus()` yourself, and only when there are errors. Use `flushSync`, so the box has its new heading when the screen reader reads it:
+In React, call `focus()` yourself, and only when there are errors. In an `onSubmit` handler, use `flushSync`, so the box has its new heading when the screen reader reads it:
 
 ```tsx
 import { flushSync } from "react-dom"
@@ -269,11 +276,21 @@ async function onSubmit(event: React.SyntheticEvent) {
 }
 ```
 
+With `<form action>` and `useActionState` there is no handler. Call `focus()` in an effect on the action's state, which runs after React has written the new heading:
+
+```tsx
+const [state, action, pending] = useActionState(order, { errors: [] }) // order is your action
+
+useEffect(() => {
+  if (state.errors.length > 0) document.getElementById("errors")?.focus()
+}, [state])
+```
+
 ## Attributes and events
 
 | On `<lt-error-summary>` | Effect |
 | --- | --- |
-| `hidden` | The box is not shown. The focus moves to the box when the attribute is taken away, or when the page arrives without it |
+| `hidden` | The box is not shown. The focus moves to the box when the attribute is taken away, or when the page arrives without it, unless the user is already in a field or has typed in the one with `autofocus` |
 | `data-autofocus="false"` | The focus stays where it is when the box appears |
 
 The web component has no events of its own.
@@ -297,6 +314,7 @@ See [Customising](../../customising/).
 - Say in the heading how many errors there are. The heading is the name of the box, and is what a screen reader reads when the focus moves there.
 - Do not show the box when there are no errors. "The form has 0 errors" is worse than nothing.
 - When the user follows a link, the focus goes to the field itself, and not only the view. Without the web component, a link to a label or a heading scrolls the page, but a screen reader is not told where the user is.
+- A closed `<details>` or record around the field is opened first, and so is a panel with `hidden="until-found"`, as the browser does for a link. `<lt-tabs>` hides its panels that way. A tab panel with plain `hidden`, as `lt.tabs()` writes it in React, is opened too, since `<lt-tabs>` selects its tab. Anything else with plain `hidden` stays hidden, as it does for the browser.
 
 <ScreenReaderContract component="error-summary" />
 
@@ -309,3 +327,4 @@ See [Customising](../../customising/).
 | The console says `has a heading without an id and no name` | Write an id on the heading and `aria-labelledby` on the box, or call `lt.errorSummary({ id })` |
 | The console says `the link points to #…, but no element has that id` | The link goes nowhere. Write the id of the field in `href` |
 | The console says `found no links to the fields` | Each error in the list has to be an `<a href="#…">` to its field |
+| A link to a field in a `<dialog>` or a popover does nothing | A closed dialog or a popover that is not open stays closed, as it does for a plain link. Put the box in the same dialog as the form |

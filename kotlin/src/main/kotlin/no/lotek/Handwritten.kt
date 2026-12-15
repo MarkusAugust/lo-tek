@@ -19,6 +19,28 @@ private fun requireId(builder: String, id: String): String {
 }
 
 /**
+ * The ids a builder function writes, checked as `checkedIds` in TypeScript,
+ * in the order of its options: one with whitespace as JavaScript counts it
+ * throws, with the name of the option. HTML splits an id list only on ASCII
+ * whitespace, but Chromium splits on most of the rest too, and
+ * `joinDescribedBy` splits on all of it. `aria-describedby`, `aria-labelledby`
+ * and `aria-controls` split on whitespace, so `id = "a b"` wrote
+ * `aria-describedby="a b-help"`, which names "a" and "b-help". One that is
+ * empty or only whitespace is not refused here, as in TypeScript. The builder
+ * functions generated from a table call it too, for every option the
+ * manifest marks `stableId`.
+ */
+internal fun requireIds(builder: String, vararg ids: Pair<String, String?>) {
+    for ((option, id) in ids) {
+        if (id == null || id.all(::isJsWhitespace)) continue
+        require(id.none(::isJsWhitespace)) {
+            "Lt.$builder: the $option \"$id\" contains whitespace. An id cannot contain whitespace, " +
+                "and an attribute that lists ids, such as aria-describedby, reads it as several."
+        }
+    }
+}
+
+/**
  * The keys a builder function makes ids from, checked as in TypeScript: an
  * empty key, one with whitespace as JavaScript counts it, or two equal keys
  * throw.
@@ -109,11 +131,8 @@ internal object Handwritten {
     ): ErrorSummaryParts {
         val titleId = titleId?.takeUnless { it.all(::isJsWhitespace) }
             ?: id?.takeUnless { it.all(::isJsWhitespace) }?.let { "$it-title" }
-        if (titleId != null) {
-            require(titleId.none(::isJsWhitespace)) {
-                "Lt.errorSummary: the titleId \"$titleId\" contains whitespace. aria-labelledby splits on whitespace, so the box would point at ids that are not the heading's."
-            }
-        }
+        // The box's own id first, since the heading's is made from it.
+        requireIds("errorSummary", "id" to id, "titleId" to titleId)
         val host = linkedMapOf("class" to "lt-error-summary", "role" to "alert", "tabindex" to "-1")
         if (id != null) host["id"] = id
         if ((count?.toDouble() ?: 0.0) == 0.0) host["hidden"] = ""
@@ -155,6 +174,7 @@ internal object Handwritten {
         describedBy: List<String>?,
     ): FieldParts {
         val id = requireId(builder, givenId)
+        requireIds(builder, "id" to id, "helpId" to givenHelpId, "errorId" to givenErrorId, "warningId" to givenWarningId)
         val helpId = givenHelpId ?: "$id-help"
         val errorId = givenErrorId ?: "$id-error"
         val warningId = givenWarningId ?: "$id-warning"
@@ -280,14 +300,68 @@ internal object Handwritten {
         )
     }
 
+    /**
+     * `Lt.sessionTimeout`. The public member and its documentation are generated in `Lt.kt` from the
+     * manifest. Written by hand since the description's id is made from the heading's when it is
+     * left out, which a table cannot say.
+     */
+    fun sessionTimeout(
+        titleId: String,
+        descriptionId: String? = null,
+        warnAt: Number? = null,
+        expiresAt: Number? = null,
+        activityInterval: Number? = null,
+    ): SessionTimeoutParts {
+        // The given ids are checked, not the one made: a blank titleId would
+        // otherwise be reported as a descriptionId the caller never passed.
+        requireIds("sessionTimeout", "titleId" to titleId, "descriptionId" to descriptionId)
+        val describedBy = descriptionId?.takeUnless { it.all(::isJsWhitespace) } ?: "$titleId-description"
+        // A number given is written, as the table this replaced wrote it, so
+        // the recipe's `warnAt = 1500` gives the `warn-at="1500"` the HTML has.
+        val host = linkedMapOf("class" to "lt-session-timeout")
+        if (warnAt != null) host["warn-at"] = jsNumber(warnAt)
+        if (expiresAt != null) host["expires-at"] = jsNumber(expiresAt)
+        if (activityInterval != null) host["activity-interval"] = jsNumber(activityInterval)
+        host["data-ignore-morph"] = ""
+        return SessionTimeoutParts(
+            host = Attributes(host),
+            dialog = Attributes(
+                linkedMapOf(
+                    "class" to "lt-session-timeout__dialog",
+                    "role" to "alertdialog",
+                    "aria-labelledby" to titleId,
+                    "aria-describedby" to describedBy,
+                ),
+            ),
+            title = Attributes(linkedMapOf("class" to "lt-session-timeout__title", "id" to titleId)),
+            text = Attributes(linkedMapOf("class" to "lt-session-timeout__text")),
+            count = Attributes(linkedMapOf("class" to "lt-session-timeout__count", "aria-hidden" to "true")),
+            live = Attributes(linkedMapOf("class" to "lt-sr-only", "role" to "status")),
+            description = Attributes(
+                linkedMapOf("class" to "lt-session-timeout__description", "id" to describedBy, "hidden" to ""),
+            ),
+            actions = Attributes(linkedMapOf("class" to "lt-session-timeout__actions", "method" to "dialog")),
+            extend = Attributes(linkedMapOf("class" to "lt-button", "value" to "extend")),
+            logout = Attributes(
+                linkedMapOf("class" to "lt-button", "data-variant" to "secondary", "value" to "logout"),
+            ),
+        )
+    }
+
     /** `Lt.term`. The public member and its documentation are generated in `Lt.kt` from the manifest. */
     fun term(id: String): TermParts {
         // A made-up id would point at nothing: only the template knows the entry's.
         require(!id.all(::isJsWhitespace)) {
             "Lt.term: id is required. It is the id of the entry in the glossary, such as \"term-signal\"."
         }
+        // `aria-details` is a list of ids too.
+        requireIds("term", "id" to id)
         return TermParts(
-            word = Attributes(mapOf("class" to "lt-term", "href" to "#$id", "aria-details" to id)),
+            // `aria-expanded` from the start, as in TypeScript: Safari exposes no state
+            // for one only a script writes, on some pages, and VoiceOver said nothing.
+            word = Attributes(
+                mapOf("class" to "lt-term", "href" to "#$id", "aria-details" to id, "aria-expanded" to "false"),
+            ),
             entry = Attributes(mapOf("class" to "lt-term__entry", "id" to id)),
         )
     }
@@ -299,9 +373,7 @@ internal object Handwritten {
         label: String,
     ): TabsParts {
         requireId("tabs", id)
-        require(id.none(::isJsWhitespace)) {
-            "Lt.tabs: the id \"$id\" contains whitespace. It becomes part of every id, and an id cannot contain whitespace."
-        }
+        requireIds("tabs", "id" to id)
         // Whitespace as JavaScript counts it, like `trim()` in TypeScript.
         require(!label.all(::isJsWhitespace)) {
             "Lt.tabs: label is missing or empty. The tab list needs a name that says what the tabs choose between, otherwise the screen reader says only \"tab list\"."

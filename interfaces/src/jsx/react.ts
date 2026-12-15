@@ -73,9 +73,13 @@ export type LtServerControlled = {
  * it `<lt-toast ref={queue} />` was a type error, which is exactly the
  * pattern the documentation recommends for calling `.show()` and `.hide()`.
  * `key` comes the same way.
+ *
+ * `class` as well as `className`: the builder functions from `/react` give
+ * `class` on the host of a web component, which React 18 and 19 both write as
+ * the attribute `class`, where React 18 wrote `className` as `classname`.
  */
 export type LtHostAttributes = HTMLAttributes<HTMLElement> &
-  RefAttributes<HTMLElement>
+  RefAttributes<HTMLElement> & { class?: string }
 
 type LtFieldAttributes = LtHostAttributes & {
   disabled?: LtFlag

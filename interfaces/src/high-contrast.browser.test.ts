@@ -10,14 +10,21 @@ import { mount, waitForPaint } from "./testing/a11y"
 import { pixel } from "./testing/pixel"
 
 import "./tokens/tokens.css"
+import "./components/css/badge/badge.css"
 import "./components/css/button/button.css"
 import "./components/css/checkbox/checkbox.css"
 import "./components/css/divider/divider.css"
+import "./components/css/file-upload/file-upload.css"
+import "./components/css/input/input.css"
+import "./components/css/fieldset/fieldset.css"
+import "./components/css/label/label.css"
+import "./components/css/link/link.css"
 import "./components/css/skeleton/skeleton.css"
 import "./components/css/radio/radio.css"
 import "./components/css/switch/switch.css"
 import "./components/css/select/select.css"
 import "./components/css/tag/tag.css"
+import "./components/css/textarea/textarea.css"
 import "./components/css/toggle-group/toggle-group.css"
 import "./components/css/navigation/navigation.css"
 import "./components/css/pagination/pagination.css"
@@ -44,9 +51,14 @@ import "./components/frame/suggestion/suggestion.css"
  * other two. The rules are plain CSS and behave the same.
  */
 
-async function setHighContrast(on: boolean) {
+async function setHighContrast(on: boolean, scheme = "light") {
   await cdp().send("Emulation.setEmulatedMedia", {
-    features: on ? [{ name: "forced-colors", value: "active" }] : [],
+    features: on
+      ? [
+          { name: "forced-colors", value: "active" },
+          { name: "prefers-color-scheme", value: scheme },
+        ]
+      : [],
   })
   await waitForPaint()
 }
@@ -65,18 +77,25 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
   })
 
   it("keeps the divider and the skeleton visible", async () => {
-    // Both were only a background, and backgrounds are forced to the page
-    // surface colour.
+    // The skeleton is only a background, and backgrounds are forced to the
+    // page surface colour. The divider is a border, which must be drawn in
+    // a colour that is not the surface's.
     mount(`
       <hr class="lt-divider" id="line" />
+      <hr class="lt-divider" data-variant="strong" id="strong" />
       <hr class="lt-divider" data-variant="subtle" id="subtle" />
       <div class="lt-skeleton" id="skeleton"></div>
+      <span id="canvas-text" style="color: CanvasText">p</span>
     `)
     await setHighContrast(true)
     const surface = getComputedStyle(document.body).backgroundColor
 
-    expect(style("line").backgroundColor).not.toBe(surface)
-    expect(style("subtle").backgroundColor).not.toBe(surface)
+    for (const id of ["line", "strong", "subtle"]) {
+      expect(style(id).borderTopStyle, id).toBe("solid")
+      expect(style(id).borderTopWidth, id).toBe("1px")
+      expect(style(id).borderTopColor, id).not.toBe(surface)
+      expect(style(id).borderTopColor, id).toBe(style("canvas-text").color)
+    }
     expect(style("skeleton").borderTopStyle).toBe("solid")
     expect(style("skeleton").borderTopWidth).toBe("1px")
   })
@@ -149,6 +168,43 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
       expect(style(on).backgroundColor, on).not.toBe(style(off).backgroundColor)
       expect(style(on).color, on).not.toBe(style(off).color)
     }
+  })
+
+  it("greys a disabled option in a toggle group, a selected one too", async () => {
+    // A disabled option was the same as one that can be chosen: its colours
+    // are custom, and the radio button the browser draws in `GrayText` is
+    // hidden. A selected disabled option was `Highlight`, as a selected one.
+    mount(`
+      <fieldset class="lt-toggle-group">
+        <legend>View</legend>
+        <label class="lt-toggle-group__option" id="enabled"><input type="radio" name="view" /> List</label>
+        <label class="lt-toggle-group__option" id="disabled"><input type="radio" name="view" disabled /> Map</label>
+      </fieldset>
+      <fieldset class="lt-toggle-group">
+        <legend>Density</legend>
+        <label class="lt-toggle-group__option" id="chosen"><input type="radio" name="density" checked /> Compact</label>
+      </fieldset>
+      <fieldset class="lt-toggle-group" disabled>
+        <legend>Layout</legend>
+        <label class="lt-toggle-group__option" id="chosen-disabled"><input type="radio" name="layout" checked /> Grid</label>
+      </fieldset>
+      <span id="gray" style="color: GrayText">x</span>
+      <span id="highlight" style="color: Highlight">x</span>
+      <span id="highlight-text" style="color: HighlightText">x</span>
+    `)
+    await setHighContrast(true)
+
+    expect(style("disabled").color).toBe(style("gray").color)
+    expect(style("disabled").color).not.toBe(style("enabled").color)
+    expect(style("chosen").backgroundColor).toBe(style("highlight").color)
+    expect(style("chosen").color).toBe(style("highlight-text").color)
+    expect(style("chosen-disabled").backgroundColor).toBe(style("gray").color)
+    expect(style("chosen-disabled").backgroundColor).not.toBe(
+      style("chosen").backgroundColor,
+    )
+    expect(style("chosen-disabled").color).not.toBe(
+      style("chosen-disabled").backgroundColor,
+    )
   })
 
   it("shows which buttons are pressed, under the mouse and disabled too", async () => {
@@ -343,6 +399,22 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
     expect(style("hint").borderTopWidth).toBe("1px")
   })
 
+  it("gives the badge an edge, so it is not read as a word in the text", async () => {
+    mount(`
+      <p>Premium for March <span class="lt-badge" data-color="danger" id="badge">Overdue</span></p>
+    `)
+    await waitForPaint()
+    // Outside the mode the surface is the edge.
+    expect(style("badge").borderTopStyle).toBe("none")
+
+    await setHighContrast(true)
+
+    // In the mode the surface is forced to the page's colour, and the badge
+    // was only bold text in the sentence.
+    expect(style("badge").borderTopStyle).toBe("solid")
+    expect(style("badge").borderTopWidth).toBe("1px")
+  })
+
   it("draws the arrow in a sortable column in the system text colour", async () => {
     // The arrow is a mask with a background colour, and backgrounds are
     // forced to the page surface colour. Without the rule it became
@@ -405,6 +477,229 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
       const empty = await pixel(bar, 0.75)
       expect(filled, id).not.toEqual(empty)
     }
+  })
+
+  describe("tells an invalid control from a valid one", () => {
+    // The state was a border colour and a surface, and the mode forces both:
+    // an invalid field was the same as a valid one, pixel for pixel. The
+    // sign that is left must survive the mode, keep the control's size, and
+    // stay when the control has the focus ring.
+    const controls: Record<string, string> = {
+      input: `<input class="lt-input" value="Mask" ID />`,
+      textarea: `<textarea class="lt-textarea" ID>Vault 7</textarea>`,
+      select: `<select class="lt-select" ID><option>Sector 222</option></select>`,
+      "file upload": `<input type="file" class="lt-file-upload" ID />`,
+      checkbox: `<input type="checkbox" class="lt-checkbox" ID />`,
+      radio: `<input type="radio" class="lt-radio" ID />`,
+    }
+    const pair = (markup: string) =>
+      markup.replaceAll("ID", `id="valid"`) +
+      markup.replaceAll(
+        "ID",
+        `id="invalid" aria-invalid="true" data-state="invalid"`,
+      )
+    // What survives the mode: border widths and styles, and the outline.
+    const sign = (id: string) => {
+      const s = style(id)
+      return [
+        s.borderTopWidth,
+        s.borderRightWidth,
+        s.borderBottomWidth,
+        s.borderLeftWidth,
+        s.borderTopStyle,
+        s.outlineStyle,
+        s.outlineWidth,
+        s.outlineOffset,
+      ].join(" ")
+    }
+    const size = (id: string) => {
+      const box = (
+        document.getElementById(id) as HTMLElement
+      ).getBoundingClientRect()
+      return [box.width, box.height]
+    }
+
+    for (const [name, markup] of Object.entries(controls)) {
+      for (const scheme of ["light", "dark"]) {
+        it(`${name}, in a ${scheme} theme`, async () => {
+          mount(pair(markup))
+          await setHighContrast(true, scheme)
+
+          expect(sign("invalid")).not.toBe(sign("valid"))
+          expect(size("invalid")).toEqual(size("valid"))
+        })
+      }
+
+      it(`${name}, with the focus ring`, async () => {
+        mount(pair(markup))
+        await setHighContrast(true)
+        const unfocused = sign("invalid")
+
+        // One real key first, so that `focus()` from code matches
+        // `:focus-visible` in every engine.
+        await userEvent.keyboard("{Shift}")
+        const focused: Record<string, string> = {}
+        for (const id of ["valid", "invalid"]) {
+          ;(document.getElementById(id) as HTMLElement).focus()
+          await waitForPaint()
+          // The ring is drawn as everywhere else, outside the control.
+          expect(style(id).outlineStyle, id).toBe("solid")
+          expect(style(id).outlineOffset, id).toBe("2px")
+          focused[id] = sign(id)
+        }
+        // The sign is not taken for the ring.
+        expect(unfocused).not.toBe(focused.valid)
+        // A field keeps its sign under the ring. The browser draws the
+        // checkbox and the radio button itself in the mode, and their only
+        // sign is an outline, which the ring takes the place of.
+        if (!["checkbox", "radio"].includes(name)) {
+          expect(focused.invalid).not.toBe(focused.valid)
+        }
+      })
+
+      it(`${name}, unchanged outside the mode`, async () => {
+        mount(pair(markup))
+        await waitForPaint()
+        const outline = (id: string) =>
+          `${style(id).outlineStyle} ${style(id).outlineWidth}`
+        const widths = (id: string) => sign(id).split(" ").slice(0, 5).join(" ")
+
+        expect(widths("invalid")).toBe(widths("valid"))
+        expect(outline("invalid")).toBe(outline("valid"))
+        expect(size("invalid")).toEqual(size("valid"))
+      })
+    }
+
+    it("lets disabled win over the state, as outside the mode", async () => {
+      mount(
+        Object.values(controls)
+          .map((markup) =>
+            markup.replaceAll(
+              "ID",
+              `disabled data-state="invalid" aria-invalid="true"`,
+            ),
+          )
+          .join("") +
+          Object.values(controls)
+            .map((markup) => markup.replaceAll("ID", "disabled"))
+            .join(""),
+      )
+      await setHighContrast(true)
+      const all = [...document.querySelectorAll("#lt-test-surface > *")]
+      const half = all.length / 2
+      for (let index = 0; index < half; index++) {
+        const [invalid, plain] = [all[index], all[index + half]]
+        const look = (element: Element) => {
+          const s = getComputedStyle(element)
+          return `${s.borderLeftWidth} ${s.borderRightWidth} ${s.outlineStyle}`
+        }
+        expect(look(invalid), invalid.className).toBe(look(plain))
+      }
+    })
+  })
+
+  /*
+   * `aria-disabled="true"` looks disabled outside the mode by a colour of
+   * ours, which the mode replaces, so the element looked like one that
+   * works. The browser gives `GrayText` only to a native `disabled` control.
+   * Each element is here with a twin that works, and with a probe in
+   * `GrayText`, so the test does not depend on the palette.
+   */
+  it("draws what is disabled in GrayText, as the browser draws a disabled button", async () => {
+    const PAIRS: [string, string][] = [
+      [
+        "button",
+        `<button class="lt-button" type="button" id="on">Send</button>
+        <button class="lt-button" type="button" aria-disabled="true" id="off">Send</button>`,
+      ],
+      [
+        "link as a button",
+        `<a class="lt-button" href="#" id="on">Next</a>
+        <a class="lt-button" role="link" aria-disabled="true" id="off">Next</a>`,
+      ],
+      [
+        "tag",
+        `<span class="lt-tag" id="on">Cutter</span>
+        <span class="lt-tag" aria-disabled="true" id="off">Retired</span>`,
+      ],
+      [
+        "selectable tag",
+        `<button class="lt-tag" data-selectable aria-pressed="false" type="button" id="on">Cutter</button>
+        <button class="lt-tag" data-selectable aria-pressed="false" type="button" aria-disabled="true" id="off">Worm</button>`,
+      ],
+      [
+        "label",
+        `<label class="lt-label" id="on">Name</label>
+        <label class="lt-label" aria-disabled="true" id="off">Reference</label>`,
+      ],
+      [
+        "label of a disabled control before lt-field is registered",
+        `<lt-field><label class="lt-label" for="name" id="on">Name</label><input id="name" /></lt-field>
+        <lt-field><label class="lt-label" for="reference" id="off">Reference</label><input id="reference" disabled /></lt-field>`,
+      ],
+      [
+        "link",
+        `<a class="lt-link" href="#" id="on">Payout statement</a>
+        <a class="lt-link" role="link" aria-disabled="true" id="off">Payout statement</a>`,
+      ],
+      [
+        "legend of a disabled fieldset",
+        `<fieldset class="lt-fieldset"><legend class="lt-legend" id="on">Delivery</legend></fieldset>
+        <fieldset class="lt-fieldset" disabled><legend class="lt-legend" id="off">Delivery</legend></fieldset>`,
+      ],
+      [
+        "legend with aria-disabled",
+        `<fieldset class="lt-fieldset"><legend class="lt-legend" id="on">Delivery</legend></fieldset>
+        <fieldset class="lt-fieldset"><legend class="lt-legend" aria-disabled="true" id="off">Delivery</legend></fieldset>`,
+      ],
+      [
+        "pagination",
+        `<nav class="lt-pagination"><ul>
+          <li><a href="#" id="on">Next</a></li>
+          <li><span aria-disabled="true" id="off">Next</span></li>
+        </ul></nav>`,
+      ],
+    ]
+    await setHighContrast(true)
+    let checked = 0
+    for (const [name, markup] of PAIRS) {
+      // Mounted in the mode, so a transition on `color` is not caught halfway.
+      mount(`${markup}<span id="probe" style="color: GrayText">p</span>`)
+      await waitForPaint()
+      const gray = style("probe").color
+      expect(style("off").color, name).toBe(gray)
+      expect(style("on").color, name).not.toBe(gray)
+      checked += 1
+    }
+    expect(checked).toBe(PAIRS.length)
+  })
+
+  it("draws a pressed tag that is disabled as a pressed button that is disabled", async () => {
+    mount(`
+      <button class="lt-tag" data-selectable aria-pressed="true" type="button" id="tag-on">Cutter</button>
+      <button class="lt-tag" data-selectable aria-pressed="true" type="button" aria-disabled="true" id="tag-aria">Cutter</button>
+      <button class="lt-tag" data-selectable aria-pressed="true" type="button" disabled id="tag-native">Cutter</button>
+      <button class="lt-button" aria-pressed="true" type="button" id="button-on">Bold</button>
+      <button class="lt-button" aria-pressed="true" type="button" aria-disabled="true" id="button-aria">Bold</button>
+      <span id="gray" style="color: GrayText">p</span>
+      <span id="canvas" style="color: Canvas">p</span>
+      <span id="highlight" style="color: Highlight">p</span>
+      <span id="highlight-text" style="color: HighlightText">p</span>
+    `)
+    await setHighContrast(true)
+    const shown = (id: string) => [style(id).backgroundColor, style(id).color]
+    const system = (id: string) => style(id).color
+
+    // What can be pressed keeps the colours for what is selected.
+    for (const id of ["tag-on", "button-on"])
+      expect(shown(id), id).toEqual([
+        system("highlight"),
+        system("highlight-text"),
+      ])
+    // Disabled and pressed: Canvas on GrayText, and not GrayText on
+    // Highlight, which is hard to read.
+    for (const id of ["tag-aria", "tag-native", "button-aria"])
+      expect(shown(id), id).toEqual([system("gray"), system("canvas")])
   })
 
   it("leaves the state unchanged outside the mode", async () => {

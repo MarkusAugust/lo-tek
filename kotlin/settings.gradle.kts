@@ -13,3 +13,7 @@ include("gradle-plugin")
 
 // The patterns in the documentation as Ktor apps. Not published.
 include("patterns")
+
+// The promise check: the consumers of the last release, compiled and linked
+// against the code as it is now. Not published. See `promise/build.gradle.kts`.
+include("promise")

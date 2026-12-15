@@ -320,6 +320,23 @@ const RIGHT: Case[] = [
     body: tabList(SERVER_SECOND),
     hash: "",
   },
+  // A hidden child that is not a panel says nothing about the selection.
+  {
+    title: "the plain recipe with a hidden paragraph in the element",
+    body: tabList().replace(
+      '<section id="t-p1"',
+      '<p hidden>Loading the parts.</p><section id="t-p1"',
+    ),
+    hash: "",
+  },
+  {
+    title: "the plain recipe with a hidden input in the element",
+    body: tabList().replace(
+      '<section id="t-p1"',
+      '<input type="hidden" name="part" value="1" hidden><section id="t-p1"',
+    ),
+    hash: "",
+  },
 ]
 
 /*
@@ -440,9 +457,59 @@ const OTHERS: Case[] = [
     body: tabList({ panels: "wrapped" }),
     hash: "#t-p2",
   },
+  {
+    title: "a first panel without the class, which the server hid",
+    body: tabList({ panel: { 1: " hidden" } }).replace(
+      'id="t-p1" class="lt-tabs__panel"',
+      'id="t-p1"',
+    ),
+    hash: "",
+  },
 ]
 
+/*
+ * Known limits, where the stylesheet shows another panel than the one the
+ * component then selects. All three come from the same thing: a selector
+ * cannot follow a link from a tab to its panel.
+ *
+ * - With `aria-selected` and no `hidden`, the stylesheet cannot tell which
+ *   panel belongs to the selected tab. `tabs.mdx` asks the server to write
+ *   `hidden` then.
+ * - With the address at the panel of a disabled tab, the stylesheet shows
+ *   the panel, and the component does not select a tab that is disabled.
+ * - With the first tab disabled, the stylesheet shows the first panel, and
+ *   the component starts on the first panel whose tab can be selected.
+ *   `tabs.mdx` asks the server to write `hidden` then.
+ *
+ * When one of them passes, the limit is gone and `fails` comes off.
+ */
+const SHOWN_LIMITS = [
+  "aria-selected on the second tab and hidden nowhere",
+  "the address at the panel of a tab that is disabled",
+  "a first tab that is disabled",
+]
+
+/*
+ * The one case where a tab looks selected before registration and another
+ * is selected after, by the owner's choice (2026-12-12). With the tabs in
+ * another order than the panels, the stylesheet shows the first panel and
+ * marks the first tab, since it cannot follow a link. The component selects
+ * the tab of the first panel, as `tabs.mdx` says, so the panel stays where
+ * it is and only the line under the tab moves. Selecting the first tab
+ * instead kept its look but swapped the panel shown at registration.
+ */
+const FIRST_TAB_MARKED = "the tabs in another order than the panels"
+
 describe("the transition from tabs.css to the component, page by page", () => {
+  it("knows every case it holds as a limit", () => {
+    const titles = OTHERS.map((each) => each.title)
+    expect(
+      [...SHOWN_LIMITS, FIRST_TAB_MARKED].filter(
+        (title) => !titles.includes(title),
+      ),
+    ).toEqual([])
+  })
+
   for (const [cases, kind] of [
     [RIGHT, "right"],
     [ADDRESSED, "addressed"],
@@ -452,14 +519,25 @@ describe("the transition from tabs.css to the component, page by page", () => {
       describe(each.title, () => {
         const seen = seenIn(each)
 
-        it("marks no tab before registration but the one that is selected after it", async () => {
-          expectNoWrongTab(await seen())
-        })
-
-        if (kind !== "other")
-          it("shows the same panel before and after registration", async () => {
-            expectSamePanels(await seen())
+        if (each.title === FIRST_TAB_MARKED)
+          it("marks the first tab before registration, and the tab of the first panel after it", async () => {
+            for (const tabs of await seen()) {
+              expect(tabs.looksSelectedBefore).toEqual(["#t-p3"])
+              expect(tabs.selectedAfter).toEqual(["#t-p1"])
+              expect(tabs.looksSelectedAfter).toEqual(tabs.selectedAfter)
+            }
           })
+        else
+          it("marks no tab before registration but the one that is selected after it", async () => {
+            expectNoWrongTab(await seen())
+          })
+
+        ;(SHOWN_LIMITS.includes(each.title) ? it.fails : it)(
+          "shows the same panel before and after registration",
+          async () => {
+            expectSamePanels(await seen())
+          },
+        )
 
         if (kind === "right")
           it("marks the same tab before and after registration, and moves nothing", async () => {

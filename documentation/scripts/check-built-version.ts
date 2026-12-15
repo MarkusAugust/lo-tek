@@ -94,7 +94,7 @@ for (const filePath of inSource) {
  * placeholder, and `remark-version.mjs` replaces them separately. The regex
  * above only sees the npm name, so without this the Gradle examples could go
  * out with the word VERSION in them while the check was green. Each of the
- * three forms is checked both ways: that it appears with the version in the
+ * forms is checked both ways: that it appears with the version in the
  * build, and that the placeholder is not left behind.
  *
  * The plugin line is read from the copy button's `data-code`, not from
@@ -109,8 +109,12 @@ for (const filePath of inSource) {
  */
 const MAVEN = [
   [
-    "markusaugust:lo-tek-interfaces:VERSION",
-    `markusaugust:lo-tek-interfaces:${version}`,
+    "sobernetics:lo-tek-interfaces:VERSION",
+    `sobernetics:lo-tek-interfaces:${version}`,
+  ],
+  [
+    "sobernetics:lo-tek-kotlinx-html:VERSION",
+    `sobernetics:lo-tek-kotlinx-html:${version}`,
   ],
   ['version "VERSION"', `version "${version}"`],
   ["webjars/lo-tek/VERSION/", `webjars/lo-tek/${version}/`],
@@ -126,6 +130,28 @@ for (const [leftOver, withVersion] of MAVEN) {
     findings.push(
       `"${leftOver}" is left in the build without the version having been inserted`,
     )
+  }
+}
+
+/*
+ * The word VERSION anywhere in a built page, in the HTML or in its Markdown
+ * copy.
+ *
+ * The forms above are the ones `remark-version.mjs` knows, so a new form
+ * passed them unseen: `no.sobernetics:lo-tek-kotlinx-html:VERSION` went out
+ * on the getting-started and Kotlin pages with the word in it, while every
+ * other check was green. No page has a reason to show the word to a reader,
+ * so any whole word VERSION left in the build is a placeholder the plugin did
+ * not replace. The changelog is exempt, as above.
+ */
+for (const rel of new Glob("documentation/dist/**/*.{html,md}").scanSync(
+  ROOT,
+)) {
+  if (/\/changelog(\/index\.html|\.md)$/.test(rel)) continue
+
+  const text = readFileSync(ROOT + rel, "utf8")
+  for (const match of text.matchAll(/.{0,40}\bVERSION\b.{0,10}/g)) {
+    findings.push(`${rel} has the word VERSION left in it: ${match[0]}`)
   }
 }
 

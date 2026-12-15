@@ -18,6 +18,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { contrastRatio, rgb } from "./testing/color.js"
+import { pixel } from "./testing/pixel"
 import { SURFACES } from "./tokens/surfaces"
 
 import "./tokens/tokens.css"
@@ -149,6 +150,12 @@ const WITHOUT_MOUSE = [
   // High contrast: keeps `Highlight` under the mouse too. It is not a hover
   // colour, and it is tested in `high-contrast.browser.test.ts`.
   '.lt-pagination [aria-current="page"], .lt-pagination [aria-current="page"]:hover',
+  // The opener of an open record in the first cell: the same surface as
+  // `.lt-table__opener > summary:hover`, as a gradient that leaves the line
+  // free, which `backgroundColor` does not show. "An open record under the
+  // mouse" below reads it by the pixel.
+  ".lt-table > tbody > tr > :is(th, td):first-child > .lt-table__opener[open] > summary:hover",
+  ".lt-table:dir(rtl) > tbody > tr > :is(th, td):first-child > .lt-table__opener[open] > summary:hover",
 ]
 
 /**
@@ -428,4 +435,61 @@ describe("a danger action in a menu", () => {
     await over("danger")
     expect(surface("danger")).not.toBe("rgba(0, 0, 0, 0)")
   })
+})
+
+/*
+ * The line down the start of an open record, under the mouse.
+ *
+ * In the first row the line is a shadow inside the first cell, and an opener
+ * in that cell fills it. The opener's hover surface covered the line, so it
+ * was gone from the first row for as long as the mouse was there, and went
+ * on below in the content. The pixel is read, since which of two layers lies
+ * on top is not in the computed style.
+ */
+describe("an open record under the mouse", () => {
+  /** The record, its first cell, and points in it from the start edge. */
+  async function mountRecord(direction: "ltr" | "rtl", cellStyle = "") {
+    document.documentElement.removeAttribute("data-theme")
+    document.body.innerHTML = `
+      <div id="parking" style="inline-size: 3rem; block-size: 3rem"></div>
+      <div dir="${direction}" style="inline-size: 24rem">
+        <table class="lt-table"><tbody>
+          <tr><th scope="rowgroup" style="${cellStyle}"><details class="lt-table__opener" open><summary id="opener">LR-2079-0112</summary></details></th><td>4 March</td></tr>
+          <tr><td colspan="2"><div class="lt-table__content">Text</div></td></tr>
+        </tbody></table>
+      </div>`
+    await userEvent.hover(document.getElementById("parking") as HTMLElement)
+    const cell = document.querySelector("th") as HTMLElement
+    const width = cell.getBoundingClientRect().width
+    const at = (fromStart: number) =>
+      pixel(
+        cell,
+        direction === "ltr" ? fromStart / width : 1 - fromStart / width,
+      )
+    return { cell, width, at }
+  }
+
+  for (const direction of ["ltr", "rtl"] as const) {
+    it(`keeps the line at the start of the first row, ${direction}`, async () => {
+      const { width, at } = await mountRecord(direction)
+      // Inside the line, which is 3px wide, and past the text at the end.
+      const line = await at(1.5)
+      const surface = await at(width - 10)
+      expect(line, "the line is there without the mouse").not.toEqual(surface)
+
+      await over("opener")
+      expect(await at(1.5)).toEqual(line)
+      expect(
+        await at(width - 10),
+        "the opener has a surface under the mouse",
+      ).not.toEqual(surface)
+    })
+
+    // The page's own CSS wins over the layer, and a cell it pads has the
+    // opener some way in from the line.
+    it(`draws no second line in a cell the page pads, ${direction}`, async () => {
+      const { width, at } = await mountRecord(direction, "padding: 8px")
+      expect(await at(9.5)).toEqual(await at(width - 10))
+    })
+  }
 })

@@ -6,19 +6,13 @@
  * htmx with strings has neither: it needs the text that goes into the tag.
  */
 
+import { isWordValued } from "./components/css/shared.js"
+
 /** A set to write as text: one from a builder function, or your own. */
 export type HtmlAttributes = Record<
   string,
   string | number | boolean | null | undefined
 >
-
-/**
- * The attributes where `true` and `false` are values and not on and off:
- * every `aria-*`, and the four in the HTML standard. Without a value, or left
- * out, they mean something else.
- */
-const IS_WORD =
-  /^(?:aria-.+|contenteditable|draggable|spellcheck|writingsuggestions)$/i
 
 /**
  * The names React has for an attribute HTML calls something else. The browser
@@ -62,8 +56,7 @@ const joinClasses = (earlier: string, added: string) =>
  * are left out. Where `true` and `false` are values of the attribute, as in
  * `aria-expanded`, the word is written. With several sets a later one wins,
  * and the classes are joined. `undefined` and `null` do not override an
- * earlier set, and `false` takes the attribute away, as in
- * `lt.setAttributes`.
+ * earlier set, and `false` overrides it, as in `lt.setAttributes`.
  *
  * It throws on what is not an attribute: a name with a space or a quote in
  * it, a name only React has, and a function or an object as the value. No
@@ -103,7 +96,7 @@ export function toHtml(...sets: HtmlAttributes[]): string {
   }
   const written: string[] = []
   for (const [name, value] of merged) {
-    const text = IS_WORD.test(name) ? String(value) : value
+    const text = isWordValued(name) ? String(value) : value
     if (text === false) continue
     written.push(
       text === true || text === "" ? name : `${name}="${escapeText(text)}"`,

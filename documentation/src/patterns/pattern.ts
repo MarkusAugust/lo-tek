@@ -108,7 +108,7 @@ repositories {
 }
 
 dependencies {
-    implementation("io.github.markusaugust:lo-tek-kotlinx-html:${pkg.version}")
+    implementation("no.sobernetics:lo-tek-kotlinx-html:${pkg.version}")
 ${plugins.map((name) => `    implementation("io.ktor:ktor-server-${name}:${ktorVersion}")`).join("\n")}
 }
 
@@ -129,7 +129,6 @@ const THEME = `<script>
           const theme = parent.document.documentElement.dataset.theme
           if (theme === "light" || theme === "dark") {
             document.documentElement.dataset.theme = theme
-            document.documentElement.style.colorScheme = theme
           }
         }
       } catch {}

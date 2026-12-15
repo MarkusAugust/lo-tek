@@ -1627,6 +1627,82 @@ describe("lt-field with a warning", () => {
 })
 
 /*
+ * A help text the page hides is not read either. A screen reader reads a
+ * text that aria-describedby points to also when it is hidden, so a help
+ * text that only applies sometimes, hidden with `hidden`, or with
+ * `data-show` in Datastar, which writes `display: none`, was read to the
+ * user while nobody could see it. The error text and the warning were
+ * already left out while hidden.
+ */
+describe("lt-field with a hidden help text", () => {
+  beforeAll(() => {
+    defineLtField()
+  })
+
+  beforeEach(() => {
+    document.body.innerHTML = ""
+  })
+
+  const field = (help: string) => `
+    <style>.gone { display: none }</style>
+    <lt-field>
+      <label for="deposit">Deposit</label>
+      <input id="deposit" class="lt-input" />
+      <p class="lt-help-text"${help}>In EB, without the code.</p>
+      <p class="lt-error-text" id="deposit-error">Enter the deposit.</p>
+    </lt-field>`
+  const input = () => document.getElementById("deposit") as HTMLInputElement
+  const help = () => document.querySelector(".lt-help-text") as HTMLElement
+  const describedBy = () => input().getAttribute("aria-describedby")
+
+  for (const [how, written] of [
+    ["hidden", ' id="deposit-help" hidden'],
+    ["display: none in its style", ' id="deposit-help" style="display: none"'],
+    ["a class that hides it", ' id="deposit-help" class="gone"'],
+  ] as const)
+    it(`leaves a help text with ${how} out of aria-describedby`, async () => {
+      // A second class attribute is dropped by the parser, so the class is
+      // added to the element.
+      mount(field(written.replace(' class="gone"', "")))
+      if (written.includes("gone")) help().classList.add("gone")
+      await waitForPaint()
+
+      expect(describedBy()).toBe("deposit-error")
+    })
+
+  it("names a help text that comes to be shown, with the same id, and takes it out when it is hidden again", async () => {
+    mount(field(" hidden"))
+    await waitForPaint()
+    const id = help().id
+    expect(id, "the hidden help text has an id already").not.toBe("")
+    expect(describedBy()).toBe("deposit-error")
+
+    help().hidden = false
+    await waitForPaint()
+    expect(describedBy()).toBe(`${id} deposit-error`)
+
+    help().hidden = true
+    await waitForPaint()
+    expect(describedBy()).toBe("deposit-error")
+    expect(help().id).toBe(id)
+  })
+
+  it("follows display: none written in the style while the page is open, as data-show does", async () => {
+    mount(field(' id="deposit-help"'))
+    await waitForPaint()
+    expect(describedBy()).toBe("deposit-help deposit-error")
+
+    help().style.display = "none"
+    await waitForPaint()
+    expect(describedBy()).toBe("deposit-error")
+
+    help().style.removeProperty("display")
+    await waitForPaint()
+    expect(describedBy()).toBe("deposit-help deposit-error")
+  })
+})
+
+/*
  * A control moved from one `<lt-field>` into another, as an app moves a
  * control between fields. What the first field wrote on it is the first
  * field's, not the server's word: the second field writes what it says
@@ -1741,4 +1817,255 @@ describe("lt-field and a control moved from another lt-field", () => {
       vi.restoreAllMocks()
     }
   })
+})
+
+/*
+ * A control a script moves in from elsewhere on the page, in place of the
+ * field's own. The field's own is gone with what the user had typed in it,
+ * but no server update replaced it, and the id is not the cause: the
+ * warning that says so sent the developer after the wrong thing. Without
+ * `name` on either control, the comparison of names did not tell the two
+ * apart.
+ */
+describe("lt-field and a control moved in by a script", () => {
+  beforeAll(() => {
+    defineLtField()
+  })
+
+  async function settled() {
+    for (let frame = 0; frame < 3; frame++) await waitForPaint()
+  }
+  /** Every warning about a replaced control, from now on. */
+  function listen(): () => string[] {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    return () =>
+      warn.mock.calls
+        .map((call) => String(call[0]))
+        .filter((message) => message.includes("replaced the control"))
+  }
+
+  it("says nothing about a server update when a control the user typed in elsewhere replaces the field's own", async () => {
+    mount(`
+      <lt-field><label for="own">Fixer</label><input class="lt-input" id="own"></lt-field>
+      <p><input class="lt-input" id="other" aria-label="Runner"></p>`)
+    await settled()
+    const own = document.getElementById("own") as HTMLInputElement
+    const other = document.getElementById("other") as HTMLInputElement
+    own.value = "Molly"
+    other.value = "Case"
+    const said = listen()
+    try {
+      own.replaceWith(other)
+      await settled()
+
+      expect(said()).toEqual([])
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+
+  it("says nothing about a server update when the control of another field replaces the field's own", async () => {
+    mount(`
+      <lt-field><label for="own">Fixer</label><input class="lt-input" id="own"></lt-field>
+      <lt-field><label for="other">Runner</label><input class="lt-input" id="other"></lt-field>`)
+    await settled()
+    const own = document.getElementById("own") as HTMLInputElement
+    own.value = "Molly"
+    const said = listen()
+    try {
+      own.replaceWith(document.getElementById("other") as HTMLInputElement)
+      await settled()
+
+      expect(said()).toEqual([])
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+})
+
+/*
+ * The other side of the test above: a control a server update made in
+ * place of the one the user had changed, for every kind of control. The
+ * browser fills or cleans the value of many inputs itself, as `#000000`
+ * for a colour and the middle for a range, so a fresh control's `value`
+ * is not its `defaultValue`, and the check that tells a control someone
+ * wrote in from a fresh one took such a control for one someone had
+ * written in, and the warning never came.
+ */
+describe("lt-field and a control a server update replaced", () => {
+  beforeAll(() => {
+    defineLtField()
+  })
+
+  /** The type, what the markup adds, and what the user enters. */
+  const INPUTS: [string, string, string][] = [
+    ["text", "", "Molly"],
+    ["search", "", "Molly"],
+    ["password", "", "hunter2"],
+    ["tel", "", "555 0123"],
+    ["email", "", "molly@sprawl.example"],
+    ["email", ' value=" case@sprawl.example "', "molly@sprawl.example"],
+    ["email", ' multiple value="a@b.example , c@d.example"', "e@f.example"],
+    ["url", "", "https://sprawl.example"],
+    ["url", ' value=" https://sprawl.example "', "https://chiba.example"],
+    ["number", "", "7"],
+    ["number", ' value="seven"', "7"],
+    ["range", "", "10"],
+    ["range", ' min="0" max="10" value="50"', "3"],
+    ["color", "", "#ff0000"],
+    // The browser reads a colour name: "red" is "#ff0000".
+    ["color", ' value="red"', "#00ff00"],
+    ["date", "", "2079-12-12"],
+    ["date", ' value="12.12.2079"', "2079-12-12"],
+    ["time", "", "12:30"],
+    ["datetime-local", "", "2079-12-12T12:30"],
+    ["month", "", "2079-12"],
+    ["week", "", "2079-W50"],
+  ]
+
+  async function settled() {
+    for (let frame = 0; frame < 3; frame++) await waitForPaint()
+  }
+  function listen(): () => string[] {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    return () =>
+      warn.mock.calls
+        .map((call) => String(call[0]))
+        .filter((message) => message.includes("replaced the control"))
+  }
+  const region = (control: (id: string) => string, id: string) =>
+    `<div id="region"><lt-field><label for="${id}">Fixer</label>${control(id)}</lt-field></div>`
+
+  /**
+   * Mounts the control, lets `change` act on it, and sends it with a new
+   * id: idiomorph on the region, or `innerHTML` on the field, whose host
+   * stays.
+   */
+  async function swapped(
+    control: (id: string) => string,
+    change: (element: HTMLElement) => void,
+    way: "idiomorph" | "innerHTML",
+  ) {
+    mount(region(control, "c-1"))
+    await settled()
+    change(document.getElementById("c-1") as HTMLElement)
+    await settled()
+    const said = listen()
+    try {
+      if (way === "idiomorph")
+        replace("idiomorph", "region", region(control, "c-2"))
+      else
+        (document.querySelector("#region lt-field") as HTMLElement).innerHTML =
+          `<label for="c-2">Fixer</label>${control("c-2")}`
+      await settled()
+      return said()
+    } finally {
+      vi.restoreAllMocks()
+    }
+  }
+
+  for (const way of ["idiomorph", "innerHTML"] as const) {
+    for (const [type, extra, entered] of INPUTS)
+      it(`warns when ${way} replaces an input of type ${type}${extra} the user changed`, async () => {
+        const said = await swapped(
+          (id) =>
+            `<input class="lt-input" type="${type}" name="x" id="${id}"${extra}>`,
+          (element) => {
+            const input = element as HTMLInputElement
+            input.value = entered
+            expect(input.value, "the browser took the value").toBe(entered)
+          },
+          way,
+        )
+        expect(said).toHaveLength(1)
+      })
+
+    for (const type of ["checkbox", "radio"])
+      it(`warns when ${way} replaces a ${type} the user checked`, async () => {
+        const said = await swapped(
+          (id) =>
+            `<input class="lt-checkbox" type="${type}" name="x" id="${id}">`,
+          (element) => {
+            ;(element as HTMLInputElement).checked = true
+          },
+          way,
+        )
+        expect(said).toHaveLength(1)
+      })
+
+    it(`warns when ${way} replaces a textarea the user wrote in`, async () => {
+      const said = await swapped(
+        (id) =>
+          `<textarea class="lt-textarea" name="x" id="${id}">Draft</textarea>`,
+        (element) => {
+          ;(element as HTMLTextAreaElement).value = "Molly"
+        },
+        way,
+      )
+      expect(said).toHaveLength(1)
+    })
+
+    it(`warns when ${way} replaces a select the user changed`, async () => {
+      const said = await swapped(
+        (id) =>
+          `<select class="lt-select" name="x" id="${id}"><option>Molly</option><option>Case</option></select>`,
+        (element) => {
+          ;(element as HTMLSelectElement).value = "Case"
+        },
+        way,
+      )
+      expect(said).toHaveLength(1)
+    })
+
+    it(`says nothing when ${way} replaces a colour and a range the user left alone`, async () => {
+      for (const type of ["color", "range"]) {
+        const said = await swapped(
+          (id) => `<input class="lt-input" type="${type}" name="x" id="${id}">`,
+          () => {},
+          way,
+        )
+        expect(said, type).toEqual([])
+      }
+    })
+  }
+})
+
+/*
+ * A control that a script puts in a moment after the field has connected,
+ * as a client-only island or a lazy date picker does. The field wires it
+ * when it comes, so a warning that there is no control was a false alarm.
+ * The island's empty element is what says that something is still to come.
+ */
+describe("lt-field and a control that comes later", () => {
+  beforeAll(() => {
+    defineLtField()
+  })
+
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  for (const ms of [300, 1500])
+    it(`wires a control that comes ${ms} ms later, and says nothing`, async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+      const surface = mount(`
+        <lt-field>
+          <label class="lt-label" for="deliver-${ms}">Deliver by</label>
+          <astro-island></astro-island>
+          <p class="lt-help-text">The crew needs a day's warning.</p>
+          <p class="lt-error-text" hidden>Enter the date the job is due.</p>
+        </lt-field>`)
+      await wait(ms)
+      const input = document.createElement("input")
+      input.className = "lt-input"
+      input.id = `deliver-${ms}`
+      surface.querySelector("astro-island")?.replaceWith(input)
+      await wait(1200)
+      ;(surface.querySelector(".lt-error-text") as HTMLElement).hidden = false
+      await waitForPaint()
+      await waitForPaint()
+
+      expect(input.getAttribute("aria-describedby")).toMatch(/help.*error/)
+      expect(input.getAttribute("aria-invalid")).toBe("true")
+      expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([])
+      warn.mockRestore()
+    })
 })

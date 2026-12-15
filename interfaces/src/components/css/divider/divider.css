@@ -1,8 +1,15 @@
 @layer lotek {
   .lt-divider {
-    /* <hr> has both a border and a height from the browser. Both must go
-       before the colour below is the only thing shown. */
+    /* The line is the border at the start of the block, and the browser's
+       border on the other sides goes. Drawn as a box painted by its
+       background, VoiceOver left the separator out and read on from the
+       paragraph before to the one after. The box is 1px tall with the
+       border inside it: WebKit draws a 1px border as one device pixel,
+       thinner on a screen at 1.25x, and in a box of its own height the
+       content after it moved up. */
+    box-sizing: border-box;
     border: 0;
+    border-block-start: 1px solid var(--lt-color-neutral-border-subtle);
     block-size: 1px;
     /* The browser also gives <hr> auto margins at the sides. In a flex
        column they win over stretch, and the line shrinks to its content,
@@ -13,26 +20,25 @@
     margin-inline: 0;
     align-self: stretch;
     justify-self: stretch;
-    background: var(--lt-color-neutral-border-subtle);
   }
 
   .lt-divider[data-variant="strong"] {
-    background: var(--lt-color-neutral-border-strong);
+    border-block-start-color: var(--lt-color-neutral-border-strong);
   }
 
   /* The surface colour alone was so close to the canvas that the line almost
      disappeared. raised sits between it and border-subtle in both themes. */
   .lt-divider[data-variant="subtle"] {
-    background: var(--lt-color-neutral-raised);
+    border-block-start-color: var(--lt-color-neutral-raised);
   }
 
-  /* High contrast: backgrounds are forced to the page surface colour, and the
-     line was only a background. It became invisible. A system colour
-     survives. */
+  /* High contrast: our colours are replaced. A system colour survives, and
+     the line is in the colour of the text, as it was when it was a
+     background, which the mode forced to the page surface colour. */
   @media (forced-colors: active) {
     .lt-divider,
     .lt-divider[data-variant] {
-      background: CanvasText;
+      border-block-start-color: CanvasText;
     }
   }
 }

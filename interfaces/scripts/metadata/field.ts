@@ -51,7 +51,7 @@ export const field: ComponentDoc = {
     },
     help: {
       description:
-        "The help text, which is read out together with the control.",
+        "The help text, which is read out together with the control while it is shown.",
       content: "text",
       unique: true,
       optional: true,
@@ -151,23 +151,39 @@ export const field: ComponentDoc = {
                   tag: "input",
                   from: ["input", "field.control"],
                   settings: ["type"],
-                  attributes: { name: { hole: "name" } },
+                  attributes: {
+                    name: { hole: "name" },
+                    // The marker on the label says it; the control must too.
+                    required: { when: "required" },
+                  },
                 },
                 file: {
                   tag: "input",
                   from: ["fileUpload", "field.control"],
                   settings: ["multiple", "accept"],
-                  attributes: { name: { hole: "name" } },
+                  attributes: {
+                    name: { hole: "name" },
+                    // The marker on the label says it; the control must too.
+                    required: { when: "required" },
+                  },
                 },
                 textarea: {
                   tag: "textarea",
                   from: ["textarea", "field.control"],
-                  attributes: { name: { hole: "name" } },
+                  attributes: {
+                    name: { hole: "name" },
+                    // The marker on the label says it; the control must too.
+                    required: { when: "required" },
+                  },
                 },
                 select: {
                   tag: "select",
                   from: ["select", "field.control"],
-                  attributes: { name: { hole: "name" } },
+                  attributes: {
+                    name: { hole: "name" },
+                    // The marker on the label says it; the control must too.
+                    required: { when: "required" },
+                  },
                   children: [
                     {
                       tag: "option",

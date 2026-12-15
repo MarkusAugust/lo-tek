@@ -24,6 +24,7 @@
 import { existsSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import type { Page } from "playwright"
+import { open as openQuietly } from "./quiet"
 import { site } from "./site"
 import {
   fieldOn,
@@ -618,8 +619,7 @@ const code = await s.run(async () => {
       refused += 1
       return route.fulfill({ status: 404, body: "" })
     })
-    const open = () =>
-      without.goto(`${origin}/theme-builder/`, { waitUntil: "networkidle" })
+    const open = () => openQuietly(without, `${origin}/theme-builder/`)
     const choiceThere = async (choice: Shown) => {
       let state = await without.evaluate(read)
       for (
@@ -741,7 +741,7 @@ const code = await s.run(async () => {
     const refused = await refusing.newPage()
     const faults: string[] = []
     refused.on("pageerror", (error) => faults.push(error.message))
-    await refused.goto(`${origin}/theme-builder/`, { waitUntil: "networkidle" })
+    await openQuietly(refused, `${origin}/theme-builder/`)
     foldExpect(
       (await paletteSettles(refused, true)) === true,
       `with storage refused "Palette" is ${JSON.stringify(await paletteOpen(refused))}, not open`,

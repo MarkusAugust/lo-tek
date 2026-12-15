@@ -47,7 +47,10 @@ fun FlowContent.job(job: Job, justCancelled: Boolean = false) {
             +"Ordered ${job.ordered}. "
             span { lt(Lt.badge()); +(if (job.cancelled) "Cancelled" else "Open to crews") }
         }
-        if (!job.cancelled) cancelling(job)
+        if (!job.cancelled) {
+            notCancelled()
+            cancelling(job)
+        }
     }
 }
 
@@ -70,8 +73,10 @@ private fun FlowContent.cancelling(job: Job) {
         div { lt(question.body); p { +CONSEQUENCE } }
         form(action = "/jobs/${job.reference}/cancel", method = FormMethod.post) {
             lt(question.footer)
+            // Not sent again by itself when nothing came back. The user decides.
             attributes["data-on:submit"] =
-                "el.closest('dialog').close(); @post('/jobs/${job.reference}/cancel')"
+                "el.closest('dialog').close(); " +
+                "@post('/jobs/${job.reference}/cancel', {retryMaxCount: 0})"
             button {
                 lt(Lt.button(variant = ButtonVariant.SECONDARY))
                 type = ButtonType.button
@@ -83,6 +88,23 @@ private fun FlowContent.cancelling(job: Job) {
     }
 }
 
+/**
+ * On the page, since a toast goes away. Datastar puts nothing in the page
+ * when the request failed, and says so in an event.
+ */
+private fun FlowContent.notCancelled() = div {
+    lt(Lt.alert(color = AlertColor.DANGER))
+    id = "not-cancelled"
+    role = "alert"
+    hidden = true
+    attributes["data-on:datastar-fetch"] =
+        "evt.detail.el.closest('#question') && " +
+        "['started', 'error', 'retries-failed'].includes(evt.detail.type) && " +
+        "(el.hidden = evt.detail.type === 'started')"
+    p { lt(Lt.alert.title); +"The job has not been cancelled" }
+    p { +"The board did not answer. Try again in a moment." }
+}
+
 private const val CONSEQUENCE = "The crew keeps the advance. This cannot be undone."
 
 // fold: the page around the job
@@ -91,6 +113,8 @@ private const val DATASTAR =
 
 fun HTML.jobPage(heading: String, content: FlowContent.() -> Unit) {
     lang = "en"
+    // The browser's own parts, such as the scrollbars, follow the system too.
+    attributes["data-theme"] = "auto"
     head {
         meta(charset = "utf-8")
         meta(name = "viewport", content = "width=device-width, initial-scale=1")

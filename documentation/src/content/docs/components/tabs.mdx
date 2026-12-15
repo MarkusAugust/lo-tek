@@ -219,9 +219,9 @@ A row of tabs that shows one part of the content at a time. If the parts are to 
   </TabItem>
 </Tabs>
 
-- Each tab is a link to the id of its panel. If JavaScript is turned off, the tabs are a list of links, and all the panels are shown below it.
+- Each tab is a link to the id of its panel. If JavaScript is turned off, the tabs are a list of links, and the panels are shown below it, unless the server has hidden them, as `lt.tabs()` in React does.
 - `lt.tabs()` makes the ids from `id` and `keys`, as in `file-attachments`. Take the keys from the data, so a panel [has the same id every time](../../when-the-server-updates-the-page/#an-id-in-a-loop).
-- In React, import `lt` from `@lo-tek/interfaces/react`. It also writes the roles and which tab is selected, so React finds the HTML it expects.
+- In React, import `lt` from `@lo-tek/interfaces/react`. It also writes the roles, which tab is selected and `hidden` on the other panels, so React finds the HTML it expects. Without JavaScript those panels stay hidden.
 
 ## Which tab is selected
 
@@ -229,8 +229,8 @@ When the page loads, the web component looks for the selected tab in this order:
 
 1. The tab where the server has written `aria-selected="true"`, as `lt.tabs()` does in React.
 2. The tab of the panel the address points to, or points into.
-3. The first panel without `hidden`. The server can choose a tab by writing `hidden="until-found"` on the other panels.
-4. The first tab.
+3. The tab of the first panel on the page without `hidden` whose tab is not disabled, also when the tabs are in another order. The server can choose a tab by writing `hidden="until-found"` on the other panels.
+4. The first tab that is not disabled.
 
 After that, the user chooses, or your own code:
 
@@ -258,17 +258,18 @@ If the server updates the page, the web component keeps the tab the user chose. 
 | | Without the attribute | With `server-controlled` |
 | --- | --- | --- |
 | After an update from the server | The tab the user chose is still selected | The tab the server chose is selected |
-| A click, or a find in page | Selects the tab | Selects the tab, until the server answers |
+| A click, a find in page, or a form that stops on a field in a hidden panel | Selects the tab | Selects the tab, until the server answers |
 | The address | Selects a tab when the page loads, and when the address changes | Selects no tab. A click still writes to it |
 
-The server chooses a tab by writing `hidden="until-found"` on the panels of the others. The web component makes the tabs follow.
+The server chooses a tab by writing `hidden="until-found"` on the panels of the others. The web component makes the tabs follow, and a focus in a panel it hides goes to the selected tab.
 
 ## Before the component is registered
 
-Until the script has run, the stylesheet shows only the panel that is going to be selected, so the page does not jump. The stylesheet needs help from the server in two cases. Write `hidden="until-found"` on the panels that are not selected when:
+Until the script has run, the stylesheet shows only the panel that is going to be selected, so the page does not jump. The stylesheet needs help from the server in three cases. Write `hidden="until-found"` on the panels that are not selected when:
 
 - the panel is outside `<lt-tabs>`
 - you have written `aria-selected` on the tabs yourself
+- the tab of the first panel is disabled
 
 ## Attributes and events
 
@@ -333,4 +334,8 @@ See [Customising](../../customising/).
 | The focus moves to another tab when the server adds one | The links have no ids. `lt.tabs()` writes them. By hand, make each from a key in the data |
 | In React, a new `selected` does nothing after the user has chosen a tab | The user's choice counts. Write `server-controlled` on `<lt-tabs>` |
 | After an update, a panel is shown that should be hidden | It is outside `<lt-tabs>`, where the web component does not notice that the update took `hidden` away. Write `hidden="until-found"` on it in the update |
+| In Safari, a tab list with several hundred tabs is slow to register | The rules that [show one panel before registration](#before-the-component-is-registered) make WebKit check the panels after it again each time the web component hides one. One list of 100 tabs registers in about 50 milliseconds, 300 in more than half a second and 1,000 in about 18 seconds |
+| The server shows only the panel of a disabled tab, and another is shown | A disabled tab cannot be selected, so the first tab that can be is shown instead |
+| A tab stays selected after an update disabled it | The user chose it, and the choice stays. Disabling stops the arrow keys and a click from choosing it again |
+| A form sent one step at a time moves the user to a later step when it is sent | The browser checks the whole form, and the web component selects the tab of the first field that is wrong. Write `formnovalidate` on the button that sends a step, and check the step on the server |
 | The tabs move a little when the page loads | The selected tab becomes bold, and wider, when the script runs. It looks right from the start when it is the first one, or when the server has written `aria-selected="true"` on it |

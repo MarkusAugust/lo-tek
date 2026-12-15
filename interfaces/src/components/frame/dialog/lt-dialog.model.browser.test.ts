@@ -45,6 +45,7 @@ import {
   exploreSequences,
   exploreStates,
   type Model,
+  pointer,
   settle,
   unchecked,
 } from "../../../testing/model"
@@ -637,7 +638,7 @@ async function apply(step: Step): Promise<void> {
     // where the focus goes. Behind a modal dialog the button is inert, and
     // Playwright would wait for it in vain.
     case "click opener":
-      if (!modal) await userEvent.click(opener())
+      if (!modal) await pointer.click(opener())
       break
     case "focus opener":
       // Inert behind a modal dialog: the call does nothing there, which the
@@ -646,7 +647,7 @@ async function apply(step: Step): Promise<void> {
       break
     case "click keep":
       // The button is shown only in an open dialog.
-      if (modal) await userEvent.click(buttonsOf(d)[0])
+      if (modal) await pointer.click(buttonsOf(d)[0])
       break
     case "Tab":
       // Only within the form: from the last button Tab leaves the page for

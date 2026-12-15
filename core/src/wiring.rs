@@ -24,8 +24,8 @@
 use std::collections::HashMap;
 
 use crate::diagnose::{
-    attribute, class_from_elsewhere, flag_as_written, is_spread, is_templated, is_templated_value,
-    shorthand, spread, tag_end,
+    attribute, binds, class_from_elsewhere, flag_as_written, is_spread, is_templated,
+    is_templated_value, spread,
 };
 use crate::parts::{host_content, matches, parse, templated_host};
 use crate::references::{decode, fragment, has_class, non_empty, value, within, Node};
@@ -45,17 +45,11 @@ enum Id {
 }
 
 /// Whether the attribute is bound by a framework, like `:for`, `v-bind:id`,
-/// `data-attr:id`, `[id]`, `[attr.for]` or `th:id`. Then the binding gives the
-/// value on the page, and only the server knows what it will be.
+/// `data-attr:id`, `[id]`, `[attr.for]` or `th:id`, as [`binds`] knows them.
+/// Then the binding gives the value on the page, and only the server knows
+/// what it will be.
 fn bound(node: &Node, name: &str) -> bool {
-    node.attributes.iter().any(|a| {
-        let full = lossy(&lowercase(&a.name));
-        let n = full.trim_end_matches(']');
-        (n != name
-            && n.strip_suffix(name)
-                .is_some_and(|p| p.ends_with([':', '.', '['])))
-            || shorthand(a).as_deref() == Some(name)
-    })
+    node.attributes.iter().any(|a| binds(a, name))
 }
 
 /// Whether a spread may give `name`: one that stands after the attribute
@@ -193,7 +187,7 @@ fn each_host(
         let Some((own, range)) = host_content(source, nodes, h, &is_host) else {
             continue;
         };
-        if templated_node(&nodes[h]) || templated_host(source, nodes, &own, range) {
+        if templated_node(&nodes[h]) || templated_host(source, nodes, &own, &range) {
             continue;
         }
         f(&Host {
@@ -553,10 +547,13 @@ impl Host<'_> {
     /// The word in `<lt-term>` points at a glossary entry: a `<div>` in a
     /// `<dl>` with a `<dt>` and a `<dd>`. Only on a whole page: in a template
     /// the glossary can be in another file.
+    ///
+    /// The word that points at an entry has `aria-expanded` in the markup, in
+    /// a template too, since the link is in the same file as the host. Safari
+    /// exposes no state for one that only the component writes. A word whose
+    /// target is found and is not an entry expands nothing, and the component
+    /// takes the attribute away; `term-without-entry` says what is wrong then.
     fn term(&self) -> Vec<Finding> {
-        if !self.page_mode {
-            return Vec::new();
-        }
         let nodes = self.nodes();
         let Some(w) = self.first("word") else {
             return Vec::new();
@@ -579,12 +576,14 @@ impl Host<'_> {
             .get(&decode(target))
             .or_else(|| self.page.ids.get(&fragment(target)));
         let message = match found {
+            Some(&e) if is_entry(nodes, e) => return self.term_expanded(word),
+            None if !self.page_mode => return self.term_expanded(word),
+            _ if !self.page_mode => return Vec::new(),
             None => format!(
                 "<{}> points at #{}, and no element has that id. Give the glossary entry the id; until then the word is a plain link, and no card opens.",
                 self.tag(),
                 lossy(target)
             ),
-            Some(&e) if is_entry(nodes, e) => return Vec::new(),
             Some(&e) => format!(
                 "<{}> points at #{}, which is <{}> and not a glossary entry. The entry is a <div> in a <dl> with a <dt> and a <dd>: put the id on the <div>. Until then the word is a plain link, and no card opens.",
                 self.tag(),
@@ -598,6 +597,30 @@ impl Host<'_> {
             self.link(),
             message,
             None,
+        )]
+    }
+
+    /// `term-without-expanded`: the word has no `aria-expanded`, written out
+    /// or bound, and no spread that may give it, as `{...term.word}`.
+    fn term_expanded(&self, word: &Node) -> Vec<Finding> {
+        if has_attribute(word, "aria-expanded") || spread_may_give(word, "aria-expanded") {
+            return Vec::new();
+        }
+        vec![finding(
+            "term-without-expanded",
+            word,
+            self.link(),
+            format!(
+                "The word in <{}> has no aria-expanded. Write aria-expanded=\"false\" on the link, as lt.term() and Lt.term() do, and the component keeps it up to date. Safari exposes no state for an aria-expanded that only a script writes, and VoiceOver then says neither collapsed nor expanded on the word.",
+                self.tag()
+            ),
+            Some(Fix::one(
+                "Write aria-expanded=\"false\" on the word".to_string(),
+                word.name_end,
+                word.name_end,
+                " aria-expanded=\"false\"".to_string(),
+                true,
+            )),
         )]
     }
 
@@ -638,7 +661,7 @@ impl Host<'_> {
                 &nodes[f],
                 self.link(),
                 format!(
-                    "<{}> has an .lt-suggestion__value, but no options with data-value. The field stays empty. Give every option a data-value with the code it stands for.",
+                    "<{}> has an .lt-suggestion__value, but no options with data-value. The component then writes the text of the chosen option in it, so the form gets no code. Give every option a data-value with the code it stands for.",
                     self.tag()
                 ),
                 None,
@@ -711,7 +734,7 @@ impl Host<'_> {
         }
         // The template decides it: syntax in the tag, a spread, or a binding
         // next to the written attribute.
-        let end = tag_end(self.source, host.name_end)?;
+        let end = host.end;
         if is_templated(&self.source[host.name_end..end])
             || spread(&host.attributes)
             || bound(host, "disabled")

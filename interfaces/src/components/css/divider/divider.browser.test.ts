@@ -23,13 +23,43 @@ describe("lt-divider", () => {
     `)
   })
 
-  it("removes the browser's own border", () => {
+  /*
+   * The line is the top border of a box 1 px tall. Drawn as a 1 px box
+   * painted by its background, VoiceOver left the separator out: it went
+   * from the paragraph before to the one after without a break. With a
+   * border it says "horizontal separator". The browser's own border on the
+   * other three sides goes.
+   */
+  it.each([
+    "default",
+    "strong",
+    "subtle",
+  ])("draws the %s line as a 1 px border, and nothing else", (id) => {
+    const style = getComputedStyle(document.getElementById(id) as Element)
+
+    expect(style.borderTopStyle).toBe("solid")
+    expect(style.borderTopWidth).toBe("1px")
+    const line = document.getElementById(id) as HTMLElement
+    expect(line.getBoundingClientRect().height).toBe(1)
+    expect(line.clientHeight).toBe(0)
+    expect(style.backgroundColor).toBe("rgba(0, 0, 0, 0)")
+    for (const side of ["Right", "Bottom", "Left"] as const)
+      expect(style[`border${side}Width`], side).toBe("0px")
+  })
+
+  it("draws the line on the side the block starts in a vertical writing mode", () => {
+    mount(`<div style="writing-mode: vertical-rl; block-size: 10rem">
+      <hr class="lt-divider" id="vertical" />
+    </div>`)
     const style = getComputedStyle(
-      document.getElementById("default") as Element,
+      document.getElementById("vertical") as Element,
     )
 
+    expect(style.borderRightWidth).toBe("1px")
     expect(style.borderTopWidth).toBe("0px")
-    expect(style.height).toBe("1px")
+    const line = document.getElementById("vertical") as HTMLElement
+    expect(line.getBoundingClientRect().width).toBe(1)
+    expect(line.clientWidth).toBe(0)
   })
 
   it.each([
@@ -58,8 +88,7 @@ describe("lt-divider", () => {
   it("gives each variant its own strength", () => {
     const colours = ["default", "strong", "subtle"].map(
       (id) =>
-        getComputedStyle(document.getElementById(id) as Element)
-          .backgroundColor,
+        getComputedStyle(document.getElementById(id) as Element).borderTopColor,
     )
 
     expect(new Set(colours).size).toBe(3)
