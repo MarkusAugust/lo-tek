@@ -9,7 +9,7 @@
 //! written to standard error, so standard output can be piped cleanly.
 
 use crate::output::{error, fail, write};
-use crate::{refuse_unknown_flags, refuse_without_value, Arguments};
+use crate::{unknown_flags, value_flags, without_value, Arguments, Flag};
 use lotek_core::json::{parse, Json};
 
 /// The names of the rulebooks in the package, sorted. Only the chosen one's
@@ -157,15 +157,29 @@ fn detect_framework(choice: &Choice) -> (String, String) {
     )
 }
 
-pub fn run(arguments: &[String]) {
+/// The flags `lotek agent` reads.
+pub fn flags() -> Vec<Flag> {
+    vec![Flag::value("framework")]
+}
+
+/// The arguments as `lotek agent` takes them, or what it says when it does not.
+pub fn accepts(arguments: &[String]) -> Result<(), String> {
     let arguments = Arguments::read(arguments);
-    refuse_without_value(&arguments);
-    refuse_unknown_flags(&arguments, &["framework"]);
+    without_value(&arguments)?;
+    unknown_flags(&arguments, &value_flags(&flags()))?;
     if let Some(word) = arguments.files.first() {
-        fail(&format!(
+        return Err(format!(
             "Unknown argument: {word}\n\nA rulebook is chosen with --framework=<name>.\n"
         ));
     }
+    Ok(())
+}
+
+pub fn run(arguments: &[String]) {
+    if let Err(message) = accepts(arguments) {
+        fail(&message);
+    }
+    let arguments = Arguments::read(arguments);
 
     let choice = choice();
     let (chosen, reason) = match arguments.flag("framework") {

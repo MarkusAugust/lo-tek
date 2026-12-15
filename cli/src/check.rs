@@ -12,6 +12,7 @@ use std::io::{IsTerminal, Read};
 
 use crate::fetch;
 use crate::output::{count, error, fail, log, shown};
+use crate::Flag;
 use lotek_core::strings::{diagnose_strings, strings_with_html, Markup};
 use lotek_core::styles::{read_styles, Styles};
 use lotek_core::text::utf16;
@@ -372,7 +373,59 @@ struct Source {
     file: Option<String>,
 }
 
+/// The flags `lotek check` reads. `--fetched=<file>` is a page the host has
+/// fetched, in the place of its address (see `fetch::from_host`), and is not
+/// for a person.
+pub fn flags() -> Vec<Flag> {
+    vec![
+        Flag::switch("rendered"),
+        Flag::value("manifest"),
+        Flag::value("css"),
+        Flag::value("fetched").hidden(),
+    ]
+}
+
+/// The arguments as `lotek check` takes them, or what it says when it does
+/// not. Everything that is not a flag is a file or an address, and a flag
+/// the command does not read is refused: a typo was read as a file before,
+/// and the run said only that it was not found.
+pub fn accepts(arguments: &[String]) -> Result<(), String> {
+    let flags = flags();
+    for argument in arguments.iter().filter(|a| a.starts_with("--")) {
+        let (name, value) = match argument[2..].split_once('=') {
+            Some((name, value)) => (name, Some(value)),
+            None => (&argument[2..], None),
+        };
+        match flags.iter().find(|f| f.name == name) {
+            Some(flag) if !flag.value && value.is_some() => {
+                return Err(crate::takes_no_value(name))
+            }
+            Some(flag)
+                if flag.value
+                    && crate::Arguments::read(std::slice::from_ref(argument))
+                        .flags
+                        .is_empty() =>
+            {
+                return Err(crate::no_value(&format!("--{name}")));
+            }
+            Some(_) => {}
+            None => {
+                let known: Vec<&str> = flags
+                    .iter()
+                    .filter(|f| !f.hidden)
+                    .map(|f| f.name.as_str())
+                    .collect();
+                return Err(crate::unknown_flag(&[format!("--{name}")], &known));
+            }
+        }
+    }
+    Ok(())
+}
+
 pub fn run(arguments: &[String]) {
+    if let Err(message) = accepts(arguments) {
+        fail(&message);
+    }
     let rendered = arguments.iter().any(|a| a == "--rendered");
     let read_as = |name: &str| {
         if rendered {
@@ -568,6 +621,30 @@ pub fn run(arguments: &[String]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_unknown_flag_is_refused_and_the_known_ones_are_taken() {
+        // A typo was read as a file, and the run said only that the file was
+        // not found. Removing a flag could not be told from a typo either.
+        let words = |list: &[&str]| list.iter().map(|w| w.to_string()).collect::<Vec<_>>();
+        let taken = [
+            "page.html",
+            "--rendered",
+            "--manifest=a.json",
+            "--css=a.css",
+        ];
+        assert_eq!(accepts(&words(&taken)), Ok(()));
+        assert_eq!(accepts(&words(&["--fetched=0.txt"])), Ok(()));
+        assert_eq!(accepts(&words(&[])), Ok(()));
+        let typo = accepts(&words(&["page.html", "--renderd"])).unwrap_err();
+        assert!(typo.starts_with("Unknown flag: --renderd\n"), "{typo}");
+        let unknown = accepts(&words(&["--outt=x"])).unwrap_err();
+        assert!(unknown.starts_with("Unknown flag: --outt\n"), "{unknown}");
+        let bare = accepts(&words(&["--css"])).unwrap_err();
+        assert!(bare.starts_with("\"--css\" has no value."), "{bare}");
+        let valued = accepts(&words(&["--rendered=yes"])).unwrap_err();
+        assert!(valued.starts_with("--rendered takes no value."), "{valued}");
+    }
 
     #[test]
     fn normalizes_paths() {
