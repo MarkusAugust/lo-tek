@@ -106,9 +106,30 @@ tasks.register<JavaExec>("writeReleased") {
     outputs.upToDateWhen { false }
 }
 
+/*
+ * The promise test compares the record with the tag of the last release once
+ * that tag exists, and with what the code writes before it does, so whether
+ * the tag is here is an input: otherwise the test stays up to date after the
+ * tag is set and never compares with it. The accepted breaks it matched are
+ * an output, which `prepare-version` deletes before it runs the test, so the
+ * test runs again and writes them, rather than standing up to date with the
+ * file gone and every accepted break "matching nothing".
+ */
+fun releasedTag(repository: File): Provider<String> = providers.provider {
+    val version = repository.resolve("released/version").takeIf { it.isFile }?.readText()?.trim()
+    if (version == null) "no record"
+    else "v$version " + providers.exec {
+        commandLine("git", "tag", "--list", "v$version")
+        workingDir = repository
+        isIgnoreExitValue = true
+    }.standardOutput.asText.get().trim()
+}
+
 tasks.test {
     useJUnitPlatform()
     inputs.files(lotek)
+    inputs.property("releasedTag", releasedTag(repository))
+    outputs.file(repository.resolve("build/promise-matched-jvm.txt"))
     inputs.files(render.output)
     // The record and the build cases are read through a path: without these a
     // new record would leave the test up to date.

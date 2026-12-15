@@ -57,8 +57,29 @@ gradlePlugin {
 
 val repository = rootDir.resolve("..")
 
+/*
+ * The promise test compares the record with the tag of the last release once
+ * that tag exists, and with what the code writes before it does, so whether
+ * the tag is here is an input: otherwise the test stays up to date after the
+ * tag is set and never compares with it. The accepted breaks it matched are
+ * an output, which `prepare-version` deletes before it runs the test, so the
+ * test runs again and writes them, rather than standing up to date with the
+ * file gone and every accepted break "matching nothing".
+ */
+fun releasedTag(repository: File): Provider<String> = providers.provider {
+    val version = repository.resolve("released/version").takeIf { it.isFile }?.readText()?.trim()
+    if (version == null) "no record"
+    else "v$version " + providers.exec {
+        commandLine("git", "tag", "--list", "v$version")
+        workingDir = repository
+        isIgnoreExitValue = true
+    }.standardOutput.asText.get().trim()
+}
+
 tasks.test {
     useJUnitPlatform()
+    inputs.property("releasedTag", releasedTag(repository))
+    outputs.file(repository.resolve("build/promise-matched-gradle.txt"))
     // A build that fails inside a test carries its whole output in the
     // exception. Without the full format CI shows only the line number, and a
     // failure that does not happen locally cannot be read anywhere.
