@@ -22,6 +22,9 @@
       calc(var(--lt-spacing-10) * 4 + 2px)
     );
     overflow-y: auto;
+    /* Scrolling on past the last option stops here. It went on to the page,
+       and the field could scroll out of sight with the list still open. */
+    overscroll-behavior: contain;
     background: var(--lt-color-neutral-canvas);
     border: 1px solid var(--lt-color-neutral-border);
     border-radius: var(--lt-suggestion-radius, var(--lt-spacing-1));

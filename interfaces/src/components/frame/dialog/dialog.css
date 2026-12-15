@@ -18,6 +18,9 @@
       min(32rem, 100%, calc(100vw - var(--lt-spacing-8)))
     );
     max-block-size: calc(100vh - var(--lt-spacing-16));
+    /* When the body is not a direct child, the dialog scrolls itself, and
+       scrolling on past its end went on to the page, as from the body. */
+    overscroll-behavior: contain;
     padding: var(--lt-dialog-padding, var(--lt-spacing-5));
     font-family: inherit;
     font-size: var(--lt-font-size-m);

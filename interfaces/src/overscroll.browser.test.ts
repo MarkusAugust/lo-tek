@@ -20,6 +20,8 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest"
 import { server } from "vitest/browser"
 import { defineLtPopover } from "./components/frame/popover/lt-popover"
 import { popover } from "./components/frame/popover/popover"
+import { defineLtSuggestion } from "./components/frame/suggestion/lt-suggestion"
+import { suggestion } from "./components/frame/suggestion/suggestion"
 import { mount, waitForPaint } from "./testing/a11y"
 import { attr } from "./testing/markup"
 import { wheelOver } from "./testing/wheel"
@@ -27,6 +29,7 @@ import { wheelOver } from "./testing/wheel"
 import "./tokens/tokens.css"
 import "./components/frame/dialog/dialog.css"
 import "./components/frame/popover/popover.css"
+import "./components/frame/suggestion/suggestion.css"
 import "./components/css/button/button.css"
 
 /*
@@ -113,6 +116,60 @@ describe("the dialog's body", () => {
     `)
     ;(document.getElementById("dialog") as HTMLDialogElement).showModal()
     await holdsThePage("#dialog .lt-dialog__body")
+  })
+
+  it("does not scroll the page behind when the dialog scrolls itself", async () => {
+    // With the body inside a form, it is not a direct child, the dialog
+    // stays a block, and the dialog is what scrolls (`dialog.css`).
+    mount(`
+      <dialog class="lt-dialog" id="dialog" aria-labelledby="dialog-title">
+        <h2 class="lt-dialog__title" id="dialog-title">The crew's terms</h2>
+        <form method="dialog">
+          <div class="lt-dialog__body">${LINES}</div>
+          <div class="lt-dialog__footer">
+            <button class="lt-button">Close</button>
+          </div>
+        </form>
+      </dialog>
+      ${PAGE_BELOW}
+    `)
+    ;(document.getElementById("dialog") as HTMLDialogElement).showModal()
+    await holdsThePage("#dialog")
+  })
+})
+
+describe("the suggestion's list", () => {
+  beforeAll(() => {
+    defineLtSuggestion()
+  })
+
+  it("does not scroll the page behind when it is scrolled past its end", async () => {
+    const crews = Array.from({ length: 12 }, (_, i) => `crew-${i + 1}`)
+    const box = suggestion({ id: "crew", keys: crews })
+    mount(`
+      <lt-suggestion>
+        <label ${attr(box.label)}>Crew</label>
+        <input ${attr(box.control)} name="crew">
+        <ul ${attr(box.list)}>
+          ${box.options.map((o, i) => `<li ${attr(o)}>Crew ${i + 1}</li>`).join("")}
+        </ul>
+        <p ${attr(box.empty)}>No matches</p>
+        <span ${attr(box.status)}></span>
+      </lt-suggestion>
+      ${PAGE_BELOW}
+    `)
+    await customElements.whenDefined("lt-suggestion")
+    await waitForPaint()
+    const field = document.getElementById("crew") as HTMLInputElement
+    field.focus()
+    field.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+    )
+    await waitForPaint()
+    const list = document.querySelector("[role='listbox']") as HTMLElement
+    expect(list.matches(":popover-open")).toBe(true)
+    list.id = "crews"
+    await holdsThePage("#crews")
   })
 })
 
