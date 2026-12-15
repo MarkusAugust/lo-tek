@@ -1,92 +1,42 @@
 # Changes in @lo-tek/interfaces
 
 Version numbers follow [semantic versioning](https://semver.org/). This is
-the one place that says what a version promises: the READMEs, the
-documentation and the licence point here.
+the one place that says what a version promises.
 
 From 1.0.0, these change only in a new major version:
 
-- the markup and the CSS: the `lt-*` tag names, the attributes and events
-  of the elements, the class names, the `data-*` attributes and their
-  values, the names of the parts in the manifest, the tokens and the other
-  `--lt-*` variables the manifest and the pages name, and the names of the
-  cascade layers,
-- what a builder function writes, `aria-*` included. It ends up in the
-  consumer's markup, where it can be styled and tested against. What a web
-  component sets in the browser is behaviour, and is fixed as behaviour,
-- every entry in `exports` in `package.json`, and every named export of
-  each, functions and types alike: `lt` and the builder functions,
-  `buildTheme`, `checkTheme` and `inspectTheme`, `Core` and `diagnosePage`,
-  `setAttributes`, the `Lt*` types for JSX, and the rest,
-- in Kotlin, every public declaration in the packages `no.lotek` and
-  `no.lotek.html`: `Lotek` and its operations on the core, the generated
-  `Lt` with its nested types and enums, `Tag.lt` for kotlinx.html,
-  `assertLotek` and the types they take and give,
-- the file formats: the manifest and the theme recipe, as their schemas
-  describe them,
-- the key `Symbol.for("lotek.managed")`, under which a set of attributes
-  carries the names it manages. A copy from `lotek takeover` and the
-  package read each other's sets by it, so a copy made with one version
-  works with the next,
-- the command line: the commands and their flags,
-- the Gradle plugin: its id, its tasks and its extension.
-
-The names of the elements' attributes follow one rule, and new ones follow
-it too. An attribute that ends in `-label` is the accessible name of a
-control, as `close-label` on `lt-toast`. One that ends in `-text` is a
-message the element shows or announces, as `offline-text` and
-`online-text` on `lt-connection-status`. The `count-*` attributes on
-`lt-suggestion` are the plural forms of one message, named after the
-plural categories. `data-autofocus` on `lt-error-summary` is a `data-*`
-attribute on purpose: `autofocus` is a boolean property of every element,
-React 19 sets it as the property rather than the attribute, and
-`autofocus="false"` could then not turn the focus off.
-
-The events are named after the element and what happened, as
-`toast-dismiss` and `tab-select`, without `lt-` in front. A browser's own
-events never have a hyphen in their name, so a name with one cannot be
-taken by a future event of the platform.
+- the markup and the CSS: the `lt-*` elements with their attributes and
+  events, the classes, the `data-*` attributes and their values, the names
+  of the parts in the manifest, the tokens and the other `--lt-*` variables
+  the manifest and the pages name, and the cascade layers,
+- what a builder function writes, `aria-*` included,
+- every entry in `exports` in `package.json`, and everything it exports,
+- in Kotlin, the public declarations in `no.lotek` and `no.lotek.html`,
+- the manifest and the theme recipe, as their schemas describe them,
+- the key `Symbol.for("lotek.managed")`, so a copy made with `lotek
+  takeover` works with the next version,
+- the commands and flags of the command line, and the id, tasks and
+  extension of the Gradle plugin.
 
 Taking one of these away, renaming it or changing what it means is
-breaking. Adding is not: a new component, attribute, value, option, flag,
-operation on `Core` or field in a result comes in a minor version, as do
-fixes that do not change the markup. So code that implements `Core` itself
-must expect a new operation in a minor version, and code that reads a
-result must accept a field it does not know. A new option of a builder
-function is optional and comes after the options it had, so `Lt` in Java
-and Kotlin keeps each option in its place and type, and a call that passes
-them by position means what it meant. A class compiled from Java keeps
-running, since `@JvmOverloads` leaves a method for each number of options.
-Kotlin code is compiled again after an upgrade, as after any new parameter
-with a default in Kotlin: a call that leaves out an option goes through a
-method that takes them all, and the new option changes it. A result is
-for reading: a new field changes the constructor of its class in Kotlin. A
-new value grows the closed type that lists the values, a union in
-TypeScript and an enum in Kotlin, so code that goes through every value,
-with a `when` without `else` or a `switch` that ends in `never`, must
-expect one more.
+breaking. Adding is not, and comes in a minor version: a component, an
+attribute, a value, an option, a flag, an operation on `Core` or a field in
+a result. Code that goes through every value of a union or an enum must
+therefore expect one more. A new option of a builder function comes last,
+so a call that passes the options by position means what it did. Kotlin
+code is compiled again after an upgrade, while a class compiled from Java
+keeps running.
 
-Not covered: the rule ids of `lotek check` and what each rule reports, since
-a check gets better by finding more, and the wording of a message, which is
-for a person and not for code to decide on. Nor what a web component writes
-for its own use while it runs, as `data-lt-written`, or a variable that
-neither the manifest nor a page names. A variable a page says the web
-component writes, as `--lt-popover-top`, keeps its name, but is there to be
-read: the web component writes over a value you set. The anatomies are not
-covered yet: `@lo-tek/interfaces/anatomy`, `Anatomies` in Kotlin,
-`anatomy` and `table` in the manifest, and the types they take and give,
-in TypeScript and Kotlin. They are made for design tools, and change with
-them in a minor version.
+Not covered: the rule ids of `lotek check` and what each rule reports, the
+wording of a message, and what a web component writes for its own use, as
+`data-lt-written`. Nor the anatomies, which are made for design tools and
+can change in a minor version: `@lo-tek/interfaces/anatomy`, `Anatomies` in
+Kotlin, and `anatomy` and `table` in the manifest.
 
-Before 1.0 a minor version can also contain breaking changes. They are
-listed under a heading of their own, "Breaking", with what a consumer must
-do. Versions up to and including 0.36.0 were written in Norwegian, and list
-them under "Brytende".
-
-A release candidate, as `1.0.0-rc.1`, is the code that is to become that
-version, released to be tried first. It is published as any version. Until
-the version itself is out, a later candidate can still break something, and
-says so under "Breaking".
+Before 1.0 a minor version can also break something. It is then listed
+under "Breaking", with what to do, or "Brytende" up to 0.36.0, which was
+written in Norwegian. A release candidate, as `1.0.0-rc.1`, can still break
+something until the version itself is out, and says so the same way.
 
 ## Unreleased
 
