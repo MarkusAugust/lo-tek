@@ -83,6 +83,17 @@ const headings = [
     overflow-wrap: break-word;
   }
 
+  /*
+   * On the other pages the space above a version's heading is on Starlight's
+   * `.sl-heading-wrapper`, and `global.css` takes it off the `<h2>`. This
+   * page renders its own markdown, without the wrapper, so the heading stood
+   * right under the last line of the version before. It gets what the
+   * wrapper gets: 1.5 times Starlight's size for a second-level heading.
+   */
+  :global(.sl-markdown-content :not(h1, h2, h3, h4, h5, h6) + h2) {
+    margin-top: calc(1.5 * var(--sl-text-h2));
+  }
+
   .range {
     margin-inline-start: var(--lt-spacing-2);
     font-size: var(--lt-font-size-m);
