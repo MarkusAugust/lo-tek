@@ -32,7 +32,12 @@ export const WHAT_TO_DO =
   'put the code back, or before 1.0.0 add the line to released/accepted.json with a reason and a "Breaking" entry in the changelog'
 export const SEPARATOR = "  ← "
 
-export const printed = (fault: string) => `${fault}${SEPARATOR}${WHAT_TO_DO}`
+export const printed = (fault: string) =>
+  `${fault}${SEPARATOR}${
+    NEVER_ACCEPTED.includes(sideOf(fault) ?? "")
+      ? "released/ is written only by prepare-version: put it back as it was released"
+      : WHAT_TO_DO
+  }`
 
 /** The fault an entry names, with what to do taken off if it was copied along. */
 export const faultOf = (entry: Accepted) =>
