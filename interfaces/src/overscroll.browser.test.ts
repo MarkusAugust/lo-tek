@@ -118,6 +118,29 @@ describe("the dialog's body", () => {
     await holdsThePage("#dialog .lt-dialog__body")
   })
 
+  it("scrolls the dialog itself under the wheel when the body is inside a form", async () => {
+    // The body cannot scroll there, and Chromium held the wheel over it
+    // when it had `contain` too, so the dialog did not move at all.
+    mount(`
+      <dialog class="lt-dialog" id="dialog" aria-labelledby="dialog-title">
+        <h2 class="lt-dialog__title" id="dialog-title">The crew's terms</h2>
+        <form method="dialog">
+          <div class="lt-dialog__body">${LINES}</div>
+        </form>
+      </dialog>
+      ${PAGE_BELOW}
+    `)
+    const d = document.getElementById("dialog") as HTMLDialogElement
+    window.scrollTo(0, 0)
+    d.showModal()
+    await waitForPaint()
+    expect(d.scrollTop).toBe(0)
+    // The first line, which is in view: Playwright scrolls what it hovers
+    // into view first, and the middle of the body is below the dialog.
+    await wheelOver("#dialog .lt-dialog__body p:first-child", 400)
+    expect(d.scrollTop).toBeGreaterThan(0)
+  })
+
   it("does not scroll the page behind when the dialog scrolls itself", async () => {
     // With the body inside a form, it is not a direct child, the dialog
     // stays a block, and the dialog is what scrolls (`dialog.css`).

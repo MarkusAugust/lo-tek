@@ -170,8 +170,14 @@
     margin: max(-6px, var(--lt-dialog-padding, var(--lt-spacing-5)) * -1);
     padding: min(6px, var(--lt-dialog-padding, var(--lt-spacing-5)));
     overflow-y: auto;
-    /* Scrolling on past the end stops here, as in the term's card. It went
-       on to the page behind the dialog. */
+  }
+
+  /* Scrolling on past the end stops here, as in the term's card. It went on
+     to the page behind the dialog. Only where the body is the part that
+     scrolls: inside a form the dialog scrolls, and Chromium holds the wheel
+     over a box with `contain` even when it cannot scroll, so the dialog did
+     not move under it. */
+  .lt-dialog > .lt-dialog__body {
     overscroll-behavior: contain;
   }
 
