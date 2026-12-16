@@ -6477,8 +6477,7 @@
         "<lt-tabs>",
         "hidden",
         "hidden=\"until-found\"",
-        "formnovalidate",
-        "aria-selected=\"true\""
+        "formnovalidate"
       ]
     },
     {
