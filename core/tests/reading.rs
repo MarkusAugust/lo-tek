@@ -1314,6 +1314,26 @@ fn a_place_still_to_come_is_empty_as_trim_sees_it() {
     }
 }
 
+/// An error text without text says nothing yet, and blank is what `trim()`
+/// takes away there too: U+FEFF is blank and U+0085 is text, which Rust's
+/// `char::is_whitespace` judges the other way round.
+#[test]
+fn an_error_text_is_empty_as_trim_sees_it() {
+    let page = |text: &str| {
+        format!("<input id=\"due\" aria-describedby=\"due-error\"><p class=\"lt-error-text\" id=\"due-error\">{text}</p>")
+    };
+    for blank in ["", "&nbsp;", "\u{3000}", "\u{feff}", "&#xFEFF;"] {
+        clean("page", &page(blank));
+    }
+    for text in ["\u{85}", "Write a date"] {
+        assert_eq!(
+            one("page", &page(text)).0,
+            "error-without-invalid",
+            "{text:?}"
+        );
+    }
+}
+
 /// What the component sees in a real DOM decides: an element in an SVG
 /// `<foreignObject>` or a MathML `<mi>` is HTML, what is in a `<noscript>`
 /// is text with scripting on, and `--!>` ends a comment.

@@ -939,11 +939,9 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
     let mut has_text = vec![false; nodes.len()];
     for item in &items {
         if let Item::Text { parent, start, end } = *item {
-            // Read as the browser reads it: `&nbsp;` is a space, as
-            // `textContent.trim()` in <lt-field> sees it.
-            let blank = decode(&page[start..end])
-                .iter()
-                .all(|&c| char::from_u32(u32::from(c)).is_some_and(char::is_whitespace));
+            // Read as the browser reads it: `&nbsp;` is a space, and blank
+            // is what `textContent.trim()` in <lt-field> takes away.
+            let blank = decode(&page[start..end]).iter().all(|&c| is_space(c));
             if !blank {
                 let mut at = parent;
                 while let Some(p) = at {

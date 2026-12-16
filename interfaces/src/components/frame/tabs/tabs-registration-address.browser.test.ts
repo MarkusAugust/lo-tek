@@ -171,9 +171,9 @@ function measure(page: Document, id: string) {
       (style) =>
         `${style.fontWeight} ${style.color} ${style.borderBottomColor}`,
     ),
-    // A tab looks selected when it has any of the three things the
-    // stylesheet gives the selected one: the weight, the colour of text
-    // and not of a link, or a line under it that can be seen.
+    // A tab looks selected when it has the colour of text and not of a
+    // link, or a line under it that can be seen. And a heavier weight, which
+    // the stylesheet gave the selected tab until it made the row move.
     looksSelected: row.flatMap((element, index) => {
       const style = styles[index]
       const line = style.borderBottomColor
@@ -342,11 +342,10 @@ const RIGHT: Case[] = [
 /*
  * The known limit. When the address points into a panel the stylesheet
  * shows that panel, as the component will, and marks no tab: it cannot
- * tell which tab leads to the panel. The tab turns semibold when the
- * component is registered, and where the font's semibold face is wider
- * the row moves. The tests of "no change" say what should hold, and fail
- * on the tab that is not marked, whatever the font; when one passes, the
- * limit is gone for that case and `fails` comes off.
+ * tell which tab leads to the panel. The tab gets its colour and its line
+ * when the component is registered. The tests of "no change" say what
+ * should hold, and fail on the tab that is not marked; when one passes,
+ * the limit is gone for that case and `fails` comes off.
  */
 const ADDRESSED: Case[] = [
   { title: "the address at the first panel", body: tabList(), hash: "#t-p1" },
@@ -545,13 +544,10 @@ describe("the transition from tabs.css to the component, page by page", () => {
           })
 
         if (kind === "addressed")
-          it("moves nothing at registration outside the row of tabs", async () => {
-            // In the row the tab that turns semibold may grow and push
-            // the tabs after it, or not: that is the font's to say.
-            for (const tabs of await seen())
-              expect(
-                tabs.moved.filter((change) => !change.startsWith("the tab ")),
-              ).toEqual([])
+          it("moves nothing at registration, the tabs included", async () => {
+            // The tab that gets marked keeps the weight of the others, so
+            // it is as wide as before and pushes nothing.
+            for (const tabs of await seen()) expect(tabs.moved).toEqual([])
           })
 
         if (kind === "addressed")
