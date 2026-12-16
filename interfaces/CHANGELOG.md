@@ -56,6 +56,13 @@ something until the version itself is out, and says so the same way.
   that does not exist was taken, and `inspectTheme` then stopped the
   module with "unreachable". It now answers with one problem and checks
   nothing, as it does when no contract was given.
+- **The tabs after the selected one no longer move when another is
+  selected.** The selected tab was semibold, and where the font's
+  semibold face is wider it grew and pushed the tabs after it. Its colour
+  and the line under it mark it, and its weight is that of the others.
+- **`lotek check` judges an empty error text as `trim()` does.** An
+  `.lt-error-text` holding only U+FEFF was taken as text, and one holding
+  only U+0085 as empty, the other way round from the browser.
 
 ## 1.0.0-rc.1 (2026-12-15)
 
