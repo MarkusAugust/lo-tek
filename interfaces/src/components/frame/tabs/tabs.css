@@ -47,16 +47,17 @@
       outline-offset: -2px;
     }
 
+    /* The colour and the line mark the selected tab, and not the weight.
+       It was semibold, and where the font's semibold face is wider the tab
+       grew and pushed the tabs after it at every selection. */
     .lt-tabs__list a[aria-selected="true"] {
       color: var(--lt-color-neutral-text-strong);
-      font-weight: var(--lt-font-weight-semibold);
       border-block-end-color: var(--lt-color-accent-border);
     }
 
     /* Until the component is registered no tab says it is selected, and the
        tab the component is going to select looked like the rest. When it was
-       registered that tab turned semibold and wider, and the tabs after it
-       moved. So the first tab has the look from the start, when it is the
+       registered that tab changed colour and got its line. So the first tab has the look from the start, when it is the
        one the component selects: the markup is as the plain recipe writes
        it, with no `hidden` and no `aria-selected` from the server, the
        address points to none of the panels, the list stands directly in
@@ -79,7 +80,7 @@
        decides, since only `:has()` can see it on another tab.
 
        `hidden` on any child with an id, not only on one with the class: a
-       panel the server hid without the class left the first tab semibold,
+       panel the server hid without the class left the first tab marked,
        and the component then selected another. A panel always has an id,
        since a tab points to it, so a hidden child without one, as a `<p>`
        or an `<input>`, leaves the look alone. Measured in WebKit with a
@@ -102,7 +103,6 @@
       > li:first-child:not([role])
       > a[href^="#"]:not([href="#"], [aria-disabled="true"], [role]) {
       color: var(--lt-color-neutral-text-strong);
-      font-weight: var(--lt-font-weight-semibold);
       border-block-end-color: var(--lt-color-accent-border);
     }
 

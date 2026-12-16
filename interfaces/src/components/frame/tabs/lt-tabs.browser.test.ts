@@ -168,6 +168,22 @@ describe("lt-tabs", () => {
     expect(events).toEqual([1])
   })
 
+  it("moves no tab when another is selected", async () => {
+    // The selected tab was semibold, and where the font's semibold face is
+    // wider it grew and pushed the tabs after it at every selection. The
+    // colour and the line mark it, and the width stays.
+    const boxes = () =>
+      allTabs().map((tab) => {
+        const { x, width } = tab.getBoundingClientRect()
+        return `${x} ${width}`
+      })
+    const before = boxes()
+    allTabs()[1].click()
+    await paint()
+
+    expect(boxes()).toEqual(before)
+  })
+
   it("has no accessibility violations", async () => {
     await waitForPaint()
     await expectNoAccessibilityViolations()

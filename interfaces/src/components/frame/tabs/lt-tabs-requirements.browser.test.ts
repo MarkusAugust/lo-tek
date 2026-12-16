@@ -1698,7 +1698,10 @@ describe("H. Appearance", () => {
     await settle()
     const [chosen, other] = links().map((f) => getComputedStyle(f))
 
-    expect(Number(chosen.fontWeight)).toBeGreaterThan(Number(other.fontWeight))
+    // The line is what stands out besides the colour, and H2 holds its
+    // contrast. The weight is the same: a semibold tab grew where the
+    // font's semibold face is wider, and the tabs after it moved.
+    expect(chosen.fontWeight).toBe(other.fontWeight)
     expect(rgb(chosen.borderBottomColor).a).toBeGreaterThan(0)
     expect(rgb(other.borderBottomColor).a).toBe(0)
   })
