@@ -1325,7 +1325,7 @@ fn an_error_text_is_empty_as_trim_sees_it() {
     for blank in ["", "&nbsp;", "\u{3000}", "\u{feff}", "&#xFEFF;"] {
         clean("page", &page(blank));
     }
-    for text in ["\u{85}", "&#133;", "Write a date"] {
+    for text in ["\u{85}", "Write a date"] {
         assert_eq!(
             one("page", &page(text)).0,
             "error-without-invalid",

@@ -57,8 +57,9 @@
 
     /* Until the component is registered no tab says it is selected, and the
        tab the component is going to select looked like the rest. When it was
-       registered that tab changed colour and got its line. So the first tab has the look from the start, when it is the
-       one the component selects: the markup is as the plain recipe writes
+       registered that tab changed colour and got its line. So the first tab
+       has the look from the start, when it is the one the component
+       selects: the markup is as the plain recipe writes
        it, with no `hidden` and no `aria-selected` from the server, the
        address points to none of the panels, the list stands directly in
        the element and has no roles from the server, and the first item in
