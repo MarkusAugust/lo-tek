@@ -39,6 +39,32 @@ describe("lt-tag", () => {
     expect(selected.color).not.toBe(unselected.color)
   })
 
+  it("distinguishes the selected from the unselected when both are disabled", () => {
+    // The disabled rule gave both the same surface, edge and text, and a
+    // reader could not see which of the disabled tags was chosen.
+    const PROPS = [
+      "color",
+      "backgroundColor",
+      "borderTopColor",
+      "borderTopWidth",
+      "boxShadow",
+      "fontWeight",
+      "textDecorationLine",
+      "outlineStyle",
+    ] as const
+    for (const disabling of ["disabled", 'aria-disabled="true"']) {
+      mount(`
+        <button class="lt-tag" data-selectable aria-pressed="false" ${disabling} id="off" type="button">Cutter</button>
+        <button class="lt-tag" data-selectable aria-pressed="true" ${disabling} id="on" type="button">Cutter</button>
+      `)
+      const look = (id: string) => {
+        const style = getComputedStyle(document.getElementById(id) as Element)
+        return PROPS.map((name) => style[name]).join(" | ")
+      }
+      expect(look("on"), disabling).not.toBe(look("off"))
+    }
+  })
+
   it("keeps a disabled tag's edge under the mouse", async () => {
     // The hover rule weighed more than the disabled one, so a tag that
     // could not be pressed got the edge of one that can.

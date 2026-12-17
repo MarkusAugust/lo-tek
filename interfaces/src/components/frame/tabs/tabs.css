@@ -38,7 +38,9 @@
       cursor: pointer;
     }
 
-    .lt-tabs__list a:hover {
+    /* Not on a disabled tab, which the arrow keys pass over and a press
+       does not select. In `:where()`, so the rule weighs what it did. */
+    .lt-tabs__list a:hover:where(:not([aria-disabled="true"])) {
       background: var(--lt-color-accent-surface);
     }
 

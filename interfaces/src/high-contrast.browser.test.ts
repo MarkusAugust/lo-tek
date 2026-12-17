@@ -703,6 +703,13 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
         </ul>`,
       ],
       [
+        "suggestion",
+        `<ul class="lt-suggestion__list">
+          <li class="lt-suggestion__option" id="on">Crowbar</li>
+          <li class="lt-suggestion__option" aria-disabled="true" id="off">Lockjaw</li>
+        </ul>`,
+      ],
+      [
         "pagination",
         `<nav class="lt-pagination"><ul>
           <li><a href="#" id="on">Next</a></li>
@@ -751,8 +758,11 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
       ])
     // Disabled and pressed: Canvas on GrayText, and not GrayText on
     // Highlight, which is hard to read.
-    for (const id of ["tag-aria", "tag-native", "button-aria"])
+    for (const id of ["tag-aria", "tag-native", "button-aria"]) {
       expect(shown(id), id).toEqual([system("gray"), system("canvas")])
+      // The ring a pressed tag has outside the mode, when it is disabled.
+      expect(style(id).boxShadow, id).toBe("none")
+    }
   })
 
   it("keeps a pressed tag's edge in the colour for what is selected under the mouse", async () => {

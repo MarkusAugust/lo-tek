@@ -586,6 +586,23 @@ describe("lt-tabs wires bare structure", () => {
     expect(p.map((x) => x.id)).toEqual(["claim", "attachments", "messages"])
   })
 
+  it("gives a tab with aria-disabled no surface under the mouse", async () => {
+    // It got the surface of a tab that can be selected, and the arrow keys
+    // pass it over.
+    mount(
+      BARE.replace(
+        '<a href="#attachments">',
+        '<a href="#attachments" aria-disabled="true">',
+      ),
+    )
+    await paint()
+    const tab = bareParts().links[1]
+    const still = getComputedStyle(tab).backgroundColor
+    await userEvent.hover(tab)
+    await waitForPaint()
+    expect(getComputedStyle(tab).backgroundColor).toBe(still)
+  })
+
   it("names the panel from the heading in it", async () => {
     mount(BARE)
     await paint()
@@ -596,6 +613,77 @@ describe("lt-tabs wires bare structure", () => {
       expect(heading.id).not.toBe("")
       expect(panel.getAttribute("aria-labelledby")).toBe(heading.id)
       expect(panel.hasAttribute("aria-label")).toBe(false)
+    }
+  })
+
+  /*
+   * A copy of tabs the component has wired, made with `cloneNode(true)`,
+   * with the panels' ids and the links changed by the app, as it must. The
+   * id the component wrote on each heading came along, so two headings had
+   * it, and the copy's panels were named by the first tabs' headings. The
+   * copy is not wired again, as a copied suggestion is not: an id the
+   * component did not write on that element is the markup's. It says so.
+   */
+  it("warns about a heading id that a copy of the tabs carries", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    try {
+      mount(`<div id="first">${BARE}</div>`)
+      await paint()
+      const copy = (document.querySelector("lt-tabs") as HTMLElement).cloneNode(
+        true,
+      ) as HTMLElement
+      for (const panel of copy.querySelectorAll(".lt-tabs__panel"))
+        panel.id = `copy-${panel.id}`
+      for (const link of copy.querySelectorAll<HTMLAnchorElement>(
+        ".lt-tabs__list a",
+      ))
+        link.setAttribute("href", `#copy-${link.hash.slice(1)}`)
+      document.body.append(copy)
+      await paint()
+      await paint()
+
+      const heading = copy.querySelector("h2") as HTMLElement
+      expect(
+        document.querySelectorAll(`#${CSS.escape(heading.id)}`).length,
+      ).toBe(2)
+      expect(
+        warn.mock.calls.some((k) =>
+          String(k[0]).includes("has an id that another element"),
+        ),
+      ).toBe(true)
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+
+  it("warns about panels two tabs give the same id, with the panel named in the text", async () => {
+    // Two copies of the same markup, never wired before: the second tab
+    // list shows the first one's panels.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    try {
+      mount(`${BARE}${BARE}`)
+      await paint()
+      await paint()
+
+      const said = warn.mock.calls
+        .map((k) => String(k[0]))
+        .find((text) => text.includes("has an id that another element"))
+      expect(said).toContain("on a panel")
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+
+  it("warns about nothing in tabs the server wrote without ids on the headings", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    try {
+      mount(BARE)
+      await paint()
+      await paint()
+
+      expect(warn).not.toHaveBeenCalled()
+    } finally {
+      vi.restoreAllMocks()
     }
   })
 
@@ -1915,6 +2003,9 @@ describe("a form that stops on a field in a panel that is not selected", () => {
 
   for (const [how, send] of Object.entries({
     "a press on the button": () => userEvent.click(get("send")),
+    // What the page tells an app that sends the form from a script to do
+    // in place of `requestSubmit()`, which the component does not follow.
+    "click() on the button from a script": () => get("send").click(),
     "Enter on the button": async () => {
       get("send").focus()
       await userEvent.keyboard("{Enter}")
@@ -2033,6 +2124,15 @@ describe("a form that stops on a field in a panel that is not selected", () => {
       sends: HTMLFormElement,
     ) => {
       ;(get("send") as HTMLButtonElement).disabled = true
+      get("note").addEventListener("keydown", () => sends.checkValidity())
+      get("note").focus()
+      await userEvent.keyboard("{Enter}")
+    },
+    // No submit button, and more than one text field: Enter sends nothing.
+    "Enter in a field of a form without a submit button": async (
+      sends: HTMLFormElement,
+    ) => {
+      get("send").remove()
       get("note").addEventListener("keydown", () => sends.checkValidity())
       get("note").focus()
       await userEvent.keyboard("{Enter}")
