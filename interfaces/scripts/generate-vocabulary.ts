@@ -283,8 +283,7 @@ const START_TAG =
   /<[A-Za-z][\w-]*((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>/g
 
 /** One attribute in a start tag, and its name. */
-const ATTRIBUTE =
-  /\s+([^\s"'>/=]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g
+const ATTRIBUTE = /\s+([^\s"'>/=]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g
 
 /**
  * The attributes that point to an id: every one in HTML and ARIA that takes

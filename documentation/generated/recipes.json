@@ -4799,6 +4799,9 @@
         "a <tbody> that opens has no id",
         "<tbody>",
         "<lt-rows>",
+        "requestSubmit()",
+        "checkValidity()",
+        "click()",
         "hidden=\"until-found\"",
         "display: contents",
         "<lt-rows>",
@@ -6479,6 +6482,9 @@
         "<lt-tabs>",
         "hidden",
         "hidden=\"until-found\"",
+        "requestSubmit()",
+        "checkValidity()",
+        "click()",
         "formnovalidate"
       ]
     },

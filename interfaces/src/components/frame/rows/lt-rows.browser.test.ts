@@ -554,6 +554,9 @@ describe("lt-rows", () => {
 
     for (const [how, send] of Object.entries({
       "a press on the button": () => userEvent.click(get("#send")),
+      // What the page tells an app that sends the form from a script to do
+      // in place of `requestSubmit()`, which the component does not follow.
+      "click() on the button from a script": () => get("#send").click(),
       "Enter on the button": async () => {
         get("#send").focus()
         await userEvent.keyboard("{Enter}")

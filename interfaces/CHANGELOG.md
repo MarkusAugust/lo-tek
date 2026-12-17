@@ -101,6 +101,35 @@ something until the version itself is out, and says so the same way.
   more than both, so a disabled tag got the edge of one that can be
   pressed, and a pressed tag in high contrast mode got our accent edge in
   place of `Highlight`.
+- **A selectable tag that is pressed and disabled can be told from one
+  that is not pressed.** Both had the disabled surface, edge and text. The
+  pressed one has the ring inside its edge that a pressed button has when
+  it is disabled.
+- **A suggestion with `aria-disabled="true"` looks disabled.** It had the
+  colour of the others and their surface under the mouse, though the arrow
+  keys skip it and a press chooses nothing. It has the disabled colour,
+  `GrayText` in high contrast mode, and no surface under the mouse.
+- **A tab, and a link in `.lt-pagination`, with `aria-disabled="true"` gets
+  no surface under the mouse.** They got the surface of one that works.
+- **`<lt-term>` no longer throws when the app removes the `<iframe>` its
+  open card is in.** The card's timer, or the check that it is still in
+  view, closed it after the frame was gone, and the browser threw
+  `InvalidStateError`.
+- **`<lt-tabs>` warns about an id it wrote that a copy carries.** Tabs
+  copied with `cloneNode(true)` after the component had wired them kept
+  the ids it wrote on the headings, so two headings had one id. The
+  console now says "has an id that another element on the page has too",
+  as `<lt-suggestion>` does about a copied field.
+- **`lotek takeover` says why, when a `package.json` is not JSON, and
+  gives the imports under an npm alias.** It gave the text for a project
+  without the package in both cases. With `"ui": "npm:@lo-tek/interfaces@1"`
+  it lists the imports of the original as `ui/…`, and says that the copy
+  imports the package by its own name.
+- **The snippets and live templates make every id in a recipe a place to
+  fill in.** The generator now stops on an id, or an attribute that points
+  to one, written in another way than `id="codename"`, which stayed in the
+  template as text, and it no longer takes `data-id` for an id. No recipe
+  had either.
 
 ## 1.0.0-rc.1 (2026-12-15)
 

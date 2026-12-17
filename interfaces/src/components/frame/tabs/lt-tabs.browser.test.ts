@@ -590,7 +590,10 @@ describe("lt-tabs wires bare structure", () => {
     // It got the surface of a tab that can be selected, and the arrow keys
     // pass it over.
     mount(
-      BARE.replace('<a href="#attachments">', '<a href="#attachments" aria-disabled="true">'),
+      BARE.replace(
+        '<a href="#attachments">',
+        '<a href="#attachments" aria-disabled="true">',
+      ),
     )
     await paint()
     const tab = bareParts().links[1]
@@ -1982,6 +1985,9 @@ describe("a form that stops on a field in a panel that is not selected", () => {
 
   for (const [how, send] of Object.entries({
     "a press on the button": () => userEvent.click(get("send")),
+    // What the page tells an app that sends the form from a script to do
+    // in place of `requestSubmit()`, which the component does not follow.
+    "click() on the button from a script": () => get("send").click(),
     "Enter on the button": async () => {
       get("send").focus()
       await userEvent.keyboard("{Enter}")

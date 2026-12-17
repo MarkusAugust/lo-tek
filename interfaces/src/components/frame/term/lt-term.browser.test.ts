@@ -2298,7 +2298,10 @@ describe("lt-term in another document", () => {
       into.body.append($("block"))
       await paint()
       const find = (id: string) => into.getElementById(id) as HTMLElement
-      return { frame: into.defaultView?.frameElement as HTMLIFrameElement, find }
+      return {
+        frame: into.defaultView?.frameElement as HTMLIFrameElement,
+        find,
+      }
     }
 
     it("throws nothing when a pinned card's frame is removed", async (context) => {
