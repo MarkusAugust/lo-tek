@@ -69,12 +69,15 @@ something until the version itself is out, and says so the same way.
   to remove.** Without `node_modules` it said that the copy needed a build
   step, as it says to an app that does not import the package. A
   `package.json` that depends on `@lo-tek/interfaces` now counts too.
-- **`lotek check` reads character references as HTML does.** `&emsp13;`
-  and `&emsp14;` stayed text, since a name with a digit was not read, and
-  `&ThickSpace;` was missing, so an error text of those spaces counted as
-  text. A number from 128 to 159 is now the character windows-1252 has
-  there, as in the browser: `&#133;` is "…", and an id written with it is
-  found.
+- **`lotek check` reads more character references as HTML does.**
+  `&emsp13;` and `&emsp14;` stayed text, since a name with a digit was not
+  read, and `&ThickSpace;` was missing, so an error text of those spaces
+  counted as text. A name is now read as it is written, so `&NBSP;` is text
+  as in the browser. A number from 128 to 159 is the character
+  windows-1252 has there, `&#133;` is "…", and a number that is no
+  character, such as `&#0;`, is U+FFFD. An id written with one of them is
+  found. Named references the check does not know, such as `&eacute;`,
+  and references without a semicolon are still read as text.
 - **A form sent without validation no longer moves the reader to a tab or
   a record.** With `formnovalidate` on the button that sent it, or
   `novalidate` on the form, an app's own `checkValidity()` in its `submit`

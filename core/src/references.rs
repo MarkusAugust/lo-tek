@@ -242,17 +242,23 @@ fn is_hidden(nodes: &[Node], node: usize) -> bool {
     false
 }
 
+/// The named references the check needs, by their names in HTML, which are
+/// read as they are written: `&nbsp;` is a space and `&NBSP;` is text.
 const ENTITIES: &[(&str, &str)] = &[
     ("amp", "&"),
+    ("AMP", "&"),
     ("lt", "<"),
+    ("LT", "<"),
     ("gt", ">"),
+    ("GT", ">"),
     ("quot", "\""),
+    ("QUOT", "\""),
     ("apos", "'"),
     ("nbsp", "\u{a0}"),
     // The spaces with a name, which `trim()` takes away like `&nbsp;`.
-    ("nonbreakingspace", "\u{a0}"),
-    ("tab", "\t"),
-    ("newline", "\n"),
+    ("NonBreakingSpace", "\u{a0}"),
+    ("Tab", "\t"),
+    ("NewLine", "\n"),
     ("ensp", "\u{2002}"),
     ("emsp", "\u{2003}"),
     ("emsp13", "\u{2004}"),
@@ -260,11 +266,11 @@ const ENTITIES: &[(&str, &str)] = &[
     ("numsp", "\u{2007}"),
     ("puncsp", "\u{2008}"),
     ("thinsp", "\u{2009}"),
-    ("thinspace", "\u{2009}"),
+    ("ThinSpace", "\u{2009}"),
     ("hairsp", "\u{200a}"),
-    ("verythinspace", "\u{200a}"),
-    ("mediumspace", "\u{205f}"),
-    ("thickspace", "\u{205f}\u{200a}"),
+    ("VeryThinSpace", "\u{200a}"),
+    ("MediumSpace", "\u{205f}"),
+    ("ThickSpace", "\u{205f}\u{200a}"),
 ];
 
 /// What HTML reads a number from 128 to 159 as: the character windows-1252
@@ -323,21 +329,24 @@ fn push_code_point(out: &mut Utf16, kode: u32) {
     }
 }
 
-/// The number in an entity, or `None` when it is not a character.
+/// The number in a reference. One that is no character, 0, a surrogate or
+/// above U+10FFFF, is U+FFFD, as HTML reads it.
 fn parse_code(digits: &[u16], radix: u32) -> Option<u32> {
     let mut v: u64 = 0;
     for &c in digits {
         v = v * radix as u64 + (c as u8 as char).to_digit(radix)? as u64;
-        if v > 0x10FFFF {
-            return None;
-        }
+        // Above the last code point it stays there, however many digits follow.
+        v = v.min(0x11_0000);
     }
-    (v > 0).then_some(v as u32)
+    Some(match v {
+        0 | 0xD800..=0xDFFF | 0x11_0000.. => 0xFFFD,
+        _ => v as u32,
+    })
 }
 
 /// An attribute value as the browser reads it, with the entities decoded:
-/// `/&(#x[0-9a-f]+|#[0-9]+|[a-z][a-z0-9]*);/gi`. A name has letters and then
-/// digits, as `&emsp13;` does.
+/// `/&(#x[0-9a-f]+|#[0-9]+|[a-z][a-z0-9]*);/gi`, the name as it is written. A
+/// name has letters and then digits, as `&emsp13;` does.
 pub(crate) fn decode(t: &[u16]) -> Utf16 {
     let mut out = Vec::with_capacity(t.len());
     let mut i = 0;
@@ -383,10 +392,10 @@ pub(crate) fn decode(t: &[u16]) -> Utf16 {
         if hit.is_none() {
             let j = run(i + 1, |c| is_ascii_letter(c) || is_digit(c));
             if j > i + 1 && t.get(i + 1).is_some_and(|&c| is_ascii_letter(c)) && semicolon(j) {
-                let name = lowercase(&t[i + 1..j]);
+                let name = &t[i + 1..j];
                 let chars_ = ENTITIES
                     .iter()
-                    .find(|(n, _)| equals(&name, n))
+                    .find(|(n, _)| equals(name, n))
                     .map(|(_, c)| utf16(c));
                 hit = Some((j + 1, chars_));
             }

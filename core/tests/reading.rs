@@ -1329,7 +1329,15 @@ fn an_error_text_is_empty_as_trim_sees_it() {
     for blank in ["&emsp13;", "&emsp14;", "&ThickSpace;", "&ensp;&emsp13;"] {
         clean("page", &page(blank));
     }
-    for text in ["\u{85}", "Write a date"] {
+    // A name is read as it is written: HTML has no `&thickspace;` or
+    // `&NBSP;`, and shows them as text.
+    for text in [
+        "\u{85}",
+        "Write a date",
+        "&thickspace;",
+        "&NBSP;",
+        "&EMSP13;",
+    ] {
         assert_eq!(
             one("page", &page(text)).0,
             "error-without-invalid",
@@ -1338,12 +1346,13 @@ fn an_error_text_is_empty_as_trim_sees_it() {
     }
 }
 
-/// A number from 128 to 159 is read as windows-1252, as HTML reads it:
+/// A number from 128 to 159 is read as windows-1252, as HTML reads it, and
+/// one that is no character (0, a surrogate, above U+10FFFF) as U+FFFD:
 /// `&#133;` is "…" and `&#150;` is "–", where the code points themselves are
 /// control characters. The five numbers windows-1252 leaves out stay as they
 /// are.
 #[test]
-fn a_number_from_128_to_159_is_read_as_windows_1252() {
+fn a_number_is_read_as_html_reads_it() {
     let page = |reference: &str, id: &str| {
         format!("<input aria-label=\"Due\" aria-describedby=\"{reference}\"><p id=\"{id}\">Write a date</p>")
     };
@@ -1355,6 +1364,13 @@ fn a_number_from_128_to_159_is_read_as_windows_1252() {
         ("note&#159;", "note\u{178}"),
         ("note&#129;", "note\u{81}"),
         ("note&#157;", "note\u{9d}"),
+        // What is no character is U+FFFD.
+        ("note&#0;", "note\u{fffd}"),
+        ("note&#xD800;", "note\u{fffd}"),
+        ("note&#x110000;", "note\u{fffd}"),
+        ("note&#99999999999999999999;", "note\u{fffd}"),
+        // The few names HTML also has in capitals.
+        ("a&AMP;b", "a&b"),
     ] {
         clean("page", &page(reference, id));
     }
@@ -1603,7 +1619,6 @@ fn a_term_word_without_aria_expanded_is_a_warning() {
         "<a class=\"lt-term\" href=\"#t\" aria-details=\"t\">act of God</a>",
     );
 }
-
 
 /// A field another file puts in the page, with Thymeleaf's `th:replace` or
 /// `th:insert`, is that file's to wire. The label beside it is not reported
