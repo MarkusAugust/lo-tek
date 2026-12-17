@@ -27,7 +27,7 @@
 
 use crate::diagnose::ReadAttribute;
 use crate::json_string;
-use crate::references::{decode, page_source, walk, Item};
+use crate::references::{decode, decode_text, page_source, walk, Item};
 use crate::text::*;
 use crate::types::Reading;
 
@@ -313,7 +313,7 @@ impl Dom {
                         without_comments(&source[start..end])
                     };
                     nodes.push(DomNode {
-                        kind: Kind::Text(lossy(&decode(&text))),
+                        kind: Kind::Text(lossy(&decode_text(&text))),
                         parent: Some(parent),
                         children: vec![],
                     });
@@ -1656,8 +1656,8 @@ fn without_comments(t: &[u16]) -> Vec<u16> {
     let mut out = Vec::with_capacity(t.len());
     let mut i = 0;
     while i < t.len() {
-        if starts_at(t, i, "<!--") {
-            i = comment_end(t, i).1;
+        if let Some(end) = comment_at(t, i) {
+            i = end;
             continue;
         }
         out.push(t[i]);

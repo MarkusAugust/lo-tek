@@ -133,6 +133,21 @@ fn targets<'a>(node: &Node, name: &str, v: &'a [u16]) -> Vec<(usize, &'a [u16])>
     }
 }
 
+/// The ids an attribute names, as [`targets`] splits them once the value is
+/// read as the browser reads it: where each starts in the value, the id as
+/// written, and the id. `aria-describedby="h&#9;"` names `h`, since `&#9;`
+/// is a tab and ends the id as a tab does.
+fn read_targets<'a>(node: &Node, name: &str, v: &'a [u16]) -> Vec<(usize, &'a [u16], Utf16)> {
+    let (read, starts) = decode_with_starts(v);
+    targets(node, name, &read)
+        .into_iter()
+        .map(|(at, id)| {
+            let (from, to) = (starts[at], starts[at + id.len()]);
+            (from, &v[from..to], id.to_vec())
+        })
+        .collect()
+}
+
 const LABELABLE: &[&str] = &[
     "button", "input", "meter", "output", "progress", "select", "textarea",
 ];
@@ -202,13 +217,15 @@ fn session_description(nodes: &[Node], n: usize, describedby: &[u16], id: &[u16]
     const DESCRIPTION: &str = "lt-session-timeout__description";
     let built = |id: &[u16]| {
         non_empty(&nodes[n], "aria-labelledby").is_some_and(|by| {
-            words(by)
+            words(&decode(by))
                 .iter()
-                .any(|(_, title)| decode(id) == [decode(title), utf16("-description")].concat())
+                .any(|(_, title)| id == [*title, &utf16("-description")].concat())
         })
     };
     built(id)
-        || (!words(describedby).iter().any(|(_, other)| built(other))
+        || (!words(&decode(describedby))
+            .iter()
+            .any(|(_, other)| built(other))
             && !(n + 1..=nodes[n].last).any(|d| has_class(&nodes[d], |c| equals(c, DESCRIPTION))))
 }
 
@@ -241,37 +258,6 @@ fn is_hidden(nodes: &[Node], node: usize) -> bool {
     }
     false
 }
-
-/// The named references the check needs, by their names in HTML, which are
-/// read as they are written: `&nbsp;` is a space and `&NBSP;` is text.
-const ENTITIES: &[(&str, &str)] = &[
-    ("amp", "&"),
-    ("AMP", "&"),
-    ("lt", "<"),
-    ("LT", "<"),
-    ("gt", ">"),
-    ("GT", ">"),
-    ("quot", "\""),
-    ("QUOT", "\""),
-    ("apos", "'"),
-    ("nbsp", "\u{a0}"),
-    // The spaces with a name, which `trim()` takes away like `&nbsp;`.
-    ("NonBreakingSpace", "\u{a0}"),
-    ("Tab", "\t"),
-    ("NewLine", "\n"),
-    ("ensp", "\u{2002}"),
-    ("emsp", "\u{2003}"),
-    ("emsp13", "\u{2004}"),
-    ("emsp14", "\u{2005}"),
-    ("numsp", "\u{2007}"),
-    ("puncsp", "\u{2008}"),
-    ("thinsp", "\u{2009}"),
-    ("ThinSpace", "\u{2009}"),
-    ("hairsp", "\u{200a}"),
-    ("VeryThinSpace", "\u{200a}"),
-    ("MediumSpace", "\u{205f}"),
-    ("ThickSpace", "\u{205f}\u{200a}"),
-];
 
 /// What HTML reads a number from 128 to 159 as: the character windows-1252
 /// has there, where the code point itself is a control character. The five
@@ -344,77 +330,165 @@ fn parse_code(digits: &[u16], radix: u32) -> Option<u32> {
     })
 }
 
-/// An attribute value as the browser reads it, with the entities decoded:
-/// `/&(#x[0-9a-f]+|#[0-9]+|[a-z][a-z0-9]*);/gi`, the name as it is written. A
-/// name has letters and then digits, as `&emsp13;` does.
-pub(crate) fn decode(t: &[u16]) -> Utf16 {
+/// The characters a named reference gives, by its name as written, with the
+/// `;` when it has one. Names are read case-sensitively: `&nbsp;` is a space
+/// and `&NBSP;` is text.
+fn entity(name: &[u16]) -> Option<&'static str> {
+    use crate::entities::{STARTS, TABLE};
+    // The name and the characters of entry `k`, which runs to the start of
+    // the next one.
+    let entry = |k: usize| {
+        let end = STARTS.get(k + 1).map_or(TABLE.len(), |&s| s as usize);
+        TABLE[STARTS[k] as usize..end]
+            .split_once('\0')
+            .unwrap_or_default()
+    };
+    let (mut low, mut high) = (0, STARTS.len());
+    while low < high {
+        let middle = (low + high) / 2;
+        let (written, chars_) = entry(middle);
+        match written.bytes().map(u16::from).cmp(name.iter().copied()) {
+            std::cmp::Ordering::Less => low = middle + 1,
+            std::cmp::Ordering::Greater => high = middle,
+            std::cmp::Ordering::Equal => return Some(chars_),
+        }
+    }
+    None
+}
+
+/// The longest named reference at `from`, just after the `&`: its length,
+/// with the `;` when it has one, and the characters. HTML takes the longest
+/// name in its list, so `&notin;` is `∉` and `&notit;` is `¬it;`.
+fn named(t: &[u16], from: usize) -> Option<(usize, &'static str)> {
+    let mut end = from;
+    while end < t.len() && end - from < crate::entities::LONGEST && is_alphanumeric(t[end]) {
+        end += 1;
+    }
+    if t.get(end) == Some(&(b';' as u16)) && end - from < crate::entities::LONGEST {
+        if let Some(chars_) = entity(&t[from..=end]) {
+            return Some((end + 1 - from, chars_));
+        }
+    }
+    // Without a `;`, only the old names in the list match, which are all
+    // shorter than what follows them here.
+    (from + 1..=end)
+        .rev()
+        .find_map(|to| entity(&t[from..to]).map(|chars_| (to - from, chars_)))
+}
+
+fn is_alphanumeric(c: u16) -> bool {
+    is_ascii_letter(c) || is_digit(c)
+}
+
+/// What a text or an attribute value is in the document: the character
+/// references read, a line break as `\n`, and a NUL as HTML has it. The
+/// rules are those of the HTML standard's tokenizer, which Chromium follows:
+/// - `&#…` and `&#x…` with digits are read with or without a `;`.
+/// - A name is the longest in the list. Without a `;` it is read too, except
+///   in an attribute when a letter, a digit or `=` follows: `href="?a=1&not=2"`
+///   keeps its `&not`.
+/// - Anything else after `&` is text.
+/// - `\r\n` and `\r` are `\n`, as the browser reads every page.
+/// - A NUL is U+FFFD in an attribute, and nothing in a text.
+///
+/// `starts` gets, for every unit of the result, where in `t` what gave it
+/// begins, and last the length of `t`.
+fn read(t: &[u16], attribute: bool, mut starts: Option<&mut Vec<usize>>) -> Utf16 {
     let mut out = Vec::with_capacity(t.len());
     let mut i = 0;
     while i < t.len() {
-        if t[i] != b'&' as u16 {
-            out.push(t[i]);
+        let from = i;
+        let mut push = |out: &mut Utf16, units: &[u16]| {
+            out.extend_from_slice(units);
+            if let Some(starts) = starts.as_deref_mut() {
+                starts.extend(std::iter::repeat_n(from, units.len()));
+            }
+        };
+        let c = t[i];
+        if c == b'\r' as u16 {
+            i += 1;
+            if t.get(i) == Some(&(b'\n' as u16)) {
+                continue;
+            }
+            push(&mut out, &[b'\n' as u16]);
+            continue;
+        }
+        if c == 0 {
+            i += 1;
+            if attribute {
+                push(&mut out, &[0xFFFD]);
+            }
+            continue;
+        }
+        if c != b'&' as u16 {
+            push(&mut out, &[c]);
             i += 1;
             continue;
         }
-        let run = |from: usize, test: fn(u16) -> bool| {
+        let digits = |from: usize, radix: u32| {
             let mut j = from;
-            while j < t.len() && test(t[j]) {
+            while j < t.len() && t[j] < 0x80 && (t[j] as u8 as char).is_digit(radix) {
                 j += 1;
             }
-            j
+            (j > from).then_some(j)
         };
-        let is_hex = |c: u16| c < 0x80 && (c as u8).is_ascii_hexdigit();
-        let semicolon = |j: usize| t.get(j) == Some(&(b';' as u16));
-        let mut hit: Option<(usize, Option<Utf16>)> = None;
-        if starts_at(t, i + 1, "#")
+        let hex = starts_at(t, i + 1, "#")
             && t.get(i + 2)
-                .is_some_and(|&c| c == b'x' as u16 || c == b'X' as u16)
-        {
-            let j = run(i + 3, is_hex);
-            if j > i + 3 && semicolon(j) {
-                let mut chars_ = Vec::new();
-                if let Some(k) = parse_code(&t[i + 3..j], 16) {
-                    push_code_point(&mut chars_, k);
-                }
-                hit = Some((j + 1, (!chars_.is_empty()).then_some(chars_)));
+                .is_some_and(|&c| c == b'x' as u16 || c == b'X' as u16);
+        let number = if hex {
+            digits(i + 3, 16).map(|j| (i + 3, j, 16))
+        } else if starts_at(t, i + 1, "#") {
+            digits(i + 2, 10).map(|j| (i + 2, j, 10))
+        } else {
+            None
+        };
+        if let Some((start, end, radix)) = number {
+            let mut chars_ = Vec::new();
+            if let Some(k) = parse_code(&t[start..end], radix) {
+                push_code_point(&mut chars_, k);
+            }
+            push(&mut out, &chars_);
+            i = end + usize::from(t.get(end) == Some(&(b';' as u16)));
+            continue;
+        }
+        if let Some((length, chars_)) = named(t, i + 1) {
+            let semicolon = t[i + length] == b';' as u16;
+            let next = t.get(i + 1 + length).copied();
+            let kept = attribute
+                && !semicolon
+                && next.is_some_and(|c| c == b'=' as u16 || is_alphanumeric(c));
+            if !kept {
+                push(&mut out, &utf16(chars_));
+                i += 1 + length;
+                continue;
             }
         }
-        if hit.is_none() && starts_at(t, i + 1, "#") {
-            let j = run(i + 2, is_digit);
-            if j > i + 2 && semicolon(j) {
-                let mut chars_ = Vec::new();
-                if let Some(k) = parse_code(&t[i + 2..j], 10) {
-                    push_code_point(&mut chars_, k);
-                }
-                hit = Some((j + 1, (!chars_.is_empty()).then_some(chars_)));
-            }
-        }
-        if hit.is_none() {
-            let j = run(i + 1, |c| is_ascii_letter(c) || is_digit(c));
-            if j > i + 1 && t.get(i + 1).is_some_and(|&c| is_ascii_letter(c)) && semicolon(j) {
-                let name = &t[i + 1..j];
-                let chars_ = ENTITIES
-                    .iter()
-                    .find(|(n, _)| equals(name, n))
-                    .map(|(_, c)| utf16(c));
-                hit = Some((j + 1, chars_));
-            }
-        }
-        match hit {
-            Some((end, chars_)) => {
-                match chars_ {
-                    Some(chars_) => out.extend(chars_),
-                    None => out.extend_from_slice(&t[i..end]),
-                }
-                i = end;
-            }
-            None => {
-                out.push(t[i]);
-                i += 1;
-            }
-        }
+        push(&mut out, &[c]);
+        i += 1;
+    }
+    if let Some(starts) = starts {
+        starts.push(t.len());
     }
     out
+}
+
+/// An attribute value as the browser reads it. See [`read`].
+pub(crate) fn decode(t: &[u16]) -> Utf16 {
+    read(t, true, None)
+}
+
+/// A text as the browser reads it. See [`read`].
+pub(crate) fn decode_text(t: &[u16]) -> Utf16 {
+    read(t, false, None)
+}
+
+/// An attribute value as the browser reads it, and where in `t` each unit
+/// of it begins, with the length of `t` last. A list of ids is split after
+/// it is read, since `&#9;` ends an id as a tab does.
+pub(crate) fn decode_with_starts(t: &[u16]) -> (Utf16, Vec<usize>) {
+    let mut starts = Vec::with_capacity(t.len() + 1);
+    let out = read(t, true, Some(&mut starts));
+    (out, starts)
 }
 
 /// `decodeURIComponent`, or `None` where it throws `URIError`.
@@ -512,8 +586,7 @@ fn hidden(text: &[u16], comments: bool) -> Utf16 {
         let Some(lt) = find_unit(text, i, LT) else {
             break;
         };
-        if starts_at(text, lt, "<!--") {
-            let (_, end) = comment_end(text, lt);
+        if let Some(end) = comment_at(text, lt) {
             if comments {
                 ranges.push((lt, end));
             }
@@ -964,10 +1037,21 @@ fn legend_without_required(nodes: &[Node], n: usize, radios: &HashSet<Utf16>) ->
 
 /// All findings about the wiring on the page, in the order they appear.
 ///
-/// `page` is the page as [`page_source`] reads it. `diagnose_page` already
-/// has it, and does not make it again for every call.
-pub fn check_references(page: &[u16]) -> Vec<Finding> {
-    let (nodes, items) = walk(page, Reading::Page);
+/// `page` is the page as [`page_source`] reads it, and `original` the text it
+/// was made from. `diagnose_page` already has both, and does not make them
+/// again for every call. The elements are read from `page`, and their
+/// attribute values from `original`: `page_source` blanks a value with a `<`
+/// so the vocabulary check sees no tag in it, and `id="a<b"` and `id="c<d"`
+/// were then the same id.
+pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
+    let (mut nodes, items) = walk(page, Reading::Page);
+    for node in &mut nodes {
+        for a in &mut node.attributes {
+            if let Some(v) = &mut a.value {
+                *v = original[a.value_start..a.value_start + v.len()].to_vec();
+            }
+        }
+    }
     let mut out = Vec::new();
     let mut ids: HashMap<Utf16, usize> = HashMap::new();
     // The ids a field names in aria-describedby. Only a field: a help text a
@@ -997,8 +1081,18 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
     for item in &items {
         if let Item::Text { parent, start, end } = *item {
             // Read as the browser reads it: `&nbsp;` is a space, and blank
-            // is what `textContent.trim()` in <lt-field> takes away.
-            let blank = decode(&page[start..end]).iter().all(|&c| is_space(c));
+            // is what `textContent.trim()` in <lt-field> takes away. The
+            // text of a script, a style sheet or a text area is part of
+            // `textContent`, and `page_source` blanks it: it is read from the
+            // original, where only a text area's references are read. A
+            // template's content is not, and stays blank.
+            let raw = parent.map(|p| nodes[p].name.as_str());
+            let text = match raw {
+                Some("script" | "style") => original[start..end].to_vec(),
+                Some("textarea") => decode_text(&original[start..end]),
+                _ => decode_text(&page[start..end]),
+            };
+            let blank = text.iter().all(|&c| is_space(c));
             if !blank {
                 let mut at = parent;
                 while let Some(p) = at {
@@ -1101,10 +1195,10 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
             // builder functions give, `description`, since 0.52.0, and
             // markup from before has the attribute without the part.
             let session = *name == "aria-describedby" && session_dialog(&nodes, n);
-            for (offset, target) in targets(node, name, v) {
+            for (offset, target, id) in read_targets(node, name, v) {
                 let at = a.value_start + offset;
-                match ids.get(&decode(target)) {
-                    None if session && session_description(&nodes, n, v, target) => out.push(findings(
+                match ids.get(&id) {
+                    None if session && session_description(&nodes, n, v, &id) => out.push(findings(
                         "id-not-found",
                         at,
                         at + target.len(),
@@ -1357,4 +1451,78 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
 
     out.sort_by_key(|f| f.start);
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn attribute(t: &str) -> String {
+        lossy(&decode(&utf16(t)))
+    }
+
+    fn text(t: &str) -> String {
+        lossy(&decode_text(&utf16(t)))
+    }
+
+    #[test]
+    fn the_table_is_the_whole_list_in_html() {
+        assert_eq!(crate::entities::STARTS.len(), 2231);
+        assert_eq!(entity(&utf16("copy;")), Some("\u{a9}"));
+        assert_eq!(entity(&utf16("copy")), Some("\u{a9}"));
+        // Only the old names are written without a `;`.
+        assert_eq!(entity(&utf16("hellip")), None);
+        assert_eq!(entity(&utf16("hellip;")), Some("\u{2026}"));
+        assert_eq!(entity(&utf16("NBSP;")), None);
+        assert_eq!(entity(&utf16("AElig")), Some("\u{c6}"));
+        assert_eq!(entity(&utf16("zwnj;")), Some("\u{200c}"));
+        assert_eq!(entity(&utf16("")), None);
+    }
+
+    #[test]
+    fn a_name_without_a_semicolon_is_kept_in_an_attribute_before_a_letter_a_digit_or_equals() {
+        assert_eq!(attribute("?a=1&not=2"), "?a=1&not=2");
+        assert_eq!(attribute("&notit;"), "&notit;");
+        assert_eq!(attribute("&not1"), "&not1");
+        assert_eq!(attribute("&not;it"), "\u{ac}it");
+        assert_eq!(attribute("&not it"), "\u{ac} it");
+        assert_eq!(attribute("&not"), "\u{ac}");
+        // In a text it is read.
+        assert_eq!(text("&notit;"), "\u{ac}it;");
+        assert_eq!(text("&not=2"), "\u{ac}=2");
+    }
+
+    #[test]
+    fn a_number_is_read_with_or_without_a_semicolon() {
+        assert_eq!(attribute("&#65"), "A");
+        assert_eq!(attribute("&#65;"), "A");
+        assert_eq!(attribute("&#x41z"), "Az");
+        assert_eq!(attribute("&#65x"), "Ax");
+        // Without digits it is text.
+        assert_eq!(attribute("&#;"), "&#;");
+        assert_eq!(attribute("&#x;"), "&#x;");
+        assert_eq!(attribute("&#xg"), "&#xg");
+    }
+
+    #[test]
+    fn an_ampersand_before_anything_else_is_text() {
+        assert_eq!(attribute("a & b"), "a & b");
+        assert_eq!(attribute("&&amp;"), "&&");
+        assert_eq!(attribute("&nosuchname;"), "&nosuchname;");
+        assert_eq!(attribute("&"), "&");
+    }
+
+    #[test]
+    fn line_breaks_and_nul_are_read_as_the_browser_reads_them() {
+        assert_eq!(attribute("a\r\nb\rc"), "a\nb\nc");
+        assert_eq!(attribute("a\u{0}"), "a\u{fffd}");
+        assert_eq!(text("a\u{0}b"), "ab");
+    }
+
+    #[test]
+    fn each_unit_knows_where_it_was_written() {
+        let (read, starts) = decode_with_starts(&utf16("h&#9;e&NotEqualTilde;x"));
+        assert_eq!(lossy(&read), "h\te\u{2242}\u{338}x");
+        assert_eq!(starts, vec![0, 1, 5, 6, 6, 21, 22]);
+    }
 }

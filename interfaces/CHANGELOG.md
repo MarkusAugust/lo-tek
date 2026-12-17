@@ -76,8 +76,25 @@ something until the version itself is out, and says so the same way.
   as in the browser. A number from 128 to 159 is the character
   windows-1252 has there, `&#133;` is "…", and a number that is no
   character, such as `&#0;`, is U+FFFD. An id written with one of them is
-  found. Named references the check does not know, such as `&eacute;`,
-  and references without a semicolon are still read as text.
+  found.
+- **`lotek check` reads ids and texts on a whole page as the browser
+  does.** On valid HTML it reported ids that are there, and it missed some
+  that are not:
+  - It knows every named reference in HTML, 2,125 names, where it knew
+    25. `for="c&copy;"` found no `id="c©"`, and `id="a&copy;"` beside
+    `id="a©"` was not reported as the same id twice.
+  - A reference without a semicolon is read as HTML reads it. `&#65` is
+    "A", and `&amp` and `&nbsp` are read too, except in an attribute
+    before a letter, a digit or `=`, as in `href="?a=1&not=2"`.
+  - A `<` in an attribute value is part of it. `id="a<b"` and `id="c<d"`
+    were reported as the same id, and `for="a<x"` found `id="a<b"`.
+  - An id list is split after its references are read, so
+    `aria-describedby="h&#9;"` points at `h`, as `&#9;` is a tab.
+  - A NUL in an attribute is U+FFFD, and nothing in a text.
+  - `<?x?>`, `<!x>` and `<![CDATA[x]]>` in a text are comments, as HTML
+    reads them, and an error text holding only one is empty. The text of a
+    `<script>` or a `<style>` in an error text counts, as it does in
+    `textContent`.
 - **A form sent without validation no longer moves the reader to a tab or
   a record.** With `formnovalidate` on the button that sent it, or
   `novalidate` on the form, an app's own `checkValidity()` in its `submit`

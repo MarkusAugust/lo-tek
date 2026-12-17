@@ -30,6 +30,7 @@ mod accessibility;
 pub mod complete;
 pub mod diagnose;
 mod duplicates;
+mod entities;
 pub mod json;
 pub mod manifest;
 mod names;
@@ -108,7 +109,7 @@ pub fn diagnose(
         reading,
     ));
     if reading.page() {
-        findings.extend(references::check_references(&source));
+        findings.extend(references::check_references(&source, html));
     }
     findings.sort_by_key(|f| f.start);
     if reading.page() {
