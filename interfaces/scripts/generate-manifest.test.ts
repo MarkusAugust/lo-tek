@@ -397,6 +397,31 @@ test("a call that writes or reads a variable by a name only known when it runs s
         }),
       ),
     ).toThrow("popover.ts puts a variable's name together in")
+  // The message names the constant that is put together, and not a call
+  // that only reads a name by the same text: the helper's own parameter.
+  for (const [source, named] of [
+    [
+      'function put(name, value) { panel.style.setProperty(name, value) }\nconst name = ["--", "lt-popover-top"].join("")\nput(name, "1px")',
+      'together in name = ["--", "lt-popover-top"].join("")',
+    ],
+    [
+      'const name = prefix + "top"\npanel.style.getPropertyValue(name)',
+      'together in name = prefix + "top"',
+    ],
+  ])
+    expect(() =>
+      files(
+        input({
+          components: [
+            folder(
+              "popover",
+              ".p { gap: var(--lt-popover-gap, 4px); }",
+              source,
+            ),
+          ],
+        }),
+      ),
+    ).toThrow(named)
   // A name passed on, as a helper's parameter, is read where it is written.
   const { components } = manifestOf(
     input({

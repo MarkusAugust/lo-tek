@@ -1101,7 +1101,7 @@ function setByComponentOf(components: Input["components"]): Set<string> {
           `${file} puts a variable's name together in ${said(node)}, or names it among other text, so the manifest cannot tell which variables <lt-${name}> writes. Write each name out as a string of its own.`,
         )
       // The constants of the file, so a name kept in one is read too.
-      const constants = new Map<string, ts.Expression | null>()
+      const constants = new Map<string, ts.VariableDeclaration | null>()
       const collect = (node: ts.Node): void => {
         ts.forEachChild(node, collect)
         if (
@@ -1114,7 +1114,7 @@ function setByComponentOf(components: Input["components"]): Set<string> {
           // Declared twice: it cannot be told which one is meant.
           constants.set(
             node.name.text,
-            constants.has(node.name.text) ? null : node.initializer,
+            constants.has(node.name.text) ? null : node,
           )
       }
       collect(source)
@@ -1150,7 +1150,7 @@ function setByComponentOf(components: Input["components"]): Set<string> {
           return text
         }
         if (ts.isIdentifier(node) && !seen.has(node.text)) {
-          const initializer = constants.get(node.text)
+          const initializer = constants.get(node.text)?.initializer
           return initializer
             ? fold(initializer, new Set([...seen, node.text]))
             : undefined
@@ -1216,7 +1216,11 @@ function setByComponentOf(components: Input["components"]): Set<string> {
         if (ts.isIdentifier(first)) {
           if (!constants.has(first.text)) return
           const value = fold(first)
-          if (value === undefined) throw together(node)
+          // The constant is named, where the name is put together, and not
+          // this call: the constants are the file's, and a helper's own
+          // parameter by the same text reads one it was never given.
+          if (value === undefined)
+            throw together(constants.get(first.text) ?? node)
           if (!value.includes("--lt-")) return
           if (!VARIABLE.test(value)) throw together(node)
           classify(value, first)
