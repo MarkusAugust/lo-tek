@@ -1325,6 +1325,10 @@ fn an_error_text_is_empty_as_trim_sees_it() {
     for blank in ["", "&nbsp;", "\u{3000}", "\u{feff}", "&#xFEFF;"] {
         clean("page", &page(blank));
     }
+    // Spaces by a name with a digit in it, and one of two characters.
+    for blank in ["&emsp13;", "&emsp14;", "&ThickSpace;", "&ensp;&emsp13;"] {
+        clean("page", &page(blank));
+    }
     for text in ["\u{85}", "Write a date"] {
         assert_eq!(
             one("page", &page(text)).0,
@@ -1332,6 +1336,32 @@ fn an_error_text_is_empty_as_trim_sees_it() {
             "{text:?}"
         );
     }
+}
+
+/// A number from 128 to 159 is read as windows-1252, as HTML reads it:
+/// `&#133;` is "…" and `&#150;` is "–", where the code points themselves are
+/// control characters. The five numbers windows-1252 leaves out stay as they
+/// are.
+#[test]
+fn a_number_from_128_to_159_is_read_as_windows_1252() {
+    let page = |reference: &str, id: &str| {
+        format!("<input aria-label=\"Due\" aria-describedby=\"{reference}\"><p id=\"{id}\">Write a date</p>")
+    };
+    for (reference, id) in [
+        ("note&#133;", "note\u{2026}"),
+        ("note&#x85;", "note\u{2026}"),
+        ("note&#150;", "note\u{2013}"),
+        ("note&#128;", "note\u{20ac}"),
+        ("note&#159;", "note\u{178}"),
+        ("note&#129;", "note\u{81}"),
+        ("note&#157;", "note\u{9d}"),
+    ] {
+        clean("page", &page(reference, id));
+    }
+    assert_eq!(
+        one("page", &page("note&#133;", "note\u{85}")).0,
+        "id-not-found"
+    );
 }
 
 /// What the component sees in a real DOM decides: an element in an SVG
@@ -1573,3 +1603,4 @@ fn a_term_word_without_aria_expanded_is_a_warning() {
         "<a class=\"lt-term\" href=\"#t\" aria-details=\"t\">act of God</a>",
     );
 }
+

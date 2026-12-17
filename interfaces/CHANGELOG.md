@@ -69,6 +69,12 @@ something until the version itself is out, and says so the same way.
   to remove.** Without `node_modules` it said that the copy needed a build
   step, as it says to an app that does not import the package. A
   `package.json` that depends on `@lo-tek/interfaces` now counts too.
+- **`lotek check` reads character references as HTML does.** `&emsp13;`
+  and `&emsp14;` stayed text, since a name with a digit was not read, and
+  `&ThickSpace;` was missing, so an error text of those spaces counted as
+  text. A number from 128 to 159 is now the character windows-1252 has
+  there, as in the browser: `&#133;` is "…", and an id written with it is
+  found.
 
 ## 1.0.0-rc.1 (2026-12-15)
 
