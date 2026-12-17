@@ -18,6 +18,7 @@
  * Run with: bun core/scripts/generate-entities.ts
  */
 
+import { spawnSync } from "node:child_process"
 import { writeFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 
@@ -54,7 +55,8 @@ for (const { name, characters } of entries) {
   starts.push(at)
   at += name.length + 1 + new TextEncoder().encode(characters).length
 }
-if (at > 0xffff) throw new Error(`the table is ${at} bytes, more than a u16 reaches`)
+if (at > 0xffff)
+  throw new Error(`the table is ${at} bytes, more than a u16 reaches`)
 const longest = Math.max(...names.map((n) => n.length))
 
 writeFileSync(
@@ -80,4 +82,11 @@ ${starts.map((s) => `    ${s},`).join("\n")}
 pub(crate) const LONGEST: usize = ${longest};
 `,
 )
-console.log(`${entries.length} entries, ${at} bytes, the longest name ${longest}`)
+// As `cargo fmt` writes it, so the file is the same after the next one.
+const fmt = spawnSync("rustfmt", ["--edition", "2021", OUT], {
+  stdio: "inherit",
+})
+if (fmt.status !== 0) throw new Error("rustfmt failed")
+console.log(
+  `${entries.length} entries, ${at} bytes, the longest name ${longest}`,
+)
