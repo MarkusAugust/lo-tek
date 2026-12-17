@@ -65,6 +65,42 @@ something until the version itself is out, and says so the same way.
 - **`lotek check` judges an empty error text as `trim()` does.** An
   `.lt-error-text` holding only U+FEFF was taken as text, and one holding
   only U+0085 as empty, the other way round from the browser.
+- **`lotek takeover` tells a project on Yarn's Plug'n'Play which imports
+  to remove.** Without `node_modules` it said that the copy needed a build
+  step, as it says to an app that does not import the package. A
+  `package.json` that depends on `@lo-tek/interfaces` now counts too.
+- **`lotek check` reads more character references as HTML does.**
+  `&emsp13;` and `&emsp14;` stayed text, since a name with a digit was not
+  read, and `&ThickSpace;` was missing, so an error text of those spaces
+  counted as text. A name is now read as it is written, so `&NBSP;` is text
+  as in the browser. A number from 128 to 159 is the character
+  windows-1252 has there, `&#133;` is "…", and a number that is no
+  character, such as `&#0;`, is U+FFFD. An id written with one of them is
+  found. Named references the check does not know, such as `&eacute;`,
+  and references without a semicolon are still read as text.
+- **A form sent without validation no longer moves the reader to a tab or
+  a record.** With `formnovalidate` on the button that sent it, or
+  `novalidate` on the form, an app's own `checkValidity()` in its `submit`
+  handler made `<lt-tabs>` select the panel of the first field that was
+  wrong, and `<lt-rows>` open its record, though the browser sent the
+  form without stopping there.
+- **`<lt-suggestion>` moved into an `<iframe>` places its list by that
+  window.** It listened for scrolling and measured the room below the
+  field in the window whose script defined it, so in a short frame the
+  list went below the field and out of view, and it stayed where it was
+  when the frame scrolled. The other components in `frame/` already did
+  this.
+- **A disabled field, select and tab look disabled in high contrast
+  mode.** `.lt-input`, `.lt-textarea` and `.lt-select` with
+  `aria-disabled="true"`, `.lt-input` with `disabled` in Chromium, and a
+  tab with `aria-disabled="true"` kept the colours of one that works, with
+  a state such as `data-state="invalid"` too. They are now `GrayText`, as
+  a disabled button is.
+- **A selectable tag under the mouse keeps its edge when it is disabled,
+  and in high contrast mode when it is pressed.** The hover rule weighed
+  more than both, so a disabled tag got the edge of one that can be
+  pressed, and a pressed tag in high contrast mode got our accent edge in
+  place of `Highlight`.
 
 ## 1.0.0-rc.1 (2026-12-15)
 

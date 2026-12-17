@@ -690,27 +690,61 @@ export function watcher(
 }
 
 /**
- * The form a press or a key sends: a press on a button that submits it, or
- * Enter in a field that submits it implicitly. Enter on a button comes as a
- * press, and in a text area it is a new line.
+ * The form a press or a key sends and the browser checks: a press on a button
+ * that submits it, or Enter in a field that submits it implicitly through its
+ * first submit button. Enter on a button comes as a press, and in a text area
+ * it is a new line. A form with `novalidate`, or sent by a button with
+ * `formnovalidate`, is sent without stopping on a field, and an app's own
+ * `checkValidity()` while it is sent must not move anything.
  */
 function sentForm(event: Event): HTMLFormElement | null {
   const target = event.composedPath()[0]
-  if (event instanceof KeyboardEvent)
-    return event.key === "Enter" &&
-      target instanceof HTMLInputElement &&
-      !NO_IMPLICIT_SUBMISSION.has(target.type)
-      ? target.form
-      : null
-  const submitter =
-    target instanceof Element ? target.closest("button, input") : null
-  if (submitter instanceof HTMLButtonElement)
-    return submitter.type === "submit" ? submitter.form : null
-  if (submitter instanceof HTMLInputElement)
-    return submitter.type === "submit" || submitter.type === "image"
-      ? submitter.form
-      : null
-  return null
+  let form: HTMLFormElement | null = null
+  let submitter: HTMLButtonElement | HTMLInputElement | undefined
+  if (event instanceof KeyboardEvent) {
+    if (
+      event.key !== "Enter" ||
+      !(target instanceof HTMLInputElement) ||
+      NO_IMPLICIT_SUBMISSION.has(target.type)
+    )
+      return null
+    form = target.form
+    submitter = form ? defaultButton(form) : undefined
+    // Enter sends nothing when the default button is disabled.
+    if (submitter?.disabled) return null
+  } else {
+    const pressed =
+      target instanceof Element ? target.closest("button, input") : null
+    if (pressed && submits(pressed)) {
+      form = pressed.form
+      submitter = pressed
+    }
+  }
+  return form?.noValidate || submitter?.formNoValidate ? null : form
+}
+
+/**
+ * The form's default button, the first button in the document that submits
+ * it, which Enter in a field presses. Not from `form.elements`, which leaves
+ * out `<input type="image">`.
+ */
+function defaultButton(
+  form: HTMLFormElement,
+): HTMLButtonElement | HTMLInputElement | undefined {
+  const root = form.getRootNode() as Document | ShadowRoot
+  for (const element of root.querySelectorAll("button, input"))
+    if (submits(element) && element.form === form) return element
+  return undefined
+}
+
+/** Whether an element is a button that submits its form. */
+function submits(
+  element: Element,
+): element is HTMLButtonElement | HTMLInputElement {
+  if (element instanceof HTMLButtonElement) return element.type === "submit"
+  if (element instanceof HTMLInputElement)
+    return element.type === "submit" || element.type === "image"
+  return false
 }
 
 /** The inputs where Enter does not send the form: buttons and files. */

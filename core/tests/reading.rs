@@ -1325,13 +1325,59 @@ fn an_error_text_is_empty_as_trim_sees_it() {
     for blank in ["", "&nbsp;", "\u{3000}", "\u{feff}", "&#xFEFF;"] {
         clean("page", &page(blank));
     }
-    for text in ["\u{85}", "Write a date"] {
+    // Spaces by a name with a digit in it, and one of two characters.
+    for blank in ["&emsp13;", "&emsp14;", "&ThickSpace;", "&ensp;&emsp13;"] {
+        clean("page", &page(blank));
+    }
+    // A name is read as it is written: HTML has no `&thickspace;` or
+    // `&NBSP;`, and shows them as text.
+    for text in [
+        "\u{85}",
+        "Write a date",
+        "&thickspace;",
+        "&NBSP;",
+        "&EMSP13;",
+    ] {
         assert_eq!(
             one("page", &page(text)).0,
             "error-without-invalid",
             "{text:?}"
         );
     }
+}
+
+/// A number from 128 to 159 is read as windows-1252, as HTML reads it, and
+/// one that is no character (0, a surrogate, above U+10FFFF) as U+FFFD:
+/// `&#133;` is "…" and `&#150;` is "–", where the code points themselves are
+/// control characters. The five numbers windows-1252 leaves out stay as they
+/// are.
+#[test]
+fn a_number_is_read_as_html_reads_it() {
+    let page = |reference: &str, id: &str| {
+        format!("<input aria-label=\"Due\" aria-describedby=\"{reference}\"><p id=\"{id}\">Write a date</p>")
+    };
+    for (reference, id) in [
+        ("note&#133;", "note\u{2026}"),
+        ("note&#x85;", "note\u{2026}"),
+        ("note&#150;", "note\u{2013}"),
+        ("note&#128;", "note\u{20ac}"),
+        ("note&#159;", "note\u{178}"),
+        ("note&#129;", "note\u{81}"),
+        ("note&#157;", "note\u{9d}"),
+        // What is no character is U+FFFD.
+        ("note&#0;", "note\u{fffd}"),
+        ("note&#xD800;", "note\u{fffd}"),
+        ("note&#x110000;", "note\u{fffd}"),
+        ("note&#99999999999999999999;", "note\u{fffd}"),
+        // The few names HTML also has in capitals.
+        ("a&AMP;b", "a&b"),
+    ] {
+        clean("page", &page(reference, id));
+    }
+    assert_eq!(
+        one("page", &page("note&#133;", "note\u{85}")).0,
+        "id-not-found"
+    );
 }
 
 /// What the component sees in a real DOM decides: an element in an SVG
@@ -1572,4 +1618,23 @@ fn a_term_word_without_aria_expanded_is_a_warning() {
         "a.html",
         "<a class=\"lt-term\" href=\"#t\" aria-details=\"t\">act of God</a>",
     );
+}
+
+/// A field another file puts in the page, with Thymeleaf's `th:replace` or
+/// `th:insert`, is that file's to wire. The label beside it is not reported
+/// as unwired: what takes the tag's place is not known here.
+#[test]
+fn a_field_from_another_file_is_not_reported_as_unwired() {
+    for attribute in [
+        "th:replace=\"~{fragments :: email}\"",
+        "th:insert=\"~{fragments :: email}\"",
+        "data-th-replace=\"~{fragments :: email}\"",
+    ] {
+        for file in ["page", "form.html"] {
+            clean(
+                file,
+                &format!("<lt-field><label class=\"lt-label\">Email</label><input class=\"lt-input\" {attribute}></lt-field>"),
+            );
+        }
+    }
 }

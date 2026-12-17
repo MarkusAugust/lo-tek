@@ -24,7 +24,11 @@
     cursor: pointer;
   }
 
-  .lt-tag[data-selectable]:hover {
+  /* Not on a disabled tag: this rule weighs more than the disabled one, and
+     gave a tag that cannot be pressed the edge of one that can. */
+  .lt-tag[data-selectable]:hover:where(
+    :not(:disabled, [aria-disabled="true"])
+  ) {
     border-color: var(--lt-color-accent-border);
   }
 
@@ -71,6 +75,15 @@
       background-color: GrayText;
       border-color: GrayText;
       color: Canvas;
+    }
+
+    /* The hover rule above weighs more than the pressed one, and gave the
+       pressed tag our accent edge, which `forced-color-adjust: none` lets
+       through. */
+    .lt-tag[aria-pressed="true"][data-selectable]:hover:where(
+        :not(:disabled, [aria-disabled="true"])
+      ) {
+      border-color: Highlight;
     }
 
     .lt-tag[aria-pressed="true"][data-selectable]:focus-visible {

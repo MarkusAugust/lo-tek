@@ -1992,6 +1992,51 @@ describe("a form that stops on a field in a panel that is not selected", () => {
       get("theme").addEventListener("click", () => sends.checkValidity())
       await userEvent.click(get("theme"))
     },
+    // The browser sends these forms without stopping on a field, and the
+    // app's own check while it sends them moved the reader all the same.
+    "a press on a button with formnovalidate": async (
+      sends: HTMLFormElement,
+    ) => {
+      get("send").insertAdjacentHTML(
+        "afterend",
+        '<button formnovalidate id="draft">Save draft</button>',
+      )
+      sends.addEventListener("submit", () => sends.checkValidity())
+      await userEvent.click(get("draft"))
+    },
+    "Enter in a field of a form with novalidate": async (
+      sends: HTMLFormElement,
+    ) => {
+      sends.noValidate = true
+      sends.addEventListener("submit", () => sends.checkValidity())
+      get("note").focus()
+      await userEvent.keyboard("{Enter}")
+    },
+    // Enter sends the form through its first submit button, the default
+    // button, which can say formnovalidate too.
+    ...Object.fromEntries(
+      [
+        '<button formnovalidate id="draft">Save draft</button>',
+        '<input type="image" formnovalidate alt="Save draft" id="draft">',
+      ].map((draft) => [
+        `Enter in a field when the default button is ${draft.slice(0, 20)}…`,
+        async (sends: HTMLFormElement) => {
+          get("send").insertAdjacentHTML("beforebegin", draft)
+          sends.addEventListener("submit", () => sends.checkValidity())
+          get("note").focus()
+          await userEvent.keyboard("{Enter}")
+        },
+      ]),
+    ),
+    // A disabled default button: Enter sends nothing.
+    "Enter in a field when the default button is disabled": async (
+      sends: HTMLFormElement,
+    ) => {
+      ;(get("send") as HTMLButtonElement).disabled = true
+      get("note").addEventListener("keydown", () => sends.checkValidity())
+      get("note").focus()
+      await userEvent.keyboard("{Enter}")
+    },
   }))
     it(`selects nothing on ${what} when the app asks in the same task`, async () => {
       const sends = form()

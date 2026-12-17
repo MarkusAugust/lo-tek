@@ -33,6 +33,7 @@ import "./components/css/steps/steps.css"
 import "./components/css/tooltip/tooltip.css"
 import "./components/css/table/table.css"
 import "./components/frame/suggestion/suggestion.css"
+import "./components/frame/tabs/tabs.css"
 
 /**
  * That the components still show their state in high contrast mode.
@@ -653,6 +654,55 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
         <fieldset class="lt-fieldset"><legend class="lt-legend" aria-disabled="true" id="off">Delivery</legend></fieldset>`,
       ],
       [
+        "field",
+        `<input class="lt-input" value="Vex" id="on" />
+        <input class="lt-input" value="Vex" aria-disabled="true" id="off" />`,
+      ],
+      [
+        "text area",
+        `<textarea class="lt-textarea" id="on">Vault 7</textarea>
+        <textarea class="lt-textarea" aria-disabled="true" id="off">Vault 7</textarea>`,
+      ],
+      [
+        "select",
+        `<select class="lt-select" id="on"><option>Sector 222</option></select>
+        <select class="lt-select" aria-disabled="true" id="off"><option>Sector 222</option></select>`,
+      ],
+      [
+        "disabled field",
+        `<input class="lt-input" value="Vex" id="on" />
+        <input class="lt-input" value="Vex" disabled id="off" />`,
+      ],
+      // With a state, as on a field that was wrong when its form was
+      // disabled during submission.
+      [
+        "disabled invalid field",
+        `<input class="lt-input" value="Vex" data-state="invalid" id="on" />
+        <input class="lt-input" value="Vex" data-state="invalid" disabled id="off" />`,
+      ],
+      [
+        "aria-disabled field with success",
+        `<input class="lt-input" value="Vex" data-state="success" id="on" />
+        <input class="lt-input" value="Vex" data-state="success" aria-disabled="true" id="off" />`,
+      ],
+      [
+        "aria-disabled invalid text area",
+        `<textarea class="lt-textarea" data-state="invalid" id="on">Vault 7</textarea>
+        <textarea class="lt-textarea" data-state="invalid" aria-disabled="true" id="off">Vault 7</textarea>`,
+      ],
+      [
+        "aria-disabled invalid select",
+        `<select class="lt-select" data-state="invalid" id="on"><option>Sector 222</option></select>
+        <select class="lt-select" data-state="invalid" aria-disabled="true" id="off"><option>Sector 222</option></select>`,
+      ],
+      [
+        "tab",
+        `<ul class="lt-tabs__list" aria-label="Steps">
+          <li><a href="#who" id="on">Who</a></li>
+          <li><a href="#where" aria-disabled="true" id="off">Where</a></li>
+        </ul>`,
+      ],
+      [
         "pagination",
         `<nav class="lt-pagination"><ul>
           <li><a href="#" id="on">Next</a></li>
@@ -669,6 +719,9 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
       const gray = style("probe").color
       expect(style("off").color, name).toBe(gray)
       expect(style("on").color, name).not.toBe(gray)
+      // A field's edge is what shows where it is.
+      if (/field|text area|select/.test(name))
+        expect(style("off").borderTopColor, name).toBe(gray)
       checked += 1
     }
     expect(checked).toBe(PAIRS.length)
@@ -700,6 +753,21 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
     // Highlight, which is hard to read.
     for (const id of ["tag-aria", "tag-native", "button-aria"])
       expect(shown(id), id).toEqual([system("gray"), system("canvas")])
+  })
+
+  it("keeps a pressed tag's edge in the colour for what is selected under the mouse", async () => {
+    // The hover rule weighed more than the pressed one, and gave the edge
+    // our accent colour, which the pressed rule lets through in the mode.
+    mount(`
+      <button class="lt-tag" data-selectable aria-pressed="true" type="button" id="tag-on">Cutter</button>
+      <span id="highlight" style="color: Highlight">p</span>
+    `)
+    await setHighContrast(true)
+    const tag = document.getElementById("tag-on") as HTMLElement
+    await userEvent.hover(tag)
+    await waitForPaint()
+    expect(style("tag-on").borderTopColor).toBe(style("highlight").color)
+    await userEvent.unhover(tag)
   })
 
   it("leaves the state unchanged outside the mode", async () => {

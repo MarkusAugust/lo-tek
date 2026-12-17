@@ -191,6 +191,11 @@
       color: Highlight;
     }
 
+    /* A tab that cannot be chosen was `LinkText`, as one that can. */
+    .lt-tabs__list a[aria-disabled="true"] {
+      color: GrayText;
+    }
+
     /* The first tab before the component is registered, as above. */
     @media (scripting: enabled) {
       lt-tabs:not(:defined):has(> .lt-tabs__panel):not(

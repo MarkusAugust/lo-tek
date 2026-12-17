@@ -19,6 +19,7 @@ import {
   mount,
   waitForPaint,
 } from "../../../testing/a11y"
+import { frameDocument, keepsComponents } from "../../../testing/frame"
 import { attr, wiredName } from "../../../testing/markup"
 import { defineLtSuggestion, type LtSuggestion } from "./lt-suggestion"
 import { suggestion } from "./suggestion"
@@ -263,5 +264,63 @@ describe("the list sits in the top layer", () => {
 
   it("the builder function writes popover", () => {
     expect(suggestion({ id: "k" }).list.popover).toBe("manual")
+  })
+})
+
+/*
+ * A suggestion field moved into another document of the same origin, as an
+ * app does with an `<iframe>` or a Document Picture-in-Picture window. The
+ * list is placed by that window: it goes above the field when there is no
+ * room below in it, and it follows the field when that window scrolls. The
+ * component listened on, and measured, the window whose script defined it.
+ */
+describe("the list in another document", () => {
+  beforeAll(() => {
+    defineLtSuggestion()
+  })
+
+  /** The field near the foot of a short frame, with the list open. */
+  async function moved() {
+    mount(
+      `<div id="block"><div style="block-size: 150px"></div>${BARE}<div style="block-size: 600px"></div></div>`,
+    )
+    const block = document.getElementById("block") as HTMLElement
+    const into = await frameDocument()
+    const frame = into.defaultView?.frameElement as HTMLIFrameElement
+    frame.style.blockSize = "220px"
+    into.body.style.margin = "0"
+    into.body.append(block)
+    await paint()
+    const input = into.querySelector("input") as HTMLInputElement
+    const shown = into.querySelector(".lt-suggestion__list") as HTMLElement
+    input.focus()
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+    )
+    await paint()
+    expect(shown.matches(":popover-open")).toBe(true)
+    const top = () =>
+      Number.parseFloat(shown.style.getPropertyValue("--lt-suggestion-top"))
+    return { into, input, shown, top }
+  }
+
+  it("goes above the field when that window has no room below", async (context) => {
+    if (!(await keepsComponents())) return context.skip()
+    const { input, shown, top } = await moved()
+    const field = input.getBoundingClientRect()
+    expect(top() + shown.getBoundingClientRect().height).toBeLessThanOrEqual(
+      field.top,
+    )
+  })
+
+  it("follows the field when that window scrolls", async (context) => {
+    if (!(await keepsComponents())) return context.skip()
+    const { into, input, top } = await moved()
+    const offset = () => top() - input.getBoundingClientRect().top
+    const before = offset()
+    into.defaultView?.scrollBy(0, 20)
+    await paint()
+    expect(input.getBoundingClientRect().top).toBeLessThan(150)
+    expect(offset()).toBe(before)
   })
 })

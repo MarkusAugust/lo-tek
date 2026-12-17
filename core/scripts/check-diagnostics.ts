@@ -2072,9 +2072,17 @@ cases.push(
   },
   {
     name: "page: a numeric entity outside Unicode does not crash",
-    html: `<p id="&#99999999;">A</p><p id="&#x110000;">B</p>`,
+    html: `<p id="a&#99999999;">A</p><p id="b&#x110000;">B</p>`,
     count: 0,
     page: true,
+  },
+  {
+    // Both are U+FFFD in the browser, so they are one id twice.
+    name: "page: two numbers outside Unicode are the same id",
+    html: `<p id="&#99999999;">A</p><p id="&#x110000;">B</p>`,
+    count: 1,
+    page: true,
+    mentions: ["appears more than once"],
   },
   {
     name: "page: a percent-encoded link in the error summary",

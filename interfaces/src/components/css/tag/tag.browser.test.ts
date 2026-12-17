@@ -1,6 +1,7 @@
 /// <reference path="../../../types/css.d.ts" />
 
 import { beforeEach, describe, expect, it } from "vitest"
+import { userEvent } from "vitest/browser"
 
 import {
   expectNoAccessibilityViolations,
@@ -36,6 +37,23 @@ describe("lt-tag", () => {
 
     expect(selected.backgroundColor).not.toBe(unselected.backgroundColor)
     expect(selected.color).not.toBe(unselected.color)
+  })
+
+  it("keeps a disabled tag's edge under the mouse", async () => {
+    // The hover rule weighed more than the disabled one, so a tag that
+    // could not be pressed got the edge of one that can.
+    mount(`
+      <button class="lt-tag" data-selectable aria-pressed="false" aria-disabled="true" id="aria" type="button">Worm</button>
+      <button class="lt-tag" data-selectable aria-pressed="false" disabled id="native" type="button">Worm</button>
+    `)
+    for (const id of ["aria", "native"]) {
+      const element = document.getElementById(id) as HTMLElement
+      const still = getComputedStyle(element).borderTopColor
+      await userEvent.hover(element, { force: true })
+      await waitForPaint()
+      expect(getComputedStyle(element).borderTopColor, id).toBe(still)
+      await userEvent.unhover(element, { force: true })
+    }
   })
 
   it("keeps the selectable tag a real button", () => {

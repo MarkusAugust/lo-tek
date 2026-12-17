@@ -354,5 +354,17 @@
     .lt-select[data-state="invalid"]:not(:disabled, [aria-disabled="true"]) {
       border-inline-start-width: 4px;
     }
+
+    /* Disabled is a colour of ours outside the mode, which the mode
+       replaces. The browser gives `GrayText` to no field with
+       `aria-disabled`, nor in Chromium to a text field with `disabled`, and
+       such a field looked like one that can be filled in. `GrayText`, as
+       `button.css` gives a disabled button. The second selector weighs as
+       much as the rule for disabled with a state, which otherwise wins. */
+    .lt-select:is(:disabled, [aria-disabled="true"]),
+    .lt-select:is(:disabled, [aria-disabled="true"])[data-state] {
+      color: GrayText;
+      border-color: GrayText;
+    }
   }
 }
