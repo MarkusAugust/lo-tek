@@ -94,5 +94,14 @@
     .lt-textarea[data-state="invalid"]:not(:disabled, [aria-disabled="true"]) {
       border-inline-start-width: 4px;
     }
+
+    /* Disabled is a colour of ours outside the mode, which the mode
+       replaces, and the browser gives `GrayText` to neither `disabled` nor
+       `aria-disabled` on a field: it looked like one that can be filled in.
+       `GrayText`, as `button.css` gives a disabled button. */
+    .lt-textarea:is(:disabled, [aria-disabled="true"]) {
+      color: GrayText;
+      border-color: GrayText;
+    }
   }
 }

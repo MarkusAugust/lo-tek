@@ -87,6 +87,16 @@ something until the version itself is out, and says so the same way.
   list went below the field and out of view, and it stayed where it was
   when the frame scrolled. The other components in `frame/` already did
   this.
+- **A disabled field, select and tab look disabled in high contrast
+  mode.** `.lt-input`, `.lt-textarea` and `.lt-select` with `disabled` or
+  `aria-disabled="true"`, and a tab with `aria-disabled="true"`, kept the
+  colours of one that works, since the browser gives `GrayText` to none of
+  them. They are now `GrayText`, as a disabled button is.
+- **A selectable tag under the mouse keeps its edge when it is disabled,
+  and in high contrast mode when it is pressed.** The hover rule weighed
+  more than both, so a disabled tag got the edge of one that can be
+  pressed, and a pressed tag in high contrast mode got our accent edge in
+  place of `Highlight`.
 
 ## 1.0.0-rc.1 (2026-12-15)
 
