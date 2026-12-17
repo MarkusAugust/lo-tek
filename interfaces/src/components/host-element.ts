@@ -1053,6 +1053,20 @@ export function windowOf(node: Node): Window {
 }
 
 /**
+ * Whether the document a node is in still has its window. It loses it when
+ * the app removes the `<iframe>` it was in, and the node stays connected
+ * there, so a component gets no `disconnectedCallback()`, and its timers and
+ * observers run on. `showPopover()` and `hidePopover()` then throw.
+ *
+ * Documented: https://html.spec.whatwg.org/multipage/popover.html#check-popover-validity
+ * (a document that is not fully active) and
+ * https://html.spec.whatwg.org/multipage/nav-history-apis.html#dom-document-defaultview
+ */
+export function hasWindow(node: Node): boolean {
+  return documentOf(node).defaultView !== null
+}
+
+/**
  * Puts `open` back on a `<dialog>` that is still in the top layer, when a
  * morph took the attribute the server never sent, and says whether it did.
  *

@@ -2265,4 +2265,77 @@ describe("lt-term in another document", () => {
       expect(into.activeElement?.id).toBe("word")
     })
   }
+
+  /*
+   * The app removes the iframe while a card in it is open or about to
+   * open. The document in the frame is then no longer fully active, and
+   * `hidePopover()` and `showPopover()` throw there: the card's timers and
+   * its IntersectionObserver ran on, and the page got an uncaught
+   * `InvalidStateError`.
+   */
+  describe("and the frame removed", () => {
+    let errors: string[] = []
+    const collect = (event: ErrorEvent) => {
+      errors.push(event.message)
+      event.preventDefault()
+    }
+
+    beforeEach(() => {
+      errors = []
+      window.addEventListener("error", collect)
+    })
+
+    afterEach(() => {
+      window.removeEventListener("error", collect)
+    })
+
+    async function inFrame() {
+      mount(`<div id="block">
+        <p>Datastar keeps <lt-term><a ${attr(SIGNAL.word)} id="word">signals</a></lt-term> in the browser.</p>
+        ${GLOSSARY}
+      </div>`)
+      const into = await frameDocument()
+      into.body.append($("block"))
+      await paint()
+      const find = (id: string) => into.getElementById(id) as HTMLElement
+      return { frame: into.defaultView?.frameElement as HTMLIFrameElement, find }
+    }
+
+    it("throws nothing when a pinned card's frame is removed", async (context) => {
+      if (!(await keepsComponents())) return context.skip()
+      const { frame, find } = await inFrame()
+      find("word").click()
+      await paint()
+      expect(find("term-signal").matches(":popover-open")).toBe(true)
+
+      frame.remove()
+      await rest(500)
+
+      expect(errors).toEqual([])
+    })
+
+    it("throws nothing when the card the mouse left closes after its frame is removed", async (context) => {
+      if (!(await keepsComponents())) return context.skip()
+      const { frame, find } = await inFrame()
+      pointer("pointerenter", find("word"), "mouse")
+      await rest(500)
+      expect(find("term-signal").matches(":popover-open")).toBe(true)
+
+      pointer("pointerleave", find("word"), "mouse")
+      frame.remove()
+      await rest(500)
+
+      expect(errors).toEqual([])
+    })
+
+    it("throws nothing when the card the mouse started to open has lost its frame", async (context) => {
+      if (!(await keepsComponents())) return context.skip()
+      const { frame, find } = await inFrame()
+      pointer("pointerenter", find("word"), "mouse")
+      frame.remove()
+      await rest(500)
+
+      expect(errors).toEqual([])
+    })
+  })
 })
