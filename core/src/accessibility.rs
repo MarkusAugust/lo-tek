@@ -27,7 +27,7 @@
 
 use crate::diagnose::ReadAttribute;
 use crate::json_string;
-use crate::references::{decode, page_source, walk, Item};
+use crate::references::{decode, decode_text, page_source, walk, Item};
 use crate::text::*;
 use crate::types::Reading;
 
@@ -310,10 +310,10 @@ impl Dom {
                     let text = if raw {
                         page[start..end].to_vec()
                     } else {
-                        without_comments(&source[start..end])
+                        without_comments(&source[start..end], cdata_is_text(&nodes, parent))
                     };
                     nodes.push(DomNode {
-                        kind: Kind::Text(lossy(&decode(&text))),
+                        kind: Kind::Text(lossy(&decode_text(&text))),
                         parent: Some(parent),
                         children: vec![],
                     });
@@ -1651,13 +1651,45 @@ fn flat(s: &str) -> String {
         .join(" ")
 }
 
-/// A piece of the page without its comments.
-fn without_comments(t: &[u16]) -> Vec<u16> {
+/// Whether `<![CDATA[…]]>` in node `n` is text, as it is in SVG and MathML,
+/// and not a comment, as it is in HTML. The nearest of an `<svg>` or a
+/// `<math>` and an [`integration_point`](crate::references::integration_point)
+/// decides.
+fn cdata_is_text(nodes: &[DomNode], n: usize) -> bool {
+    let mut at = Some(n);
+    while let Some(i) = at {
+        if let Kind::Element { name, attributes } = &nodes[i].kind {
+            if name == "svg" || name == "math" {
+                return true;
+            }
+            let encoding = attributes
+                .iter()
+                .find(|(a, _)| a == "encoding")
+                .map(|(_, v)| v.to_ascii_lowercase())
+                .unwrap_or_default();
+            if crate::references::integration_point(name, &encoding) {
+                return false;
+            }
+        }
+        at = nodes[i].parent;
+    }
+    false
+}
+
+/// A piece of the page without its comments. With `cdata_is_text`, a CDATA
+/// section is text, without the `<![CDATA[` and `]]>` around it.
+fn without_comments(t: &[u16], cdata_is_text: bool) -> Vec<u16> {
     let mut out = Vec::with_capacity(t.len());
     let mut i = 0;
     while i < t.len() {
-        if starts_at(t, i, "<!--") {
-            i = comment_end(t, i).1;
+        if cdata_is_text && starts_at(t, i, "<![CDATA[") {
+            let end = find_at(t, i + 9, "]]>").unwrap_or(t.len());
+            out.extend_from_slice(&t[i + 9..end]);
+            i = (end + 3).min(t.len());
+            continue;
+        }
+        if let Some(end) = comment_at(t, i) {
+            i = end;
             continue;
         }
         out.push(t[i]);

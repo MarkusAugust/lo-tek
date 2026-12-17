@@ -213,6 +213,8 @@ The files in the two tables below are written by a script, and a change made dir
 | `interfaces/agent/*.md`, the rulebooks for coding agents | `scripts/generate-agent.ts` and `agent-parts.ts` |
 | `interfaces/manifest/manifest.json`, `build-cases.json` and `files.json` | `scripts/generate-manifest.ts`, from `src/lt.ts`, the vocabulary and the folders. `files.json` is the rulebooks and component files the CLI reads |
 
+`core/src/entities.rs`, every named character reference in HTML, is written by `core/scripts/generate-entities.ts` from the standard's `entities.json`. The standard says that list will not change, so the file is written once and is not part of `generate`.
+
 The vocabulary also has its own command, `bun --filter @lo-tek/interfaces vocabulary`, which writes only these, all in the package. The editors read them: the VS Code extension copies the first two when it is built, and the IntelliJ plugin reads the classes from the project's manifest, with the manifest in the Kotlin package as a fallback.
 
 | File | What it is |

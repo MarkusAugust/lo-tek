@@ -546,9 +546,11 @@ impl ToCome {
                 && !node.name.starts_with("lt-")
                 && !node.in_template
                 && node.last == n
-                && crate::references::decode(&source[node.end + 1..node.close.max(node.end + 1)])
-                    .iter()
-                    .all(|&c| is_space(c))
+                && crate::references::decode_text(
+                    &source[node.end + 1..node.close.max(node.end + 1)],
+                )
+                .iter()
+                .all(|&c| is_space(c))
                 && !foreign(n)
                 && !noscript(n)
         };
