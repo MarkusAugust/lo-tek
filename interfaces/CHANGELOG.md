@@ -75,6 +75,12 @@ something until the version itself is out, and says so the same way.
   text. A number from 128 to 159 is now the character windows-1252 has
   there, as in the browser: `&#133;` is "…", and an id written with it is
   found.
+- **A form sent without validation no longer moves the reader to a tab or
+  a record.** With `formnovalidate` on the button that sent it, or
+  `novalidate` on the form, an app's own `checkValidity()` in its `submit`
+  handler made `<lt-tabs>` select the panel of the first field that was
+  wrong, and `<lt-rows>` open its record, though the browser sent the
+  form without stopping there.
 
 ## 1.0.0-rc.1 (2026-12-15)
 
