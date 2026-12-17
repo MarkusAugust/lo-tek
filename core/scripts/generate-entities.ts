@@ -11,9 +11,9 @@
  * in the future", so the file is written once and checked in, and is not part
  * of `generate`. The script stays to show where every byte came from.
  *
- * The table is one string, sorted by name, and the start of each entry, so
- * it adds about 30 kB to the WebAssembly module: a list of pairs of strings
- * was twice that.
+ * The table is one string, sorted by name, and the start of each entry as
+ * a u16. It adds 35 kB to the WebAssembly module, from 692 to 727 kB. A list
+ * of pairs of strings would add 16 bytes more for each of the 2,231 entries.
  *
  * Run with: bun core/scripts/generate-entities.ts
  */
