@@ -81,6 +81,12 @@ something until the version itself is out, and says so the same way.
   handler made `<lt-tabs>` select the panel of the first field that was
   wrong, and `<lt-rows>` open its record, though the browser sent the
   form without stopping there.
+- **`<lt-suggestion>` moved into an `<iframe>` places its list by that
+  window.** It listened for scrolling and measured the room below the
+  field in the window whose script defined it, so in a short frame the
+  list went below the field and out of view, and it stayed where it was
+  when the frame scrolled. The other components in `frame/` already did
+  this.
 
 ## 1.0.0-rc.1 (2026-12-15)
 
