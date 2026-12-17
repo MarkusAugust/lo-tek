@@ -700,7 +700,7 @@ export function watcher(
 function sentForm(event: Event): HTMLFormElement | null {
   const target = event.composedPath()[0]
   let form: HTMLFormElement | null = null
-  let submitter: Element | undefined
+  let submitter: HTMLButtonElement | HTMLInputElement | undefined
   if (event instanceof KeyboardEvent) {
     if (
       event.key !== "Enter" ||
@@ -709,7 +709,9 @@ function sentForm(event: Event): HTMLFormElement | null {
     )
       return null
     form = target.form
-    submitter = form ? [...form.elements].find(submits) : undefined
+    submitter = form ? defaultButton(form) : undefined
+    // Enter sends nothing when the default button is disabled.
+    if (submitter?.disabled) return null
   } else {
     const pressed =
       target instanceof Element ? target.closest("button, input") : null
@@ -718,12 +720,21 @@ function sentForm(event: Event): HTMLFormElement | null {
       submitter = pressed
     }
   }
-  const unchecked =
-    form?.noValidate ||
-    ((submitter instanceof HTMLButtonElement ||
-      submitter instanceof HTMLInputElement) &&
-      submitter.formNoValidate)
-  return unchecked ? null : form
+  return form?.noValidate || submitter?.formNoValidate ? null : form
+}
+
+/**
+ * The form's default button, the first button in the document that submits
+ * it, which Enter in a field presses. Not from `form.elements`, which leaves
+ * out `<input type="image">`.
+ */
+function defaultButton(
+  form: HTMLFormElement,
+): HTMLButtonElement | HTMLInputElement | undefined {
+  const root = form.getRootNode() as Document | ShadowRoot
+  for (const element of root.querySelectorAll("button, input"))
+    if (submits(element) && element.form === form) return element
+  return undefined
 }
 
 /** Whether an element is a button that submits its form. */
