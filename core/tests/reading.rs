@@ -1604,3 +1604,22 @@ fn a_term_word_without_aria_expanded_is_a_warning() {
     );
 }
 
+
+/// A field another file puts in the page, with Thymeleaf's `th:replace` or
+/// `th:insert`, is that file's to wire. The label beside it is not reported
+/// as unwired: what takes the tag's place is not known here.
+#[test]
+fn a_field_from_another_file_is_not_reported_as_unwired() {
+    for attribute in [
+        "th:replace=\"~{fragments :: email}\"",
+        "th:insert=\"~{fragments :: email}\"",
+        "data-th-replace=\"~{fragments :: email}\"",
+    ] {
+        for file in ["page", "form.html"] {
+            clean(
+                file,
+                &format!("<lt-field><label class=\"lt-label\">Email</label><input class=\"lt-input\" {attribute}></lt-field>"),
+            );
+        }
+    }
+}
