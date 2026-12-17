@@ -83,7 +83,9 @@ something until the version itself is out, and says so the same way.
   `novalidate` on the form, an app's own `checkValidity()` in its `submit`
   handler made `<lt-tabs>` select the panel of the first field that was
   wrong, and `<lt-rows>` open its record, though the browser sent the
-  form without stopping there.
+  form without stopping there. The same holds for Enter in a form that
+  Enter does not send, one without a submit button and with more than one
+  text field.
 - **`<lt-suggestion>` moved into an `<iframe>` places its list by that
   window.** It listened for scrolling and measured the room below the
   field in the window whose script defined it, so in a short frame the
@@ -119,7 +121,7 @@ something until the version itself is out, and says so the same way.
   dialog there, and the browser threw `InvalidStateError`. The clock now
   stops.
 - **`<lt-tabs>` warns about a panel, or the heading that names it, with an
-  id another element has too.** A tab then showed the other panel, or a
+  id another element has too.** A tab then led to the other panel, or a
   panel was named after the other heading. Tabs copied with
   `cloneNode(true)` after the component had wired them also kept the ids
   it wrote on the headings. The console now says "has an id that another
@@ -129,14 +131,21 @@ something until the version itself is out, and says so the same way.
   gives the imports under an npm alias.** It gave the text for a project
   without the package in both cases. With `"ui": "npm:@lo-tek/interfaces@1"`
   alone it lists the imports of the original as `ui/…`, and says that the
-  copy imports the package by its own name. A `package.json` that begins
-  with a byte order mark is read, as Node reads it.
+  copy of a web component imports the package by its own name. A
+  `package.json` that begins with a byte order mark is read, as Node reads
+  it. The project is read from the folder the copy goes to, so in a
+  monorepo `--out=apps/web/src/ui` run from the root finds the app's
+  `package.json`.
 - **The snippets and live templates make every id in a recipe a place to
   fill in.** The generator now stops on an id, or an attribute that points
   to one, written in another way than `id="codename"`, which stayed in the
-  template as text. It no longer takes `data-id` for an id, and finds an id
-  written right after the quote of the attribute before it. No recipe had
-  any of these.
+  template as text, and on two ids that make one live-template variable
+  (`code-x` and `code_x`) or one IntelliJ keeps for itself (`END`). It
+  follows an id in a list across lines or after a tab, and in `itemref`,
+  `anchor` and `interestfor`, finds an id written right after the quote of
+  the attribute before it, and no longer takes `data-id`,
+  `data-attr:id` or a tag in a comment for an id. No recipe had any of
+  these.
 
 ## 1.0.0-rc.1 (2026-12-15)
 

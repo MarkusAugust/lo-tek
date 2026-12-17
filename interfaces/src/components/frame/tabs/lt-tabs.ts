@@ -1153,7 +1153,7 @@ export class LtTabs extends HostElement {
     warnAboutMarkup(
       this,
       "has an id that another element on the page has too, on a panel or " +
-        "on the heading that names it. A tab then shows the other panel, or " +
+        "on the heading that names it. A tab then leads to the other panel, or " +
         "a panel is named after the other heading. Give each panel an id of " +
         "its own. Tabs copied with cloneNode(true) after the component wired " +
         "them also carry the ids it wrote on the headings: make the copy " +

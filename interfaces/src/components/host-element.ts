@@ -710,8 +710,11 @@ function sentForm(event: Event): HTMLFormElement | null {
       return null
     form = target.form
     submitter = form ? defaultButton(form) : undefined
-    // Enter sends nothing when the default button is disabled.
+    // Enter sends nothing when the default button is disabled, nor in a
+    // form without one that has more than one field of the kind that
+    // blocks it.
     if (submitter?.disabled) return null
+    if (form && !submitter && blocksEnter(form)) return null
   } else {
     const pressed =
       target instanceof Element ? target.closest("button, input") : null
@@ -748,6 +751,38 @@ function submits(
 }
 
 /** The inputs where Enter does not send the form: buttons and files. */
+/**
+ * Whether Enter in a form without a submit button sends nothing: it has
+ * more than one field of the types that block implicit submission.
+ *
+ * Documented: https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#field-that-blocks-implicit-submission
+ */
+function blocksEnter(form: HTMLFormElement): boolean {
+  let fields = 0
+  for (const element of form.elements)
+    if (
+      element instanceof HTMLInputElement &&
+      BLOCKS_IMPLICIT_SUBMISSION.has(element.type)
+    )
+      fields += 1
+  return fields > 1
+}
+
+const BLOCKS_IMPLICIT_SUBMISSION = new Set([
+  "text",
+  "search",
+  "email",
+  "url",
+  "tel",
+  "password",
+  "date",
+  "month",
+  "week",
+  "time",
+  "datetime-local",
+  "number",
+])
+
 const NO_IMPLICIT_SUBMISSION = new Set([
   "button",
   "reset",

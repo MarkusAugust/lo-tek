@@ -2128,6 +2128,15 @@ describe("a form that stops on a field in a panel that is not selected", () => {
       get("note").focus()
       await userEvent.keyboard("{Enter}")
     },
+    // No submit button, and more than one text field: Enter sends nothing.
+    "Enter in a field of a form without a submit button": async (
+      sends: HTMLFormElement,
+    ) => {
+      get("send").remove()
+      get("note").addEventListener("keydown", () => sends.checkValidity())
+      get("note").focus()
+      await userEvent.keyboard("{Enter}")
+    },
   }))
     it(`selects nothing on ${what} when the app asks in the same task`, async () => {
       const sends = form()

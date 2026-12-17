@@ -241,3 +241,42 @@ test("stops on xlink:href to an id written another way", async () => {
     ),
   ).toThrow(/x\.mdx: the HTML recipe writes xlink:href='#icon'/)
 })
+
+test("follows an id in a list across lines or after a tab", async () => {
+  const { withTabstops } = await import("./generate-vocabulary")
+  const body = withTabstops(
+    "x",
+    '<input id="code" aria-describedby="code-help\n    code-error">\n<p id="code-help"></p><p id="code-error"></p>\n<label for="a\tcode">C</label>',
+  )
+  expect(body).toContain('aria-describedby="$2\n    $3"')
+  expect(body).toContain('for="a\t$1"')
+})
+
+test("follows the ids in itemref, anchor and interestfor", async () => {
+  const { withTabstops } = await import("./generate-vocabulary")
+  const body = withTabstops(
+    "x",
+    '<p id="tip"></p><div itemref="tip"></div><div anchor="tip"></div><button interestfor="tip"></button>',
+  )
+  expect(body).not.toMatch(/="tip"/)
+})
+
+test("reads no id in a comment, and leaves data-attr:id alone", async () => {
+  const { htmlRecipeIds, withTabstops } = await import("./generate-vocabulary")
+  expect(
+    htmlRecipeIds("x", '<!-- <input id=codename> -->\n<input id="real">'),
+  ).toEqual(["real"])
+  expect(withTabstops("x", '<input id="real" data-attr:id="real">')).toContain(
+    'data-attr:id="real"',
+  )
+})
+
+test("stops on two ids that make one live-template variable, or one of IntelliJ's own", async () => {
+  const { liveTemplate } = await import("./generate-vocabulary")
+  expect(liveTemplate("x", '<p id="a"></p>').variables).toEqual(["a"])
+  expect(() =>
+    liveTemplate("x", '<p id="code-x"></p><p id="code_x"></p>'),
+  ).toThrow(/x\.mdx: .*code-x.*code_x/)
+  for (const id of ["END", "SELECTION"])
+    expect(() => liveTemplate("x", `<p id="${id}"></p>`)).toThrow(/x\.mdx: /)
+})

@@ -516,6 +516,12 @@ fn listed(items: &[String]) -> String {
 /// what works as it is. Only `lt-*.ts` is a web component.
 fn using_the_copy(plan: &Plan, uses: &Uses, package_name: &str) -> Vec<String> {
     let mut lines = Vec::new();
+    // Only a web component's copy imports the package by name. A CSS
+    // component's script imports what is beside it.
+    let web_component = plan
+        .files
+        .iter()
+        .any(|f| f.name.starts_with("lt-") && f.name.ends_with(".ts"));
     let original = |lines: &mut Vec<String>, under: &str| {
         if !plan.replaced_entries.is_empty() {
             lines.push(String::new());
@@ -537,7 +543,7 @@ fn using_the_copy(plan: &Plan, uses: &Uses, package_name: &str) -> Vec<String> {
         // does not install, and its build stopped on those imports.
         Uses::Alias { name, file } => {
             original(&mut lines, name);
-            if plan.files.iter().any(|f| f.name.ends_with(".ts")) {
+            if web_component {
                 lines.push(String::new());
                 lines.push(format!(
                     "{} has {package_name} under the name {name}, and the copy imports it as {package_name}.",
@@ -558,10 +564,6 @@ fn using_the_copy(plan: &Plan, uses: &Uses, package_name: &str) -> Vec<String> {
         }
         Uses::No => {}
     }
-    let web_component = plan
-        .files
-        .iter()
-        .any(|f| f.name.starts_with("lt-") && f.name.ends_with(".ts"));
     if web_component {
         lines.push(String::new());
         lines.push(format!(
@@ -764,7 +766,7 @@ pub fn run(arguments: &[String]) {
 
     lines.extend(using_the_copy(
         &plan,
-        &crate::package::used_here(),
+        &crate::package::used_at(&target),
         package_name,
     ));
 
@@ -1030,6 +1032,24 @@ mod tests {
         )
         .join("\n");
         assert!(!css_only.contains("What follows"), "{css_only}");
+        // Nor are imports to change under an alias, where the copy has none.
+        let css_alias = using_the_copy(
+            &plan_takeover(
+                &[file(
+                    "src/components/css/tag/tag.ts",
+                    "import { x } from \"../../lotek-shared.js\"\n",
+                )],
+                &entries(),
+                &support(),
+            ),
+            &Uses::Alias {
+                name: "ui".into(),
+                file: std::path::PathBuf::from("package.json"),
+            },
+            "@lo-tek/interfaces",
+        )
+        .join("\n");
+        assert!(!css_alias.contains("Change those imports"), "{css_alias}");
         // A CSS component has nothing to build.
         let css = plan_takeover(
             &[file(

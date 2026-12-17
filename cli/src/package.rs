@@ -104,9 +104,12 @@ fn how_used_from(start: &Path) -> Uses {
     unreadable.map_or(Uses::No, Uses::Unreadable)
 }
 
-/// How the project in the working directory uses the package.
-pub fn used_here() -> Uses {
-    std::env::current_dir().map_or(Uses::No, |here| how_used_from(&here))
+/// How the project that `folder` is in uses the package, with a relative
+/// folder read from the working directory. The folder the copy goes to, and
+/// not the working directory: run from the root of a monorepo with
+/// `--out=apps/web/src/ui`, the app's own `package.json` answers.
+pub fn used_at(folder: &Path) -> Uses {
+    std::env::current_dir().map_or(Uses::No, |here| how_used_from(&here.join(folder)))
 }
 
 /// The folder with the package, if it exists.
@@ -258,6 +261,13 @@ mod tests {
         // A byte order mark, which Windows editors write, and Node and npm read.
         write("\u{feff}{\"dependencies\": {\"@lo-tek/interfaces\": \"1\"}}");
         assert_eq!(how_used_from(&deep), Uses::ByName, "a byte order mark");
+        // The folder the copy goes to answers, also one that does not exist
+        // yet, and not the working directory.
+        assert_eq!(
+            used_at(&root.join("src/ui/suggestion")),
+            Uses::ByName,
+            "the folder"
+        );
         std::fs::remove_dir_all(&root).unwrap();
     }
 }
