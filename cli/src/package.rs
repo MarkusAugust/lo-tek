@@ -31,14 +31,39 @@ fn installed_from(start: &Path) -> Option<PathBuf> {
         .find(|candidate| candidate.is_dir())
 }
 
-/// Whether the project has the package in `node_modules`, from the working
-/// directory upwards. A Kotlin app running the JVM command line has not, and
-/// neither has an app that runs npx without installing the package.
+/// The fields of `package.json` that make a package one the project imports.
+const DEPENDENCIES: &[&str] = &[
+    "dependencies",
+    "devDependencies",
+    "peerDependencies",
+    "optionalDependencies",
+];
+
+/// Whether the project imports the package by name, from `start` upwards: it
+/// is in `node_modules`, or a `package.json` depends on it. Yarn's
+/// Plug'n'Play installs without `node_modules`, and only the second says so
+/// there. A Kotlin app running the JVM command line has neither, and neither
+/// has an app that runs npx without installing the package.
+fn uses_package_from(start: &Path) -> bool {
+    installed_from(start).is_some()
+        || start.ancestors().any(|here| {
+            let Ok(text) = std::fs::read_to_string(here.join("package.json")) else {
+                return false;
+            };
+            let Ok(json) = lotek_core::json::parse(&text) else {
+                return false;
+            };
+            DEPENDENCIES.iter().any(|field| {
+                json.get(field)
+                    .and_then(|listed| listed.get("@lo-tek/interfaces"))
+                    .is_some()
+            })
+        })
+}
+
+/// Whether the project in the working directory imports the package by name.
 pub fn installed_here() -> bool {
-    std::env::current_dir()
-        .ok()
-        .and_then(|here| installed_from(&here))
-        .is_some()
+    std::env::current_dir().is_ok_and(|here| uses_package_from(&here))
 }
 
 /// The folder with the package, if it exists.
@@ -110,6 +135,36 @@ mod tests {
         std::fs::create_dir_all(&package).unwrap();
         std::fs::create_dir_all(root.join(INSTALLED)).unwrap();
         assert_eq!(installed_from(&deep), Some(package), "the nearest wins");
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// Yarn Plug'n'Play installs without `node_modules`, and the project still
+    /// imports the package by name. `lotek takeover` told such a project that
+    /// the copy needed a build step, and not which imports to remove.
+    #[test]
+    fn a_project_that_depends_on_the_package_uses_it_without_node_modules() {
+        let root = std::env::temp_dir().join(format!("lotek-uses-test-{}", std::process::id()));
+        let deep = root.join("src/pages");
+        std::fs::create_dir_all(&deep).unwrap();
+        let write = |json: &str| std::fs::write(root.join("package.json"), json).unwrap();
+
+        assert!(!uses_package_from(&deep), "nothing at all");
+        for listed in ["dependencies", "devDependencies"] {
+            write(&format!(
+                r#"{{"name": "app", "{listed}": {{"@lo-tek/interfaces": "1.0.0"}}}}"#
+            ));
+            std::fs::write(root.join(".pnp.cjs"), "").unwrap();
+            assert!(uses_package_from(&deep), "{listed}");
+        }
+        // The name elsewhere in the file is not a dependency.
+        write(
+            r#"{"name": "app", "scripts": {"ui": "npx @lo-tek/interfaces check"}, "dependencies": {"vite": "7"}}"#,
+        );
+        assert!(!uses_package_from(&deep), "only in a script");
+        write(r#"{"name": "@lo-tek/interfaces"}"#);
+        assert!(!uses_package_from(&deep), "the package itself");
+        write("not json");
+        assert!(!uses_package_from(&deep), "a file that cannot be read");
         std::fs::remove_dir_all(&root).unwrap();
     }
 }

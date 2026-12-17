@@ -65,6 +65,10 @@ something until the version itself is out, and says so the same way.
 - **`lotek check` judges an empty error text as `trim()` does.** An
   `.lt-error-text` holding only U+FEFF was taken as text, and one holding
   only U+0085 as empty, the other way round from the browser.
+- **`lotek takeover` tells a project on Yarn's Plug'n'Play which imports
+  to remove.** Without `node_modules` it said that the copy needed a build
+  step, as it says to an app that does not import the package. A
+  `package.json` that depends on `@lo-tek/interfaces` now counts too.
 
 ## 1.0.0-rc.1 (2026-12-15)
 
