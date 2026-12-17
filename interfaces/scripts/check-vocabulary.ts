@@ -94,6 +94,16 @@ expect(
   "some",
 )
 expect(
+  // An attribute whose name ends in "id" is no id.
+  "live template, aria-invalid beside an id",
+  liveTemplateIdFindings(
+    template("id=&quot;$codename$&quot; aria-invalid=&quot;false&quot;", [
+      "codename",
+    ]),
+  ).length,
+  "none",
+)
+expect(
   "live template, an id filled in",
   liveTemplateIdFindings(
     template("id=&quot;$codename$&quot;", ["codename"], "codename"),
@@ -515,7 +525,7 @@ function snippetIdFindings(tag: string, text: string): string[] {
 /** The ids in the HTML live templates are variables, and left empty. */
 function liveTemplateIdFindings(xml: string): string[] {
   const out: string[] = []
-  for (const m of xml.matchAll(/id=&quot;([^&]*)&quot;/g))
+  for (const m of xml.matchAll(/\bid=&quot;([^&]*)&quot;/g))
     if (!/^\$[A-Za-z0-9_]+\$$/.test(m[1]))
       out.push(`Live templates have id=&quot;${m[1]}&quot; without a variable`)
   for (const m of xml.matchAll(/defaultValue="([^"]*)"/g))
