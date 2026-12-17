@@ -82,7 +82,7 @@ const CASES: Case[] = [
     selector: ".lt-navigation__list a",
   },
   {
-    rule: '.lt-pagination a:not([aria-current="page"]):hover, .lt-pagination button:hover:not(:disabled):not([aria-current="page"])',
+    rule: '.lt-pagination a:not([aria-current="page"], [aria-disabled="true"]):hover, .lt-pagination button:hover:not(:disabled, [aria-disabled="true"]):not( [aria-current="page"] )',
     markup: `<ul class="lt-pagination"><li><a href="#">1</a></li></ul>`,
     selector: ".lt-pagination a",
   },
@@ -112,12 +112,12 @@ const CASES: Case[] = [
     selector: ".lt-toggle-group__option",
   },
   {
-    rule: ".lt-tabs__list a:hover",
+    rule: '.lt-tabs__list a:hover:where(:not([aria-disabled="true"]))',
     markup: `<ul class="lt-tabs__list"><li><a href="#overview">Overview</a></li></ul><section class="lt-tabs__panel" id="overview">Overview</section>`,
     selector: ".lt-tabs__list a",
   },
   {
-    rule: ".lt-suggestion__option:hover",
+    rule: '.lt-suggestion__option:hover:where(:not([aria-disabled="true"]))',
     markup: `<div><input class="lt-input" /><ul class="lt-suggestion__list"><li class="lt-suggestion__option">Crowbar</li></ul></div>`,
     selector: ".lt-suggestion__option",
   },
