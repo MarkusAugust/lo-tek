@@ -87,12 +87,16 @@ something until the version itself is out, and says so the same way.
     "A", and `&amp` and `&nbsp` are read too, except in an attribute
     before a letter, a digit or `=`, as in `href="?a=1&not=2"`.
   - A `<` in an attribute value is part of it. `id="a<b"` and `id="c<d"`
-    were reported as the same id, and `for="a<x"` found `id="a<b"`.
+    were reported as the same id, `for="a<x"` found `id="a<b"`, and in
+    `<lt-field>` a label with `for="a<b"` was reported as not wired to
+    `<input id="a<b">`.
   - An id list is split after its references are read, so
     `aria-describedby="h&#9;"` points at `h`, as `&#9;` is a tab.
   - A NUL in an attribute is U+FFFD, and nothing in a text.
   - `<?x?>`, `<!x>` and `<![CDATA[x]]>` in a text are comments, as HTML
-    reads them, and an error text holding only one is empty. The text of a
+    reads them, and an error text holding only one is empty. In SVG and
+    MathML `<![CDATA[x]]>` is the text "x", apart from where they let HTML
+    in, such as `<title>` and `<foreignObject>`. The text of a
     `<script>` or a `<style>` in an error text counts, as it does in
     `textContent`.
   - A `<template>` in a `<template>` is not on the page. The content of

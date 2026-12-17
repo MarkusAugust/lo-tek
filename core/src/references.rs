@@ -581,11 +581,25 @@ pub fn page_source_with_comments(text: &[u16]) -> Utf16 {
 fn hidden(text: &[u16], comments: bool) -> Utf16 {
     let mut ends = TagEnds::default();
     let mut ranges: Vec<(usize, usize)> = Vec::new();
+    // The elements open in SVG and MathML, and whether a CDATA section in
+    // each is text: see `cdata_is_text`. Empty in HTML.
+    let mut foreign: Vec<(String, bool)> = Vec::new();
     let mut i = 0;
     while i < text.len() {
         let Some(lt) = find_unit(text, i, LT) else {
             break;
         };
+        // In SVG and MathML `<![CDATA[x]]>` is the text "x", and the rest of
+        // the page knows no CDATA: the brackets are blanked, and a `<` in it
+        // too, so nothing reads a tag there.
+        if foreign.last().is_some_and(|&(_, text)| text) && starts_at(text, lt, "<![CDATA[") {
+            let end = find_at(text, lt + 9, "]]>").unwrap_or(text.len());
+            ranges.push((lt, lt + 9));
+            ranges.push((end, (end + 3).min(text.len())));
+            ranges.extend((lt + 9..end).filter(|&k| text[k] == LT).map(|k| (k, k + 1)));
+            i = (end + 3).min(text.len());
+            continue;
+        }
         if let Some(end) = comment_at(text, lt) {
             if comments {
                 ranges.push((lt, end));
@@ -601,17 +615,35 @@ fn hidden(text: &[u16], comments: bool) -> Utf16 {
             break;
         };
         i = end + 1;
+        let name = lossy(&lowercase(&text[name_start..name_end]));
         if closer {
+            if let Some(at) = foreign.iter().rposition(|(open, _)| *open == name) {
+                foreign.truncate(at);
+            }
             continue;
         }
-        for a in read_attributes(&text[name_end..end], name_end) {
+        let attributes = read_attributes(&text[name_end..end], name_end);
+        for a in &attributes {
             if let Some(v) = &a.value {
                 if v.contains(&LT) {
                     ranges.push((a.value_start, a.value_start + v.len()));
                 }
             }
         }
-        let name = lossy(&lowercase(&text[name_start..name_end]));
+        if (name == "svg" || name == "math" || !foreign.is_empty())
+            && !self_closing(&text[name_end..end])
+        {
+            let inside = foreign.last().is_none_or(|&(_, text)| text);
+            let encoding = attributes
+                .iter()
+                .find(|a| equals(&a.name, "encoding"))
+                .and_then(|a| a.value.as_deref())
+                .map(|v| lossy(&lowercase(v)))
+                .unwrap_or_default();
+            let cdata_text = (name == "svg" || name == "math")
+                || (inside && !integration_point(&name, &encoding));
+            foreign.push((name.clone(), cdata_text));
+        }
         if RAW_TEXT.contains(&name.as_str()) {
             let close = if name == "template" {
                 template_close(text, end + 1)
@@ -629,6 +661,18 @@ fn hidden(text: &[u16], comments: bool) -> Utf16 {
         blank(&mut out[from..to.max(from)]);
     }
     out
+}
+
+/// Whether an element in SVG or MathML lets HTML in, which the HTML standard
+/// calls an integration point: in it a CDATA section is a comment again, as
+/// in HTML. Chromium reads `<svg><text><![CDATA[Save]]></text></svg>` as
+/// "Save", and the same in `<title>` as nothing.
+pub(crate) fn integration_point(name: &str, encoding: &str) -> bool {
+    matches!(
+        name,
+        "title" | "desc" | "foreignobject" | "mi" | "mo" | "mn" | "ms" | "mtext"
+    ) || (name == "annotation-xml"
+        && (encoding == "text/html" || encoding == "application/xhtml+xml"))
 }
 
 /// Where the content of a `<template>` that begins at `from` ends: at the
@@ -1070,23 +1114,30 @@ fn legend_without_required(nodes: &[Node], n: usize, radios: &HashSet<Utf16>) ->
     ))
 }
 
-/// All findings about the wiring on the page, in the order they appear.
-///
-/// `page` is the page as [`page_source`] reads it, and `original` the text it
-/// was made from. `diagnose_page` already has both, and does not make them
-/// again for every call. The elements are read from `page`, and their
-/// attribute values from `original`: `page_source` blanks a value with a `<`
-/// so the vocabulary check sees no tag in it, and `id="a<b"` and `id="c<d"`
-/// were then the same id.
-pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
-    let (mut nodes, items) = walk(page, Reading::Page);
-    for node in &mut nodes {
+/// The attribute values of `nodes`, read from a page as [`page_source`]
+/// gives it, as `original`, the text it was made from, has them.
+/// `page_source` blanks a value with a `<`, so the vocabulary check sees no
+/// tag in it, and `id="a<b"` and `id="c<d"` were then the same id, and
+/// `for="a<b"` found no field.
+pub(crate) fn values_from(nodes: &mut [Node], original: &[u16]) {
+    for node in nodes {
         for a in &mut node.attributes {
             if let Some(v) = &mut a.value {
                 *v = original[a.value_start..a.value_start + v.len()].to_vec();
             }
         }
     }
+}
+
+/// All findings about the wiring on the page, in the order they appear.
+///
+/// `page` is the page as [`page_source`] reads it, and `original` the text it
+/// was made from. `diagnose_page` already has both, and does not make them
+/// again for every call. The elements are read from `page`, and their
+/// attribute values from `original`, see [`values_from`].
+pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
+    let (mut nodes, items) = walk(page, Reading::Page);
+    values_from(&mut nodes, original);
     let mut out = Vec::new();
     let mut ids: HashMap<Utf16, usize> = HashMap::new();
     // The ids a field names in aria-describedby. Only a field: a help text a

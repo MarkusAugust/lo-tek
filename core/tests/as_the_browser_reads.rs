@@ -266,6 +266,20 @@ fn an_error_text_is_empty_as_text_content_sees_it() {
             &["text-not-wired"],
         ),
         (
+            "CDATA in SVG is text",
+            &format!(
+                r#"{FIELD}<p class="lt-error-text"><svg><text><![CDATA[x]]></text></svg></p>"#
+            ),
+            &["text-not-wired"],
+        ),
+        (
+            "CDATA in an SVG title is a comment",
+            &format!(
+                r#"{FIELD}<p class="lt-error-text"><svg><title><![CDATA[x]]></title></svg></p>"#
+            ),
+            &[],
+        ),
+        (
             "a template's content does not",
             &format!(r#"{FIELD}<p class="lt-error-text"><template>x</template></p>"#),
             &[],
@@ -296,4 +310,69 @@ fn a_template_in_a_template_is_not_on_the_page() {
             &["duplicate-id"],
         ),
     ]);
+}
+
+/// Whether the page gives `without-name`.
+fn without_name(body: &str) -> bool {
+    let page = format!(
+        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>x</title></head><body>{body}</body></html>"
+    );
+    diagnose(&utf16(&page), &vocabulary(), None, Reading::Page)
+        .iter()
+        .any(|f| f.rule == "without-name")
+}
+
+#[test]
+fn cdata_in_svg_and_mathml_is_text() {
+    let button =
+        r#"<button type="button" aria-labelledby="t"><svg aria-hidden="true"></svg></button>"#;
+    let mut wrong = Vec::new();
+    for (inside, named) in [
+        // A CDATA section is text in SVG. MathML is left out: the check
+        // finds no name there either way.
+        (r#"<svg><text id="t"><![CDATA[Save]]></text></svg>"#, true),
+        (r#"<svg><g id="t"><![CDATA[Save]]></g></svg>"#, true),
+        // Where SVG lets HTML in, it is a comment, as in HTML.
+        (
+            r#"<svg><title id="t"><![CDATA[Save]]></title></svg>"#,
+            false,
+        ),
+        (
+            r#"<svg><foreignObject><p id="t"><![CDATA[Save]]></p></foreignObject></svg>"#,
+            false,
+        ),
+        (r#"<p id="t"><![CDATA[Save]]></p>"#, false),
+    ] {
+        if without_name(&format!("{button}{inside}")) == named {
+            wrong.push(format!("{inside}: named {named}"));
+        }
+    }
+    assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+}
+
+/// Every rule the page gives.
+fn all_rules(body: &str) -> Vec<&'static str> {
+    let page = format!(
+        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>x</title></head><body>{body}</body></html>"
+    );
+    diagnose(&utf16(&page), &vocabulary(), None, Reading::Page)
+        .into_iter()
+        .map(|f| f.rule)
+        .collect()
+}
+
+#[test]
+fn the_components_read_a_value_with_a_less_than_sign_too() {
+    let mut wrong = Vec::new();
+    for body in [
+        r#"<lt-field><label class="lt-label" for="a<b">A</label><input class="lt-input" id="a<b"></lt-field>"#,
+        r#"<lt-field><label class="lt-label" for="a&#60;b">A</label><input class="lt-input" id="a<b"></lt-field>"#,
+        r#"<lt-popover><button type="button" class="lt-button" aria-controls="p<1" popovertarget="p<1">Open</button><div id="p<1" popover class="lt-popover">Hi</div></lt-popover>"#,
+    ] {
+        let rules = all_rules(body);
+        if !rules.is_empty() {
+            wrong.push(format!("{body}: {rules:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
 }

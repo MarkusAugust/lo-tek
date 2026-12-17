@@ -103,6 +103,7 @@ pub fn diagnose(
     }
     findings.extend(diagnose::diagnose_visible(
         visible,
+        reading.page().then_some(html),
         &boundaries,
         vocabulary,
         styles,

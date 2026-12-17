@@ -2375,13 +2375,16 @@ fn check_needed_parts(
 
 /// All findings in the text, in the order they appear.
 ///
-/// `source` is the text as [`without_hidden`] gives it, and `boundaries`
+/// `source` is the text as [`without_hidden`] gives it, and on a whole page
+/// `original` the text it was made from, whose attribute values the
+/// components are read with, see `references::values_from`. `boundaries`
 /// where React's comments before a boundary still to come were, as
 /// `parts::boundaries_to_come` finds them. On a whole page the
 /// ids the components create themselves are correct; in a template they have
 /// been copied in from DevTools.
 pub fn diagnose_visible(
     source: Utf16,
+    original: Option<&[u16]>,
     boundaries: &[usize],
     vocabulary: &Vocabulary,
     styles: Option<&Styles>,
@@ -2545,7 +2548,11 @@ pub fn diagnose_visible(
         || nested
         || built
     {
-        let nodes = crate::references::tree(&source, reading);
+        let mut nodes = crate::references::tree(&source, reading);
+        // On a whole page, the values as they are written.
+        if let Some(original) = original {
+            crate::references::values_from(&mut nodes, original);
+        }
         let to_come = crate::parts::ToCome::new(&source, &nodes, boundaries);
         findings.extend(check_own_text(
             &source, vocabulary, &nodes, &to_come, reading,
