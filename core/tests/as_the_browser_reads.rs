@@ -277,3 +277,23 @@ fn an_error_text_is_empty_as_text_content_sees_it() {
         ),
     ]);
 }
+
+#[test]
+fn a_template_in_a_template_is_not_on_the_page() {
+    check(&[
+        (
+            "an id in a template in a template",
+            &format!(
+                r#"{FIELD}<template><template><p id="a"></p></template><p id="a"></p></template><p id="a"></p>"#
+            ),
+            &[],
+        ),
+        (
+            "an id after the template is on the page",
+            &format!(
+                r#"{FIELD}<template><template></template></template><p id="a"></p><p id="a"></p>"#
+            ),
+            &["duplicate-id"],
+        ),
+    ]);
+}

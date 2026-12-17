@@ -95,6 +95,9 @@ something until the version itself is out, and says so the same way.
     reads them, and an error text holding only one is empty. The text of a
     `<script>` or a `<style>` in an error text counts, as it does in
     `textContent`.
+  - A `<template>` in a `<template>` is not on the page. The content of
+    the outer one ended at the first `</template>`, and an id after it was
+    reported as a second one.
 - **A form sent without validation no longer moves the reader to a tab or
   a record.** With `formnovalidate` on the button that sent it, or
   `novalidate` on the form, an app's own `checkValidity()` in its `submit`

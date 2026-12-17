@@ -613,7 +613,12 @@ fn hidden(text: &[u16], comments: bool) -> Utf16 {
         }
         let name = lossy(&lowercase(&text[name_start..name_end]));
         if RAW_TEXT.contains(&name.as_str()) {
-            let close = raw_close(text, end + 1, &name).unwrap_or(text.len());
+            let close = if name == "template" {
+                template_close(text, end + 1)
+            } else {
+                raw_close(text, end + 1, &name)
+            }
+            .unwrap_or(text.len());
             ranges.push((end + 1, close));
             i = close;
         }
@@ -624,6 +629,36 @@ fn hidden(text: &[u16], comments: bool) -> Utf16 {
         blank(&mut out[from..to.max(from)]);
     }
     out
+}
+
+/// Where the content of a `<template>` that begins at `from` ends: at the
+/// `</template>` that closes it, past those of the templates in it. With the
+/// first one, the rest of a template in a template was read as part of the
+/// page, and its ids as ids there.
+fn template_close(t: &[u16], from: usize) -> Option<usize> {
+    let mut depth = 0usize;
+    let mut i = from;
+    while let Some(lt) = find_unit(t, i, LT) {
+        if let Some(end) = comment_at(t, lt) {
+            i = end;
+            continue;
+        }
+        i = lt + 1;
+        let Some((closer, name_start, name_end)) = tag_at(t, lt) else {
+            continue;
+        };
+        if !equals(&lowercase(&t[name_start..name_end]), "template") {
+            continue;
+        }
+        if !closer {
+            depth += 1;
+        } else if depth == 0 {
+            return Some(lt);
+        } else {
+            depth -= 1;
+        }
+    }
+    None
 }
 
 /// `</name\s*>` from `from`.
