@@ -39,31 +39,68 @@ const DEPENDENCIES: &[&str] = &[
     "optionalDependencies",
 ];
 
-/// Whether the project imports the package by name, from `start` upwards: it
-/// is in `node_modules`, or a `package.json` depends on it. Yarn's
-/// Plug'n'Play installs without `node_modules`, and only the second says so
-/// there. A Kotlin app running the JVM command line has neither, and neither
-/// has an app that runs npx without installing the package.
-fn uses_package_from(start: &Path) -> bool {
-    installed_from(start).is_some()
-        || start.ancestors().any(|here| {
-            let Ok(text) = std::fs::read_to_string(here.join("package.json")) else {
-                return false;
-            };
-            let Ok(json) = lotek_core::json::parse(&text) else {
-                return false;
-            };
-            DEPENDENCIES.iter().any(|field| {
-                json.get(field)
-                    .and_then(|listed| listed.get("@lo-tek/interfaces"))
-                    .is_some()
-            })
-        })
+/// How the project uses the package, as far as the command line can tell.
+#[derive(Debug, PartialEq)]
+pub enum Uses {
+    /// It imports it by name: it is in `node_modules`, or a `package.json`
+    /// depends on it. Yarn's Plug'n'Play installs without `node_modules`, and
+    /// only the second says so there.
+    ByName,
+    /// A `package.json` has it under another name, as `"ui":
+    /// "npm:@lo-tek/interfaces@1"`, and the project imports it as `ui`.
+    Alias { name: String, file: PathBuf },
+    /// Nothing says so, and a `package.json` on the way is not JSON, so the
+    /// command line could not tell.
+    Unreadable(PathBuf),
+    /// Nothing says so. A Kotlin app running the JVM command line has
+    /// neither, and neither has an app that runs npx without installing the
+    /// package.
+    No,
 }
 
-/// Whether the project in the working directory imports the package by name.
-pub fn installed_here() -> bool {
-    std::env::current_dir().is_ok_and(|here| uses_package_from(&here))
+/// How the project uses the package, from `start` upwards. The nearest
+/// `package.json` that names it answers.
+fn how_used_from(start: &Path) -> Uses {
+    if installed_from(start).is_some() {
+        return Uses::ByName;
+    }
+    let mut unreadable = None;
+    for here in start.ancestors() {
+        let file = here.join("package.json");
+        let Ok(text) = std::fs::read_to_string(&file) else {
+            continue;
+        };
+        let Ok(json) = lotek_core::json::parse(&text) else {
+            unreadable.get_or_insert(file);
+            continue;
+        };
+        for field in DEPENDENCIES {
+            let Some(listed) = json.get(field).and_then(|l| l.as_object()) else {
+                continue;
+            };
+            for (name, version) in listed {
+                if name == "@lo-tek/interfaces" {
+                    return Uses::ByName;
+                }
+                // npm's alias: `npm:<name>@<version>`, or without a version.
+                let aliased = version
+                    .as_str()
+                    .and_then(|v| v.strip_prefix("npm:@lo-tek/interfaces"));
+                if aliased.is_some_and(|rest| rest.is_empty() || rest.starts_with('@')) {
+                    return Uses::Alias {
+                        name: name.clone(),
+                        file,
+                    };
+                }
+            }
+        }
+    }
+    unreadable.map_or(Uses::No, Uses::Unreadable)
+}
+
+/// How the project in the working directory uses the package.
+pub fn used_here() -> Uses {
+    std::env::current_dir().map_or(Uses::No, |here| how_used_from(&here))
 }
 
 /// The folder with the package, if it exists.
@@ -148,23 +185,65 @@ mod tests {
         std::fs::create_dir_all(&deep).unwrap();
         let write = |json: &str| std::fs::write(root.join("package.json"), json).unwrap();
 
-        assert!(!uses_package_from(&deep), "nothing at all");
+        assert!(!(how_used_from(&deep) == Uses::ByName), "nothing at all");
         for listed in ["dependencies", "devDependencies"] {
             write(&format!(
                 r#"{{"name": "app", "{listed}": {{"@lo-tek/interfaces": "1.0.0"}}}}"#
             ));
             std::fs::write(root.join(".pnp.cjs"), "").unwrap();
-            assert!(uses_package_from(&deep), "{listed}");
+            assert!((how_used_from(&deep) == Uses::ByName), "{listed}");
         }
         // The name elsewhere in the file is not a dependency.
         write(
             r#"{"name": "app", "scripts": {"ui": "npx @lo-tek/interfaces check"}, "dependencies": {"vite": "7"}}"#,
         );
-        assert!(!uses_package_from(&deep), "only in a script");
+        assert!(!(how_used_from(&deep) == Uses::ByName), "only in a script");
         write(r#"{"name": "@lo-tek/interfaces"}"#);
-        assert!(!uses_package_from(&deep), "the package itself");
+        assert!(
+            !(how_used_from(&deep) == Uses::ByName),
+            "the package itself"
+        );
         write("not json");
-        assert!(!uses_package_from(&deep), "a file that cannot be read");
+        assert!(
+            !(how_used_from(&deep) == Uses::ByName),
+            "a file that cannot be read"
+        );
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// A `package.json` that is not JSON, or that has the package under
+    /// another name, gave the text for a project without it, and did not
+    /// say why.
+    #[test]
+    fn says_why_when_a_package_json_cannot_be_read_or_names_the_package_otherwise() {
+        let root = std::env::temp_dir().join(format!("lotek-how-test-{}", std::process::id()));
+        let deep = root.join("src/pages");
+        std::fs::create_dir_all(&deep).unwrap();
+        let file = root.join("package.json");
+        let write = |json: &str| std::fs::write(&file, json).unwrap();
+
+        assert_eq!(how_used_from(&deep), Uses::No, "nothing at all");
+        write(r#"{"dependencies": {"@lo-tek/interfaces": "1.0.0"}}"#);
+        assert_eq!(how_used_from(&deep), Uses::ByName, "by name");
+        write("{\"dependencies\": {\"@lo-tek/interfaces\": \"1.0.0\",}}");
+        assert_eq!(
+            how_used_from(&deep),
+            Uses::Unreadable(file.clone()),
+            "a comma too many"
+        );
+        for alias in ["npm:@lo-tek/interfaces@1", "npm:@lo-tek/interfaces"] {
+            write(&format!(r#"{{"dependencies": {{"ui": "{alias}"}}}}"#));
+            assert_eq!(
+                how_used_from(&deep),
+                Uses::Alias {
+                    name: "ui".into(),
+                    file: file.clone()
+                },
+                "{alias}"
+            );
+        }
+        write(r#"{"dependencies": {"ui": "npm:@lo-tek/interfaces-extra@1"}}"#);
+        assert_eq!(how_used_from(&deep), Uses::No, "another package");
         std::fs::remove_dir_all(&root).unwrap();
     }
 }

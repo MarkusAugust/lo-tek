@@ -33,6 +33,7 @@
 //! `package.rs`), so the copy is of the version the project uses.
 
 use crate::output::{error, fail, shown};
+use crate::package::Uses;
 use crate::{unknown_flags, value_flags, without_value, Arguments, Flag};
 use lotek_core::json::{parse, Json};
 use lotek_core::takeover::{fragment, own_names, rename, renamed};
@@ -513,17 +514,49 @@ fn listed(items: &[String]) -> String {
 /// original comes from `defineLt()`. There the copy of a web component is
 /// TypeScript the project has nothing to build, and the output says so, and
 /// what works as it is. Only `lt-*.ts` is a web component.
-fn using_the_copy(plan: &Plan, installed: bool, package_name: &str) -> Vec<String> {
+fn using_the_copy(plan: &Plan, uses: &Uses, package_name: &str) -> Vec<String> {
     let mut lines = Vec::new();
-    if installed {
+    let original = |lines: &mut Vec<String>, under: &str| {
         if !plan.replaced_entries.is_empty() {
             lines.push(String::new());
             lines.push(
                 "These imports load the original, and can be removed when nothing uses it:".into(),
             );
-            lines.extend(plan.replaced_entries.iter().map(|e| format!("  {e}")));
+            lines.extend(plan.replaced_entries.iter().map(|e| {
+                let path = e.strip_prefix(package_name).unwrap_or(e);
+                format!("  {under}{path}")
+            }));
         }
-        return lines;
+    };
+    match uses {
+        Uses::ByName => {
+            original(&mut lines, package_name);
+            return lines;
+        }
+        // The copy imports the package by its own name, which an alias
+        // does not install, and its build stopped on those imports.
+        Uses::Alias { name, file } => {
+            original(&mut lines, name);
+            if plan.files.iter().any(|f| f.name.ends_with(".ts")) {
+                lines.push(String::new());
+                lines.push(format!(
+                    "{} has {package_name} under the name {name}, and the copy imports it as {package_name}.",
+                    shown(&file.display().to_string())
+                ));
+                lines.push(format!(
+                    "Change those imports to {name}, or add the package under its own name."
+                ));
+            }
+            return lines;
+        }
+        Uses::Unreadable(file) => {
+            lines.push(String::new());
+            lines.push(format!(
+                "{} is not JSON, so it is not clear whether the project uses {package_name}. What follows is for a project without it.",
+                shown(&file.display().to_string())
+            ));
+        }
+        Uses::No => {}
     }
     let web_component = plan
         .files
@@ -731,7 +764,7 @@ pub fn run(arguments: &[String]) {
 
     lines.extend(using_the_copy(
         &plan,
-        crate::package::installed_here(),
+        &crate::package::used_here(),
         package_name,
     ));
 
@@ -947,7 +980,7 @@ mod tests {
             &entries(),
             &support(),
         );
-        let without = using_the_copy(&plan, false, "@lo-tek/interfaces").join("\n");
+        let without = using_the_copy(&plan, &Uses::No, "@lo-tek/interfaces").join("\n");
         assert!(
             !without.contains("@lo-tek/interfaces/suggestion"),
             "{without}"
@@ -956,8 +989,32 @@ mod tests {
         assert!(without.contains("build step"), "{without}");
         assert!(without.contains("stylesheet"), "{without}");
         // In an npm project the imports of the original are there to remove.
-        let with = using_the_copy(&plan, true, "@lo-tek/interfaces").join("\n");
+        let with = using_the_copy(&plan, &Uses::ByName, "@lo-tek/interfaces").join("\n");
         assert!(with.contains("These imports load the original"), "{with}");
+        // Under an alias the project imports the original by the alias, and
+        // the copy's imports of the package by name do not resolve.
+        let package_json = std::path::PathBuf::from("package.json");
+        let aliased = using_the_copy(
+            &plan,
+            &Uses::Alias {
+                name: "ui".into(),
+                file: package_json.clone(),
+            },
+            "@lo-tek/interfaces",
+        )
+        .join("\n");
+        assert!(aliased.contains("  ui/suggestion"), "{aliased}");
+        assert!(aliased.contains("under the name ui"), "{aliased}");
+        assert!(aliased.contains("Change those imports to ui"), "{aliased}");
+        // A package.json that is not JSON is named, and then the text for a
+        // project without the package follows.
+        let unreadable =
+            using_the_copy(&plan, &Uses::Unreadable(package_json), "@lo-tek/interfaces").join("\n");
+        assert!(
+            unreadable.contains("package.json is not JSON"),
+            "{unreadable}"
+        );
+        assert!(unreadable.contains("build step"), "{unreadable}");
         // A CSS component has nothing to build.
         let css = plan_takeover(
             &[file(
@@ -968,7 +1025,7 @@ mod tests {
             &support(),
         );
         assert_eq!(
-            using_the_copy(&css, false, "@lo-tek/interfaces"),
+            using_the_copy(&css, &Uses::No, "@lo-tek/interfaces"),
             Vec::<String>::new()
         );
     }
