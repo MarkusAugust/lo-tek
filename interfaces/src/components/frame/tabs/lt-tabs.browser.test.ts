@@ -599,6 +599,59 @@ describe("lt-tabs wires bare structure", () => {
     }
   })
 
+  /*
+   * A copy of tabs the component has wired, made with `cloneNode(true)`,
+   * with the panels' ids and the links changed by the app, as it must. The
+   * id the component wrote on each heading came along, so two headings had
+   * it, and the copy's panels were named by the first tabs' headings. The
+   * copy is not wired again, as a copied suggestion is not: an id the
+   * component did not write on that element is the markup's. It says so.
+   */
+  it("warns about a heading id that a copy of the tabs carries", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    try {
+      mount(`<div id="first">${BARE}</div>`)
+      await paint()
+      const copy = (document.querySelector("lt-tabs") as HTMLElement).cloneNode(
+        true,
+      ) as HTMLElement
+      for (const panel of copy.querySelectorAll(".lt-tabs__panel"))
+        panel.id = `copy-${panel.id}`
+      for (const link of copy.querySelectorAll<HTMLAnchorElement>(
+        ".lt-tabs__list a",
+      ))
+        link.setAttribute("href", `#copy-${link.hash.slice(1)}`)
+      document.body.append(copy)
+      await paint()
+      await paint()
+
+      const heading = copy.querySelector("h2") as HTMLElement
+      expect(
+        document.querySelectorAll(`#${CSS.escape(heading.id)}`).length,
+      ).toBe(2)
+      expect(
+        warn.mock.calls.some((k) =>
+          String(k[0]).includes("has an id that another element"),
+        ),
+      ).toBe(true)
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+
+  it("warns about nothing in tabs the server wrote without ids on the headings", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    try {
+      mount(BARE)
+      await paint()
+      await paint()
+
+      expect(warn).not.toHaveBeenCalled()
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+
   it("uses the tab's text as the name when the panel has no heading", async () => {
     mount(BARE.replaceAll(/<h2>[^<]*<\/h2>/g, ""))
     await paint()

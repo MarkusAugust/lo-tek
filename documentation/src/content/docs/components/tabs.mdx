@@ -327,6 +327,7 @@ See [Customising](../../customising/).
 | The console says "has tabs without a panel" | A link leads to an id that does not exist. Write it on the panel |
 | The console says "has a tab without href" | `role="tab"` is on something that is not a link. Use `<a href="#attachments">` |
 | The console says "has a tab list without a name" | Write `aria-label` on the list |
+| The console says "has an id that another element on the page has too" | The tabs were copied with `cloneNode(true)` after the web component had wired them, and the copy carries the ids it wrote on the headings. Make new tabs from a `<template>` or from the server's markup |
 | React reports a mismatch on the tabs | They are written by hand, or with `lt` from `@lo-tek/interfaces`. Use `lt.tabs()` from `@lo-tek/interfaces/react` |
 | In React, a shared link opens the first tab | The server does not see the part of the address after `#`. Read `location.hash` before you call `defineLtTabs()`, since the web component changes the address to the selected tab. Pass the number of the tab as `selected` from an effect |
 | Find in page does not find the text in the hidden panels | The server has written only `hidden`. Write `hidden="until-found"`. React 19 cannot write it, so there the search does not reach them |
