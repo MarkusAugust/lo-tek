@@ -171,3 +171,51 @@ test("leaves no pointer at an id that a snippet or a live template made a place 
   }
   expect(left).toEqual([])
 })
+
+/*
+ * The ids an HTML recipe gives, which a snippet and a live template make
+ * places to fill in. Only `id="…"` was read: an id written another way
+ * stayed in the template as text, so the template inserted twice gave two
+ * elements one id, and `data-id="…"` became a place to fill in.
+ */
+test("reads the ids of an HTML recipe, and not data-id", async () => {
+  const { htmlRecipeIds } = await import("./generate-vocabulary")
+  expect(
+    htmlRecipeIds(
+      "x",
+      '<label for="codename">Codename</label>\n<input id="codename" data-id="row-7" aria-invalid="false">',
+    ),
+  ).toEqual(["codename"])
+})
+
+for (const written of [
+  "id='codename'",
+  "id=codename",
+  'id = "codename"',
+  'ID="codename"',
+])
+  test(`stops on an id written as ${written}, which would stay in the template as text`, async () => {
+    const { htmlRecipeIds } = await import("./generate-vocabulary")
+    expect(() =>
+      htmlRecipeIds("x", `<input class="lt-input" ${written} type="text">`),
+    ).toThrow(/x\.mdx: the HTML recipe writes /)
+  })
+
+test("stops on a pointer to an id written another way, which would point at nothing", async () => {
+  const { htmlRecipeIds } = await import("./generate-vocabulary")
+  expect(() =>
+    htmlRecipeIds(
+      "x",
+      "<label for='codename'>Codename</label><input id=\"codename\">",
+    ),
+  ).toThrow(/x\.mdx: the HTML recipe writes for='codename'/)
+})
+
+test("makes no place to fill in of data-id in a snippet or a live template", async () => {
+  const { snippets, liveTemplates } = await import("./generate-vocabulary")
+  const bodies = [
+    ...Object.values(snippets()).map((s) => s.body.join("\n")),
+    liveTemplates(),
+  ].join("\n")
+  expect(bodies).not.toMatch(/data-id="\$/)
+})

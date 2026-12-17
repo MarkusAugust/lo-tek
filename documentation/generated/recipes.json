@@ -6458,6 +6458,8 @@
         "role=\"tab\"",
         "<a href=\"#attachments\">",
         "aria-label",
+        "cloneNode(true)",
+        "<template>",
         "lt",
         "@lo-tek/interfaces",
         "lt.tabs()",

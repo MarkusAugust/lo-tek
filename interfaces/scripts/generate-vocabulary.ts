@@ -245,15 +245,46 @@ const escapeRegex = (text: string) =>
   text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 /**
- * The ids in a recipe, in order, and everything that points to each of them.
+ * The ids in a recipe, in order.
  *
  * Since v6 the id is what the template writes itself: `for` on the label and
  * `id` on the field, `href` on the tab and `id` on the panel. In a snippet
  * each id becomes a tab stop, and the pointers mirror it, so it is typed once.
+ *
+ * Stops on an id, or an attribute that points to one, written in any other
+ * way than `id="codename"`. Only that form is made a place to fill in, and
+ * the rest is an id to the browser too: `id='codename'`, `id=codename`,
+ * `id = "codename"` and `ID="codename"` stayed in the template as text, so
+ * the template inserted twice gave two elements one id.
  */
-function idsIn(body: string): string[] {
-  return [...new Set([...body.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]))]
+export function htmlRecipeIds(slug: string, body: string): string[] {
+  const ids: string[] = []
+  for (const [, attributes] of body.matchAll(START_TAG))
+    for (const [whole, name] of attributes.matchAll(ATTRIBUTE)) {
+      const lower = name.toLowerCase()
+      const pointer = lower === "href" || ID_POINTERS.includes(lower)
+      if (lower !== "id" && !pointer) continue
+      const written = whole.trim()
+      const plain = /^([a-z-]+)="([^"]*)"$/.exec(written)
+      if (!plain || plain[1] !== lower || (lower === "id" && plain[2] === ""))
+        throw new Error(
+          `${slug}.mdx: the HTML recipe writes ${written}. The snippets and live templates make an id a place to fill in, and follow it where it is pointed to, only when it is written as id="codename" or for="codename": the name in lower case, then = and the value in double quotes.`,
+        )
+      if (lower === "id") ids.push(plain[2])
+    }
+  return [...new Set(ids)]
 }
+
+/**
+ * A start tag and its attributes. A quoted value may hold `>`, as in a
+ * Datastar expression.
+ */
+const START_TAG =
+  /<[A-Za-z][\w-]*((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>/g
+
+/** One attribute in a start tag, and its name. */
+const ATTRIBUTE =
+  /\s+([^\s"'>/=]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g
 
 /**
  * The attributes that point to an id: every one in HTML and ARIA that takes
@@ -285,7 +316,8 @@ const ID_POINTERS = [
 function mirror(body: string, id: string, place: string): string {
   return body
     .replace(
-      new RegExp(`\\b(${ID_POINTERS.join("|")})="([^"]*)"`, "g"),
+      // Not `data-for`: the name stands alone, as `id` does above.
+      new RegExp(`(?<![\\w-])(${ID_POINTERS.join("|")})="([^"]*)"`, "g"),
       (whole, attribute: string, value: string) => {
         const ids = value.split(" ")
         if (!ids.includes(id)) return whole
@@ -293,7 +325,7 @@ function mirror(body: string, id: string, place: string): string {
       },
     )
     .replace(
-      new RegExp(`\\bhref="#${escapeRegex(id)}"`, "g"),
+      new RegExp(`(?<![\\w-])href="#${escapeRegex(id)}"`, "g"),
       () => `href="#${place}"`,
     )
 }
@@ -307,12 +339,12 @@ function mirror(body: string, id: string, place: string): string {
  * same id are matched wrongly by a morph. An empty id is a mistake you see:
  * `lotek check` reports that the label is not wired to the field.
  */
-function withTabstops(body: string): string {
+function withTabstops(slug: string, body: string): string {
   let out = body
-  idsIn(body).forEach((id, i) => {
+  htmlRecipeIds(slug, body).forEach((id, i) => {
     const n = i + 1
     out = out.replace(
-      new RegExp(`\\bid="${escapeRegex(id)}"`, "g"),
+      new RegExp(`(?<![\\w-])id="${escapeRegex(id)}"`, "g"),
       () => `id="$${n}"`,
     )
     out = mirror(out, id, `$${n}`)
@@ -330,7 +362,7 @@ export function snippets() {
     const body = recipe(element).split("\n").map(escapeSnippet).join("\n")
     out[element.tag] = {
       prefix: element.tag,
-      body: withTabstops(body).split("\n"),
+      body: withTabstops(element.slug, body).split("\n"),
       description: element.description,
     }
   }
@@ -482,10 +514,10 @@ export function liveTemplates(): string {
       .replace(/\n/g, "&#10;")
   const templates = elements.map((element) => {
     let body = recipe(element).replace(/\$/g, "$$$$")
-    const variables = idsIn(body).map((id) => {
+    const variables = htmlRecipeIds(element.slug, body).map((id) => {
       const name = id.replace(/[^A-Za-z0-9_]/g, "_")
       body = body.replace(
-        new RegExp(`\\bid="${escapeRegex(id)}"`, "g"),
+        new RegExp(`(?<![\\w-])id="${escapeRegex(id)}"`, "g"),
         () => `id="$${name}$"`,
       )
       body = mirror(body, id, `$${name}$`)
