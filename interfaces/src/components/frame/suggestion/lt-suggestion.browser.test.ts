@@ -2171,6 +2171,33 @@ describe("lt-suggestion chooses correctly", () => {
     expect(input.value).toBe("Corkscrew")
   })
 
+  it("shows an option with aria-disabled as one that cannot be chosen", async () => {
+    // It looked like the others, also under the mouse, while the arrow keys
+    // skipped it and a press did nothing.
+    mount(
+      WITH_CODE.replace(
+        '<li data-value="LDG-101">Glasscutter</li>',
+        '<li data-value="LDG-101" aria-disabled="true">Glasscutter</li>',
+      ),
+    )
+    await paint()
+    const { input, options } = parts()
+    input.focus()
+    press(input, "ArrowDown")
+    await waitForPaint()
+    const [disabled, enabled] = [options[0], options[2]]
+    const look = (element: Element) => {
+      const style = getComputedStyle(element)
+      return `${style.color} ${style.backgroundColor} ${style.cursor}`
+    }
+    const still = look(disabled)
+    expect(still).not.toBe(look(enabled))
+
+    await userEvent.hover(disabled)
+    await waitForPaint()
+    expect(look(disabled)).toBe(still)
+  })
+
   it("does not open the list or change the value in a readonly field", async () => {
     mount(
       WITH_CODE.replace('name="breaker-text"', 'name="breaker-text" readonly'),

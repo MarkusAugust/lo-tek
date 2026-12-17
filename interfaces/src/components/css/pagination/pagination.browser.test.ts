@@ -1,6 +1,7 @@
 /// <reference path="../../../types/css.d.ts" />
 
 import { beforeEach, describe, expect, it } from "vitest"
+import { userEvent } from "vitest/browser"
 
 import {
   expectNoAccessibilityViolations,
@@ -78,5 +79,22 @@ describe("lt-pagination with a disabled “Next”", () => {
     expect(box("next").height).toBe(box("link").height)
     expect(box("next").width).toBeGreaterThanOrEqual(box("link").width)
     expect(textColor("next")).not.toBe(textColor("link"))
+  })
+
+  it("gives a link with aria-disabled no surface under the mouse", async () => {
+    // The page shows a `<span>`, but a link with `aria-disabled` got the
+    // surface of a link that works.
+    mount(`
+      <nav class="lt-pagination" aria-label="Pages">
+        <ul>
+          <li><a role="link" aria-disabled="true" id="next">Next</a></li>
+        </ul>
+      </nav>
+    `)
+    const next = document.getElementById("next") as HTMLElement
+    const still = getComputedStyle(next).backgroundColor
+    await userEvent.hover(next)
+    await waitForPaint()
+    expect(getComputedStyle(next).backgroundColor).toBe(still)
   })
 })

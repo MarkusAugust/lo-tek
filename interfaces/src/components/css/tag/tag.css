@@ -51,6 +51,13 @@
     cursor: not-allowed;
   }
 
+  /* Disabled, a pressed tag had the surface, edge and text of one that is
+     not, and the reader could not see which was chosen. The ring is the one
+     `button.css` gives a pressed button that is disabled. */
+  .lt-tag[aria-pressed="true"]:is(:disabled, [aria-disabled="true"]) {
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
+
   /* High contrast: the selected tag differs only by colour. System colours
      get through where ours do not. Adjusted, Chromium paints a plate in the
      page's colour behind the text, which is often that of the text. */

@@ -586,6 +586,20 @@ describe("lt-tabs wires bare structure", () => {
     expect(p.map((x) => x.id)).toEqual(["claim", "attachments", "messages"])
   })
 
+  it("gives a tab with aria-disabled no surface under the mouse", async () => {
+    // It got the surface of a tab that can be selected, and the arrow keys
+    // pass it over.
+    mount(
+      BARE.replace('<a href="#attachments">', '<a href="#attachments" aria-disabled="true">'),
+    )
+    await paint()
+    const tab = bareParts().links[1]
+    const still = getComputedStyle(tab).backgroundColor
+    await userEvent.hover(tab)
+    await waitForPaint()
+    expect(getComputedStyle(tab).backgroundColor).toBe(still)
+  })
+
   it("names the panel from the heading in it", async () => {
     mount(BARE)
     await paint()

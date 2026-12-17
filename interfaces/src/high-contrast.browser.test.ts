@@ -703,6 +703,13 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
         </ul>`,
       ],
       [
+        "suggestion",
+        `<ul class="lt-suggestion__list">
+          <li class="lt-suggestion__option" id="on">Crowbar</li>
+          <li class="lt-suggestion__option" aria-disabled="true" id="off">Lockjaw</li>
+        </ul>`,
+      ],
+      [
         "pagination",
         `<nav class="lt-pagination"><ul>
           <li><a href="#" id="on">Next</a></li>
