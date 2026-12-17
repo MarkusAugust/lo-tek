@@ -91,10 +91,11 @@ something until the version itself is out, and says so the same way.
   when the frame scrolled. The other components in `frame/` already did
   this.
 - **A disabled field, select and tab look disabled in high contrast
-  mode.** `.lt-input`, `.lt-textarea` and `.lt-select` with `disabled` or
-  `aria-disabled="true"`, and a tab with `aria-disabled="true"`, kept the
-  colours of one that works, since the browser gives `GrayText` to none of
-  them. They are now `GrayText`, as a disabled button is.
+  mode.** `.lt-input`, `.lt-textarea` and `.lt-select` with
+  `aria-disabled="true"`, `.lt-input` with `disabled` in Chromium, and a
+  tab with `aria-disabled="true"` kept the colours of one that works, with
+  a state such as `data-state="invalid"` too. They are now `GrayText`, as
+  a disabled button is.
 - **A selectable tag under the mouse keeps its edge when it is disabled,
   and in high contrast mode when it is pressed.** The hover rule weighed
   more than both, so a disabled tag got the edge of one that can be

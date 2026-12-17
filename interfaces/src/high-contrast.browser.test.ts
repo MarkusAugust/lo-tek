@@ -673,10 +673,27 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
         `<input class="lt-input" value="Vex" id="on" />
         <input class="lt-input" value="Vex" disabled id="off" />`,
       ],
+      // With a state, as on a field that was wrong when its form was
+      // disabled during submission.
       [
-        "disabled select",
-        `<select class="lt-select" id="on"><option>Sector 222</option></select>
-        <select class="lt-select" disabled id="off"><option>Sector 222</option></select>`,
+        "disabled invalid field",
+        `<input class="lt-input" value="Vex" data-state="invalid" id="on" />
+        <input class="lt-input" value="Vex" data-state="invalid" disabled id="off" />`,
+      ],
+      [
+        "aria-disabled field with success",
+        `<input class="lt-input" value="Vex" data-state="success" id="on" />
+        <input class="lt-input" value="Vex" data-state="success" aria-disabled="true" id="off" />`,
+      ],
+      [
+        "aria-disabled invalid text area",
+        `<textarea class="lt-textarea" data-state="invalid" id="on">Vault 7</textarea>
+        <textarea class="lt-textarea" data-state="invalid" aria-disabled="true" id="off">Vault 7</textarea>`,
+      ],
+      [
+        "aria-disabled invalid select",
+        `<select class="lt-select" data-state="invalid" id="on"><option>Sector 222</option></select>
+        <select class="lt-select" data-state="invalid" aria-disabled="true" id="off"><option>Sector 222</option></select>`,
       ],
       [
         "tab",
@@ -702,6 +719,9 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
       const gray = style("probe").color
       expect(style("off").color, name).toBe(gray)
       expect(style("on").color, name).not.toBe(gray)
+      // A field's edge is what shows where it is.
+      if (/field|text area|select/.test(name))
+        expect(style("off").borderTopColor, name).toBe(gray)
       checked += 1
     }
     expect(checked).toBe(PAIRS.length)
