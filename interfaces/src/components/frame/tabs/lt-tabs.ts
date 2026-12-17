@@ -1152,11 +1152,12 @@ export class LtTabs extends HostElement {
     // wrong whoever wrote it, so the warning is never a false alarm.
     warnAboutMarkup(
       this,
-      "has an id that another element on the page has too, as a copy " +
-        "made with cloneNode(true) of tabs the component has wired does. " +
-        "A tab then shows the other tabs' panel, or a panel is named after " +
-        "their heading. Make new tabs from a <template> or from the " +
-        "server's markup.",
+      "has an id that another element on the page has too, on a panel or " +
+        "on the heading that names it. A tab then shows the other panel, or " +
+        "a panel is named after the other heading. Give each panel an id of " +
+        "its own. Tabs copied with cloneNode(true) after the component wired " +
+        "them also carry the ids it wrote on the headings: make the copy " +
+        "from the server's markup or a <template> instead.",
       () => this.sharesAnId(),
     )
 

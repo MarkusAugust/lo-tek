@@ -82,6 +82,10 @@
       background-color: GrayText;
       border-color: GrayText;
       color: Canvas;
+      /* The plate says it, and the ring outside the mode would be drawn
+         here too, since the pressed rule turns the adjustment off. A
+         pressed button that is disabled has none in the mode either. */
+      box-shadow: none;
     }
 
     /* The hover rule above weighs more than the pressed one, and gave the

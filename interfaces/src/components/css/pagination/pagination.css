@@ -40,10 +40,13 @@
   /* The current page is excluded, and has its own hover below. Without
      `:not()` this rule won on specificity, and the page number the user is
      on stayed `accent-content` on `accent-surface`, that is 1.09:1. A link
-     with `aria-disabled` is excluded too, or it got the surface of one that
-     works. */
+     or a button with `aria-disabled` is excluded too, or it got the surface
+     of one that works. */
   .lt-pagination a:not([aria-current="page"], [aria-disabled="true"]):hover,
-  .lt-pagination button:hover:not(:disabled):not([aria-current="page"]) {
+  .lt-pagination
+    button:hover:not(:disabled, [aria-disabled="true"]):not(
+      [aria-current="page"]
+    ) {
     background: var(--lt-color-accent-surface);
   }
 

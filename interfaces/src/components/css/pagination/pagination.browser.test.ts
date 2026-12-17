@@ -81,20 +81,27 @@ describe("lt-pagination with a disabled “Next”", () => {
     expect(textColor("next")).not.toBe(textColor("link"))
   })
 
-  it("gives a link with aria-disabled no surface under the mouse", async () => {
-    // The page shows a `<span>`, but a link with `aria-disabled` got the
-    // surface of a link that works.
-    mount(`
-      <nav class="lt-pagination" aria-label="Pages">
-        <ul>
-          <li><a role="link" aria-disabled="true" id="next">Next</a></li>
-        </ul>
-      </nav>
-    `)
-    const next = document.getElementById("next") as HTMLElement
-    const still = getComputedStyle(next).backgroundColor
-    await userEvent.hover(next)
-    await waitForPaint()
-    expect(getComputedStyle(next).backgroundColor).toBe(still)
-  })
+  for (const [what, markup] of [
+    ["link", '<a role="link" aria-disabled="true" id="next">Next</a>'],
+    [
+      "button",
+      '<button type="button" aria-disabled="true" id="next">Next</button>',
+    ],
+  ])
+    it(`gives a ${what} with aria-disabled no surface under the mouse`, async () => {
+      // The page shows a `<span>`, but a link or a button with
+      // `aria-disabled` got the surface of one that works.
+      mount(`
+        <nav class="lt-pagination" aria-label="Pages">
+          <ul>
+            <li>${markup}</li>
+          </ul>
+        </nav>
+      `)
+      const next = document.getElementById("next") as HTMLElement
+      const still = getComputedStyle(next).backgroundColor
+      await userEvent.hover(next)
+      await waitForPaint()
+      expect(getComputedStyle(next).backgroundColor).toBe(still)
+    })
 })

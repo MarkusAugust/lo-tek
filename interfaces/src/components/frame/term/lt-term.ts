@@ -804,7 +804,7 @@ export class LtTerm extends HostElement {
   private show(mode: Exclude<Shown, "no">): void {
     this.clearTimers()
     const entry = this.target
-    if (!entry || !this.word || !canShow(entry) || !hasWindow(entry)) return
+    if (!entry || !this.word || !canShow(entry)) return
     const other = shownBy.get(entry)
     if (other && other !== this) other.close()
     this.shown = mode

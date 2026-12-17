@@ -262,10 +262,13 @@ export function htmlRecipeIds(slug: string, body: string): string[] {
   for (const [, attributes] of body.matchAll(START_TAG))
     for (const [whole, name] of attributes.matchAll(ATTRIBUTE)) {
       const lower = name.toLowerCase()
-      const pointer = lower === "href" || ID_POINTERS.includes(lower)
-      if (lower !== "id" && !pointer) continue
       const written = whole.trim()
-      const plain = /^([a-z-]+)="([^"]*)"$/.exec(written)
+      // A link points to an id only with `#`, and `xlink:href` in SVG too.
+      const link =
+        (lower === "href" || lower.endsWith(":href")) &&
+        /^[^=]*=\s*["']?#/.test(written)
+      if (lower !== "id" && !link && !ID_POINTERS.includes(lower)) continue
+      const plain = /^([a-z:-]+)="([^"]*)"$/.exec(written)
       if (!plain || plain[1] !== lower || (lower === "id" && plain[2] === ""))
         throw new Error(
           `${slug}.mdx: the HTML recipe writes ${written}. The snippets and live templates make an id a place to fill in, and follow it where it is pointed to, only when it is written as id="codename" or for="codename": the name in lower case, then = and the value in double quotes.`,
@@ -280,10 +283,14 @@ export function htmlRecipeIds(slug: string, body: string): string[] {
  * Datastar expression.
  */
 const START_TAG =
-  /<[A-Za-z][\w-]*((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>/g
+  /<[A-Za-z][\w-]*((?:(?:\s+|(?<=["']))[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>/g
 
-/** One attribute in a start tag, and its name. */
-const ATTRIBUTE = /\s+([^\s"'>/=]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g
+/**
+ * One attribute in a start tag, and its name. After a quoted value the
+ * browser needs no space before the next one: `href="#x"id="y"`.
+ */
+const ATTRIBUTE =
+  /(?:\s+|(?<=["']))([^\s"'>/=]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g
 
 /**
  * The attributes that point to an id: every one in HTML and ARIA that takes

@@ -656,6 +656,24 @@ describe("lt-tabs wires bare structure", () => {
     }
   })
 
+  it("warns about panels two tabs give the same id, with the panel named in the text", async () => {
+    // Two copies of the same markup, never wired before: the second tab
+    // list shows the first one's panels.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    try {
+      mount(`${BARE}${BARE}`)
+      await paint()
+      await paint()
+
+      const said = warn.mock.calls
+        .map((k) => String(k[0]))
+        .find((text) => text.includes("has an id that another element"))
+      expect(said).toContain("on a panel")
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+
   it("warns about nothing in tabs the server wrote without ids on the headings", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
     try {

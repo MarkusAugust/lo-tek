@@ -219,3 +219,25 @@ test("makes no place to fill in of data-id in a snippet or a live template", asy
   ].join("\n")
   expect(bodies).not.toMatch(/data-id="\$/)
 })
+
+test("leaves an href that points to no id alone, however it is written", async () => {
+  const { htmlRecipeIds } = await import("./generate-vocabulary")
+  expect(htmlRecipeIds("x", "<a href='/claims' id=\"c\">Claims</a>")).toEqual([
+    "c",
+  ])
+})
+
+test("reads an id with no space after the attribute before it, as the browser does", async () => {
+  const { htmlRecipeIds } = await import("./generate-vocabulary")
+  expect(htmlRecipeIds("x", '<a href="#x"id="y">Y</a>')).toEqual(["y"])
+})
+
+test("stops on xlink:href to an id written another way", async () => {
+  const { htmlRecipeIds } = await import("./generate-vocabulary")
+  expect(() =>
+    htmlRecipeIds(
+      "x",
+      "<svg><use xlink:href='#icon'></use></svg><b id=\"icon\"></b>",
+    ),
+  ).toThrow(/x\.mdx: the HTML recipe writes xlink:href='#icon'/)
+})

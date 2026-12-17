@@ -552,7 +552,7 @@ fn using_the_copy(plan: &Plan, uses: &Uses, package_name: &str) -> Vec<String> {
         Uses::Unreadable(file) => {
             lines.push(String::new());
             lines.push(format!(
-                "{} is not JSON, so it is not clear whether the project uses {package_name}. What follows is for a project without it.",
+                "{} could not be read as JSON, so it is not clear whether the project uses {package_name}.",
                 shown(&file.display().to_string())
             ));
         }
@@ -1006,15 +1006,30 @@ mod tests {
         assert!(aliased.contains("  ui/suggestion"), "{aliased}");
         assert!(aliased.contains("under the name ui"), "{aliased}");
         assert!(aliased.contains("Change those imports to ui"), "{aliased}");
-        // A package.json that is not JSON is named, and then the text for a
-        // project without the package follows.
+        // A package.json that cannot be read is named, and then the text
+        // for a project without the package follows.
         let unreadable =
             using_the_copy(&plan, &Uses::Unreadable(package_json), "@lo-tek/interfaces").join("\n");
         assert!(
-            unreadable.contains("package.json is not JSON"),
+            unreadable.contains("package.json could not be read as JSON"),
             "{unreadable}"
         );
         assert!(unreadable.contains("build step"), "{unreadable}");
+        // A CSS component has nothing more to say, and nothing is promised.
+        let css_only = using_the_copy(
+            &plan_takeover(
+                &[file(
+                    "src/components/css/button/button.css",
+                    "@layer lotek {}\n",
+                )],
+                &entries(),
+                &support(),
+            ),
+            &Uses::Unreadable(std::path::PathBuf::from("package.json")),
+            "@lo-tek/interfaces",
+        )
+        .join("\n");
+        assert!(!css_only.contains("What follows"), "{css_only}");
         // A CSS component has nothing to build.
         let css = plan_takeover(
             &[file(

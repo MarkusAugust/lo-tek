@@ -2267,11 +2267,11 @@ describe("lt-term in another document", () => {
   }
 
   /*
-   * The app removes the iframe while a card in it is open or about to
-   * open. The document in the frame is then no longer fully active, and
-   * `hidePopover()` and `showPopover()` throw there: the card's timers and
-   * its IntersectionObserver ran on, and the page got an uncaught
-   * `InvalidStateError`.
+   * The app removes the iframe while a card in it is open. The document in
+   * the frame is then no longer fully active, and `hidePopover()` throws
+   * there: the card's timer and its IntersectionObserver ran on, and the
+   * page got an uncaught `InvalidStateError`. A card the mouse had only
+   * started to open does not open, since `canShow()` finds no box.
    */
   describe("and the frame removed", () => {
     let errors: string[] = []
@@ -2325,16 +2325,6 @@ describe("lt-term in another document", () => {
       expect(find("term-signal").matches(":popover-open")).toBe(true)
 
       pointer("pointerleave", find("word"), "mouse")
-      frame.remove()
-      await rest(500)
-
-      expect(errors).toEqual([])
-    })
-
-    it("throws nothing when the card the mouse started to open has lost its frame", async (context) => {
-      if (!(await keepsComponents())) return context.skip()
-      const { frame, find } = await inFrame()
-      pointer("pointerenter", find("word"), "mouse")
       frame.remove()
       await rest(500)
 

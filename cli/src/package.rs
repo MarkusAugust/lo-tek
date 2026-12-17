@@ -70,29 +70,35 @@ fn how_used_from(start: &Path) -> Uses {
         let Ok(text) = std::fs::read_to_string(&file) else {
             continue;
         };
-        let Ok(json) = lotek_core::json::parse(&text) else {
+        // A byte order mark, which Windows editors write: Node and npm read
+        // the file with it.
+        let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+        let Ok(json) = lotek_core::json::parse(text) else {
             unreadable.get_or_insert(file);
             continue;
         };
-        for field in DEPENDENCIES {
-            let Some(listed) = json.get(field).and_then(|l| l.as_object()) else {
-                continue;
+        let listed: Vec<&(String, lotek_core::json::Json)> = DEPENDENCIES
+            .iter()
+            .filter_map(|field| json.get(field).and_then(|l| l.as_object()))
+            .flatten()
+            .collect();
+        // The name first, in any of the fields: with an alias beside it the
+        // project imports the package by its name too.
+        if listed.iter().any(|(name, _)| name == "@lo-tek/interfaces") {
+            return Uses::ByName;
+        }
+        // npm's alias: `npm:<name>@<version>`, or without a version.
+        let alias = listed.iter().find(|(_, version)| {
+            version
+                .as_str()
+                .and_then(|v| v.strip_prefix("npm:@lo-tek/interfaces"))
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('@'))
+        });
+        if let Some((name, _)) = alias {
+            return Uses::Alias {
+                name: name.clone(),
+                file,
             };
-            for (name, version) in listed {
-                if name == "@lo-tek/interfaces" {
-                    return Uses::ByName;
-                }
-                // npm's alias: `npm:<name>@<version>`, or without a version.
-                let aliased = version
-                    .as_str()
-                    .and_then(|v| v.strip_prefix("npm:@lo-tek/interfaces"));
-                if aliased.is_some_and(|rest| rest.is_empty() || rest.starts_with('@')) {
-                    return Uses::Alias {
-                        name: name.clone(),
-                        file,
-                    };
-                }
-            }
         }
     }
     unreadable.map_or(Uses::No, Uses::Unreadable)
@@ -244,6 +250,14 @@ mod tests {
         }
         write(r#"{"dependencies": {"ui": "npm:@lo-tek/interfaces-extra@1"}}"#);
         assert_eq!(how_used_from(&deep), Uses::No, "another package");
+        // Both names: the project imports it by its own name too.
+        write(
+            r#"{"dependencies": {"ui": "npm:@lo-tek/interfaces@1"}, "devDependencies": {"@lo-tek/interfaces": "1"}}"#,
+        );
+        assert_eq!(how_used_from(&deep), Uses::ByName, "an alias and the name");
+        // A byte order mark, which Windows editors write, and Node and npm read.
+        write("\u{feff}{\"dependencies\": {\"@lo-tek/interfaces\": \"1\"}}");
+        assert_eq!(how_used_from(&deep), Uses::ByName, "a byte order mark");
         std::fs::remove_dir_all(&root).unwrap();
     }
 }
