@@ -102,6 +102,45 @@ something until the version itself is out, and says so the same way.
   - A `<template>` in a `<template>` is not on the page. The content of
     the outer one ended at the first `</template>`, and an id after it was
     reported as a second one.
+- **`lotek check` builds a whole page as the browser does.** It read the
+  tags as they were written, and disagreed with Chromium on valid HTML:
+  - A tag closes what the browser closes. A `<div>`, a `<p>` or a `<table>`
+    closes an open `<p>`, an `<li>` an `<li>`, a `<td>` a `<td>`, and an
+    error text closed that way no longer gets the text after it, so
+    `<p class="lt-error-text"><div>x</div>` is not reported. `</span>`
+    closes nothing while a `<div>` in it is open, and `</body>` closes
+    nothing.
+  - A `<b>`, an `<i>` or an `<a>` closed in the wrong place is copied, as
+    the browser copies it, so `<p><b id="x">a<p>b`, and
+    `<div><b id="x">a</div>` before a line break, have the id twice, and
+    `duplicate-id` says why. A field after `<p><a href="/terms">Terms</p>`
+    is in a copy of the link, and `invalid-nesting` says so.
+  - A `<form>` in a `<form>` and a `<select>` in a `<select>` are left out,
+    and their ids with them. `invalid-nesting` still reports the form.
+  - `<title>`, `<xmp>`, `<iframe>`, `<noembed>`, `<noframes>` and
+    `<plaintext>` hold text, also in the body. A `<script>` ends where the
+    browser ends it after `<!--`. In SVG a `<script>`, a `<style>` and a
+    `<title>` hold elements, and a `<p>` or a `<div>` ends the SVG.
+  - A class is read with its references, and split on HTML's whitespace:
+    `class="lt-error&#45;text"` is an error text, where `unknown-class` was
+    reported, and a vertical tab does not split two classes.
+  - `for="   "` and `popovertarget="  "` point at an id that does not exist,
+    and are reported.
+  - `for` at an `<input type="hidden">`, or at an `<input>` in SVG, gets
+    `for-points-nowhere`.
+  - `commandfor` is checked as `popovertarget` is.
+  - An id reaches the first element that has it, so an error text that is
+    the second with its id is reported as not wired.
+  - A NUL in a `<textarea>` is U+FFFD, as in the browser.
+  - A text is a live region as the browser reads one: `role="Alert"`,
+    `role="status note"`, `role="log"` and an `<output>` are, and
+    `aria-live="off"` is not, also on an alert.
+  - A text in the `<summary>` of a closed `<details>` shows, and is
+    reported when it is not wired.
+  - An `<a>` in SVG is not a link in HTML, and gives no `invalid-nesting`
+    in a button. An `<a>` in an `<a>` is told that the browser closes the
+    first, and what comes after an `<a name="top" />` the browser has
+    closed is no longer reported as in a link.
 - **A form sent without validation no longer moves the reader to a tab or
   a record.** With `formnovalidate` on the button that sent it, or
   `novalidate` on the form, an app's own `checkValidity()` in its `submit`

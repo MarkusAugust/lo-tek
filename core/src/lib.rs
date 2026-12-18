@@ -44,6 +44,7 @@ pub mod takeover;
 pub mod text;
 mod texts;
 pub mod theme;
+mod tree;
 pub mod types;
 mod wiring;
 
@@ -113,6 +114,10 @@ pub fn diagnose(
         findings.extend(references::check_references(&source, html));
     }
     findings.sort_by_key(|f| f.start);
+    // A formatting element the browser copies, as `<b>` in
+    // `<p><b>a<p>b`, is read once more in each copy, and says the same again.
+    let mut seen = std::collections::HashSet::new();
+    findings.retain(|f| seen.insert((f.start, f.end, f.rule, f.message.clone())));
     if reading.page() {
         suppress::apply(&references::page_source_with_comments(html), findings)
     } else {

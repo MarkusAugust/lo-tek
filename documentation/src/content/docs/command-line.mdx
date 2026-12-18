@@ -63,17 +63,19 @@ A file is checked as a template. A template is often only a part of a page, with
 
 An address is checked as a whole page, and so are files and standard input with `--rendered`. The check then also requires that the parts are connected:
 
-- Every id in `for`, `aria-describedby`, `aria-labelledby`, `aria-controls` and `popovertarget` is on the page, and is there only once.
+- Every id in `for`, `aria-describedby`, `aria-labelledby`, `aria-controls`, `popovertarget` and `commandfor` is on the page, and is there only once.
 - `for` points to a field or a button.
 - Every field has a label or an `aria-label`.
-- A field points to each help text and error text that shows. Texts with `role="status"`, `role="alert"` or `aria-live` do not need it.
+- A field points to each help text and error text that shows. Texts with `role="status"`, `role="alert"` or `aria-live="polite"` or `"assertive"` do not need it, and nor does one that is hidden.
 - Every link in `<lt-error-summary>` leads to something on the page.
 
 ```text
 http://localhost:8080/form:12:30: error: for="fixer" points at the id "fixer", which does not exist on the page. The screen reader loses the label. … [id-not-found]
 ```
 
-This works the same for every language on the server, since it is the HTML that is checked. Fields in `<lt-field>` and `<lt-suggestion>` can be without the connections, since the web component makes them in the browser. The content of `<template>` and `<textarea>` is not checked.
+This works the same for every language on the server, since it is the HTML that is checked. Fields in `<lt-field>` can be without the connections, since the web component makes them in the browser. `<lt-suggestion>` connects its list to the field, and a help text or an error text there is connected by hand.
+
+The page is read as the browser builds it. A `<div>` closes a `<p>` that is still open, and a `<b>` closed in the wrong place is copied into the next paragraph, with its id. The content of `<template>`, `<textarea>`, `<title>` and `<xmp>` is text and is not checked. `<noscript>` is read as a browser without JavaScript reads it.
 
 ### HTML in strings
 
