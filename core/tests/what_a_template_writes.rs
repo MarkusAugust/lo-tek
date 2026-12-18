@@ -445,3 +445,97 @@ fn template_syntax_in_a_tag_decides_the_element() {
         "<lt-tabs><ul class=\"lt-tabs__list\" aria-label=\"Outer\"><li><a href=\"#ya\">YA</a></li></ul><section class=\"lt-tabs__panel\" id=\"ya\"><lt-tabs${inner}><ul class=\"lt-tabs__list\" aria-label=\"Inner\"><li><a href=\"#ia\">IA</a></li></ul><section class=\"lt-tabs__panel\" id=\"ia\">Inner</section></lt-tabs></section></lt-tabs>",
     );
 }
+
+/// Template syntax in a start tag, after a blank, writes attributes, and only
+/// those it can write are unknown: `{{if .Required}} required{{end}}` writes
+/// `required`, Jinja's `{{ 'hidden' if not error }}` `hidden`, Razor's
+/// `@(Model.Required ? "required" : "")` `required`, and Thymeleaf's
+/// `th:attr="data-required=…"` `data-required`. None of them can give the
+/// field an id or the label a `for`, or the dialog a name (blind tester,
+/// third round, 2026-12-18).
+#[test]
+fn template_syntax_in_a_tag_writes_only_the_attributes_it_names() {
+    let label = "<label class=\"lt-label\" for=\"mail\">E-mail</label>";
+    let input = "<input class=\"lt-input\" id=\"email\" name=\"email\"";
+    for (file, html) in [
+        ("a.tmpl", format!("<lt-field>{label}{input}{{{{if .Required}}}} required{{{{end}}}}></lt-field>")),
+        ("a.html", format!("<lt-field>{label}{input}><p class=\"lt-error-text\" {{{{ 'hidden' if not error }}}}>{{{{ error }}}}</p></lt-field>")),
+        ("a.tmpl", format!("<lt-field>{label}{input}><p class=\"lt-error-text\" {{{{if not .E}}}}hidden{{{{end}}}}>{{{{.E}}}}</p></lt-field>")),
+        ("a.cshtml", format!("<lt-field>{label}{input} @(Model.Required ? \"required\" : \"\") /></lt-field>")),
+        ("a.html", format!("<lt-field><label class=\"lt-label\" for=\"mail\" th:attr=\"data-required=${{required}} ? 'symbol'\">E-mail</label>{input}></lt-field>")),
+    ] {
+        reports(file, &html, "control-without-wiring");
+    }
+    let dialog = |host: &str, attributes: &str| {
+        format!("<lt-dialog{host}><dialog class=\"lt-dialog\"{attributes}><div class=\"lt-dialog__body\"><p>Delete {{{{.Name}}}}?</p></div><form method=\"dialog\" class=\"lt-dialog__footer\"><button class=\"lt-button\" value=\"keep\">Keep</button></form></dialog></lt-dialog>")
+    };
+    for (file, html) in [
+        (
+            "a.tmpl",
+            dialog("{{if .Open}} open{{end}}", "{{if .Open}} open{{end}}"),
+        ),
+        (
+            "a.html",
+            dialog(" open", " open th:classappend=\"${danger} ? 'is-danger'\""),
+        ),
+        ("a.html", dialog(" open", " th:open=\"${open}\"")),
+        ("a.html", dialog(" open", " open th:class=\"${c}\"")),
+    ] {
+        reports(file, &html, "without-name");
+    }
+    reports(
+        "a.tmpl",
+        "<lt-tabs><ul class=\"lt-tabs__list\"><li><a href=\"#a\">A</a></li><li><a href=\"#b\">B</a></li></ul><section class=\"lt-tabs__panel\" id=\"a\">A</section><section class=\"lt-tabs__panel\" id=\"b\"{{if .H}} hidden{{end}}>B</section></lt-tabs>",
+        "without-name",
+    );
+    // What can write any attribute, or the one a rule reads, still counts.
+    for (file, html) in [
+        ("a.tmpl", format!("<lt-field>{label}<input class=\"lt-input\" id=\"email\" {{{{ .Attrs }}}}></lt-field>")),
+        ("a.html", format!("<lt-field>{label}<input class=\"lt-input\" id=\"email\" {{{{ 'id=mail' if x }}}}></lt-field>")),
+        ("a.html", format!("<lt-field><label class=\"lt-label\" th:attr=\"for=${{id}}\">E-mail</label>{input}></lt-field>")),
+        ("a.tmpl", format!("<lt-field>{label}{input} aria-invalid=\"true\"><p class=\"lt-error-text\" id=\"e\" {{{{if .H}}}}hidden{{{{end}}}}>E</p></lt-field>").replace("for=\"mail\"", "for=\"email\"")),
+        ("a.html", dialog(" open", " th:attr=\"aria-label=${title}\"")),
+        ("a.html", dialog(" open", " th:aria-label=\"${title}\"")),
+    ] {
+        clean(file, &html);
+    }
+}
+
+/// An include on an element puts that element's content in, as one inside
+/// it does, and gives nothing beside it: `th:insert` or `th:replace` on a
+/// tab panel cannot name the tab list.
+#[test]
+fn an_include_on_an_element_fills_only_that_element() {
+    for attribute in ["th:insert", "th:replace", "data-th-insert", "th:include"] {
+        reports(
+            "a.html",
+            &format!("<lt-tabs><ul class=\"lt-tabs__list\"><li><a href=\"#p\">P</a></li><li><a href=\"#s\">S</a></li></ul><section class=\"lt-tabs__panel\" id=\"p\" {attribute}=\"~{{f :: p}}\"></section><section class=\"lt-tabs__panel\" id=\"s\"><h2>S</h2></section></lt-tabs>"),
+            "without-name",
+        );
+    }
+}
+
+/// Razor's anchor tag helper writes `href` from `asp-action`,
+/// `asp-controller`, `asp-page` and the rest, as `th:href` does.
+#[test]
+fn the_anchor_tag_helper_gives_the_href() {
+    for attributes in [
+        "asp-controller=\"Users\" asp-action=\"Index\"",
+        "asp-page=\"/Orders/Index\"",
+        "asp-area=\"Admin\" asp-page=\"/Index\"",
+        "asp-route=\"orders\"",
+        "asp-route-id=\"7\" asp-action=\"Edit\"",
+        "asp-page-handler=\"Export\"",
+        "asp-fragment=\"top\"",
+    ] {
+        clean(
+            "a.cshtml",
+            &format!("<nav aria-label=\"Admin\"><a class=\"lt-link\" {attributes}>Users</a></nav>"),
+        );
+    }
+    reports(
+        "a.cshtml",
+        "<nav aria-label=\"Admin\"><a class=\"lt-link\">Users</a></nav>",
+        "class-on-wrong-tag",
+    );
+}

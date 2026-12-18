@@ -80,6 +80,14 @@ pub(crate) fn check_names(
     // hosts where it can be a part, for WAI-ARIA's rule below.
     let mut fills: Vec<(usize, bool)> = Vec::new();
     let mut giving: HashSet<usize> = HashSet::new();
+    // The parts another file takes the place of, as a tab panel with
+    // `th:replace`: what is written there is a placeholder, and not judged.
+    let mut placeholders: Vec<usize> = Vec::new();
+    let placeholder = |placeholders: &[usize], n: usize| {
+        placeholders
+            .iter()
+            .any(|&r| r == n || (r < n && n <= nodes[r].last))
+    };
 
     let kinds = vocabulary
         .elements
@@ -135,6 +143,7 @@ pub(crate) fn check_names(
                     continue;
                 }
                 fills.extend(template.fills.iter().copied());
+                placeholders.extend(template.replaced.iter().copied());
                 if template.can_give_a_part() {
                     giving.insert(h);
                 }
@@ -164,7 +173,9 @@ pub(crate) fn check_names(
                     if names.aria_hidden(i) || names.name(i) != Name::Missing {
                         continue;
                     }
-                    if named_elsewhere(&template, nodes, n, names.role(i).unwrap_or("generic")) {
+                    if named_elsewhere(&template, nodes, n, names.role(i).unwrap_or("generic"))
+                        || placeholder(&template.replaced, n)
+                    {
                         continue;
                     }
                     // The class on a plain <div>, as `lt-toggle-group` round
@@ -274,12 +285,16 @@ pub(crate) fn check_names(
         let within = &fills[fills.partition_point(|&(at, _)| at <= node.end)..];
         let template = Template {
             decides: false,
+            replaced: Vec::new(),
             fills: within
                 .iter()
                 .take_while(|&&(at, _)| at < node.close)
                 .copied()
                 .collect(),
         };
+        if placeholder(&placeholders, n) {
+            continue;
+        }
         if named_elsewhere(&template, nodes, n, role)
             || (host.is_some_and(|h| giving.contains(&h)) && labelable(node, role))
         {

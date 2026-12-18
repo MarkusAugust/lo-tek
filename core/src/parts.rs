@@ -25,7 +25,7 @@
 //! finding it cannot stand behind.
 
 use crate::diagnose::{has_own_class, is_templated_value, template_blocks};
-use crate::references::{has_class, value, Node};
+use crate::references::{has_class, value, Node, VOID};
 use crate::styles::Styles;
 use crate::text::*;
 use crate::types::*;
@@ -325,9 +325,18 @@ pub(crate) struct Template {
     /// source, and whether it stands in a text, as a paragraph, a button, a
     /// heading or a help text, where it is a text and no part.
     pub fills: Vec<(usize, bool)>,
+    /// The parts another file takes the place of, as a label with
+    /// `th:replace`: what is written there is a placeholder.
+    pub replaced: Vec<usize>,
 }
 
 impl Template {
+    /// Whether the template decides what is written out, or takes the
+    /// place of a part.
+    pub(crate) fn decides_a_part(&self) -> bool {
+        self.decides || !self.replaced.is_empty()
+    }
+
     /// Whether what the template puts in can be a part that is missing.
     pub(crate) fn can_give_a_part(&self) -> bool {
         self.fills.iter().any(|&(_, in_text)| !in_text)
@@ -336,9 +345,9 @@ impl Template {
     /// Whether markup can come inside the node, and give it a name: any in
     /// an element named by its content, and outside a text in any other.
     pub(crate) fn fills_in(&self, node: &Node, by_content: bool) -> bool {
-        self.fills
-            .iter()
-            .any(|&(at, in_text)| node.end < at && at < node.close && (by_content || !in_text))
+        self.fills.iter().any(|&(at, in_text)| {
+            node.end <= at && at < node.close.max(node.end + 1) && (by_content || !in_text)
+        })
     }
 }
 
@@ -739,18 +748,29 @@ pub(crate) fn templated_host(
         if has_any(attributes, DIRECTIVES) {
             out.decides = true;
         }
-        let filled = node.name == "partial"
+        // Markup in the element, as `th:insert` puts it, is its content, as
+        // an include inside it would be (blind tester, 2026-12-18); in an
+        // element that has none, as `<input>`, it can only take its place.
+        let inside = has_any(attributes, FILLED_INSIDE) && !VOID.contains(&node.name.as_str());
+        let instead = node.name == "partial"
             || has_any(attributes, REPLACED)
-            || has_any(attributes, FILLED_INSIDE);
-        if !filled && !has_any(attributes, TEXT_INSIDE) {
+            || (has_any(attributes, FILLED_INSIDE) && !inside);
+        if !inside && !instead && !has_any(attributes, TEXT_INSIDE) {
             continue;
         }
-        let part_within = own.iter().any(|&m| m > n && m <= node.last && is_part(m));
-        if part_within || (filled && is_part(n)) {
+        // What is written in it is a placeholder, and a part there is not
+        // what the page gets.
+        if own.iter().any(|&m| m > n && m <= node.last && is_part(m)) {
             out.decides = true;
         }
-        if filled {
+        if instead {
+            if is_part(n) {
+                out.replaced.push(n);
+            }
             out.fills.push((node.name_start, in_text(node.name_start)));
+        } else if inside {
+            out.fills
+                .push((node.end, is_text(node) || in_text(node.end)));
         }
     }
     out
@@ -821,7 +841,8 @@ pub(crate) fn check_parts(source: &[u16], vocabulary: &Vocabulary, nodes: &[Node
                 continue;
             };
             // An include adds, and never takes away a part written out.
-            if templated_host(source, nodes, &own, &range, &is_any_part(nodes, h, &parsed)).decides
+            if templated_host(source, nodes, &own, &range, &is_any_part(nodes, h, &parsed))
+                .decides_a_part()
             {
                 continue;
             }

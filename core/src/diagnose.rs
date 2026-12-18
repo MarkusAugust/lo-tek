@@ -202,12 +202,13 @@ pub(crate) struct Block {
 /// element is read by its name, in `parts`.
 pub(crate) fn template_blocks(t: &[u16]) -> Vec<Block> {
     let (v, tags) = &without_values(t);
-    // In a tag, outside the values, template syntax writes attributes, or
-    // the name itself, as `<lt-tabs${inner}>` or `<input {{ .Attrs }}>`: it
-    // decides the element.
-    let in_tag = |at: usize| {
-        let k = tags.partition_point(|&(start, _)| start < at);
-        k > 0 && at < tags[k - 1].1
+    // In a start tag, outside the values, template syntax writes
+    // attributes, which [`writes`] reads for the rules that ask about them,
+    // and no markup. Right after the name it can write the name itself, as
+    // `<lt-tabs${inner}>`, and decides the element.
+    let tag_at = |at: usize| {
+        let k = tags.partition_point(|&(start, _, _)| start < at);
+        (k > 0 && at < tags[k - 1].2).then(|| tags[k - 1].1)
     };
     let mut out = Vec::new();
     let mut i = 0;
@@ -232,10 +233,15 @@ pub(crate) fn template_blocks(t: &[u16]) -> Vec<Block> {
         } else {
             (true, true)
         };
+        let (adds, decides) = match tag_at(i) {
+            Some(name_end) if name_end == i && adds => (true, true),
+            Some(_) => (false, false),
+            None => (adds, decides),
+        };
         out.push(Block {
             at: i,
             adds,
-            decides: decides || in_tag(i),
+            decides,
         });
         match end {
             Some(end) => i = end + close.len(),
@@ -278,9 +284,9 @@ pub(crate) fn template_blocks(t: &[u16]) -> Vec<Block> {
 }
 
 /// The content with the value of every attribute blanked, in the tags that
-/// begin with a name, and where each of those tags is, from its `<` to its
-/// `>`: `<?php … ?>` and `<% … %>` are left as they are.
-fn without_values(t: &[u16]) -> (Utf16, Vec<(usize, usize)>) {
+/// begin with a name, and where each of those tags is: its `<`, the end of
+/// its name, and its `>`. `<?php … ?>` and `<% … %>` are left as they are.
+fn without_values(t: &[u16]) -> (Utf16, Vec<(usize, usize, usize)>) {
     let mut out = t.to_vec();
     let mut tags = Vec::new();
     let mut ends = TagEnds::default();
@@ -303,7 +309,7 @@ fn without_values(t: &[u16]) -> (Utf16, Vec<(usize, usize)>) {
                 blank(&mut out[a.value_start..a.value_start + value.len()]);
             }
         }
-        tags.push((i, end));
+        tags.push((i, name_end, end));
         i = end + 1;
     }
     (out, tags)
@@ -1911,9 +1917,11 @@ fn check_classes(
 /// `className`, `:class` in Vue, `x-bind:class` in Alpine, `class:name` in
 /// Svelte, `class:list` in Astro, `data-class` in Datastar, and a spread.
 pub(crate) fn class_from_elsewhere(attributes: &[ReadAttribute]) -> bool {
-    attributes
-        .iter()
-        .any(|a| is_spread(a) || (!equals(&a.name, "class") && contains_str(&a.name, "class")))
+    attributes.iter().any(|a| {
+        is_spread(a)
+            || may_write(a, "class")
+            || (!equals(&a.name, "class") && contains_str(&a.name, "class"))
+    })
 }
 
 /// Whether the element has a class that is not LO-TEK's, or may have one.
@@ -2236,29 +2244,175 @@ pub(crate) fn flag_as_written(name: &[u16], value: &[u16]) -> bool {
 
 /// Whether the attribute is a spread, which can give any attribute:
 /// `{...props}` in JSX and Svelte, `v-bind` in Vue, `x-bind` in Alpine,
-/// `@attributes` in Razor, `th:attr`, `th:attrappend` and `th:attrprepend` and their
-/// `data-th-` forms in Thymeleaf, `data-attr` with an
-/// object in Datastar, and template syntax where an attribute would be, as
-/// `${attributes}`, `{{ .Attributes }}` and `@Html.Raw(…)`. Not `{value}`, Svelte's shorthand for one attribute,
-/// nor a JSX comment.
+/// `@attributes` in Razor, `data-attr` with an object in Datastar, and
+/// template syntax where an attribute would be that can write any, as
+/// `${attributes}`, `{{ .Attributes }}` and `@Html.Raw(…)` ([`writes`]).
+/// Not `th:attr`, which names what it writes, nor `{{if .R}} required{{end}}`,
+/// nor `{value}`, Svelte's shorthand for one attribute, nor a JSX comment.
 pub(crate) fn is_spread(a: &ReadAttribute) -> bool {
     braced(&a.name).is_some_and(|inner| inner.starts_with("..."))
-        || [
-            "v-bind",
-            "x-bind",
-            "@attributes",
-            "th:attr",
-            "data-th-attr",
-            "th:attrappend",
-            "th:attrprepend",
-            "data-th-attrappend",
-            "data-th-attrprepend",
-            "data-attr",
-        ]
-        .iter()
-        .any(|n| equals(&a.name, n))
-        || is_templated(&a.name)
-        || starts_at(&a.name, 0, "@html.")
+        || ["v-bind", "x-bind", "@attributes", "data-attr"]
+            .iter()
+            .any(|n| equals(&a.name, n))
+        || writes(&a.name, a.value.as_deref()) == Some(Writes::Any)
+}
+
+/// What an attribute can write in place of itself.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Writes {
+    /// These attributes, or none of them.
+    Names(Vec<String>),
+    /// Any attribute.
+    Any,
+}
+
+/// What an attribute written as template syntax can write, or Thymeleaf's
+/// `th:attr`, `th:attrappend` and `th:attrprepend`, which name what they
+/// write in their value: `None` for an ordinary attribute.
+///
+/// In a start tag, after a blank, template syntax writes attributes, and
+/// only those: `{{if .Required}} required{{end}}` writes `required`, Jinja's
+/// `{{ 'hidden' if not error }}` writes `hidden`, Razor's
+/// `@(Model.Required ? "required" : "")` writes `required`. A condition
+/// writes nothing itself, and an expression writes the words in its quotes,
+/// or anything when it has none, as `{{ .Attrs }}`. Read as a spread, any
+/// of them silenced the rules about the element, as an id beside a `for`
+/// that names another (blind tester, 2026-12-18).
+pub(crate) fn writes(name: &[u16], value: Option<&[u16]>) -> Option<Writes> {
+    let text = lossy(name).to_ascii_lowercase();
+    if matches!(
+        text.as_str(),
+        "th:attr"
+            | "data-th-attr"
+            | "th:attrappend"
+            | "th:attrprepend"
+            | "data-th-attrappend"
+            | "data-th-attrprepend"
+    ) {
+        return Some(match value {
+            Some(v) => thymeleaf_names(&lossy(v)),
+            None => Writes::Any,
+        });
+    }
+    // Razor's `@Html.Raw(…)` writes anything; `@click` in Vue and Alpine,
+    // and Blazor's `@onclick`, are not template syntax that writes.
+    if text.starts_with("@html.") {
+        return Some(Writes::Any);
+    }
+    if !is_templated(name) {
+        return None;
+    }
+    let mut names: Vec<String> = Vec::new();
+    let mut literal = String::new();
+    let chars: Vec<char> = text.chars().collect();
+    let mut i = 0;
+    while i < chars.len() {
+        let rest: String = chars[i..].iter().collect();
+        let (open, close, kind): (usize, &str, Reads) = if rest.starts_with("{{") {
+            (2, "}}", in_braces)
+        } else if rest.starts_with("{%") {
+            (2, "%}", in_statement)
+        } else if rest.starts_with("<%") {
+            (2, "%>", in_scriptlet)
+        } else if rest.starts_with("<?") {
+            (2, "?>", in_php)
+        } else if rest.starts_with("${") {
+            (2, "}", |_| (true, false))
+        } else if rest.starts_with("@(") {
+            (2, ")", |_| (true, false))
+        } else {
+            literal.push(chars[i]);
+            i += 1;
+            continue;
+        };
+        let inner_start = i + open;
+        let inner: String = chars[inner_start..].iter().collect();
+        let Some(end) = inner.find(close) else {
+            return Some(Writes::Any);
+        };
+        let inner = &inner[..end];
+        if kind(inner).0 {
+            match quoted_names(inner) {
+                Some(found) => names.extend(found),
+                None => return Some(Writes::Any),
+            }
+        }
+        literal.push(' ');
+        i = inner_start + inner.chars().count() + close.chars().count();
+    }
+    names.extend(
+        literal
+            .split_whitespace()
+            .map(|w| w.split('=').next().unwrap_or(w).to_string())
+            .filter(|w| !w.is_empty()),
+    );
+    Some(Writes::Names(names))
+}
+
+/// The attributes the quoted words in an expression name, as `'hidden'` or
+/// `"required"`: `None` when it has no quotes, and can write anything.
+fn quoted_names(expression: &str) -> Option<Vec<String>> {
+    let mut names = Vec::new();
+    let mut quoted = false;
+    let mut chars = expression.chars();
+    while let Some(c) = chars.next() {
+        if c == '"' || c == '\'' {
+            quoted = true;
+            let word: String = chars.by_ref().take_while(|&d| d != c).collect();
+            names.extend(
+                word.split_whitespace()
+                    .map(|w| w.split('=').next().unwrap_or(w).to_string())
+                    .filter(|w| !w.is_empty()),
+            );
+        }
+    }
+    quoted.then_some(names)
+}
+
+/// The attributes a value of Thymeleaf's `th:attr` names:
+/// `data-required=${required} ? 'symbol'` names `data-required`. A part
+/// without `=` can be anything.
+fn thymeleaf_names(value: &str) -> Writes {
+    let mut names = Vec::new();
+    let mut depth = 0i32;
+    let mut quote: Option<char> = None;
+    let mut part = String::new();
+    let mut parts = Vec::new();
+    for c in value.chars() {
+        match quote {
+            Some(q) if c == q => quote = None,
+            Some(_) => {}
+            None if c == '\'' || c == '"' => quote = Some(c),
+            None if c == '{' || c == '(' || c == '[' => depth += 1,
+            None if c == '}' || c == ')' || c == ']' => depth -= 1,
+            None if c == ',' && depth == 0 => {
+                parts.push(std::mem::take(&mut part));
+                continue;
+            }
+            None => {}
+        }
+        part.push(c);
+    }
+    parts.push(part);
+    for p in parts {
+        match p.split_once('=') {
+            Some((name, _)) if !name.trim().is_empty() => {
+                names.push(name.trim().to_ascii_lowercase())
+            }
+            _ => return Writes::Any,
+        }
+    }
+    Writes::Names(names)
+}
+
+/// Whether the attribute, written as template syntax or as `th:attr`, can
+/// write `name`.
+pub(crate) fn may_write(a: &ReadAttribute, name: &str) -> bool {
+    match writes(&a.name, a.value.as_deref()) {
+        Some(Writes::Any) => true,
+        Some(Writes::Names(names)) => names.iter().any(|n| n == name),
+        None => false,
+    }
 }
 
 /// What an attribute in braces holds, without the braces and the blanks:
@@ -2286,16 +2440,44 @@ pub(crate) fn spread(attributes: &[ReadAttribute]) -> bool {
     attributes.iter().any(is_spread)
 }
 
-/// An attribute by name, also when bound by a framework. `:aria-label`,
+/// An attribute by name, also when bound by a framework, or written by
+/// template syntax or a tag helper. `:aria-label`,
 /// `x-bind:aria-label`, `data-attr:aria-label`, `[attr.aria-label]` and
 /// `th:title` become the same attribute on the page, and case is ignored.
 pub(crate) fn attribute<'a>(
     attributes: &'a [ReadAttribute],
     name: &str,
 ) -> Option<&'a ReadAttribute> {
-    attributes
-        .iter()
-        .find(|a| equals(&lowercase(&a.name), name) || binds(a, name))
+    attributes.iter().find(|a| {
+        equals(&lowercase(&a.name), name)
+            || binds(a, name)
+            || writes(&a.name, a.value.as_deref()).is_some_and(
+                |w| matches!(w, Writes::Names(names) if names.iter().any(|n| n == name)),
+            )
+            || (name == "href" && writes_href(a))
+    })
+}
+
+/// Whether the attribute is one of the anchor tag helper's in Razor, which
+/// write `href` from a route: `asp-action`, `asp-controller`, `asp-page`,
+/// `asp-area`, `asp-route` and `asp-route-*`, `asp-page-handler`,
+/// `asp-fragment`, `asp-host` and `asp-protocol`. `<a class="lt-link"
+/// asp-action="Index">` was reported as a link without `href` (blind tester,
+/// 2026-12-18).
+fn writes_href(a: &ReadAttribute) -> bool {
+    let name = lossy(&a.name);
+    matches!(
+        name.as_str(),
+        "asp-action"
+            | "asp-controller"
+            | "asp-page"
+            | "asp-area"
+            | "asp-route"
+            | "asp-page-handler"
+            | "asp-fragment"
+            | "asp-host"
+            | "asp-protocol"
+    ) || name.starts_with("asp-route-")
 }
 
 /// Whether the attribute binds `name`, which then has the value a framework
@@ -2425,7 +2607,7 @@ fn check_own_text(
 fn may_be_given(node: &crate::references::Node, names: &[&str]) -> bool {
     spread(&node.attributes)
         || node.attributes.iter().any(|a| {
-            is_templated(&a.name)
+            names.iter().any(|&name| may_write(a, name))
                 || names.iter().any(|&name| {
                     binds(a, name)
                         || (equals(&a.name, name)

@@ -29,7 +29,7 @@ use std::collections::HashMap;
 
 use crate::diagnose::{
     attribute, binds, class_from_elsewhere, flag_as_written, is_spread, is_templated,
-    is_templated_value, spread,
+    is_templated_value, may_write, spread,
 };
 use crate::parts::{host_content, is_any_part, matches, parse, templated_host};
 use crate::references::{decode, fragment, has_class, non_empty, value, within, Node};
@@ -68,7 +68,10 @@ fn spread_may_give(node: &Node, name: &str) -> bool {
     {
         return true;
     }
-    let last = node.attributes.iter().rposition(is_spread);
+    let last = node
+        .attributes
+        .iter()
+        .rposition(|a| is_spread(a) || may_write(a, name));
     let written = node.attributes.iter().rposition(|a| equals(&a.name, name));
     last.is_some_and(|s| written.is_none_or(|w| s > w))
 }
@@ -100,13 +103,14 @@ fn id_of(node: &Node) -> Id {
 }
 
 /// Whether the template decides one of `names` on the node: template syntax
-/// in place of an attribute, a binding of one of them, template syntax in
-/// its value, or a spread that may give it. Template syntax in another
+/// in place of an attribute that can write one of them ([`writes`]), a
+/// binding of one of them, template syntax in its value, or a spread that
+/// may give it. Template syntax in another
 /// value, as `value="{{.Email}}"` on a field, writes only that value, and
 /// once silenced every rule about the node (blind tester, 2026-12-18).
 fn decided(node: &Node, names: &[&str]) -> bool {
     node.attributes.iter().any(|a| {
-        is_templated(&a.name)
+        names.iter().any(|&name| may_write(a, name))
             || names.iter().any(|&name| {
                 binds(a, name)
                     || (equals(&a.name, name) && a.value.as_deref().is_some_and(is_templated_value))
@@ -225,7 +229,7 @@ fn each_host(
             continue;
         }
         let template = templated_host(source, nodes, &own, &range, &is_any_part(nodes, h, &parsed));
-        if template.decides {
+        if template.decides_a_part() {
             continue;
         }
         let fills = template.can_give_a_part();
