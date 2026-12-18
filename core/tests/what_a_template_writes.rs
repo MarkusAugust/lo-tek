@@ -434,3 +434,14 @@ fn asp_for_can_give_the_type() {
         "class-on-wrong-tag",
     );
 }
+
+/// Template syntax in a tag, outside the values, writes attributes or the
+/// name itself, and decides the element: `<lt-tabs${inner}>` in a string
+/// can be another tabs, which owns the tab list in it.
+#[test]
+fn template_syntax_in_a_tag_decides_the_element() {
+    clean(
+        "a.html",
+        "<lt-tabs><ul class=\"lt-tabs__list\" aria-label=\"Outer\"><li><a href=\"#ya\">YA</a></li></ul><section class=\"lt-tabs__panel\" id=\"ya\"><lt-tabs${inner}><ul class=\"lt-tabs__list\" aria-label=\"Inner\"><li><a href=\"#ia\">IA</a></li></ul><section class=\"lt-tabs__panel\" id=\"ia\">Inner</section></lt-tabs></section></lt-tabs>",
+    );
+}

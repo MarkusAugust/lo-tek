@@ -201,7 +201,14 @@ pub(crate) struct Block {
 /// 2026-12-17 and 2026-12-18). What a Thymeleaf attribute does to its
 /// element is read by its name, in `parts`.
 pub(crate) fn template_blocks(t: &[u16]) -> Vec<Block> {
-    let v = &without_values(t);
+    let (v, tags) = &without_values(t);
+    // In a tag, outside the values, template syntax writes attributes, or
+    // the name itself, as `<lt-tabs${inner}>` or `<input {{ .Attrs }}>`: it
+    // decides the element.
+    let in_tag = |at: usize| {
+        let k = tags.partition_point(|&(start, _)| start < at);
+        k > 0 && at < tags[k - 1].1
+    };
     let mut out = Vec::new();
     let mut i = 0;
     while i + 1 < v.len() {
@@ -228,7 +235,7 @@ pub(crate) fn template_blocks(t: &[u16]) -> Vec<Block> {
         out.push(Block {
             at: i,
             adds,
-            decides,
+            decides: decides || in_tag(i),
         });
         match end {
             Some(end) => i = end + close.len(),
@@ -271,9 +278,11 @@ pub(crate) fn template_blocks(t: &[u16]) -> Vec<Block> {
 }
 
 /// The content with the value of every attribute blanked, in the tags that
-/// begin with a name: `<?php … ?>` and `<% … %>` are left as they are.
-fn without_values(t: &[u16]) -> Utf16 {
+/// begin with a name, and where each of those tags is, from its `<` to its
+/// `>`: `<?php … ?>` and `<% … %>` are left as they are.
+fn without_values(t: &[u16]) -> (Utf16, Vec<(usize, usize)>) {
     let mut out = t.to_vec();
+    let mut tags = Vec::new();
     let mut ends = TagEnds::default();
     let mut i = 0;
     while i < t.len() {
@@ -294,9 +303,10 @@ fn without_values(t: &[u16]) -> Utf16 {
                 blank(&mut out[a.value_start..a.value_start + value.len()]);
             }
         }
+        tags.push((i, end));
         i = end + 1;
     }
-    out
+    (out, tags)
 }
 
 /// The first word, after the marks that trim whitespace.
