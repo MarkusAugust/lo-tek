@@ -2565,7 +2565,9 @@ pub fn diagnose_visible(
         // before another <a>.
         if reading.page() {
             let written = crate::references::tree_as_written(&source, reading);
-            findings.extend(crate::nesting::check_nesting(&source, &written));
+            findings.extend(crate::nesting::check_nesting_on_page(
+                &source, &written, &nodes,
+            ));
             findings.extend(crate::nesting::check_nesting_in_copies(&source, &nodes));
         } else {
             findings.extend(crate::nesting::check_nesting(&source, &nodes));

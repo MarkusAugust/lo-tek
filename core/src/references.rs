@@ -1528,16 +1528,22 @@ pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
         } else {
             None
         };
-        // A live region as the browser has it: the first role it knows,
-        // in any case, as `role="Alert"` and `role="status note"`, and
-        // aria-live other than "off".
-        let live = matches!(role_of(node).as_deref(), Some("status" | "alert"))
-            || value(node, "aria-live")
-                .and_then(|a| a.value.as_deref())
-                .is_some_and(|v| {
-                    let v = lossy(&lowercase(&decode(v)));
-                    v.trim() == "polite" || v.trim() == "assertive"
-                });
+        // A live region as Chromium's accessibility tree has it (148, seen
+        // 2026-12-18): aria-live when it has a value, which is live unless it
+        // is "off", in any case, and overrides the role; otherwise the first
+        // role it knows, in any case, as `role="Alert"` and
+        // `role="status note"`, or an <output>, which is a status.
+        let aria_live = value(node, "aria-live")
+            .and_then(|a| a.value.as_deref())
+            .map(|v| lossy(&lowercase(&decode(v))).trim().to_string())
+            .filter(|v| !v.is_empty());
+        let live = match aria_live {
+            Some(v) => v != "off",
+            None => {
+                matches!(role_of(node).as_deref(), Some("status" | "alert" | "log"))
+                    || (role_of(node).is_none() && node.name == "output")
+            }
+        };
         // An error text without text says nothing yet, and <lt-field> does
         // not wire it either, as a container that data-text fills later.
         let silent = has_class(node, |c| equals(c, "lt-error-text")) && !has_text[n];

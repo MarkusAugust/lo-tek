@@ -446,6 +446,22 @@ fn a_live_region_is_what_the_browser_reads_as_one() {
             r#"<p class=lt-error-text aria-live="">Enter a name</p>"#,
             &["text-not-wired"],
         ),
+        ("a log", "<p class=lt-error-text role=log>Failed</p>", &[]),
+        (
+            "an output",
+            "<output class=lt-error-text>Failed</output>",
+            &[],
+        ),
+        (
+            "an alert turned off",
+            "<p class=lt-error-text role=alert aria-live=off>Failed</p>",
+            &["text-not-wired"],
+        ),
+        (
+            "an alert with an empty aria-live",
+            r#"<p class=lt-error-text role=alert aria-live="">Failed</p>"#,
+            &[],
+        ),
     ]);
 }
 
@@ -600,4 +616,18 @@ fn a_doctype_after_an_xml_declaration_is_read() {
         .filter(|f| f.rule == "duplicate-id")
         .collect();
     assert_eq!(found.len(), 1, "{found:?}");
+}
+
+/// `<a name="top" />` in XHTML is not closed in HTML, and the browser
+/// closes it at the next link: what comes after is not in it.
+#[test]
+fn an_anchor_the_browser_closes_holds_nothing_after_it() {
+    let found = rule_messages(
+        r#"<a id="top" />
+<div><a href="/home">Home</a></div>
+<button>Go</button>"#,
+        "invalid-nesting",
+    );
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("<a> is inside <a>"), "{found:?}");
 }
