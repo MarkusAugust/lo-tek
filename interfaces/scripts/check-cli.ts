@@ -99,17 +99,26 @@ async function run(args: string[], folder?: string): Promise<Run> {
   /*
    * `takeover` writes to the folder in `--out`. The other command gets its
    * own copy of the folder, as it was before the first one ran, and the path
-   * is swapped back in the answer before it is compared.
+   * is swapped back in the answer before it is compared. A relative folder
+   * gets its copy beside it, in the same project: what the command says
+   * depends on the package.json above it.
    */
   const out =
     COMPARE && args[0] === "takeover"
       ? args.find((part) => part.startsWith("--out="))?.slice("--out=".length)
       : undefined
+  const beside = out && !out.startsWith("/") ? folder : undefined
   const otherOut = out
-    ? join(await mkdtemp(join(tmpdir(), "lotek-compare-")), "out")
+    ? beside
+      ? `${out}-compare`
+      : join(await mkdtemp(join(tmpdir(), "lotek-compare-")), "out")
     : undefined
   if (out && otherOut)
-    await cp(out, otherOut, { recursive: true }).catch(() => {})
+    await cp(
+      beside ? join(beside, out) : out,
+      beside ? join(beside, otherOut) : otherOut,
+      { recursive: true },
+    ).catch(() => {})
 
   const result = await answer(start(COMMAND))
   if (COMPARE) {
@@ -126,7 +135,10 @@ async function run(args: string[], folder?: string): Promise<Run> {
     if (out && otherOut) {
       other.out = other.out.replaceAll(otherOut, out)
       other.err = other.err.replaceAll(otherOut, out)
-      await rm(dirname(otherOut), { recursive: true, force: true })
+      await rm(beside ? join(beside, otherOut) : dirname(otherOut), {
+        recursive: true,
+        force: true,
+      })
     }
     /*
      * Two explanations come from the JavaScript engine itself, and cannot be
@@ -1594,6 +1606,93 @@ block(async () => {
   expect(
     (await read(join(plain, "lotek-host-element.ts"))) === "",
     "takeover button wrote a host-element.ts it does not use",
+  )
+
+  await rm(folder, { recursive: true, force: true })
+})
+
+// Without npm a browser reads `@import "@lo-tek/interfaces/input.css"` as a
+// path next to the stylesheet, which does not exist. The copy's stylesheet
+// builds on lotek.css instead, which such a page links. With npm a build step
+// resolves the name, and the import stays. A package.json is named as the
+// working directory reaches it, not with the whole path.
+block(async () => {
+  const folder = await mkdtemp(join(tmpdir(), "lotek-takeover-page-"))
+  const site = join(folder, "site")
+  await mkdir(site, { recursive: true })
+  // On Windows the paths are printed with a backslash, as written there.
+  const slashed = (text: string) => text.replaceAll("\\", "/")
+  const bare = await run(["takeover", "search", "--out=ui"], site)
+  const css = await readFile(join(site, "ui/search/search.css"), "utf8")
+  expect(
+    bare.code === 0 &&
+      !css.includes("@import") &&
+      css.includes("lotek.css") &&
+      css.includes("app-search"),
+    `the copy of search.css without npm imports the package by name: ${css.slice(0, 200)}`,
+  )
+  expect(
+    slashed(bare.err).includes(
+      "Link lotek.css and the copy's search.css, in ui/search/, from where the server serves them.",
+    ) && !bare.err.includes("input.css → "),
+    `takeover without npm does not say the stylesheet builds on lotek.css: ${bare.err}`,
+  )
+
+  // An element and a class of the same name are both named, once each.
+  const summary = await run(["takeover", "error-summary", "--out=ui"], site)
+  expect(
+    summary.err.includes(
+      "The copy has the element <app-error-summary> and the classes app-error-summary and ",
+    ),
+    `takeover error-summary does not tell the element from the class: ${summary.err}`,
+  )
+
+  const app = join(folder, "app")
+  await mkdir(join(app, "web"), { recursive: true })
+  await writeFile(
+    join(app, "package.json"),
+    '{ "dependencies": { "@lo-tek/interfaces": "1" } }\n',
+  )
+  await run(["takeover", "search", "--out=ui"], join(app, "web"))
+  expect(
+    (await readFile(join(app, "web/ui/search/search.css"), "utf8")).includes(
+      '@import "@lo-tek/interfaces/input.css";',
+    ),
+    "the copy of search.css in an npm project lost its import",
+  )
+
+  // Installed under another name from a tarball, without `npm:`: the
+  // project imports it by that name, and a build step resolves it.
+  const tarball = join(folder, "tarball")
+  await mkdir(join(tarball, "node_modules/ui"), { recursive: true })
+  await writeFile(
+    join(tarball, "package.json"),
+    '{ "dependencies": { "ui": "file:../lo-tek-interfaces.tgz" } }\n',
+  )
+  await writeFile(
+    join(tarball, "node_modules/ui/package.json"),
+    '{ "name": "@lo-tek/interfaces", "version": "1.0.0" }\n',
+  )
+  const aliased = await run(["takeover", "search", "--out=ui-copy"], tarball)
+  expect(
+    (
+      await readFile(join(tarball, "ui-copy/search/search.css"), "utf8")
+    ).includes('@import "@lo-tek/interfaces/input.css";') &&
+      aliased.err.includes("under the name ui"),
+    `a package installed as ui from a tarball was taken for a project without npm: ${aliased.err}`,
+  )
+
+  const broken = join(folder, "broken")
+  await mkdir(join(broken, "web"), { recursive: true })
+  await writeFile(join(broken, "package.json"), "{ not json\n")
+  const unreadable = await run(
+    ["takeover", "search", "--out=ui"],
+    join(broken, "web"),
+  )
+  expect(
+    slashed(unreadable.err).includes("../package.json could not be read") &&
+      !slashed(unreadable.err).includes(slashed(broken)),
+    `takeover names the package.json with its whole path: ${unreadable.err}`,
   )
 
   await rm(folder, { recursive: true, force: true })

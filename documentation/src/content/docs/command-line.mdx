@@ -204,7 +204,9 @@ Without a name, the command lists the components. This is what it writes for `bu
 | `src/ui/button/lotek-manifest.json` | The fragment, which tells the check about the classes and values of the copy. If you add a variant, add it here too |
 | `src/ui/lotek-shared.ts` | What the copies in the folder are built on. A web component also gets `lotek-host-element.ts`, and `lotek-default-texts.ts` if it writes texts |
 
-The copy of a web component, such as `popover`, is TypeScript, and can import `@lo-tek/interfaces` by name. A browser runs it once a build step has compiled it and resolved those imports, as a bundler does in an npm project. An app without one, such as a Kotlin app, can serve the stylesheet of a copy beside LO-TEK's own and give the fragment to the check. A copy of a CSS component needs nothing more.
+The copy of a web component, such as `popover`, is TypeScript, and can import `@lo-tek/interfaces` by name. A browser runs it once a build step has compiled it and resolved those imports, as a bundler does in an npm project. An app without npm, such as a Kotlin app, can serve the stylesheet of a copy beside `lotek.css` and give the fragment to the check.
+
+Without npm, a copied stylesheet does not import LO-TEK's other stylesheets, such as `input.css`, since a browser cannot load a package by its name. A comment at its top names them, and they are all in `lotek.css`.
 
 Without the fragment, the check says nothing about names that do not begin with `lt-`. With it, the markup for the copy is checked too:
 
