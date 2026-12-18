@@ -256,3 +256,40 @@ fn a_suggestion_without_a_field_is_found() {
         );
     }
 }
+
+/// Thymeleaf's `th:field` gives the field its `id` and `name` from the
+/// form's object, as Razor's `asp-for` does: a label whose `for` names the
+/// field is wired on the page.
+#[test]
+fn th_field_gives_the_id() {
+    for attribute in ["th:field=\"*{email}\"", "data-th-field=\"*{email}\""] {
+        clean(
+            "a.html",
+            &format!("<lt-field><label for=\"email\">Email</label><input {attribute}><p class=\"lt-help-text\" th:text=\"${{hint}}\">Hint</p></lt-field>"),
+        );
+    }
+    clean(
+        "a.html",
+        "<lt-suggestion><label for=\"city\">City</label><input th:field=\"*{city}\"><input class=\"lt-suggestion__value\" type=\"hidden\" th:field=\"*{code}\"><ul class=\"lt-suggestion__list\"><li data-value=\"1\" th:text=\"${c}\">Oslo</li></ul><div role=\"status\"></div></lt-suggestion>",
+    );
+}
+
+/// A label whose `for` the template writes points at what only the server
+/// knows. Template syntax in the value silenced the whole host before, and
+/// now only this.
+#[test]
+fn a_label_for_from_the_template_is_not_judged() {
+    for (file, value) in [
+        ("a.html", "{{ .ID }}"),
+        ("a.html", "${id}"),
+        ("a.html", "<?= $id ?>"),
+        ("a.html", "<%= id %>"),
+        ("a.cshtml", "@Model.Id"),
+        ("a.html", "{id}"),
+    ] {
+        clean(
+            file,
+            &format!("<lt-field><label for=\"{value}\">N</label><input id=\"email\"></lt-field>"),
+        );
+    }
+}

@@ -183,7 +183,9 @@ something until the version itself is out, and says so the same way.
   not written out, so that part is not reported as missing, but a label
   written out with the wrong `for` beside it is reported again. Razor's
   `<component type=… />` can give the control, and a field with one is no
-  longer reported as having none.
+  longer reported as having none. Thymeleaf's `th:field` gives the field
+  its id, as Razor's `asp-for` does, and a label whose `for` the template
+  writes, as `for="{{ .ID }}"`, points at what only the server knows.
 - **`lotek check` reports `<lt-suggestion>` without a field
   (`suggestion-without-field`), as the component does with "found no
   field".** It said nothing of a suggestion with no `<input>` and no

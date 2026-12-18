@@ -17,7 +17,8 @@
 //!
 //! The rules stay silent where the template decides the markup: a loop, an
 //! `if` or an expression in the host, a `v-if` on a part, a bound id (`:id`,
-//! `v-bind:id`, `x-bind:id`, `data-attr:id`, `[id]`, `th:id`, `asp-for`) or
+//! `v-bind:id`, `x-bind:id`, `data-attr:id`, `[id]`, `th:id`, `asp-for`,
+//! `th:field`) or
 //! an id with template syntax in it. Then only the server knows what ends up
 //! on the page. Beside an include, as `th:replace` or `{{ template }}`, only
 //! the rules about a part that is missing are silent: the include can give
@@ -71,10 +72,20 @@ fn spread_may_give(node: &Node, name: &str) -> bool {
     last.is_some_and(|s| written.is_none_or(|w| s > w))
 }
 
+/// Whether the server writes the field's `id` and `name` from the model,
+/// without the attribute saying so: Razor's `asp-for`, and Thymeleaf's
+/// `th:field`, which once went unseen beside any `${…}` in the host, since
+/// that silenced every rule there.
+fn from_the_model(node: &Node) -> bool {
+    ["asp-for", "th:field", "data-th-field"]
+        .iter()
+        .any(|a| value(node, a).is_some())
+}
+
 fn id_of(node: &Node) -> Id {
-    // `asp-for` in Razor gives both `id` and `name`, without the name saying
-    // so, and a spread such as `{...field.control}` can give the id.
-    if bound(node, "id") || value(node, "asp-for").is_some() || spread_may_give(node, "id") {
+    // `asp-for` and `th:field` give both `id` and `name`, and a spread such
+    // as `{...field.control}` can give the id.
+    if bound(node, "id") || from_the_model(node) || spread_may_give(node, "id") {
         return Id::Unknown;
     }
     match value(node, "id").and_then(|a| a.value.clone()) {
@@ -396,11 +407,13 @@ impl Host<'_> {
         {
             return None;
         }
-        // A label with a bound `for`, like `:for` or `asp-for`, or a spread,
-        // points at something only the server knows.
+        // A label with a bound `for`, like `:for` or `asp-for`, one with
+        // template syntax in it, like `for="{{ .ID }}"`, or a spread, points
+        // at something only the server knows.
         if labels.iter().any(|&l| {
             bound(&nodes[l], "for")
                 || value(&nodes[l], "asp-for").is_some()
+                || plain_value(&nodes[l], "for").is_some_and(|v| is_templated_value(v))
                 || spread_may_give(&nodes[l], "for")
         }) {
             return None;
@@ -660,8 +673,7 @@ impl Host<'_> {
         // reads the choice from the event, as when several can be chosen, and
         // keeps the codes itself.
         let sends = self.first("control").is_some_and(|c| {
-            attribute(&nodes[c].attributes, "name").is_some()
-                || value(&nodes[c], "asp-for").is_some()
+            attribute(&nodes[c].attributes, "name").is_some() || from_the_model(&nodes[c])
         });
         match (with_value.first(), field) {
             (Some(_), None) if !sends => Vec::new(),
