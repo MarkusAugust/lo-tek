@@ -23,6 +23,7 @@ import type { Page } from "playwright"
 import { everyPage, readCount } from "./site"
 
 const WIDTHS = [1280, 1440]
+const HEIGHT = 900
 
 /*
  * The changelog is history, and stands as it was written. Old tables with
@@ -37,12 +38,43 @@ const KNOWN = { path: "/components/field/", tables: 6 }
 let measured = 0
 let knownTables = 0
 
-async function tablesTooWide(
+/*
+ * One browser for both widths: the page is opened at the first and the
+ * window made wider afterwards. A second browser started after the first in
+ * the same Bun process is known to misbehave on Linux (2026-12-04), and the
+ * first version of this check, with one `everyPage` per width, was stopped
+ * after ten minutes in CI.
+ */
+async function tablesTooWide(page: Page, path: string): Promise<string[]> {
+  if (path === HISTORY) return []
+  const faults: string[] = []
+  for (const width of WIDTHS) {
+    if (page.viewportSize()?.width !== width) {
+      await page.setViewportSize({ width, height: HEIGHT })
+      // Read back, so a size that did not take is not a green run.
+      const inner = await page.evaluate(
+        () =>
+          new Promise<number>((done) =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => done(window.innerWidth)),
+            ),
+          ),
+      )
+      if (inner !== width)
+        throw new Error(`the window is ${inner} pixels, not ${width}`)
+    }
+    faults.push(...(await atWidth(page, path, width)))
+  }
+  // Back to the first width for the next page in this tab.
+  await page.setViewportSize({ width: WIDTHS[0], height: HEIGHT })
+  return faults
+}
+
+async function atWidth(
   page: Page,
   path: string,
   width: number,
 ): Promise<string[]> {
-  if (path === HISTORY) return []
   const result = await page.evaluate(() => {
     const faults: string[] = []
     const tables = [
@@ -85,15 +117,11 @@ async function tablesTooWide(
   return result.faults.map((fault) => `at ${width} pixels, ${fault}`)
 }
 
-let code = 0
-for (const width of WIDTHS) {
-  const run = await everyPage({
-    parallel: readCount("PAGES_IN_PARALLEL", 8),
-    viewport: { width, height: 900 },
-    check: (page, path) => tablesTooWide(page, path, width),
-  })
-  code = Math.max(code, run)
-}
+let code = await everyPage({
+  parallel: readCount("PAGES_IN_PARALLEL", 8),
+  viewport: { width: WIDTHS[0], height: HEIGHT },
+  check: tablesTooWide,
+})
 
 console.log(`Measured ${measured} tables in ${WIDTHS.length} widths.`)
 if (knownTables !== KNOWN.tables) {
