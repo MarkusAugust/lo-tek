@@ -2586,8 +2586,17 @@ cases.push(
     notMentions: ["`"],
   },
   {
-    name: "a host in a loop in the template is up to the server",
+    // The label's text from the template once silenced the field, and the
+    // label is no more wired on the page than without the loop (blind
+    // tester, 2026-12-18).
+    name: "a host in a loop in the template is judged on what it writes out",
     html: `{{ range .Fields }}<lt-field><label class="lt-label">{{ .Handle }}</label><input class="lt-input" name="{{ .Handle }}"></lt-field>{{ end }}`,
+    count: 1,
+    rule: "control-without-wiring",
+  },
+  {
+    name: "a host in a loop with ids from the template is up to the server",
+    html: `{{ range .Fields }}<lt-field><label class="lt-label" for="{{ .Handle }}">{{ .Handle }}</label><input class="lt-input" id="{{ .Handle }}" name="{{ .Handle }}"></lt-field>{{ end }}`,
     count: 0,
   },
   {

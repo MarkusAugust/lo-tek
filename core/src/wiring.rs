@@ -15,14 +15,15 @@
 //! a line here. Each component's own rules, like the tabs and the suggestion
 //! list, are under its element name.
 //!
-//! The rules stay silent where the template decides the markup: a loop, an
-//! `if` or an expression in the host, a `v-if` on a part, a bound id (`:id`,
-//! `v-bind:id`, `x-bind:id`, `data-attr:id`, `[id]`, `th:id`, `asp-for`,
-//! `th:field`) or
-//! an id with template syntax in it. Then only the server knows what ends up
-//! on the page. Beside an include, as `th:replace` or `{{ template }}`, only
-//! the rules about a part that is missing are silent: the include can give
-//! the part, but not change the label or the field written out.
+//! The rules stay silent where the template decides the markup: a loop or
+//! an `if` in the host, a `v-if` on a part, a bound id (`:id`, `v-bind:id`,
+//! `x-bind:id`, `data-attr:id`, `[id]`, `th:id`, and `asp-for` and
+//! `th:field` where no id is written) or an id with template syntax in it.
+//! Then only the server knows what ends up on the page. Beside an include
+//! or an expression, as `th:replace`, `{{ template }}` or `{{ .Input }}`,
+//! only the rules about a part that is missing are silent: it can give the
+//! part, but not change the label or the field written out. Template syntax
+//! in another value of a node, as `value="{{ .Email }}"`, is that value.
 
 use std::collections::HashMap;
 

@@ -61,7 +61,7 @@ The exit code tells a script or CI how it went:
 
 A file is checked as a template. A template is often only a part of a page, with the label in one file and the field in another, so the check only reports what it can see in one file. It does not read template syntax such as `{{ }}`, `{% %}`, `<?= ?>`, `@variable` and `<%= %>`.
 
-Where the template can leave out, repeat or write markup in a component, with a condition, a loop or an expression, the check says nothing about that component. An include, such as `{{ template }}`, `th:replace` or `<partial>`, can give a part that is not written out, so that part is not reported as missing, but a fault beside it is. A value such as `title="{{ .Hint }}"` gives only that value, and `th:text` only text.
+Where the template can leave out or repeat markup in a component, with a condition or a loop, the check says nothing about what is written out there. An include or an expression, such as `{{ template }}`, `th:replace`, `<partial>` or `{{ .Input }}`, can give a part where it stands, so that part is not reported as missing, but a fault beside it is. A value such as `value="{{ .Email }}"` gives only that value, and `th:text` only text.
 
 An address is checked as a whole page, and so are files and standard input with `--rendered`. The check then also requires that the parts are connected:
 

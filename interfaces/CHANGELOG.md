@@ -171,21 +171,24 @@ something until the version itself is out, and says so the same way.
   `data-attr:id` or a tag in a comment for an id. No recipe had any of
   these.
 - **`lotek check` judges what is written out in a template, beside
-  template syntax that cannot change it.** One attribute value with
-  template syntax silenced every rule for the component it was in:
-  `<div th:text="${name}">` in `<lt-field>` hid that the field had no
-  control, though `th:text` writes only text. Now only a condition, a loop
-  or an expression in the text decides, as Thymeleaf's `th:if`,
-  `th:unless`, `th:each` and `th:case` do on an element, and `th:utext`
-  and a template class still count as markup that can give a part. An
-  include, as `th:replace`, Go's `{{ template }}`, Jinja's `{% include %}`
-  or Razor's `<partial>` and `Html.PartialAsync`, can give a part that is
-  not written out, so that part is not reported as missing, but a label
-  written out with the wrong `for` beside it is reported again. Razor's
-  `<component type=… />` can give the control, and a field with one is no
-  longer reported as having none. Thymeleaf's `th:field` gives the field
-  its id, as Razor's `asp-for` does, and a label whose `for` the template
-  writes, as `for="{{ .ID }}"`, points at what only the server knows.
+  template syntax that cannot change it.** Template syntax in one value or
+  text silenced every rule for the component it was in: `<div
+  th:text="${name}">` in `<lt-field>` hid that the field had no control,
+  and `value="{{.Email}}"` on the field, or a label written as
+  `{{.Label}}`, hid a label with the wrong `for`. Now only a condition or a
+  loop decides what is written out, as Go's `{{ if }}`, Jinja's `{% for %}`,
+  Razor's `@if` and Thymeleaf's `th:if`, `th:unless`, `th:each` and
+  `th:case` do. An include or an expression, as `th:replace`, `th:utext`,
+  Go's `{{ template }}` and `{{ .Input }}`, Jinja's `{% include %}` and
+  Razor's `<partial>` and `@Html.PartialAsync`, can give a part where it
+  stands, but not in a paragraph, a button or a help text, and not a name
+  for the tab list beside a tab panel it is in. A value with template
+  syntax gives only that value. Razor's `<component type=… />` can give
+  the control. `th:field` and `asp-for` give the field its id unless one
+  is written, and `asp-for` its type unless one is written, so
+  `.lt-checkbox` on `<input asp-for="Newsletter">` is no longer reported.
+  A label whose `for` the template writes, as `for="{{ .ID }}"`, points at
+  what only the server knows.
 - **`lotek check` reports `<lt-suggestion>` without a field
   (`suggestion-without-field`), as the component does with "found no
   field".** It said nothing of a suggestion with no `<input>` and no
