@@ -557,7 +557,12 @@ pub fn for_the_page(content: &str, package_name: &str) -> String {
 /// A path as the working directory reaches it: `package.json`, or
 /// `../package.json` for one in a folder above. The command line names the
 /// folders the way it was given them.
-fn from_here(file: &std::path::Path, here: &std::path::Path) -> String {
+///
+/// It is a path of the platform, as the other paths the command prints: on
+/// Windows the executable prints `..\package.json`, and the WASI module the
+/// same through [`shown`]. Joined with `/`, the executable had printed
+/// `../package.json` there, and the two answered differently.
+fn from_here(file: &std::path::Path, here: &std::path::Path) -> std::path::PathBuf {
     use std::path::Component;
     let parts = |path: &std::path::Path| {
         let mut out: Vec<std::ffi::OsString> = Vec::new();
@@ -574,20 +579,21 @@ fn from_here(file: &std::path::Path, here: &std::path::Path) -> String {
     };
     let (file, here) = (parts(file), parts(here));
     let common = file.iter().zip(&here).take_while(|(a, b)| a == b).count();
-    let mut shown: Vec<String> = vec!["..".to_string(); here.len() - common];
-    shown.extend(
-        file[common..]
-            .iter()
-            .map(|p| p.to_string_lossy().into_owned()),
-    );
-    shown.join("/")
+    let mut shown = std::path::PathBuf::new();
+    for _ in common..here.len() {
+        shown.push("..");
+    }
+    for part in &file[common..] {
+        shown.push(part);
+    }
+    shown
 }
 
 /// [`from_here`] from the working directory.
 fn shown_from_here(file: &std::path::Path) -> String {
     let path = std::env::current_dir().map_or_else(
         |_| file.display().to_string(),
-        |here| from_here(file, &here),
+        |here| from_here(file, &here).display().to_string(),
     );
     shown(&path)
 }
@@ -1341,33 +1347,6 @@ mod tests {
         assert!(said.contains("Change those imports to ui"), "{said}");
     }
 
-    #[test]
-    fn a_package_json_is_shown_from_the_working_directory() {
-        use std::path::Path;
-        let here = Path::new("/work/app");
-        assert_eq!(
-            from_here(Path::new("/work/app/package.json"), here),
-            "package.json"
-        );
-        assert_eq!(
-            from_here(Path::new("/work/app/web/package.json"), here),
-            "web/package.json"
-        );
-        assert_eq!(
-            from_here(Path::new("/work/package.json"), here),
-            "../package.json"
-        );
-        assert_eq!(
-            from_here(Path::new("/package.json"), here),
-            "../../package.json"
-        );
-        // --out=../site/ui: the folder is read as written, with `..`.
-        assert_eq!(
-            from_here(Path::new("/work/app/../site/package.json"), here),
-            "../site/package.json"
-        );
-    }
-
     fn support() -> Vec<SourceFile> {
         vec![
             file(
@@ -1381,6 +1360,34 @@ mod tests {
 
     fn names(plan: &Plan) -> Vec<&str> {
         plan.support.iter().map(|f| f.name.as_str()).collect()
+    }
+
+    #[test]
+    fn a_package_json_is_shown_from_the_working_directory() {
+        use std::path::{Path, PathBuf};
+        let here = Path::new("/work/app");
+        let path = |parts: &[&str]| parts.iter().collect::<PathBuf>();
+        assert_eq!(
+            from_here(Path::new("/work/app/package.json"), here),
+            path(&["package.json"])
+        );
+        assert_eq!(
+            from_here(Path::new("/work/app/web/package.json"), here),
+            path(&["web", "package.json"])
+        );
+        assert_eq!(
+            from_here(Path::new("/work/package.json"), here),
+            path(&["..", "package.json"])
+        );
+        assert_eq!(
+            from_here(Path::new("/package.json"), here),
+            path(&["..", "..", "package.json"])
+        );
+        // --out=../site/ui: the folder is read as written, with `..`.
+        assert_eq!(
+            from_here(Path::new("/work/app/../site/package.json"), here),
+            path(&["..", "site", "package.json"])
+        );
     }
 
     #[test]

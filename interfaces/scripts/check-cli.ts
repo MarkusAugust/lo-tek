@@ -1620,6 +1620,8 @@ block(async () => {
   const folder = await mkdtemp(join(tmpdir(), "lotek-takeover-page-"))
   const site = join(folder, "site")
   await mkdir(site, { recursive: true })
+  // On Windows the paths are printed with a backslash, as written there.
+  const slashed = (text: string) => text.replaceAll("\\", "/")
   const bare = await run(["takeover", "search", "--out=ui"], site)
   const css = await readFile(join(site, "ui/search/search.css"), "utf8")
   expect(
@@ -1630,7 +1632,7 @@ block(async () => {
     `the copy of search.css without npm imports the package by name: ${css.slice(0, 200)}`,
   )
   expect(
-    bare.err.includes(
+    slashed(bare.err).includes(
       "Link lotek.css and the copy's search.css, in ui/search/, from where the server serves them.",
     ) && !bare.err.includes("input.css → "),
     `takeover without npm does not say the stylesheet builds on lotek.css: ${bare.err}`,
@@ -1688,8 +1690,8 @@ block(async () => {
     join(broken, "web"),
   )
   expect(
-    unreadable.err.includes("../package.json could not be read") &&
-      !unreadable.err.includes(broken),
+    slashed(unreadable.err).includes("../package.json could not be read") &&
+      !slashed(unreadable.err).includes(slashed(broken)),
     `takeover names the package.json with its whole path: ${unreadable.err}`,
   )
 
