@@ -6,9 +6,9 @@
       <li th:each="feil : ${#fields.detailedErrors()}"><a th:href="'#' + ${feil.fieldName}" th:text="${feil.message}">Feil</a></li>
     </ul>
   </lt-error-summary>
-  <lt-field th:attr="invalid=${#fields.hasErrors('epost')} ? '' : null">
-    <label class="lt-label" data-required="text">E-postadresse</label>
-    <input class="lt-input" type="email" th:field="*{epost}" th:classappend="${#fields.hasErrors('epost')} ? 'feil'">
+  <lt-field>
+    <label class="lt-label" for="epost" data-required="text">E-postadresse</label>
+    <input class="lt-input" type="email" th:field="*{epost}" th:classappend="${#fields.hasErrors('epost')} ? 'feil'" th:attr="aria-invalid=${#fields.hasErrors('epost')} ? 'true' : null">
     <p class="lt-help-text">Vi sender kvittering hit.</p>
     <p class="lt-error-text" th:errors="*{epost}">Skriv en gyldig adresse.</p>
   </lt-field>
