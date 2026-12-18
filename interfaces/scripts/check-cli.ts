@@ -1630,7 +1630,7 @@ block(async () => {
     `the copy of search.css without npm imports the package by name: ${css.slice(0, 200)}`,
   )
   expect(
-    bare.err.includes("link lotek.css on the page") &&
+    bare.err.includes("Link lotek.css and ui/search/search.css on the page.") &&
       !bare.err.includes("input.css → "),
     `takeover without npm does not say the stylesheet builds on lotek.css: ${bare.err}`,
   )
@@ -1647,6 +1647,27 @@ block(async () => {
       '@import "@lo-tek/interfaces/input.css";',
     ),
     "the copy of search.css in an npm project lost its import",
+  )
+
+  // Installed under another name from a tarball, without `npm:`: the
+  // project imports it by that name, and a build step resolves it.
+  const tarball = join(folder, "tarball")
+  await mkdir(join(tarball, "node_modules/ui"), { recursive: true })
+  await writeFile(
+    join(tarball, "package.json"),
+    '{ "dependencies": { "ui": "file:../lo-tek-interfaces.tgz" } }\n',
+  )
+  await writeFile(
+    join(tarball, "node_modules/ui/package.json"),
+    '{ "name": "@lo-tek/interfaces", "version": "1.0.0" }\n',
+  )
+  const aliased = await run(["takeover", "search", "--out=ui-copy"], tarball)
+  expect(
+    (
+      await readFile(join(tarball, "ui-copy/search/search.css"), "utf8")
+    ).includes('@import "@lo-tek/interfaces/input.css";') &&
+      aliased.err.includes("under the name ui"),
+    `a package installed as ui from a tarball was taken for a project without npm: ${aliased.err}`,
   )
 
   const broken = join(folder, "broken")

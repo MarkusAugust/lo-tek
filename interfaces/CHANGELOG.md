@@ -167,10 +167,14 @@ something until the version itself is out, and says so the same way.
   reads as a file next to the copy, and the command said that the stylesheet
   worked beside LO-TEK's own. Without npm the imports are now a comment that
   names what the copy builds on, all of it in `lotek.css`, and the command
-  says to link that file. With npm they stay, and under an npm alias the
-  command now names them as it names the imports of a web component. A
-  `package.json` is named from the working directory, as
-  `../package.json`, and no longer with its whole path.
+  says to link that file and the copy's own stylesheet. With npm they stay,
+  and under an npm alias the command now names them as it names the imports
+  of a web component. A package installed under another name from a
+  tarball, a folder or Git, without `npm:` in the version, counts as such an
+  alias, and was taken for a project without npm. A `package.json` is named
+  from the working directory, as `../package.json`, and no longer with its
+  whole path, and "The copy is called" lists every class of the copy, as
+  `app-menu__group`.
 - **The snippets and live templates make every id in a recipe a place to
   fill in.** The generator now stops on an id, or an attribute that points
   to one, written in another way than `id="codename"`, which stayed in the

@@ -592,6 +592,17 @@ fn shown_from_here(file: &std::path::Path) -> String {
     shown(&path)
 }
 
+/// What the copy is called: every element and class in its fragment, the
+/// parts too, as `app-menu` and `app-menu__group`.
+fn names_of_the_copy(fragment: &Json) -> Vec<String> {
+    ["elements", "classes"]
+        .into_iter()
+        .filter_map(|key| fragment.get(key).and_then(Json::as_object))
+        .flatten()
+        .map(|(name, _)| name.clone())
+        .collect()
+}
+
 /// "a", "a and b", "a, b and c".
 fn listed(items: &[String]) -> String {
     match items {
@@ -609,7 +620,7 @@ fn listed(items: &[String]) -> String {
 /// original comes from `defineLt()`. There the copy of a web component is
 /// TypeScript the project has nothing to build, and the output says so, and
 /// what works as it is. Only `lt-*.ts` is a web component.
-fn using_the_copy(plan: &Plan, uses: &Uses, package_name: &str) -> Vec<String> {
+fn using_the_copy(plan: &Plan, uses: &Uses, package_name: &str, folder: &str) -> Vec<String> {
     let mut lines = Vec::new();
     // Only a web component's copy imports the package by name. A CSS
     // component's script imports what is beside it.
@@ -670,9 +681,19 @@ fn using_the_copy(plan: &Plan, uses: &Uses, package_name: &str) -> Vec<String> {
         Uses::No => {
             if !stylesheets.is_empty() {
                 lines.push(String::new());
+                // The copy's own stylesheet is linked as well: lotek.css has
+                // only the original.
+                let own: Vec<String> = plan
+                    .files
+                    .iter()
+                    .filter(|f| f.name.ends_with(".css"))
+                    .map(|f| format!("{folder}/{}", f.name))
+                    .collect();
                 lines.push(format!(
-                    "The stylesheet builds on {}, which lotek.css has. It does not import them, since a browser cannot load {package_name} by its name: link lotek.css on the page.",
-                    listed(&stylesheets)
+                    "The stylesheet builds on {}, which lotek.css has. It does not import {}, since a browser cannot load {package_name} by its name. Link lotek.css and {} on the page.",
+                    listed(&stylesheets),
+                    if stylesheets.len() == 1 { "it" } else { "them" },
+                    listed(&own)
                 ));
             }
         }
@@ -794,13 +815,8 @@ pub fn run(arguments: &[String]) {
             write(&file.name, &content);
         }
     }
-    write(
-        FRAGMENT,
-        &format!(
-            "{}\n",
-            fragment(&manifest, &component.name, &names).to_pretty()
-        ),
-    );
+    let copy_fragment = fragment(&manifest, &component.name, &names);
+    write(FRAGMENT, &format!("{}\n", copy_fragment.to_pretty()));
     let written: Vec<(String, SupportWrite)> = plan
         .support
         .iter()
@@ -827,7 +843,10 @@ pub fn run(arguments: &[String]) {
         })
         .collect();
 
-    let new_names: Vec<String> = names.iter().map(|n| renamed(n)).collect();
+    let mut new_names = names_of_the_copy(&copy_fragment);
+    if new_names.is_empty() {
+        new_names = names.iter().map(|n| renamed(n)).collect();
+    }
     let mut lines = vec![format!("Copied {} to {shown}/", component.name)];
     lines.extend(plan.files.iter().map(|f| format!("  {}", f.name)));
     lines.push(format!("  {FRAGMENT}"));
@@ -875,7 +894,7 @@ pub fn run(arguments: &[String]) {
     lines.push(String::new());
     lines.push(format!(
         "The copy is called {}, and can sit next to the original.",
-        new_names.join(" and ")
+        listed(&new_names)
     ));
     lines.push("Switch to the new name in the markup where the copy is used. The".into());
     lines.push("variables from the theme (--lt-*) are the same.".into());
@@ -893,7 +912,7 @@ pub fn run(arguments: &[String]) {
         lines.extend(rewrites.iter().map(|r| format!("  {} → {}", r.from, r.to)));
     }
 
-    lines.extend(using_the_copy(&plan, &uses, package_name));
+    lines.extend(using_the_copy(&plan, &uses, package_name, &shown));
 
     if !plan.dependencies.is_empty() {
         lines.push(String::new());
@@ -1107,7 +1126,8 @@ mod tests {
             &entries(),
             &support(),
         );
-        let without = using_the_copy(&plan, &Uses::No, "@lo-tek/interfaces").join("\n");
+        let without =
+            using_the_copy(&plan, &Uses::No, "@lo-tek/interfaces", "ui/suggestion").join("\n");
         assert!(
             !without.contains("@lo-tek/interfaces/suggestion"),
             "{without}"
@@ -1116,7 +1136,8 @@ mod tests {
         assert!(without.contains("build step"), "{without}");
         assert!(without.contains("stylesheet"), "{without}");
         // In an npm project the imports of the original are there to remove.
-        let with = using_the_copy(&plan, &Uses::ByName, "@lo-tek/interfaces").join("\n");
+        let with =
+            using_the_copy(&plan, &Uses::ByName, "@lo-tek/interfaces", "ui/suggestion").join("\n");
         assert!(with.contains("These imports load the original"), "{with}");
         // Under an alias the project imports the original by the alias, and
         // the copy's imports of the package by name do not resolve.
@@ -1128,6 +1149,7 @@ mod tests {
                 file: package_json.clone(),
             },
             "@lo-tek/interfaces",
+            "ui/suggestion",
         )
         .join("\n");
         assert!(aliased.contains("  ui/suggestion"), "{aliased}");
@@ -1135,8 +1157,13 @@ mod tests {
         assert!(aliased.contains("Change those imports to ui"), "{aliased}");
         // A package.json that cannot be read is named, and then the text
         // for a project without the package follows.
-        let unreadable =
-            using_the_copy(&plan, &Uses::Unreadable(package_json), "@lo-tek/interfaces").join("\n");
+        let unreadable = using_the_copy(
+            &plan,
+            &Uses::Unreadable(package_json),
+            "@lo-tek/interfaces",
+            "ui/suggestion",
+        )
+        .join("\n");
         assert!(
             unreadable.contains("package.json could not be read as JSON"),
             "{unreadable}"
@@ -1154,6 +1181,7 @@ mod tests {
             ),
             &Uses::Unreadable(std::path::PathBuf::from("package.json")),
             "@lo-tek/interfaces",
+            "ui/suggestion",
         )
         .join("\n");
         assert!(!css_only.contains("What follows"), "{css_only}");
@@ -1172,6 +1200,7 @@ mod tests {
                 file: std::path::PathBuf::from("package.json"),
             },
             "@lo-tek/interfaces",
+            "ui/suggestion",
         )
         .join("\n");
         assert!(!css_alias.contains("Change those imports"), "{css_alias}");
@@ -1185,7 +1214,7 @@ mod tests {
             &support(),
         );
         assert_eq!(
-            using_the_copy(&css, &Uses::No, "@lo-tek/interfaces"),
+            using_the_copy(&css, &Uses::No, "@lo-tek/interfaces", "ui/suggestion"),
             Vec::<String>::new()
         );
     }
@@ -1220,12 +1249,50 @@ mod tests {
         // A stylesheet without such imports is left as it is.
         let plain = "@import \"./own.css\";\n@layer lotek {}\n";
         assert_eq!(for_the_page(plain, "@lo-tek/interfaces"), plain);
-        let said = using_the_copy(&plan, &Uses::No, "@lo-tek/interfaces").join("\n");
+        let said =
+            using_the_copy(&plan, &Uses::No, "@lo-tek/interfaces", "ui/suggestion").join("\n");
         assert!(said.contains("button.css and input.css"), "{said}");
-        assert!(said.contains("lotek.css"), "{said}");
+        assert!(said.contains("It does not import them"), "{said}");
+        // The page links the copy's own stylesheet too, where it is.
+        assert!(
+            said.contains("Link lotek.css and ui/suggestion/suggestion.css on the page."),
+            "{said}"
+        );
         // With npm a build step resolves them, and they stay.
-        let with = using_the_copy(&plan, &Uses::ByName, "@lo-tek/interfaces").join("\n");
+        let with =
+            using_the_copy(&plan, &Uses::ByName, "@lo-tek/interfaces", "ui/suggestion").join("\n");
         assert!(!with.contains("lotek.css"), "{with}");
+    }
+
+    #[test]
+    fn one_stylesheet_is_it_and_not_them() {
+        let plan = plan_takeover(
+            &[file(
+                "src/components/css/search/search.css",
+                "@import \"../input/input.css\";\n@layer lotek {}\n",
+            )],
+            &entries(),
+            &support(),
+        );
+        let said = using_the_copy(&plan, &Uses::No, "@lo-tek/interfaces", "ui/search").join("\n");
+        assert!(said.contains("builds on input.css, which"), "{said}");
+        assert!(said.contains("It does not import it,"), "{said}");
+    }
+
+    #[test]
+    fn the_copy_is_named_by_every_element_and_class_in_its_fragment() {
+        let fragment = parse(
+            r#"{"elements": {"app-suggestion": {}}, "classes": {"app-suggestion__list": {}, "app-suggestion__option": {}}}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            names_of_the_copy(&fragment),
+            [
+                "app-suggestion",
+                "app-suggestion__list",
+                "app-suggestion__option"
+            ]
+        );
     }
 
     #[test]
@@ -1237,6 +1304,7 @@ mod tests {
                 file: std::path::PathBuf::from("package.json"),
             },
             "@lo-tek/interfaces",
+            "ui/suggestion",
         )
         .join("\n");
         assert!(said.contains("Change those imports to ui"), "{said}");
