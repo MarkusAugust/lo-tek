@@ -30,7 +30,7 @@ use crate::diagnose::{
     attribute, binds, class_from_elsewhere, flag_as_written, is_spread, is_templated,
     is_templated_value, spread,
 };
-use crate::parts::{host_content, is_any_part, matches, parse, templated_host, Templated};
+use crate::parts::{host_content, is_any_part, matches, parse, templated_host};
 use crate::references::{decode, fragment, has_class, non_empty, value, within, Node};
 use crate::text::*;
 use crate::types::*;
@@ -83,9 +83,12 @@ fn from_the_model(node: &Node) -> bool {
 }
 
 fn id_of(node: &Node) -> Id {
-    // `asp-for` and `th:field` give both `id` and `name`, and a spread such
-    // as `{...field.control}` can give the id.
-    if bound(node, "id") || from_the_model(node) || spread_may_give(node, "id") {
+    // `asp-for` and `th:field` give both `id` and `name`, unless an `id` is
+    // written: Spring and ASP.NET Core keep an attribute written on the tag
+    // (`TagHelperOutputExtensions.MergeAttributes` does not override one).
+    // A spread such as `{...field.control}` can give the id.
+    let model = from_the_model(node) && value(node, "id").is_none();
+    if bound(node, "id") || model || spread_may_give(node, "id") {
         return Id::Unknown;
     }
     match value(node, "id").and_then(|a| a.value.clone()) {
@@ -93,6 +96,21 @@ fn id_of(node: &Node) -> Id {
         Some(v) if !trimmed(&v).is_empty() => Id::Given(v),
         _ => Id::Missing,
     }
+}
+
+/// Whether the template decides one of `names` on the node: template syntax
+/// in place of an attribute, a binding of one of them, template syntax in
+/// its value, or a spread that may give it. Template syntax in another
+/// value, as `value="{{.Email}}"` on a field, writes only that value, and
+/// once silenced every rule about the node (blind tester, 2026-12-18).
+fn decided(node: &Node, names: &[&str]) -> bool {
+    node.attributes.iter().any(|a| {
+        is_templated(&a.name)
+            || names.iter().any(|&name| {
+                binds(a, name)
+                    || (equals(&a.name, name) && a.value.as_deref().is_some_and(is_templated_value))
+            })
+    }) || names.iter().any(|&name| spread_may_give(node, name))
 }
 
 /// Whether the node itself has template syntax in an attribute or a value.
@@ -202,15 +220,14 @@ fn each_host(
         let Some((own, range)) = host_content(source, nodes, h, &is_host) else {
             continue;
         };
-        if templated_node(&nodes[h]) {
+        if decided(&nodes[h], &[]) {
             continue;
         }
-        let fills =
-            match templated_host(source, nodes, &own, &range, &is_any_part(nodes, h, &parsed)) {
-                Templated::Decides => continue,
-                Templated::Fills => true,
-                Templated::No => false,
-            };
+        let template = templated_host(source, nodes, &own, &range, &is_any_part(nodes, h, &parsed));
+        if template.decides {
+            continue;
+        }
+        let fills = template.can_give_a_part();
         f(&Host {
             source,
             page,
@@ -356,7 +373,7 @@ impl Host<'_> {
                 continue;
             };
             let node = &self.nodes()[n];
-            if templated_node(node) {
+            if decided(node, &["id"]) {
                 continue;
             }
             if CONTROLS.contains(&node.name.as_str()) {
@@ -504,7 +521,7 @@ impl Host<'_> {
         let mut out = Vec::new();
         for n in self.part("tab") {
             let tab = &nodes[n];
-            if templated_node(tab) {
+            if decided(tab, &["href"]) {
                 continue;
             }
             let Some(href) = plain_value(tab, "href") else {
@@ -548,7 +565,7 @@ impl Host<'_> {
                 }
                 let is_tab = plain_value(node, "role")
                     .is_some_and(|v| equals(&lowercase(trimmed(v)), "tab"));
-                if !is_tab || templated_node(node) {
+                if !is_tab || decided(node, &["role", "href"]) {
                     continue;
                 }
                 let is_link = node.name == "a"
@@ -589,7 +606,7 @@ impl Host<'_> {
             return Vec::new();
         };
         let word = &nodes[w];
-        if templated_node(word) {
+        if decided(word, &["href", "aria-expanded"]) {
             return Vec::new();
         }
         let Some(href) = plain_value(word, "href") else {
@@ -815,7 +832,8 @@ impl Host<'_> {
         let hidden = value(error, "hidden").is_some();
         let invalid = plain_value(control, "aria-invalid")
             .is_some_and(|v| equals(&lowercase(trimmed(v)), "true"));
-        if !hidden || !invalid || templated_node(error) || templated_node(control) {
+        if !hidden || !invalid || decided(error, &["hidden"]) || decided(control, &["aria-invalid"])
+        {
             return Vec::new();
         }
         vec![finding(

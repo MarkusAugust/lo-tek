@@ -24,8 +24,8 @@
 //! comma. A selector it does not understand is skipped rather than giving a
 //! finding it cannot stand behind.
 
-use crate::diagnose::{has_own_class, is_templated_value, template_syntax, Syntax};
-use crate::references::{value, Node};
+use crate::diagnose::{has_own_class, is_templated_value, template_blocks};
+use crate::references::{has_class, value, Node};
 use crate::styles::Styles;
 use crate::text::*;
 use crate::types::*;
@@ -308,34 +308,69 @@ pub(crate) fn matches(nodes: &[Node], n: usize, host: usize, list: &[Complex]) -
 
 /// What the template does to the markup in a host.
 ///
-/// An include and a condition are not the same. Another file can give a
-/// part that is missing, so a rule about a missing part says nothing beside
-/// one; but it cannot take back what is written out beside it, so a label
-/// with the wrong `for` is still wrong. A condition, a loop or an expression
-/// can leave out, repeat or write anything, and then no rule judges the host.
-/// Read as one, an include of the help text silenced the faults in the label
-/// and the field written out beside it (blind tester, 2026-12-17).
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Templated {
-    /// The markup is what the page gets.
-    No,
-    /// Another file puts markup in beside what is written out.
-    Fills,
-    /// The template decides what is written out.
-    Decides,
+/// What adds and what decides are not the same. An include or an
+/// expression can give a part that is missing, where a part can stand, so a
+/// rule about a missing part says nothing beside one; but it cannot take
+/// back what is written out beside it, so a label with the wrong `for` is
+/// still wrong. A condition, a loop or code can leave out or repeat what is
+/// written out, and then no rule about it judges the host. Read as one, an
+/// include of the help text, or an expression in a value, silenced the
+/// faults in the label and the field written out beside it (blind testers,
+/// 2026-12-17 and 2026-12-18).
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Template {
+    /// Whether the template decides what is written out.
+    pub decides: bool,
+    /// Where markup from another file or an expression can come, in the
+    /// source, and whether it stands in a text, as a paragraph, a button, a
+    /// heading or a help text, where it is a text and no part.
+    pub fills: Vec<(usize, bool)>,
 }
 
-/// Template syntax in the content that can give different markup on the page
-/// than in the source: what [`template_syntax`] knows, and an expression in
-/// `{…}` in the text outside the tags, as in Astro and JSX. A `{` in an
-/// attribute value, like `count-one="{n} match"` or `data-signals="{…}"`, is
-/// not an expression, nor one that begins `{{` or `{%`, which
-/// [`template_syntax`] has read.
-fn content_syntax(content: &[u16]) -> Templated {
-    let syntax = template_syntax(content);
-    if syntax == Syntax::Decides {
-        return Templated::Decides;
+impl Template {
+    /// Whether what the template puts in can be a part that is missing.
+    pub(crate) fn can_give_a_part(&self) -> bool {
+        self.fills.iter().any(|&(_, in_text)| !in_text)
     }
+
+    /// Whether markup can come inside the node, and give it a name: any in
+    /// an element named by its content, and outside a text in any other.
+    pub(crate) fn fills_in(&self, node: &Node, by_content: bool) -> bool {
+        self.fills
+            .iter()
+            .any(|&(at, in_text)| node.end < at && at < node.close && (by_content || !in_text))
+    }
+}
+
+/// The elements whose content is a text, where what the template puts in is
+/// a text or an icon and no part: the help and error texts too.
+fn is_text(node: &Node) -> bool {
+    matches!(
+        node.name.as_str(),
+        "p" | "button"
+            | "a"
+            | "h1"
+            | "h2"
+            | "h3"
+            | "h4"
+            | "h5"
+            | "h6"
+            | "option"
+            | "li"
+            | "legend"
+            | "caption"
+            | "title"
+    ) || has_class(node, |c| {
+        equals(c, "lt-help-text") || equals(c, "lt-error-text")
+    })
+}
+
+/// Where an expression in `{…}` stands in the text outside the tags, as in
+/// Astro and JSX. A `{` in an attribute value, like `count-one="{n} match"`
+/// or `data-signals="{…}"`, is not one, nor one that begins `{{` or `{%`,
+/// which [`template_blocks`] reads.
+fn expressions(content: &[u16]) -> Vec<usize> {
+    let mut out = Vec::new();
     let mut in_tag = false;
     let mut quote: Option<u16> = None;
     let mut i = 0;
@@ -351,22 +386,28 @@ fn content_syntax(content: &[u16]) -> Templated {
                 let close = match content.get(i + 1) {
                     Some(&n) if n == b'{' as u16 => "}}",
                     Some(&n) if n == b'%' as u16 => "%}",
-                    _ => return Templated::Decides,
+                    _ => {
+                        out.push(i);
+                        i += 1;
+                        continue;
+                    }
                 };
                 match find_at(content, i + 2, close) {
                     Some(end) => i = end + 1,
-                    None => return Templated::Decides,
+                    None => break,
                 }
             }
             None => {}
         }
         i += 1;
     }
-    if syntax == Syntax::Includes {
-        Templated::Fills
-    } else {
-        Templated::No
-    }
+    out
+}
+
+/// Whether the content has template syntax that can make the page differ
+/// from the source.
+fn has_syntax(content: &[u16]) -> bool {
+    !template_blocks(content).is_empty() || !expressions(content).is_empty()
 }
 
 /// The attributes that leave out or repeat an element: in Vue and Angular,
@@ -510,11 +551,7 @@ pub(crate) fn host_content(
         from = nodes[m].after.max(nodes[m].end + 1);
     }
     text.push((from, nodes[h].close.max(from)));
-    if own.is_empty()
-        && text
-            .iter()
-            .all(|&(a, b)| content_syntax(&source[a..b]) == Templated::No)
-    {
+    if own.is_empty() && !text.iter().any(|&(a, b)| has_syntax(&source[a..b])) {
         return None;
     }
     Some((own, text))
@@ -660,30 +697,47 @@ impl ToCome {
 /// `is_part` says whether a node is one of the host's parts.
 ///
 /// A condition or a loop on a node decides. Markup from another file fills,
-/// beside what is written out, unless it goes in a part or in place of one,
-/// or a part is in what it takes the place of: a label with `th:replace` is
-/// a placeholder for another file's label, and a field in an element with
-/// `th:insert` or `th:text` is not on the page. Then it decides.
+/// beside what is written out, and decides as well when it goes in a part or
+/// in place of one, or a part is in what it takes the place of: a label with
+/// `th:replace` is a placeholder for another file's label, and a field in an
+/// element with `th:insert` or `th:text` is not on the page.
 pub(crate) fn templated_host(
     source: &[u16],
     nodes: &[Node],
     own: &[usize],
     text: &[(usize, usize)],
     is_part: &dyn Fn(usize) -> bool,
-) -> Templated {
-    let mut fills = false;
+) -> Template {
+    let mut out = Template::default();
+    // Whether what stands at `at` is in a text of the host.
+    let in_text = |at: usize| {
+        own.iter()
+            .any(|&m| nodes[m].end < at && at < nodes[m].close && is_text(&nodes[m]))
+    };
     for &(a, b) in text {
-        match content_syntax(&source[a..b]) {
-            Templated::Decides => return Templated::Decides,
-            Templated::Fills => fills = true,
-            Templated::No => {}
+        let content = &source[a..b];
+        for block in template_blocks(content) {
+            out.decides |= block.decides;
+            if block.adds {
+                out.fills.push((a + block.at, in_text(a + block.at)));
+            }
+        }
+        // An expression in JSX or Astro can be a condition: `{open && <p />}`.
+        // In a label it is its text, as `has_unknown_markup` reads it.
+        for at in expressions(content) {
+            let at = a + at;
+            let in_label = own
+                .iter()
+                .any(|&m| nodes[m].end < at && at < nodes[m].close && nodes[m].name == "label");
+            out.decides = true;
+            out.fills.push((at, in_label || in_text(at)));
         }
     }
     for &n in own {
         let node = &nodes[n];
         let attributes = &node.attributes;
         if has_any(attributes, DIRECTIVES) {
-            return Templated::Decides;
+            out.decides = true;
         }
         let filled = node.name == "partial"
             || has_any(attributes, REPLACED)
@@ -693,15 +747,13 @@ pub(crate) fn templated_host(
         }
         let part_within = own.iter().any(|&m| m > n && m <= node.last && is_part(m));
         if part_within || (filled && is_part(n)) {
-            return Templated::Decides;
+            out.decides = true;
         }
-        fills |= filled;
+        if filled {
+            out.fills.push((node.name_start, in_text(node.name_start)));
+        }
     }
-    if fills {
-        Templated::Fills
-    } else {
-        Templated::No
-    }
+    out
 }
 
 /// Whether the node is one of the parts, by their selectors as [`parse`]
@@ -769,8 +821,7 @@ pub(crate) fn check_parts(source: &[u16], vocabulary: &Vocabulary, nodes: &[Node
                 continue;
             };
             // An include adds, and never takes away a part written out.
-            if templated_host(source, nodes, &own, &range, &is_any_part(nodes, h, &parsed))
-                == Templated::Decides
+            if templated_host(source, nodes, &own, &range, &is_any_part(nodes, h, &parsed)).decides
             {
                 continue;
             }

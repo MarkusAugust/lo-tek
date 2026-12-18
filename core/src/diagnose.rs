@@ -169,93 +169,105 @@ pub fn is_templated_value(t: &[u16]) -> bool {
 }
 
 /// Template syntax in the content, outside the values of its tags: an
-/// include, a condition, a loop or an expression.
+/// include, an expression, a condition, a loop or code.
 pub(crate) fn is_templated_content(t: &[u16]) -> bool {
-    template_syntax(t) != Syntax::None
+    !template_blocks(t).is_empty()
 }
 
-/// What the template syntax in a piece of markup does.
+/// What a piece of template syntax does, from what is inside it: whether it
+/// adds markup, and whether it decides what is written out.
+type Reads = fn(&str) -> (bool, bool);
+
+/// One piece of template syntax in a piece of markup.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Syntax {
-    /// There is none: the markup is what the browser gets.
-    None,
-    /// Only includes, which put another file's markup in beside what is
-    /// written out, and change nothing of it.
-    Includes,
-    /// Something that can leave out, repeat or write markup: a condition, a
-    /// loop, or an expression, which can be markup too, as Go's
-    /// `template.HTML` and Razor's `IHtmlContent` are written unescaped.
-    Decides,
+pub(crate) struct Block {
+    /// Where it begins in the markup.
+    pub at: usize,
+    /// Whether it can write markup where it stands: an include, an
+    /// expression, which can be markup, as Go's `template.HTML`, WTForms'
+    /// `{{ form.email }}` and Razor's `IHtmlContent` are, or code.
+    pub adds: bool,
+    /// Whether it can leave out or repeat what is written out beside it: a
+    /// condition, a loop, or code.
+    pub decides: bool,
 }
 
-/// What the template syntax in the content does, outside the values of its
-/// tags. A value gives only that attribute its value: `title="{{ .Hint }}"`,
-/// or Thymeleaf's `th:text="${name}"`, writes no element. Read in the whole
-/// content, one such value silenced every rule for the host it was in
-/// (blind tester, 2026-12-17). What a Thymeleaf attribute does to its element
-/// is read by its name, in `parts`.
-pub(crate) fn template_syntax(t: &[u16]) -> Syntax {
+/// The template syntax in the content, outside the values of its tags, in
+/// order. A value gives only that attribute its value: `title="{{ .Hint }}"`
+/// or Thymeleaf's `th:text="${name}"` writes no element. And an include or
+/// an expression can only add to what is written out beside it: read as a
+/// condition, `value="{{.Email}}"` on a field or `{{.Hint}}` in a help text
+/// silenced the label with the wrong `for` beside them (blind testers,
+/// 2026-12-17 and 2026-12-18). What a Thymeleaf attribute does to its
+/// element is read by its name, in `parts`.
+pub(crate) fn template_blocks(t: &[u16]) -> Vec<Block> {
     let v = &without_values(t);
-    let mut includes = false;
+    let mut out = Vec::new();
     let mut i = 0;
     while i + 1 < v.len() {
-        let pair = [v[i], v[i + 1]];
-        let close = match &pair {
-            b if b == &[0x7b, 0x7b] => "}}", // {{
-            b if b == &[0x7b, 0x25] => "%}", // {%
-            b if b == &[0x3c, 0x25] => "%>", // <%
-            b if b == &[0x3c, 0x3f] => "?>", // <?
-            // `${…}`, `{#…}` and Razor's `@(…)`: an expression or a block.
-            b if b == &[0x24, 0x7b] || b == &[0x7b, 0x23] || b == &[0x40, 0x28] => {
-                return Syntax::Decides
-            }
+        let (close, kind): (&str, Reads) = match [v[i], v[i + 1]] {
+            [0x7b, 0x7b] => ("}}", in_braces),        // {{
+            [0x7b, 0x25] => ("%}", in_statement),     // {%
+            [0x3c, 0x25] => ("%>", in_scriptlet),     // <%
+            [0x3c, 0x3f] => ("?>", in_php),           // <?
+            [0x24, 0x7b] => ("}", |_| (true, false)), // ${…}
+            [0x40, 0x28] => (")", |_| (true, false)), // Razor's @(…)
+            [0x7b, 0x23] => ("}", |_| (true, true)),  // {#…}
             _ => {
                 i += 1;
                 continue;
             }
         };
-        let Some(end) = find_at(v, i + 2, close) else {
-            return Syntax::Decides;
+        let end = find_at(v, i + 2, close);
+        let inner = lossy(&v[i + 2..end.unwrap_or(v.len())]);
+        let (adds, decides) = if end.is_some() {
+            kind(&inner)
+        } else {
+            (true, true)
         };
-        if !is_include(&v[i + 2..end]) {
-            return Syntax::Decides;
+        out.push(Block {
+            at: i,
+            adds,
+            decides,
+        });
+        match end {
+            Some(end) => i = end + close.len(),
+            None => break,
         }
-        includes = true;
-        i = end + 2;
     }
-    // Razor, Blade and JTE write `@` and a name outside the tags.
-    // `text.replace(/<[^>]*>/g, " ")`
-    let mut stripped = Vec::with_capacity(t.len());
+    // Razor, Blade and JTE write `@` and a name, or Razor's `@{ … }`, after a
+    // blank and outside the tags: `/(^|\s)@[A-Za-z{]/` once the tags are
+    // gone, `text.replace(/<[^>]*>/g, " ")`.
+    let mut blank_before = true;
+    // After the last `>`, a `<` begins no tag: looked for once, and not to
+    // the end of the text from every `<` in tags that never end.
+    let last_gt = v.iter().rposition(|&c| c == GT);
     let mut i = 0;
-    while i < t.len() {
-        if t[i] == LT {
-            if let Some(gt) = find_unit(t, i + 1, GT) {
-                stripped.push(b' ' as u16);
+    while i < v.len() {
+        if v[i] == LT && last_gt.is_some_and(|g| g > i) {
+            if let Some(gt) = find_unit(v, i + 1, GT) {
+                blank_before = true;
                 i = gt + 1;
                 continue;
             }
         }
-        stripped.push(t[i]);
+        if v[i] == b'@' as u16
+            && blank_before
+            && v.get(i + 1)
+                .is_some_and(|&c| is_ascii_letter(c) || c == b'{' as u16)
+        {
+            let (adds, decides) = after_at(&v[i + 1..(i + 61).min(v.len())]);
+            out.push(Block {
+                at: i,
+                adds,
+                decides,
+            });
+        }
+        blank_before = is_space(v[i]);
         i += 1;
     }
-    // `/(^|\s)@[A-Za-z]/`
-    for i in 0..stripped.len() {
-        if stripped[i] == b'@' as u16
-            && (i == 0 || is_space(stripped[i - 1]))
-            && i + 1 < stripped.len()
-            && is_ascii_letter(stripped[i + 1])
-        {
-            if !is_at_include(&stripped[i + 1..]) {
-                return Syntax::Decides;
-            }
-            includes = true;
-        }
-    }
-    if includes {
-        Syntax::Includes
-    } else {
-        Syntax::None
-    }
+    out.sort_by_key(|b| b.at);
+    out
 }
 
 /// The content with the value of every attribute blanked, in the tags that
@@ -287,66 +299,107 @@ fn without_values(t: &[u16]) -> Utf16 {
     out
 }
 
-/// Whether the block, between `{{` and `}}`, `{%` and `%}`, `<%` and `%>` or
-/// `<?` and `?>`, puts another file in and does nothing else: Go's
-/// `template`, Hugo's `partial`, a Handlebars partial `{{> name}}`, Twig's
-/// `include()`, an `include` in Jinja, Twig, Django and Liquid, Liquid's
-/// `render`, Rails' `render`, EJS' `include()` and PHP's `include` and
-/// `require`. A partial block with content, as `{{#> layout}}`, is not one:
-/// its closing block decides.
-fn is_include(block: &[u16]) -> bool {
-    let text = lossy(block);
-    // The marks that trim whitespace, print, or name the language.
-    let text = text
+/// The first word, after the marks that trim whitespace.
+fn first_word(text: &str, marks: &[char]) -> String {
+    text.trim_start()
+        .trim_start_matches(marks)
         .trim_start()
-        .trim_start_matches(['-', '~', '+', '=', '@'])
-        .trim_start();
-    let text = text.strip_prefix("php").unwrap_or(text).trim_start();
-    if text.starts_with('>') {
-        return true;
-    }
-    let word: String = text
         .chars()
-        .take_while(|c| c.is_ascii_alphabetic() || *c == '_')
-        .collect();
-    matches!(
-        word.as_str(),
-        "template"
-            | "partial"
-            | "partialCached"
-            | "include"
-            | "include_once"
-            | "require"
-            | "require_once"
-            | "render"
-    )
+        .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+        .collect()
 }
 
-/// Whether what follows an `@` outside the tags puts another file in:
-/// Razor's `Html.Partial` and `Html.PartialAsync`, with or without `await`,
-/// the same that render, and `Component.InvokeAsync`; Blade's `@include`
-/// and the forms of it; and JTE's `@template.`. Anything else, as `@if`,
-/// `@foreach` or `@Model.Name`, decides.
-fn is_at_include(after: &[u16]) -> bool {
-    let text: String = lossy(&after[..after.len().min(60)])
-        .chars()
-        .take_while(|&c| c != '(')
-        .filter(|c| !c.is_whitespace())
-        .collect();
-    let text = text.strip_prefix("await").unwrap_or(&text);
-    matches!(
-        text,
-        "Html.Partial"
-            | "Html.PartialAsync"
-            | "Html.RenderPartial"
-            | "Html.RenderPartialAsync"
-            | "Component.InvokeAsync"
-            | "include"
-            | "includeIf"
-            | "includeWhen"
-            | "includeUnless"
-            | "includeFirst"
-    ) || text.starts_with("template.")
+/// What `{{ … }}` does, as (adds, decides). Go's `if`, `else`, `end`,
+/// `range`, `with`, `block` and `define`, and a Handlebars block, `{{#…}}`,
+/// `{{/…}}`, `{{^…}}` or `{{else}}`, decide. A comment, `{{/* … */}}` or
+/// `{{! … }}`, does nothing. Anything else writes what it gives: an
+/// expression in Go, Jinja, Twig, Blade or Handlebars, Go's `template`,
+/// Hugo's `partial` and a Handlebars partial `{{> name}}`.
+fn in_braces(inner: &str) -> (bool, bool) {
+    let text = inner
+        .trim_start()
+        .trim_start_matches(['-', '~'])
+        .trim_start();
+    if text.starts_with("/*") || text.starts_with('!') {
+        return (false, false);
+    }
+    if text.starts_with('#') || text.starts_with('/') || text.starts_with('^') {
+        return (true, true);
+    }
+    match first_word(text, &[]).as_str() {
+        "if" | "else" | "end" | "range" | "with" | "block" | "define" | "break" | "continue" => {
+            (false, true)
+        }
+        _ => (true, false),
+    }
+}
+
+/// What `{% … %}` does, in Jinja, Twig, Django, Nunjucks and Liquid. An
+/// `include` or a `render` writes another file, and a few tags write a
+/// text; `set` and `import` write nothing; a condition and a loop decide;
+/// anything else, as `block` or `extends`, can do both.
+fn in_statement(inner: &str) -> (bool, bool) {
+    match first_word(inner, &['-', '+', '~']).as_str() {
+        "include" | "render" | "csrf_token" | "static" | "url" | "trans" | "translate" => {
+            (true, false)
+        }
+        "set" | "import" | "from" | "do" | "comment" | "endcomment" => (false, false),
+        "if" | "elif" | "elsif" | "else" | "endif" | "unless" | "endunless" | "for" | "endfor"
+        | "empty" | "case" | "when" | "endcase" => (false, true),
+        _ => (true, true),
+    }
+}
+
+/// What `<% … %>` does: `<%=` and `<%-` write an expression, as EJS'
+/// `include()` and Rails' `render` do, `<%#` is a comment, JSP's
+/// `<%@ include %>` writes another file and its other directives nothing,
+/// and anything else is code, which can do both.
+fn in_scriptlet(inner: &str) -> (bool, bool) {
+    if inner.starts_with('=') || inner.starts_with('-') {
+        (true, false)
+    } else if inner.starts_with('#') {
+        (false, false)
+    } else if let Some(directive) = inner.strip_prefix('@') {
+        (first_word(directive, &[]) == "include", false)
+    } else {
+        (true, true)
+    }
+}
+
+/// What `<? … ?>` does: `<?=` writes an expression, as do PHP's `include`,
+/// `require`, `echo` and `print`, and anything else is code.
+fn in_php(inner: &str) -> (bool, bool) {
+    if inner.starts_with('=') {
+        return (true, false);
+    }
+    let code = inner.strip_prefix("php").unwrap_or(inner);
+    match first_word(code, &[]).as_str() {
+        "include" | "include_once" | "require" | "require_once" | "echo" | "print" => (true, false),
+        _ => (true, true),
+    }
+}
+
+/// What follows an `@` in Razor, Blade and JTE does. A condition, a loop
+/// and their ends decide, as `@if`, `@foreach`, `@endif` and `@else`; code,
+/// as Razor's `@{ … }`, Blade's `@php` and `@extends`, can do both; anything
+/// else writes what it gives, as `@Model.Name`, `@Html.PartialAsync(…)`,
+/// `@await Component.InvokeAsync(…)`, Blade's `@include` and `@csrf` and
+/// JTE's `@template.`.
+fn after_at(after: &[u16]) -> (bool, bool) {
+    if after.first() == Some(&(b'{' as u16)) {
+        return (true, true);
+    }
+    let word = first_word(&lossy(after), &[]);
+    match word.as_str() {
+        "if" | "else" | "elseif" | "elif" | "for" | "foreach" | "forelse" | "while" | "do"
+        | "switch" | "case" | "default" | "try" | "catch" | "finally" | "lock" | "unless"
+        | "isset" | "empty" | "auth" | "guest" | "can" | "cannot" | "env" | "production"
+        | "once" | "error" => (false, true),
+        w if w.starts_with("end") => (false, true),
+        "php" | "extends" | "section" | "functions" | "code" | "helper" | "using" | "verbatim"
+        | "push" | "prepend" => (true, true),
+        _ => (true, false),
+    }
 }
 
 /// The name without hyphens and upper case, to recognise typos.
@@ -1544,11 +1597,12 @@ fn check_field(
     content: &[u16],
     link: &str,
     reading: Reading,
+    filled: bool,
 ) -> Vec<Finding> {
     let has_element = (0..content.len())
         .any(|i| content[i] == LT && content.get(i + 1).is_some_and(|&c| is_ascii_letter(c)));
     if !has_element
-        || is_templated_content(content)
+        || filled
         || find_control(content).is_some()
         || has_unknown_markup(content, reading)
     {
@@ -1574,11 +1628,9 @@ fn check_session_timeout(
     content: &[u16],
     link: &str,
     reading: Reading,
+    filled: bool,
 ) -> Vec<Finding> {
-    if is_templated_content(content)
-        || has_tag(content, "dialog")
-        || has_unknown_markup(content, reading)
-    {
+    if filled || has_tag(content, "dialog") || has_unknown_markup(content, reading) {
         return vec![];
     }
     vec![Finding {
@@ -2047,12 +2099,18 @@ fn wrong_tag(
     // here, and only the tag is judged.
     fn unlike<'a>(t: &'a Tag, attributes: &[ReadAttribute]) -> Option<&'a str> {
         t.attributes.iter().find_map(|(name, values)| {
-            let has = attribute(attributes, name).is_some_and(|a| match a.value.as_deref() {
-                _ if !equals(&a.name, name) => true,
-                Some(v) if is_templated_value(v) => true,
-                Some(v) => values.iter().any(|w| equals(&lowercase(v), w)),
-                None => false,
-            });
+            // Razor's `asp-for` writes the type from the model when none is
+            // written, `type="checkbox"` for a `bool`.
+            let from_model = name == "type"
+                && attribute(attributes, "type").is_none()
+                && attributes.iter().any(|a| equals(&a.name, "asp-for"));
+            let has = from_model
+                || attribute(attributes, name).is_some_and(|a| match a.value.as_deref() {
+                    _ if !equals(&a.name, name) => true,
+                    Some(v) if is_templated_value(v) => true,
+                    Some(v) => values.iter().any(|w| equals(&lowercase(v), w)),
+                    None => false,
+                });
             (!has).then_some(name.as_str())
         })
     }
@@ -2303,14 +2361,32 @@ fn check_own_text(
         };
         let is_host = |n: &crate::references::Node| n.name == tag;
         // An empty host has no nodes of its own, and its text is all there is.
-        let text = crate::parts::host_content(source, nodes, h, &is_host).map_or_else(
-            || vec![(node.end + 1, node.close.max(node.end + 1))],
-            |(_, text)| text,
-        );
+        let (own, text) =
+            crate::parts::host_content(source, nodes, h, &is_host).unwrap_or_else(|| {
+                (
+                    Vec::new(),
+                    vec![(node.end + 1, node.close.max(node.end + 1))],
+                )
+            });
         let content: Utf16 = text
             .iter()
             .flat_map(|&(a, b)| source[a..b].iter().copied())
             .collect();
+        // What the template puts in where the part can stand, and not in a
+        // help text or a paragraph, can be it.
+        let parsed: Vec<_> = element
+            .parts
+            .iter()
+            .map(|p| crate::parts::parse(&p.selector))
+            .collect();
+        let filled = crate::parts::templated_host(
+            source,
+            nodes,
+            &own,
+            &text,
+            &crate::parts::is_any_part(nodes, h, &parsed),
+        )
+        .can_give_a_part();
         let check = if timeout {
             check_session_timeout
         } else {
@@ -2323,6 +2399,7 @@ fn check_own_text(
             &content,
             &element.link,
             reading,
+            filled,
         ));
     }
     findings
@@ -2384,7 +2461,7 @@ fn check_needed_parts(
     to_come: &crate::parts::ToCome,
     reading: Reading,
 ) -> Vec<Finding> {
-    use crate::parts::{host_content, is_any_part, matches, parse, templated_host, Templated};
+    use crate::parts::{host_content, is_any_part, matches, parse, templated_host};
     let mut findings = Vec::new();
     for (h, node) in nodes.iter().enumerate() {
         let tag = node.name.as_str();
@@ -2459,8 +2536,7 @@ fn check_needed_parts(
         if own.is_empty()
             || (tag != "lt-suggestion" && to_come.in_host(nodes, h))
             || templated_host(source, nodes, &own, &text, &is_any_part(nodes, h, &parsed))
-                != Templated::No
-            || is_templated_content(&content)
+                .can_give_a_part()
             || has_unknown_markup(&content, reading)
         {
             continue;

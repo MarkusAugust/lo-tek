@@ -293,3 +293,138 @@ fn a_label_for_from_the_template_is_not_judged() {
         );
     }
 }
+
+/// An expression in a value or in a text writes that value or that text,
+/// in Go, Jinja and Razor as in Thymeleaf, and an expression can only add
+/// to what is written out beside it (blind tester, second round,
+/// 2026-12-18). `value="{{.Email}}"` on the field, a label written as
+/// `{{.Label}}` or a help text as `{{.Hint}}` silenced the label with the
+/// wrong `for` beside them.
+#[test]
+fn an_expression_in_a_value_or_a_text_does_not_hide_what_is_written() {
+    let label = "<label class=\"lt-label\" for=\"e-mail\">E</label>";
+    let input = "<input class=\"lt-input\" id=\"email\" name=\"email\"";
+    for (file, html) in [
+        ("a.tmpl", format!("<lt-field>{label}{input} value=\"{{{{.Email}}}}\"></lt-field>")),
+        ("a.tmpl", format!("<lt-field>{label}{input} placeholder=\"{{{{.Hint}}}}\"></lt-field>")),
+        ("a.tmpl", format!("<lt-field><label class=\"lt-label\" for=\"e-mail\" title=\"{{{{.Hint}}}}\">E</label>{input}></lt-field>")),
+        ("a.tmpl", format!("<lt-field><label class=\"lt-label\" for=\"e-mail\">{{{{.Label}}}}</label>{input}></lt-field>")),
+        ("a.tmpl", format!("<lt-field>{label}{input}><p class=\"lt-help-text\">{{{{.Hint}}}}</p></lt-field>")),
+        ("a.html", format!("<lt-field>{label}{input} value=\"{{{{ form.email }}}}\"></lt-field>")),
+        ("a.html", format!("<lt-field>{label}{input} th:value=\"${{x}}\"></lt-field>")),
+        ("a.cshtml", format!("<lt-field>{label}{input} value=\"@Model.Email\" /></lt-field>")),
+        ("a.cshtml", format!("<lt-field>{label}{input} /><p class=\"lt-help-text\">@Model.Hint</p></lt-field>")),
+        ("a.html", format!("<lt-field>{label}{input}><p class=\"lt-help-text\"><?= $hint ?></p></lt-field>")),
+    ] {
+        reports(file, &html, "control-without-wiring");
+    }
+    // A missing part is not where a text is: a help text, a paragraph.
+    reports(
+        "a.tmpl",
+        "<lt-field><label class=\"lt-label\">E</label><p class=\"lt-help-text\">{{.Hint}}</p></lt-field>",
+        "field-without-control",
+    );
+    for (file, html) in [
+        ("a.tmpl", "<lt-popover><button class=\"lt-button\" type=\"button\" popovertarget=\"h\">?</button><div class=\"lt-popover\" popover><p>{{.X}}</p></div></lt-popover>"),
+        ("a.tmpl", "<lt-popover><button class=\"lt-button\" type=\"button\" popovertarget=\"h\">?</button><div class=\"lt-popover\" popover title=\"{{.X}}\"><p>x</p></div></lt-popover>"),
+        ("a.cshtml", "<lt-popover><button class=\"lt-button\" type=\"button\" popovertarget=\"h\">?</button><div class=\"lt-popover\" popover=\"auto\"><p>@Model.PlanHelp</p></div></lt-popover>"),
+    ] {
+        reports(file, html, "panel-without-id");
+    }
+    for (file, html) in [
+        ("a.tmpl", "<lt-tabs><ul class=\"lt-tabs__list\"><li><a href=\"#a\">A</a></li></ul><section class=\"lt-tabs__panel\" id=\"a\"><p>{{.X}}</p></section></lt-tabs>"),
+        ("a.cshtml", "<lt-tabs><ul class=\"lt-tabs__list\"><li><a href=\"#a\">A</a></li></ul><section class=\"lt-tabs__panel\" id=\"a\"><p>@Model.X</p></section></lt-tabs>"),
+        ("a.html", "<lt-dialog><dialog class=\"lt-dialog\" id=\"c\"><div class=\"lt-dialog__body\"><p>Cancel {{ name }}?</p></div></dialog></lt-dialog>"),
+    ] {
+        reports(file, html, "without-name");
+    }
+}
+
+/// An expression where a part can stand can still be the part: Go's
+/// `template.HTML`, WTForms' `{{ form.email }}` and Razor's `IHtmlContent`
+/// write markup.
+#[test]
+fn an_expression_where_a_part_can_stand_can_be_it() {
+    for (file, html) in [
+        ("a.tmpl", "<lt-field><label class=\"lt-label\">E</label>{{.Input}}</lt-field>"),
+        ("a.html", "<lt-field><label class=\"lt-label\">E</label>{{ form.email(class=\"lt-input\") }}</lt-field>"),
+        ("a.html", "<lt-field><label class=\"lt-label\">E {{ form.email }}</label></lt-field>"),
+        ("a.cshtml", "<lt-field><label class=\"lt-label\">E</label>@Html.TextBoxFor(m => m.Email)</lt-field>"),
+        ("a.tmpl", "<lt-suggestion><label for=\"c\">C</label><input id=\"c\">{{.List}}</lt-suggestion>"),
+        ("a.tmpl", "<lt-field><input class=\"lt-input\" id=\"e\">{{.Label}}</lt-field>"),
+    ] {
+        clean(file, html);
+    }
+}
+
+/// An include gives what can stand where it is. One in a tab panel cannot
+/// give the tab list its name, written out without one beside it.
+#[test]
+fn an_include_gives_only_what_can_stand_where_it_is() {
+    let list = "<ul class=\"lt-tabs__list\"><li><a href=\"#a\">A</a></li></ul>";
+    for (file, include) in [
+        ("a.tmpl", "{{template \"x\" .}}"),
+        ("a.html", "{% include \"x.html\" %}"),
+        ("a.html", "<div th:replace=\"~{f :: x}\"></div>"),
+        ("a.cshtml", "<partial name=\"_X\" />"),
+    ] {
+        reports(
+            file,
+            &format!("<lt-tabs>{list}<section class=\"lt-tabs__panel\" id=\"a\">{include}</section></lt-tabs>"),
+            "without-name",
+        );
+    }
+    // A field without a label beside an include can get one from it.
+    for (file, include) in [
+        ("a.tmpl", "{{template \"label\" .}}"),
+        ("a.cshtml", "<partial name=\"_Label\" />"),
+        ("a.html", "<div th:replace=\"~{f :: label}\"></div>"),
+    ] {
+        clean(
+            file,
+            &format!("<lt-field><input class=\"lt-input\" id=\"e\">{include}</lt-field>"),
+        );
+    }
+}
+
+/// A written id wins over the one `th:field` and `asp-for` would give:
+/// Spring and ASP.NET Core keep an attribute written on the tag
+/// (`TagHelperOutputExtensions.MergeAttributes` does not override one).
+#[test]
+fn a_written_id_wins_over_the_model() {
+    reports(
+        "a.html",
+        "<lt-field><label class=\"lt-label\" for=\"fullName\">N</label><input class=\"lt-input\" type=\"text\" id=\"full-name\" th:field=\"*{fullName}\"></lt-field>",
+        "control-without-wiring",
+    );
+    reports(
+        "a.cshtml",
+        "<lt-field><label class=\"lt-label\" for=\"Email\">E</label><input asp-for=\"Email\" id=\"email-address\" class=\"lt-input\" /></lt-field>",
+        "control-without-wiring",
+    );
+    clean(
+        "a.html",
+        "<lt-field><label class=\"lt-label\" for=\"full-name\">N</label><input class=\"lt-input\" type=\"text\" id=\"full-name\" th:field=\"*{fullName}\"></lt-field>",
+    );
+}
+
+/// `asp-for` on a `bool` writes `type="checkbox"`: without a written type,
+/// the type is the model's, and a class that needs one is not judged.
+/// `th:field` writes no type, so there the written one counts.
+#[test]
+fn asp_for_can_give_the_type() {
+    clean(
+        "a.cshtml",
+        "<input asp-for=\"Newsletter\" class=\"lt-checkbox\" />",
+    );
+    reports(
+        "a.cshtml",
+        "<input asp-for=\"Newsletter\" type=\"text\" class=\"lt-checkbox\" />",
+        "class-on-wrong-tag",
+    );
+    reports(
+        "a.html",
+        "<input th:field=\"*{newsletter}\" class=\"lt-checkbox\" />",
+        "class-on-wrong-tag",
+    );
+}
