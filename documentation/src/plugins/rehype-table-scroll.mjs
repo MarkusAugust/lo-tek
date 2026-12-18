@@ -16,6 +16,17 @@
  * MarkdownContent.astro removes all three again for the tables that fit. A
  * table that does not scroll is neither a tab stop nor a region of its own in
  * the screen reader's list.
+ *
+ * Code in a cell may break between words, after a `/` in a path and after
+ * `var(`, and nowhere else. Kept whole, a console message or a list of `var()` set the width of
+ * its column, and the other columns were cut off at the edge even on a wide
+ * screen. Left to the browser, it also breaks after a hyphen, as in
+ * `<lt-error-` and `summary>`. So the code is cut into pieces that do not
+ * break, with a space or a `<wbr>` between them. A `<wbr>` inside
+ * `white-space: nowrap` gives no break in WebKit, which is why the pieces
+ * are elements of their own. What is copied is the same text.
+ * `check-table-width.ts` holds every table inside the page at 1280 and
+ * 1440 pixels.
  */
 export function rehypeTableScroll() {
   return (tree) => {
@@ -34,6 +45,8 @@ export function rehypeTableScroll() {
 
       if (child.type !== "element" || child.tagName !== "table") return child
 
+      breakCodeIn(child, false)
+
       return {
         type: "element",
         tagName: "div",
@@ -47,6 +60,53 @@ export function rehypeTableScroll() {
       }
     })
   }
+}
+
+/** Cuts the text of every `<code>` in the table into pieces that do not break. */
+function breakCodeIn(node, inCode) {
+  if (!node.children) return
+  const code = inCode || (node.type === "element" && node.tagName === "code")
+  node.children = node.children.flatMap((child) => {
+    if (code && child.type === "text") return pieces(child.value)
+    breakCodeIn(child, code)
+    return [child]
+  })
+}
+
+/**
+ * `found data-lt-written` gives two pieces with a space between them, and
+ * `@lo-tek/interfaces` two with a `<wbr>` after the `/`. Only a `/` between
+ * two parts of a path or an address is a place to break, so `</lt-field>`
+ * and `https://` stay whole. `var(--lt-accordion-padding-inline)` breaks
+ * after `var(`: the default of a variable must begin its row as it is, and
+ * with the name in the column beside it, two such names did not fit.
+ */
+const BREAKS = /(?<=\s)|(?<=[\w.@-]\/)(?=[\w.@<-])|(?<=\bvar\()(?=--)/
+
+function pieces(text) {
+  const all = text.split(BREAKS)
+  return all.flatMap((piece, index) => {
+    const word = piece.trimEnd()
+    const after = piece.slice(word.length)
+    const nodes = []
+    if (word) {
+      nodes.push({
+        type: "element",
+        tagName: "span",
+        properties: { className: ["unbroken"] },
+        children: [{ type: "text", value: word }],
+      })
+    }
+    if (after) nodes.push({ type: "text", value: after })
+    else if (index < all.length - 1)
+      nodes.push({
+        type: "element",
+        tagName: "wbr",
+        properties: {},
+        children: [],
+      })
+    return nodes
+  })
 }
 
 /** The text in a node, without the links Starlight adds to headings. */
