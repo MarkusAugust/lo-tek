@@ -827,7 +827,56 @@ impl Facts for Markup {
             }
         }
         let svg = in_svg(dom, n);
+        // A label can name these by `for`, so an id from the template can
+        // be what names them; on any other element it names nothing.
+        let labelable = matches!(
+            tag.as_str(),
+            "input" | "select" | "textarea" | "button" | "meter" | "output" | "progress"
+        );
+        // Template syntax in place of an attribute, or Thymeleaf's
+        // `th:attr`, is read for what it can write; Thymeleaf's `th:x` as
+        // `x` with a value from the template (blind tester, 2026-12-18).
+        let mut read: Vec<(String, String)> = Vec::new();
         for (name, value) in attributes {
+            match crate::diagnose::writes(&utf16(name), Some(&utf16(value))) {
+                Some(crate::diagnose::Writes::Any) => {
+                    return Err(format!(
+                        "<{tag}> has {name}, which can give it any attribute"
+                    ))
+                }
+                Some(crate::diagnose::Writes::Names(names)) => {
+                    read.extend(names.into_iter().map(|n| (n, "{{ }}".to_string())));
+                    continue;
+                }
+                None => {}
+            }
+            let Some(bound) = name
+                .strip_prefix("th:")
+                .or_else(|| name.strip_prefix("data-th-"))
+            else {
+                read.push((name.clone(), value.clone()));
+                continue;
+            };
+            match bound {
+                // What leaves the element out, repeats it or names a
+                // variable gives it no text.
+                "if" | "unless" | "each" | "switch" | "case" | "remove" | "with" | "object"
+                | "inline" | "fragment" | "ref" | "block" => {}
+                "classappend" => read.push(("class".into(), "{{ }}".into())),
+                "styleappend" => read.push(("style".into(), "{{ }}".into())),
+                _ => read.push((bound.to_string(), "{{ }}".into())),
+            }
+        }
+        for (name, value) in &read {
+            // What the template writes is not in the attributes the name is
+            // computed from: one that can give a name is unknown.
+            let naming = matches!(
+                name.as_str(),
+                "aria-label" | "aria-labelledby" | "title" | "alt" | "value" | "placeholder"
+            );
+            if naming && !attributes.iter().any(|(n, _)| n == name) {
+                return Err(format!("<{tag}> gets {name} from the template"));
+            }
             let plain = !name.is_empty()
                 && name
                     .chars()
@@ -878,8 +927,8 @@ impl Facts for Markup {
             }
             let points = matches!(
                 name.as_str(),
-                "id" | "for" | "aria-labelledby" | "role" | "type" | "hidden"
-            );
+                "for" | "aria-labelledby" | "role" | "type" | "hidden"
+            ) || (name == "id" && labelable);
             if points && templated(value) {
                 return Err(format!("<{tag}> has {name} from the template"));
             }

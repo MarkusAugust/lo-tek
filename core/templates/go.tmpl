@@ -1,9 +1,9 @@
 {{/* Go html/template. Skrivefeilen med vilje er lt-fiedl. */}}
 {{define "skjema"}}
 <form action="/soknad" method="post" novalidate>
-  <lt-field {{if .Feil.Epost}}invalid{{end}}>
-    <label class="lt-label" data-required="text">E-postadresse</label>
-    <input class="lt-input" type="email" name="epost" value="{{.Epost}}">
+  <lt-field>
+    <label class="lt-label" for="epost" data-required="text">E-postadresse</label>
+    <input class="lt-input" type="email" id="epost" name="epost" value="{{.Epost}}"{{if .Feil.Epost}} aria-invalid="true"{{end}}>
     <p class="lt-error-text">{{.Feil.Epost}}</p>
   </lt-field>
   {{range .Valg}}

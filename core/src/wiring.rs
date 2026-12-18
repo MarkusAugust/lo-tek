@@ -15,19 +15,23 @@
 //! a line here. Each component's own rules, like the tabs and the suggestion
 //! list, are under its element name.
 //!
-//! The rules stay silent where the template decides the markup: a loop, an
-//! `if` or an expression in the host, a `v-if` on a part, a bound id (`:id`,
-//! `v-bind:id`, `x-bind:id`, `data-attr:id`, `[id]`, `th:id`, `asp-for`) or
-//! an id with template syntax in it. Then only the server knows what ends up
-//! on the page.
+//! The rules stay silent where the template decides the markup: a loop or
+//! an `if` in the host, a `v-if` on a part, a bound id (`:id`, `v-bind:id`,
+//! `x-bind:id`, `data-attr:id`, `[id]`, `th:id`, and `asp-for` and
+//! `th:field` where no id is written) or an id with template syntax in it.
+//! Then only the server knows what ends up on the page. Beside an include
+//! or an expression, as `th:replace`, `{{ template }}` or `{{ .Input }}`,
+//! only the rules about a part that is missing are silent: it can give the
+//! part, but not change the label or the field written out. Template syntax
+//! in another value of a node, as `value="{{ .Email }}"`, is that value.
 
 use std::collections::HashMap;
 
 use crate::diagnose::{
     attribute, binds, class_from_elsewhere, flag_as_written, is_spread, is_templated,
-    is_templated_value, spread,
+    is_templated_value, may_write, spread,
 };
-use crate::parts::{host_content, matches, parse, templated_host};
+use crate::parts::{host_content, is_any_part, matches, parse, templated_host};
 use crate::references::{decode, fragment, has_class, non_empty, value, within, Node};
 use crate::text::*;
 use crate::types::*;
@@ -64,15 +68,31 @@ fn spread_may_give(node: &Node, name: &str) -> bool {
     {
         return true;
     }
-    let last = node.attributes.iter().rposition(is_spread);
+    let last = node
+        .attributes
+        .iter()
+        .rposition(|a| is_spread(a) || may_write(a, name));
     let written = node.attributes.iter().rposition(|a| equals(&a.name, name));
     last.is_some_and(|s| written.is_none_or(|w| s > w))
 }
 
+/// Whether the server writes the field's `id` and `name` from the model,
+/// without the attribute saying so: Razor's `asp-for`, and Thymeleaf's
+/// `th:field`, which once went unseen beside any `${…}` in the host, since
+/// that silenced every rule there.
+fn from_the_model(node: &Node) -> bool {
+    ["asp-for", "th:field", "data-th-field"]
+        .iter()
+        .any(|a| value(node, a).is_some())
+}
+
 fn id_of(node: &Node) -> Id {
-    // `asp-for` in Razor gives both `id` and `name`, without the name saying
-    // so, and a spread such as `{...field.control}` can give the id.
-    if bound(node, "id") || value(node, "asp-for").is_some() || spread_may_give(node, "id") {
+    // `asp-for` and `th:field` give both `id` and `name`, unless an `id` is
+    // written: Spring and ASP.NET Core keep an attribute written on the tag
+    // (`TagHelperOutputExtensions.MergeAttributes` does not override one).
+    // A spread such as `{...field.control}` can give the id.
+    let model = from_the_model(node) && value(node, "id").is_none();
+    if bound(node, "id") || model || spread_may_give(node, "id") {
         return Id::Unknown;
     }
     match value(node, "id").and_then(|a| a.value.clone()) {
@@ -80,6 +100,22 @@ fn id_of(node: &Node) -> Id {
         Some(v) if !trimmed(&v).is_empty() => Id::Given(v),
         _ => Id::Missing,
     }
+}
+
+/// Whether the template decides one of `names` on the node: template syntax
+/// in place of an attribute that can write one of them ([`writes`]), a
+/// binding of one of them, template syntax in its value, or a spread that
+/// may give it. Template syntax in another
+/// value, as `value="{{.Email}}"` on a field, writes only that value, and
+/// once silenced every rule about the node (blind tester, 2026-12-18).
+fn decided(node: &Node, names: &[&str]) -> bool {
+    node.attributes.iter().any(|a| {
+        names.iter().any(|&name| may_write(a, name))
+            || names.iter().any(|&name| {
+                binds(a, name)
+                    || (equals(&a.name, name) && a.value.as_deref().is_some_and(is_templated_value))
+            })
+    }) || names.iter().any(|&name| spread_may_give(node, name))
 }
 
 /// Whether the node itself has template syntax in an attribute or a value.
@@ -169,7 +205,9 @@ impl<'a> Page<'a> {
 }
 
 /// Each host of the element on the page, with its parts, apart from a host
-/// the template decides.
+/// the template decides. A host another file puts markup in is judged on
+/// what is written out: the rules about a part that is missing say nothing
+/// in it, since the include can give the part.
 fn each_host(
     source: &[u16],
     page: &Page,
@@ -187,9 +225,14 @@ fn each_host(
         let Some((own, range)) = host_content(source, nodes, h, &is_host) else {
             continue;
         };
-        if templated_node(&nodes[h]) || templated_host(source, nodes, &own, &range) {
+        if decided(&nodes[h], &[]) {
             continue;
         }
+        let template = templated_host(source, nodes, &own, &range, &is_any_part(nodes, h, &parsed));
+        if template.decides_a_part() {
+            continue;
+        }
+        let fills = template.can_give_a_part();
         f(&Host {
             source,
             page,
@@ -198,6 +241,7 @@ fn each_host(
             own: &own,
             parsed: &parsed,
             page_mode,
+            fills,
         });
     }
 }
@@ -270,6 +314,9 @@ struct Host<'a> {
     own: &'a [usize],
     parsed: &'a [Option<Vec<crate::parts::Complex>>],
     page_mode: bool,
+    /// Whether another file puts markup in the host, which can give a part
+    /// that is not written out.
+    fills: bool,
 }
 
 impl Host<'_> {
@@ -331,7 +378,7 @@ impl Host<'_> {
                 continue;
             };
             let node = &self.nodes()[n];
-            if templated_node(node) {
+            if decided(node, &["id"]) {
                 continue;
             }
             if CONTROLS.contains(&node.name.as_str()) {
@@ -368,24 +415,27 @@ impl Host<'_> {
         }
         let labels = self.own_named("label");
         // A component around the control can be its label, and where no
-        // label is written, any component in the host can.
+        // label is written, any component in the host can, or an include.
         let in_component = crate::references::ancestors(nodes, n)
             .take_while(|&a| a != self.h)
             .any(|a| is_component(&nodes[a].name));
         if in_component
             || (labels.is_empty()
-                && self
-                    .own
-                    .iter()
-                    .any(|&o| is_filled_elsewhere(&nodes[o].name)))
+                && (self.fills
+                    || self
+                        .own
+                        .iter()
+                        .any(|&o| is_filled_elsewhere(&nodes[o].name))))
         {
             return None;
         }
-        // A label with a bound `for`, like `:for` or `asp-for`, or a spread,
-        // points at something only the server knows.
+        // A label with a bound `for`, like `:for` or `asp-for`, one with
+        // template syntax in it, like `for="{{ .ID }}"`, or a spread, points
+        // at something only the server knows.
         if labels.iter().any(|&l| {
             bound(&nodes[l], "for")
                 || value(&nodes[l], "asp-for").is_some()
+                || plain_value(&nodes[l], "for").is_some_and(|v| is_templated_value(v))
                 || spread_may_give(&nodes[l], "for")
         }) {
             return None;
@@ -476,7 +526,7 @@ impl Host<'_> {
         let mut out = Vec::new();
         for n in self.part("tab") {
             let tab = &nodes[n];
-            if templated_node(tab) {
+            if decided(tab, &["href"]) {
                 continue;
             }
             let Some(href) = plain_value(tab, "href") else {
@@ -488,7 +538,9 @@ impl Host<'_> {
             // Like the browser: the fragment as written, and otherwise
             // decoded, so `#s%C3%B8knaden` finds `id="søknaden"`.
             let target = &href[1..];
+            // An include in the tabs can give the panel.
             if target.is_empty()
+                || self.fills
                 || self.page.has_id(target)
                 || self.page.ids.contains_key(&fragment(target))
             {
@@ -518,7 +570,7 @@ impl Host<'_> {
                 }
                 let is_tab = plain_value(node, "role")
                     .is_some_and(|v| equals(&lowercase(trimmed(v)), "tab"));
-                if !is_tab || templated_node(node) {
+                if !is_tab || decided(node, &["role", "href"]) {
                     continue;
                 }
                 let is_link = node.name == "a"
@@ -559,7 +611,7 @@ impl Host<'_> {
             return Vec::new();
         };
         let word = &nodes[w];
-        if templated_node(word) {
+        if decided(word, &["href", "aria-expanded"]) {
             return Vec::new();
         }
         let Some(href) = plain_value(word, "href") else {
@@ -577,7 +629,9 @@ impl Host<'_> {
             .or_else(|| self.page.ids.get(&fragment(target)));
         let message = match found {
             Some(&e) if is_entry(nodes, e) => return self.term_expanded(word),
-            None if !self.page_mode => return self.term_expanded(word),
+            // In a template, or beside an include, the entry can be in
+            // another file.
+            None if !self.page_mode || self.fills => return self.term_expanded(word),
             _ if !self.page_mode => return Vec::new(),
             None => format!(
                 "<{}> points at #{}, and no element has that id. Give the glossary entry the id; until then the word is a plain link, and no card opens.",
@@ -641,11 +695,12 @@ impl Host<'_> {
         // reads the choice from the event, as when several can be chosen, and
         // keeps the codes itself.
         let sends = self.first("control").is_some_and(|c| {
-            attribute(&nodes[c].attributes, "name").is_some()
-                || value(&nodes[c], "asp-for").is_some()
+            attribute(&nodes[c].attributes, "name").is_some() || from_the_model(&nodes[c])
         });
         match (with_value.first(), field) {
             (Some(_), None) if !sends => Vec::new(),
+            // An include can give the field, or the options with data-value.
+            _ if self.fills => Vec::new(),
             (Some(&n), None) => vec![finding(
                 "value-without-field",
                 &nodes[n],
@@ -782,7 +837,8 @@ impl Host<'_> {
         let hidden = value(error, "hidden").is_some();
         let invalid = plain_value(control, "aria-invalid")
             .is_some_and(|v| equals(&lowercase(trimmed(v)), "true"));
-        if !hidden || !invalid || templated_node(error) || templated_node(control) {
+        if !hidden || !invalid || decided(error, &["hidden"]) || decided(control, &["aria-invalid"])
+        {
             return Vec::new();
         }
         vec![finding(

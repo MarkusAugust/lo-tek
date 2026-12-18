@@ -20,7 +20,7 @@
 use std::collections::HashSet;
 
 use crate::accessibility::{name_required, Markup, MarkupNames, Name};
-use crate::parts::{host_content, matches, parse, templated_host};
+use crate::parts::{host_content, is_any_part, matches, parse, templated_host, Template};
 use crate::references::{class_names, has_class, value, Node, HOW};
 use crate::text::*;
 use crate::types::*;
@@ -76,6 +76,18 @@ pub(crate) fn check_names(
     // The elements LO-TEK's own demands cover, so WAI-ARIA's do not report
     // them a second time.
     let mut done: HashSet<usize> = HashSet::new();
+    // Where another file or an expression puts markup in a host, and the
+    // hosts where it can be a part, for WAI-ARIA's rule below.
+    let mut fills: Vec<(usize, bool)> = Vec::new();
+    let mut giving: HashSet<usize> = HashSet::new();
+    // The parts another file takes the place of, as a tab panel with
+    // `th:replace`: what is written there is a placeholder, and not judged.
+    let mut placeholders: Vec<usize> = Vec::new();
+    let placeholder = |placeholders: &[usize], n: usize| {
+        placeholders
+            .iter()
+            .any(|&r| r == n || (r < n && n <= nodes[r].last))
+    };
 
     let kinds = vocabulary
         .elements
@@ -119,13 +131,21 @@ pub(crate) fn check_names(
         let parsed: Vec<_> = kind.parts.iter().map(|p| parse(&p.selector)).collect();
         for h in (0..nodes.len()).filter(|&h| is_host(&nodes[h])) {
             let own = host_content(source, nodes, h, &is_host);
+            let mut template = Template::default();
             if let Some((own, range)) = &own {
+                template =
+                    templated_host(source, nodes, own, range, &is_any_part(nodes, h, &parsed));
                 // The template decides the markup in the host: no rule
                 // judges it, WAI-ARIA's below neither.
-                if templated_host(source, nodes, own, range) {
+                if template.decides {
                     done.insert(h);
                     done.extend(own.iter().copied());
                     continue;
+                }
+                fills.extend(template.fills.iter().copied());
+                placeholders.extend(template.replaced.iter().copied());
+                if template.can_give_a_part() {
+                    giving.insert(h);
                 }
             }
             let own = own.map(|(own, _)| own).unwrap_or_default();
@@ -151,6 +171,11 @@ pub(crate) fn check_names(
                         continue;
                     }
                     if names.aria_hidden(i) || names.name(i) != Name::Missing {
+                        continue;
+                    }
+                    if named_elsewhere(&template, nodes, n, names.role(i).unwrap_or("generic"))
+                        || placeholder(&template.replaced, n)
+                    {
                         continue;
                     }
                     // The class on a plain <div>, as `lt-toggle-group` round
@@ -184,9 +209,11 @@ pub(crate) fn check_names(
                         let in_text =
                             |m: &Node| matches!(m.name.as_str(), "button" | "a" | "label" | "p");
                         let filled = !reading.page()
-                            && own.iter().any(|&o| {
-                                is_filled_elsewhere(&nodes[o].name) && !within(nodes, o, in_text)
-                            });
+                            && (template.can_give_a_part()
+                                || own.iter().any(|&o| {
+                                    is_filled_elsewhere(&nodes[o].name)
+                                        && !within(nodes, o, in_text)
+                                }));
                         if gives || filled {
                             continue;
                         }
@@ -207,6 +234,7 @@ pub(crate) fn check_names(
     }
 
     let hosts: Vec<&str> = vocabulary.elements.iter().map(|e| e.tag.as_str()).collect();
+    fills.sort_unstable();
     for (n, node) in nodes.iter().enumerate() {
         // A copy the browser makes of a link or a formatting element closed
         // in the wrong place holds what comes after it, and is not where its
@@ -256,6 +284,27 @@ pub(crate) fn check_names(
         if names.name(i) != Name::Missing {
             continue;
         }
+        // The host the node is in: the nearest one, as the parts are.
+        let host = std::iter::successors(Some(n), |&m| nodes[m].parent)
+            .find(|&m| hosts.contains(&nodes[m].name.as_str()));
+        let within = &fills[fills.partition_point(|&(at, _)| at <= node.end)..];
+        let template = Template {
+            decides: false,
+            replaced: Vec::new(),
+            fills: within
+                .iter()
+                .take_while(|&&(at, _)| at < node.close)
+                .copied()
+                .collect(),
+        };
+        if placeholder(&placeholders, n) {
+            continue;
+        }
+        if named_elsewhere(&template, nodes, n, role)
+            || (host.is_some_and(|h| giving.contains(&h)) && labelable(node, role))
+        {
+            continue;
+        }
         let link = class
             .map(|c| c.link.clone())
             .or_else(|| {
@@ -279,6 +328,62 @@ pub(crate) fn check_names(
         ));
     }
     out
+}
+
+/// The roles named by their content, in WAI-ARIA's table.
+const BY_CONTENT: &[&str] = &[
+    "button",
+    "cell",
+    "checkbox",
+    "columnheader",
+    "gridcell",
+    "heading",
+    "link",
+    "menuitem",
+    "menuitemcheckbox",
+    "menuitemradio",
+    "option",
+    "radio",
+    "row",
+    "rowheader",
+    "switch",
+    "tab",
+    "tooltip",
+    "treeitem",
+];
+
+/// Whether what the template puts in a host can give the node its name:
+/// markup in it, where the node is named by its content or what comes is
+/// not in a text, or, for a field, a label anywhere a part can stand. An
+/// include in a tab panel cannot name the tab list beside it (blind tester,
+/// 2026-12-18).
+fn named_elsewhere(template: &Template, nodes: &[Node], n: usize, role: &str) -> bool {
+    let node = &nodes[n];
+    template.fills_in(node, BY_CONTENT.contains(&role))
+        || (labelable(node, role) && template.can_give_a_part())
+        || labelled_by(nodes, n)
+            .iter()
+            .any(|&m| template.fills_in(&nodes[m], true))
+}
+
+/// The elements the node's `aria-labelledby` points at, by the id written.
+fn labelled_by(nodes: &[Node], n: usize) -> Vec<usize> {
+    let Some(ids) = value(&nodes[n], "aria-labelledby").and_then(|a| a.value.as_deref()) else {
+        return Vec::new();
+    };
+    let ids: Vec<&[u16]> = words(ids).into_iter().map(|(_, w)| w).collect();
+    (0..nodes.len())
+        .filter(|&m| {
+            value(&nodes[m], "id")
+                .and_then(|a| a.value.as_deref())
+                .is_some_and(|id| ids.contains(&id))
+        })
+        .collect()
+}
+
+/// Whether a `<label>` can name the node.
+fn labelable(node: &Node, role: &str) -> bool {
+    FIELDS.contains(&role) || matches!(node.name.as_str(), "input" | "select" | "textarea")
 }
 
 fn is_heading(name: &str) -> bool {

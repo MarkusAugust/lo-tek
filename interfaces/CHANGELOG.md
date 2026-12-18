@@ -225,6 +225,37 @@ something until the version itself is out, and says so the same way.
   the attribute before it, and no longer takes `data-id`,
   `data-attr:id` or a tag in a comment for an id. No recipe had any of
   these.
+- **`lotek check` judges what is written out in a template, beside
+  template syntax that cannot change it.** Template syntax in one value or
+  text silenced every rule for the component it was in: `<div
+  th:text="${name}">` in `<lt-field>` hid that the field had no control,
+  and `value="{{.Email}}"` on the field, or a label written as
+  `{{.Label}}`, hid a label with the wrong `for`. Now only a condition or a
+  loop decides what is written out, as Go's `{{ if }}`, Jinja's `{% for %}`,
+  Razor's `@if` and Thymeleaf's `th:if`, `th:unless`, `th:each` and
+  `th:case` do. An include or an expression, as `th:replace`, `th:utext`,
+  Go's `{{ template }}` and `{{ .Input }}`, Jinja's `{% include %}` and
+  Razor's `<partial>` and `@Html.PartialAsync`, can give a part where it
+  stands, but not in a paragraph, a button or a help text, and not a name
+  for the tab list beside a tab panel it is in, or on. A value with
+  template syntax gives only that value, and template syntax in a tag only
+  the attributes it writes: `{{if .Required}} required{{end}}`,
+  `{{ 'hidden' if not error }}`, `@(Model.Required ? "required" : "")` and
+  `th:attr="data-required=…"` no longer hide a label with the wrong `for`,
+  and `{{if .Open}} open{{end}}` or `th:classappend` on a `<dialog>` no
+  longer hide that it has no name. Razor's `<component type=… />` can give
+  the control. `th:field` and `asp-for` give the field its id unless one
+  is written, and `asp-for` its type unless one is written, so
+  `.lt-checkbox` on `<input asp-for="Newsletter">` is no longer reported,
+  nor `.lt-link` on an `<a>` whose `href` the anchor tag helper writes from
+  `asp-action`, `asp-page` and the like.
+  A label whose `for` the template writes, as `for="{{ .ID }}"`, points at
+  what only the server knows.
+- **`lotek check` reports `<lt-suggestion>` without a field
+  (`suggestion-without-field`), as the component does with "found no
+  field".** It said nothing of a suggestion with no `<input>` and no
+  `[role="combobox"]`. It is silent when the host is empty, or a script
+  puts a part in later, as for a field without a control.
 
 ## 1.0.0-rc.1 (2026-12-15)
 
