@@ -374,6 +374,12 @@ fn an_include_gives_only_what_can_stand_where_it_is() {
             "without-name",
         );
     }
+    // What the template writes in the heading the host points at can be
+    // its name: PHP's `<?= ?>` is a comment to the browser, and no text.
+    clean(
+        "a.html",
+        "<lt-error-summary aria-labelledby=\"t\"><h2 id=\"t\"><?= $title ?></h2><ul class=\"lt-list\"><li><a href=\"#a\">A</a></li></ul></lt-error-summary>",
+    );
     // A field without a label beside an include can get one from it.
     for (file, include) in [
         ("a.tmpl", "{{template \"label\" .}}"),

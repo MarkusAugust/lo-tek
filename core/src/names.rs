@@ -164,7 +164,7 @@ pub(crate) fn check_names(
                     if names.aria_hidden(i) || names.name(i) != Name::Missing {
                         continue;
                     }
-                    if named_elsewhere(&template, &nodes[n], names.role(i).unwrap_or("generic")) {
+                    if named_elsewhere(&template, nodes, n, names.role(i).unwrap_or("generic")) {
                         continue;
                     }
                     // The class on a plain <div>, as `lt-toggle-group` round
@@ -280,7 +280,7 @@ pub(crate) fn check_names(
                 .copied()
                 .collect(),
         };
-        if named_elsewhere(&template, node, role)
+        if named_elsewhere(&template, nodes, n, role)
             || (host.is_some_and(|h| giving.contains(&h)) && labelable(node, role))
         {
             continue;
@@ -337,9 +337,28 @@ const BY_CONTENT: &[&str] = &[
 /// not in a text, or, for a field, a label anywhere a part can stand. An
 /// include in a tab panel cannot name the tab list beside it (blind tester,
 /// 2026-12-18).
-fn named_elsewhere(template: &Template, node: &Node, role: &str) -> bool {
+fn named_elsewhere(template: &Template, nodes: &[Node], n: usize, role: &str) -> bool {
+    let node = &nodes[n];
     template.fills_in(node, BY_CONTENT.contains(&role))
         || (labelable(node, role) && template.can_give_a_part())
+        || labelled_by(nodes, n)
+            .iter()
+            .any(|&m| template.fills_in(&nodes[m], true))
+}
+
+/// The elements the node's `aria-labelledby` points at, by the id written.
+fn labelled_by(nodes: &[Node], n: usize) -> Vec<usize> {
+    let Some(ids) = value(&nodes[n], "aria-labelledby").and_then(|a| a.value.as_deref()) else {
+        return Vec::new();
+    };
+    let ids: Vec<&[u16]> = words(ids).into_iter().map(|(_, w)| w).collect();
+    (0..nodes.len())
+        .filter(|&m| {
+            value(&nodes[m], "id")
+                .and_then(|a| a.value.as_deref())
+                .is_some_and(|id| ids.contains(&id))
+        })
+        .collect()
 }
 
 /// Whether a `<label>` can name the node.
