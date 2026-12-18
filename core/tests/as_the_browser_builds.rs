@@ -394,3 +394,110 @@ fn the_markup_itself_is_read_as_written() {
     assert_eq!(page("<a href=#a>a<a href=#b>b</a></a>"), 1);
     assert_eq!(page("<button>a<button>b</button></button>"), 1);
 }
+
+#[test]
+fn whitespace_opens_a_formatting_element_again_and_a_comment_does_not() {
+    check(&[
+        (
+            "a line break after",
+            "<div><b id=x>a</div>\n",
+            &["duplicate-id"],
+        ),
+        ("a comment after", "<div><b id=x>a</div><!-- c -->", &[]),
+        (
+            "a table closes the paragraph",
+            "<p><b id=x>a<table></table>b",
+            &["duplicate-id"],
+        ),
+        // The standard copies only the three nearest the <div>: not <i>.
+        (
+            "five deep",
+            "<b id=a><i id=b><u id=c><s id=d><em id=e><div>x</b>",
+            &[
+                "duplicate-id",
+                "duplicate-id",
+                "duplicate-id",
+                "duplicate-id",
+            ],
+        ),
+    ]);
+}
+
+#[test]
+fn a_live_region_is_what_the_browser_reads_as_one() {
+    check(&[
+        (
+            "role in capitals",
+            "<p class=lt-error-text role=Alert>Failed</p>",
+            &[],
+        ),
+        (
+            "a role with a fallback",
+            r#"<p class=lt-error-text role="status note">Failed</p>"#,
+            &[],
+        ),
+        (
+            "aria-live off",
+            "<p class=lt-error-text aria-live=off>Enter a name</p>",
+            &["text-not-wired"],
+        ),
+        (
+            "aria-live empty",
+            r#"<p class=lt-error-text aria-live="">Enter a name</p>"#,
+            &["text-not-wired"],
+        ),
+    ]);
+}
+
+#[test]
+fn a_closed_details_shows_its_summary() {
+    check(&[
+        (
+            "in the summary",
+            "<input aria-label=f><details><summary><span class=lt-error-text>x</span></summary></details>",
+            &["text-not-wired"],
+        ),
+        (
+            "in the body",
+            "<input aria-label=f><details><summary>s</summary><span class=lt-error-text>x</span></details>",
+            &[],
+        ),
+        (
+            "in a second summary",
+            "<input aria-label=f><details><summary>s</summary><summary><span class=lt-error-text>x</span></summary></details>",
+            &[],
+        ),
+    ]);
+}
+
+fn rule_messages(body: &str, rule: &str) -> Vec<String> {
+    let page = format!("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>x</title></head><body>{body}</body></html>");
+    diagnose(&utf16(&page), &vocabulary(), None, Reading::Page)
+        .into_iter()
+        .filter(|f| f.rule == rule)
+        .map(|f| f.message)
+        .collect()
+}
+
+#[test]
+fn a_link_in_svg_is_not_a_link_in_html() {
+    assert!(rule_messages(
+        r##"<button><svg><a href="#y"><circle r="4" /></a></svg>Go</button>"##,
+        "invalid-nesting"
+    )
+    .is_empty());
+    let both = rule_messages("<a href=#a>a<a href=#b>b</a></a>", "invalid-nesting");
+    assert_eq!(both.len(), 1);
+    assert!(both[0].contains("closes the first <a>"), "{both:?}");
+}
+
+/// The copy of a link closed in the wrong place holds the field after it,
+/// and the link written has its name.
+#[test]
+fn a_copy_of_a_link_is_not_named_again() {
+    assert!(rule_messages(
+        "<p><a href=/t>Terms</p><input aria-label=x>",
+        "without-name"
+    )
+    .is_empty());
+}

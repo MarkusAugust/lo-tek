@@ -227,9 +227,9 @@ struct Dom {
     facts: Box<dyn Facts>,
     /// The first element with each id, as `getElementById` finds it.
     ids: std::collections::HashMap<String, usize>,
-    /// Where each element's name starts in the source: element `i` from
-    /// [`walk`] is node `i + 1`.
-    starts: Vec<usize>,
+    /// Where the name of each element written starts in the source, and
+    /// its index `i` in [`walk`], whose node is `i + 1`. Sorted by start.
+    starts: Vec<(usize, usize)>,
     /// The labels of each labelable element, in tree order, found once:
     /// searching every label for every control was cubic on a long form.
     labels: std::collections::HashMap<usize, Vec<usize>>,
@@ -255,7 +255,11 @@ impl Dom {
     /// hold a `<`.
     fn parse(source: &[u16], facts: Box<dyn Facts>, reading: Reading) -> Dom {
         let page = page_source(source);
-        let (elements, items) = walk(&page, reading);
+        let (elements, items) = if reading.page() {
+            crate::tree::walk_page(&page, source)
+        } else {
+            walk(&page, reading)
+        };
         let value = |a: &ReadAttribute| {
             a.value.as_ref().map_or(String::new(), |v| {
                 lossy(&decode(&source[a.value_start..a.value_start + v.len()]))
@@ -338,7 +342,15 @@ impl Dom {
                 }
             }
         }
-        let starts = elements.iter().map(|e| e.name_start).collect();
+        // Only the elements written: a copy the browser makes of a
+        // formatting element has the start of the one written, and comes
+        // later in the list, which would leave it unsorted.
+        let starts = elements
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| e.copy_of.is_none())
+            .map(|(i, e)| (e.name_start, i))
+            .collect();
         let cased = elements
             .iter()
             .enumerate()
@@ -1948,7 +1960,11 @@ impl MarkupNames {
 
     /// The element whose name starts at `start` in the source.
     pub fn at(&self, start: usize) -> Option<usize> {
-        self.dom.starts.binary_search(&start).ok()
+        let starts = &self.dom.starts;
+        starts
+            .binary_search_by_key(&start, |&(s, _)| s)
+            .ok()
+            .map(|k| starts[k].1)
     }
 
     /// Whether the element has no content at all: no element, and no text

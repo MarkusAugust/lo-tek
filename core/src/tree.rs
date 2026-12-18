@@ -386,6 +386,10 @@ enum Scope {
 
 struct Builder<'a> {
     source: &'a [u16],
+    /// On a page, the text `source` was made from by `page_source`, which
+    /// blanks comments and the doctype: a text of whitespace is told apart
+    /// from a comment there, and the doctype read.
+    original: Option<&'a [u16]>,
     /// Built as the browser builds a page, see the top of this file.
     page: bool,
     /// A page without `<!doctype html>`, where `<table>` does not close a
@@ -631,7 +635,9 @@ impl Builder<'_> {
             .min(8);
         self.nodes[f].copies += blocks;
         let between: Vec<usize> = self.stack[at + 1..block_at].to_vec();
-        for &m in &between {
+        // Of the formatting elements between, only the three nearest the
+        // special element are copied: the standard drops the rest.
+        for &m in between.iter().rev().take(3) {
             if self.formatting.contains(&Some(m)) {
                 self.nodes[m].copies += 1;
             }
@@ -827,12 +833,38 @@ impl Builder<'_> {
     }
 
     fn text(&mut self, start: usize, end: usize) {
-        // Text other than whitespace opens the formatting elements again.
-        // Whitespace does too in the browser, and a comment does not, but the
-        // page is read with its comments blanked to spaces: the two are not
-        // told apart, and whitespace is left out. The copy is then made at
-        // the next text, inside what opens between.
-        if self.page && self.source[start..end].iter().any(|&c| !is_space(c)) {
+        // Text opens the formatting elements again, whitespace too, and a
+        // comment does not: `<div><b id="x">a</div>` and a line break after
+        // it has the `<b>` twice. Not in a raw text element, in SVG or
+        // MathML, in a template, or as whitespace in a table.
+        let at = self.stack.last().map(|&n| &self.nodes[n]);
+        let quiet = at.is_some_and(|n| {
+            n.foreign
+                || n.in_template
+                || matches!(
+                    n.name.as_str(),
+                    "script"
+                        | "style"
+                        | "textarea"
+                        | "template"
+                        | "title"
+                        | "xmp"
+                        | "iframe"
+                        | "noembed"
+                        | "noframes"
+                        | "plaintext"
+                )
+        });
+        let table = at.is_some_and(|n| {
+            !n.foreign
+                && matches!(
+                    n.name.as_str(),
+                    "table" | "tbody" | "thead" | "tfoot" | "tr"
+                )
+        });
+        let written = self.source[start..end].iter().any(|&c| !is_space(c));
+        let space = !table && self.original.is_some_and(|o| characters(o, start, end));
+        if self.page && !quiet && (written || space) {
             self.reopen();
         }
         self.items.push(Item::Text {
@@ -847,21 +879,33 @@ impl Builder<'_> {
 /// between them. The one reading of a page's structure in the core: the
 /// checks use the elements, and the accessibility tree the text as well.
 pub(crate) fn walk(source: &[u16], reading: Reading) -> (Vec<Node>, Vec<Item>) {
-    build(source, reading, reading.page())
+    build(source, None, reading, reading.page())
+}
+
+/// [`walk`] on a page that `page_source` made from `original`, see
+/// [`Builder::original`].
+pub(crate) fn walk_page(page: &[u16], original: &[u16]) -> (Vec<Node>, Vec<Item>) {
+    build(page, Some(original), Reading::Page, true)
 }
 
 /// The elements as the tags are written, also on a page: `<form>` in a
 /// `<form>` is there, though the browser leaves it out. For a rule about the
 /// markup itself, as `invalid-nesting`.
 pub(crate) fn walk_as_written(source: &[u16], reading: Reading) -> (Vec<Node>, Vec<Item>) {
-    build(source, reading, false)
+    build(source, None, reading, false)
 }
 
-fn build(source: &[u16], reading: Reading, page: bool) -> (Vec<Node>, Vec<Item>) {
+fn build(
+    source: &[u16],
+    original: Option<&[u16]>,
+    reading: Reading,
+    page: bool,
+) -> (Vec<Node>, Vec<Item>) {
     let mut b = Builder {
         source,
+        original,
         page,
-        quirks: page && !has_doctype(source),
+        quirks: page && !has_doctype(original.unwrap_or(source)),
         nodes: Vec::new(),
         items: Vec::new(),
         stack: Vec::new(),
@@ -999,6 +1043,18 @@ fn build(source: &[u16], reading: Reading, page: bool) -> (Vec<Node>, Vec<Item>)
         b.text(text_start, source.len());
     }
     (b.nodes, b.items)
+}
+
+/// Whether there are characters in `t[start..end]` other than comments.
+fn characters(t: &[u16], start: usize, end: usize) -> bool {
+    let mut i = start;
+    while i < end {
+        match crate::text::comment_at(t, i) {
+            Some(after) => i = after,
+            None => return true,
+        }
+    }
+    false
 }
 
 /// Whether a page begins with `<!doctype html`, after whitespace and

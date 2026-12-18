@@ -208,7 +208,12 @@ pub(crate) fn check_names(
 
     let hosts: Vec<&str> = vocabulary.elements.iter().map(|e| e.tag.as_str()).collect();
     for (n, node) in nodes.iter().enumerate() {
-        if done.contains(&n) {
+        // A copy the browser makes of a link or a formatting element closed
+        // in the wrong place holds what comes after it, and is not where its
+        // tag is: `<p><a href="/t">Terms</p><input>` copies the link around
+        // the field. The link written is read, and `duplicate-id` tells of
+        // the copy when it has an id.
+        if done.contains(&n) || node.copy_of.is_some() {
             continue;
         }
         let class = own_class(vocabulary, node);

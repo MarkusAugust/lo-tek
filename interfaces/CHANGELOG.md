@@ -111,7 +111,8 @@ something until the version itself is out, and says so the same way.
     closes nothing while a `<div>` in it is open, and `</body>` closes
     nothing.
   - A `<b>`, an `<i>` or an `<a>` closed in the wrong place is copied, as
-    the browser copies it, so `<p><b id="x">a<p>b` has the id twice, and
+    the browser copies it, so `<p><b id="x">a<p>b`, and
+    `<div><b id="x">a</div>` before a line break, have the id twice, and
     `duplicate-id` says why.
   - A `<form>` in a `<form>` and a `<select>` in a `<select>` are left out,
     and their ids with them. `invalid-nesting` still reports the form.
@@ -130,6 +131,13 @@ something until the version itself is out, and says so the same way.
   - An id reaches the first element that has it, so an error text that is
     the second with its id is reported as not wired.
   - A NUL in a `<textarea>` is U+FFFD, as in the browser.
+  - A text is a live region as the browser reads one: `role="Alert"` and
+    `role="status note"` are, and `aria-live="off"` is not.
+  - A text in the `<summary>` of a closed `<details>` shows, and is
+    reported when it is not wired.
+  - An `<a>` in SVG is not a link in HTML, and gives no `invalid-nesting`
+    in a button. An `<a>` in an `<a>` is told that the browser closes the
+    first.
 - **A form sent without validation no longer moves the reader to a tab or
   a record.** With `formnovalidate` on the button that sent it, or
   `novalidate` on the form, an app's own `checkValidity()` in its `submit`

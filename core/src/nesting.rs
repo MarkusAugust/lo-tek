@@ -41,6 +41,10 @@ const CONDITIONS: &[&str] = &[
 
 /// Interactive content, 3.2.5.2.7 in the HTML standard.
 fn interactive(node: &Node) -> bool {
+    // An `<a>` in SVG is SVG's, and none of HTML's interactive content.
+    if node.foreign {
+        return false;
+    }
     match node.name.as_str() {
         "a" => value(node, "href").is_some(),
         "audio" | "video" => value(node, "controls").is_some(),
@@ -100,6 +104,7 @@ pub(crate) fn check_nesting(source: &[u16], nodes: &[Node]) -> Vec<Finding> {
             ..outer
         };
         match tag {
+            _ if node.foreign => {}
             "form" => here.form = Some(n),
             "a" => here.link = Some(n),
             "button" => here.button = Some(n),
@@ -121,7 +126,9 @@ pub(crate) fn check_nesting(source: &[u16], nodes: &[Node]) -> Vec<Finding> {
         }
         let focusable = interactive(node) || value(node, "tabindex").is_some();
         // A link takes no other link either, with href or without.
-        let link = outer.link.filter(|_| focusable || tag == "a");
+        let link = outer
+            .link
+            .filter(|_| focusable || (tag == "a" && !node.foreign));
         let button = outer.button.filter(|_| focusable);
         // The nearest of the two: the later in document order.
         let Some(container) = link.max(button) else {
@@ -131,10 +138,14 @@ pub(crate) fn check_nesting(source: &[u16], nodes: &[Node]) -> Vec<Finding> {
             continue;
         }
         let outer = &nodes[container].name;
-        findings.push(finding(
-            node,
-            format!("<{tag}> is inside <{outer}>, and nothing interactive may be inside a link or a button: the browser cannot tell which one is clicked, and a screen reader announces only the outer. Put it next to the <{outer}>."),
-        ));
+        // The browser does not build these: a second <a> or <button> closes
+        // the first, and what follows it is outside.
+        let message = if tag == outer && (tag == "a" || tag == "button") {
+            format!("<{tag}> is inside <{outer}>, which HTML does not allow: the browser closes the first <{outer}> where the second begins, and what comes after is no longer in it. Put it next to the <{outer}>.")
+        } else {
+            format!("<{tag}> is inside <{outer}>, and nothing interactive may be inside a link or a button: the browser cannot tell which one is clicked, and a screen reader announces only the outer. Put it next to the <{outer}>.")
+        };
+        findings.push(finding(node, message));
     }
     findings
 }

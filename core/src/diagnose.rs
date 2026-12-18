@@ -2545,7 +2545,10 @@ pub fn diagnose_visible(
         || nested
         || built
     {
-        let mut nodes = crate::references::tree(&source, reading);
+        let mut nodes = match original {
+            Some(original) => crate::tree::walk_page(&source, original).0,
+            None => crate::references::tree(&source, reading),
+        };
         // On a whole page, the values as they are written.
         if let Some(original) = original {
             crate::references::values_from(&mut nodes, original);

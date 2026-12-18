@@ -328,19 +328,23 @@ pub(crate) fn within(nodes: &[Node], node: usize, test: impl Fn(&Node) -> bool) 
 
 /// Whether the browser hides the node, itself or through an ancestor.
 fn is_hidden(nodes: &[Node], node: usize) -> bool {
-    let name = nodes[node].name.as_str();
+    // The child of each element on the way up that the way came through: a
+    // closed <details> shows its first <summary>, and what is in it.
+    let mut child: Option<usize> = None;
     let mut n = Some(node);
     while let Some(i) = n {
         let m = &nodes[i];
+        let summary = child.is_some_and(|c| {
+            nodes[c].name == "summary"
+                && !(i + 1..c).any(|k| nodes[k].parent == Some(i) && nodes[k].name == "summary")
+        });
         let hidden = value(m, "hidden").is_some()
             || (m.name == "dialog" && value(m, "open").is_none())
-            || (m.name == "details"
-                && i != node
-                && value(m, "open").is_none()
-                && name != "summary");
+            || (m.name == "details" && child.is_some() && value(m, "open").is_none() && !summary);
         if hidden {
             return true;
         }
+        child = Some(i);
         n = m.parent;
     }
     false
@@ -1204,7 +1208,7 @@ pub(crate) fn values_from(nodes: &mut [Node], original: &[u16]) {
 /// again for every call. The elements are read from `page`, and their
 /// attribute values from `original`, see [`values_from`].
 pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
-    let (mut nodes, items) = walk(page, Reading::Page);
+    let (mut nodes, items) = crate::tree::walk_page(page, original);
     values_from(&mut nodes, original);
     let mut out = Vec::new();
     let mut ids: HashMap<Utf16, usize> = HashMap::new();
@@ -1511,11 +1515,16 @@ pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
         } else {
             None
         };
-        let role = value(node, "role")
-            .and_then(|a| a.value.as_deref())
-            .unwrap_or(&[]);
-        let live =
-            equals(role, "status") || equals(role, "alert") || value(node, "aria-live").is_some();
+        // A live region as the browser has it: the first role it knows,
+        // in any case, as `role="Alert"` and `role="status note"`, and
+        // aria-live other than "off".
+        let live = matches!(role_of(node).as_deref(), Some("status" | "alert"))
+            || value(node, "aria-live")
+                .and_then(|a| a.value.as_deref())
+                .is_some_and(|v| {
+                    let v = lossy(&lowercase(&decode(v)));
+                    v.trim() == "polite" || v.trim() == "assertive"
+                });
         // An error text without text says nothing yet, and <lt-field> does
         // not wire it either, as a container that data-text fills later.
         let silent = has_class(node, |c| equals(c, "lt-error-text")) && !has_text[n];
