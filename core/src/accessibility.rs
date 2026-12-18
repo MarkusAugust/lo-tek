@@ -27,7 +27,7 @@
 
 use crate::diagnose::ReadAttribute;
 use crate::json_string;
-use crate::references::{decode, decode_text, page_source, walk, Item};
+use crate::references::{decode, decode_text, page_source_for, walk, Item};
 use crate::text::*;
 use crate::types::Reading;
 
@@ -249,12 +249,12 @@ struct Dom {
 }
 
 impl Dom {
-    /// The page as [`walk`] reads it from [`page_source`]: comments, raw
+    /// The page as [`walk`] reads it from [`page_source_for`]: comments, raw
     /// text and template content are not part of it. Attribute values are
-    /// read from the original text, which `page_source` blanks when they
+    /// read from the original text, which `page_source_for` blanks when they
     /// hold a `<`.
     fn parse(source: &[u16], facts: Box<dyn Facts>, reading: Reading) -> Dom {
-        let page = page_source(source);
+        let page = page_source_for(source, reading);
         let (elements, items) = if reading.page() {
             crate::tree::walk_page(&page, source)
         } else {
@@ -301,7 +301,7 @@ impl Dom {
                 }
                 Item::Text { parent, start, end } => {
                     let parent = parent.map_or(0, |p| p + 1);
-                    // The original text without its comments: `page_source`
+                    // The original text without its comments: `page_source_for`
                     // blanks a comment to spaces, and `Sa<!-- -->ve`, which
                     // React writes between two text nodes, is "Save".
                     let name = match &nodes[parent].kind {
@@ -1945,7 +1945,7 @@ pub enum Name {
 }
 
 /// The markup as `lotek check` reads it, to ask about names. Element `i` is
-/// element `i` from [`walk`] on [`page_source`], as the checks number them.
+/// element `i` from [`walk`] on [`page_source_for`], as the checks number them.
 pub(crate) struct MarkupNames {
     dom: Dom,
 }

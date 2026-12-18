@@ -17,7 +17,13 @@
 //!
 //! What is not built: the insertion modes of a table (a misplaced element is
 //! moved before the table there), `<head>` and `<frameset>`. An element is
-//! where its tags are in those cases, as before.
+//! where its tags are in those cases, as before. Built near enough for the
+//! ids and the texts, and not node for node: the copies the adoption agency
+//! makes are counted and not built, and the special element moves into the
+//! element round the formatting one (the browser puts it in the copies of
+//! those between); `</form>` closes what is open in the form, where the
+//! browser only takes the form off; and `<title>` in MathML or `<mi>` in
+//! SVG count as letting HTML in, as they do in the other language.
 //!
 //! A template, and a component a compiler reads, are built from the tags as
 //! written. A template can open an element in one branch of an `{{if}}` and
@@ -405,9 +411,66 @@ struct Builder<'a> {
     form: Option<usize>,
     /// How many copies are made still: see [`Builder::reopen`].
     copies_left: usize,
+    /// Whether each node is open, and how many of each name in HTML are:
+    /// looking through the open elements for each start tag was the square
+    /// of how deep they nest, 14 seconds for 40,000 `<div>` left open.
+    is_open: Vec<bool>,
+    counts: std::collections::HashMap<String, usize>,
+    /// A hash of the name and attributes of each formatting element, for
+    /// [`Builder::noahs_ark`].
+    keys: Vec<u64>,
 }
 
 impl Builder<'_> {
+    fn set_key(&mut self, n: usize, key: u64) {
+        if self.keys.len() <= n {
+            self.keys.resize(n + 1, 0);
+        }
+        self.keys[n] = key;
+    }
+
+    fn push_open(&mut self, n: usize) {
+        self.stack.push(n);
+        if self.is_open.len() <= n {
+            self.is_open.resize(n + 1, false);
+        }
+        self.is_open[n] = true;
+        if !self.nodes[n].foreign {
+            *self.counts.entry(self.nodes[n].name.clone()).or_default() += 1;
+        }
+    }
+
+    /// Takes the open elements from `from` to `to` in the stack off it.
+    fn take_off(&mut self, from: usize, to: usize) -> Vec<usize> {
+        let taken: Vec<usize> = self.stack.drain(from..to).collect();
+        for &n in &taken {
+            self.is_open[n] = false;
+            if !self.nodes[n].foreign {
+                if let Some(c) = self.counts.get_mut(&self.nodes[n].name) {
+                    *c -= 1;
+                }
+            }
+        }
+        taken
+    }
+
+    /// Whether an element of any of the names is open in HTML.
+    fn any_open(&self, names: &[&str]) -> bool {
+        names
+            .iter()
+            .any(|n| self.counts.get(*n).is_some_and(|&c| c > 0))
+    }
+
+    /// Whether the element at `k` in the stack is outside an open
+    /// `<select>`: a tag in the select does not close it. `<hr>` and `<div>`
+    /// may stand in a select, and closed a `<p>` round it.
+    fn outside_select(&self, k: usize) -> bool {
+        self.any_open(&["select"])
+            && self.stack[k + 1..]
+                .iter()
+                .any(|&n| self.html(n, &["select"]))
+    }
+
     fn html(&self, n: usize, names: &[&str]) -> bool {
         !self.nodes[n].foreign && names.contains(&self.nodes[n].name.as_str())
     }
@@ -458,6 +521,9 @@ impl Builder<'_> {
     }
 
     fn open(&self, names: &'static [&'static str], scope: Scope) -> Option<usize> {
+        if !self.any_open(names) {
+            return None;
+        }
         self.in_scope(|n| self.html(n, names), scope)
     }
 
@@ -471,7 +537,7 @@ impl Builder<'_> {
             node.close = close;
             node.after = if k == 0 { after } else { close };
         }
-        let closed: Vec<usize> = self.stack.drain(at..).collect();
+        let closed = self.take_off(at, self.stack.len());
         if self.page && closed.iter().any(|&n| self.html(n, MARKERS)) {
             // The formatting elements opened in a cell are not opened again
             // after it.
@@ -486,17 +552,24 @@ impl Builder<'_> {
     /// Closes a `<p>` open in button scope, before a tag at `lt`.
     fn close_p(&mut self, lt: usize) {
         if let Some(k) = self.open(&["p"], Scope::Button) {
-            self.close_from(k, lt, lt);
+            if !self.outside_select(k) {
+                self.close_from(k, lt, lt);
+            }
         }
     }
 
     /// Closes the nearest open `<li>`, or `<dd>` and `<dt>`, that no other
     /// special element than an `<address>`, a `<div>` or a `<p>` is open in.
     fn close_item(&mut self, names: &'static [&'static str], lt: usize) {
+        if !self.any_open(names) {
+            return;
+        }
         for k in (0..self.stack.len()).rev() {
             let n = self.stack[k];
             if self.html(n, names) {
-                self.close_from(k, lt, lt);
+                if !self.outside_select(k) {
+                    self.close_from(k, lt, lt);
+                }
                 return;
             }
             if self.is_special(n) && !self.html(n, &["address", "div", "p"]) {
@@ -506,7 +579,7 @@ impl Builder<'_> {
     }
 
     fn template_open(&self) -> bool {
-        self.stack.iter().any(|&n| self.html(n, &["template"]))
+        self.any_open(&["template"])
     }
 
     /// Before a formatting element is added: of three already there with
@@ -515,6 +588,17 @@ impl Builder<'_> {
     /// `<b><b><b>…` with a hundred tags was copied a hundred times at every
     /// paragraph.
     fn noahs_ark(&mut self, n: usize) {
+        use std::hash::{Hash, Hasher};
+        let mut pairs: Vec<(&Utf16, &Option<Utf16>)> = self.nodes[n]
+            .attributes
+            .iter()
+            .map(|a| (&a.name, &a.value))
+            .collect();
+        pairs.sort();
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        (&self.nodes[n].name, pairs).hash(&mut hasher);
+        let key = hasher.finish();
+        self.set_key(n, key);
         let same = |a: &Node, b: &Node| {
             a.name == b.name
                 && a.attributes.len() == b.attributes.len()
@@ -531,6 +615,7 @@ impl Builder<'_> {
             .take_while(|e| e.is_some())
             .flatten()
             .copied()
+            .filter(|&m| self.keys.get(m) == Some(&key))
             .filter(|&m| same(&self.nodes[m], &self.nodes[n]))
             .collect();
         if alike.len() >= 3 {
@@ -546,20 +631,20 @@ impl Builder<'_> {
     /// No more copies are made than the page has characters. The browser
     /// makes them all, and 1000 `<b>` before 1000 `<p>`, 22 kB, were a
     /// million elements and two seconds; a real page has far fewer.
-    fn reopen(&mut self) {
+    ///
+    /// A copy points at the tag written for its name and attributes, and its
+    /// content begins at `at`, where it is made.
+    fn reopen(&mut self, at: usize) {
         let Some(&Some(last)) = self.formatting.last() else {
             return;
         };
-        if self.copies_left == 0 {
-            return;
-        }
-        if self.stack.contains(&last) {
+        if self.copies_left == 0 || self.is_open.get(last) == Some(&true) {
             return;
         }
         let mut from = self.formatting.len() - 1;
         while from > 0 {
             match self.formatting[from - 1] {
-                Some(n) if !self.stack.contains(&n) => from -= 1,
+                Some(n) if self.is_open.get(n) != Some(&true) => from -= 1,
                 _ => break,
             }
         }
@@ -573,7 +658,7 @@ impl Builder<'_> {
                 name: o.name.clone(),
                 name_start: o.name_start,
                 name_end: o.name_end,
-                end: o.end,
+                end: at.saturating_sub(1).max(o.end),
                 last: self.nodes.len(),
                 close: self.source.len(),
                 after: self.source.len(),
@@ -586,8 +671,11 @@ impl Builder<'_> {
             };
             self.nodes.push(copy);
             let index = self.nodes.len() - 1;
+            if let Some(&key) = self.keys.get(original) {
+                self.set_key(index, key);
+            }
             self.items.push(Item::Element(index));
-            self.stack.push(index);
+            self.push_open(index);
             self.formatting[k] = Some(index);
             self.copies_left = self.copies_left.saturating_sub(1);
         }
@@ -631,8 +719,8 @@ impl Builder<'_> {
         let blocks = self.stack[block_at..]
             .iter()
             .filter(|&&n| self.is_special(n))
-            .count()
-            .min(8);
+            .take(8)
+            .count();
         self.nodes[f].copies += blocks;
         let between: Vec<usize> = self.stack[at + 1..block_at].to_vec();
         // Of the formatting elements between, only the three nearest the
@@ -653,7 +741,8 @@ impl Builder<'_> {
             node.after = close;
         }
         self.nodes[block].parent = at.checked_sub(1).map(|k| self.stack[k]);
-        self.stack.drain(at..block_at);
+        self.take_off(at, block_at);
+        let between: std::collections::HashSet<usize> = between.into_iter().collect();
         self.formatting
             .retain(|e| e.is_none_or(|n| !between.contains(&n)));
         true
@@ -662,14 +751,22 @@ impl Builder<'_> {
     /// What a start tag does before its element is made on a page, and
     /// whether it is made at all.
     fn before_start(&mut self, name: &str, lt: usize) -> bool {
+        // Left out before it closes anything.
+        if name == "form" && self.form.is_some() && !self.template_open() {
+            return false;
+        }
         if CLOSES_P.contains(&name) && !(name == "table" && self.quirks) {
             self.close_p(lt);
         }
         match name {
-            "html" | "body" if self.stack.iter().any(|&n| self.html(n, &[name])) => return false,
-            "head" if self.stack.iter().any(|&n| self.html(n, &["body"])) => return false,
+            "html" | "body" if self.any_open(&[name]) => return false,
+            "head" if self.any_open(&["body"]) => return false,
             "body" => {
-                if let Some(k) = self.stack.iter().position(|&n| self.html(n, &["head"])) {
+                if let Some(k) = self
+                    .any_open(&["head"])
+                    .then(|| self.stack.iter().position(|&n| self.html(n, &["head"])))
+                    .flatten()
+                {
                     self.close_from(k, lt, lt);
                 }
             }
@@ -684,10 +781,23 @@ impl Builder<'_> {
             }
             "li" => self.close_item(&["li"], lt),
             "dd" | "dt" => self.close_item(&["dd", "dt"], lt),
-            "form" if self.form.is_some() && !self.template_open() => return false,
             "button" => {
                 if let Some(k) = self.open(&["button"], Scope::Default) {
-                    self.close_from(k, lt, lt);
+                    if !self.outside_select(k) {
+                        self.close_from(k, lt, lt);
+                    }
+                }
+            }
+            // An <hr> in a select ends the option or group it is in.
+            "hr" if self.any_open(&["select"]) => {
+                for closes in ["option", "optgroup"] {
+                    if self
+                        .stack
+                        .last()
+                        .is_some_and(|&top| self.html(top, &[closes]))
+                    {
+                        self.close_from(self.stack.len() - 1, lt, lt);
+                    }
                 }
             }
             "a" => {
@@ -708,7 +818,7 @@ impl Builder<'_> {
                 }
             }
             "nobr" => {
-                self.reopen();
+                self.reopen(lt);
                 if self.open(&["nobr"], Scope::Default).is_some() {
                     self.adopt("nobr", lt, lt);
                 }
@@ -746,7 +856,7 @@ impl Builder<'_> {
             _ => {}
         }
         if !NOT_REOPENING.contains(&name) {
-            self.reopen();
+            self.reopen(lt);
         }
         true
     }
@@ -865,7 +975,7 @@ impl Builder<'_> {
         let written = self.source[start..end].iter().any(|&c| !is_space(c));
         let space = !table && self.original.is_some_and(|o| characters(o, start, end));
         if self.page && !quiet && (written || space) {
-            self.reopen();
+            self.reopen(start);
         }
         self.items.push(Item::Text {
             parent: self.stack.last().copied(),
@@ -912,6 +1022,9 @@ fn build(
         formatting: Vec::new(),
         form: None,
         copies_left: source.len(),
+        is_open: Vec::new(),
+        counts: std::collections::HashMap::new(),
+        keys: Vec::new(),
     };
     let mut text_start = 0;
     let mut ends = TagEnds::default();
@@ -979,7 +1092,7 @@ fn build(
             }
             if !foreign {
                 if name == "svg" || name == "math" {
-                    b.reopen();
+                    b.reopen(lt);
                     foreign = true;
                 } else if !b.before_start(&name, lt) {
                     continue;
@@ -1031,7 +1144,7 @@ fn build(
             b.nodes[index].close = end + 1;
             b.nodes[index].after = end + 1;
         } else {
-            b.stack.push(index);
+            b.push_open(index);
         }
     }
     // What is still open holds everything after it.
@@ -1057,21 +1170,21 @@ fn characters(t: &[u16], start: usize, end: usize) -> bool {
     false
 }
 
-/// Whether a page begins with `<!doctype html`, after whitespace and
-/// comments, which a page without is read in quirks mode.
+/// Whether a page begins with `<!doctype`, after whitespace and comments,
+/// which a page without is read in quirks mode. `<?xml …?>` before it, as
+/// XHTML has, is a comment to HTML.
 fn has_doctype(t: &[u16]) -> bool {
     let mut i = 0;
     loop {
         while i < t.len() && (is_space(t[i]) || t[i] == 0xFEFF) {
             i += 1;
         }
-        if starts_at(t, i, "<!--") {
-            match find_at(t, i + 4, "-->") {
-                Some(end) => i = end + 3,
-                None => return false,
-            }
-            continue;
+        if starts_at_ci(t, i, "<!doctype") {
+            return true;
         }
-        return starts_at_ci(t, i, "<!doctype");
+        match crate::text::comment_at(t, i) {
+            Some(end) => i = end,
+            None => return false,
+        }
     }
 }

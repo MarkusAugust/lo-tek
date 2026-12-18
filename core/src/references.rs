@@ -656,7 +656,14 @@ pub(crate) fn tag_at(t: &[u16], i: usize) -> Option<(bool, usize, usize)> {
 
 /// The page as it is read as a whole page, with the same length.
 pub fn page_source(text: &[u16]) -> Utf16 {
-    hidden(text, true)
+    hidden(text, true, false)
+}
+
+/// [`page_source`] for a text read as `reading`: a compiler closes
+/// `<iframe />` and `<textarea />` with the slash, and the rest of the text
+/// is not in them.
+pub(crate) fn page_source_for(text: &[u16], reading: Reading) -> Utf16 {
+    hidden(text, true, reading.compiled())
 }
 
 /// Like [`page_source`], but with the comments untouched. This is what
@@ -664,12 +671,12 @@ pub fn page_source(text: &[u16]) -> Utf16 {
 /// `<textarea>`, a `<template>` or an attribute value is text, and
 /// suppresses nothing.
 pub fn page_source_with_comments(text: &[u16]) -> Utf16 {
-    hidden(text, false)
+    hidden(text, false, false)
 }
 
 /// The text with what is not part of the page blanked out, and the comments
 /// too when `comments` is true.
-fn hidden(text: &[u16], comments: bool) -> Utf16 {
+fn hidden(text: &[u16], comments: bool, compiled: bool) -> Utf16 {
     let mut ends = TagEnds::default();
     let mut ranges: Vec<(usize, usize)> = Vec::new();
     // The elements open in SVG and MathML, and those in HTML in them: the
@@ -710,8 +717,11 @@ fn hidden(text: &[u16], comments: bool) -> Utf16 {
         i = end + 1;
         let name = lossy(&lowercase(&text[name_start..name_end]));
         if closer {
-            if let Some(at) = foreign.iter().rposition(|(open, _, _, _)| *open == name) {
-                foreign.truncate(at);
+            match foreign.iter().rposition(|(open, _, _, _)| *open == name) {
+                Some(at) => foreign.truncate(at),
+                // The end tag of an element outside SVG and MathML, as
+                // `</button>` round an `<svg>` never closed, closes them.
+                None => foreign.clear(),
             }
             continue;
         }
@@ -750,7 +760,10 @@ fn hidden(text: &[u16], comments: bool) -> Utf16 {
             let cdata_text = !html && ((name == "svg" || name == "math") || (inside && !lets_html));
             foreign.push((name.clone(), cdata_text, html, lets_html));
         }
-        if html && RAW_TEXT.contains(&name.as_str()) {
+        if html
+            && RAW_TEXT.contains(&name.as_str())
+            && !(compiled && text[name_end..end].last() == Some(&SLASH))
+        {
             let close = match name.as_str() {
                 "template" => template_close(text, end + 1),
                 "script" => script_close(text, end + 1),

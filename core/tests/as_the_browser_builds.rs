@@ -501,3 +501,103 @@ fn a_copy_of_a_link_is_not_named_again() {
     )
     .is_empty());
 }
+
+/// Found in review: what a first version of the tree got wrong.
+#[test]
+fn a_tag_in_a_select_closes_nothing_outside_it() {
+    check(&[
+        (
+            "an <hr> between options",
+            r#"<p><lt-field><label for="size" class="lt-label">Size</label><select id="size" class="lt-select"><option>Small</option><hr><option>Large</option></select><span class="lt-help-text">Pick the size.</span></lt-field></p>"#,
+            &[],
+        ),
+        (
+            "a <div> in an option",
+            r#"<p><lt-field><label for="size" class="lt-label">Size</label><select id="size" class="lt-select"><option><div>Small</div></option></select><span class="lt-help-text">Pick the size.</span></lt-field></p>"#,
+            &[],
+        ),
+        (
+            "a form left out closes no paragraph",
+            r#"<form><p class="lt-error-text"><form>b</p></form>"#,
+            &["text-not-wired"],
+        ),
+    ]);
+}
+
+#[test]
+fn an_svg_never_closed_ends_with_the_element_round_it() {
+    check(&[(
+        "a script after it",
+        r#"<button class="lt-button" aria-label="Close"><svg viewBox="0 0 1 1"><path d="M0 0h1"/></button><template id="row"><label for="qty">Quantity</label><input id="qty"></template><script> const html = '<label for="missing">x</label>'; </script>"#,
+        &[],
+    )]);
+}
+
+#[test]
+fn a_class_on_a_copy_and_its_host_does_not_stop_the_check() {
+    for class in [
+        "lt-checkbox-row",
+        "lt-fieldset",
+        "lt-table",
+        "lt-search-row",
+    ] {
+        rules(&format!(
+            r#"<p><b class="{class}">x<p class="{class}">y</p><p><a class="{class}">x<p class="{class}">y</p>"#
+        ));
+    }
+}
+
+#[test]
+fn a_copy_leaves_the_other_names_alone() {
+    let found = rule_messages(
+        r#"<p><b><i><u><s><em><strong>a <button class="lt-button"><svg viewBox="0 0 1 1"></svg></button>
+<p>b</p>"#,
+        "without-name",
+    );
+    assert_eq!(found.len(), 1, "{found:?}");
+}
+
+#[test]
+fn a_component_closes_an_iframe_with_a_slash() {
+    for (file, reading) in [
+        ("F.svelte", Reading::Svelte),
+        ("F.astro", Reading::Astro),
+        ("F.vue", Reading::Vue),
+    ] {
+        let body = r#"<iframe src="/map" title="Map" /><button class="lt-button"><svg viewBox="0 0 1 1"></svg></button>"#;
+        let text = if reading == Reading::Vue {
+            format!("<template>{body}</template>")
+        } else {
+            body.to_string()
+        };
+        let found: Vec<_> = diagnose(&utf16(&text), &vocabulary(), None, reading)
+            .into_iter()
+            .filter(|f| f.rule == "without-name")
+            .collect();
+        assert_eq!(found.len(), 1, "{file}: {found:?}");
+    }
+}
+
+#[test]
+fn a_field_in_a_copy_of_a_link_is_reported() {
+    let found = rule_messages(
+        r#"<p><a href="/terms" class="lt-link">Terms</p><label class="lt-label" for="cw">Name</label><input class="lt-input" id="cw">"#,
+        "invalid-nesting",
+    );
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert!(found[0].contains("copy of <a>"), "{found:?}");
+}
+
+/// `<?xml …?>` before the doctype, as XHTML has, is a comment to HTML, and
+/// the page is not in quirks mode: a `<table>` closes the `<p>`.
+#[test]
+fn a_doctype_after_an_xml_declaration_is_read() {
+    let page = r#"<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><title>x</title></head><body><p><b id="lb">Bold <table><tr><td>x</td></tr></table> after</b></p></body></html>"#;
+    let found: Vec<_> = diagnose(&utf16(page), &vocabulary(), None, Reading::Page)
+        .into_iter()
+        .filter(|f| f.rule == "duplicate-id")
+        .collect();
+    assert_eq!(found.len(), 1, "{found:?}");
+}

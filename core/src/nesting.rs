@@ -80,6 +80,18 @@ fn finding(node: &Node, message: String) -> Finding {
 }
 
 pub(crate) fn check_nesting(source: &[u16], nodes: &[Node]) -> Vec<Finding> {
+    nesting(source, nodes, false)
+}
+
+/// What a copy the browser makes puts inside a link or a button: a page
+/// built as the browser builds it, with only the findings where the outer
+/// element is a copy. `<p><a href="/terms">Terms</p><input>` has the field
+/// in a copy of the link, though no tag puts it there.
+pub(crate) fn check_nesting_in_copies(source: &[u16], nodes: &[Node]) -> Vec<Finding> {
+    nesting(source, nodes, true)
+}
+
+fn nesting(source: &[u16], nodes: &[Node], copies: bool) -> Vec<Finding> {
     // Whether a template condition stands between the outer and the inner.
     let conditional = |outer: usize, inner: usize| {
         let (o, i) = (&nodes[outer], &nodes[inner]);
@@ -116,7 +128,7 @@ pub(crate) fn check_nesting(source: &[u16], nodes: &[Node]) -> Vec<Finding> {
             continue;
         }
         if tag == "form" {
-            if outer.form.is_some_and(|f| !conditional(f, n)) {
+            if !copies && outer.form.is_some_and(|f| !conditional(f, n)) {
                 findings.push(finding(
                     node,
                     "<form> is inside another <form>, which HTML does not allow: the browser drops the inner <form>, and its fields send with the outer one.".into(),
@@ -134,13 +146,15 @@ pub(crate) fn check_nesting(source: &[u16], nodes: &[Node]) -> Vec<Finding> {
         let Some(container) = link.max(button) else {
             continue;
         };
-        if conditional(container, n) {
+        if conditional(container, n) || copies != nodes[container].copy_of.is_some() {
             continue;
         }
         let outer = &nodes[container].name;
         // The browser does not build these: a second <a> or <button> closes
         // the first, and what follows it is outside.
-        let message = if tag == outer && (tag == "a" || tag == "button") {
+        let message = if copies {
+            format!("<{tag}> is inside a copy of <{outer}>: the <{outer}> before it is not closed in the element it was opened in, and the browser opens a copy of it round what comes next. The {tag} is then inside a link or a button, and a screen reader announces only the outer. Close the <{outer}> where it ends.")
+        } else if tag == outer && (tag == "a" || tag == "button") {
             format!("<{tag}> is inside <{outer}>, which HTML does not allow: the browser closes the first <{outer}> where the second begins, and what comes after is no longer in it. Put it next to the <{outer}>.")
         } else {
             format!("<{tag}> is inside <{outer}>, and nothing interactive may be inside a link or a button: the browser cannot tell which one is clicked, and a screen reader announces only the outer. Put it next to the <{outer}>.")

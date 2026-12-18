@@ -113,7 +113,8 @@ something until the version itself is out, and says so the same way.
   - A `<b>`, an `<i>` or an `<a>` closed in the wrong place is copied, as
     the browser copies it, so `<p><b id="x">a<p>b`, and
     `<div><b id="x">a</div>` before a line break, have the id twice, and
-    `duplicate-id` says why.
+    `duplicate-id` says why. A field after `<p><a href="/terms">Terms</p>`
+    is in a copy of the link, and `invalid-nesting` says so.
   - A `<form>` in a `<form>` and a `<select>` in a `<select>` are left out,
     and their ids with them. `invalid-nesting` still reports the form.
   - `<title>`, `<xmp>`, `<iframe>`, `<noembed>`, `<noframes>` and
