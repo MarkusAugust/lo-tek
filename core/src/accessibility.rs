@@ -300,20 +300,24 @@ impl Dom {
                     // The original text without its comments: `page_source`
                     // blanks a comment to spaces, and `Sa<!-- -->ve`, which
                     // React writes between two text nodes, is "Save".
-                    let raw = matches!(
-                        nodes[parent].kind,
-                        Kind::Element { ref name, .. }
-                            if matches!(name.as_str(), "script" | "style" | "template" | "textarea" | "title")
-                    );
+                    let name = match &nodes[parent].kind {
+                        Kind::Element { name, .. } => name.as_str(),
+                        Kind::Text(_) => "",
+                    };
                     // Raw text and template content stay blank, as the
-                    // page reads them.
-                    let text = if raw {
-                        page[start..end].to_vec()
-                    } else {
-                        without_comments(&source[start..end], cdata_is_text(&nodes, parent))
+                    // page reads them, except in an `<xmp>` and after a
+                    // `<plaintext>`, which show their text as it is written.
+                    let text = match name {
+                        "xmp" | "plaintext" => lossy(&source[start..end]),
+                        "script" | "style" | "template" | "textarea" | "title" | "iframe"
+                        | "noembed" | "noframes" => lossy(&decode_text(&page[start..end])),
+                        _ => lossy(&decode_text(&without_comments(
+                            &source[start..end],
+                            cdata_is_text(&nodes, parent),
+                        ))),
                     };
                     nodes.push(DomNode {
-                        kind: Kind::Text(lossy(&decode_text(&text))),
+                        kind: Kind::Text(text),
                         parent: Some(parent),
                         children: vec![],
                     });

@@ -8,7 +8,7 @@
 
 use std::collections::HashMap;
 
-use crate::references::name_of;
+use crate::references::{class_names, name_of};
 use crate::styles::Styles;
 use crate::text::*;
 use crate::types::*;
@@ -1500,8 +1500,10 @@ fn check_classes(
     }
     let name: Vec<&str> = vocabulary.classes.iter().map(|k| k.name.as_str()).collect();
     let mut present: Vec<&Class> = Vec::new();
-    for (offset, token) in words(value) {
-        let start = class_attribute.value_start + offset;
+    for (from, to, token) in class_names(value) {
+        let token = &token[..];
+        let start = class_attribute.value_start + from;
+        let end = class_attribute.value_start + to;
         if !checked_class(vocabulary, token)
             || token.iter().any(|&c| c == b'{' as u16 || c == b'}' as u16)
         {
@@ -1512,7 +1514,7 @@ fn check_classes(
             if let Some(message) = wrong_tag(vocabulary, info, tag, attributes) {
                 findings.push(Finding {
                     start,
-                    end: start + token.len(),
+                    end,
                     severity: Severity::Error,
                     link: info.link.clone(),
                     message,
@@ -1526,7 +1528,7 @@ fn check_classes(
         let t = lossy(token);
         findings.push(Finding {
             start,
-            end: start + token.len(),
+            end,
             severity: Severity::Warning,
             link: meant
                 .as_ref()
@@ -1546,15 +1548,7 @@ fn check_classes(
                     None => format!("The class \"{t}\" does not exist {place}."),
                 }
             },
-            fix: meant.map(|(m, sure)| {
-                Fix::one(
-                    format!("Change to {m}"),
-                    start,
-                    start + token.len(),
-                    m,
-                    sure,
-                )
-            }),
+            fix: meant.map(|(m, sure)| Fix::one(format!("Change to {m}"), start, end, m, sure)),
             rule: "unknown-class",
         });
     }
@@ -1703,7 +1697,10 @@ pub(crate) fn has_own_class(attributes: &[ReadAttribute]) -> bool {
             .find(|a| equals(&a.name, "class"))
             .and_then(|a| a.value.as_deref())
             .is_some_and(|v| {
-                is_templated_value(v) || words(v).iter().any(|(_, t)| !starts_at(t, 0, "lt-"))
+                is_templated_value(v)
+                    || class_names(v)
+                        .iter()
+                        .any(|(_, _, t)| !starts_at(t, 0, "lt-"))
             })
 }
 
@@ -2560,7 +2557,15 @@ pub fn diagnose_visible(
         findings.extend(check_needed_parts(
             &source, vocabulary, &nodes, &to_come, reading,
         ));
-        findings.extend(crate::nesting::check_nesting(&source, &nodes));
+        // What HTML forbids in the markup, so the tags as they are written:
+        // the browser leaves out a <form> in a <form>, and closes an <a>
+        // before another <a>.
+        if reading.page() {
+            let written = crate::references::tree_as_written(&source, reading);
+            findings.extend(crate::nesting::check_nesting(&source, &written));
+        } else {
+            findings.extend(crate::nesting::check_nesting(&source, &nodes));
+        }
         findings.extend(crate::duplicates::check_duplicates(
             &source, &nodes, reading,
         ));
@@ -2644,9 +2649,11 @@ pub fn check_styles_visible(
         if is_templated_value(value) {
             continue;
         }
-        let tokens: Vec<String> = words(value).into_iter().map(|(_, t)| lossy(t)).collect();
+        let classes = class_names(value);
+        let tokens: Vec<String> = classes.iter().map(|(_, _, t)| lossy(t)).collect();
         let mut styled: Vec<&Class> = Vec::new();
-        for (offset, token) in words(value) {
+        for (from, to, token) in &classes {
+            let token = &token[..];
             if !checked_class(vocabulary, token) {
                 continue;
             }
@@ -2658,10 +2665,11 @@ pub fn check_styles_visible(
                 styled.push(info);
                 continue;
             }
-            let start = class_attribute.value_start + offset;
+            let start = class_attribute.value_start + from;
+            let end = class_attribute.value_start + to;
             findings.push(Finding {
                 start,
-                end: start + token.len(),
+                end,
                 severity: Severity::Warning,
                 link: info.link.clone(),
                 message: format!(

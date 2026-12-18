@@ -21,7 +21,7 @@ use std::collections::HashSet;
 
 use crate::accessibility::{name_required, Markup, MarkupNames, Name};
 use crate::parts::{host_content, matches, parse, templated_host};
-use crate::references::{has_class, value, Node, HOW};
+use crate::references::{class_names, has_class, value, Node, HOW};
 use crate::text::*;
 use crate::types::*;
 
@@ -315,9 +315,9 @@ fn nearest_host<'a>(nodes: &'a [Node], n: usize, hosts: &[&str]) -> Option<&'a s
 /// The first of LO-TEK's classes on the node.
 fn own_class<'a>(vocabulary: &'a Vocabulary, node: &Node) -> Option<&'a Class> {
     let classes = value(node, "class").and_then(|a| a.value.as_deref())?;
-    words(classes)
+    class_names(classes)
         .iter()
-        .find_map(|(_, c)| vocabulary.classes.iter().find(|k| equals(c, &k.name)))
+        .find_map(|(_, _, c)| vocabulary.classes.iter().find(|k| equals(c, &k.name)))
 }
 
 /// What goes after an inserted label: the line break and the space before
