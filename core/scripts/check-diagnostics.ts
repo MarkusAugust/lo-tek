@@ -733,7 +733,7 @@ const cases: Case[] = [
   },
   {
     name: "a Go template in the tag",
-    html: `<lt-field {{ if .Av }}disabled{{ end }}><label>N</label><input></lt-field>`,
+    html: `<lt-field {{ if .Av }}disabled{{ end }}><label for="n">N</label><input id="n"></lt-field>`,
     count: 0,
   },
   {
