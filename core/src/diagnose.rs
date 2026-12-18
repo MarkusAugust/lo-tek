@@ -1707,6 +1707,9 @@ fn find_class<'a>(vocabulary: &'a Vocabulary, name: &[u16]) -> Option<&'a Class>
     vocabulary.classes.iter().find(|k| equals(name, &k.name))
 }
 
+// Kept out of line, so `diagnose_visible` stays under what the JVM command
+// line can compile to one Java method (Chicory's limit).
+#[inline(never)]
 fn check_classes(
     vocabulary: &Vocabulary,
     tag: &[u16],
@@ -2049,6 +2052,9 @@ fn check_global(vocabulary: &Vocabulary, attributes: &[ReadAttribute]) -> Vec<Fi
 /// `class-on-wrong-tag`: what is wrong when the class is on a tag its
 /// `tags` do not allow, or on one that lacks an attribute it requires. A
 /// class without `tags`, from a manifest before the field, is not checked.
+// Kept out of line, so `diagnose_visible` stays under what the JVM command
+// line can compile to one Java method (Chicory's limit).
+#[inline(never)]
 fn wrong_tag(
     vocabulary: &Vocabulary,
     info: &Class,
@@ -2531,6 +2537,10 @@ fn has_class_attribute(b: &[u16]) -> bool {
 /// inside it has none, as the component warns. A session timeout is read
 /// only when its closing tag is written. Both are silent while the host
 /// holds a place where a script puts the part later, as the components are.
+// Kept out of line, as `check_needed_parts` is: inlined, it grew
+// `diagnose_visible` past what the JVM command line can compile to one Java
+// method (Chicory's limit).
+#[inline(never)]
 fn check_own_text(
     source: &[u16],
     vocabulary: &Vocabulary,
