@@ -19,7 +19,9 @@
 //! `if` or an expression in the host, a `v-if` on a part, a bound id (`:id`,
 //! `v-bind:id`, `x-bind:id`, `data-attr:id`, `[id]`, `th:id`, `asp-for`) or
 //! an id with template syntax in it. Then only the server knows what ends up
-//! on the page.
+//! on the page. Beside an include, as `th:replace` or `{{ template }}`, only
+//! the rules about a part that is missing are silent: the include can give
+//! the part, but not change the label or the field written out.
 
 use std::collections::HashMap;
 
@@ -27,7 +29,7 @@ use crate::diagnose::{
     attribute, binds, class_from_elsewhere, flag_as_written, is_spread, is_templated,
     is_templated_value, spread,
 };
-use crate::parts::{host_content, matches, parse, templated_host};
+use crate::parts::{host_content, is_any_part, matches, parse, templated_host, Templated};
 use crate::references::{decode, fragment, has_class, non_empty, value, within, Node};
 use crate::text::*;
 use crate::types::*;
@@ -169,7 +171,9 @@ impl<'a> Page<'a> {
 }
 
 /// Each host of the element on the page, with its parts, apart from a host
-/// the template decides.
+/// the template decides. A host another file puts markup in is judged on
+/// what is written out: the rules about a part that is missing say nothing
+/// in it, since the include can give the part.
 fn each_host(
     source: &[u16],
     page: &Page,
@@ -187,9 +191,15 @@ fn each_host(
         let Some((own, range)) = host_content(source, nodes, h, &is_host) else {
             continue;
         };
-        if templated_node(&nodes[h]) || templated_host(source, nodes, &own, &range) {
+        if templated_node(&nodes[h]) {
             continue;
         }
+        let fills =
+            match templated_host(source, nodes, &own, &range, &is_any_part(nodes, h, &parsed)) {
+                Templated::Decides => continue,
+                Templated::Fills => true,
+                Templated::No => false,
+            };
         f(&Host {
             source,
             page,
@@ -198,6 +208,7 @@ fn each_host(
             own: &own,
             parsed: &parsed,
             page_mode,
+            fills,
         });
     }
 }
@@ -270,6 +281,9 @@ struct Host<'a> {
     own: &'a [usize],
     parsed: &'a [Option<Vec<crate::parts::Complex>>],
     page_mode: bool,
+    /// Whether another file puts markup in the host, which can give a part
+    /// that is not written out.
+    fills: bool,
 }
 
 impl Host<'_> {
@@ -368,16 +382,17 @@ impl Host<'_> {
         }
         let labels = self.own_named("label");
         // A component around the control can be its label, and where no
-        // label is written, any component in the host can.
+        // label is written, any component in the host can, or an include.
         let in_component = crate::references::ancestors(nodes, n)
             .take_while(|&a| a != self.h)
             .any(|a| is_component(&nodes[a].name));
         if in_component
             || (labels.is_empty()
-                && self
-                    .own
-                    .iter()
-                    .any(|&o| is_filled_elsewhere(&nodes[o].name)))
+                && (self.fills
+                    || self
+                        .own
+                        .iter()
+                        .any(|&o| is_filled_elsewhere(&nodes[o].name))))
         {
             return None;
         }
@@ -488,7 +503,9 @@ impl Host<'_> {
             // Like the browser: the fragment as written, and otherwise
             // decoded, so `#s%C3%B8knaden` finds `id="søknaden"`.
             let target = &href[1..];
+            // An include in the tabs can give the panel.
             if target.is_empty()
+                || self.fills
                 || self.page.has_id(target)
                 || self.page.ids.contains_key(&fragment(target))
             {
@@ -577,7 +594,9 @@ impl Host<'_> {
             .or_else(|| self.page.ids.get(&fragment(target)));
         let message = match found {
             Some(&e) if is_entry(nodes, e) => return self.term_expanded(word),
-            None if !self.page_mode => return self.term_expanded(word),
+            // In a template, or beside an include, the entry can be in
+            // another file.
+            None if !self.page_mode || self.fills => return self.term_expanded(word),
             _ if !self.page_mode => return Vec::new(),
             None => format!(
                 "<{}> points at #{}, and no element has that id. Give the glossary entry the id; until then the word is a plain link, and no card opens.",
@@ -646,6 +665,8 @@ impl Host<'_> {
         });
         match (with_value.first(), field) {
             (Some(_), None) if !sends => Vec::new(),
+            // An include can give the field, or the options with data-value.
+            _ if self.fills => Vec::new(),
             (Some(&n), None) => vec![finding(
                 "value-without-field",
                 &nodes[n],

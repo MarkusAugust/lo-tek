@@ -20,7 +20,7 @@
 use std::collections::HashSet;
 
 use crate::accessibility::{name_required, Markup, MarkupNames, Name};
-use crate::parts::{host_content, matches, parse, templated_host};
+use crate::parts::{host_content, is_any_part, matches, parse, templated_host, Templated};
 use crate::references::{has_class, value, Node, HOW};
 use crate::text::*;
 use crate::types::*;
@@ -120,9 +120,12 @@ pub(crate) fn check_names(
         for h in (0..nodes.len()).filter(|&h| is_host(&nodes[h])) {
             let own = host_content(source, nodes, h, &is_host);
             if let Some((own, range)) = &own {
-                // The template decides the markup in the host: no rule
-                // judges it, WAI-ARIA's below neither.
-                if templated_host(source, nodes, own, range) {
+                // The template decides the markup in the host, or another
+                // file can give the name: no rule judges it, WAI-ARIA's
+                // below neither.
+                if templated_host(source, nodes, own, range, &is_any_part(nodes, h, &parsed))
+                    != Templated::No
+                {
                     done.insert(h);
                     done.extend(own.iter().copied());
                     continue;

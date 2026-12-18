@@ -1,0 +1,258 @@
+//! What a template language can change in a host, and what it cannot.
+//!
+//! The check says nothing where the template decides the markup, and that
+//! went too far in three ways (blind tester, 2026-12-17):
+//!
+//! - Template syntax in any attribute value silenced every rule for the
+//!   host: `th:text="${name}"` on a `<div>` hid a field without a control,
+//!   though Thymeleaf's `th:text` writes only text.
+//! - An include of one part, as Thymeleaf's `th:replace`, Go's
+//!   `{{ template }}` or Razor's `<partial>`, silenced the faults in the parts
+//!   written out beside it. Another file can give a part that is missing,
+//!   but it cannot take back a label written out with the wrong `for`.
+//! - Razor's `<component type=… />` renders markup from another file, and a
+//!   field with one was reported as having no control.
+//!
+//! And `<lt-suggestion>` without a field was never reported, though the
+//! component warns "found no field".
+
+// The helpers unwrap too, as the tests may (see clippy.toml).
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use lotek_core::text::utf16;
+use lotek_core::types::{Finding, Reading, Vocabulary};
+use lotek_core::{diagnose, manifest};
+
+fn vocabulary() -> Vocabulary {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../interfaces/manifest/manifest.json"
+    );
+    manifest::from_json(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+fn found(file: &str, text: &str) -> Vec<Finding> {
+    let reading = if file == "page" {
+        Reading::Page
+    } else {
+        Reading::of(file)
+    };
+    diagnose(&utf16(text), &vocabulary(), None, reading)
+}
+
+fn rules(file: &str, text: &str) -> Vec<&'static str> {
+    found(file, text).iter().map(|f| f.rule).collect()
+}
+
+fn reports(file: &str, text: &str, rule: &str) {
+    let all = rules(file, text);
+    assert!(
+        all.contains(&rule),
+        "{file}: {text}\nwanted {rule}, got {all:?}"
+    );
+}
+
+fn clean(file: &str, text: &str) {
+    let all = found(file, text);
+    assert!(all.is_empty(), "{file}: {text}\n{all:?}");
+}
+
+/// Thymeleaf's `th:text` writes text, escaped, and `th:if` and `th:each`
+/// only leave out or repeat what is written. None of them can give a field
+/// its control, or a suggestion its list. Template syntax in a value, as
+/// Go's `class="{{ .Class }}"`, cannot either.
+#[test]
+fn template_syntax_in_a_value_does_not_hide_a_missing_part() {
+    for attribute in [
+        "th:text=\"${name}\"",
+        "data-th-text=\"${name}\"",
+        "th:if=\"${show}\"",
+        "th:unless=\"${hide}\"",
+        "th:each=\"x : ${xs}\"",
+        "th:title=\"${hint}\"",
+        "title=\"{{ .Hint }}\"",
+        "class=\"{{ .Class }}\"",
+        "data-note=\"@Model.Note\"",
+    ] {
+        reports(
+            "a.html",
+            &format!("<lt-field><label>Name</label><div {attribute}></div></lt-field>"),
+            "field-without-control",
+        );
+    }
+    reports(
+        "a.html",
+        "<lt-field><label th:text=\"${label}\">Name</label></lt-field>",
+        "field-without-control",
+    );
+    reports(
+        "a.html",
+        "<lt-suggestion><label class=\"lt-label\" for=\"c\">City</label><input class=\"lt-input\" id=\"c\"><p th:text=\"${hint}\">h</p></lt-suggestion>",
+        "suggestion-without-list",
+    );
+    reports(
+        "a.cshtml",
+        "<lt-field><label>Name</label><span title=\"@Model.Hint\"></span></lt-field>",
+        "field-without-control",
+    );
+}
+
+/// What can put markup in still counts: `th:utext` writes HTML as it is, a
+/// class from the template can make an element the list, and an expression
+/// in the text can be markup, as Go's `template.HTML` and Razor's
+/// `IHtmlContent` are written unescaped.
+#[test]
+fn what_can_give_markup_still_counts() {
+    for (file, html) in [
+        ("a.html", "<lt-field><label>Name</label><div th:utext=\"${input}\"></div></lt-field>"),
+        ("a.html", "<lt-field><label>Name</label><div data-th-utext=\"${input}\"></div></lt-field>"),
+        ("a.html", "<lt-field><label>Name</label>{{ .Input }}</lt-field>"),
+        ("a.cshtml", "<lt-field><label>Name</label><span>@Model.Input</span></lt-field>"),
+        ("a.html", "<lt-suggestion><label for=\"c\">City</label><input id=\"c\"><ul th:class=\"${list}\"></ul></lt-suggestion>"),
+        ("a.html", "<lt-suggestion><label for=\"c\">City</label><input id=\"c\"><ul class=\"{{ .List }}\"></ul></lt-suggestion>"),
+    ] {
+        clean(file, html);
+    }
+}
+
+/// A condition or a loop on a part still decides: of two error texts, one
+/// with `th:if` and one with `th:unless`, only one is on the page.
+#[test]
+fn a_condition_on_a_part_still_decides() {
+    reports(
+        "a.html",
+        "<lt-field><label for=\"a\">N</label><input id=\"a\"><p class=\"lt-error-text\">One</p><p class=\"lt-error-text\">Two</p></lt-field>",
+        "part-repeated",
+    );
+    for (yes, no) in [
+        ("th:if=\"${a}\"", "th:unless=\"${a}\""),
+        ("data-th-if=\"${a}\"", "data-th-unless=\"${a}\""),
+        ("th:case=\"'a'\"", "th:case=\"*\""),
+    ] {
+        clean(
+            "a.html",
+            &format!("<lt-field><label for=\"a\">N</label><input id=\"a\"><p class=\"lt-error-text\" {yes}>One</p><p class=\"lt-error-text\" {no}>Two</p></lt-field>"),
+        );
+    }
+    clean(
+        "a.html",
+        "<lt-field><label for=\"a\">N</label><input id=\"b\" th:if=\"${x}\"><input id=\"a\" th:unless=\"${x}\"></lt-field>",
+    );
+}
+
+/// An include beside the parts written out can give a part that is
+/// missing, but it does not change the label and the field written out: a
+/// label whose `for` names another id is still not wired to the field.
+#[test]
+fn an_include_does_not_hide_a_fault_in_what_is_written() {
+    let written = "<label for=\"a\">N</label><input class=\"lt-input\" id=\"b\">";
+    for (file, include) in [
+        ("a.html", "<div th:replace=\"~{f :: help}\"></div>"),
+        ("a.html", "<div th:insert=\"~{f :: help}\"></div>"),
+        ("a.html", "<div data-th-replace=\"~{f :: help}\"></div>"),
+        ("a.html", "<div layout:insert=\"~{f :: help}\"></div>"),
+        ("a.html", "<div th:utext=\"${help}\"></div>"),
+        ("a.html", "{{ template \"help\" . }}"),
+        ("a.html", "{{- template \"help\" . -}}"),
+        ("a.html", "{{ partial \"help.html\" . }}"),
+        ("a.html", "{{> help}}"),
+        ("a.html", "{% include \"help.html\" %}"),
+        ("a.html", "{%- include 'help.html' -%}"),
+        ("a.html", "{% render 'help' %}"),
+        ("a.html", "<%= render \"help\" %>"),
+        ("a.html", "<%- include('help') %>"),
+        ("a.html", "<?php include 'help.php'; ?>"),
+        ("a.html", "@template.fragments.help()"),
+        ("a.cshtml", "<partial name=\"_Help\" />"),
+        (
+            "a.cshtml",
+            "<component type=\"typeof(Help)\" render-mode=\"Static\" />",
+        ),
+        ("a.cshtml", "@await Html.PartialAsync(\"_Help\")"),
+        ("a.cshtml", "@Html.Partial(\"_Help\")"),
+        ("a.cshtml", "@await Component.InvokeAsync(\"Help\")"),
+        ("a.blade.php", "@include('help')"),
+    ] {
+        reports(
+            file,
+            &format!("<lt-field>{written}{include}</lt-field>"),
+            "control-without-wiring",
+        );
+    }
+    // A part written twice is written twice, whatever the include adds.
+    reports(
+        "a.html",
+        "<lt-field><label for=\"a\">N</label><input id=\"a\"><p class=\"lt-error-text\">One</p><p class=\"lt-error-text\">Two</p>{{ template \"help\" . }}</lt-field>",
+        "part-repeated",
+    );
+}
+
+/// What an include can give is not missing: the control, the list, the
+/// label, or the field for the codes.
+#[test]
+fn an_include_still_gives_a_missing_part() {
+    for (file, html) in [
+        ("a.html", "<lt-field><label>Name</label>{{ template \"input\" . }}</lt-field>"),
+        ("a.html", "<lt-field><label>Name</label>{% include \"input.html\" %}</lt-field>"),
+        ("a.html", "<lt-suggestion><label for=\"c\">City</label><input id=\"c\">{{ template \"list\" . }}</lt-suggestion>"),
+        ("a.cshtml", "<lt-field><label>Name</label><component type=\"typeof(NameInput)\" render-mode=\"Static\" /></lt-field>"),
+        ("a.cshtml", "<lt-field><label>Name</label>@await Html.PartialAsync(\"_NameInput\")</lt-field>"),
+        ("a.html", "<lt-suggestion><input id=\"c\" name=\"c\"><ul class=\"lt-suggestion__list\"><li data-value=\"1\">One</li></ul><div th:replace=\"~{f :: label}\"></div></lt-suggestion>"),
+        ("a.html", "<lt-suggestion><label for=\"c\">City</label><input id=\"c\" name=\"c\"><ul class=\"lt-suggestion__list\"><li data-value=\"1\">One</li></ul>{{ template \"code\" . }}</lt-suggestion>"),
+    ] {
+        clean(file, html);
+    }
+}
+
+/// A part that is itself a placeholder for another file's markup is not
+/// what the page gets: a label with `th:replace`, or a field inside an
+/// element whose content `th:insert` or `th:text` replaces.
+#[test]
+fn a_placeholder_part_is_not_judged() {
+    for html in [
+        "<lt-field><label for=\"a\" th:replace=\"~{f :: label}\">N</label><input id=\"b\"></lt-field>",
+        "<lt-field><label for=\"a\">N</label><div th:insert=\"~{f :: input}\"><input id=\"b\"></div></lt-field>",
+        "<lt-field><label for=\"a\">N</label><div th:text=\"${x}\"><input id=\"b\"></div></lt-field>",
+        "<lt-field><label for=\"a\">N</label><div th:utext=\"${x}\"><input id=\"b\"></div></lt-field>",
+    ] {
+        clean("a.html", html);
+    }
+}
+
+/// `<lt-suggestion>` without an `<input>` or a `[role="combobox"]` gives
+/// the component nothing to listen to, and it says "found no field". It is
+/// silent when the host is empty, or a script puts a part in later.
+#[test]
+fn a_suggestion_without_a_field_is_found() {
+    let without = "<lt-suggestion><label class=\"lt-label\">City</label><ul class=\"lt-suggestion__list\"><li>Oslo</li></ul></lt-suggestion>";
+    for file in ["page", "a.html", "a.cshtml", "a.vue", "a.tsx"] {
+        reports(file, without, "suggestion-without-field");
+    }
+    let message = found("page", without)
+        .into_iter()
+        .find(|f| f.rule == "suggestion-without-field")
+        .unwrap()
+        .message;
+    assert!(message.contains("found no field"), "{message}");
+    reports(
+        "page",
+        "<lt-suggestion><label>City</label><input type=\"hidden\" name=\"c\"><ul class=\"lt-suggestion__list\"><li>Oslo</li></ul></lt-suggestion>",
+        "suggestion-without-field",
+    );
+    for (file, html) in [
+        ("page", "<lt-suggestion></lt-suggestion>"),
+        ("page", "<lt-suggestion><label>City</label><astro-island></astro-island></lt-suggestion>"),
+        ("page", "<lt-suggestion><label for=\"c\">City</label><div role=\"combobox\" id=\"c\" tabindex=\"0\"></div><ul class=\"lt-suggestion__list\"><li>Oslo</li></ul><div role=\"status\"></div></lt-suggestion>"),
+        ("a.html", "<lt-suggestion><label>City</label>{{ template \"input\" . }}<ul class=\"lt-suggestion__list\"><li>Oslo</li></ul></lt-suggestion>"),
+        ("a.html", "<lt-suggestion><label>City</label><div th:replace=\"~{f :: input}\"></div><ul class=\"lt-suggestion__list\"><li>Oslo</li></ul></lt-suggestion>"),
+        ("a.html", "<lt-suggestion><label>City</label><div {{ .Attrs }}></div><ul class=\"lt-suggestion__list\"><li>Oslo</li></ul></lt-suggestion>"),
+        ("a.tsx", "<lt-suggestion><label>City</label><CityInput /><ul className=\"lt-suggestion__list\"><li>Oslo</li></ul></lt-suggestion>"),
+        ("a.vue", "<lt-suggestion><label>City</label><div v-bind=\"field\"></div><ul class=\"lt-suggestion__list\"><li>Oslo</li></ul></lt-suggestion>"),
+    ] {
+        let all = rules(file, html);
+        assert!(
+            !all.contains(&"suggestion-without-field"),
+            "{file}: {html}\n{all:?}"
+        );
+    }
+}

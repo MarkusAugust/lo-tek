@@ -170,6 +170,25 @@ something until the version itself is out, and says so the same way.
   the attribute before it, and no longer takes `data-id`,
   `data-attr:id` or a tag in a comment for an id. No recipe had any of
   these.
+- **`lotek check` judges what is written out in a template, beside
+  template syntax that cannot change it.** One attribute value with
+  template syntax silenced every rule for the component it was in:
+  `<div th:text="${name}">` in `<lt-field>` hid that the field had no
+  control, though `th:text` writes only text. Now only a condition, a loop
+  or an expression in the text decides, as Thymeleaf's `th:if`,
+  `th:unless`, `th:each` and `th:case` do on an element, and `th:utext`
+  and a template class still count as markup that can give a part. An
+  include, as `th:replace`, Go's `{{ template }}`, Jinja's `{% include %}`
+  or Razor's `<partial>` and `Html.PartialAsync`, can give a part that is
+  not written out, so that part is not reported as missing, but a label
+  written out with the wrong `for` beside it is reported again. Razor's
+  `<component type=… />` can give the control, and a field with one is no
+  longer reported as having none.
+- **`lotek check` reports `<lt-suggestion>` without a field
+  (`suggestion-without-field`), as the component does with "found no
+  field".** It said nothing of a suggestion with no `<input>` and no
+  `[role="combobox"]`. It is silent when the host is empty, or a script
+  puts a part in later, as for a field without a control.
 
 ## 1.0.0-rc.1 (2026-12-15)
 

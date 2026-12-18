@@ -601,6 +601,19 @@ const cases: Case[] = [
     covers: "lt-suggestion",
   },
   {
+    name: "a suggestion without its field",
+    html: `<lt-suggestion><label class="lt-label">Handler</label><ul class="lt-suggestion__list"><li>Cutter</li></ul><div role="status"></div></lt-suggestion>`,
+    count: 1,
+    mentions: ["found no field", "the arrow keys"],
+    severity: "warning",
+    rule: "suggestion-without-field",
+  },
+  {
+    name: "a suggestion whose field another file gives",
+    html: `<lt-suggestion><label class="lt-label">Handler</label>{{ template "handler" . }}<ul class="lt-suggestion__list"><li>Cutter</li></ul></lt-suggestion>`,
+    count: 0,
+  },
+  {
     name: "a suggestion whose list a spread gives",
     html: `<lt-suggestion><label for="handler">Handler</label><input id="handler"><ul {...s.list}></ul></lt-suggestion>`,
     count: 0,

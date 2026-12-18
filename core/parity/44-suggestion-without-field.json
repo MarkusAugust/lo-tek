@@ -1,0 +1,20 @@
+{
+  "markup": [
+    {
+      "start": 1,
+      "end": 14,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/suggestion/",
+      "message": "<lt-suggestion> found no field: neither an <input> nor a [role=\"combobox\"]. The component does not know which field to listen to, and neither filtering nor the arrow keys work. Write the field in <lt-suggestion>, as lt.suggestion() gives it."
+    }
+  ],
+  "page": [
+    {
+      "start": 1,
+      "end": 14,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/suggestion/",
+      "message": "<lt-suggestion> found no field: neither an <input> nor a [role=\"combobox\"]. The component does not know which field to listen to, and neither filtering nor the arrow keys work. Write the field in <lt-suggestion>, as lt.suggestion() gives it."
+    }
+  ]
+}

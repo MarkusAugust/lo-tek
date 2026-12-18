@@ -300,6 +300,7 @@ pub const RULES: &[&str] = &[
     "popover-without-panel",
     "popover-without-button",
     "suggestion-without-list",
+    "suggestion-without-field",
     "warning-after-expiry",
     "duplicate-id",
     "id-not-found",
