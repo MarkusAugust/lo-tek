@@ -64,6 +64,12 @@ import Default from "@astrojs/starlight/components/MarkdownContent.astro"
 		const observer = new ResizeObserver(update)
 		observer.observe(scroller)
 		if (scroller.firstElementChild) observer.observe(scroller.firstElementChild)
+		// And when a font arrives, which the observer does not see inside a
+		// closed <details>: the content there is not rendered, so nothing is
+		// resized. The older versions on /changelog/ are such, and three of
+		// their tables fitted in the fallback font and were wider in IBM Plex
+		// Mono, with no tabindex left (check-accessibility, in Linux).
+		document.fonts.addEventListener("loadingdone", update)
 		scroller.addEventListener("scroll", update, { passive: true })
 	}
 </script>
