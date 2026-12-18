@@ -497,6 +497,101 @@ fn kept_name(name: &str) -> String {
     format!("{name}.old")
 }
 
+/// The `@import`s of the package by name in a stylesheet:
+/// `@import "@lo-tek/interfaces/input.css"`.
+fn package_imports(content: &str, package_name: &str) -> Vec<Reference> {
+    let prefix = format!("{package_name}/");
+    references(content)
+        .into_iter()
+        .filter(|r| r.lead.starts_with("@import") && r.specifier.starts_with(&prefix))
+        .collect()
+}
+
+/// The package's stylesheets a copy's stylesheets import, as "input.css".
+fn imported_stylesheets(plan: &Plan, package_name: &str) -> Vec<String> {
+    let mut names: Vec<String> = plan
+        .files
+        .iter()
+        .filter(|f| f.name.ends_with(".css"))
+        .flat_map(|f| package_imports(&f.content, package_name))
+        .map(|r| r.specifier[package_name.len() + 1..].to_string())
+        .collect();
+    names.dedup();
+    names
+}
+
+/// A copy's stylesheet for a project that does not use npm.
+///
+/// A browser reads `@import "@lo-tek/interfaces/input.css"` as a path next to
+/// the stylesheet, and only a build step resolves the name. Such a project
+/// links `lotek.css` from the jar or a CDN, and that file is every stylesheet
+/// in `exports`, so it has everything the copy imported. The imports become
+/// one comment that says so, and the copy loads nothing that is not there.
+pub fn for_the_page(content: &str, package_name: &str) -> String {
+    let imports = package_imports(content, package_name);
+    if imports.is_empty() {
+        return content.to_string();
+    }
+    let names: Vec<String> = imports
+        .iter()
+        .map(|r| r.specifier[package_name.len() + 1..].to_string())
+        .collect();
+    let mut out = String::with_capacity(content.len());
+    let mut copied = 0;
+    for (k, import) in imports.iter().enumerate() {
+        out.push_str(&content[copied..import.start]);
+        if k == 0 {
+            out.push_str(&format!(
+                "/* Builds on {} from {package_name}, which lotek.css has: link it on the page. */\n",
+                listed(&names)
+            ));
+        }
+        // The rest of the line: the `;` and the line ending.
+        let rest = &content[import.end..];
+        copied = import.end + rest.find('\n').map_or(rest.len(), |n| n + 1);
+    }
+    out.push_str(&content[copied..]);
+    out
+}
+
+/// A path as the working directory reaches it: `package.json`, or
+/// `../package.json` for one in a folder above. The command line names the
+/// folders the way it was given them.
+fn from_here(file: &std::path::Path, here: &std::path::Path) -> String {
+    use std::path::Component;
+    let parts = |path: &std::path::Path| {
+        let mut out: Vec<std::ffi::OsString> = Vec::new();
+        for part in path.components() {
+            match part {
+                Component::ParentDir => {
+                    out.pop();
+                }
+                Component::Normal(name) => out.push(name.to_os_string()),
+                _ => {}
+            }
+        }
+        out
+    };
+    let (file, here) = (parts(file), parts(here));
+    let common = file.iter().zip(&here).take_while(|(a, b)| a == b).count();
+    let mut shown: Vec<String> = vec!["..".to_string(); here.len() - common];
+    shown.extend(
+        file[common..]
+            .iter()
+            .map(|p| p.to_string_lossy().into_owned()),
+    );
+    shown.join("/")
+}
+
+/// [`from_here`] from the working directory.
+fn shown_from_here(file: &std::path::Path) -> String {
+    let path = std::env::current_dir().map_or_else(
+        |_| file.display().to_string(),
+        |here| from_here(file, &here),
+    );
+    shown(&path)
+}
+
 /// "a", "a and b", "a, b and c".
 fn listed(items: &[String]) -> String {
     match items {
@@ -522,6 +617,10 @@ fn using_the_copy(plan: &Plan, uses: &Uses, package_name: &str) -> Vec<String> {
         .files
         .iter()
         .any(|f| f.name.starts_with("lt-") && f.name.ends_with(".ts"));
+    // A stylesheet imports the package by name too, as `search.css` imports
+    // `input.css`.
+    let stylesheets = imported_stylesheets(plan, package_name);
+    let by_name = web_component || !stylesheets.is_empty();
     let original = |lines: &mut Vec<String>, under: &str| {
         if !plan.replaced_entries.is_empty() {
             lines.push(String::new());
@@ -543,11 +642,11 @@ fn using_the_copy(plan: &Plan, uses: &Uses, package_name: &str) -> Vec<String> {
         // does not install, and its build stopped on those imports.
         Uses::Alias { name, file } => {
             original(&mut lines, name);
-            if web_component {
+            if by_name {
                 lines.push(String::new());
                 lines.push(format!(
                     "{} has {package_name} under the name {name}, and the copy imports it as {package_name}.",
-                    shown(&file.display().to_string())
+                    shown_from_here(file)
                 ));
                 lines.push(format!(
                     "Change those imports to {name}, or add the package under its own name."
@@ -559,10 +658,24 @@ fn using_the_copy(plan: &Plan, uses: &Uses, package_name: &str) -> Vec<String> {
             lines.push(String::new());
             lines.push(format!(
                 "{} could not be read as JSON, so it is not clear whether the project uses {package_name}.",
-                shown(&file.display().to_string())
+                shown_from_here(file)
             ));
+            if !stylesheets.is_empty() {
+                lines.push(format!(
+                    "Without npm, take the stylesheet's imports of {package_name} out: a browser cannot load a package by its name, and lotek.css has {}.",
+                    listed(&stylesheets)
+                ));
+            }
         }
-        Uses::No => {}
+        Uses::No => {
+            if !stylesheets.is_empty() {
+                lines.push(String::new());
+                lines.push(format!(
+                    "The stylesheet builds on {}, which lotek.css has. It does not import them, since a browser cannot load {package_name} by its name: link lotek.css on the page.",
+                    listed(&stylesheets)
+                ));
+            }
+        }
     }
     if web_component {
         lines.push(String::new());
@@ -570,7 +683,11 @@ fn using_the_copy(plan: &Plan, uses: &Uses, package_name: &str) -> Vec<String> {
             "The web component in the copy is TypeScript, and can import {package_name} by name."
         ));
         lines.push("It runs once a build step has compiled it and resolved those imports.".into());
-        lines.push("The stylesheet works beside LO-TEK's own, and the fragment as it is.".into());
+        lines.push(if stylesheets.is_empty() {
+            "The stylesheet works beside LO-TEK's own, and the fragment as it is.".into()
+        } else {
+            "The fragment works as it is.".into()
+        });
     }
     lines
 }
@@ -668,8 +785,14 @@ pub fn run(arguments: &[String]) {
             ));
         }
     };
+    let uses = crate::package::used_at(&target);
     for file in &plan.files {
-        write(&file.name, &rename(&file.content, &names));
+        let content = rename(&file.content, &names);
+        if uses == Uses::No && file.name.ends_with(".css") {
+            write(&file.name, &for_the_page(&content, package_name));
+        } else {
+            write(&file.name, &content);
+        }
     }
     write(
         FRAGMENT,
@@ -757,18 +880,20 @@ pub fn run(arguments: &[String]) {
     lines.push("Switch to the new name in the markup where the copy is used. The".into());
     lines.push("variables from the theme (--lt-*) are the same.".into());
 
-    let rewrites: Vec<&Rewrite> = plan.files.iter().flat_map(|f| &f.rewrites).collect();
+    // Without npm the stylesheet's references to the package are taken out.
+    let rewrites: Vec<&Rewrite> = plan
+        .files
+        .iter()
+        .filter(|f| !(uses == Uses::No && f.name.ends_with(".css")))
+        .flat_map(|f| &f.rewrites)
+        .collect();
     if !rewrites.is_empty() {
         lines.push(String::new());
         lines.push("References out of the folder now point to the package:".into());
         lines.extend(rewrites.iter().map(|r| format!("  {} → {}", r.from, r.to)));
     }
 
-    lines.extend(using_the_copy(
-        &plan,
-        &crate::package::used_at(&target),
-        package_name,
-    ));
+    lines.extend(using_the_copy(&plan, &uses, package_name));
 
     if !plan.dependencies.is_empty() {
         lines.push(String::new());
@@ -1062,6 +1187,85 @@ mod tests {
         assert_eq!(
             using_the_copy(&css, &Uses::No, "@lo-tek/interfaces"),
             Vec::<String>::new()
+        );
+    }
+
+    /// The stylesheet of `suggestion`, which builds on two others.
+    fn suggestion_css() -> Plan {
+        plan_takeover(
+            &[file(
+                "src/components/frame/suggestion/suggestion.css",
+                "@import \"../../css/button/button.css\";\n@import \"../../css/input/input.css\";\n\n@layer lotek {\n  lt-suggestion {\n    display: block;\n  }\n}\n",
+            )],
+            &entries(),
+            &support(),
+        )
+    }
+
+    #[test]
+    fn a_stylesheet_for_a_project_without_npm_imports_nothing_by_name() {
+        // A browser reads `@import "@lo-tek/interfaces/input.css"` as a path
+        // next to the stylesheet, and only a build step resolves the name.
+        // Everything the copy imported is in lotek.css, which such a page
+        // links.
+        let plan = suggestion_css();
+        let page = for_the_page(&plan.files[0].content, "@lo-tek/interfaces");
+        assert!(!page.contains("@import"), "{page}");
+        assert!(page.contains("button.css and input.css"), "{page}");
+        assert!(page.contains("lotek.css"), "{page}");
+        assert!(
+            page.ends_with("@layer lotek {\n  lt-suggestion {\n    display: block;\n  }\n}\n"),
+            "{page}"
+        );
+        // A stylesheet without such imports is left as it is.
+        let plain = "@import \"./own.css\";\n@layer lotek {}\n";
+        assert_eq!(for_the_page(plain, "@lo-tek/interfaces"), plain);
+        let said = using_the_copy(&plan, &Uses::No, "@lo-tek/interfaces").join("\n");
+        assert!(said.contains("button.css and input.css"), "{said}");
+        assert!(said.contains("lotek.css"), "{said}");
+        // With npm a build step resolves them, and they stay.
+        let with = using_the_copy(&plan, &Uses::ByName, "@lo-tek/interfaces").join("\n");
+        assert!(!with.contains("lotek.css"), "{with}");
+    }
+
+    #[test]
+    fn a_stylesheet_that_imports_the_package_by_name_is_named_under_an_alias() {
+        let said = using_the_copy(
+            &suggestion_css(),
+            &Uses::Alias {
+                name: "ui".into(),
+                file: std::path::PathBuf::from("package.json"),
+            },
+            "@lo-tek/interfaces",
+        )
+        .join("\n");
+        assert!(said.contains("Change those imports to ui"), "{said}");
+    }
+
+    #[test]
+    fn a_package_json_is_shown_from_the_working_directory() {
+        use std::path::Path;
+        let here = Path::new("/work/app");
+        assert_eq!(
+            from_here(Path::new("/work/app/package.json"), here),
+            "package.json"
+        );
+        assert_eq!(
+            from_here(Path::new("/work/app/web/package.json"), here),
+            "web/package.json"
+        );
+        assert_eq!(
+            from_here(Path::new("/work/package.json"), here),
+            "../package.json"
+        );
+        assert_eq!(
+            from_here(Path::new("/package.json"), here),
+            "../../package.json"
+        );
+        // --out=../site/ui: the folder is read as written, with `..`.
+        assert_eq!(
+            from_here(Path::new("/work/app/../site/package.json"), here),
+            "../site/package.json"
         );
     }
 

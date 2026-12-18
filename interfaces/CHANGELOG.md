@@ -160,6 +160,17 @@ something until the version itself is out, and says so the same way.
   it. The project is read from the folder the copy goes to, so in a
   monorepo `--out=apps/web/src/ui` run from the root finds the app's
   `package.json`.
+- **`lotek takeover` gives a project without npm a stylesheet a browser can
+  load.** The copy of `suggestion`, `field`, `search`, `menu`, `fieldset`,
+  `error-summary` and `session-timeout` began with
+  `@import "@lo-tek/interfaces/input.css"` and the like, which a browser
+  reads as a file next to the copy, and the command said that the stylesheet
+  worked beside LO-TEK's own. Without npm the imports are now a comment that
+  names what the copy builds on, all of it in `lotek.css`, and the command
+  says to link that file. With npm they stay, and under an npm alias the
+  command now names them as it names the imports of a web component. A
+  `package.json` is named from the working directory, as
+  `../package.json`, and no longer with its whole path.
 - **The snippets and live templates make every id in a recipe a place to
   fill in.** The generator now stops on an id, or an attribute that points
   to one, written in another way than `id="codename"`, which stayed in the
