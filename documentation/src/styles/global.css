@@ -220,9 +220,17 @@
     background: var(--lt-color-neutral-canvas);
     /* The menu is long, and scrolls on its own. Where the system always
        shows scrollbars, the browser's own is a wide grey band beside the
-       menu. A thin one in the colour of the rules sits there instead, on
-       no track of its own. */
+       menu. A thin one sits there instead, on no track of its own, and is
+       seen only while the pointer or the focus is in the menu, in the
+       colour of the rules. Its room is kept the whole time, so the menu
+       does not move when it shows. */
     scrollbar-width: thin;
+    scrollbar-gutter: stable;
+    scrollbar-color: transparent transparent;
+  }
+
+  .sidebar-pane:hover,
+  .sidebar-pane:focus-within {
     scrollbar-color: var(--lt-color-neutral-border) transparent;
   }
 
