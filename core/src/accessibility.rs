@@ -27,7 +27,7 @@
 
 use crate::diagnose::ReadAttribute;
 use crate::json_string;
-use crate::references::{decode, decode_text, page_source, walk, Item};
+use crate::references::{decode, decode_text, page_source_for, walk, Item};
 use crate::text::*;
 use crate::types::Reading;
 
@@ -227,9 +227,9 @@ struct Dom {
     facts: Box<dyn Facts>,
     /// The first element with each id, as `getElementById` finds it.
     ids: std::collections::HashMap<String, usize>,
-    /// Where each element's name starts in the source: element `i` from
-    /// [`walk`] is node `i + 1`.
-    starts: Vec<usize>,
+    /// Where the name of each element written starts in the source, and
+    /// its index `i` in [`walk`], whose node is `i + 1`. Sorted by start.
+    starts: Vec<(usize, usize)>,
     /// The labels of each labelable element, in tree order, found once:
     /// searching every label for every control was cubic on a long form.
     labels: std::collections::HashMap<usize, Vec<usize>>,
@@ -249,13 +249,17 @@ struct Dom {
 }
 
 impl Dom {
-    /// The page as [`walk`] reads it from [`page_source`]: comments, raw
+    /// The page as [`walk`] reads it from [`page_source_for`]: comments, raw
     /// text and template content are not part of it. Attribute values are
-    /// read from the original text, which `page_source` blanks when they
+    /// read from the original text, which `page_source_for` blanks when they
     /// hold a `<`.
     fn parse(source: &[u16], facts: Box<dyn Facts>, reading: Reading) -> Dom {
-        let page = page_source(source);
-        let (elements, items) = walk(&page, reading);
+        let page = page_source_for(source, reading);
+        let (elements, items) = if reading.page() {
+            crate::tree::walk_page(&page, source)
+        } else {
+            walk(&page, reading)
+        };
         let value = |a: &ReadAttribute| {
             a.value.as_ref().map_or(String::new(), |v| {
                 lossy(&decode(&source[a.value_start..a.value_start + v.len()]))
@@ -297,23 +301,27 @@ impl Dom {
                 }
                 Item::Text { parent, start, end } => {
                     let parent = parent.map_or(0, |p| p + 1);
-                    // The original text without its comments: `page_source`
+                    // The original text without its comments: `page_source_for`
                     // blanks a comment to spaces, and `Sa<!-- -->ve`, which
                     // React writes between two text nodes, is "Save".
-                    let raw = matches!(
-                        nodes[parent].kind,
-                        Kind::Element { ref name, .. }
-                            if matches!(name.as_str(), "script" | "style" | "template" | "textarea" | "title")
-                    );
+                    let name = match &nodes[parent].kind {
+                        Kind::Element { name, .. } => name.as_str(),
+                        Kind::Text(_) => "",
+                    };
                     // Raw text and template content stay blank, as the
-                    // page reads them.
-                    let text = if raw {
-                        page[start..end].to_vec()
-                    } else {
-                        without_comments(&source[start..end], cdata_is_text(&nodes, parent))
+                    // page reads them, except in an `<xmp>` and after a
+                    // `<plaintext>`, which show their text as it is written.
+                    let text = match name {
+                        "xmp" | "plaintext" => lossy(&source[start..end]),
+                        "script" | "style" | "template" | "textarea" | "title" | "iframe"
+                        | "noembed" | "noframes" => lossy(&decode_text(&page[start..end])),
+                        _ => lossy(&decode_text(&without_comments(
+                            &source[start..end],
+                            cdata_is_text(&nodes, parent),
+                        ))),
                     };
                     nodes.push(DomNode {
-                        kind: Kind::Text(lossy(&decode_text(&text))),
+                        kind: Kind::Text(text),
                         parent: Some(parent),
                         children: vec![],
                     });
@@ -334,7 +342,15 @@ impl Dom {
                 }
             }
         }
-        let starts = elements.iter().map(|e| e.name_start).collect();
+        // Only the elements written: a copy the browser makes of a
+        // formatting element has the start of the one written, and comes
+        // later in the list, which would leave it unsorted.
+        let starts = elements
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| e.copy_of.is_none())
+            .map(|(i, e)| (e.name_start, i))
+            .collect();
         let cased = elements
             .iter()
             .enumerate()
@@ -1978,7 +1994,7 @@ pub enum Name {
 }
 
 /// The markup as `lotek check` reads it, to ask about names. Element `i` is
-/// element `i` from [`walk`] on [`page_source`], as the checks number them.
+/// element `i` from [`walk`] on [`page_source_for`], as the checks number them.
 pub(crate) struct MarkupNames {
     dom: Dom,
 }
@@ -1993,7 +2009,11 @@ impl MarkupNames {
 
     /// The element whose name starts at `start` in the source.
     pub fn at(&self, start: usize) -> Option<usize> {
-        self.dom.starts.binary_search(&start).ok()
+        let starts = &self.dom.starts;
+        starts
+            .binary_search_by_key(&start, |&(s, _)| s)
+            .ok()
+            .map(|k| starts[k].1)
     }
 
     /// Whether the element has no content at all: no element, and no text

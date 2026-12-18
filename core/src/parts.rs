@@ -25,7 +25,7 @@
 //! finding it cannot stand behind.
 
 use crate::diagnose::{has_own_class, is_templated_value, template_blocks};
-use crate::references::{has_class, value, Node, VOID};
+use crate::references::{class_names, has_class, value, Node, VOID};
 use crate::styles::Styles;
 use crate::text::*;
 use crate::types::*;
@@ -231,10 +231,14 @@ pub(crate) fn parse(selector: &str) -> Option<Vec<Complex>> {
     }
 }
 
-fn has_word(node: &Node, attribute: &str, word: &str) -> bool {
-    value(node, attribute)
+fn has_class_exact(node: &Node, class: &str) -> bool {
+    value(node, "class")
         .and_then(|a| a.value.as_deref())
-        .is_some_and(|v| words(v).iter().any(|(_, w)| equals_exact(w, word)))
+        .is_some_and(|v| {
+            class_names(v)
+                .iter()
+                .any(|(_, _, w)| equals_exact(w, class))
+        })
 }
 
 fn equals_exact(t: &[u16], s: &str) -> bool {
@@ -245,7 +249,7 @@ fn test(nodes: &[Node], n: usize, host: usize, t: &Test) -> bool {
     let node = &nodes[n];
     match t {
         Test::Tag(name) => node.name == *name,
-        Test::Class(name) => has_word(node, "class", name),
+        Test::Class(name) => has_class_exact(node, name),
         Test::Scope => n == host,
         Test::Not(inner) => !inner.iter().all(|t| test(nodes, n, host, t)),
         Test::Attribute(name, wanted) => {
@@ -827,7 +831,7 @@ pub(crate) fn check_parts(source: &[u16], vocabulary: &Vocabulary, nodes: &[Node
             element: false,
             link: &c.link,
             parts: &c.parts,
-            is: Box::new(move |n: &Node| has_word(n, "class", &name)),
+            is: Box::new(move |n: &Node| has_class_exact(n, &name)),
         });
     }
 
@@ -914,7 +918,7 @@ pub(crate) fn check_part_values(
         {
             continue;
         }
-        let is_host = |n: &Node| has_word(n, "class", &class.name);
+        let is_host = |n: &Node| has_class_exact(n, &class.name);
         for h in (0..nodes.len()).filter(|&h| is_host(&nodes[h])) {
             let Some((own, _)) = host_content(source, nodes, h, &is_host) else {
                 continue;

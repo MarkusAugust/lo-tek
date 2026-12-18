@@ -102,6 +102,45 @@ something until the version itself is out, and says so the same way.
   - A `<template>` in a `<template>` is not on the page. The content of
     the outer one ended at the first `</template>`, and an id after it was
     reported as a second one.
+- **`lotek check` builds a whole page as the browser does.** It read the
+  tags as they were written, and disagreed with Chromium on valid HTML:
+  - A tag closes what the browser closes. A `<div>`, a `<p>` or a `<table>`
+    closes an open `<p>`, an `<li>` an `<li>`, a `<td>` a `<td>`, and an
+    error text closed that way no longer gets the text after it, so
+    `<p class="lt-error-text"><div>x</div>` is not reported. `</span>`
+    closes nothing while a `<div>` in it is open, and `</body>` closes
+    nothing.
+  - A `<b>`, an `<i>` or an `<a>` closed in the wrong place is copied, as
+    the browser copies it, so `<p><b id="x">a<p>b`, and
+    `<div><b id="x">a</div>` before a line break, have the id twice, and
+    `duplicate-id` says why. A field after `<p><a href="/terms">Terms</p>`
+    is in a copy of the link, and `invalid-nesting` says so.
+  - A `<form>` in a `<form>` and a `<select>` in a `<select>` are left out,
+    and their ids with them. `invalid-nesting` still reports the form.
+  - `<title>`, `<xmp>`, `<iframe>`, `<noembed>`, `<noframes>` and
+    `<plaintext>` hold text, also in the body. A `<script>` ends where the
+    browser ends it after `<!--`. In SVG a `<script>`, a `<style>` and a
+    `<title>` hold elements, and a `<p>` or a `<div>` ends the SVG.
+  - A class is read with its references, and split on HTML's whitespace:
+    `class="lt-error&#45;text"` is an error text, where `unknown-class` was
+    reported, and a vertical tab does not split two classes.
+  - `for="   "` and `popovertarget="  "` point at an id that does not exist,
+    and are reported.
+  - `for` at an `<input type="hidden">`, or at an `<input>` in SVG, gets
+    `for-points-nowhere`.
+  - `commandfor` is checked as `popovertarget` is.
+  - An id reaches the first element that has it, so an error text that is
+    the second with its id is reported as not wired.
+  - A NUL in a `<textarea>` is U+FFFD, as in the browser.
+  - A text is a live region as the browser reads one: `role="Alert"`,
+    `role="status note"`, `role="log"` and an `<output>` are, and
+    `aria-live="off"` is not, also on an alert.
+  - A text in the `<summary>` of a closed `<details>` shows, and is
+    reported when it is not wired.
+  - An `<a>` in SVG is not a link in HTML, and gives no `invalid-nesting`
+    in a button. An `<a>` in an `<a>` is told that the browser closes the
+    first, and what comes after an `<a name="top" />` the browser has
+    closed is no longer reported as in a link.
 - **A form sent without validation no longer moves the reader to a tab or
   a record.** With `formnovalidate` on the button that sent it, or
   `novalidate` on the form, an app's own `checkValidity()` in its `submit`
@@ -160,6 +199,22 @@ something until the version itself is out, and says so the same way.
   it. The project is read from the folder the copy goes to, so in a
   monorepo `--out=apps/web/src/ui` run from the root finds the app's
   `package.json`.
+- **`lotek takeover` gives a project without npm a stylesheet a browser can
+  load.** The copy of `suggestion`, `field`, `search`, `menu`, `fieldset`,
+  `error-summary` and `session-timeout` began with
+  `@import "@lo-tek/interfaces/input.css"` and the like, which a browser
+  reads as a file next to the copy, and the command said that the stylesheet
+  worked beside LO-TEK's own. Without npm the imports are now a comment that
+  names what the copy builds on, all of it in `lotek.css`, and the command
+  says to link that file and the copy's own stylesheet from where the
+  server serves them. With npm they stay,
+  and under an npm alias the command now names them as it names the imports
+  of a web component. A package installed under another name from a
+  tarball, a folder or Git, without `npm:` in the version, counts as such an
+  alias, and was taken for a project without npm. A `package.json` is named
+  from the working directory, as `../package.json`, and no longer with its
+  whole path, and the copy's names are listed with the element apart from
+  the classes, each once, and with the parts, as `app-menu__group`.
 - **The snippets and live templates make every id in a recipe a place to
   fill in.** The generator now stops on an id, or an attribute that points
   to one, written in another way than `id="codename"`, which stayed in the

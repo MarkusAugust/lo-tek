@@ -41,6 +41,10 @@ const CONDITIONS: &[&str] = &[
 
 /// Interactive content, 3.2.5.2.7 in the HTML standard.
 fn interactive(node: &Node) -> bool {
+    // An `<a>` in SVG is SVG's, and none of HTML's interactive content.
+    if node.foreign {
+        return false;
+    }
     match node.name.as_str() {
         "a" => value(node, "href").is_some(),
         "audio" | "video" => value(node, "controls").is_some(),
@@ -76,6 +80,58 @@ fn finding(node: &Node, message: String) -> Finding {
 }
 
 pub(crate) fn check_nesting(source: &[u16], nodes: &[Node]) -> Vec<Finding> {
+    nesting(source, nodes, false, None)
+}
+
+/// On a page, the tags as written in `written`, and only where the browser
+/// builds the nesting too, in `built`: `<a name="top" />` in XHTML is an
+/// `<a>` the browser closes at the next `<a>` or block, and every field after
+/// it was reported as in a link. An `<a>` in an `<a>`, a `<button>` in a
+/// `<button>` and a `<form>` in a `<form>` are reported as written, since the
+/// browser builds none of them.
+pub(crate) fn check_nesting_on_page(
+    source: &[u16],
+    written: &[Node],
+    built: &[Node],
+) -> Vec<Finding> {
+    nesting(source, written, false, Some(built))
+}
+
+/// What a copy the browser makes puts inside a link or a button: a page
+/// built as the browser builds it, with only the findings where the outer
+/// element is a copy. `<p><a href="/terms">Terms</p><input>` has the field
+/// in a copy of the link, though no tag puts it there.
+pub(crate) fn check_nesting_in_copies(source: &[u16], nodes: &[Node]) -> Vec<Finding> {
+    nesting(source, nodes, true, None)
+}
+
+fn nesting(source: &[u16], nodes: &[Node], copies: bool, built: Option<&[Node]>) -> Vec<Finding> {
+    // The element the browser builds for each tag written, by where its
+    // name starts.
+    let at: std::collections::HashMap<usize, usize> = built
+        .map(|b| {
+            b.iter()
+                .enumerate()
+                .filter(|(_, n)| n.copy_of.is_none())
+                .map(|(i, n)| (n.name_start, i))
+                .collect()
+        })
+        .unwrap_or_default();
+    let builds = |inner: usize, outer: usize| {
+        let Some(built) = built else { return true };
+        let Some(&i) = at.get(&nodes[inner].name_start) else {
+            return false;
+        };
+        let start = nodes[outer].name_start;
+        let mut p = built[i].parent;
+        while let Some(k) = p {
+            if built[k].name_start == start {
+                return true;
+            }
+            p = built[k].parent;
+        }
+        false
+    };
     // Whether a template condition stands between the outer and the inner.
     let conditional = |outer: usize, inner: usize| {
         let (o, i) = (&nodes[outer], &nodes[inner]);
@@ -100,6 +156,7 @@ pub(crate) fn check_nesting(source: &[u16], nodes: &[Node]) -> Vec<Finding> {
             ..outer
         };
         match tag {
+            _ if node.foreign => {}
             "form" => here.form = Some(n),
             "a" => here.link = Some(n),
             "button" => here.button = Some(n),
@@ -111,7 +168,7 @@ pub(crate) fn check_nesting(source: &[u16], nodes: &[Node]) -> Vec<Finding> {
             continue;
         }
         if tag == "form" {
-            if outer.form.is_some_and(|f| !conditional(f, n)) {
+            if !copies && outer.form.is_some_and(|f| !conditional(f, n)) {
                 findings.push(finding(
                     node,
                     "<form> is inside another <form>, which HTML does not allow: the browser drops the inner <form>, and its fields send with the outer one.".into(),
@@ -121,20 +178,32 @@ pub(crate) fn check_nesting(source: &[u16], nodes: &[Node]) -> Vec<Finding> {
         }
         let focusable = interactive(node) || value(node, "tabindex").is_some();
         // A link takes no other link either, with href or without.
-        let link = outer.link.filter(|_| focusable || tag == "a");
+        let link = outer
+            .link
+            .filter(|_| focusable || (tag == "a" && !node.foreign));
         let button = outer.button.filter(|_| focusable);
         // The nearest of the two: the later in document order.
         let Some(container) = link.max(button) else {
             continue;
         };
-        if conditional(container, n) {
+        if conditional(container, n) || copies != nodes[container].copy_of.is_some() {
             continue;
         }
         let outer = &nodes[container].name;
-        findings.push(finding(
-            node,
-            format!("<{tag}> is inside <{outer}>, and nothing interactive may be inside a link or a button: the browser cannot tell which one is clicked, and a screen reader announces only the outer. Put it next to the <{outer}>."),
-        ));
+        let same = tag == outer && (tag == "a" || tag == "button");
+        if !same && !builds(n, container) {
+            continue;
+        }
+        // The browser does not build these: a second <a> or <button> closes
+        // the first, and what follows it is outside.
+        let message = if copies {
+            format!("<{tag}> is inside a copy of <{outer}>: the <{outer}> before it is not closed in the element it was opened in, and the browser opens a copy of it round what comes next. The {tag} is then inside a link or a button, and a screen reader announces only the outer. Close the <{outer}> where it ends.")
+        } else if same {
+            format!("<{tag}> is inside <{outer}>, which HTML does not allow: the browser closes the first <{outer}> where the second begins, and what comes after is no longer in it. Put it next to the <{outer}>.")
+        } else {
+            format!("<{tag}> is inside <{outer}>, and nothing interactive may be inside a link or a button: the browser cannot tell which one is clicked, and a screen reader announces only the outer. Put it next to the <{outer}>.")
+        };
+        findings.push(finding(node, message));
     }
     findings
 }

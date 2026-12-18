@@ -58,6 +58,27 @@ pub enum Uses {
     No,
 }
 
+/// Whether the package Node finds as `name` from `here` is this one: the
+/// nearest `node_modules/<name>/package.json` has its name.
+fn installed_as(here: &Path, name: &str) -> bool {
+    let Some(text) = here
+        .ancestors()
+        .map(|folder| folder.join("node_modules").join(name).join("package.json"))
+        .find_map(|file| std::fs::read_to_string(file).ok())
+    else {
+        return false;
+    };
+    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+    lotek_core::json::parse(text)
+        .ok()
+        .and_then(|json| {
+            json.get("name")
+                .and_then(|n| n.as_str())
+                .map(str::to_string)
+        })
+        .is_some_and(|n| n == "@lo-tek/interfaces")
+}
+
 /// How the project uses the package, from `start` upwards. The nearest
 /// `package.json` that names it answers.
 fn how_used_from(start: &Path) -> Uses {
@@ -94,6 +115,10 @@ fn how_used_from(start: &Path) -> Uses {
                 .and_then(|v| v.strip_prefix("npm:@lo-tek/interfaces"))
                 .is_some_and(|rest| rest.is_empty() || rest.starts_with('@'))
         });
+        // Or installed under another name from a tarball, a folder or Git,
+        // without `npm:` in the version: the package installed under the
+        // name says it is this one.
+        let alias = alias.or_else(|| listed.iter().find(|(name, _)| installed_as(here, name)));
         if let Some((name, _)) = alias {
             return Uses::Alias {
                 name: name.clone(),
@@ -216,6 +241,41 @@ mod tests {
         assert!(
             !(how_used_from(&deep) == Uses::ByName),
             "a file that cannot be read"
+        );
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// A package installed under another name from a tarball, a folder or
+    /// Git has no `npm:` in its version. The project imports it by that name
+    /// all the same, and `lotek takeover` gave it the text for a project
+    /// without npm, and took the copy's imports out.
+    #[test]
+    fn a_package_installed_under_another_name_without_npm_in_the_version_is_an_alias() {
+        let root = std::env::temp_dir().join(format!("lotek-file-alias-{}", std::process::id()));
+        let deep = root.join("src/ui");
+        std::fs::create_dir_all(&deep).unwrap();
+        let file = root.join("package.json");
+        std::fs::write(
+            &file,
+            r#"{"dependencies": {"ui": "file:../pkg/lo-tek-interfaces-1.0.0.tgz", "vite": "7"}}"#,
+        )
+        .unwrap();
+        assert_eq!(how_used_from(&deep), Uses::No, "not installed yet");
+        for (name, package) in [("ui", "@lo-tek/interfaces"), ("vite", "vite")] {
+            let folder = root.join("node_modules").join(name);
+            std::fs::create_dir_all(&folder).unwrap();
+            std::fs::write(
+                folder.join("package.json"),
+                format!(r#"{{"name": "{package}", "version": "1.0.0"}}"#),
+            )
+            .unwrap();
+        }
+        assert_eq!(
+            how_used_from(&deep),
+            Uses::Alias {
+                name: "ui".into(),
+                file: file.clone()
+            }
         );
         std::fs::remove_dir_all(&root).unwrap();
     }
