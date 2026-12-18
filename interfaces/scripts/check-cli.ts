@@ -1630,9 +1630,19 @@ block(async () => {
     `the copy of search.css without npm imports the package by name: ${css.slice(0, 200)}`,
   )
   expect(
-    bare.err.includes("Link lotek.css and ui/search/search.css on the page.") &&
-      !bare.err.includes("input.css → "),
+    bare.err.includes(
+      "Link lotek.css and the copy's search.css, in ui/search/, from where the server serves them.",
+    ) && !bare.err.includes("input.css → "),
     `takeover without npm does not say the stylesheet builds on lotek.css: ${bare.err}`,
+  )
+
+  // An element and a class of the same name are both named, once each.
+  const summary = await run(["takeover", "error-summary", "--out=ui"], site)
+  expect(
+    summary.err.includes(
+      "The copy has the element <app-error-summary> and the classes app-error-summary and ",
+    ),
+    `takeover error-summary does not tell the element from the class: ${summary.err}`,
   )
 
   const app = join(folder, "app")

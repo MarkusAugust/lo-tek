@@ -592,15 +592,34 @@ fn shown_from_here(file: &std::path::Path) -> String {
     shown(&path)
 }
 
-/// What the copy is called: every element and class in its fragment, the
-/// parts too, as `app-menu` and `app-menu__group`.
-fn names_of_the_copy(fragment: &Json) -> Vec<String> {
-    ["elements", "classes"]
-        .into_iter()
-        .filter_map(|key| fragment.get(key).and_then(Json::as_object))
-        .flatten()
-        .map(|(name, _)| name.clone())
-        .collect()
+/// What the copy has, from its fragment: "the element <app-error-summary>
+/// and the classes app-error-summary and app-error-summary__title". An
+/// element and a class can have the same name, and the parts are named too.
+fn what_the_copy_has(fragment: &Json) -> String {
+    let names = |key: &str| -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for (name, _) in fragment.get(key).and_then(Json::as_object).unwrap_or(&[]) {
+            if !out.contains(name) {
+                out.push(name.clone());
+            }
+        }
+        out
+    };
+    let elements: Vec<String> = names("elements").iter().map(|e| format!("<{e}>")).collect();
+    let classes = names("classes");
+    let kind = |list: &[String], one: &str, more: &str| match list.len() {
+        0 => None,
+        1 => Some(format!("the {one} {}", listed(list))),
+        _ => Some(format!("the {more} {}", listed(list))),
+    };
+    [
+        kind(&elements, "element", "elements"),
+        kind(&classes, "class", "classes"),
+    ]
+    .into_iter()
+    .flatten()
+    .collect::<Vec<_>>()
+    .join(" and ")
 }
 
 /// "a", "a and b", "a, b and c".
@@ -682,15 +701,16 @@ fn using_the_copy(plan: &Plan, uses: &Uses, package_name: &str, folder: &str) ->
             if !stylesheets.is_empty() {
                 lines.push(String::new());
                 // The copy's own stylesheet is linked as well: lotek.css has
-                // only the original.
+                // only the original. The folder is where the file is, and
+                // not an address: a server serves it from where it chooses.
                 let own: Vec<String> = plan
                     .files
                     .iter()
                     .filter(|f| f.name.ends_with(".css"))
-                    .map(|f| format!("{folder}/{}", f.name))
+                    .map(|f| f.name.clone())
                     .collect();
                 lines.push(format!(
-                    "The stylesheet builds on {}, which lotek.css has. It does not import {}, since a browser cannot load {package_name} by its name. Link lotek.css and {} on the page.",
+                    "The stylesheet builds on {}, which lotek.css has. It does not import {}, since a browser cannot load {package_name} by its name. Link lotek.css and the copy's {}, in {folder}/, from where the server serves them.",
                     listed(&stylesheets),
                     if stylesheets.len() == 1 { "it" } else { "them" },
                     listed(&own)
@@ -843,9 +863,10 @@ pub fn run(arguments: &[String]) {
         })
         .collect();
 
-    let mut new_names = names_of_the_copy(&copy_fragment);
-    if new_names.is_empty() {
-        new_names = names.iter().map(|n| renamed(n)).collect();
+    let mut has = what_the_copy_has(&copy_fragment);
+    if has.is_empty() {
+        let new_names: Vec<String> = names.iter().map(|n| renamed(n)).collect();
+        has = listed(&new_names);
     }
     let mut lines = vec![format!("Copied {} to {shown}/", component.name)];
     lines.extend(plan.files.iter().map(|f| format!("  {}", f.name)));
@@ -893,8 +914,7 @@ pub fn run(arguments: &[String]) {
     ));
     lines.push(String::new());
     lines.push(format!(
-        "The copy is called {}, and can sit next to the original.",
-        listed(&new_names)
+        "The copy has {has}, and can sit next to the original."
     ));
     lines.push("Switch to the new name in the markup where the copy is used. The".into());
     lines.push("variables from the theme (--lt-*) are the same.".into());
@@ -1255,7 +1275,9 @@ mod tests {
         assert!(said.contains("It does not import them"), "{said}");
         // The page links the copy's own stylesheet too, where it is.
         assert!(
-            said.contains("Link lotek.css and ui/suggestion/suggestion.css on the page."),
+            said.contains(
+                "Link lotek.css and the copy's suggestion.css, in ui/suggestion/, from where the server serves them."
+            ),
             "{said}"
         );
         // With npm a build step resolves them, and they stay.
@@ -1280,19 +1302,28 @@ mod tests {
     }
 
     #[test]
-    fn the_copy_is_named_by_every_element_and_class_in_its_fragment() {
-        let fragment = parse(
-            r#"{"elements": {"app-suggestion": {}}, "classes": {"app-suggestion__list": {}, "app-suggestion__option": {}}}"#,
-        )
-        .unwrap();
+    fn the_copy_names_its_elements_and_classes_apart_and_once() {
+        let has = |json: &str| what_the_copy_has(&parse(json).unwrap());
         assert_eq!(
-            names_of_the_copy(&fragment),
-            [
-                "app-suggestion",
-                "app-suggestion__list",
-                "app-suggestion__option"
-            ]
+            has(r#"{"elements": {}, "classes": {"app-menu": {}, "app-menu__group": {}}}"#),
+            "the classes app-menu and app-menu__group"
         );
+        // The element and a class of the same name.
+        assert_eq!(
+            has(
+                r#"{"elements": {"app-error-summary": {}}, "classes": {"app-error-summary": {}, "app-error-summary__title": {}}}"#
+            ),
+            "the element <app-error-summary> and the classes app-error-summary and app-error-summary__title"
+        );
+        assert_eq!(
+            has(r#"{"elements": {"app-field": {}}, "classes": {}}"#),
+            "the element <app-field>"
+        );
+        assert_eq!(
+            has(r#"{"classes": {"app-button": {}}}"#),
+            "the class app-button"
+        );
+        assert_eq!(has("{}"), "");
     }
 
     #[test]
