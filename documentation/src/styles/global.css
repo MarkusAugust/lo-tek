@@ -566,8 +566,15 @@
     background-position: left, right;
   }
 
-  /* Code in a cell stays on one line. It is the table that scrolls. */
+  /* Code in a cell breaks between the pieces rehype-table-scroll.mjs cuts
+     it into, at a space or after a `/`, and never after a hyphen. Each line
+     of it keeps its own background and padding. */
   .sl-markdown-content :is(td, th) code:not(.not-content *) {
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .sl-markdown-content :is(td, th) code .unbroken {
     white-space: nowrap;
   }
 
