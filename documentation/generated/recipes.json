@@ -4983,7 +4983,6 @@
         "100%",
         "--lt-select-padding",
         "var(--lt-spacing-2) var(--lt-spacing-3)",
-        "data-picker=\"styled\"",
         "--lt-select-radius",
         "var(--lt-spacing-1)",
         "--lt-select-option-padding",
@@ -4993,7 +4992,8 @@
         "<option>",
         "<optgroup label=\"…\">",
         "data-picker=\"styled\"",
-        "<button><selectedcontent></selectedcontent></button>",
+        "<button>",
+        "<selectedcontent>",
         "<select>",
         "data-picker=\"styled\""
       ]
@@ -7140,7 +7140,7 @@
         "<fieldset>",
         "<div>",
         ".lt-toggle-group__option",
-        ".lt-toggle-group__option:has(input:checked)",
+        ":has(input:checked)",
         "--lt-toggle-group-radius",
         "var(--lt-spacing-1)",
         "--lt-toggle-group-height",
