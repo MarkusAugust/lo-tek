@@ -172,7 +172,7 @@ A small field, such as "Items per page", can be as wide as its text, and be on t
 | Variable | Default | Applies to |
 | --- | --- | --- |
 | `--lt-select-width` | `100%` | The width of the field |
-| `--lt-select-padding` | `var(--lt-spacing-2) var(--lt-spacing-3)` | The space inside the field. The side with the arrow only follows it with `data-picker="styled"` |
+| `--lt-select-padding` | `var(--lt-spacing-2) var(--lt-spacing-3)` | The space inside the field. The side with the arrow only follows it when the list is drawn in the page |
 | `--lt-select-radius` | `var(--lt-spacing-1)` | The field, and the list drawn in the page |
 | `--lt-select-option-padding` | `var(--lt-spacing-2) var(--lt-spacing-3)` | One option in the list drawn in the page |
 | `--lt-select-viewport-margin` | `var(--lt-spacing-2)` | Space between the list and the edge of the window |
@@ -191,5 +191,5 @@ See [Customising](../../customising/).
 
 | What you see | Why, and what to do |
 | --- | --- |
-| With `data-picker="styled"`, a long choice makes the field higher | Write `<button><selectedcontent></selectedcontent></button>` first in the `<select>`. The text is then cut off with "…". A browser that does not know it ignores it |
+| With `data-picker="styled"`, a long choice makes the field higher | Write a `<button>` with an empty `<selectedcontent>` in it first in the `<select>`. The text is then cut off with "…". A browser that does not know it ignores it |
 | In Safari, Escape with the list open in a dialog closes the dialog too | Safari closes both on one press. Leave out `data-picker="styled"` in a dialog |
