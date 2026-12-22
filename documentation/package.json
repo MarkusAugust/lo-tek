@@ -26,7 +26,7 @@
     "axe-core": "4.13.0",
     "hast-util-select": "6.0.4",
     "hast-util-to-text": "4.0.2",
-    "playwright": "1.60.0",
+    "playwright": "1.63.0",
     "rehype-parse": "9.0.1",
     "rehype-remark": "10.0.1",
     "remark-gfm": "4.0.1",

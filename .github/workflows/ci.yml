@@ -183,7 +183,7 @@ jobs:
     # must match `playwright` in `interfaces/package.json`, or the tests look
     # for browsers the image does not have.
     container:
-      image: mcr.microsoft.com/playwright:v1.60.0-noble
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
     strategy:
       # One failing part does not stop the others: the run then says which
       # parts fail, not only the first.
@@ -253,7 +253,7 @@ jobs:
     timeout-minutes: 30
     # The same image as `browsers`.
     container:
-      image: mcr.microsoft.com/playwright:v1.60.0-noble
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
 
     steps:
       # As in `browsers`: a C linker, unzip and Rust, and a home folder
@@ -372,7 +372,7 @@ jobs:
     timeout-minutes: 30
     # The same image as `browsers`.
     container:
-      image: mcr.microsoft.com/playwright:v1.60.0-noble
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
 
     steps:
       # As in `browsers`: a C linker, unzip and Rust, and a home folder
@@ -434,7 +434,7 @@ jobs:
     timeout-minutes: 30
     # The same image as `browsers`.
     container:
-      image: mcr.microsoft.com/playwright:v1.60.0-noble
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
 
     steps:
       # As in `browsers`: a C linker, unzip and Rust, and a home folder
@@ -482,7 +482,7 @@ jobs:
     timeout-minutes: 30
     # The same image as `browsers`.
     container:
-      image: mcr.microsoft.com/playwright:v1.60.0-noble
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
 
     steps:
       # As in `browsers`: a C linker, unzip and Rust, and a home folder
@@ -537,7 +537,7 @@ jobs:
     timeout-minutes: 60
     # The same image as `browsers`.
     container:
-      image: mcr.microsoft.com/playwright:v1.60.0-noble
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
     strategy:
       # One failing part does not stop the others: the run then says which
       # parts fail, not only the first.

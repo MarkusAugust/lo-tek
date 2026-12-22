@@ -313,6 +313,19 @@ describe("the list in another document", () => {
     )
   })
 
+  /*
+   * Within one CSS pixel, not exactly. The component writes the list's top in
+   * whole pixels, so each offset is off by up to half a pixel, and the field
+   * need not move by a whole number. A list that did not follow would be off
+   * by the 20 pixels the window scrolled.
+   *
+   * Undocumented: Firefox 150 and 155 align a scroll position with device
+   * pixels, so `scrollBy(0, 20)` in a page scaled by 0.8036, as Vitest scales
+   * its 414 × 896 frame into a 720 pixel window, gives a `scrollY` of 19.917
+   * (seen 2026-12-22). At scale 1 it gives 20. The test first ran in Firefox
+   * with 155: Firefox 150 does not keep a component moved into another
+   * document, and `keepsComponents()` skipped it.
+   */
   it("follows the field when that window scrolls", async (context) => {
     if (!(await keepsComponents())) return context.skip()
     const { into, input, top } = await moved()
@@ -321,6 +334,6 @@ describe("the list in another document", () => {
     into.defaultView?.scrollBy(0, 20)
     await paint()
     expect(input.getBoundingClientRect().top).toBeLessThan(150)
-    expect(offset()).toBe(before)
+    expect(Math.abs(offset() - before)).toBeLessThan(1)
   })
 })
