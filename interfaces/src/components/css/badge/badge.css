@@ -16,6 +16,14 @@
     border-radius: var(--lt-badge-radius, var(--lt-spacing-4));
     white-space: nowrap;
     user-select: none;
+    /* Quiet without a colour. A badge in the accent colour on every row of
+       a list is what generated pages are known by, and a colour is for
+       what the user must notice. `neutral` is the same, written out. */
+    background: var(--lt-color-neutral-surface);
+    color: var(--lt-color-neutral-text);
+  }
+
+  .lt-badge[data-color="info"] {
     background: var(--lt-color-accent-surface);
     color: var(--lt-color-accent-text);
   }

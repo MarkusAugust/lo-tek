@@ -25,7 +25,7 @@ export type {
   BadgeAttributes,
   BadgeColor,
   BadgeOptions,
-  NonInfoBadgeColor,
+  NonNeutralBadgeColor,
 } from "./components/css/badge/badge.js"
 export { badge } from "./components/css/badge/badge.js"
 export type { BreadcrumbsAttributes } from "./components/css/breadcrumbs/breadcrumbs.js"

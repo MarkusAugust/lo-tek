@@ -7,6 +7,7 @@ import {
   waitForPaint,
 } from "../../../testing/a11y"
 import { color } from "../../../testing/color"
+import { badge } from "./badge"
 
 import "../../../tokens/tokens.css"
 import "./badge.css"
@@ -23,7 +24,8 @@ function css(id: string) {
 describe("lt-badge", () => {
   beforeEach(() => {
     document.body.innerHTML = `
-      <span id="default" class="lt-badge">Info</span>
+      <span id="default" class="lt-badge">Archived</span>
+      <span id="info" class="lt-badge" data-color="info">New</span>
       <span id="success" class="lt-badge" data-color="success">Active</span>
       <span id="warning" class="lt-badge" data-color="warning">Warning</span>
       <span id="danger" class="lt-badge" data-color="danger">Error</span>
@@ -31,10 +33,29 @@ describe("lt-badge", () => {
     `
   })
 
-  it("applies default (interactive) colors", () => {
+  // A badge in the accent colour on every row of a list is what generated
+  // pages are known by. Without a colour it is quiet, and a colour is for
+  // what the user must notice.
+  it("is neutral without a colour", () => {
     const badge = css("default")
+    expect(badge.backgroundColor).toBe(color("--lt-color-neutral-surface"))
+    expect(badge.color).toBe(color("--lt-color-neutral-text"))
+  })
+
+  it("applies info colors", () => {
+    const badge = css("info")
     expect(badge.backgroundColor).toBe(color("--lt-color-accent-surface"))
     expect(badge.color).toBe(color("--lt-color-accent-text"))
+  })
+
+  it("sets the attributes from the builder function", () => {
+    expect(badge()).toEqual({ class: "lt-badge" })
+    expect(badge({ color: "neutral" })).toEqual({ class: "lt-badge" })
+    expect(badge({ color: "info" })).toEqual({
+      class: "lt-badge",
+      "data-color": "info",
+    })
+    expect(badge.isColor("info")).toBe(true)
   })
 
   it("applies success colors", () => {
@@ -70,6 +91,7 @@ describe("lt-badge accessibility", () => {
       <span class="lt-badge" data-color="warning">Missing attachment</span>
       <span class="lt-badge" data-color="danger">Rejected</span>
       <span class="lt-badge" data-color="neutral">Archived</span>
+      <span class="lt-badge" data-color="info">New</span>
     `)
 
     await waitForPaint()
