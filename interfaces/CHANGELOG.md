@@ -40,6 +40,74 @@ something until the version itself is out, and says so the same way.
 
 ## Unreleased
 
+### Breaking
+
+These change how a page looks, so that a page built with LO-TEK does not
+look generated. What to do is said in each.
+
+- **A badge without `data-color` is neutral, and `info` is a value of its
+  own.** A badge used to take the accent colour when it had none. A badge
+  is for what the user must notice, and in a list where every row is as
+  expected, the colour then marked every row. `lt.badge()` and
+  `Lt.badge()` write nothing for `neutral` and `data-color="info"` for
+  `info`, and the type `NonInfoBadgeColor` is now `NonNeutralBadgeColor`.
+  `data-color="neutral"` is still valid. What to do: write
+  `data-color="info"`, or `color: "info"`, where a badge should keep the
+  accent colour.
+- **Alerts, toasts and the error summary have a border of 1px all round,
+  and no stripe at the start.** The border has the colour of the family,
+  and a toast with a colour has that family's surface, as an alert has.
+  `--lt-alert-accent`, `--lt-toast-accent` and `--lt-error-summary-accent`
+  set the width of the start edge, which is 1px. What to do: nothing, or
+  set one of them to `var(--lt-spacing-1)` to get the stripe back.
+- **A heading with `data-size="xs"` is written in the case it is written
+  in,** without capitals and spacing between the letters. What to do: write
+  the text in capitals where that is what you want.
+- **The glossary card of a term has one border of 1px all round, and its
+  label is quiet,** in `--lt-color-neutral-text-subtle`, without capitals.
+  `--lt-term-accent-color` is gone, since the edge it coloured is. What to
+  do: remove the variable from your CSS.
+- **A chosen row and an open record in a table have no line at the start,
+  and a row under the mouse is grey.** The surface, the ticked box and the
+  arrow say it. In high contrast, where the surfaces are gone, the line is
+  drawn in `Highlight`. A row under the mouse in a table with
+  `data-hoverable` is `--lt-color-neutral-surface`, and a little darker on
+  a stripe; a chosen or open row keeps the accent's surface. What to do:
+  nothing.
+- **`--lt-font-size-xxs` and the Tailwind class `text-lt-xxs` are gone.**
+  A size under 12 pixels is too small to read, and nothing in LO-TEK used
+  it. What to do: use `--lt-font-size-xs`.
+
+### Added
+
+- **`--lt-avatar-text` and `--lt-avatar-surface` set an avatar's colours,
+  and `--lt-navigation-current-color` the line under the current place in a
+  navigation.**
+- **`--lt-skeleton-animation` stops the shimmer of a skeleton,** with
+  `none`.
+- **The Tailwind theme has the font weights and the line heights,** as
+  `font-lt-semibold` and `leading-lt-default`.
+
+### Changed
+
+- **A label beside a checkbox or a radio button is in the regular weight,**
+  so a list of choices does not read as a list of headings. A label over a
+  field keeps its weight.
+- **A checked option in a toggle group keeps the weight of the others,** so
+  the row does not move when another is chosen. A checked option that is
+  also disabled has a ring of `currentColor`, so it can be told from one
+  that is not checked.
+- **A skeleton line with `data-variant="text"` is as high as a line of
+  text,** with the bar as high as the letters, so the content does not jump
+  when it comes. The shimmer starts outside the bar.
+- **The title of a card with `data-interactive` has the colour of a link.**
+- **The examples and the rulebooks for coding agents choose as the pages
+  advise.** One button without a variant in a form, a dialog or a card,
+  buttons that say what they do, and a badge only on what differs. The
+  rulebooks have a section, "Choosing a variant", on the button, the badge
+  and the heading, and advice on help text, spacing, text sizes and
+  dialogs.
+
 ### Fixed
 
 - **Scrolling past the end of a dialog, a popover's panel or a
