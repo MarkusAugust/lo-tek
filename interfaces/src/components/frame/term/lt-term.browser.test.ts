@@ -180,6 +180,39 @@ describe("lt-term", () => {
     expect(entry.getBoundingClientRect().height).toBeGreaterThan(0)
   })
 
+  // The label says where the card comes from, and says it quietly: in the
+  // case it is written in and in the subtle text colour, not as a label in
+  // capitals in the accent colour. The card has one edge all round, with no
+  // stripe in the accent colour at the start.
+  it("labels the card quietly, with one edge all round", async () => {
+    page1()
+    await paint()
+    await userEvent.click($("word"))
+    await paint()
+    const entry = $("term-signal")
+    const label = getComputedStyle(entry, "::before")
+    const probe = document.createElement("span")
+    probe.style.color = "var(--lt-color-neutral-text-subtle)"
+    document.body.append(probe)
+
+    expect(label.textTransform).toBe("none")
+    expect(label.letterSpacing).toBe("normal")
+    expect(label.color).toBe(getComputedStyle(probe).color)
+    const card = getComputedStyle(entry)
+    expect(card.borderInlineStartWidth).toBe(card.borderInlineEndWidth)
+    expect(card.borderInlineStartColor).toBe(card.borderInlineEndColor)
+  })
+
+  it("leaves the label out when its text is none", async () => {
+    page1()
+    $("glossary").style.setProperty("--lt-term-label-text", "none")
+    await paint()
+    await userEvent.click($("word"))
+    await paint()
+
+    expect(getComputedStyle($("term-signal"), "::before").content).toBe("none")
+  })
+
   it("opens the entry itself as a card under the word on a click, and pins it", async () => {
     page1()
     await paint()

@@ -34,7 +34,5 @@
 
   .lt-heading[data-size="xs"] {
     font-size: var(--lt-font-size-s);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
   }
 }
