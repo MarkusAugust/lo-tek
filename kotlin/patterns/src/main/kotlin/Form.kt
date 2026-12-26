@@ -214,7 +214,7 @@ fun HTML.orderPage(content: FlowContent.() -> Unit) {
                   max-inline-size: 34rem;
                   padding: var(--lt-spacing-5);
                 }
-                form, main { display: flex; flex-direction: column; gap: var(--lt-spacing-5); }
+                form, main { display: flex; flex-direction: column; gap: var(--lt-spacing-6); }
                 form > button { align-self: start; }
                 """.trimIndent()
             }

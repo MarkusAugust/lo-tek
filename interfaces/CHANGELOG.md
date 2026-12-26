@@ -51,7 +51,9 @@ look generated. What to do is said in each.
   expected, the colour then marked every row. `lt.badge()` and
   `Lt.badge()` write nothing for `neutral` and `data-color="info"` for
   `info`, and the type `NonInfoBadgeColor` is now `NonNeutralBadgeColor`.
-  `data-color="neutral"` is still valid. What to do: write
+  `data-color="neutral"` is still valid. A neutral badge has an edge of
+  1px drawn inside it, so it shows on a grey surface such as a table's
+  stripe, and is as high as before. What to do: write
   `data-color="info"`, or `color: "info"`, where a badge should keep the
   accent colour.
 - **Alerts, toasts and the error summary have a border of 1px all round,

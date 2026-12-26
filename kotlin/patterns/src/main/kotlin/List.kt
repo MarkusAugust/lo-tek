@@ -258,7 +258,7 @@ fun HTML.floorsPage(content: FlowContent.() -> Unit) {
                 main {
                   display: flex;
                   flex-direction: column;
-                  gap: var(--lt-spacing-5);
+                  gap: var(--lt-spacing-6);
                   max-inline-size: 40rem;
                   padding: var(--lt-spacing-5);
                 }
