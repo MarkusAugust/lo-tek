@@ -39,8 +39,8 @@
     block-size: 1lh;
     border-radius: var(--lt-skeleton-radius, var(--lt-spacing-0-5));
     clip-path: inset(
-      calc((1lh - 1em) / 2) 0
-        round var(--lt-skeleton-radius, var(--lt-spacing-0-5))
+      calc((1lh - 1em) / 2) 0 round
+        var(--lt-skeleton-radius, var(--lt-spacing-0-5))
     );
   }
 

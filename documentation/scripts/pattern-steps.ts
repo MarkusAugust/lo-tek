@@ -713,7 +713,9 @@ export async function workingTableServer(
   // 0 recoveries" after one had been released.
   const release = async () => {
     await page.getByLabel(`Choose LR-2079-0123`).check()
-    await page.getByRole("button", { name: "Release the chosen recoveries" }).click()
+    await page
+      .getByRole("button", { name: "Release the chosen recoveries" })
+      .click()
   }
   const told = {
     alert: () => notReleased(page).isVisible(),

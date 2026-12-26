@@ -18,7 +18,6 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { contrastRatio, rgb } from "./testing/color.js"
-import { pixel } from "./testing/pixel"
 import { SURFACES } from "./tokens/surfaces"
 
 import "./tokens/tokens.css"

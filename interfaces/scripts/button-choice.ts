@@ -64,9 +64,7 @@ export function buttonChoiceFaults(markup: string): string[] {
           ? (attribute(attributes, "value") ?? "")
           : text(end === -1 ? "" : markup.slice(start, end))
       if (VAGUE_TEXTS.includes(said.toLowerCase()))
-        faults.push(
-          `a button says "${said}", which does not say what it does`,
-        )
+        faults.push(`a button says "${said}", which does not say what it does`)
       if (attribute(attributes, "data-variant") === undefined) {
         const container = [...open].reverse().find((o) => o.container)
         if (container) {
@@ -82,12 +80,11 @@ export function buttonChoiceFaults(markup: string): string[] {
     if (voidTag || whole.endsWith("/>")) continue
     open.push({
       tag,
-      name:
-        list.includes("lt-card")
-          ? "card"
-          : list.includes("lt-dialog__footer")
-            ? "dialog footer"
-            : tag,
+      name: list.includes("lt-card")
+        ? "card"
+        : list.includes("lt-dialog__footer")
+          ? "dialog footer"
+          : tag,
       container:
         tag === "form" ||
         tag === "dialog" ||

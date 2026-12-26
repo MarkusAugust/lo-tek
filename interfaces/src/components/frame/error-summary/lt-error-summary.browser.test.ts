@@ -1944,12 +1944,16 @@ describe("lt-error-summary sent again while the user corrects a field", () => {
 // family holds it apart from the page.
 describe("the look of the summary", () => {
   it("has one thin edge all round in the danger border colour", () => {
-    mount(`<div class="lt-error-summary" id="look"><p>Two fields need an answer.</p></div>`)
+    mount(
+      `<div class="lt-error-summary" id="look"><p>Two fields need an answer.</p></div>`,
+    )
     const style = getComputedStyle(document.getElementById("look") as Element)
 
     for (const side of ["Top", "Right", "Bottom", "Left"] as const) {
       expect(style[`border${side}Width`]).toBe("1px")
-      expect(style[`border${side}Color`]).toBe(color("--lt-color-danger-border"))
+      expect(style[`border${side}Color`]).toBe(
+        color("--lt-color-danger-border"),
+      )
     }
   })
 

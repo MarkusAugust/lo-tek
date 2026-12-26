@@ -69,8 +69,12 @@ describe("lt-alert", () => {
   }
 
   it("has the neutral border colour without a colour", () => {
-    const style = getComputedStyle(document.querySelector(".lt-alert") as Element)
-    expect(style.borderInlineStartColor).toBe(color("--lt-color-neutral-border"))
+    const style = getComputedStyle(
+      document.querySelector(".lt-alert") as Element,
+    )
+    expect(style.borderInlineStartColor).toBe(
+      color("--lt-color-neutral-border"),
+    )
     expect(style.borderInlineStartWidth).toBe("1px")
   })
 

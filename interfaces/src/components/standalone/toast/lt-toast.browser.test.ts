@@ -1760,7 +1760,11 @@ describe("lt-toast, copied status elements and a clock that stands still", () =>
 // and a thin edge of it, and one without has the page's surface.
 describe("the look of a message", () => {
   for (const [colour, surface, border] of [
-    [undefined, "--lt-color-neutral-canvas", "--lt-color-neutral-border-subtle"],
+    [
+      undefined,
+      "--lt-color-neutral-canvas",
+      "--lt-color-neutral-border-subtle",
+    ],
     ["success", "--lt-color-success-surface", "--lt-color-success-border"],
     ["warning", "--lt-color-warning-surface", "--lt-color-warning-border"],
     ["danger", "--lt-color-danger-surface", "--lt-color-danger-border"],

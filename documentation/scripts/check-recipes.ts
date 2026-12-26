@@ -30,6 +30,7 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { buttonChoiceFaults } from "../../interfaces/scripts/button-choice"
 import {
   BUILDER_CLASSES,
   checkSetup,
@@ -38,7 +39,6 @@ import {
   type Target,
   withoutComments,
 } from "../../interfaces/scripts/page-setup"
-import { buttonChoiceFaults } from "../../interfaces/scripts/button-choice"
 import recipes from "../generated/recipes.json"
 
 /**

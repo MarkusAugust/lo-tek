@@ -70,7 +70,9 @@ describe("lt-toggle-group", () => {
         </label>
       </fieldset>
     `)
-    const selected = getComputedStyle(document.getElementById("off-on") as Element)
+    const selected = getComputedStyle(
+      document.getElementById("off-on") as Element,
+    )
     const unselected = getComputedStyle(
       document.getElementById("off-off") as Element,
     )

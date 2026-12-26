@@ -14,7 +14,11 @@ describe("buttonChoiceFaults", () => {
   it("finds two filled buttons in a form, a dialog footer and a card", () => {
     for (const [open, close, name] of [
       ["<form>", "</form>", "form"],
-      ['<form method="dialog" class="lt-dialog__footer">', "</form>", "dialog footer"],
+      [
+        '<form method="dialog" class="lt-dialog__footer">',
+        "</form>",
+        "dialog footer",
+      ],
       ['<div class="lt-card">', "</div>", "card"],
     ])
       expect(
