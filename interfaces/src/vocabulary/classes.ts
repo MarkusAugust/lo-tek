@@ -190,12 +190,12 @@ export const classes: Classes = {
     "attributes": {
       "data-color": {
         "values": [
+          "info",
           "success",
           "warning",
-          "danger",
-          "neutral"
+          "danger"
         ],
-        "default": "info"
+        "default": "neutral"
       }
     }
   },

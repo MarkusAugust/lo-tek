@@ -830,7 +830,7 @@
         "--lt-alert-radius",
         "var(--lt-spacing-1)",
         "--lt-alert-accent",
-        "var(--lt-spacing-1)"
+        "1px"
       ]
     },
     {
@@ -939,6 +939,10 @@
         "var(--lt-spacing-10)",
         "--lt-avatar-radius",
         "var(--lt-spacing-1)",
+        "--lt-avatar-surface",
+        "var(--lt-color-accent-surface)",
+        "--lt-avatar-text",
+        "var(--lt-color-accent-text)",
         "--lt-avatar-stack-overlap",
         "calc(var(--lt-spacing-2) * -1)",
         "alt=\"\"",
@@ -953,7 +957,7 @@
         {
           "section": "How to use it",
           "recipe": true,
-          "code": "\n<span class=\"lt-badge\">In progress</span>\n<span class=\"lt-badge\" data-color=\"success\">Paid</span>\n<span class=\"lt-badge\" data-color=\"warning\">Attachment missing</span>\n<span class=\"lt-badge\" data-color=\"danger\">Denied</span>\n<span class=\"lt-badge\" data-color=\"neutral\">Archived</span>\n",
+          "code": "\n<span class=\"lt-badge\">Archived</span>\n<span class=\"lt-badge\" data-color=\"info\">In progress</span>\n<span class=\"lt-badge\" data-color=\"success\">Paid</span>\n<span class=\"lt-badge\" data-color=\"warning\">Attachment missing</span>\n<span class=\"lt-badge\" data-color=\"danger\">Denied</span>\n",
           "styles": [
             "badge"
           ],
@@ -966,14 +970,14 @@
             {
               "lang": "ts",
               "meta": null,
-              "code": "// Without JSX, here with a colour from an API\nimport { lt, type BadgeColor } from \"@lo-tek/interfaces\"\n\nconst badge = document.createElement(\"span\")\nbadge.textContent = \"Paid\"\n\nconst color: BadgeColor = lt.badge.isColor(invoice.color) ? invoice.color : \"info\"\nlt.setAttributes(badge, lt.badge({ color }))"
+              "code": "// Without JSX, here with a colour from an API\nimport { lt, type BadgeColor } from \"@lo-tek/interfaces\"\n\nconst badge = document.createElement(\"span\")\nbadge.textContent = \"Paid\"\n\nconst color: BadgeColor = lt.badge.isColor(invoice.color) ? invoice.color : \"neutral\"\nlt.setAttributes(badge, lt.badge({ color }))"
             }
           ],
           "kotlin": [
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.badges() {\n    span { lt(Lt.badge()); +\"In progress\" }\n    span { lt(Lt.badge(color = BadgeColor.SUCCESS)); +\"Paid\" }\n    span { lt(Lt.badge(color = BadgeColor.WARNING)); +\"Attachment missing\" }\n    span { lt(Lt.badge(color = BadgeColor.DANGER)); +\"Denied\" }\n    span { lt(Lt.badge(color = BadgeColor.NEUTRAL)); +\"Archived\" }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.badges() {\n    span { lt(Lt.badge()); +\"Archived\" }\n    span { lt(Lt.badge(color = BadgeColor.INFO)); +\"In progress\" }\n    span { lt(Lt.badge(color = BadgeColor.SUCCESS)); +\"Paid\" }\n    span { lt(Lt.badge(color = BadgeColor.WARNING)); +\"Attachment missing\" }\n    span { lt(Lt.badge(color = BadgeColor.DANGER)); +\"Denied\" }\n}"
             }
           ],
           "setup": {
@@ -1012,6 +1016,9 @@
       "inline": [
         "data-color",
         "color",
+        "neutral",
+        "data-color=\"neutral\"",
+        "info",
         "info",
         "success",
         "success",
@@ -1019,8 +1026,6 @@
         "warning",
         "danger",
         "danger",
-        "neutral",
-        "neutral",
         "<li>",
         "display: flex",
         "justify-content: space-between",
@@ -2316,6 +2321,8 @@
         "var(--lt-spacing-4)",
         "--lt-error-summary-radius",
         "var(--lt-spacing-1)",
+        "--lt-error-summary-accent",
+        "1px",
         "<details>",
         "hidden=\"until-found\"",
         "<lt-tabs>",
@@ -3995,6 +4002,8 @@
         "var(--lt-spacing-3)",
         "--lt-navigation-radius",
         "var(--lt-spacing-1)",
+        "--lt-navigation-current-color",
+        "var(--lt-color-accent-fill)",
         "--lt-navigation-menu-radius",
         "var(--lt-spacing-1)",
         "aria-label",
@@ -5282,11 +5291,13 @@
         "var(--lt-spacing-10)",
         "circle",
         "text",
-        "--lt-font-size-m",
         "--lt-skeleton-radius",
         "var(--lt-spacing-1)",
         "var(--lt-spacing-0-5)",
-        "text"
+        "text",
+        "--lt-skeleton-animation",
+        "lt-skeleton-shimmer 1600ms ease-in-out infinite",
+        "none"
       ]
     },
     {
@@ -6741,12 +6752,11 @@
         "var(--lt-spacing-3) var(--lt-spacing-4)",
         "--lt-term-radius",
         "var(--lt-spacing-1)",
-        "--lt-term-accent-color",
-        "var(--lt-color-accent-fill)",
         "--lt-term-underline-color",
         "var(--lt-color-accent-fill)",
         "--lt-term-label-text",
         "\"Glossary\"",
+        "none",
         "--lt-term-label-font",
         "inherit",
         "--lt-term-top",
@@ -7051,6 +7061,8 @@
         "var(--lt-spacing-3) var(--lt-spacing-4)",
         "--lt-toast-radius",
         "var(--lt-spacing-1)",
+        "--lt-toast-accent",
+        "1px",
         "--lt-toast-layer",
         "60",
         "role",
@@ -7565,6 +7577,11 @@
         "--lt-spacing-16",
         "16",
         "--lt-spacing-px",
+        "--lt-spacing-1",
+        "--lt-spacing-2",
+        "--lt-spacing-6",
+        "--lt-spacing-8",
+        "--lt-font-size-m",
         "--lt-font-size-m",
         "--lt-font-size-reference",
         "16px",
@@ -8454,8 +8471,14 @@
         "danger",
         "visited",
         "bg-lt-brand1-surface",
-        "text-lt-xxs",
+        "text-lt-xs",
         "text-lt-mega",
+        "font-lt-regular",
+        "font-lt-bold",
+        "leading-lt-default",
+        "leading-lt-heading",
+        "leading-lt-article",
+        "leading-lt-compact",
         "max-w-lt-aside",
         "max-w-lt-wide-content",
         "@theme",

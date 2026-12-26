@@ -73,7 +73,7 @@ The default variant has no attribute.
 | `lt-accordion`<br>`lt-accordion__content` | `<details>`<br>`<div>` or another that fits | `@lo-tek/interfaces/accordion.css` | `data-variant`: plain, ghost |
 | `lt-alert`<br>`lt-alert__title` | `<div>` or another that fits<br>`<p>` or another that fits | `@lo-tek/interfaces/alert.css` | `data-color`: info, success, warning, danger |
 | `lt-avatar`<br>`lt-avatar-stack` | `<span>`, `<button>` or another that fits<br>`<ul>` or another that fits | `@lo-tek/interfaces/avatar.css` | `data-variant`: square<br>`data-size`: small, large |
-| `lt-badge` | `<span>` or another that fits | `@lo-tek/interfaces/badge.css` | `data-color`: success, warning, danger, neutral |
+| `lt-badge` | `<span>` or another that fits | `@lo-tek/interfaces/badge.css` | `data-color`: info, success, warning, danger |
 | `lt-breadcrumbs` | `<ol>`, `<ul>`, `<menu>` | `@lo-tek/interfaces/breadcrumbs.css` | none |
 | `lt-button` | `<button>`, `<a href>`, `<a role="link" tabindex="0" aria-disabled="true">`, `<summary>`, `<input type="submit">` | `@lo-tek/interfaces/button.css` | `data-variant`: secondary, ghost, danger<br>`data-size`: small<br>`data-icon-only` (flag) |
 | `lt-card`<br>`lt-card__title` | `<div>`, `<article>`, `<section>`, `<a href>`, `<button>` or another that fits<br>`<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>` or another that fits | `@lo-tek/interfaces/card.css` | `data-variant`: filled<br>`data-interactive` (flag) |
@@ -113,6 +113,28 @@ The default variant has no attribute.
 There is also `lt-theme-control`, a class on a radio button that lets the user
 choose a theme. It is in `tokens.css`, and is described under Tokens.
 
+### Choosing a variant
+
+- **Button.** No `data-variant` is the main action, and a form, a dialog or a
+  card has one at most. Another action beside it is `secondary`, one that
+  should not stand out is `ghost`, and one that deletes something or cannot be
+  undone is `danger`. The text says what the button does: "Order the job", not
+  "Submit", "OK" or "Send".
+- **Badge.** Without `data-color` it is neutral. `info` has the accent colour,
+  and `success`, `warning` and `danger` mean what they say. A badge is for
+  what the user must notice: in a list where every row is as expected, those
+  rows need none, so the one that differs stands out.
+- **Heading.** The element's level follows the page, and `data-size` only how
+  it looks. `xs` is the smallest size, written in the case you write.
+- **Help text.** Write one only for what the label cannot say, such as a
+  format or a limit.
+- **Spacing and sizes.** Inside a group, such as a label and its field, use
+  `--lt-spacing-1` or `--lt-spacing-2`, and between groups `--lt-spacing-6` to
+  `--lt-spacing-8`. A page needs few text sizes: one or two for headings,
+  `--lt-font-size-m` for text and one smaller size.
+- **Dialog.** Do not open a dialog from a dialog. Put the second question in
+  the first, or close the first before the next opens.
+
 ## 3. Tokens
 
 One layer. A colour is a cell in a matrix of **family**, that is, what it
@@ -139,9 +161,9 @@ Spacing: `--lt-spacing-0-5`, `--lt-spacing-1`, `--lt-spacing-10`,
 
 Font: `--lt-font-size-l`, `--lt-font-size-m`, `--lt-font-size-mega`,
 `--lt-font-size-reference`, `--lt-font-size-s`, `--lt-font-size-xl`,
-`--lt-font-size-xs`, `--lt-font-size-xxl`, `--lt-font-size-xxs`,
-`--lt-font-weight-bold`, `--lt-font-weight-medium`,
-`--lt-font-weight-regular`, `--lt-font-weight-semibold`.
+`--lt-font-size-xs`, `--lt-font-size-xxl`, `--lt-font-weight-bold`,
+`--lt-font-weight-medium`, `--lt-font-weight-regular`,
+`--lt-font-weight-semibold`.
 
 Line height: `--lt-line-height-article`, `--lt-line-height-compact`,
 `--lt-line-height-default`, `--lt-line-height-heading`.

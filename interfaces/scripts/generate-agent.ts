@@ -171,7 +171,29 @@ not \`lt-button--secondary\`. The default variant has no attribute.
 ${cssTable(recipe.stylesheetAddress)}
 
 There is also \`lt-theme-control\`, a class on a radio button that lets the
-user choose a theme. It is in \`tokens.css\`, and is described under Tokens.`
+user choose a theme. It is in \`tokens.css\`, and is described under Tokens.
+
+### Choosing a variant
+
+- **Button.** No \`data-variant\` is the main action, and a form, a dialog or
+  a card has one at most. Another action beside it is \`secondary\`, one that
+  should not stand out is \`ghost\`, and one that deletes something or
+  cannot be undone is \`danger\`. The text says what the button does: "Order
+  the job", not "Submit", "OK" or "Send".
+- **Badge.** Without \`data-color\` it is neutral. \`info\` has the accent
+  colour, and \`success\`, \`warning\` and \`danger\` mean what they say. A
+  badge is for what the user must notice: in a list where every row is as
+  expected, those rows need none, so the one that differs stands out.
+- **Heading.** The element's level follows the page, and \`data-size\` only
+  how it looks. \`xs\` is the smallest size, written in the case you write.
+- **Help text.** Write one only for what the label cannot say, such as a
+  format or a limit.
+- **Spacing and sizes.** Inside a group, such as a label and its field, use
+  \`--lt-spacing-1\` or \`--lt-spacing-2\`, and between groups
+  \`--lt-spacing-6\` to \`--lt-spacing-8\`. A page needs few text sizes: one
+  or two for headings, \`--lt-font-size-m\` for text and one smaller size.
+- **Dialog.** Do not open a dialog from a dialog. Put the second question in
+  the first, or close the first before the next opens.`
 
 const TOKENS = `## 3. Tokens
 

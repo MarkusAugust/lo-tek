@@ -8,8 +8,6 @@ import ScreenReaderContract from "../../../components/ScreenReaderContract.astro
 
 Shows what state something is in. For a topic or a filter, use [Tag](../tag/).
 
-A badge is for what the user must notice. Without a colour it is quiet, and a colour marks what the user has to act on or should know about. In a list where every row is as expected, those rows need no badge, so the one that differs stands out.
-
 ## How to use it
 
 <Example recipe
@@ -67,6 +65,8 @@ fun FlowContent.badges() {
 | `success` | `success` | Completed, approved, active |
 | `warning` | `warning` | Needs attention, but is not an error |
 | `danger` | `danger` | Rejected, expired, critical |
+
+A badge is for what the user must notice. In a list where every row is as expected, those rows need no badge, so the one that differs stands out.
 
 ## In a list
 
