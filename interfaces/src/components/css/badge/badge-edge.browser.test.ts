@@ -44,6 +44,7 @@ describe("a badge without a colour", () => {
           style(surface).backgroundColor,
         )
         expect(style(badge).boxShadow).toContain(style("edge").color)
+        expect(style(badge).boxShadow).toContain("inset")
         expect(style("edge").color).not.toBe(style(surface).backgroundColor)
       }
     })

@@ -388,7 +388,7 @@ fun HTML.recoveriesPage(content: FlowContent.() -> Unit) {
                 main {
                   display: flex;
                   flex-direction: column;
-                  gap: var(--lt-spacing-4);
+                  gap: var(--lt-spacing-6);
                   padding: var(--lt-spacing-5);
                 }
                 .bar {
