@@ -7,6 +7,7 @@ import {
   mount,
   waitForPaint,
 } from "../../../testing/a11y"
+import { pixel } from "../../../testing/pixel"
 import { skeleton } from "./skeleton"
 
 import "../../../tokens/tokens.css"
@@ -28,6 +29,44 @@ describe("lt-skeleton", () => {
     )
 
     expect(circle.borderRadius).toMatch(/50%|9999px/)
+  })
+
+  // A text line as low as the letters, stacked under another, was a third
+  // shorter than the paragraph that took its place, and the page jumped
+  // when the text came. The line takes the height of a line of text, and
+  // the bar in it is as thick as before.
+  it("takes the height of a line of text in the text variant", async () => {
+    mount(`
+      <div class="lt-skeleton" data-variant="text" id="line" aria-hidden="true" style="--lt-skeleton-animation: none"></div>
+      <p id="paragraph" style="margin: 0; font-size: var(--lt-font-size-m); line-height: var(--lt-line-height-default)">Sector 9</p>
+    `)
+    const line = document.getElementById("line") as HTMLElement
+    const paragraph = document.getElementById("paragraph") as HTMLElement
+    await waitForPaint()
+
+    const height = line.getBoundingClientRect().height
+    expect(height).toBeCloseTo(paragraph.getBoundingClientRect().height, 1)
+    // The bar is as thick as the letters: the page shows over and under it.
+    const page = await pixel(document.body, 0.99, 0.01)
+    const gap = (height - Number.parseFloat(getComputedStyle(paragraph).fontSize)) / 2
+    expect(await pixel(line, 0.5, (gap - 1.5) / height)).toEqual(page)
+    expect(await pixel(line, 0.5, (height - gap + 1.5) / height)).toEqual(page)
+    expect(await pixel(line, 0.5, 0.5)).not.toEqual(page)
+  })
+
+  // A page that wants no shimmer turns it off, and the surface is then
+  // even all the way, with no highlight standing still in it.
+  it("stops the shimmer with --lt-skeleton-animation: none", async () => {
+    mount(`<div class="lt-skeleton" id="still" aria-hidden="true" style="--lt-skeleton-animation: none; inline-size: 200px"></div>`)
+    const still = document.getElementById("still") as HTMLElement
+    await waitForPaint()
+
+    expect(getComputedStyle(still).animationName).toBe("none")
+    const colours = await Promise.all(
+      [0.1, 0.5, 0.9].map((x) => pixel(still, x)),
+    )
+    expect(colours[1]).toEqual(colours[0])
+    expect(colours[2]).toEqual(colours[0])
   })
 
   it("applies --lt-skeleton-radius to the text lines too", () => {

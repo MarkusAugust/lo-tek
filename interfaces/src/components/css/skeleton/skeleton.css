@@ -17,14 +17,31 @@
     );
     background-size: 200% 100%;
     background-repeat: no-repeat;
-    animation: lt-skeleton-shimmer 1600ms ease-in-out infinite;
+    /* At rest the highlight is outside the box, so with the animation off
+       the surface is even. The keyframes say where it goes while it runs. */
+    background-position: 300% 0;
+    animation: var(
+      --lt-skeleton-animation,
+      lt-skeleton-shimmer 1600ms ease-in-out infinite
+    );
   }
 
-  /* The text lines are low, so the default radius is smaller. The variable
-     applies here too. */
+  /* A text line is as high as a line of text, so lines stacked in place of
+     a paragraph are as high as the paragraph, and the page does not jump
+     when the text comes. The bar is as thick as the letters, cut out of
+     the middle with its own rounded corners: `background-clip` would have
+     drawn it with square ones, since the radius belongs to the box. The bar
+     is low, so the default radius is smaller. The variable applies here
+     too. */
   .lt-skeleton[data-variant="text"] {
-    block-size: var(--lt-font-size-m);
+    font-size: var(--lt-font-size-m);
+    line-height: var(--lt-line-height-default);
+    block-size: 1lh;
     border-radius: var(--lt-skeleton-radius, var(--lt-spacing-0-5));
+    clip-path: inset(
+      calc((1lh - 1em) / 2) 0
+        round var(--lt-skeleton-radius, var(--lt-spacing-0-5))
+    );
   }
 
   .lt-skeleton[data-variant="circle"] {
@@ -57,6 +74,11 @@
       border: 1px solid GrayText;
       animation: none;
       background-image: none;
+    }
+
+    /* The cut would take the top and bottom of the border away. */
+    .lt-skeleton[data-variant="text"] {
+      clip-path: none;
     }
   }
 }
