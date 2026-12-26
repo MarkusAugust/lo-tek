@@ -15,7 +15,10 @@
  *   - every `lt-` class is in a stylesheet the package ships;
  *   - a package name appears only in tabs that have a build step, and a URL
  *     in those that do not;
- *   - a standalone component in an Astro tab has `transition:persist`.
+ *   - a standalone component in an Astro tab has `transition:persist`;
+ *   - no markup on any page or in any pattern has two filled buttons in one
+ *     form, dialog or card, or a button that says Submit, OK or Send
+ *     (`button-choice.ts`). A reader copies the examples.
  *
  * The last one is not pedantry. `import … from "@lo-tek/interfaces/dialog"`
  * in a `<script type="module">` does not resolve in a browser: without an
@@ -35,6 +38,7 @@ import {
   type Target,
   withoutComments,
 } from "../../interfaces/scripts/page-setup"
+import { buttonChoiceFaults } from "../../interfaces/scripts/button-choice"
 import recipes from "../generated/recipes.json"
 
 /**
@@ -579,6 +583,47 @@ if (pages === 0 || pages !== onDisk)
     `read ${pages} component pages from recipes.json, where the folder has ${onDisk}`,
   )
 
+/*
+ * How the buttons are chosen, in the markup of every page, the guides
+ * included, and in every pattern. The tabs for React, TypeScript and Kotlin
+ * are code, which the reader in `button-choice.ts` does not read.
+ */
+const MARKUP_TABS = new Set(["Plain HTML", "Datastar", "Astro"])
+let buttonPages = 0
+for (const page of recipes.pages) {
+  const blocks = [
+    ...page.tabs
+      .filter((t) => MARKUP_TABS.has(t.label))
+      .flatMap((t) => t.blocks.map((b) => b.code)),
+    ...page.examples.map((e) => e.code),
+    ...page.rest.map((b) => b.code),
+  ]
+  for (const block of blocks)
+    for (const fault of buttonChoiceFaults(block))
+      report(page.path.replace(/\.mdx$/, ""), fault)
+  buttonPages += 1
+}
+const PATTERNS = join(ROOT, "documentation/src/patterns")
+const patternFiles = readdirSync(PATTERNS).filter((f) => f.endsWith(".html"))
+let buttonPatterns = 0
+for (const file of patternFiles) {
+  for (const fault of buttonChoiceFaults(
+    readFileSync(join(PATTERNS, file), "utf8"),
+  ))
+    report(`patterns/${file}`, fault)
+  buttonPatterns += 1
+}
+if (buttonPages === 0 || buttonPages !== recipes.pages.length)
+  report(
+    "all pages",
+    `the buttons were read on ${buttonPages} pages, where recipes.json has ${recipes.pages.length}`,
+  )
+if (buttonPatterns === 0 || buttonPatterns !== patternFiles.length)
+  report(
+    "all pages",
+    `the buttons were read in ${buttonPatterns} patterns, where the folder has ${patternFiles.length}`,
+  )
+
 // Counted last, from what was checked, against what the file says has a
 // setup, so a change that checks no tab cannot pass for one that checked all.
 const withSetup = recipes.pages.reduce(
@@ -598,5 +643,5 @@ if (findings.length > 0) {
   process.exit(1)
 }
 console.log(
-  `The recipes on ${pages} component pages point at things that exist. The setup is right in ${setupTabs} tabs, and ${persisted} standalone components in the Astro tabs have transition:persist.`,
+  `The recipes on ${pages} component pages point at things that exist. The setup is right in ${setupTabs} tabs, ${persisted} standalone components in the Astro tabs have transition:persist, and the buttons are chosen well on ${buttonPages} pages and in ${buttonPatterns} patterns.`,
 )
