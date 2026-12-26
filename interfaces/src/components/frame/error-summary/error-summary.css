@@ -16,7 +16,12 @@
     line-height: var(--lt-line-height-default);
     color: var(--lt-color-neutral-text-strong);
     background: var(--lt-color-danger-surface);
-    border-inline-start: var(--lt-spacing-1) solid var(--lt-color-danger-text);
+    /* The surface says it, and a thin edge of the same family holds it
+       apart from the page. A thick stripe in the colour along one edge is
+       what generated pages are known by, and `--lt-error-summary-accent`
+       widens the edge at the start for a page that wants one. */
+    border: 1px solid var(--lt-color-danger-border);
+    border-inline-start-width: var(--lt-error-summary-accent, 1px);
     border-radius: var(--lt-error-summary-radius, var(--lt-spacing-1));
     /* The links repeat the errors at the fields, and often what the user
        typed, as an address with no space to break at. Without this a link
