@@ -506,14 +506,7 @@ export const KNOWN_DEVIATIONS: Deviation[] = [
   {
     engine: "firefox",
     at: "badge:read-the-list",
-    on: "li:nth-child(1)",
-    name: "Premium for February Paid",
-    seen: `Firefox 150, 2026-12-01: ${LISTITEM_NAMED}`,
-  },
-  {
-    engine: "firefox",
-    at: "badge:read-the-list",
-    on: "li:nth-child(2)",
+    on: "li:nth-child(3)",
     name: "Premium for March Overdue",
     seen: `Firefox 150, 2026-12-01: ${LISTITEM_NAMED}`,
   },
