@@ -140,7 +140,7 @@ const APPS: Record<string, App> = {
     posts: ["/theme"],
     async plain(page, expect) {
       await page.locator("label", { hasText: "Dark" }).click()
-      await press(page, "Keep it")
+      await press(page, "Use this theme")
       expect(
         (await page.locator("html").getAttribute("data-theme")) === "dark",
         "the choice is not kept",
