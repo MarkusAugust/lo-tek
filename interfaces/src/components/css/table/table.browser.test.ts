@@ -698,11 +698,17 @@ describe("choosing rows", () => {
 
     ;(get("#box") as HTMLInputElement).click()
     expect(surface("first")).not.toBe(plain)
-    // And not by colour alone.
+  })
+
+  // A line in the accent colour down the start of a row is what generated
+  // pages are known by. The surface and the ticked box say it; the line is
+  // left for high contrast, where the surface is gone.
+  it("draws no line at the start of a chosen row", () => {
+    ;(get("#box") as HTMLInputElement).click()
     expect(
       getComputedStyle(get("#first .lt-table__select"), "::after")
         .borderInlineStartWidth,
-    ).toBe("3px")
+    ).toBe("0px")
   })
 
   it("lets the box itself take the press, for Firefox with Shift", () => {
@@ -778,5 +784,22 @@ describe("what opens from an amount", () => {
     for (const box of [opened, ...opened.children])
       expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth)
     expect(getComputedStyle(opened).textAlign).toBe("start")
+  })
+})
+
+// The surface of the first row and the arrow say that a record is open, and
+// the content keeps the page's surface. A line down the start of all of it
+// is left for high contrast.
+describe("an open record", () => {
+  it("draws no line down its start", () => {
+    mount(`
+      <table class="lt-table"><tbody>
+        <tr><th scope="rowgroup" id="first"><details class="lt-table__opener" open><summary>LR-2079-0112</summary></details></th><td>4 March</td></tr>
+        <tr><td colspan="2"><div class="lt-table__content" id="content">Text</div></td></tr>
+      </tbody></table>
+    `)
+
+    expect(styleOf("#first").boxShadow).toBe("none")
+    expect(styleOf("#content").borderInlineStartWidth).toBe("0px")
   })
 })
