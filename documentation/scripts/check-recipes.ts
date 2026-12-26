@@ -595,26 +595,37 @@ if (pages === 0 || pages !== onDisk)
  *
  * The reader's count of buttons is compared with `writtenButtons()`, a
  * count of the text, so a reader that stops seeing buttons is red here.
+ * And every kind of source must have given buttons, so a filter that stops
+ * handing over the tabs, the blocks outside them, the examples or the
+ * site's files is red too. An Astro file's frontmatter is script, and is
+ * left out.
  */
 const MARKUP_LANGS = new Set(["html", "astro"])
 const isMarkup = (block: { lang: string | null }) =>
   MARKUP_LANGS.has(block.lang ?? "")
 let buttonsRead = 0
 let buttonsWritten = 0
-const readButtons = (where: string, markup: string) => {
+const buttonsFrom = { tabs: 0, examples: 0, rest: 0, site: 0 }
+const readButtons = (
+  kind: keyof typeof buttonsFrom,
+  where: string,
+  markup: string,
+) => {
   const choice = buttonChoice(markup)
   for (const fault of choice.faults) report(where, fault)
   buttonsRead += choice.buttons
+  buttonsFrom[kind] += choice.buttons
   buttonsWritten += writtenButtons(markup)
 }
 for (const page of recipes.pages) {
-  const blocks = [
-    ...page.tabs.flatMap((t) => t.blocks.filter(isMarkup).map((b) => b.code)),
-    ...page.examples.map((e) => e.code),
-    ...page.rest.filter(isMarkup).map((b) => b.code),
-  ]
-  for (const block of blocks)
-    readButtons(page.path.replace(/\.mdx$/, ""), block)
+  const where = page.path.replace(/\.mdx$/, "")
+  for (const tab of page.tabs)
+    for (const block of tab.blocks.filter(isMarkup))
+      readButtons("tabs", where, block.code)
+  for (const example of page.examples)
+    readButtons("examples", where, example.code)
+  for (const block of page.rest.filter(isMarkup))
+    readButtons("rest", where, block.code)
 }
 const SITE_FILES = [
   ...readdirSync(join(ROOT, "documentation/src/patterns"))
@@ -628,7 +639,17 @@ const SITE_FILES = [
   ),
 ]
 for (const file of SITE_FILES)
-  readButtons(file, readFileSync(join(ROOT, "documentation/src", file), "utf8"))
+  readButtons(
+    "site",
+    file,
+    readFileSync(join(ROOT, "documentation/src", file), "utf8").replace(
+      /^---\n[\s\S]*?\n---\n/,
+      "",
+    ),
+  )
+for (const [kind, count] of Object.entries(buttonsFrom))
+  if (count === 0)
+    report("all pages", `the reader of buttons found no button in the ${kind}`)
 if (buttonsRead === 0 || buttonsRead !== buttonsWritten)
   report(
     "all pages",

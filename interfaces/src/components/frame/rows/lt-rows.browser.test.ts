@@ -130,9 +130,9 @@ describe("rows that open, without the web component", () => {
     expect(surface("C")).toBe(surface("A"))
   })
 
-  // Open and chosen look the same on a stripe and off it. Under the mouse
-  // a record is grey, and a darker grey on a stripe, so on both it differs
-  // from what it was.
+  // Open, chosen and under the mouse look the same on a stripe and off it.
+  // Under the mouse a record in a striped table is a darker grey than the
+  // stripe, so on both it differs from what it was.
   for (const state of ["open", "chosen", "under the mouse"])
     it(`shows over the stripe that a record is ${state}`, async () => {
       const box = (id: string) =>
@@ -160,8 +160,8 @@ describe("rows that open, without the web component", () => {
       if (state === "under the mouse") {
         expect(colours[0]).not.toBe(before[0])
         expect(colours[1]).not.toBe(before[1])
-        expect(colours[1]).not.toBe(colours[0])
-      } else expect(colours[1]).toBe(colours[0])
+      }
+      expect(colours[1]).toBe(colours[0])
     })
 
   it("is not gone beside something in a flex row", () => {

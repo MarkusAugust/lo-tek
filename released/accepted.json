@@ -21,11 +21,11 @@
   },
   {
     "fault": "promise › ts › released/ts/index.ts:263: Property '--lt-font-size-xxs' does not exist on type '{ readonly \"--lt-font-size-reference\": \"16px\"; readonly \"--lt-font-size-xs\": \"0.75rem\"; readonly \"--lt-font-size-s\": \"0.875rem\"; readonly \"--lt-font-size-m\": \"1rem\"; readonly \"--lt-font-size-l\": \"1.125rem\"; ... 28 more ...; readonly \"--lt-icon-clock\": \"url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv...'. Did you mean '--lt-font-size-xs'?",
-    "reason": "Removed before 1.0: a size under 12 pixels is too small to read, and only the documentation site used it."
+    "reason": "Removed before 1.0: no component used it, and text under 12 pixels is hard to read."
   },
   {
     "fault": "promise › ts › released/ts/index.ts:2125: Type '\"--lt-font-size-xxs\"' is not assignable to type 'CssToken'. Did you mean '\"--lt-font-size-xs\"'?",
-    "reason": "Removed before 1.0: a size under 12 pixels is too small to read, and only the documentation site used it."
+    "reason": "Removed before 1.0: no component used it, and text under 12 pixels is hard to read."
   },
   {
     "fault": "promise › ts › released/ts/index.ts:3392: Namespace '\"@lo-tek/interfaces/dist/index\"' has no exported member 'NonInfoBadgeColor'.",
@@ -53,11 +53,11 @@
   },
   {
     "fault": "promise › ts › released/ts/tokens.ts:39: Property '--lt-font-size-xxs' does not exist on type '{ readonly \"--lt-font-size-reference\": \"16px\"; readonly \"--lt-font-size-xs\": \"0.75rem\"; readonly \"--lt-font-size-s\": \"0.875rem\"; readonly \"--lt-font-size-m\": \"1rem\"; readonly \"--lt-font-size-l\": \"1.125rem\"; ... 28 more ...; readonly \"--lt-icon-clock\": \"url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv...'. Did you mean '--lt-font-size-xs'?",
-    "reason": "Removed before 1.0: a size under 12 pixels is too small to read, and only the documentation site used it."
+    "reason": "Removed before 1.0: no component used it, and text under 12 pixels is hard to read."
   },
   {
     "fault": "promise › ts › released/ts/tokens.ts:285: Type '\"--lt-font-size-xxs\"' is not assignable to type 'CssToken'. Did you mean '\"--lt-font-size-xs\"'?",
-    "reason": "Removed before 1.0: a size under 12 pixels is too small to read, and only the documentation site used it."
+    "reason": "Removed before 1.0: no component used it, and text under 12 pixels is hard to read."
   },
   {
     "fault": "promise › cases › badge({\"color\":\"info\"}): data-color is new, \"info\"",
@@ -81,7 +81,7 @@
   },
   {
     "fault": "promise › names › variables › --lt-font-size-xxs: was released, is gone",
-    "reason": "Removed before 1.0: a size under 12 pixels is too small to read, and only the documentation site used it."
+    "reason": "Removed before 1.0: no component used it, and text under 12 pixels is hard to read."
   },
   {
     "fault": "promise › names › variables › --lt-term-accent-color: was released, is gone",

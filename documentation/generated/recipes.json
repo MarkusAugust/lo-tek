@@ -5279,6 +5279,8 @@
         "block",
         "text",
         "text",
+        "--lt-line-height-default",
+        "1em",
         "circle",
         "circle",
         "aria-hidden=\"true\"",

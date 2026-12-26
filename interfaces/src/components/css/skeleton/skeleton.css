@@ -26,9 +26,10 @@
     );
   }
 
-  /* A text line is as high as a line of text, so lines stacked in place of
-     a paragraph are as high as the paragraph, and the page does not jump
-     when the text comes. The bar is as thick as the letters, cut out of
+  /* A text line is as high as a line at the default line height, so lines
+     in place of text in a table or a field are as high as that text, and
+     the page does not jump when it comes. A paragraph's line height is
+     larger. The bar is 1em high, cut out of
      the middle with its own rounded corners: `background-clip` would have
      drawn it with square ones, since the radius belongs to the box. The bar
      is low, so the default radius is smaller. The variable applies here

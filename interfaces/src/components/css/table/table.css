@@ -126,23 +126,20 @@
     background: var(--lt-color-neutral-surface);
   }
 
-  /* Under the mouse a row is grey, and a darker grey on a stripe, so it
-     differs from the stripe. The accent's surface is for a row that is
-     chosen or open, and those rules come after these and weigh as much, so
-     they keep it under the mouse. `:where()` keeps the stripe out of the
-     weight. */
+  /* Under the mouse a row is grey. In a striped table grey is the
+     stripe's own colour, so every row there has a tenth of the text colour
+     mixed in: darker in a light theme and lighter in a dark one, and in
+     both it differs from the stripes on each side. The accent's surface is for a row
+     that is chosen or open, and those rules come after these and weigh as
+     much, so they keep it under the mouse. `:where()` keeps the stripe out
+     of the weight. */
   .lt-table[data-hoverable] > tbody > tr:hover {
     background: var(--lt-color-neutral-surface);
   }
 
   .lt-table[data-hoverable]
     > tbody
-    > tr:where(
-      .lt-table[data-variant="striped"] > tbody > :nth-child(even),
-      .lt-table[data-variant="striped"]
-        > tbody:nth-of-type(even):has(> tr > * > .lt-table__opener)
-        > :first-child
-    ):hover {
+    > tr:where(.lt-table[data-variant="striped"] > tbody > *):hover {
     background: color-mix(
       in srgb,
       var(--lt-color-neutral-surface),

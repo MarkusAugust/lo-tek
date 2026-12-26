@@ -147,4 +147,18 @@ describe("buttonChoiceFaults", () => {
     expect(buttonChoice(markup).buttons).toBe(5)
     expect(writtenButtons(markup)).toBe(5)
   })
+
+  it("takes primary, the default, as no variant", () => {
+    for (const second of [
+      '<button class="lt-button" data-variant="primary">Order the job</button>',
+      '<button {...lt.button({ variant: "primary" })}>Order the job</button>',
+    ])
+      expect(
+        buttonChoiceFaults(
+          `<form><button class="lt-button">Save the job</button>${second}</form>`,
+        ),
+      ).toEqual([
+        "a form has more than one lt-button without data-variant, so the main action is not clear",
+      ])
+  })
 })

@@ -69,11 +69,19 @@ const classes = (attributes: string) => [
   ...spreads(attributes).map((s) => `lt-${s.name}`),
 ]
 
-const hasVariant = (attributes: string) =>
-  attribute(attributes, "data-variant") !== undefined ||
-  spreads(attributes).some(
-    (s) => s.name === "button" && /\bvariant\s*:/.test(s.options),
+/** A variant other than `primary`, which is the default and filled. */
+const hasVariant = (attributes: string) => {
+  const written = attribute(attributes, "data-variant")
+  return (
+    (written !== undefined && written.toLowerCase() !== "primary") ||
+    spreads(attributes).some(
+      (s) =>
+        s.name === "button" &&
+        /\bvariant\b/.test(s.options) &&
+        !/\bvariant\s*:\s*["']primary["']/.test(s.options),
+    )
   )
+}
 
 const text = (html: string) =>
   html

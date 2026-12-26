@@ -58,8 +58,11 @@ look generated. What to do is said in each.
   and no stripe at the start.** The border has the colour of the family,
   and a toast with a colour has that family's surface, as an alert has.
   `--lt-alert-accent`, `--lt-toast-accent` and `--lt-error-summary-accent`
-  set the width of the start edge, which is 1px. What to do: nothing, or
-  set one of them to `var(--lt-spacing-1)` to get the stripe back.
+  set the width of the start edge, which is 1px. What to do: nothing. For
+  the stripe as it was, set one of them to `var(--lt-spacing-1)` and
+  `border-inline-start-color` to the colour it had: the family's `-text`
+  colour, as `--lt-color-success-text`, and `--lt-color-accent-border` for
+  an info alert.
 - **A heading with `data-size="xs"` is written in the case it is written
   in,** without capitals and spacing between the letters. What to do: write
   the text in capitals where that is what you want.
@@ -71,15 +74,19 @@ look generated. What to do is said in each.
   and a row under the mouse is grey.** The surface, the ticked box and the
   arrow say it. In high contrast, where the surfaces are gone, the line is
   drawn in `Highlight`. A row under the mouse in a table with
-  `data-hoverable` is `--lt-color-neutral-surface`, and a little darker on
-  a stripe; a chosen or open row keeps the accent's surface. What to do:
+  `data-hoverable` is `--lt-color-neutral-surface`, and in a striped table
+  that grey with a tenth of `--lt-color-neutral-text` in it, so it differs
+  from the stripes; a chosen or open row keeps
+  the accent's surface. What to do:
   nothing.
 - **`--lt-font-size-xxs` and the Tailwind class `text-lt-xxs` are gone.**
-  A size under 12 pixels is too small to read, and nothing in LO-TEK used
-  it. What to do: use `--lt-font-size-xs`.
+  No component used it, and text under 12 pixels is hard to read. What to
+  do: use `--lt-font-size-xs`, or a size of your own.
 
 ### Added
 
+- **`--lt-toast-accent` and `--lt-error-summary-accent` set the width of
+  the start edge,** as `--lt-alert-accent` does for an alert.
 - **`--lt-avatar-text` and `--lt-avatar-surface` set an avatar's colours,
   and `--lt-navigation-current-color` the line under the current place in a
   navigation.**
@@ -98,8 +105,9 @@ look generated. What to do is said in each.
   also disabled has a ring of `currentColor`, so it can be told from one
   that is not checked.
 - **A skeleton line with `data-variant="text"` is as high as a line of
-  text,** with the bar as high as the letters, so the content does not jump
-  when it comes. The shimmer starts outside the bar.
+  text at `--lt-line-height-default`,** with a bar `1em` high, so a table
+  or a field does not jump when the content comes. With the shimmer
+  stopped, the bar is even, with no highlight standing in it.
 - **The title of a card with `data-interactive` has the colour of a link.**
 - **The examples and the rulebooks for coding agents choose as the pages
   advise.** One button without a variant in a form, a dialog or a card,
