@@ -49,7 +49,7 @@
       <form class="lt-search-row" id="search" role="search">
         <label class="lt-label lt-sr-only" for="q">Search floors</label>
         <input class="lt-input lt-search" id="q" name="q" type="search" placeholder="Search floors">
-        <button class="lt-button" type="submit">Search</button>
+        <button class="lt-button" data-variant="secondary" type="submit">Search</button>
       </form>
 
       <div class="filters" role="group" aria-labelledby="filters">
@@ -63,10 +63,38 @@
       <p class="lt-sr-only" role="status" id="matches"></p>
 
       <!-- The four states. The script shows one of them at a time. -->
+      <!-- While the floors load, the table's own shape, with a line in each cell. -->
       <div data-state="loading" aria-hidden="true">
-        <div class="lt-skeleton" data-variant="text"></div>
-        <div class="lt-skeleton" data-variant="text"></div>
-        <div class="lt-skeleton" data-variant="text"></div>
+        <table class="lt-table">
+          <thead>
+            <tr>
+              <th scope="col">Floor</th>
+              <th scope="col">Above the water</th>
+              <th scope="col" data-align="end">Rent</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row"><div class="lt-skeleton" data-variant="text"></div></th>
+              <td><div class="lt-skeleton" data-variant="text"></div></td>
+              <td data-align="end"><div class="lt-skeleton" data-variant="text"></div></td>
+              <td><div class="lt-skeleton" data-variant="text"></div></td>
+            </tr>
+            <tr>
+              <th scope="row"><div class="lt-skeleton" data-variant="text"></div></th>
+              <td><div class="lt-skeleton" data-variant="text"></div></td>
+              <td data-align="end"><div class="lt-skeleton" data-variant="text"></div></td>
+              <td><div class="lt-skeleton" data-variant="text"></div></td>
+            </tr>
+            <tr>
+              <th scope="row"><div class="lt-skeleton" data-variant="text"></div></th>
+              <td><div class="lt-skeleton" data-variant="text"></div></td>
+              <td data-align="end"><div class="lt-skeleton" data-variant="text"></div></td>
+              <td><div class="lt-skeleton" data-variant="text"></div></td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       <div data-state="found" hidden>

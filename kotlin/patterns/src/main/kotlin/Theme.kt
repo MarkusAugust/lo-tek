@@ -89,7 +89,7 @@ fun FlowContent.themePicker(theme: String?) {
             }
         }
         // With the script, the choice is sent when it is made.
-        noScript { button { lt(Lt.button()); +"Keep it" } }
+        noScript { button { lt(Lt.button()); +"Use this theme" } }
     }
     script(type = "module") { unsafe { +KEEP } }
 }

@@ -112,7 +112,7 @@ fun FlowContent.fixerField(order: Order, fault: String?) {
             lt(Lt.input(type = InputType.EMAIL), field.control)
             checkedWhenLeft("fixer", order.fixer)
         }
-        p { lt(Lt.helpText(), field.help); +"The board writes to the fixer, never to the crew." }
+        p { lt(Lt.helpText(), field.help); +"The board writes here when a crew takes the job." }
         if (fault != null) p { lt(Lt.errorText(), field.error); +fault }
     }
 }

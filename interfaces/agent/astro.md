@@ -347,14 +347,14 @@ import "@lo-tek/interfaces/badge.css"
 ---
 
 <button {...lt.button({ variant: "secondary" })}>Save draft</button>
-<span {...lt.badge({ color: "success" })}>Approved</span>
+<span {...lt.badge({ color: "danger" })}>Overdue</span>
 ```
 
 Runs at build time. Out comes plain HTML:
 
 ```html
 <button class="lt-button" data-variant="secondary">Save draft</button>
-<span class="lt-badge" data-color="success">Approved</span>
+<span class="lt-badge" data-color="danger">Overdue</span>
 ```
 
 **Never a class beside a builder function:**
@@ -406,7 +406,7 @@ const fixer = lt.field({ id: "fixer", required: "symbol", help: true, error: tru
 
 <label {...fixer.label}>Fixer's address</label>
 <input {...lt.input({ type: "email" })} {...fixer.control} name="fixer" required />
-<p {...lt.helpText()} {...fixer.help}>The board writes to the fixer, never to the crew.</p>
+<p {...lt.helpText()} {...fixer.help}>The board writes here when a crew takes the job.</p>
 <p {...lt.errorText()} {...fixer.error}>Enter the fixer's address, for example fixer@relay.example.</p>
 ```
 

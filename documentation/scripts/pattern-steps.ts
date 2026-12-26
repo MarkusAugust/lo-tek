@@ -713,7 +713,7 @@ export async function workingTableServer(
   // 0 recoveries" after one had been released.
   const release = async () => {
     await page.getByLabel(`Choose LR-2079-0123`).check()
-    await page.getByRole("button", { name: "Release the chosen" }).click()
+    await page.getByRole("button", { name: "Release the chosen recoveries" }).click()
   }
   const told = {
     alert: () => notReleased(page).isVisible(),
@@ -882,7 +882,7 @@ export async function workingTable(page: Page, open: Open, expect: Expect) {
     first: (await table.locator("tbody summary").first().textContent())?.trim(),
     chosen: await table.locator("tbody .lt-checkbox:checked").count(),
     says: (await page.locator("#chosen").textContent())?.trim(),
-    can: await button("Release the chosen").isEnabled(),
+    can: await button("Release the chosen recoveries").isEnabled(),
   })
   const is = (when: string, rows: number, first: string, chosen: number) =>
     becomes(expect, when, state, {
@@ -999,7 +999,7 @@ export async function workingTable(page: Page, open: Open, expect: Expect) {
   // With no answer, nothing is released, the choice stays, and it says so.
   await box(ref(23)).check()
   await offline(page, true)
-  await button("Release the chosen").click()
+  await button("Release the chosen recoveries").click()
   await becomes(
     expect,
     "released with no network, the alert",
@@ -1012,7 +1012,7 @@ export async function workingTable(page: Page, open: Open, expect: Expect) {
 
   // Releasing says so, and the focus has somewhere to be.
   await box(ref(23)).check()
-  await button("Release the chosen").click()
+  await button("Release the chosen recoveries").click()
   await says("released one", "Released 1 recovery")
   await is("released one", 23, ref(19), 0)
   await focusIs("released one", "Choose all the recoveries")
@@ -1061,7 +1061,7 @@ export async function workingTable(page: Page, open: Open, expect: Expect) {
 
   // An empty register is not a search without matches.
   await page.locator("thead .lt-table__select").click()
-  await button("Release the chosen").click()
+  await button("Release the chosen recoveries").click()
   await says("released the rest", "Released 23 recoveries")
   await becomes(
     expect,

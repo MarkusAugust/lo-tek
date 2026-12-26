@@ -15,7 +15,7 @@ A frame around content that belongs together, such as one claim in a list of cla
 <div class="lt-card">
   <h3 class="lt-card__title">Runner's policy AV-2079-0233</h3>
   <p>Taken out 4 March. Premium EB 1,200 a month.</p>
-  <span class="lt-badge" data-color="success">Active</span>
+  <span class="lt-badge" data-color="warning">Renewal due 1 April</span>
 </div>
 
 <div class="lt-card" data-variant="filled">
@@ -60,7 +60,7 @@ fun FlowContent.policies() {
         lt(Lt.card())
         h3 { lt(Lt.card.title); +"Runner's policy AV-2079-0233" }
         p { +"Taken out 4 March. Premium EB 1,200 a month." }
-        span { lt(Lt.badge(color = BadgeColor.SUCCESS)); +"Active" }
+        span { lt(Lt.badge(color = BadgeColor.WARNING)); +"Renewal due 1 April" }
     }
     div {
         lt(Lt.card(variant = CardVariant.FILLED))

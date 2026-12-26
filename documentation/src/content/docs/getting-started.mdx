@@ -50,7 +50,7 @@ The examples below do this and write the same small form, so you only need the o
             </label>
             <input class="lt-input" id="fixer" name="fixer" type="email" required>
             <p class="lt-help-text">
-              The board writes to the fixer, never to the crew.
+              The board writes here when a crew takes the job.
             </p>
           </lt-field>
           <button class="lt-button">Order the job</button>
@@ -91,7 +91,7 @@ The examples below do this and write the same small form, so you only need the o
             required
           />
           <p {...lt.helpText()} {...fixer.help}>
-            The board writes to the fixer, never to the crew.
+            The board writes here when a crew takes the job.
           </p>
           <button {...lt.button()}>Order the job</button>
         </form>
@@ -122,7 +122,7 @@ The examples below do this and write the same small form, so you only need the o
       <label {...fixer.label}>Fixer's address</label>
       <input {...lt.input({ type: "email" })} {...fixer.control} name="fixer" required />
       <p {...lt.helpText()} {...fixer.help}>
-        The board writes to the fixer, never to the crew.
+        The board writes here when a crew takes the job.
       </p>
       <button {...lt.button()}>Order the job</button>
     </form>
@@ -162,7 +162,7 @@ The examples below do this and write the same small form, so you only need the o
             </label>
             <input class="lt-input" id="fixer" name="fixer" type="email" required>
             <p class="lt-help-text">
-              The board writes to the fixer, never to the crew.
+              The board writes here when a crew takes the job.
             </p>
           </lt-field>
           <button class="lt-button">Order the job</button>
@@ -207,7 +207,7 @@ The examples below do this and write the same small form, so you only need the o
                 }
                 p {
                     lt(Lt.helpText(), fixer.help)
-                    +"The board writes to the fixer, never to the crew."
+                    +"The board writes here when a crew takes the job."
                 }
                 button { lt(Lt.button()); +"Order the job" }
             }
@@ -238,7 +238,7 @@ The examples below do this and write the same small form, so you only need the o
         </label>
         <input class="lt-input" id="fixer" name="fixer" type="email" value="{{.Fixer}}" required>
         <p class="lt-help-text">
-          The board writes to the fixer, never to the crew.
+          The board writes here when a crew takes the job.
         </p>
       </lt-field>
       <button class="lt-button">Order the job</button>

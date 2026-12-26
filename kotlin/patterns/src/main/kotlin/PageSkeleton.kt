@@ -95,7 +95,7 @@ private fun FlowContent.incidents() = section {
             span { lt(Lt.badge(color = BadgeColor.WARNING)); +"Crews on the way" }
         }
         incident("Someone on the wire in sector 3", "Reported 2 March 2079. Incident LAT-0409. It was us.") {
-            span { lt(Lt.badge(color = BadgeColor.SUCCESS)); +"False alarm" }
+            span { lt(Lt.badge()); +"False alarm" }
         }
     }
 }

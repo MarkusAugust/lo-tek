@@ -98,7 +98,7 @@ fun FlowContent.floorList(search: Search, floors: List<Floor>?) {
         }
 
         // First of the form's buttons, so Enter in the field presses this one.
-        button { lt(Lt.button()); type = ButtonType.submit; +"Search" }
+        button { lt(Lt.button(variant = ButtonVariant.SECONDARY)); type = ButtonType.submit; +"Search" }
 
         // What was chosen before goes along with the next press.
         for (status in search.statuses) hiddenInput(name = "status") { value = status }

@@ -477,7 +477,7 @@ gives writes no attribute.
 Every enum has `value`, the text in the HTML, and `of(text)`, which gives the
 constant, or `null` for a text that is not allowed. A value from a request
 goes through `of` with a fallback:
-`ButtonVariant.of(text) ?: ButtonVariant.PRIMARY`, never `!!`, which throws
+`ButtonVariant.of(text) ?: ButtonVariant.SECONDARY`, never `!!`, which throws
 without saying what the text was.
 
 kotlinx.html has an `InputType` of its own. Import `no.lotek.InputType` by

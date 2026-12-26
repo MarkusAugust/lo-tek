@@ -471,12 +471,12 @@ It is made for templates. Comments, `<script>` and `<style>` are skipped, and
 give no false findings:
 
 ```html
-<button class="lt-button {{.Extra}}">Send</button>
-<button class="lt-button" data-variant="{{.Variant}}">Send</button>
+<button class="lt-button {{.Extra}}">Save the job</button>
+<button class="lt-button" data-variant="{{.Variant}}">Save the job</button>
 <span class="lt-badge" data-color="{% if x %}danger{% endif %}">1</span>
-<button class="lt-button" data-variant="<?= $variant ?>">Send</button>
-<button class="lt-button" data-variant="@variant">Send</button>
-<button class="lt-button" data-variant="<%= variant %>">Send</button>
+<button class="lt-button" data-variant="<?= $variant ?>">Save the job</button>
+<button class="lt-button" data-variant="@variant">Save the job</button>
+<button class="lt-button" data-variant="<%= variant %>">Save the job</button>
 ```
 
 When the code produces the HTML as strings, there is no file to check. Then
