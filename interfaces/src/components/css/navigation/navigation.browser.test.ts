@@ -583,3 +583,14 @@ describe("navigation()", () => {
     })
   })
 })
+
+// The line under the place the user is at takes its colour from a
+// variable, so a page can make it quieter than the accent.
+describe("the place the user is at", () => {
+  it("draws its line in --lt-navigation-current-color", () => {
+    mount(HEADER(' style="--lt-navigation-current-color: rgb(1, 2, 3)"'))
+    const line = getComputedStyle(get("incidents"), "::before")
+
+    expect(line.borderBlockEndColor).toBe("rgb(1, 2, 3)")
+  })
+})
