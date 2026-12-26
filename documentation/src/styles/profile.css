@@ -92,6 +92,9 @@
    * extra request.
    */
   --profile-font-text: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  /* The size of the labels in the printout, smaller than any LO-TEK gives a
+     component. */
+  --profile-font-size-xxs: 0.625rem;
 
   --profile-rule: var(--lt-spacing-px) solid var(--lt-color-neutral-border);
   --profile-rule-subtle: var(--lt-spacing-px) solid
@@ -202,7 +205,7 @@
 /* A label in the printout: small, capitals, tracked, in the data face. */
 .profile-label {
   font-family: var(--profile-font-data);
-  font-size: var(--lt-font-size-xxs);
+  font-size: var(--profile-font-size-xxs);
   font-weight: 400;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -268,7 +271,7 @@
 
 .profile-plate__count {
   margin: 0;
-  font-size: var(--lt-font-size-xxs);
+  font-size: var(--profile-font-size-xxs);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: inherit;

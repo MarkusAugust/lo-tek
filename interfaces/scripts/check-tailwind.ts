@@ -74,8 +74,11 @@ const expected: [className: string, contains: string][] = [
   // One colour as text as well, so the namespace does not only work for backgrounds.
   ["text-lt-accent-text", "var(--lt-color-accent-text)"],
   ["border-lt-neutral-border", "var(--lt-color-neutral-border)"],
-  ["text-lt-xxs", "var(--lt-font-size-xxs)"],
   ["text-lt-mega", "var(--lt-font-size-mega)"],
+  // A weight and a line height, so a page's own text can match the
+  // components' without a value written by hand.
+  ["font-lt-semibold", "var(--lt-font-weight-semibold)"],
+  ["leading-lt-default", "var(--lt-line-height-default)"],
   ["max-w-lt-aside", "384px"],
   ["shadow-lt-overlay", "var(--lt-shadow-overlay)"],
 ]

@@ -258,7 +258,7 @@
 
   .sidebar-content .group-label span {
     font-family: var(--profile-font-data);
-    font-size: var(--lt-font-size-xxs);
+    font-size: var(--profile-font-size-xxs);
     font-weight: 400;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -329,7 +329,7 @@
 
   .right-sidebar-panel h2 {
     font-family: var(--profile-font-data);
-    font-size: var(--lt-font-size-xxs);
+    font-size: var(--profile-font-size-xxs);
     font-weight: 400;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -587,7 +587,7 @@
   .sl-markdown-content table:not(.not-content, .not-content *) th {
     border-bottom: var(--profile-rule);
     font-family: var(--profile-font-data);
-    font-size: var(--lt-font-size-xxs);
+    font-size: var(--profile-font-size-xxs);
     font-weight: 500;
     letter-spacing: 0.1em;
     text-transform: uppercase;
