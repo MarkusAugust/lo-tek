@@ -1,5 +1,9 @@
 import { describe, expect, it } from "bun:test"
-import { buttonChoiceFaults } from "./button-choice"
+import {
+  buttonChoice,
+  buttonChoiceFaults,
+  writtenButtons,
+} from "./button-choice"
 
 describe("buttonChoiceFaults", () => {
   it("lets one filled button in a form through, beside others with a variant", () => {
@@ -72,5 +76,75 @@ describe("buttonChoiceFaults", () => {
         `<form><button>Send</button><button>OK</button></form>`,
       ),
     ).toEqual([])
+  })
+
+  it("counts a dialog's body and its footer together", () => {
+    expect(
+      buttonChoiceFaults(`<dialog class="lt-dialog" aria-labelledby="t">
+        <div class="lt-dialog__body"><button class="lt-button" type="button">Call the fixer</button></div>
+        <form method="dialog" class="lt-dialog__footer"><button class="lt-button" value="close">Close the job</button></form>
+      </dialog>`),
+    ).toEqual([
+      "a dialog has more than one lt-button without data-variant, so the main action is not clear",
+    ])
+  })
+
+  it("reads what the browser writes on a submit input without a value", () => {
+    expect(
+      buttonChoiceFaults(`<input class="lt-button" type="submit">`),
+    ).toEqual(['a button says "Submit", which does not say what it does'])
+  })
+
+  it("reads tags in capitals", () => {
+    expect(
+      buttonChoiceFaults(`<BUTTON CLASS="lt-button">Send</BUTTON>`),
+    ).toEqual(['a button says "Send", which does not say what it does'])
+  })
+
+  it("reads past a template tag inside a tag", () => {
+    for (const inside of ["<?= $extra ?>", "<%= extra %>", "{{ .Extra }}"])
+      expect(
+        buttonChoiceFaults(`<button class="lt-button" ${inside}>Send</button>`),
+      ).toEqual(['a button says "Send", which does not say what it does'])
+  })
+
+  it("reads the classes from a builder function spread in Astro", () => {
+    expect(
+      buttonChoiceFaults(`<form>
+        <button {...lt.button()}>Save the job</button>
+        <button {...lt.button({ variant: "secondary" })}>Save a draft</button>
+        <button {...lt.button()}>Send</button>
+      </form>`),
+    ).toEqual([
+      'a button says "Send", which does not say what it does',
+      "a form has more than one lt-button without data-variant, so the main action is not clear",
+    ])
+  })
+
+  it("leaves a button in a comment alone", () => {
+    expect(
+      buttonChoiceFaults(`<form><button class="lt-button">Save the job</button>
+        <!-- <button class="lt-button">Send</button> --></form>`),
+    ).toEqual([])
+  })
+
+  it("takes a variant written by a template or by Datastar as written", () => {
+    expect(
+      buttonChoiceFaults(`<form><button class="lt-button">Save the job</button>
+        <button class="lt-button" {{if .Draft}}data-variant="secondary"{{end}}>Save a draft</button>
+        <button class="lt-button" data-attr:data-variant="$draft ? 'secondary' : 'ghost'">Keep it</button>
+      </form>`),
+    ).toEqual([])
+  })
+
+  it("counts every button it reads, as many as the text names", () => {
+    const markup = `<form><button class="lt-button">Save</button>
+      <BUTTON CLASS="lt-button" <?= $x ?>>Send</BUTTON>
+      <input class='lt-button' type="submit"><a class=lt-button href="/x">Open</a>
+      <button {...lt.button()}>Order</button>
+      <!-- <button class="lt-button">Gone</button> -->
+      <span class="lt-button-row">Not one</span></form>`
+    expect(buttonChoice(markup).buttons).toBe(5)
+    expect(writtenButtons(markup)).toBe(5)
   })
 })

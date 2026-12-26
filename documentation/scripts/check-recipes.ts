@@ -30,7 +30,10 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { buttonChoiceFaults } from "../../interfaces/scripts/button-choice"
+import {
+  buttonChoice,
+  writtenButtons,
+} from "../../interfaces/scripts/button-choice"
 import {
   BUILDER_CLASSES,
   checkSetup,
@@ -585,43 +588,51 @@ if (pages === 0 || pages !== onDisk)
 
 /*
  * How the buttons are chosen, in the markup of every page, the guides
- * included, and in every pattern. The tabs for React, TypeScript and Kotlin
- * are code, which the reader in `button-choice.ts` does not read.
+ * included, in every pattern, and in the Astro files of the site's own
+ * pages and demos. A code block is read when it is `html` or `astro`, in
+ * any tab, the "Go and PHP" tab included, or outside the tabs; the reader
+ * in `button-choice.ts` does not read TypeScript, JSX or Kotlin.
+ *
+ * The reader's count of buttons is compared with `writtenButtons()`, a
+ * count of the text, so a reader that stops seeing buttons is red here.
  */
-const MARKUP_TABS = new Set(["Plain HTML", "Datastar", "Astro"])
-let buttonPages = 0
+const MARKUP_LANGS = new Set(["html", "astro"])
+const isMarkup = (block: { lang: string | null }) =>
+  MARKUP_LANGS.has(block.lang ?? "")
+let buttonsRead = 0
+let buttonsWritten = 0
+const readButtons = (where: string, markup: string) => {
+  const choice = buttonChoice(markup)
+  for (const fault of choice.faults) report(where, fault)
+  buttonsRead += choice.buttons
+  buttonsWritten += writtenButtons(markup)
+}
 for (const page of recipes.pages) {
   const blocks = [
-    ...page.tabs
-      .filter((t) => MARKUP_TABS.has(t.label))
-      .flatMap((t) => t.blocks.map((b) => b.code)),
+    ...page.tabs.flatMap((t) => t.blocks.filter(isMarkup).map((b) => b.code)),
     ...page.examples.map((e) => e.code),
-    ...page.rest.map((b) => b.code),
+    ...page.rest.filter(isMarkup).map((b) => b.code),
   ]
   for (const block of blocks)
-    for (const fault of buttonChoiceFaults(block))
-      report(page.path.replace(/\.mdx$/, ""), fault)
-  buttonPages += 1
+    readButtons(page.path.replace(/\.mdx$/, ""), block)
 }
-const PATTERNS = join(ROOT, "documentation/src/patterns")
-const patternFiles = readdirSync(PATTERNS).filter((f) => f.endsWith(".html"))
-let buttonPatterns = 0
-for (const file of patternFiles) {
-  for (const fault of buttonChoiceFaults(
-    readFileSync(join(PATTERNS, file), "utf8"),
-  ))
-    report(`patterns/${file}`, fault)
-  buttonPatterns += 1
-}
-if (buttonPages === 0 || buttonPages !== recipes.pages.length)
+const SITE_FILES = [
+  ...readdirSync(join(ROOT, "documentation/src/patterns"))
+    .filter((f) => f.endsWith(".html"))
+    .map((f) => `patterns/${f}`),
+  ...["components", "pages"].flatMap((folder) =>
+    readdirSync(join(ROOT, "documentation/src", folder), { recursive: true })
+      .map(String)
+      .filter((f) => f.endsWith(".astro"))
+      .map((f) => `${folder}/${f}`),
+  ),
+]
+for (const file of SITE_FILES)
+  readButtons(file, readFileSync(join(ROOT, "documentation/src", file), "utf8"))
+if (buttonsRead === 0 || buttonsRead !== buttonsWritten)
   report(
     "all pages",
-    `the buttons were read on ${buttonPages} pages, where recipes.json has ${recipes.pages.length}`,
-  )
-if (buttonPatterns === 0 || buttonPatterns !== patternFiles.length)
-  report(
-    "all pages",
-    `the buttons were read in ${buttonPatterns} patterns, where the folder has ${patternFiles.length}`,
+    `the reader of buttons found ${buttonsRead} buttons, where the text names ${buttonsWritten}`,
   )
 
 // Counted last, from what was checked, against what the file says has a
@@ -643,5 +654,5 @@ if (findings.length > 0) {
   process.exit(1)
 }
 console.log(
-  `The recipes on ${pages} component pages point at things that exist. The setup is right in ${setupTabs} tabs, ${persisted} standalone components in the Astro tabs have transition:persist, and the buttons are chosen well on ${buttonPages} pages and in ${buttonPatterns} patterns.`,
+  `The recipes on ${pages} component pages point at things that exist. The setup is right in ${setupTabs} tabs, ${persisted} standalone components in the Astro tabs have transition:persist, and ${buttonsRead} buttons on the pages, in the patterns and in the site's own files have one main action at most and none that says Submit, OK or Send.`,
 )
