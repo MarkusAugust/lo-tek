@@ -7,6 +7,7 @@ import {
   mount,
   waitForPaint,
 } from "../../../testing/a11y"
+import { color } from "../../../testing/color"
 import { card } from "./card"
 
 import "../../../tokens/tokens.css"
@@ -33,6 +34,18 @@ describe("lt-card", () => {
         <p>All attachments and messages.</p>
       </a>
     `)
+  })
+
+  // A card that is a link said so only under the mouse, with an edge in the
+  // accent colour. The title in the colour of a link says it before.
+  it("gives the title of a card that is a link the colour of a link", () => {
+    const title = (id: string) =>
+      getComputedStyle(
+        document.querySelector(`#${id} .lt-card__title`) as Element,
+      ).color
+
+    expect(title("clickable")).toBe(color("--lt-color-accent-text"))
+    expect(title("regular")).not.toBe(color("--lt-color-accent-text"))
   })
 
   it("lets a badge, a button and a link keep their own width, and stretches the paragraph", () => {

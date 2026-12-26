@@ -145,7 +145,6 @@
   --color-lt-warning-text-subtle: var(--lt-color-warning-text-subtle);
 
   /* Text sizes */
-  --text-lt-xxs: var(--lt-font-size-xxs);
   --text-lt-xs: var(--lt-font-size-xs);
   --text-lt-s: var(--lt-font-size-s);
   --text-lt-m: var(--lt-font-size-m);
@@ -153,6 +152,16 @@
   --text-lt-xl: var(--lt-font-size-xl);
   --text-lt-xxl: var(--lt-font-size-xxl);
   --text-lt-mega: var(--lt-font-size-mega);
+
+  /* Weights and line heights, so a page's own text matches the components' */
+  --font-weight-lt-regular: var(--lt-font-weight-regular);
+  --font-weight-lt-medium: var(--lt-font-weight-medium);
+  --font-weight-lt-semibold: var(--lt-font-weight-semibold);
+  --font-weight-lt-bold: var(--lt-font-weight-bold);
+  --leading-lt-default: var(--lt-line-height-default);
+  --leading-lt-heading: var(--lt-line-height-heading);
+  --leading-lt-article: var(--lt-line-height-article);
+  --leading-lt-compact: var(--lt-line-height-compact);
 
   /* Widths for page layout */
   --container-lt-xs: 100%;

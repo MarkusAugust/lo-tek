@@ -11,16 +11,16 @@ export const badgeColors = [
 ] as const
 
 export type BadgeColor = (typeof badgeColors)[number]
-export type NonInfoBadgeColor = Exclude<BadgeColor, "info">
+export type NonNeutralBadgeColor = Exclude<BadgeColor, "neutral">
 
 export type BadgeOptions = {
-  /** What the status means. Default: `info`. */
+  /** What the status means. Default: `neutral`. */
   color?: BadgeColor
 }
 
 export type BadgeAttributes = {
   class: typeof BADGE_CLASS
-  "data-color"?: NonInfoBadgeColor
+  "data-color"?: NonNeutralBadgeColor
 }
 
 /**
@@ -31,10 +31,10 @@ export type BadgeAttributes = {
  * ```
  */
 export const badge = Object.assign(
-  ({ color = "info" }: BadgeOptions = {}): BadgeAttributes =>
+  ({ color = "neutral" }: BadgeOptions = {}): BadgeAttributes =>
     attributes({
       class: BADGE_CLASS,
-      "data-color": color === "info" ? undefined : color,
+      "data-color": color === "neutral" ? undefined : color,
     }),
   {
     colors: badgeColors,

@@ -15,7 +15,7 @@ A frame around content that belongs together, such as one claim in a list of cla
 <div class="lt-card">
   <h3 class="lt-card__title">Runner's policy AV-2079-0233</h3>
   <p>Taken out 4 March. Premium EB 1,200 a month.</p>
-  <span class="lt-badge" data-color="success">Active</span>
+  <span class="lt-badge" data-color="warning">Renewal due 1 April</span>
 </div>
 
 <div class="lt-card" data-variant="filled">
@@ -60,7 +60,7 @@ fun FlowContent.policies() {
         lt(Lt.card())
         h3 { lt(Lt.card.title); +"Runner's policy AV-2079-0233" }
         p { +"Taken out 4 March. Premium EB 1,200 a month." }
-        span { lt(Lt.badge(color = BadgeColor.SUCCESS)); +"Active" }
+        span { lt(Lt.badge(color = BadgeColor.WARNING)); +"Renewal due 1 April" }
     }
     div {
         lt(Lt.card(variant = CardVariant.FILLED))
@@ -88,7 +88,7 @@ fun FlowContent.policies() {
 </a>
 `} />
 
-`data-interactive` gives the card hover and a focus indicator. The element has to be an `<a>` or a `<button>`, or the keyboard does not reach it. A card with buttons in it cannot be a link itself, so put the link in the heading.
+`data-interactive` gives the card hover, a focus indicator and a title in the link colour. It must be an `<a>` or a `<button>`, or the keyboard does not reach it. A card with buttons in it cannot be a link, so put the link in the heading.
 
 ## Classes you can style
 
@@ -127,7 +127,7 @@ See [Customising](../../customising/).
 - Use a heading at the level that fits the page. The class only decides how it looks.
 - Put several cards in a [plain list](../list/#cards-in-a-list), and the screen reader says how many there are.
 - Do not show information only on hover. A touch screen has none.
-- The keyboard follows the order in the markup, also when CSS has moved something.
+- The keyboard follows the markup, also when CSS has moved something.
 
 <ScreenReaderContract component="card" />
 

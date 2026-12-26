@@ -67,7 +67,7 @@ val field = Lt.field(id = "fixer", required = RequiredMarker.TEXT, help = true, 
 """
 <label ${field.label.toHtml()}>Fixer's address</label>
 <input ${(Lt.input(type = InputType.EMAIL) + field.control).toHtml()}>
-<p ${(Lt.helpText() + field.help).toHtml()}>The board writes to the fixer, never to the crew.</p>
+<p ${(Lt.helpText() + field.help).toHtml()}>The board writes here when a crew takes the job.</p>
 <p ${(Lt.errorText() + field.error).toHtml()}>Enter the fixer's address, for example fixer@relay.example.</p>
 """
 ```
@@ -104,7 +104,7 @@ fun FlowContent.fixerField(fixer: String, invalid: Boolean) {
     val field = Lt.field(id = "fixer", required = RequiredMarker.TEXT, help = true, error = true, invalid = invalid)
     label { lt(field.label); +"Fixer's address" }
     input { lt(Lt.input(type = InputType.EMAIL), field.control); name = "fixer"; required = true; value = fixer }
-    p { lt(Lt.helpText(), field.help); +"The board writes to the fixer, never to the crew." }
+    p { lt(Lt.helpText(), field.help); +"The board writes here when a crew takes the job." }
     p { lt(Lt.errorText(), field.error); +"Enter the fixer's address, for example fixer@relay.example." }
 }
 ```

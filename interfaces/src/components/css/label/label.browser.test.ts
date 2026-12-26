@@ -309,6 +309,36 @@ describe("a label beside a checkbox, a radio button or a switch", () => {
     })
   }
 
+  // The label of an option is the option's text, and a page of them in
+  // semibold had nothing left to set the label of the field apart. The
+  // label over a field keeps its weight.
+  for (const [name, html] of Object.entries({
+    "after a checkbox": `<input class="lt-checkbox" id="control" type="checkbox" />${label}`,
+    "after a radio button": `<input class="lt-radio" id="control" type="radio" />${label}`,
+    "after a switch": `<input class="lt-switch" id="control" type="checkbox" role="switch" />${label}`,
+    "before a checkbox": `${label}<input class="lt-checkbox" id="control" type="checkbox" />`,
+    "with its help text after a checkbox": `<input class="lt-checkbox" id="control" type="checkbox" /><div>${label}${help}</div>`,
+    "after a hidden field after a checkbox": `<input class="lt-checkbox" id="control" type="checkbox" /><input type="hidden" name="a" value="0" />${label}`,
+    "around a checkbox": `<label class="lt-label" id="beside"><input class="lt-checkbox" type="checkbox" /> The deposit is paid</label>`,
+    "without the class in <lt-field>, after a checkbox": `<lt-field><input class="lt-checkbox" id="control" type="checkbox" /><label id="beside" for="control">Tell me</label></lt-field>`,
+  })) {
+    it(`is in the regular weight ${name}`, () => {
+      mount(`<div class="lt-checkbox-row">${html}</div>`)
+      expect(css("beside").fontWeight).toBe("400")
+    })
+  }
+
+  for (const [name, html] of Object.entries({
+    "over an input": `<label class="lt-label" id="over" for="control">Fixer's agency</label><input class="lt-input" id="control" />`,
+    "around an input": `<label class="lt-label" id="over">Fixer's agency <input class="lt-input" /></label>`,
+    "without the class in <lt-field>": `<lt-field><label id="over" for="control">Fixer's agency</label><input class="lt-input" id="control" /></lt-field>`,
+  })) {
+    it(`keeps its weight ${name}`, () => {
+      mount(html)
+      expect(css("over").fontWeight).toBe("600")
+    })
+  }
+
   it("has no room under it when the box is in the label", () => {
     mount(`<div id="row"><label class="lt-label" id="beside">
       <input class="lt-checkbox" type="checkbox" /> The deposit is paid</label></div>`)

@@ -1673,11 +1673,7 @@ const badge: Contract = {
       do: [],
       nodes: [
         {
-          element: "li:nth-child(1)",
-          is: { role: "listitem", name: "", text: "Premium for February Paid" },
-        },
-        {
-          element: "li:nth-child(2)",
+          element: "li:nth-child(3)",
           is: { role: "listitem", name: "", text: "Premium for March Overdue" },
         },
       ],

@@ -101,7 +101,7 @@ private fun FlowContent.controls(view: View, status: String) {
             if (view.q != "") value = view.q
             attributes["data-on:input__debounce.300ms"] = "@get('/recoveries', {contentType: 'form'})"
         }
-        button { lt(Lt.button()); type = ButtonType.submit; +"Search" }
+        button { lt(Lt.button(variant = ButtonVariant.SECONDARY)); type = ButtonType.submit; +"Search" }
     }
 
     // Always here. A bar that came when a row was chosen would push the table
@@ -116,7 +116,7 @@ private fun FlowContent.controls(view: View, status: String) {
         button {
             lt(Lt.button(variant = ButtonVariant.SECONDARY))
             type = ButtonType.submit
-            +"Release the chosen"
+            +"Release the chosen recoveries"
         }
         p { lt(Lt.paragraph()); id = "chosen"; role = "status" }
         button(name = "again") {
@@ -388,7 +388,7 @@ fun HTML.recoveriesPage(content: FlowContent.() -> Unit) {
                 main {
                   display: flex;
                   flex-direction: column;
-                  gap: var(--lt-spacing-4);
+                  gap: var(--lt-spacing-6);
                   padding: var(--lt-spacing-5);
                 }
                 .bar {

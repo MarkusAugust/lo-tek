@@ -349,19 +349,19 @@ With Datastar you can write `data-preserve-attr="open"` on the `<dialog>` instea
 
 ## Coloured header
 
-`data-color` colours the header: `brand`, `info`, `success`, `warning` or `danger`. The meanings are those of the [Alert](../alert/), and `brand` is for who is speaking. The builder function has them as `lt.dialog({ titleId, color: "success" })`, with the parts `header` and `subtitle`.
+`data-color` colours the header: `brand`, `info`, `success`, `warning` or `danger`. The meanings are those of the [Alert](../alert/), and `brand` is for who is speaking. The builder function has them as `lt.dialog({ titleId, color: "warning" })`, with the parts `header` and `subtitle`.
 
 <Example styles={["dialog", "button"]} layout="stack" maxWidth="34rem" previewCss={`
 /* Only to show the dialog in the box. A real page needs none of this. */
 .lt-dialog { display: flex; position: static; }
 `} code={`
-<dialog class="lt-dialog" data-color="success" aria-labelledby="delivered-title">
+<dialog class="lt-dialog" data-color="warning" aria-labelledby="late-title">
   <div class="lt-dialog__header">
-    <h2 class="lt-dialog__title" id="delivered-title">Job 222-0479 delivered</h2>
-    <p class="lt-dialog__subtitle">Clean, before the deadline</p>
+    <h2 class="lt-dialog__title" id="late-title">Job 222-0479 is late</h2>
+    <p class="lt-dialog__subtitle">It was due 4 March at 18:00</p>
   </div>
   <div class="lt-dialog__body">
-    <p>The fixer pays the crew today.</p>
+    <p>The fixer has been told. Deliver as soon as the crew is out.</p>
   </div>
   <form method="dialog" class="lt-dialog__footer">
     <button class="lt-button" value="close">Close</button>
@@ -410,6 +410,7 @@ See [Customising](../../customising/).
 - Ask the question in the heading: "Cancel job 222-0481?", not "Confirm".
 - Say what the button does: "Cancel the job", not "OK".
 - Do not use a dialog for what could have been on the page. With magnification it takes the whole screen.
+- Do not open a dialog from a dialog. Put the second question in the first, or close the first before you open the next.
 
 <ScreenReaderContract component="dialog" />
 

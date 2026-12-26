@@ -416,6 +416,32 @@ describe.skipIf(server.browser !== "chromium")("in high contrast mode", () => {
     expect(style("badge").borderTopWidth).toBe("1px")
   })
 
+  // In the mode the surfaces are forced to the page's colour, so the line
+  // down the start is what shows that a row is chosen or a record open.
+  it("draws a line in Highlight at the start of a chosen row and down an open record", async () => {
+    mount(`
+      <span id="highlight" style="color: Highlight">p</span>
+      <table class="lt-table"><tbody>
+        <tr><td><label class="lt-table__select" id="select"><input class="lt-checkbox" type="checkbox" checked><span class="lt-sr-only">Choose LR-2079-0112</span></label></td><th scope="row">LR-2079-0112</th></tr>
+      </tbody></table>
+      <table class="lt-table"><tbody>
+        <tr><th scope="rowgroup"><details class="lt-table__opener" open><summary>LR-2079-0113</summary></details></th><td>4 March</td></tr>
+        <tr><td colspan="2"><div class="lt-table__content" id="content">Text</div></td></tr>
+      </tbody></table>
+    `)
+    await setHighContrast(true)
+    const highlight = style("highlight").color
+    const chosen = getComputedStyle(
+      document.getElementById("select") as HTMLElement,
+      "::after",
+    )
+
+    expect(chosen.borderInlineStartWidth).toBe("3px")
+    expect(chosen.borderInlineStartColor).toBe(highlight)
+    expect(style("content").borderInlineStartWidth).toBe("3px")
+    expect(style("content").borderInlineStartColor).toBe(highlight)
+  })
+
   it("draws the arrow in a sortable column in the system text colour", async () => {
     // The arrow is a mask with a background colour, and backgrounds are
     // forced to the page surface colour. Without the rule it became

@@ -43,6 +43,44 @@ describe("lt-toggle-group", () => {
     expect(selected.backgroundColor).not.toBe(unselected.backgroundColor)
   })
 
+  // A selected option in a heavier weight is wider where the font's
+  // semibold face is wider, so the group changed width as the selection
+  // moved. The colours mark it, as on the tabs.
+  it("keeps the weight of the others on the selected option", () => {
+    const selected = getComputedStyle(document.getElementById("dry") as Element)
+    const unselected = getComputedStyle(
+      document.getElementById("seasonal") as Element,
+    )
+
+    expect(selected.fontWeight).toBe(unselected.fontWeight)
+  })
+
+  // Disabled, every option has the same surface, so a ring inside says which
+  // one is selected, as on a pressed button that is disabled. The weight
+  // said it before.
+  it("marks a selected option that is disabled with a ring", () => {
+    mount(`
+      <fieldset class="lt-toggle-group" disabled>
+        <legend class="lt-sr-only">View</legend>
+        <label class="lt-toggle-group__option" id="off-on">
+          <input type="radio" name="off" value="dry" checked /> Dry
+        </label>
+        <label class="lt-toggle-group__option" id="off-off">
+          <input type="radio" name="off" value="seasonal" /> Seasonal
+        </label>
+      </fieldset>
+    `)
+    const selected = getComputedStyle(
+      document.getElementById("off-on") as Element,
+    )
+    const unselected = getComputedStyle(
+      document.getElementById("off-off") as Element,
+    )
+
+    expect(selected.boxShadow).toContain("inset")
+    expect(unselected.boxShadow).toBe("none")
+  })
+
   it("is radio buttons underneath", () => {
     const seasonal = document.querySelector(
       "#seasonal input",

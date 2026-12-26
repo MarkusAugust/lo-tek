@@ -121,7 +121,7 @@ const APPS: Record<string, App> = {
       await press(page, "Offer")
       await page.getByLabel("Choose LR-2079-0101").check()
       await page.getByLabel("Choose LR-2079-0102").check()
-      await press(page, "Release the chosen")
+      await press(page, "Release the chosen recoveries")
       expect(
         await page.getByText("Released 2 recoveries").isVisible(),
         "the chosen are not released",
@@ -140,7 +140,7 @@ const APPS: Record<string, App> = {
     posts: ["/theme"],
     async plain(page, expect) {
       await page.locator("label", { hasText: "Dark" }).click()
-      await press(page, "Keep it")
+      await press(page, "Use this theme")
       expect(
         (await page.locator("html").getAttribute("data-theme")) === "dark",
         "the choice is not kept",

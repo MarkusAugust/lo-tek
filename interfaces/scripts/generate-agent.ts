@@ -171,7 +171,29 @@ not \`lt-button--secondary\`. The default variant has no attribute.
 ${cssTable(recipe.stylesheetAddress)}
 
 There is also \`lt-theme-control\`, a class on a radio button that lets the
-user choose a theme. It is in \`tokens.css\`, and is described under Tokens.`
+user choose a theme. It is in \`tokens.css\`, and is described under Tokens.
+
+### Choosing a variant
+
+- **Button.** No \`data-variant\` is the main action, and a form, a dialog or
+  a card has one at most. Another action beside it is \`secondary\`, one that
+  should not stand out is \`ghost\`, and one that deletes something or
+  cannot be undone is \`danger\`. The text says what the button does: "Order
+  the job", not "Submit", "OK" or "Send".
+- **Badge.** Without \`data-color\` it is neutral. \`info\` has the accent
+  colour, and \`success\`, \`warning\` and \`danger\` mean what they say. A
+  badge is for what the user must notice: in a list where every row is as
+  expected, those rows need none, so the one that differs stands out.
+- **Heading.** The element's level follows the page, and \`data-size\` only
+  how it looks. \`xs\` is the smallest size, written in the case you write.
+- **Help text.** Write one only for what the label cannot say, such as a
+  format or a limit.
+- **Spacing and sizes.** Inside a group, such as a label and its field, use
+  \`--lt-spacing-1\` or \`--lt-spacing-2\`, and between groups
+  \`--lt-spacing-6\` to \`--lt-spacing-8\`. A page needs few text sizes: one
+  or two for headings, \`--lt-font-size-m\` for text and one smaller size.
+- **Dialog.** Do not open a dialog from a dialog. Put the second question in
+  the first, or close the first before the next opens.`
 
 const TOKENS = `## 3. Tokens
 
@@ -853,12 +875,12 @@ and \`<?…?>\` and \`<%…%>\` inside a tag do not end it early. These are
 tested and give no false findings:
 
 \`\`\`html
-<button class="lt-button {{.Extra}}">Send</button>
-<button class="lt-button" data-variant="{{.Variant}}">Send</button>
+<button class="lt-button {{.Extra}}">Save the job</button>
+<button class="lt-button" data-variant="{{.Variant}}">Save the job</button>
 <span class="lt-badge" data-color="{% if x %}danger{% endif %}">1</span>
-<button class="lt-button" data-variant="<?= $variant ?>">Send</button>
-<button class="lt-button" data-variant="@variant">Send</button>
-<button class="lt-button" data-variant="<%= variant %>">Send</button>
+<button class="lt-button" data-variant="<?= $variant ?>">Save the job</button>
+<button class="lt-button" data-variant="@variant">Save the job</button>
+<button class="lt-button" data-variant="<%= variant %>">Save the job</button>
 \`\`\`
 
 ${CHECK_IN_TESTS}
@@ -1275,14 +1297,14 @@ import "@lo-tek/interfaces/badge.css"
 ---
 
 <button {...lt.button({ variant: "secondary" })}>Save draft</button>
-<span {...lt.badge({ color: "success" })}>Approved</span>
+<span {...lt.badge({ color: "danger" })}>Overdue</span>
 \`\`\`
 
 Runs at build time. Out comes plain HTML:
 
 \`\`\`html
 <button class="lt-button" data-variant="secondary">Save draft</button>
-<span class="lt-badge" data-color="success">Approved</span>
+<span class="lt-badge" data-color="danger">Overdue</span>
 \`\`\`
 
 **Never a class beside a builder function:** \`<ul {...lt.list()}
@@ -1321,7 +1343,7 @@ const fixer = lt.field({ id: "fixer", required: "symbol", help: true, error: tru
 
 <label {...fixer.label}>Fixer's address</label>
 <input {...lt.input({ type: "email" })} {...fixer.control} name="fixer" required />
-<p {...lt.helpText()} {...fixer.help}>The board writes to the fixer, never to the crew.</p>
+<p {...lt.helpText()} {...fixer.help}>The board writes here when a crew takes the job.</p>
 <p {...lt.errorText()} {...fixer.error}>Enter the fixer's address, for example fixer@relay.example.</p>
 \`\`\`
 
@@ -1486,7 +1508,7 @@ therefore send this as plain HTML:
 <lt-field>
   <label class="lt-label" for="fixer" data-required="text">Fixer's address</label>
   <input class="lt-input" id="fixer" type="email" name="fixer" value="fixer@" required />
-  <p class="lt-help-text">The board writes to the fixer, never to the crew.</p>
+  <p class="lt-help-text">The board writes here when a crew takes the job.</p>
   <p class="lt-error-text">Enter the fixer's address, for example fixer@relay.example.</p>
 </lt-field>
 \`\`\`
@@ -1678,7 +1700,7 @@ ${kotlinEnums()}
 Every enum has \`value\`, the text in the HTML, and \`of(text)\`, which gives
 the constant, or \`null\` for a text that is not allowed. A value from a
 request goes through \`of\` with a fallback:
-\`ButtonVariant.of(text) ?: ButtonVariant.PRIMARY\`, never \`!!\`, which throws
+\`ButtonVariant.of(text) ?: ButtonVariant.SECONDARY\`, never \`!!\`, which throws
 without saying what the text was.
 
 kotlinx.html has an \`InputType\` of its own. Import \`no.lotek.InputType\` by

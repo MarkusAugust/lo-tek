@@ -158,7 +158,8 @@
     position: absolute;
     inset-block-end: 0;
     inset-inline: var(--lt-navigation-padding-inline, var(--lt-spacing-3));
-    border: 0 solid var(--lt-color-accent-fill);
+    border: 0 solid
+      var(--lt-navigation-current-color, var(--lt-color-accent-fill));
     border-block-end-width: 3px;
   }
 

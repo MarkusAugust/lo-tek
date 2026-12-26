@@ -13,8 +13,10 @@
     font-size: var(--lt-font-size-s);
     font-weight: var(--lt-font-weight-semibold);
     line-height: 1;
-    color: var(--lt-color-accent-text);
-    background: var(--lt-color-accent-surface);
+    /* The accent's surface on every face in a list is what generated pages
+       are known by, so a page can pick its own. */
+    color: var(--lt-avatar-text, var(--lt-color-accent-text));
+    background: var(--lt-avatar-surface, var(--lt-color-accent-surface));
     border-radius: 50%;
     /* The image can be anything. The ring keeps the shape clear also against
        a light area in the image. An inward `outline` and not a `box-shadow`:

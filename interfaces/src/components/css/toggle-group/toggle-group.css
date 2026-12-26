@@ -83,10 +83,12 @@
     outline-offset: -2px;
   }
 
+  /* The colours mark the selected option, and its weight is that of the
+     others. Semibold made it wider where the font's semibold face is
+     wider, so the group changed width as the selection moved. */
   .lt-toggle-group__option:has(input:checked) {
     color: var(--lt-color-accent-content);
     background: var(--lt-color-accent-fill);
-    font-weight: var(--lt-font-weight-semibold);
   }
 
   /* The ring is inside, on top of the selected surface, and
@@ -103,6 +105,12 @@
     color: var(--lt-color-disabled-text);
     background: var(--lt-color-disabled-surface);
     cursor: not-allowed;
+  }
+
+  /* Disabled, every option has the same surface, so a ring inside says
+     which one is selected, as on a pressed button that is disabled. */
+  .lt-toggle-group__option:has(input:checked:disabled) {
+    box-shadow: inset 0 0 0 2px currentColor;
   }
 
   /*

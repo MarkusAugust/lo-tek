@@ -7,6 +7,7 @@ import {
   mount,
   waitForPaint,
 } from "../../../testing/a11y"
+import { color } from "../../../testing/color"
 import { alert } from "./alert"
 
 import "../../../tokens/tokens.css"
@@ -46,13 +47,44 @@ describe("lt-alert", () => {
     expect(new Set(colours).size).toBe(colours.length)
   })
 
-  it("marks the edge in the status colour", () => {
-    const danger = getComputedStyle(
-      document.getElementById("danger") as Element,
-    )
+  // A thick stripe in the status colour along one edge is what generated
+  // pages are known by. The surface says the status, and a thin edge of the
+  // same family holds it apart from the page.
+  for (const [id, family] of [
+    ["success", "success"],
+    ["warning", "warning"],
+    ["danger", "danger"],
+    ["info", "accent"],
+  ]) {
+    it(`has one thin edge all round in the ${family} border colour (${id})`, () => {
+      const style = getComputedStyle(document.getElementById(id) as Element)
 
-    expect(danger.borderInlineStartWidth).not.toBe("0px")
-    expect(danger.borderInlineStartColor).not.toBe(danger.backgroundColor)
+      for (const side of ["Top", "Right", "Bottom", "Left"] as const) {
+        expect(style[`border${side}Width`]).toBe("1px")
+        expect(style[`border${side}Color`]).toBe(
+          color(`--lt-color-${family}-border`),
+        )
+      }
+    })
+  }
+
+  it("has the neutral border colour without a colour", () => {
+    const style = getComputedStyle(
+      document.querySelector(".lt-alert") as Element,
+    )
+    expect(style.borderInlineStartColor).toBe(
+      color("--lt-color-neutral-border"),
+    )
+    expect(style.borderInlineStartWidth).toBe("1px")
+  })
+
+  it("has a stripe as wide as --lt-alert-accent", () => {
+    const danger = document.getElementById("danger") as HTMLElement
+    danger.style.setProperty("--lt-alert-accent", "4px")
+    const style = getComputedStyle(danger)
+
+    expect(style.borderInlineStartWidth).toBe("4px")
+    expect(style.borderInlineEndWidth).toBe("1px")
   })
 
   it("leaves the margin of a help text in the message alone", () => {

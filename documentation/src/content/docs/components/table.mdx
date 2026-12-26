@@ -124,7 +124,7 @@ fun FlowContent.appraisal(
 | Attribute | Effect |
 | --- | --- |
 | `data-variant="striped"` | Every other row has a surface |
-| `data-hoverable` | The row under the mouse is coloured, so a wide row is easier to follow |
+| `data-hoverable` | The row under the mouse is grey, and in a striped table a stronger grey than the stripes, so a wide row is easier to follow |
 | `data-density="compact"` | Less room in the cells, as in [A denser table](#a-denser-table) |
 | `data-sticky` | The headings stay in view, and the sums do not. See [Headings that stay in view](#headings-that-stay-in-view) |
 | `data-align="end"`, on a cell and its heading | An amount is at the right, so the digits are below each other |
@@ -436,7 +436,7 @@ With `data-density="compact"`, more rows fit on the screen:
 | `.lt-table-scroll` | The container that lets a wide table scroll |
 | `.lt-table__sort` | The button in the heading of a column that can be sorted. The arrow is `::after` |
 | `.lt-table__opener`, `.lt-table__content` | The opener and the content of a row that opens, see [Rows](../rows/) |
-| `.lt-table__select` | The label around the box that chooses a row, or around a radio button when only one row can be chosen. In the heading it is a `<span>`. The line at the start of a chosen row is `::after` |
+| `.lt-table__select` | The label around the box that chooses a row, or around a radio button when only one row can be chosen. In the heading it is a `<span>`. In high contrast, the line at the start of a chosen row is `::after` |
 
 | Variable | Default |
 | --- | --- |

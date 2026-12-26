@@ -81,7 +81,6 @@ export const LAYER_DESCRIPTIONS: Record<"canvas" | "raised", string> = {
 export const cssTokens = {
   // Font sizes
   "--lt-font-size-reference": "16px",
-  "--lt-font-size-xxs": "0.625rem",
   "--lt-font-size-xs": "0.75rem",
   "--lt-font-size-s": "0.875rem",
   "--lt-font-size-m": "1rem",

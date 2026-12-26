@@ -60,6 +60,12 @@
     border-color: var(--lt-color-accent-border);
   }
 
+  /* The title in the colour of a link says that the card is one before the
+     mouse is over it. An edge under the mouse was all there was. */
+  .lt-card[data-interactive] .lt-card__title {
+    color: var(--lt-color-accent-text);
+  }
+
   .lt-card[data-interactive]:focus-visible {
     outline: var(--lt-focus-ring);
     outline-offset: 2px;

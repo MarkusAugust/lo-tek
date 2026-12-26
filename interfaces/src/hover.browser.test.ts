@@ -18,7 +18,6 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { contrastRatio, rgb } from "./testing/color.js"
-import { pixel } from "./testing/pixel"
 import { SURFACES } from "./tokens/surfaces"
 
 import "./tokens/tokens.css"
@@ -97,6 +96,11 @@ const CASES: Case[] = [
     selector: ".lt-table td",
   },
   {
+    rule: '.lt-table[data-hoverable] > tbody > tr:where(.lt-table[data-variant="striped"] > tbody > *):hover',
+    markup: `<table class="lt-table" data-hoverable data-variant="striped"><tbody><tr><td>Row</td></tr><tr><td>Row</td></tr></tbody></table>`,
+    selector: ".lt-table tr:nth-child(2) td",
+  },
+  {
     rule: ".lt-table__opener > summary:hover",
     markup: `<table class="lt-table"><tbody><tr><th scope="rowgroup"><details class="lt-table__opener"><summary>LR-2079-0112</summary></details></th></tr><tr><td><div class="lt-table__content">Text</div></td></tr></tbody></table>`,
     selector: ".lt-table__opener > summary",
@@ -150,12 +154,6 @@ const WITHOUT_MOUSE = [
   // High contrast: keeps `Highlight` under the mouse too. It is not a hover
   // colour, and it is tested in `high-contrast.browser.test.ts`.
   '.lt-pagination [aria-current="page"], .lt-pagination [aria-current="page"]:hover',
-  // The opener of an open record in the first cell: the same surface as
-  // `.lt-table__opener > summary:hover`, as a gradient that leaves the line
-  // free, which `backgroundColor` does not show. "An open record under the
-  // mouse" below reads it by the pixel.
-  ".lt-table > tbody > tr > :is(th, td):first-child > .lt-table__opener[open] > summary:hover",
-  ".lt-table:dir(rtl) > tbody > tr > :is(th, td):first-child > .lt-table__opener[open] > summary:hover",
 ]
 
 /**
@@ -438,58 +436,73 @@ describe("a danger action in a menu", () => {
 })
 
 /*
- * The line down the start of an open record, under the mouse.
- *
- * In the first row the line is a shadow inside the first cell, and an opener
- * in that cell fills it. The opener's hover surface covered the line, so it
- * was gone from the first row for as long as the mouse was there, and went
- * on below in the content. The pixel is read, since which of two layers lies
- * on top is not in the computed style.
+ * A row under the mouse in a table with `data-hoverable` is grey, and in a
+ * striped table a grey with some of the text colour in it, so it differs
+ * from the stripes. The accent
+ * surface is for a row that is chosen or open, and stays under the mouse.
  */
-describe("an open record under the mouse", () => {
-  /** The record, its first cell, and points in it from the start edge. */
-  async function mountRecord(direction: "ltr" | "rtl", cellStyle = "") {
+describe("a row under the mouse", () => {
+  beforeEach(async () => {
     document.documentElement.removeAttribute("data-theme")
     document.body.innerHTML = `
       <div id="parking" style="inline-size: 3rem; block-size: 3rem"></div>
-      <div dir="${direction}" style="inline-size: 24rem">
-        <table class="lt-table"><tbody>
-          <tr><th scope="rowgroup" style="${cellStyle}"><details class="lt-table__opener" open><summary id="opener">LR-2079-0112</summary></details></th><td>4 March</td></tr>
-          <tr><td colspan="2"><div class="lt-table__content">Text</div></td></tr>
-        </tbody></table>
-      </div>`
+      <table class="lt-table" data-hoverable data-variant="striped"><tbody>
+        <tr id="odd"><td>LR-2079-0112</td></tr>
+        <tr id="even"><td>LR-2079-0113</td></tr>
+        <tr id="between"><td>LR-2079-0114</td></tr>
+        <tr id="fourth"><td>LR-2079-0115</td></tr>
+        <tr id="chosen"><td><label class="lt-table__select"><input class="lt-checkbox" type="checkbox" checked><span class="lt-sr-only">Choose LR-2079-0116</span></label></td></tr>
+      </tbody></table>
+      <table class="lt-table" data-hoverable><tbody>
+        <tr id="plain"><td>LR-2079-0117</td></tr>
+      </tbody></table>
+      <span id="neutral" style="color: var(--lt-color-neutral-surface)">p</span>
+      <span id="accent" style="color: var(--lt-color-accent-surface)">p</span>`
     await userEvent.hover(document.getElementById("parking") as HTMLElement)
-    const cell = document.querySelector("th") as HTMLElement
-    const width = cell.getBoundingClientRect().width
-    const at = (fromStart: number) =>
-      pixel(
-        cell,
-        direction === "ltr" ? fromStart / width : 1 - fromStart / width,
+  })
+
+  const surface = (id: string) =>
+    getComputedStyle(document.getElementById(id) as HTMLElement).backgroundColor
+  const colour = (id: string) =>
+    getComputedStyle(document.getElementById(id) as HTMLElement).color
+
+  it("is grey, and not the accent's surface, in a table without stripes", async () => {
+    await over("plain")
+    expect(surface("plain")).toBe(colour("neutral"))
+  })
+
+  // In a striped table, grey would be the stripe's own colour, and a row
+  // between two stripes would run together with them. The grey there has a
+  // tenth of the text colour in it: darker in the light theme, lighter in
+  // the dark one.
+  it("is a darker grey than the stripes in a striped table, on a stripe and between two", async () => {
+    const stripe = surface("even")
+    const darker = (id: string) => {
+      const [hovered, striped] = [rgb(surface(id)), rgb(stripe)]
+      return (
+        hovered.r + hovered.g + hovered.b < striped.r + striped.g + striped.b
       )
-    return { cell, width, at }
-  }
+    }
+    await over("even")
+    expect(surface("even")).not.toBe(colour("accent"))
+    expect(darker("even")).toBe(true)
+    await over("between")
+    expect(surface("between")).not.toBe(surface("fourth"))
+    expect(darker("between")).toBe(true)
+  })
 
-  for (const direction of ["ltr", "rtl"] as const) {
-    it(`keeps the line at the start of the first row, ${direction}`, async () => {
-      const { width, at } = await mountRecord(direction)
-      // Inside the line, which is 3px wide, and past the text at the end.
-      const line = await at(1.5)
-      const surface = await at(width - 10)
-      expect(line, "the line is there without the mouse").not.toEqual(surface)
+  it("differs from the stripes on both sides in the dark theme", async () => {
+    document.documentElement.setAttribute("data-theme", "dark")
+    const stripe = surface("fourth")
+    await over("between")
+    expect(surface("between")).not.toBe(stripe)
+    expect(surface("between")).not.toBe(surface("even"))
+    await over("even")
+    expect(surface("even")).not.toBe(stripe)
+  })
 
-      await over("opener")
-      expect(await at(1.5)).toEqual(line)
-      expect(
-        await at(width - 10),
-        "the opener has a surface under the mouse",
-      ).not.toEqual(surface)
-    })
-
-    // The page's own CSS wins over the layer, and a cell it pads has the
-    // opener some way in from the line.
-    it(`draws no second line in a cell the page pads, ${direction}`, async () => {
-      const { width, at } = await mountRecord(direction, "padding: 8px")
-      expect(await at(9.5)).toEqual(await at(width - 10))
-    })
-  }
+  it("keeps the accent's surface on a chosen row", async () => {
+    await over("chosen")
+    expect(surface("chosen")).toBe(colour("accent"))
+  })
 })

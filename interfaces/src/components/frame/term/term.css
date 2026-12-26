@@ -66,8 +66,6 @@
     color: var(--lt-color-neutral-text-strong);
     background: var(--lt-color-neutral-surface);
     border: 1px solid var(--lt-color-neutral-border-strong);
-    border-inline-start: var(--lt-spacing-1) solid
-      var(--lt-term-accent-color, var(--lt-color-accent-fill));
     border-radius: var(--lt-term-radius, var(--lt-spacing-1));
     box-shadow: var(--lt-shadow-overlay);
     /* An explanation taller than the window scrolls in the card rather
@@ -128,7 +126,10 @@
   }
 
   /* The label over the term. CSS cannot import a text, so it is read from a
-     variable with the English text as the fallback. */
+     variable with the English text as the fallback, and `none` leaves it
+     out. It says where the card comes from, quietly: in the case it is
+     written in and the subtle text colour, since a label in capitals in the
+     accent colour over a heading is what generated pages are known by. */
   .lt-term__entry:popover-open::before {
     content: var(--lt-term-label-text, "Glossary");
     display: block;
@@ -136,9 +137,7 @@
     font-family: var(--lt-term-label-font, inherit);
     font-size: var(--lt-font-size-xs);
     line-height: var(--lt-line-height-compact);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--lt-color-accent-text);
+    color: var(--lt-color-neutral-text-subtle);
   }
 
   .lt-term__entry:popover-open > dt {

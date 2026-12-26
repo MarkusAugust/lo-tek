@@ -808,13 +808,13 @@
       "attributes": {
         "data-color": {
           "values": [
+            "info",
             "success",
             "warning",
-            "danger",
-            "neutral"
+            "danger"
           ],
-          "default": "info",
-          "description": "What the status means. Default: `info`."
+          "default": "neutral",
+          "description": "What the status means. Default: `neutral`."
         }
       }
     },
@@ -3554,8 +3554,8 @@
               "neutral"
             ]
           },
-          "description": "What the status means. Default: `info`.",
-          "default": "info"
+          "description": "What the status means. Default: `neutral`.",
+          "default": "neutral"
         }
       ],
       "returns": {
@@ -3570,7 +3570,9 @@
           "options": {
             "color": {
               "cases": {
-                "info": {},
+                "info": {
+                  "data-color": "info"
+                },
                 "success": {
                   "data-color": "success"
                 },
@@ -3580,9 +3582,7 @@
                 "danger": {
                   "data-color": "danger"
                 },
-                "neutral": {
-                  "data-color": "neutral"
-                }
+                "neutral": {}
               }
             }
           }
@@ -4963,7 +4963,7 @@
     {
       "name": "field",
       "description": "Connects the label, field, help text and error text.\n\nThe same calculation `<lt-field>` does in the browser, but as data, for the code that renders the markup. Then no web component is needed.",
-      "example": "const field = lt.field({ id: \"fixer\", required: \"text\", help: true, error: true, invalid })\n\n<label {...field.label}>Fixer's address</label>\n<input {...lt.input({ type: \"email\" })} {...field.control} />\n<p {...lt.helpText()} {...field.help}>The board writes to the fixer, never to the crew.</p>\n<p {...lt.errorText()} {...field.error}>Enter the fixer's address, for example fixer@relay.example.</p>",
+      "example": "const field = lt.field({ id: \"fixer\", required: \"text\", help: true, error: true, invalid })\n\n<label {...field.label}>Fixer's address</label>\n<input {...lt.input({ type: \"email\" })} {...field.control} />\n<p {...lt.helpText()} {...field.help}>The board writes here when a crew takes the job.</p>\n<p {...lt.errorText()} {...field.error}>Enter the fixer's address, for example fixer@relay.example.</p>",
       "options": [
         {
           "name": "id",
@@ -10180,10 +10180,12 @@
       "alert": {
         "--lt-alert-padding": "var(--lt-spacing-3) var(--lt-spacing-4)",
         "--lt-alert-radius": "var(--lt-spacing-1)",
-        "--lt-alert-accent": "var(--lt-spacing-1)"
+        "--lt-alert-accent": "1px"
       },
       "avatar": {
         "--lt-avatar-size": "var(--lt-spacing-10)",
+        "--lt-avatar-text": "var(--lt-color-accent-text)",
+        "--lt-avatar-surface": "var(--lt-color-accent-surface)",
         "--lt-avatar-radius": "var(--lt-spacing-1)",
         "--lt-avatar-stack-overlap": "calc(var(--lt-spacing-2) * -1)"
       },
@@ -10229,6 +10231,7 @@
       },
       "error-summary": {
         "--lt-error-summary-padding": "var(--lt-spacing-4)",
+        "--lt-error-summary-accent": "1px",
         "--lt-error-summary-radius": "var(--lt-spacing-1)"
       },
       "fieldset": {
@@ -10263,6 +10266,7 @@
         "--lt-navigation-padding-block": "var(--lt-spacing-2)",
         "--lt-navigation-padding-inline": "var(--lt-spacing-3)",
         "--lt-navigation-radius": "var(--lt-spacing-1)",
+        "--lt-navigation-current-color": "var(--lt-color-accent-fill)",
         "--lt-navigation-menu-radius": "var(--lt-spacing-1)"
       },
       "pagination": {
@@ -10308,7 +10312,8 @@
       },
       "skeleton": {
         "--lt-skeleton-height": "var(--lt-spacing-4)",
-        "--lt-skeleton-radius": "var(--lt-spacing-1)"
+        "--lt-skeleton-radius": "var(--lt-spacing-1)",
+        "--lt-skeleton-animation": "lt-skeleton-shimmer 1600ms ease-in-out infinite"
       },
       "skip-link": {
         "--lt-skip-link-padding": "var(--lt-spacing-2) var(--lt-spacing-4)",
@@ -10353,7 +10358,6 @@
         "--lt-term-gap": "var(--lt-spacing-2)",
         "--lt-term-width": "min(22rem, calc(100vw - var(--lt-spacing-8)))",
         "--lt-term-padding": "var(--lt-spacing-3) var(--lt-spacing-4)",
-        "--lt-term-accent-color": "var(--lt-color-accent-fill)",
         "--lt-term-radius": "var(--lt-spacing-1)",
         "--lt-term-sheet-height": "60dvh",
         "--lt-term-label-text": "\"Glossary\"",
@@ -10369,6 +10373,7 @@
         "--lt-toast-layer": "60",
         "--lt-toast-width": "min(24rem, calc(100vw - var(--lt-spacing-8)))",
         "--lt-toast-padding": "var(--lt-spacing-3) var(--lt-spacing-4)",
+        "--lt-toast-accent": "1px",
         "--lt-toast-radius": "var(--lt-spacing-1)"
       },
       "toggle-group": {

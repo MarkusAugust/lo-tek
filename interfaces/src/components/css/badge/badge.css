@@ -16,6 +16,24 @@
     border-radius: var(--lt-badge-radius, var(--lt-spacing-4));
     white-space: nowrap;
     user-select: none;
+    /* Quiet without a colour. A badge in the accent colour on every row of
+       a list is what generated pages are known by, and a colour is for
+       what the user must notice. `neutral` is the same, written out. */
+    background: var(--lt-color-neutral-surface);
+    color: var(--lt-color-neutral-text);
+  }
+
+  /* The neutral surface is also a table's stripe, a filled card and an
+     alert without a colour, where the badge would be bold text with
+     nothing round it. The edge is drawn inside, so it takes no room and
+     every badge is as high as the others. High contrast drops the shadow
+     and draws a border below. */
+  .lt-badge:not([data-color]),
+  .lt-badge[data-color="neutral"] {
+    box-shadow: inset 0 0 0 1px var(--lt-color-neutral-border-subtle);
+  }
+
+  .lt-badge[data-color="info"] {
     background: var(--lt-color-accent-surface);
     color: var(--lt-color-accent-text);
   }

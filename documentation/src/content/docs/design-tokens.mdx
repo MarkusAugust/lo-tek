@@ -138,16 +138,17 @@ The steps are not computed from each other, so if you want more or less room eve
 
 `--lt-spacing-px` is always one pixel, and stays as it is.
 
+Inside a group, such as a label and its field, use `--lt-spacing-1` or `--lt-spacing-2`. Between groups, use `--lt-spacing-6` to `--lt-spacing-8`, so that the groups can be told apart.
+
 ## Typography
 
-The text sizes have names and not numbers. `--lt-font-size-m` is body text, and the others are smaller or larger than that.
+The text sizes have names and not numbers. `--lt-font-size-m` is body text, and the others are smaller or larger than that. A page needs few of them: one or two for headings, `--lt-font-size-m` for text and one smaller size for help and notes.
 
 <Preview
   layout="stack"
   maxWidth="34rem"
   extraCss={`
     .sample { margin: 0; }
-    .sample-xxs { font-size: var(--lt-font-size-xxs); }
     .sample-xs { font-size: var(--lt-font-size-xs); }
     .sample-s { font-size: var(--lt-font-size-s); }
     .sample-m { font-size: var(--lt-font-size-m); }
@@ -157,7 +158,6 @@ The text sizes have names and not numbers. `--lt-font-size-m` is body text, and 
     .sample-mega { font-size: var(--lt-font-size-mega); }
   `}
 >
-  <p class="sample sample-xxs">xxs, 0.625rem</p>
   <p class="sample sample-xs">xs, 0.75rem</p>
   <p class="sample sample-s">s, 0.875rem</p>
   <p class="sample sample-m">m, 1rem, body text</p>
@@ -173,9 +173,9 @@ The text sizes have names and not numbers. `--lt-font-size-m` is body text, and 
 
 | Token | Value | Used for |
 | --- | --- | --- |
-| `--lt-font-weight-regular` | 400 | The words "(required)" and "(optional)" after a label |
+| `--lt-font-weight-regular` | 400 | A label beside a checkbox, a radio button or a switch, and the words "(required)" and "(optional)" after a label |
 | `--lt-font-weight-medium` | 500 | Buttons and error texts |
-| `--lt-font-weight-semibold` | 600 | Labels, and the titles in components such as cards, dialogs, alerts and tables |
+| `--lt-font-weight-semibold` | 600 | Labels over a field, and the titles in components such as cards, dialogs, alerts and tables |
 | `--lt-font-weight-bold` | 700 | Headings |
 | `--lt-line-height-default` | 1.5 | Most components, such as buttons, fields, tables and tabs |
 | `--lt-line-height-heading` | 1.2 | Headings |

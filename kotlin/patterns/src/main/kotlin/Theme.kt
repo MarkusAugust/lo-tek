@@ -51,7 +51,7 @@ fun HTML.page(theme: String?, heading: String, content: FlowContent.() -> Unit) 
                   display: flex;
                   flex-direction: column;
                   align-items: start;
-                  gap: var(--lt-spacing-5);
+                  gap: var(--lt-spacing-6);
                   max-inline-size: 34rem;
                   padding: var(--lt-spacing-5);
                 }
@@ -89,7 +89,7 @@ fun FlowContent.themePicker(theme: String?) {
             }
         }
         // With the script, the choice is sent when it is made.
-        noScript { button { lt(Lt.button()); +"Keep it" } }
+        noScript { button { lt(Lt.button()); +"Use this theme" } }
     }
     script(type = "module") { unsafe { +KEEP } }
 }
