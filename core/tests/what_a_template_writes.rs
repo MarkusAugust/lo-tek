@@ -1308,6 +1308,13 @@ fn an_expression_inside_a_value_is_only_svelte_and_razor() {
             "control-without-wiring",
         );
     }
+    // A label that is not the first directly in the field has no look from
+    // label.css, and `field-{x}` is text outside Svelte.
+    let label = "<lt-field><div><label class=\"field-{x}\" for=\"q\">Q</label></div><input class=\"lt-input\" id=\"q\" name=\"q\"></lt-field>";
+    for file in ["page", "a.vue", "a.astro"] {
+        reports(file, label, "label-without-class");
+    }
+    without("a.svelte", label, "label-without-class");
     reports(
         "a.vue",
         "<template><button type=\"button\">Go</button><ul><li v-for=\"item in items\" :key=\"item.id\" id=\"row-{item.id}\">{{ item.name }}</li></ul></template>",

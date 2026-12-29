@@ -907,7 +907,7 @@ impl Host<'_> {
         let nodes = self.nodes();
         let control = &nodes[n];
         let name = plain_value(control, "name")?;
-        if is_templated_value(name) {
+        if self.templated(name) {
             return None;
         }
         let id = id_from_name(name)?;
@@ -1166,7 +1166,7 @@ impl Host<'_> {
             || class_from_elsewhere(&label.attributes)
             || value(label, "class")
                 .and_then(|a| a.value.as_deref())
-                .is_some_and(is_templated_value)
+                .is_some_and(|v| self.templated(v))
         {
             return None;
         }
