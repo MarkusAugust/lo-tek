@@ -1575,9 +1575,15 @@ pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
         // An error text or a help text without text says nothing yet, and
         // <lt-field> does not wire it either, as a container that data-text
         // fills later.
+        // An image with a text alternative in it is not empty.
+        let image = (n + 1..=node.last.min(nodes.len() - 1)).any(|m| {
+            nodes[m].name == "img"
+                && non_empty(&nodes[m], "alt").is_some_and(|alt| !trimmed(alt).is_empty())
+        });
         let silent = has_class(node, |c| {
             equals(c, "lt-error-text") || equals(c, "lt-help-text")
-        }) && !has_text[n];
+        }) && !has_text[n]
+            && !image;
         // A text in the first <legend> of a <fieldset> is already read as
         // the group's name. A text in a <label> is part of the field's name,
         // which text-in-label reports.

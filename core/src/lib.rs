@@ -1919,6 +1919,14 @@ mod tests {
             let found = page(&format!("{FIELD}{text}"));
             assert!(found.is_empty(), "{text}: {found:?}");
         }
+        // An image with a text alternative is not empty.
+        for text in [
+            r#"<p class="lt-help-text"><img src="i.png" alt="Help"></p>"#,
+            r#"<p class="lt-error-text"><img src="i.png" alt="Wrong"></p>"#,
+        ] {
+            let found = page(&format!("{FIELD}{text}"));
+            assert_eq!(found.len(), 1, "{text}: {found:?}");
+        }
         let found = page(&format!(r#"{FIELD}<p class="lt-help-text">Help</p>"#));
         assert_eq!(found.len(), 1, "{found:?}");
         assert_eq!(found[0].rule, "text-not-wired");
