@@ -6,7 +6,11 @@
 import { afterEach, describe, expect, it } from "vitest"
 import { cdp, server } from "vitest/browser"
 import { waitForPaint } from "./testing/a11y"
-import { setSystemScheme, usedScheme } from "./testing/color-scheme"
+import {
+  resetSystemScheme,
+  setSystemScheme,
+  usedScheme,
+} from "./testing/color-scheme"
 import tokenSource from "./tokens/tokens.css?inline"
 
 import "./tokens/tokens.css"
@@ -111,7 +115,7 @@ describe("data-theme is a theme boundary in every engine", () => {
  */
 describe("color-scheme is set where the page has chosen it, in every engine", () => {
   afterEach(async () => {
-    await setSystemScheme(null)
+    await resetSystemScheme()
     document.getElementById("own-scheme")?.remove()
     document.body.removeAttribute("style")
     cleanUp()
@@ -541,7 +545,7 @@ function choose(theme: "auto" | "light" | "dark" | "none"): void {
  */
 describe("the theme picker works without JavaScript", () => {
   afterEach(async () => {
-    await setSystemScheme(null)
+    await resetSystemScheme()
     cleanUp()
   })
 

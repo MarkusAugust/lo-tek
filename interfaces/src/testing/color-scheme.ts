@@ -13,9 +13,8 @@ declare module "vitest/browser" {
 
 /**
  * Tells the page that the machine is set to light or dark, and whether it is
- * printed, in every engine. `null` takes the emulation away again, which an
- * `afterEach` must do: it applies to the whole page, and would carry over
- * into the next file.
+ * printed, in every engine. It applies to the whole page and would carry
+ * over into the next file, so an `afterEach` calls `resetSystemScheme()`.
  */
 export async function setSystemScheme(
   scheme: "light" | "dark" | null,
@@ -23,6 +22,16 @@ export async function setSystemScheme(
 ): Promise<void> {
   await commands.emulateColorScheme(scheme, media)
   await waitForPaint()
+}
+
+/**
+ * Puts the page back to light and on a screen, Playwright's own start, for
+ * an `afterEach`. Not to the machine's own setting: Playwright's WebKit
+ * (26.4 and 26.6) follows a Mac set to dark, and every colour test after
+ * it read the dark theme (2026-12-27). Chromium does not.
+ */
+export async function resetSystemScheme(): Promise<void> {
+  await setSystemScheme("light", "screen")
 }
 
 /**
