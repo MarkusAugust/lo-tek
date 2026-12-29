@@ -383,7 +383,9 @@ fn is_hidden(nodes: &[Node], node: usize) -> bool {
             .is_some_and(|v| equals(&lowercase(&decode(v)), "until-found"));
         let by_the_browser = value(m, "hidden").is_some()
             || (m.name == "dialog" && value(m, "open").is_none())
-            || (value(m, "popover").is_some() && !m.foreign);
+            || (value(m, "popover").is_some()
+                && !m.foreign
+                && !(m.name == "dialog" && value(m, "open").is_some()));
         // A `display` from `var()` may or may not show it: hidden it stays.
         let shown_anyway = style.display == Some(Display::Shown) && !until_found;
         let hidden = (by_the_browser && !shown_anyway)
@@ -1902,6 +1904,10 @@ mod tests {
                 (&help(r#"hidden style="display:block""#), shown),
                 (&help(r#"hidden style="display:revert""#), shown),
                 (&help(r#"popover style="display:block""#), shown),
+                (
+                    r#"<dialog popover open><p class="lt-help-text">Help</p></dialog>"#,
+                    shown,
+                ),
                 (&help(r#"style="display:none;display:block""#), shown),
                 // A `}` makes the declaration invalid, and it is dropped.
                 (&help(r#"style="display:none}""#), shown),
