@@ -1283,21 +1283,19 @@ fn an_ng_template_with_a_structural_directive_is_written_where_it_stands() {
 
 /// An expression inside a value is Svelte's `{…}` and Razor's `@`, and only
 /// there: Vue's docs say "Mustaches cannot be used inside HTML attributes",
-/// a quoted value is a string in Angular, Astro and JSX, and a page has no
-/// template (fourth disproof, 2026-12-29). A router or a tag helper writes
+/// a quoted value is a string in Astro and JSX, and a page has no template
+/// (fourth disproof, 2026-12-29); a text whose language its name does not
+/// say, Angular's too, is left to the template. A router or a tag helper writes
 /// `href` only on a link.
 #[test]
 fn an_expression_inside_a_value_is_only_svelte_and_razor() {
     let tabs = "<lt-tabs><ul class=\"lt-tabs__list\" aria-label=\"S\"><li><a href=\"#p-{one}\">One</a></li></ul><div class=\"lt-tabs__panel\" id=\"p-one\">One</div></lt-tabs>";
-    for file in [
-        "page",
-        "a.html",
-        "a.vue",
-        "a.astro",
-        "a.jsx",
-        "a.component.html",
-    ] {
+    for file in ["page", "a.vue", "a.astro", "a.jsx"] {
         reports(file, tabs, "tab-link-without-panel");
+    }
+    // A text whose language its name does not say can be Svelte or Razor.
+    for file in ["a.html", "a.razor"] {
+        without(file, tabs, "tab-link-without-panel");
     }
     for (file, label) in [
         ("page", "<label class=\"lt-label\" for=\"q-{1}\">Q</label><input id=\"q\" name=\"q\">"),
@@ -1329,6 +1327,36 @@ fn an_expression_inside_a_value_is_only_svelte_and_razor() {
             file,
             &format!("<lt-tabs><ul class=\"lt-tabs__list\" aria-label=\"T\"><li>{button}</li></ul><div class=\"lt-tabs__panel\" id=\"a\">A</div></lt-tabs>"),
             "tab-without-link",
+        );
+    }
+}
+
+/// What the fifth disproof found the narrower rule reporting (2026-12-29):
+/// the rules outside the wiring read an expression inside a value as
+/// before, Angular's router still writes a link's `href`, and a Blazor
+/// component, `.razor`, is read as a template where `@` can be code.
+#[test]
+fn the_rules_outside_the_wiring_read_an_expression_inside_a_value_as_before() {
+    for (file, html) in [
+        ("a.component.html", "<a class=\"lt-link\" routerLink=\"/home\">Home</a>"),
+        ("a.component.html", "<a class=\"lt-button\" [routerLink]=\"['/a', id]\">New</a>"),
+        ("a.svelte", "<lt-tabs activation=\"auto{suffix}\"><ul class=\"lt-tabs__list\" aria-label=\"U\"><li><a href=\"#b\">B</a></li></ul><div class=\"lt-tabs__panel\" id=\"b\">B</div></lt-tabs>"),
+        ("a.svelte", "<h2 class=\"lt-heading\" data-size=\"x{s}\">h</h2>"),
+        ("a.cshtml", "<div class=\"lt-card lt-card--@Model.Tone\">x</div>"),
+        ("a.razor", "<lt-tabs><ul class=\"lt-tabs__list\" aria-label=\"Parts\">\n@foreach (var t in Model.Tabs) { <li><a href=\"#@t.Id\">@t.Name</a></li> }\n</ul><section id=\"a\" class=\"lt-tabs__panel\">A</section></lt-tabs>"),
+        ("a.razor", "<ul>\n@foreach (var item in Model.Items)\n{\n<li id=\"row-@item.Id\">@item.Name</li>\n}\n</ul><button type=\"button\">Go</button>"),
+        ("a.razor", "<lt-field><label class=\"lt-label\" for=\"q-@Model.Id\">Q</label><input class=\"lt-input\" id=\"q\" name=\"q\"></lt-field>"),
+    ] {
+        clean(file, html);
+    }
+    for (file, value) in [
+        ("a.svelte", "bottom-{align}"),
+        ("a.cshtml", "bottom-@Model.Align"),
+    ] {
+        without(
+            file,
+            &format!("<lt-popover placement=\"{value}\"><button type=\"button\" class=\"lt-button\">Menu</button><div class=\"lt-popover__panel\">x</div></lt-popover>"),
+            "invalid-value",
         );
     }
 }

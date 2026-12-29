@@ -2892,25 +2892,31 @@ cases.push(
     count: 0,
   },
   {
-    // Only Razor and Svelte read an expression inside a value, and only a
-    // file name says which it is (core/tests/what_a_template_writes.rs):
-    // without one, as here, the value is text.
-    name: "without a file name, an @ inside a value is text, and its class is checked",
+    // Only Razor and Svelte read an expression inside a value. A text
+    // without a file name, as here, can be either, and is left to the
+    // template; a page, Vue, Astro and JSX are not
+    // (core/tests/what_a_template_writes.rs).
+    name: "without a file name, an @ inside a value can be Razor's, a class in it is not checked, the others are",
     html: `<div class="lt-card lt-@x lt-buton"></div>`,
-    count: 2,
-    rule: "unknown-class",
+    count: 1,
+    mentions: ['"lt-buton"'],
   },
   {
-    name: "without a file name, a tab link to #{tab} is text, and no panel has it",
+    name: "without a file name, a tab link to #{tab} can be Svelte's, and points at a panel the template names",
     html: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#{tab}">Tab</a></li></ul><section id="a" class="lt-tabs__panel">A</section></lt-tabs>`,
+    count: 0,
+  },
+  {
+    name: "on a page, a tab link to #@Model.Tab is text, and no panel has it",
+    html: `<!doctype html><html lang="en"><head><title>T</title></head><body><main><lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#@Model.Tab">Tab</a></li></ul><section id="a" class="lt-tabs__panel">A</section></lt-tabs></main></body></html>`,
+    page: true,
     count: 1,
     rule: "tab-link-without-panel",
   },
   {
-    name: "without a file name, a tab link to #@Model.Tab is text, and no panel has it",
+    name: "without a file name, a tab link to #@Model.Tab can be Razor's, and points at a panel the template names",
     html: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#@Model.Tab">Tab</a></li></ul><section id="a" class="lt-tabs__panel">A</section></lt-tabs>`,
-    count: 1,
-    rule: "tab-link-without-panel",
+    count: 0,
   },
   {
     name: "a tab link to an e-mail address is no expression of Razor's",

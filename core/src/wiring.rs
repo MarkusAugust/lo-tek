@@ -31,7 +31,7 @@ use std::collections::HashMap;
 
 use crate::diagnose::{
     attribute, binds, class_from_elsewhere, expression_in_value, flag_as_written, is_spread,
-    is_templated, is_templated_value, may_write, spread, writes_link,
+    is_templated, is_templated_value, may_write_on, spread,
 };
 use crate::parts::{host_content, is_any_part, matches, parse, templated_host};
 use crate::references::{decode, fragment, has_class, non_empty, value, within, Node};
@@ -186,7 +186,7 @@ fn model_id(node: &Node) -> Option<ModelId> {
     if node.name == "input" && kind != kind.to_ascii_lowercase() {
         return None;
     }
-    if decided(node, &["type"]) {
+    if decided(node, &["type"], Reading::Template) {
         return None;
     }
     Some(ModelId {
@@ -223,7 +223,7 @@ fn spread_may_give(node: &Node, name: &str) -> bool {
     let last = node
         .attributes
         .iter()
-        .rposition(|a| is_spread(a) || may_write(a, name));
+        .rposition(|a| is_spread(a) || may_write_on(node, a, name));
     let written = node.attributes.iter().rposition(|a| equals(&a.name, name));
     last.is_some_and(|s| written.is_none_or(|w| s > w))
 }
@@ -290,15 +290,17 @@ fn id_of(node: &Node, reading: Reading) -> Id {
 /// may give it. Template syntax in another
 /// value, as `value="{{.Email}}"` on a field, writes only that value, and
 /// once silenced every rule about the node (blind tester, 2026-12-18).
-fn decided(node: &Node, names: &[&str]) -> bool {
+fn decided(node: &Node, names: &[&str], reading: Reading) -> bool {
     node.attributes.iter().any(|a| {
-        names.iter().any(|&name| may_write(a, name))
+        names.iter().any(|&name| may_write_on(node, a, name))
             || names.iter().any(|&name| {
                 binds(a, name)
-                    || (equals(&a.name, name) && a.value.as_deref().is_some_and(is_templated_value))
+                    || (equals(&a.name, name)
+                        && a.value
+                            .as_deref()
+                            .is_some_and(|v| expression_in_value(v, reading)))
             })
     }) || names.iter().any(|&name| spread_may_give(node, name))
-        || (names.contains(&"href") && writes_link(node))
 }
 
 /// Whether the node itself has template syntax in an attribute or a value.
@@ -477,7 +479,7 @@ fn each_host(
         let Some((own, range)) = host_content(source, nodes, h, &is_host) else {
             continue;
         };
-        if decided(&nodes[h], &[]) {
+        if decided(&nodes[h], &[], reading) {
             continue;
         }
         let template = templated_host(
@@ -674,7 +676,7 @@ impl Host<'_> {
     fn stable_id(&self, n: usize, part: &Part) -> Option<Finding> {
         {
             let node = &self.nodes()[n];
-            if decided(node, &["id"]) {
+            if decided(node, &["id"], self.reading) {
                 return None;
             }
             if CONTROLS.contains(&node.name.as_str()) {
@@ -749,7 +751,11 @@ impl Host<'_> {
                 && !self.own.iter().any(|&o| is_component(&nodes[o].name))
                 && !spread_may_give(control, "aria-label")
                 && !spread_may_give(control, "aria-labelledby")
-                && !decided(control, &["aria-label", "aria-labelledby", "id"])
+                && !decided(
+                    control,
+                    &["aria-label", "aria-labelledby", "id"],
+                    self.reading,
+                )
                 && !self.label_may_come_from_outside(control);
             if !unnamed {
                 return None;
@@ -852,7 +858,10 @@ impl Host<'_> {
         let nodes = self.nodes();
         let control = &nodes[n];
         let label = &nodes[l];
-        if bound(label, "for") || spread_may_give(label, "for") || decided(label, &["for"]) {
+        if bound(label, "for")
+            || spread_may_give(label, "for")
+            || decided(label, &["for"], self.reading)
+        {
             return None;
         }
         let written = value(label, "for")?;
@@ -937,7 +946,7 @@ impl Host<'_> {
         let mut out = Vec::new();
         for n in self.part("tab") {
             let tab = &nodes[n];
-            if decided(tab, &["href"]) {
+            if decided(tab, &["href"], self.reading) {
                 continue;
             }
             let Some(href) = plain_value(tab, "href") else {
@@ -981,7 +990,7 @@ impl Host<'_> {
                 }
                 let is_tab = plain_value(node, "role")
                     .is_some_and(|v| equals(&lowercase(trimmed(v)), "tab"));
-                if !is_tab || decided(node, &["role", "href"]) {
+                if !is_tab || decided(node, &["role", "href"], self.reading) {
                     continue;
                 }
                 let is_link = node.name == "a"
@@ -1021,7 +1030,7 @@ impl Host<'_> {
             return Vec::new();
         };
         let word = &nodes[w];
-        if decided(word, &["href", "aria-expanded"]) {
+        if decided(word, &["href", "aria-expanded"], self.reading) {
             return Vec::new();
         }
         let Some(href) = plain_value(word, "href") else {
@@ -1328,7 +1337,11 @@ impl Host<'_> {
             || has_attribute(control, "aria-labelledby")
             || spread_may_give(control, "aria-label")
             || spread_may_give(control, "aria-labelledby")
-            || decided(control, &["aria-label", "aria-labelledby", "id"])
+            || decided(
+                control,
+                &["aria-label", "aria-labelledby", "id"],
+                self.reading,
+            )
             || crate::references::ancestors(nodes, c)
                 .skip(1)
                 .any(|a| nodes[a].name == "label")
@@ -1383,8 +1396,8 @@ impl Host<'_> {
         // branch of a condition.
         if !hidden
             || !invalid
-            || decided(error, &["hidden"])
-            || decided(control, &["aria-invalid"])
+            || decided(error, &["hidden"], self.reading)
+            || decided(control, &["aria-invalid"], self.reading)
             || !self.template.together(error, control)
         {
             return Vec::new();

@@ -170,14 +170,11 @@ fn begins_templated(t: &[u16]) -> bool {
             .is_some_and(|&c| c == b'@' as u16 || c == b'{' as u16)
 }
 
-/// A value in braces is Astro or Svelte, and an expression: `/^\s*[@{]/`.
-pub fn is_templated_value(t: &[u16]) -> bool {
-    begins_templated(t)
-}
-
-/// Whether the value has an expression in it in this reading: what
-/// [`is_templated_value`] sees, and an expression further in, where the
-/// language reads one there.
+/// Whether the value has an expression in it, so the template decides it:
+/// template syntax ([`is_templated`]), a value that begins with `@` or `{`
+/// (Razor, Astro, Svelte), and an expression further in, as Svelte and
+/// Razor read one, in any reading. The wiring, where a value that is only
+/// text is a fault the component warns of, asks [`expression_in_value`].
 ///
 /// Svelte reads `{…}` wherever it stands in a value, as in `href="page/{p}"`
 /// (documented: svelte.dev/docs/svelte/basic-markup, "Attribute values can
@@ -187,45 +184,57 @@ pub fn is_templated_value(t: &[u16]) -> bool {
 /// learn.microsoft.com/aspnet/core/mvc/views/razor, "HTML attributes and
 /// content containing email addresses don't treat the @ symbol as a
 /// transition character", and `Age@joe.Age` "is treated as an email
-/// address"). Elsewhere a quoted value is text: Vue's docs say "Mustaches
-/// cannot be used inside HTML attributes" (vuejs.org/guide/essentials/
-/// template-syntax), in Angular, Astro and JSX it is a string, and a page
-/// has no template.
+/// address").
+pub fn is_templated_value(t: &[u16]) -> bool {
+    begins_templated(t) || braces_inside(t) || razor_inside(t)
+}
+
+/// Whether the value has an expression in it in this reading. Only Svelte
+/// reads `{…}` inside a quoted value, and only Razor `@`: Vue's docs say
+/// "Mustaches cannot be used inside HTML attributes" (vuejs.org/guide/
+/// essentials/template-syntax), in Astro and JSX it is a string, and a page
+/// has no template. A text whose language the name does not say, as `.html`
+/// or a Blazor component (`.razor`), can be either, and is left to it.
 pub(crate) fn expression_in_value(t: &[u16], reading: Reading) -> bool {
-    if is_templated_value(t) {
-        return true;
-    }
-    match reading {
-        Reading::Svelte => {
-            let last_close = t.iter().rposition(|&c| c == b'}' as u16);
-            t.iter()
-                .enumerate()
-                .any(|(i, &c)| c == b'{' as u16 && last_close.is_some_and(|close| i < close))
+    begins_templated(t)
+        || match reading {
+            Reading::Svelte => braces_inside(t),
+            Reading::Razor => razor_inside(t),
+            Reading::Template | Reading::Blade => braces_inside(t) || razor_inside(t),
+            Reading::Page | Reading::Vue | Reading::Astro | Reading::Jsx => false,
         }
-        Reading::Razor => {
-            let at = b'@' as u16;
-            let mut i = 0;
-            while i < t.len() {
-                if t[i] == at && t.get(i + 1) == Some(&at) {
-                    i += 2;
-                    continue;
-                }
-                if t[i] == at {
-                    let after_word =
-                        i > 0 && t[i - 1] < 0x80 && (t[i - 1] as u8).is_ascii_alphanumeric();
-                    let code = t.get(i + 1).is_some_and(|&n| {
-                        is_ascii_letter(n) || n == b'_' as u16 || n == b'(' as u16
-                    });
-                    if code && !after_word {
-                        return true;
-                    }
-                }
-                i += 1;
+}
+
+/// `{…}` further in the value, as Svelte reads it.
+fn braces_inside(t: &[u16]) -> bool {
+    let last_close = t.iter().rposition(|&c| c == b'}' as u16);
+    t.iter()
+        .enumerate()
+        .any(|(i, &c)| c == b'{' as u16 && last_close.is_some_and(|close| i < close))
+}
+
+/// Razor's `@` further in the value: not after a letter or a digit, and
+/// not `@@`.
+fn razor_inside(t: &[u16]) -> bool {
+    let at = b'@' as u16;
+    let mut i = 0;
+    while i < t.len() {
+        if t[i] == at && t.get(i + 1) == Some(&at) {
+            i += 2;
+            continue;
+        }
+        if t[i] == at {
+            let after_word = i > 0 && t[i - 1] < 0x80 && (t[i - 1] as u8).is_ascii_alphanumeric();
+            let code = t
+                .get(i + 1)
+                .is_some_and(|&n| is_ascii_letter(n) || n == b'_' as u16 || n == b'(' as u16);
+            if code && !after_word {
+                return true;
             }
-            false
         }
-        _ => false,
+        i += 1;
     }
+    false
 }
 
 /// Template syntax in the content, outside the values of its tags: an
@@ -2671,6 +2680,9 @@ pub(crate) fn writes(name: &[u16], value: Option<&[u16]>) -> Option<Writes> {
             None => Writes::Any,
         });
     }
+    if link_helper(&text) {
+        return Some(Writes::Names(vec!["href".into()]));
+    }
     // Razor's `@Html.Raw(…)` writes anything; `@click` in Vue and Alpine,
     // and Blazor's `@onclick`, are not template syntax that writes.
     if text.starts_with("@html.") {
@@ -2998,9 +3010,8 @@ fn check_own_text(
 /// once silenced the rule for the whole host (blind tester, 2026-12-17).
 pub(crate) fn may_be_given(node: &crate::references::Node, names: &[&str]) -> bool {
     spread(&node.attributes)
-        || (names.contains(&"href") && writes_link(node))
         || node.attributes.iter().any(|a| {
-            names.iter().any(|&name| may_write(a, name))
+            names.iter().any(|&name| may_write_on(node, a, name))
                 || names.iter().any(|&name| {
                     binds(a, name)
                         || (equals(&a.name, name)
@@ -3021,9 +3032,10 @@ fn seconds(value: &[u16]) -> Option<f64> {
     (n.is_finite() && n >= 0.0).then_some(n)
 }
 
-/// Whether Angular's router or an ASP.NET anchor tag helper writes the
-/// `href` of the node, which is a link. On a `<button>` or a `<form>` the
-/// tag helpers are the form's and write `formaction` or `action`.
+/// Whether the attribute is Angular's router or an ASP.NET anchor tag
+/// helper, which write the `href` of a link, `<a>` or `<area>`, and nothing
+/// on another element: on a `<button>` or a `<form>` the tag helpers are
+/// the form's and write `formaction` or `action`.
 /// Documented: "Represents an `href` attribute value applied to a host
 /// element, when a host element is an `<a>`/`<area>` tag or a compatible
 /// custom element. For other tags, the value is `null`."
@@ -3031,27 +3043,33 @@ fn seconds(value: &[u16]) -> Option<f64> {
 /// "The rendered anchor element's `href` attribute value is determined by
 /// the values of the `asp-` attributes."
 /// (learn.microsoft.com/aspnet/core/mvc/views/tag-helpers/built-in/anchor-tag-helper).
-pub(crate) fn writes_link(node: &crate::references::Node) -> bool {
-    (node.name == "a" || node.name == "area")
-        && node.attributes.iter().any(|a| {
-            let name = lossy(&a.name).to_ascii_lowercase();
-            matches!(name.as_str(), "routerlink" | "[routerlink]")
-                || name.strip_prefix("asp-").is_some_and(|rest| {
-                    matches!(
-                        rest,
-                        "action"
-                            | "controller"
-                            | "area"
-                            | "page"
-                            | "page-handler"
-                            | "fragment"
-                            | "host"
-                            | "protocol"
-                            | "route"
-                            | "all-route-data"
-                    ) || rest.starts_with("route-")
-                })
+pub(crate) fn link_helper(name: &str) -> bool {
+    matches!(name, "routerlink" | "[routerlink]")
+        || name.strip_prefix("asp-").is_some_and(|rest| {
+            matches!(
+                rest,
+                "action"
+                    | "controller"
+                    | "area"
+                    | "page"
+                    | "page-handler"
+                    | "fragment"
+                    | "host"
+                    | "protocol"
+                    | "route"
+                    | "all-route-data"
+            ) || rest.starts_with("route-")
         })
+}
+
+/// Whether the attribute may write `name` on the node: [`may_write`], but
+/// a link helper on anything but a link writes no `href`.
+pub(crate) fn may_write_on(node: &crate::references::Node, a: &ReadAttribute, name: &str) -> bool {
+    may_write(a, name)
+        && !(name == "href"
+            && node.name != "a"
+            && node.name != "area"
+            && link_helper(&lossy(&a.name).to_ascii_lowercase()))
 }
 
 /// What `<lt-dialog>`, `<lt-popover>`, `<lt-suggestion>` and `<lt-tabs>`
