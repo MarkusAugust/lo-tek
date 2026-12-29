@@ -887,16 +887,18 @@ fn script_close(t: &[u16], from: usize) -> Option<usize> {
     None
 }
 
-/// `</name\s*>` from `from`.
+/// Where the end tag of a raw text or RCDATA element begins, from `from`:
+/// `</name` in any case, followed by a blank, `/` or `>`, as the tokenizer
+/// reads an end tag there (13.2.5.11). It can have attributes: the check
+/// read only `</name\s*>`, and `</title x>` left the rest of the page in
+/// the title.
 fn raw_close(t: &[u16], from: usize, name: &str) -> Option<usize> {
     (from..t.len()).find(|&i| {
-        t[i] == LT && starts_at(t, i + 1, "/") && starts_at_ci(t, i + 2, name) && {
-            let mut j = i + 2 + name.len();
-            while j < t.len() && is_space(t[j]) {
-                j += 1;
-            }
-            t.get(j) == Some(&GT)
-        }
+        t[i] == LT
+            && starts_at(t, i + 1, "/")
+            && starts_at_ci(t, i + 2, name)
+            && t.get(i + 2 + name.len())
+                .is_some_and(|&c| is_ascii_whitespace(c) || c == SLASH || c == GT)
     })
 }
 

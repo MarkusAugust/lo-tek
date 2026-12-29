@@ -104,6 +104,29 @@ fn a_title_xmp_iframe_or_plaintext_holds_no_markup() {
 }
 
 #[test]
+fn a_raw_text_ends_at_its_end_tag_with_attributes_too() {
+    // Chromium: an end tag is one after its name and a blank, `/` or `>`,
+    // with or without attributes, in any case.
+    const TWO: &str = "<p id=a>1</p><p id=a>2</p>";
+    let cases = [
+        format!("<title>x</title x>{TWO}"),
+        format!("<textarea>x</textarea/>{TWO}"),
+        format!("<xmp>x</xmp\t>{TWO}"),
+        format!(r#"<iframe>x</IFRAME foo="a>b">{TWO}"#),
+        format!("<noembed>x</noembed\n>{TWO}"),
+        format!("<xmp>x</xmpy>{TWO}"),
+    ];
+    check(&[
+        ("an attribute", &cases[0], &["duplicate-id"]),
+        ("a slash", &cases[1], &["duplicate-id"]),
+        ("a tab", &cases[2], &["duplicate-id"]),
+        ("capitals and a > in a value", &cases[3], &["duplicate-id"]),
+        ("a line break", &cases[4], &["duplicate-id"]),
+        ("another name", &cases[5], &[]),
+    ]);
+}
+
+#[test]
 fn a_script_ends_where_the_browser_ends_it() {
     check(&[
         (
