@@ -2084,6 +2084,11 @@ impl MarkupNames {
         })
     }
 
+    /// Whether a `<label>` labels the element, with `for` or around it.
+    pub fn labelled(&self, i: usize) -> bool {
+        self.dom.labels.contains_key(&(i + 1))
+    }
+
     /// The text the element gives what `aria-labelledby` points at it: its
     /// content, also when its own role takes no name from it, like a label.
     pub fn referenced(&self, i: usize) -> Name {

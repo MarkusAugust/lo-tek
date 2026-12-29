@@ -903,6 +903,15 @@ const cases: Case[] = [
     count: 0,
   },
   {
+    name: "a field whose label is empty is told so, and not that it has no label",
+    html: `<label class="lt-label" for="x"></label><input class="lt-input" id="x">`,
+    page: true,
+    count: 1,
+    rule: "without-name",
+    mentions: ["with no text in it"],
+    noFix: true,
+  },
+  {
     name: "a label names a field whose id has a <, written as a reference in for",
     html: `<label class="lt-label" for="a&lt;b">F</label><input class="lt-input" id="a<b">`,
     page: true,
