@@ -27,9 +27,10 @@ use crate::types::*;
 
 const ICON_LINK: &str = "https://lo-tek.sobernetics.no/components/icon/";
 
-/// Elements whose content is never what a screen reader is given, so one
-/// that is empty is not waiting to be filled: its name must be there now.
-const NEVER_FILLED: &[&str] = &["progress"];
+/// Elements whose content is never what names them, so one that is empty
+/// is not waiting to be filled: its name must be there now. A text area's
+/// content is its value, and a select's its options.
+const NEVER_FILLED: &[&str] = &["progress", "textarea", "select"];
 
 /// The roles of the fields: their name is a label.
 const FIELDS: &[&str] = &[
@@ -44,8 +45,13 @@ const FIELDS: &[&str] = &[
     "textbox",
 ];
 
+/// `source` is the text as `without_hidden` gives it, and on a whole page
+/// `original` the text it was made from: the names are computed from that,
+/// as the browser reads it, with a text area's text and the attribute values
+/// that `page_source` blanks.
 pub(crate) fn check_names(
     source: &[u16],
+    original: Option<&[u16]>,
     vocabulary: &Vocabulary,
     nodes: &[Node],
     reading: Reading,
@@ -64,7 +70,7 @@ pub(crate) fn check_names(
     attributes.sort();
     attributes.dedup();
     let names = MarkupNames::new(
-        source,
+        original.unwrap_or(source),
         Markup {
             reading,
             elements: vocabulary.elements.iter().map(|e| e.tag.clone()).collect(),
@@ -186,7 +192,7 @@ pub(crate) fn check_names(
                     }
                     // Empty: the content comes later, like an error summary
                     // the server fills when the form fails.
-                    if names.empty(i) {
+                    if names.empty(i) && !NEVER_FILLED.contains(&nodes[n].name.as_str()) {
                         continue;
                     }
                     let from = named
@@ -629,6 +635,167 @@ mod tests {
 
     fn page(html: &str) -> Vec<String> {
         rules(diagnose_page(&utf16(html), &manifest::for_tests()))
+    }
+
+    /// The pages among `cases` that give `without-name` where they should
+    /// not, or none where they should.
+    fn wrong(cases: &[(&str, bool)], read: fn(&str) -> Vec<String>) -> Vec<String> {
+        cases
+            .iter()
+            .filter(|(html, reported)| read(html).is_empty() == *reported)
+            .map(|(html, reported)| {
+                format!("{html}: expected reported={reported}, got {:?}", read(html))
+            })
+            .collect()
+    }
+
+    /// A `data-*` attribute can be a library's key for a text it writes, as
+    /// `data-i18n`, but only into an element with nothing in it (the
+    /// owner's rule, 2026-12-29): beside an icon it says nothing, as
+    /// Bootstrap's `data-bs-toggle`.
+    #[test]
+    fn a_data_attribute_gives_no_name_to_an_element_with_content() {
+        let svg = r#"<svg class="lt-icon" aria-hidden="true"><path d="M0 0"/></svg>"#;
+        let cases = [
+            (
+                format!(r#"<button data-bs-toggle="dropdown">{svg}</button>"#),
+                true,
+            ),
+            (
+                format!(r#"<a href="/x" data-turbo="false">{svg}</a>"#),
+                true,
+            ),
+            (
+                format!(r#"<button data-i18n="[aria-label]slett">{svg}</button>"#),
+                true,
+            ),
+            (
+                format!(r#"<button><span data-i18n="slett"> </span>{svg}</button>"#),
+                true,
+            ),
+            (r#"<button data-i18n="save"></button>"#.to_string(), false),
+            (
+                format!(r#"<button>{svg}<span data-i18n="slett"></span></button>"#),
+                false,
+            ),
+            (
+                format!(r#"<button><span data-text="$name"></span>{svg}</button>"#),
+                false,
+            ),
+        ];
+        let cases: Vec<(&str, bool)> = cases.iter().map(|(h, r)| (h.as_str(), *r)).collect();
+        let wrong = [wrong(&cases, markup), wrong(&cases, page)].concat();
+        assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+    }
+
+    /// The name of a text area or a select is its label, never its content,
+    /// so one with nothing in it is not waiting to be named.
+    #[test]
+    fn an_empty_text_area_or_select_needs_its_label() {
+        let cases = [
+            (r#"<textarea class="lt-textarea"></textarea>"#, true),
+            (r#"<select class="lt-select"></select>"#, true),
+            (r#"<textarea class="lt-textarea" id="t"></textarea>"#, true),
+            (
+                r#"<label for="t">Note</label><textarea class="lt-textarea" id="t"></textarea>"#,
+                false,
+            ),
+            (
+                r#"<textarea class="lt-textarea" aria-label="Note"></textarea>"#,
+                false,
+            ),
+            (
+                r#"<label>Country <select class="lt-select"></select></label>"#,
+                false,
+            ),
+        ];
+        let wrong = wrong(&cases, page);
+        assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+    }
+
+    /// What Chromium names a link with only an `<embed>`, an `<object>` or
+    /// a field in it (its accessibility tree, 2026-12-29): an embed or an
+    /// object by its `aria-label` or `title`, never by its content, and a
+    /// text field by its value, or its own name when it has no value.
+    #[test]
+    fn a_link_with_an_embed_an_object_or_a_text_area_is_named_as_chromium_names_it() {
+        let cases = [
+            (r#"<a href="/x"><embed src="a.svg"></a>"#, true),
+            (r#"<a href="/x"><embed src="a.svg" title="Map"></a>"#, false),
+            (
+                r#"<a href="/x"><embed src="a.svg" aria-label="Map"></a>"#,
+                false,
+            ),
+            (
+                r#"<a href="/x"><object data="a.svg">Map</object></a>"#,
+                true,
+            ),
+            (
+                r#"<a href="/x"><object data="a.svg"><img src="a.png" alt="Map"></object></a>"#,
+                true,
+            ),
+            (
+                r#"<a href="/x"><object data="a.svg" title="Map"></object></a>"#,
+                false,
+            ),
+            (r#"<a href="/x"><textarea>Note</textarea></a>"#, false),
+            (r#"<a href="/x"><textarea>&amp;</textarea></a>"#, false),
+            (r#"<a href="/x"><textarea></textarea></a>"#, true),
+            (r#"<a href="/x"><textarea>   </textarea></a>"#, true),
+            (
+                r#"<a href="/x"><textarea placeholder="Note"></textarea></a>"#,
+                false,
+            ),
+            (
+                r#"<a href="/x"><textarea aria-label="Note"></textarea></a>"#,
+                false,
+            ),
+            (r#"<a href="/x"><input placeholder="Note"></a>"#, false),
+            (r#"<a href="/x"><textarea hidden>Note</textarea></a>"#, true),
+        ];
+        let wrong = wrong(&cases, page);
+        assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+    }
+
+    /// Content hidden by its `style` is not in the name, and `hidden` with a
+    /// `display` from the style is shown, as in Chromium's tree
+    /// (2026-12-29). Chromium names the button "Delete" from what is visible
+    /// in an element that is not, where AccName leaves it all out, and the
+    /// check says nothing.
+    #[test]
+    fn content_hidden_by_its_style_gives_no_name() {
+        let svg = r#"<svg class="lt-icon" aria-hidden="true"></svg>"#;
+        let cases = [
+            (
+                format!(r#"<button>{svg}<span style="display:none">Delete</span></button>"#),
+                true,
+            ),
+            (
+                format!(r#"<button>{svg}<span style="Visibility: hidden">Delete</span></button>"#),
+                true,
+            ),
+            (
+                format!(
+                    r#"<button>{svg}<span hidden style="display:inline">Delete</span></button>"#
+                ),
+                false,
+            ),
+            (
+                format!(
+                    r#"<button>{svg}<span style="visibility:hidden"><b style="visibility:visible">Delete</b></span></button>"#
+                ),
+                false,
+            ),
+            (
+                format!(
+                    r#"<button>{svg}<span style="content:'display:none'">Delete</span></button>"#
+                ),
+                false,
+            ),
+        ];
+        let cases: Vec<(&str, bool)> = cases.iter().map(|(h, r)| (h.as_str(), *r)).collect();
+        let wrong = wrong(&cases, page);
+        assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
     }
 
     #[test]

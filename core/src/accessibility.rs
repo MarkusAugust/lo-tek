@@ -26,6 +26,7 @@
 //! The page is read by [`walk`], the same reading the checks use.
 
 use crate::diagnose::ReadAttribute;
+use crate::inline_style::{Display, Visibility};
 use crate::json_string;
 use crate::references::{decode, decode_text, page_source_for, walk, Item};
 use crate::text::*;
@@ -313,8 +314,11 @@ impl Dom {
                     // `<plaintext>`, which show their text as it is written.
                     let text = match name {
                         "xmp" | "plaintext" => lossy(&source[start..end]),
-                        "script" | "style" | "template" | "textarea" | "title" | "iframe"
-                        | "noembed" | "noframes" => lossy(&decode_text(&page[start..end])),
+                        // A text area's text is its value, with the
+                        // references read, as in a title.
+                        "textarea" => lossy(&decode_text(&source[start..end])),
+                        "script" | "style" | "template" | "title" | "iframe" | "noembed"
+                        | "noframes" => lossy(&decode_text(&page[start..end])),
                         _ => lossy(&decode_text(&without_comments(
                             &source[start..end],
                             cdata_is_text(&nodes, parent),
@@ -503,9 +507,10 @@ impl Facts for Browser {
 /// The markup as it is written, without a browser, for `lotek check`.
 ///
 /// What it assumes, and so what a finding from it can claim: the elements
-/// are shown unless `hidden` is on them or above them, a closed `<dialog>` or
-/// popover as if it were open; CSS generates no text; a field's value is its
-/// `value`. The space around block-level content is left out, which changes
+/// are shown unless `hidden`, or `display` or `visibility` in a `style`
+/// attribute, hides them or one above them, a closed `<dialog>` or popover as
+/// if it were open; no style sheet hides anything, and CSS generates no
+/// text; a field's value is its `value`, or a text area's text. The space around block-level content is left out, which changes
 /// the text of a name but never whether there is one, and the rule reads
 /// only that.
 ///
@@ -724,17 +729,55 @@ fn templated(value: &str) -> bool {
     crate::diagnose::is_templated_value(&utf16(value))
 }
 
+/// Whether the element is not rendered, and nothing in it either, as the
+/// markup says: `hidden` unless its `style` gives it a `display` other than
+/// `none` (Chromium shows `<p hidden style="display:block">`, 2026-12-29),
+/// `display: none` in its `style`, or an element that is never rendered.
+fn not_displayed(dom: &Dom, n: usize) -> bool {
+    let tag = dom.name(n).unwrap_or("");
+    let style = crate::inline_style::read(dom.attribute(n, "style").unwrap_or(""));
+    let hidden = dom.attribute(n, "hidden").is_some_and(|v| {
+        style.display != Some(Display::Shown) || v.trim().eq_ignore_ascii_case("until-found")
+    });
+    // `in_svg` goes up through the ancestors, so it is asked last.
+    hidden
+        || style.display == Some(Display::None)
+        || matches!(tag, "script" | "style" | "template")
+        || (tag != "svg" && SVG_UNRENDERED.contains(&tag) && in_svg(dom, n))
+}
+
+/// Whether an element in `n` sets its own `visibility` in its `style`.
+fn sets_visibility_inside(dom: &Dom, n: usize) -> bool {
+    dom.nodes[n].children.iter().any(|&c| {
+        dom.attribute(c, "style").is_some_and(|style| {
+            !matches!(
+                crate::inline_style::read(style).visibility,
+                None | Some(Visibility::Hidden)
+            )
+        }) || sets_visibility_inside(dom, c)
+    })
+}
+
 impl Facts for Markup {
     fn visible(&self, dom: &Dom, n: usize) -> Result<bool, String> {
-        let tag = dom.name(n).unwrap_or("");
-        // `in_svg` goes up through the ancestors, so it is asked last.
-        let unrendered = dom.has(n, "hidden")
-            || matches!(tag, "script" | "style" | "template")
-            || (tag != "svg" && SVG_UNRENDERED.contains(&tag) && in_svg(dom, n));
-        if unrendered {
+        if not_displayed(dom, n) {
             return Ok(false);
         }
-        dom.nodes[n].parent.map_or(Ok(true), |p| rendered(dom, p))
+        // `visibility` is inherited, and an element can be visible in one
+        // that is hidden.
+        let style = crate::inline_style::read(dom.attribute(n, "style").unwrap_or(""));
+        match style.visibility {
+            // AccName leaves out all of a hidden element, and Chromium
+            // counts what is visible in it (its tree, 2026-12-29): the core
+            // does not choose.
+            Some(Visibility::Hidden) if sets_visibility_inside(dom, n) => Err(format!(
+                "<{}> has visibility: hidden and something visible in it, which the browsers name otherwise than AccName",
+                dom.name(n).unwrap_or("?")
+            )),
+            Some(Visibility::Hidden) => Ok(false),
+            Some(Visibility::Visible) => Ok(!dom.ancestors(n).any(|a| not_displayed(dom, a))),
+            _ => dom.nodes[n].parent.map_or(Ok(true), |p| rendered(dom, p)),
+        }
     }
 
     fn block(&self, _dom: &Dom, _n: usize) -> Result<bool, String> {
@@ -900,6 +943,21 @@ impl Facts for Markup {
             if event {
                 continue;
             }
+            // A custom data attribute can be a library's key for the text it
+            // writes into the element, as `data-i18n`, but only into one with
+            // nothing in it; beside other content, as Bootstrap's
+            // `data-bs-toggle` on a button with an icon, it gives no name (the
+            // owner's rule, 2026-12-29). Not a spread like Datastar's
+            // `data-attr`, nor framework syntax with a colon, which HTML has
+            // in no custom data attribute, as `data-attr:aria-label`.
+            let custom_data = plain
+                && !aria
+                && name.len() > "data-".len()
+                && name.starts_with("data-")
+                && !crate::diagnose::is_spread_name(&utf16(name));
+            if custom_data && !dom.nodes[n].children.is_empty() {
+                continue;
+            }
             // The prefixes the frameworks bind with, which SVG has none of.
             let bound = ["v-", "x-", "ng-", "hx-", "data-"]
                 .iter()
@@ -1024,6 +1082,9 @@ fn role_of(dom: &Dom, n: usize) -> Result<&'static str, String> {
         "main" => "main",
         "p" => "paragraph",
         "dialog" => "dialog",
+        // HTML-AAM: no role. Chromium names one by its aria-label or title,
+        // and never by its content, which is fallback (its tree, 2026-12-29).
+        "embed" | "object" => "generic",
         "textarea" => "textbox",
         "select"
             if dom.has(n, "multiple")
@@ -1504,8 +1565,17 @@ fn alternative(
         }
     }
     // 2C: aria-label, except on an embedded control inside a label, which
-    // gives its value instead (2E).
-    let in_label = t.recursive;
+    // gives its value instead (2E). A text field with no value gives its
+    // own name, as Chromium does: `<a><textarea placeholder="Note">` is the
+    // link "Note" (its tree, 2026-12-29), where AccName gives nothing.
+    let mut in_label = t.recursive;
+    if in_label && matches!(r, "textbox" | "searchbox") {
+        let value = dom.facts.value(dom, n)?;
+        if !value.is_empty() {
+            return Ok((value.trim().to_string(), From::Other));
+        }
+        in_label = false;
+    }
     if !(in_label && embedded) {
         if let Some(label) = dom.attribute(n, "aria-label") {
             if !ascii_trim(label).is_empty() {
@@ -1530,7 +1600,8 @@ fn alternative(
     }
     // 2F: name from content.
     let from_content = known(r).is_some_and(|k| k.from_content);
-    if t.recursive || t.referenced || from_content {
+    let fallback = matches!(dom.name(n), Some("embed" | "object"));
+    if (t.recursive || t.referenced || from_content) && !fallback {
         let mut out = generated(dom, n, "data-lt-ax-before")?;
         for &c in &dom.nodes[n].children {
             let inner = Traversal {
@@ -2286,6 +2357,38 @@ mod tests {
         );
         let fields: Vec<&AxNode> = tree.iter().filter(|n| n.role == "textbox").collect();
         assert_eq!(fields[1].name, "Flush every 5 minutes");
+    }
+
+    /// Chromium's tree (2026-12-29): a text field in the content of a name
+    /// gives its value, and with no value its own name; an embed or an
+    /// object its aria-label or title, never its content.
+    #[test]
+    fn a_text_field_without_a_value_or_an_embed_gives_what_chromium_gives() {
+        let link = |html: &str| node(&tree(html), "link").name.clone();
+        assert_eq!(
+            link(
+                r#"<a href="/x"><textarea aria-label="L" data-lt-ax-value="Text"></textarea></a>"#
+            ),
+            "Text"
+        );
+        assert_eq!(
+            link(
+                r#"<a href="/x"><textarea placeholder="Note" data-lt-ax-value=""></textarea></a>"#
+            ),
+            "Note"
+        );
+        assert_eq!(
+            link(r#"<a href="/x"><input title="T" data-lt-ax-value=""></a>"#),
+            "T"
+        );
+        assert_eq!(
+            link(r#"<a href="/x"><embed src="a.svg" title="Map"></a>"#),
+            "Map"
+        );
+        assert_eq!(
+            link(r#"<a href="/x"><object data="a.svg">Fallback</object></a>"#),
+            ""
+        );
     }
 
     #[test]
