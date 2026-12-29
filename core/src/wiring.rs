@@ -671,15 +671,49 @@ impl Host<'_> {
         let in_component = crate::references::ancestors(nodes, n)
             .take_while(|&a| a != self.h)
             .any(|a| is_component(&nodes[a].name));
-        if in_component
-            || (labels.is_empty()
-                && (self.fills
-                    || self
-                        .own
-                        .iter()
-                        .any(|&o| is_filled_elsewhere(&nodes[o].name))))
-        {
+        let elsewhere = self
+            .own
+            .iter()
+            .any(|&o| is_filled_elsewhere(&nodes[o].name));
+        if in_component || (labels.is_empty() && elsewhere) {
             return None;
+        }
+        if labels.is_empty() && self.fills {
+            // A label the template writes in an element beside the control,
+            // as Django's `{{ form.email.label_tag }}` in a `<p>`, can only
+            // point at it with `for`, and a control without an id cannot be
+            // pointed at: nothing is wired (third disproof, 2026-12-29).
+            // What stands right in the host, as Jinja's `{% call %}` or a
+            // block helper of Handlebars, can be a label round the control.
+            let beside = self.template.fills.iter().all(|&(at, _)| {
+                self.own.iter().any(|&m| {
+                    let m = &nodes[m];
+                    m.end < at
+                        && at < m.close
+                        && !(m.end < control.name_start && control.name_start < m.close)
+                })
+            });
+            let unnamed = beside
+                && matches!(id_of(control), Id::Missing)
+                && !self.page_mode
+                && !self.own.iter().any(|&o| is_component(&nodes[o].name))
+                && !spread_may_give(control, "aria-label")
+                && !spread_may_give(control, "aria-labelledby")
+                && !decided(control, &["aria-label", "aria-labelledby", "id"])
+                && !self.label_may_come_from_outside(control);
+            if !unnamed {
+                return None;
+            }
+            return Some(finding(
+                "control-without-wiring",
+                control,
+                self.link(),
+                format!(
+                    "<{name}> has no id, so no <label for> can point at it: neither a label the template writes in the field nor one outside it is wired, and no <label> is around it. Without the wiring the field has no name without JavaScript, and the component does not write the id. Give the field a fixed id based on what the field is for, for example id=\"country\", and write the same in for on the label, or put the label around the field.",
+                    name = control.name
+                ),
+                None,
+            ));
         }
         // A label with a bound `for`, like `:for`, an `asp-for` that is no
         // plain path in the model, one with template syntax in it, like
@@ -1166,6 +1200,71 @@ impl Host<'_> {
     /// in an element a label cannot be round, as a `<div>` or a `<form>`,
     /// since a label's content is phrasing content: in a fragment written
     /// alone, a label in another file could be round it.
+    /// Whether a label from another file, or markup the server or a script
+    /// loads, can still name the control in a template.
+    fn label_may_come_from_outside(&self, control: &Node) -> bool {
+        let nodes = self.nodes();
+        // Where a label from another file cannot be round the host.
+        const FLOW: &[&str] = &[
+            "div",
+            "form",
+            "fieldset",
+            "section",
+            "article",
+            "aside",
+            "main",
+            "nav",
+            "header",
+            "footer",
+            "li",
+            "ul",
+            "ol",
+            "dl",
+            "dd",
+            "dt",
+            "table",
+            "td",
+            "th",
+            "tr",
+            "tbody",
+            "thead",
+            "tfoot",
+            "p",
+            "details",
+            "dialog",
+            "body",
+            "blockquote",
+            "figure",
+            "lt-popover",
+            "lt-dialog",
+        ];
+        let enclosed = crate::references::ancestors(nodes, self.h)
+            .skip(1)
+            .any(|a| FLOW.contains(&nodes[a].name.as_str()));
+        // Another file in place of the host or round it, as
+        // `th:replace`; markup the server or a script loads into the
+        // host, as htmx's `hx-trigger="load"` or Datastar's
+        // `data-on-load`; and syntax in the control's tag, which can
+        // write its `aria-label`, as `<?php echo $attrs; ?>` or Blade's
+        // `{{ $attributes }}`, or a binding of it, as Angular's
+        // `[ariaLabel]` (disproof, 2026-12-29).
+        let replaced = crate::references::ancestors(nodes, self.h)
+            .any(|a| crate::parts::fills_from_elsewhere(&nodes[a].name, &nodes[a].attributes));
+        let loads = self
+            .own
+            .iter()
+            .any(|&o| crate::parts::loads_markup(&nodes[o]));
+        let bound = control.attributes.iter().any(|a| {
+            let name: String = lossy(&a.name)
+                .chars()
+                .filter(char::is_ascii_alphabetic)
+                .collect::<String>()
+                .to_ascii_lowercase();
+            name.contains("arialabel")
+        });
+        !enclosed || replaced || loads || bound || syntax_in_tag(self.source, control)
+    }
+
     fn label_missing(&self) -> Option<Finding> {
         let nodes = self.nodes();
         let c = self.first("control")?;
@@ -1199,74 +1298,8 @@ impl Host<'_> {
             if !named("title") && !named("placeholder") {
                 return None;
             }
-        } else {
-            // Where a label from another file cannot be round the host.
-            const FLOW: &[&str] = &[
-                "div",
-                "form",
-                "fieldset",
-                "section",
-                "article",
-                "aside",
-                "main",
-                "nav",
-                "header",
-                "footer",
-                "li",
-                "ul",
-                "ol",
-                "dl",
-                "dd",
-                "dt",
-                "table",
-                "td",
-                "th",
-                "tr",
-                "tbody",
-                "thead",
-                "tfoot",
-                "p",
-                "details",
-                "dialog",
-                "body",
-                "blockquote",
-                "figure",
-                "lt-popover",
-                "lt-dialog",
-            ];
-            let enclosed = crate::references::ancestors(nodes, self.h)
-                .skip(1)
-                .any(|a| FLOW.contains(&nodes[a].name.as_str()));
-            // Another file in place of the host or round it, as
-            // `th:replace`; markup the server or a script loads into the
-            // host, as htmx's `hx-trigger="load"` or Datastar's
-            // `data-on-load`; and syntax in the control's tag, which can
-            // write its `aria-label`, as `<?php echo $attrs; ?>` or Blade's
-            // `{{ $attributes }}`, or a binding of it, as Angular's
-            // `[ariaLabel]` (disproof, 2026-12-29).
-            let replaced = crate::references::ancestors(nodes, self.h)
-                .any(|a| crate::parts::fills_from_elsewhere(&nodes[a].name, &nodes[a].attributes));
-            let loads = self.own.iter().any(|&o| {
-                nodes[o].attributes.iter().any(|a| {
-                    let name = lossy(&a.name).to_ascii_lowercase();
-                    (name == "hx-trigger"
-                        && a.value.as_ref().is_some_and(|v| contains_ci(v, "load")))
-                        || name.starts_with("data-on-load")
-                        || name.starts_with("data-on:load")
-                        || name.starts_with("data-init")
-                })
-            });
-            let bound = control.attributes.iter().any(|a| {
-                let name: String = lossy(&a.name)
-                    .chars()
-                    .filter(char::is_ascii_alphabetic)
-                    .collect::<String>()
-                    .to_ascii_lowercase();
-                name.contains("arialabel")
-            });
-            if !enclosed || replaced || loads || bound || syntax_in_tag(self.source, control) {
-                return None;
-            }
+        } else if self.label_may_come_from_outside(control) {
+            return None;
         }
         Some(finding(
             "field-without-label",

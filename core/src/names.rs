@@ -85,7 +85,7 @@ pub(crate) fn check_names(
     let mut done: HashSet<usize> = HashSet::new();
     // Where another file or an expression puts markup in a host, and the
     // hosts where it can be a part, for WAI-ARIA's rule below.
-    let mut fills: Vec<(usize, bool)> = Vec::new();
+    let mut fills: Vec<(usize, crate::parts::Within)> = Vec::new();
     let mut giving: HashSet<usize> = HashSet::new();
     // The parts another file takes the place of, as a tab panel with
     // `th:replace`: what is written there is a placeholder, and not judged.
@@ -221,7 +221,7 @@ pub(crate) fn check_names(
                         let in_text =
                             |m: &Node| matches!(m.name.as_str(), "button" | "a" | "label" | "p");
                         let filled = !reading.page()
-                            && (template.can_give_a_part()
+                            && (template.can_give_a_heading()
                                 || own.iter().any(|&o| {
                                     is_filled_elsewhere(&nodes[o].name)
                                         && !within(nodes, o, in_text)

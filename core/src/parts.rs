@@ -359,7 +359,7 @@ pub(crate) struct Template {
     /// Where markup from another file or an expression can come, in the
     /// source, and whether it stands in a text, as a paragraph, a button, a
     /// heading or a help text, where it is a text and no part.
-    pub fills: Vec<(usize, bool)>,
+    pub fills: Vec<(usize, Within)>,
     /// The parts another file takes the place of, as a label with
     /// `th:replace`: what is written there is a placeholder.
     pub replaced: Vec<usize>,
@@ -384,17 +384,45 @@ pub(crate) struct Region {
     pub together: bool,
 }
 
+/// Where what the template puts in stands, which decides what it can be.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Within {
+    /// Where any part can stand.
+    Markup,
+    /// In a paragraph or a list item, which hold the link of a tab list or
+    /// the label of a field, but no heading: a `<p>` ends before one. An
+    /// include or an expression there can write those parts, since whether
+    /// an expression is markup depends on its value, as Django's
+    /// `SafeString`, Go's `template.HTML` and Rails' `html_safe` are, and
+    /// not on its syntax (third disproof, 2026-12-29).
+    Paragraph,
+    /// In a text, as a button, a link, a heading or a help text, where it
+    /// is a text or an icon and no part.
+    Text,
+}
+
 impl Template {
     /// Whether what the template puts in can be a part that is missing.
     pub(crate) fn can_give_a_part(&self) -> bool {
-        self.fills.iter().any(|&(_, in_text)| !in_text)
+        self.fills.iter().any(|&(_, within)| within != Within::Text)
+    }
+
+    /// Whether what the template puts in can be a heading, which no
+    /// paragraph holds.
+    pub(crate) fn can_give_a_heading(&self) -> bool {
+        self.fills
+            .iter()
+            .any(|&(_, within)| within == Within::Markup)
     }
 
     /// Whether markup can come inside the node, and give it a name: any in
-    /// an element named by its content, and outside a text in any other.
+    /// an element named by its content, and outside a text or a paragraph
+    /// in any other.
     pub(crate) fn fills_in(&self, node: &Node, by_content: bool) -> bool {
-        self.fills.iter().any(|&(at, in_text)| {
-            node.end <= at && at < node.close.max(node.end + 1) && (by_content || !in_text)
+        self.fills.iter().any(|&(at, within)| {
+            node.end <= at
+                && at < node.close.max(node.end + 1)
+                && (by_content || within == Within::Markup)
         })
     }
 
@@ -575,7 +603,7 @@ fn razor_code_adds(content: &[u16], from: usize, to: usize) -> bool {
 fn is_text(node: &Node) -> bool {
     matches!(
         node.name.as_str(),
-        "p" | "button"
+        "button"
             | "a"
             | "h1"
             | "h2"
@@ -584,13 +612,24 @@ fn is_text(node: &Node) -> bool {
             | "h5"
             | "h6"
             | "option"
-            | "li"
             | "legend"
             | "caption"
             | "title"
     ) || has_class(node, |c| {
         equals(c, "lt-help-text") || equals(c, "lt-error-text")
     })
+}
+
+/// Where in the host the node's content is, for what the template puts in
+/// it: a text ([`is_text`]), a paragraph or a list item, or anywhere.
+fn within_node(node: &Node) -> Within {
+    if is_text(node) {
+        Within::Text
+    } else if matches!(node.name.as_str(), "p" | "li") {
+        Within::Paragraph
+    } else {
+        Within::Markup
+    }
 }
 
 /// Where an expression in `{…}` stands in the text outside the tags, as in
@@ -712,6 +751,19 @@ pub(crate) fn fills_from_elsewhere(
     attributes: &[crate::diagnose::ReadAttribute],
 ) -> bool {
     name == "partial" || has_any(attributes, REPLACED) || has_any(attributes, FILLED_INSIDE)
+}
+
+/// Whether the node loads markup from the server as soon as the page is
+/// there, which can be any part of the host it is in: htmx's
+/// `hx-trigger="load"`, and Datastar's `data-on-load` and `data-init`.
+pub(crate) fn loads_markup(node: &Node) -> bool {
+    node.attributes.iter().any(|a| {
+        let name = lossy(&a.name).to_ascii_lowercase();
+        (name == "hx-trigger" && a.value.as_ref().is_some_and(|v| contains_ci(v, "load")))
+            || name.starts_with("data-on-load")
+            || name.starts_with("data-on:load")
+            || name.starts_with("data-init")
+    })
 }
 
 /// A host: an element or a class with parts.
@@ -1082,11 +1134,12 @@ pub(crate) fn templated_host(
     page: bool,
 ) -> Template {
     let mut out = Template::default();
-    // Whether what stands at `at` is in a text of the host.
-    let texts: Vec<usize> = own
+    // Where what stands at `at` is: in a text of the host, in a paragraph
+    // or a list item, or neither.
+    let texts: Vec<(usize, Within)> = own
         .iter()
-        .copied()
-        .filter(|&m| is_text(&nodes[m]))
+        .map(|&m| (m, within_node(&nodes[m])))
+        .filter(|&(_, w)| w != Within::Markup)
         .collect();
     let labels: Vec<usize> = own
         .iter()
@@ -1096,7 +1149,10 @@ pub(crate) fn templated_host(
     let in_text = |at: usize| {
         texts
             .iter()
-            .any(|&m| nodes[m].end < at && at < nodes[m].close)
+            .filter(|&&(m, _)| nodes[m].end < at && at < nodes[m].close)
+            .map(|&(_, w)| w)
+            .max()
+            .unwrap_or(Within::Markup)
     };
     let (Some(&(first, _)), Some(&(_, last))) = (text.first(), text.last()) else {
         return out;
@@ -1211,7 +1267,12 @@ pub(crate) fn templated_host(
                     together: false,
                 });
             }
-            out.fills.push((absolute, in_label || in_text(absolute)));
+            let within = if in_label {
+                Within::Text
+            } else {
+                in_text(absolute)
+            };
+            out.fills.push((absolute, within));
         }
         // On the page the server sent, no tag has a prefix left.
         if !page {
@@ -1332,7 +1393,7 @@ pub(crate) fn templated_host(
             }
             if inside {
                 out.fills
-                    .push((node.end, is_text(node) || in_text(node.end)));
+                    .push((node.end, within_node(node).max(in_text(node.end))));
             }
         }
     }

@@ -160,6 +160,16 @@ fn has_condition(body: &[u16], offset: usize, attributes: &[ReadAttribute]) -> b
     .any(|m| contains_str(&compact, m))
 }
 
+/// Template syntax in the value, or a value that begins with an expression:
+/// `/^\s*[@{]/`. The class check reads the classes of a value that only
+/// has an expression further in one by one.
+fn begins_templated(t: &[u16]) -> bool {
+    is_templated(t)
+        || t.iter()
+            .find(|&&c| !is_space(c))
+            .is_some_and(|&c| c == b'@' as u16 || c == b'{' as u16)
+}
+
 /// Whether the value has an expression in it, so the template decides it:
 /// template syntax ([`is_templated`]), a value that begins with `@` or `{`
 /// (Razor, Astro, Svelte), and an expression further in.
@@ -176,11 +186,7 @@ fn has_condition(body: &[u16], offset: usize, attributes: &[ReadAttribute]) -> b
 /// another language is then left to the template, and nothing is reported
 /// that is right.
 pub fn is_templated_value(t: &[u16]) -> bool {
-    if is_templated(t)
-        || t.iter()
-            .find(|&&c| !is_space(c))
-            .is_some_and(|&c| c == b'@' as u16 || c == b'{' as u16)
-    {
+    if begins_templated(t) {
         return true;
     }
     let at = b'@' as u16;
@@ -2075,7 +2081,7 @@ fn check_classes(
     let Some(value) = class_attribute.non_empty_value() else {
         return findings;
     };
-    if is_templated_value(value) {
+    if begins_templated(value) {
         return findings;
     }
     let name: Vec<&str> = vocabulary.classes.iter().map(|k| k.name.as_str()).collect();
@@ -2086,6 +2092,7 @@ fn check_classes(
         let end = class_attribute.value_start + to;
         if !checked_class(vocabulary, token)
             || token.iter().any(|&c| c == b'{' as u16 || c == b'}' as u16)
+            || is_templated_value(token)
         {
             continue;
         }
@@ -3110,6 +3117,7 @@ fn check_needed_parts(
                 reading.page(),
             )
             .can_give_a_part()
+            || own.iter().any(|&n| crate::parts::loads_markup(&nodes[n]))
             || has_unknown_markup(&content, reading)
         {
             continue;

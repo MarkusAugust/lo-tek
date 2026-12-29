@@ -2889,6 +2889,51 @@ cases.push(
     html: `<form><lt-field><form:label path="email">Email</form:label><input class="lt-input"></lt-field></form>`,
     count: 0,
   },
+  {
+    name: "Razor: an @ inside a value is an expression, a class in it is not checked, the others are",
+    html: `<div class="lt-card lt-@x lt-buton"></div>`,
+    count: 1,
+    mentions: ['"lt-buton"'],
+  },
+  {
+    name: "Svelte: a tab link to #{t.id} points at a panel the template names",
+    html: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#{tab}">Tab</a></li></ul><section id="a" class="lt-tabs__panel">A</section></lt-tabs>`,
+    count: 0,
+  },
+  {
+    name: "Razor: a tab link to #@Model.Tab points at a panel the template names",
+    html: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#@Model.Tab">Tab</a></li></ul><section id="a" class="lt-tabs__panel">A</section></lt-tabs>`,
+    count: 0,
+  },
+  {
+    name: "a tab link to an e-mail address is no expression of Razor's",
+    html: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#b@c">Tab</a></li></ul><section id="a" class="lt-tabs__panel">A</section></lt-tabs>`,
+    count: 1,
+    rule: "tab-link-without-panel",
+  },
+  {
+    name: "an include in a list item of the tab list can be the tab",
+    html: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts">{% for t in tabs %}<li>{% include "tab.html" %}</li>{% endfor %}</ul><section id="a" class="lt-tabs__panel">A</section></lt-tabs>`,
+    count: 0,
+  },
+  {
+    name: "htmx loading the tab list can give the tabs",
+    html: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li hx-get="/tabs" hx-trigger="load" hx-swap="outerHTML"></li></ul><section id="a" class="lt-tabs__panel">A</section></lt-tabs>`,
+    count: 0,
+  },
+  {
+    name: "a tab list with only a text in it has no tabs",
+    html: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li>Parts</li></ul><section id="a" class="lt-tabs__panel">A</section></lt-tabs>`,
+    count: 1,
+    rule: "tabs-without-tabs",
+  },
+  {
+    name: "a label the template writes in a paragraph cannot reach a control without an id",
+    html: `<div><lt-field><p>{{ form.email.label_tag }}</p><input class="lt-input" name="email"></lt-field></div>`,
+    count: 1,
+    rule: "control-without-wiring",
+    mentions: ["has no id"],
+  },
 )
 
 for (const c of cases) {

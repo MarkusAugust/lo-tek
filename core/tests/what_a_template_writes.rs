@@ -1100,3 +1100,104 @@ fn an_expression_inside_a_value_is_the_templates() {
         "tab-link-without-panel",
     );
 }
+
+/// An include or an expression in an `<li>` of the tab list can write the
+/// tab's link: an `<li>` holds flow content, and whether an expression is
+/// markup depends on its value (Django's `SafeString`, Go's `template.HTML`,
+/// Rails' `html_safe`), not on its syntax. Markup htmx or Datastar loads
+/// into the host can be the tabs too (third disproof, 2026-12-29).
+#[test]
+fn a_tab_link_can_come_from_the_template_in_a_list_item() {
+    let tabs = |list: &str| {
+        format!(
+            "<lt-tabs>\n<ul class=\"lt-tabs__list\" aria-label=\"Parts\">\n{list}\n</ul>\n<section id=\"a\" class=\"lt-tabs__panel\">A</section>\n</lt-tabs>"
+        )
+    };
+    for (file, list) in [
+        (
+            "a.blade.php",
+            "@foreach ($tabs as $t)<li>{!! $t->link !!}</li>@endforeach",
+        ),
+        (
+            "a.blade.php",
+            "@foreach ($tabs as $t)<li>@include(\"tab\", [\"t\" => $t])</li>@endforeach",
+        ),
+        (
+            "a.html",
+            "<% if x %><li><%= link_to \"A\", \"#a\" %></li><% end %>",
+        ),
+        ("a.html", "<li><%= link_to \"A\", \"#a\" %></li>"),
+        ("a.html", "{{range .Tabs}}<li>{{.Link}}</li>{{end}}"),
+        (
+            "a.html",
+            "{{range .Tabs}}<li>{{template \"tab\" .}}</li>{{end}}",
+        ),
+        ("a.html", "{{#each tabs}}<li>{{{link}}}</li>{{/each}}"),
+        (
+            "a.html",
+            "{% for t in tabs %}<li>{{ t.link|safe }}</li>{% endfor %}",
+        ),
+        (
+            "a.html",
+            "{% for t in tabs %}<li>{% include \"tab.html\" %}</li>{% endfor %}",
+        ),
+        ("a.html", "<li>{{ tab_link|safe }}</li>"),
+        (
+            "a.html",
+            "<?php foreach ($tabs as $t): ?><li><?= $t->link ?></li><?php endforeach; ?>",
+        ),
+        (
+            "a.cshtml",
+            "@foreach (var t in Model.Tabs) { <li>@Html.Raw(t.Link)</li> }",
+        ),
+        ("a.html", "{% if x %}<li>{{ link|raw }}</li>{% endif %}"),
+        ("a.html", "<li>{{ link|raw }}</li>"),
+        (
+            "a.kte",
+            "@for(t in tabs)<li>@template.tab(t = t)</li>@endfor",
+        ),
+        (
+            "a.html",
+            "<li hx-get=\"/tabs\" hx-trigger=\"load\" hx-swap=\"outerHTML\"></li>",
+        ),
+        ("a.html", "<div hx-get=\"/tabs\" hx-trigger=\"load\"></div>"),
+        ("a.html", "<li data-on-load=\"@get('/tabs')\"></li>"),
+        ("a.html", "<div data-init=\"@get('/tabs')\"></div>"),
+    ] {
+        without(file, &tabs(list), "tabs-without-tabs");
+    }
+    // A text in the list, or an expression in a link, which is its text.
+    for list in ["<li>Parts</li>", "<li><a>{{ name }}</a></li>"] {
+        reports("a.html", &tabs(list), "tabs-without-tabs");
+    }
+}
+
+/// A label an expression writes in a `<p>` beside the field cannot reach a
+/// control without an id: the finding says that nothing is wired, and not
+/// that there is no label (third disproof, 2026-12-29).
+#[test]
+fn a_label_from_the_template_beside_a_control_without_an_id_is_not_wired() {
+    for html in [
+        "<div><lt-field><p>{{ form.email.label_tag }}</p><input class=\"lt-input\" name=\"email\" aria-describedby=\"h\"><p class=\"lt-help-text\" id=\"h\">Help</p></lt-field></div>",
+        "<div><lt-field><p>{% include \"label.html\" %}</p><input class=\"lt-input\" name=\"email\"></lt-field></div>",
+    ] {
+        let all = found("a.html", html);
+        let wiring: Vec<_> = all.iter().filter(|f| f.rule == "control-without-wiring").collect();
+        assert!(
+            wiring.len() == 1 && wiring[0].message.contains("no id"),
+            "{html}\n{all:?}"
+        );
+        assert!(!all.iter().any(|f| f.rule == "field-without-label"), "{html}\n{all:?}");
+    }
+    // With an id, the label the template writes can point at it, and what
+    // stands right in the field can be a label round the control.
+    for html in [
+        "<div><lt-field><p>{{ form.email.label_tag }}</p><input class=\"lt-input\" id=\"id_email\" name=\"email\"></lt-field></div>",
+        "<div><lt-field>{% call label(\"Email\") %}<input class=\"lt-input\">{% endcall %}</lt-field></div>",
+        "<div><lt-field>{{#label \"Email\"}}<input class=\"lt-input\">{{/label}}</lt-field></div>",
+        "<div><lt-field>{{ open_label|safe }}<input class=\"lt-input\">{{ close_label|safe }}</lt-field></div>",
+        "<div><lt-field><p>{{ x|safe }}</p>{% include \"label.html\" %}<input class=\"lt-input\"></lt-field></div>",
+    ] {
+        without("a.html", html, "control-without-wiring");
+    }
+}
