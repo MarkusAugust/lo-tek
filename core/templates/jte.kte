@@ -3,8 +3,8 @@
 <!-- JTE med Kotlin. Skrivefeilen med vilje er data-variant="secundary". -->
 <form action="/soknad" method="post" novalidate>
   <lt-field>
-    <label class="lt-label" data-required="text">E-postadresse</label>
-    <input class="lt-input" type="email" name="epost" value="${soknad.epost}">
+    <label class="lt-label" for="epost" data-required="text">E-postadresse</label>
+    <input class="lt-input" type="email" id="epost" name="epost" value="${soknad.epost}">
     @if(ugyldig)
       <p class="lt-error-text">Skriv en gyldig adresse.</p>
     @endif

@@ -1105,10 +1105,15 @@ fn build(
             },
             name_end,
         );
+        // React writes `htmlFor` as `for` and `className` as `class`: the
+        // parts are found by their class, and two error texts written with
+        // `className` were not two (blind tester, 2026-12-18).
         if reading == Reading::Jsx {
             for a in &mut attributes {
                 if equals(&a.name, "htmlfor") {
                     a.name = utf16("for");
+                } else if equals(&a.name, "classname") {
+                    a.name = utf16("class");
                 }
             }
         }

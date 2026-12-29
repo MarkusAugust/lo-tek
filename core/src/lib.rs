@@ -2359,8 +2359,6 @@ mod tests {
             r#"<lt-field><div><label {...props}>N</label></div><input id="a"></lt-field>"#,
             // No control: the component leaves the field alone.
             r#"<lt-field><div><label>N</label></div><div contenteditable>Text</div></lt-field>"#,
-            // The template decides the host's content.
-            r#"<lt-field>{% if a %}<div><label for="a">N</label></div>{% endif %}<input id="a"></lt-field>"#,
         ] {
             for page in [false, true] {
                 let messages: Vec<String> =
@@ -2368,6 +2366,10 @@ mod tests {
                 assert_eq!(messages, Vec::<String>::new(), "{html} (page: {page})");
             }
         }
+        // A condition only decides whether the label is there: when it is,
+        // it is the field's, and further in (the owner, 2026-12-29).
+        let conditional = r#"<lt-field>{% if a %}<div><label for="a">N</label></div>{% endif %}<input id="a"></lt-field>"#;
+        assert_eq!(found(conditional, false).len(), 1, "{conditional}");
     }
 
     #[test]
@@ -2474,8 +2476,8 @@ mod tests {
             // No control: the component leaves the field alone.
             r#"<lt-field disabled><label>N</label><div contenteditable>Text</div></lt-field>"#
                 .to_string(),
-            // The template decides the host's content.
-            r#"<lt-field disabled><label for="a">N</label>{% if a %}<input class="lt-input" id="a">{% else %}<input class="lt-input" id="a" disabled>{% endif %}</lt-field>"#
+            // In each branch the control has disabled.
+            r#"<lt-field disabled><label for="a">N</label>{% if a %}<input class="lt-input" id="a" disabled>{% else %}<textarea class="lt-textarea" id="a" disabled></textarea>{% endif %}</lt-field>"#
                 .to_string(),
         ] {
             for page in [false, true] {
@@ -2494,6 +2496,15 @@ mod tests {
         assert_eq!(
             rules(&field(r#" disabled=" ""#, "")),
             ["boolean-with-value"]
+        );
+        // A condition only decides whether the control is there: in the
+        // branch without disabled the field can be used (the owner,
+        // 2026-12-29).
+        assert_eq!(
+            rules(
+                r#"<lt-field disabled><label for="a">N</label>{% if a %}<input class="lt-input" id="a">{% else %}<input class="lt-input" id="a" disabled>{% endif %}</lt-field>"#
+            ),
+            ["disabled-not-on-control"]
         );
         // A bound host is quiet because the template decides, not because
         // boolean-with-value takes the value.

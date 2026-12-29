@@ -309,8 +309,16 @@ const cases: Case[] = [
   },
   {
     name: "two parts behind a condition in a template are not two parts",
-    html: `<lt-field><label>Answer</label>{{if .Long}}<textarea name="s"></textarea>{{else}}<input name="s">{{end}}</lt-field>`,
+    html: `<lt-field><label for="s">Answer</label>{{if .Long}}<textarea name="s" id="s"></textarea>{{else}}<input name="s" id="s">{{end}}</lt-field>`,
     count: 0,
+  },
+  {
+    // A condition only decides whether a part is there: one written out
+    // and one in a condition are two when it holds (the owner, 2026-12-29).
+    name: "a part written out and one behind a condition are two parts",
+    html: `<lt-field><label for="s">Answer</label><input name="s" id="s">{{if .E}}<p class="lt-error-text">One</p>{{end}}<p class="lt-error-text">Two</p></lt-field>`,
+    count: 1,
+    rule: "part-repeated",
   },
   {
     name: "an extra part can be suppressed",
@@ -2767,8 +2775,118 @@ cases.push(
     count: 0,
   },
   {
-    name: "a label with v-if is up to the server",
+    // `v-if` decides whether the label is there, and when it is, it is not
+    // wired to the field (the owner, 2026-12-29).
+    name: "a label with v-if is judged as it is written",
     html: `<lt-field><label class="lt-label" v-if="show">Target</label><input class="lt-input" name="target"></lt-field>`,
+    count: 1,
+    rule: "control-without-wiring",
+  },
+  {
+    name: "a label with v-if wired to the field",
+    html: `<lt-field><label class="lt-label" v-if="show" for="t">Target</label><input class="lt-input" id="t" name="target"></lt-field>`,
+    count: 0,
+  },
+  {
+    // The component warns "found no <label>"; a placeholder gives a name,
+    // but no label (blind tester, 2026-12-18).
+    name: "a field with a placeholder and no label on a page",
+    html: `<lt-field><input class="lt-input" name="client" placeholder="Client"></lt-field>`,
+    page: true,
+    count: 1,
+    rule: "field-without-label",
+    mentions: ["found no <label>"],
+  },
+  {
+    name: "a field with no label in a form in a template",
+    html: `<form><lt-field><input class="lt-input" name="client"></lt-field></form>`,
+    count: 1,
+    rule: "field-without-label",
+  },
+  {
+    name: "a field alone in a template can get its label from another file",
+    html: `<lt-field><input class="lt-input" name="client"></lt-field>`,
+    count: 0,
+  },
+  {
+    name: "a field whose id a label in another file can point at",
+    html: `<form><lt-field><input class="lt-input" id="client" name="client"></lt-field></form>`,
+    count: 0,
+  },
+  {
+    name: "tabs without a tab list",
+    html: `<lt-tabs><section class="lt-tabs__panel" id="brief">The brief</section></lt-tabs>`,
+    count: 1,
+    rule: "tabs-without-tabs",
+    mentions: ["found no tabs"],
+  },
+  {
+    name: "tabs whose links the template writes",
+    html: `<lt-tabs><ul class="lt-tabs__list" aria-label="Case"><li th:each="t : \${tabs}"><a th:href="'#' + \${t.id}" th:text="\${t.name}">Tab</a></li></ul><section class="lt-tabs__panel" th:each="t : \${tabs}" th:id="\${t.id}">P</section></lt-tabs>`,
+    count: 0,
+  },
+  {
+    name: "a label round its field with for at another id",
+    html: `<lt-field><label class="lt-label" for="client-name">Client <input class="lt-input" id="client"></label></lt-field>`,
+    count: 1,
+    rule: "control-without-wiring",
+    mentions: ["wraps the field", "for wins"],
+  },
+  {
+    name: "a label for the id asp-for does not write",
+    html: `<lt-field><label class="lt-label" for="Address.Street">Street</label><input class="lt-input" asp-for="Address.Street" /></lt-field>`,
+    count: 1,
+    rule: "control-without-wiring",
+    mentions: ['id="Address_Street"'],
+  },
+  {
+    name: "a label for the id th:field writes on a checkbox",
+    html: `<lt-field><label class="lt-label" for="newsletter1">News</label><input class="lt-checkbox" type="checkbox" th:field="*{newsletter}"></lt-field>`,
+    count: 0,
+  },
+  {
+    name: "an id written in a loop",
+    html: `{{range .Items}}<lt-field><label class="lt-label" for="qty">Qty</label><input class="lt-input" id="qty"></lt-field>{{end}}`,
+    count: 1,
+    rule: "duplicate-id",
+    mentions: ["in a loop"],
+  },
+  {
+    name: "an id in a condition in a loop can be written once",
+    html: `{{range .Fields}}{{if eq .Name "qty"}}<lt-field><label class="lt-label" for="qty">Qty</label><input class="lt-input" id="qty"></lt-field>{{end}}{{end}}`,
+    count: 0,
+  },
+  {
+    name: "a condition round a help text does not hide a label with the wrong for",
+    html: `<lt-field><label class="lt-label" for="a">N</label><input class="lt-input" id="b"><p class="lt-help-text" th:if="\${hint}">Hint</p></lt-field>`,
+    count: 1,
+    rule: "control-without-wiring",
+  },
+  {
+    name: "the else of a loop is written once",
+    html: `<ul>{{range .Items}}<li>{{.}}</li>{{else}}<li><input class="lt-input" aria-label="Item" id="first-item"></li>{{end}}</ul>`,
+    count: 0,
+  },
+  {
+    name: "a mock-up th:remove takes away is not a second error text",
+    html: `<lt-field><label class="lt-label" for="a">N</label><input class="lt-input" id="a"><p class="lt-error-text" th:errors="*{a}">E</p><p class="lt-error-text" th:remove="all">Mock</p></lt-field>`,
+    count: 0,
+  },
+  {
+    name: "an error text in a condition in a branch is on the page with the branch",
+    html: `<lt-field><label class="lt-label" for="a">N</label><input class="lt-input" id="a">{{if .A}}<p class="lt-error-text">One</p>{{if .B}}<p class="lt-error-text">Two</p>{{end}}{{end}}</lt-field>`,
+    count: 1,
+    rule: "part-repeated",
+  },
+  {
+    name: "a label whose asp-for is another field's",
+    html: `<lt-field><label class="lt-label" asp-for="Name">Name</label><input class="lt-input" asp-for="Email" /></lt-field>`,
+    count: 1,
+    rule: "control-without-wiring",
+  },
+  {
+    name: "a tag from a library can give the label",
+    html: `<form><lt-field><form:label path="email">Email</form:label><input class="lt-input"></lt-field></form>`,
     count: 0,
   },
 )
