@@ -812,6 +812,21 @@ enum Forward {
     Slow,
 }
 
+/// Whether the quote at `i` in a tag opens a value: the nearest character
+/// before it that is not a blank is `=`. Anywhere else HTML reads a quote as
+/// part of a name or of a value without quotes, as `"id"=a` and `for=a"b`
+/// (13.2.5.33 and 13.2.5.38), and the check opened a quote there that hid
+/// the `>` of the tag, and the tags after it. Read without the states of the
+/// tokenizer: `a="x" ="y"` and `a=b ="y"` open a quote here, where the
+/// browser reads a name `="y"`. Both are parse errors.
+pub(crate) fn opens_value(t: &[u16], i: usize) -> bool {
+    let mut j = i;
+    while j > 0 && is_space(t[j - 1]) {
+        j -= 1;
+    }
+    j > 0 && t[j - 1] == EQUALS
+}
+
 fn forward(t: &[u16], from: usize) -> Forward {
     let mut quote: Option<u16> = None;
     let mut i = from;
@@ -824,7 +839,7 @@ fn forward(t: &[u16], from: usize) -> Forward {
             i += 1;
             continue;
         }
-        if c == DOUBLE_QUOTE || c == SINGLE_QUOTE {
+        if (c == DOUBLE_QUOTE || c == SINGLE_QUOTE) && opens_value(t, i) {
             quote = Some(c);
         } else if c == LT && (starts_at(t, i + 1, "?") || starts_at(t, i + 1, "%")) {
             let close = [t[i + 1], GT];
@@ -1033,7 +1048,9 @@ impl Ends {
                 level[p + 1 - from]
             };
             let next = tag[p + 1 - from];
-            tag[p - from] = if let (DOUBLE_QUOTE | SINGLE_QUOTE, Some(k)) = (c, quote(c)) {
+            tag[p - from] = if let (DOUBLE_QUOTE | SINGLE_QUOTE, Some(k), true) =
+                (c, quote(c), opens_value(t, p))
+            {
                 at(&tag, after(k))
             } else if c == LT
                 && matches!(t.get(p + 1), Some(&m) if m == b'?' as u16 || m == b'%' as u16)
@@ -1129,12 +1146,12 @@ pub fn read_attributes(body: &[u16], offset: usize) -> Vec<ReadAttribute> {
         if let Some(end) = expression_end(body, i) {
             i = end;
         }
+        // A quote is part of the name, as HTML reads it. A `<` ends it here,
+        // where HTML goes on: `<div <lt-field>` is a tag in a tag for
+        // `tag-in-tag`, and JSX's `render={() => <b />}` a tag in a value.
         while i < body.len()
             && !is_space(body[i])
-            && !matches!(
-                body[i],
-                DOUBLE_QUOTE | SINGLE_QUOTE | EQUALS | LT | GT | SLASH
-            )
+            && !matches!(body[i], EQUALS | LT | GT | SLASH)
         {
             i += 1;
         }
@@ -1162,14 +1179,11 @@ pub fn read_attributes(body: &[u16], offset: usize) -> Vec<ReadAttribute> {
                 i = braces_end(body, i);
                 value = Some(body[value_start..i].to_vec());
             } else {
+                // Without quotes a value ends at a blank or `>`: a quote, `=`
+                // and a backtick are part of it, as `href=?q=1&p=2`. A `<`
+                // ends it here, as it ends a name.
                 value_start = i;
-                while i < body.len()
-                    && !is_space(body[i])
-                    && !matches!(
-                        body[i],
-                        DOUBLE_QUOTE | SINGLE_QUOTE | EQUALS | LT | GT | BACKTICK
-                    )
-                {
+                while i < body.len() && !is_space(body[i]) && !matches!(body[i], LT | GT) {
                     i += 1;
                 }
                 value = Some(body[value_start..i].to_vec());
@@ -3229,7 +3243,7 @@ mod tests {
                 i += 1;
                 continue;
             }
-            if c == DOUBLE_QUOTE || c == SINGLE_QUOTE {
+            if (c == DOUBLE_QUOTE || c == SINGLE_QUOTE) && opens_value(t, i) {
                 quote = Some(c);
             } else if c == LT && (starts_at(t, i + 1, "?") || starts_at(t, i + 1, "%")) {
                 let close = [t[i + 1], GT];
@@ -3253,12 +3267,42 @@ mod tests {
         None
     }
 
+    /// The attributes of a tag, as name and value.
+    fn pairs(body: &str) -> Vec<(String, Option<String>)> {
+        read_attributes(&utf16(body), 0)
+            .into_iter()
+            .map(|a| (lossy(&a.name), a.value.map(|v| lossy(&v))))
+            .collect()
+    }
+
+    #[test]
+    fn a_quote_opens_a_value_only_after_equals() {
+        // As Chromium reads them: in a name and in a value without quotes a
+        // quote is a character like any other (13.2.5.33 and 13.2.5.38).
+        let pair = |n: &str, v: &str| (n.to_string(), Some(v.to_string()));
+        assert_eq!(pairs(r#" "id"=a id=b"#), [pair("\"id\"", "a"), pair("id", "b")]);
+        assert_eq!(pairs(r#" for=a"b"#), [pair("for", "a\"b")]);
+        assert_eq!(pairs(" title=it's for=x"), [pair("title", "it's"), pair("for", "x")]);
+        assert_eq!(
+            pairs(" for=a=b title=?q=1&p=2"),
+            [pair("for", "a=b"), pair("title", "?q=1&p=2")]
+        );
+        assert_eq!(pairs(" for=a`b"), [pair("for", "a`b")]);
+        assert_eq!(pairs(r#" id="a""b"=c"#), [pair("id", "a"), pair("\"b\"", "c")]);
+        assert_eq!(pairs(r#" id = "a b""#), [pair("id", "a b")]);
+        // A quote that opens no value does not hide the `>` after it.
+        let t = utf16("<label title=it's for=x>F</label><input id=y title='z'>");
+        assert_eq!(tag_end(&t, 6), Some(23));
+        let t = utf16(r#"<label for=a"b>F</label><input id="c">"#);
+        assert_eq!(tag_end(&t, 6), Some(14));
+    }
+
     #[test]
     fn the_ends_worked_out_backwards_are_those_read_forwards() {
         // Texts of the characters that decide an end, with a fixed seed.
         const PIECES: &[&str] = &[
             "<", ">", "{", "}", "\"", "'", "`", " ", "=", "@", "(", ")", "?", "%", "a", "<?", "?>",
-            "%>", "@if(", "{{", "}}",
+            "%>", "@if(", "{{", "}}", "=\"", "= '",
         ];
         let mut seed: u64 = 0x2079_0112;
         let mut next = |n: usize| {

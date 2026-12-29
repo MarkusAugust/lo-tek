@@ -897,10 +897,16 @@ const cases: Case[] = [
     count: 0,
   },
   {
-    name: "an unterminated control does not read the rest as its attributes",
+    // HTML reads `it's` as the value: a quote opens one only after `=`.
+    name: "a quote in a value without quotes is part of it, and the control is found",
     html: `<lt-field><input placeholder=it's><span aria-label="x"></span></lt-field>`,
-    count: 1,
-    mentions: ["found no"],
+    count: 0,
+  },
+  {
+    name: "a quote in a name hides no tag after it",
+    html: `<lt-field><label class="lt-label" for="b">F</label><input class="lt-input" "id"=a id=b></lt-field>`,
+    page: true,
+    count: 0,
   },
   {
     name: "numbers as the components read them",

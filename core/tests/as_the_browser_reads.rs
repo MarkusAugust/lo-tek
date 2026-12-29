@@ -376,3 +376,27 @@ fn the_components_read_a_value_with_a_less_than_sign_too() {
     }
     assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
 }
+
+/// A page that gives no finding at all, for each of `bodies`.
+fn no_findings(bodies: &[&str]) {
+    let mut wrong = Vec::new();
+    for body in bodies {
+        let rules = all_rules(body);
+        if !rules.is_empty() {
+            wrong.push(format!("{body}: {rules:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+}
+
+#[test]
+fn a_quote_opens_a_value_only_after_equals() {
+    // Chromium: `"id"=a` is an attribute named `"id"`, `for=a"b` has the
+    // value `a"b`, and `title=it's` the value `it's`.
+    no_findings(&[
+        r#"<label class="lt-label" for="b">F</label><input class="lt-input" "id"=a id=b>"#,
+        r#"<label class="lt-label" for=a"b>F</label><input class="lt-input" id='a"b'>"#,
+        r#"<label class="lt-label" for=f title=it's>F</label><input class="lt-input" id=f aria-invalid=true aria-describedby=e><p class="lt-error-text" id=e>It's wrong</p>"#,
+        r#"<label class="lt-label" for=a=b>F</label><input class="lt-input" id="a=b">"#,
+    ]);
+}
