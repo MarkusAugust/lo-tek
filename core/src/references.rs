@@ -674,9 +674,36 @@ pub fn page_source_with_comments(text: &[u16]) -> Utf16 {
     hidden(text, false, false)
 }
 
+/// A template with the content of its raw text elements blanked, as the
+/// browser reads no tag there: `<title>`, `<textarea>`, `<xmp>`,
+/// `<iframe>`, `<noembed>`, `<noframes>`, `<plaintext>`, and a `<script>`
+/// and a `<style>`, where the script ends as the tokenizer ends it. A class
+/// in a `<textarea>` in a template was checked as a class. Not the content
+/// of a `<template>`, and not the attribute values, which can hold the
+/// markup of a component. The comments of the template languages first, so
+/// that a `<title>` in one opens nothing.
+///
+/// Not in a file a compiler reads, JSX, Vue, Svelte or Astro: their code
+/// is beside the markup, and `"<textarea>"` in a string would hide the
+/// rest of the file.
+pub(crate) fn template_source(text: &[u16], reading: Reading) -> Utf16 {
+    let mut out = text.to_vec();
+    if reading.compiled() {
+        return out;
+    }
+    crate::diagnose::blank_template_comments(&mut out);
+    read_hidden(&out, false, false, false)
+}
+
 /// The text with what is not part of the page blanked out, and the comments
 /// too when `comments` is true.
 fn hidden(text: &[u16], comments: bool, compiled: bool) -> Utf16 {
+    read_hidden(text, comments, compiled, true)
+}
+
+/// [`hidden`], on a whole page when `page` is true, and otherwise on a
+/// template: see [`template_source`].
+fn read_hidden(text: &[u16], comments: bool, compiled: bool, page: bool) -> Utf16 {
     let mut ends = TagEnds::default();
     let mut ranges: Vec<(usize, usize)> = Vec::new();
     // The elements open in SVG and MathML, and those in HTML in them: the
@@ -726,7 +753,7 @@ fn hidden(text: &[u16], comments: bool, compiled: bool) -> Utf16 {
             continue;
         }
         let attributes = read_attributes(&text[name_end..end], name_end);
-        for a in &attributes {
+        for a in attributes.iter().filter(|_| page) {
             if let Some(v) = &a.value {
                 if v.contains(&LT) {
                     ranges.push((a.value_start, a.value_start + v.len()));
@@ -762,6 +789,7 @@ fn hidden(text: &[u16], comments: bool, compiled: bool) -> Utf16 {
         }
         if html
             && RAW_TEXT.contains(&name.as_str())
+            && (page || name != "template")
             && !(compiled && text[name_end..end].last() == Some(&SLASH))
         {
             let close = match name.as_str() {

@@ -89,7 +89,7 @@ pub fn diagnose(
     let source: Utf16 = if reading.page() {
         references::page_source(html)
     } else {
-        html.to_vec()
+        references::template_source(html, reading)
     };
     let visible = diagnose::without_hidden(&source, reading);
     // React's comments before a boundary still to come, which the blanking

@@ -1638,3 +1638,80 @@ fn a_field_from_another_file_is_not_reported_as_unwired() {
         }
     }
 }
+
+#[test]
+fn a_template_reads_no_markup_in_a_raw_text_element() {
+    // What the template writes, the browser reads, and it reads no tag in a
+    // <title>, a <textarea>, an <xmp>, an <iframe>, a <noembed>, a
+    // <noframes> or after a <plaintext>. A class written there is text.
+    for file in ["a.html", "a.cshtml"] {
+        for text in [
+            r#"<title><b class="lt-buton">x</b></title>"#,
+            r#"<textarea class="lt-textarea" aria-label="A"><p class="lt-paragrap"></p></textarea>"#,
+            r#"<xmp><p class="lt-paragrap"></p></xmp>"#,
+            r#"<iframe title="A"><p class="lt-paragrap"></p></iframe>"#,
+            r#"<noembed><p class="lt-paragrap"></p></noembed>"#,
+            r#"<noframes><p class="lt-paragrap"></p></noframes>"#,
+            r#"<plaintext><p class="lt-paragrap"></p>"#,
+        ] {
+            clean(file, text);
+        }
+        // The tag itself is markup, and so is what comes after it.
+        assert_eq!(
+            one(
+                file,
+                r#"<textarea class="lt-textaera" aria-label="A"></textarea>"#
+            )
+            .0,
+            "unknown-class"
+        );
+        assert_eq!(
+            one(file, r#"<title>x</title><p class="lt-paragrap">y</p>"#).0,
+            "unknown-class"
+        );
+        // A <title> in SVG holds markup.
+        assert_eq!(
+            one(
+                file,
+                r#"<svg><title><b class="lt-buton">x</b></title></svg>"#
+            )
+            .0,
+            "unknown-class"
+        );
+    }
+    // Nor in a comment of the template language.
+    assert_eq!(
+        one(
+            "a.html",
+            r#"{# a <textarea> #}<p class="lt-paragrap">y</p>"#
+        )
+        .0,
+        "unknown-class"
+    );
+    // Where a compiler reads the file, its code is beside the markup.
+    for file in ["a.jsx", "a.astro"] {
+        let text = r#"<p class="lt-paragrap">{"<textarea>"}</p><p class="lt-paragrap">y</p>"#;
+        assert_eq!(marks(file, text).len(), 2, "{file}");
+    }
+}
+
+#[test]
+fn a_template_ends_a_script_where_the_browser_ends_it() {
+    // In a script, `<!--` is no comment that runs to the end of the file:
+    // the script ends at its </script>, and the markup after it is read.
+    for file in ["a.html", "a.cshtml"] {
+        assert_eq!(
+            one(
+                file,
+                r#"<script>const s = "<!--";</script><p class="lt-paragrap">y</p>"#
+            )
+            .0,
+            "unknown-class"
+        );
+        // After `<!-- <script>`, the first </script> does not end it.
+        clean(
+            file,
+            r#"<script><!-- <script> </script> --> <p class="lt-paragrap">x</p></script>"#,
+        );
+    }
+}
