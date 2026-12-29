@@ -1320,6 +1320,104 @@ cases.push(
     notMentions: ["screen reader", "lt.field("],
   },
   /*
+   * The browser reads popovertarget on a button and commandfor on a
+   * <button>, and ignores them elsewhere: an id they name there is no
+   * broken reference.
+   */
+  {
+    name: "page: commandfor on a button points at an id that does not exist",
+    html: `<button class="lt-button" type="button" commandfor="confirm" command="show-modal">Delete</button>`,
+    count: 1,
+    page: true,
+    rule: "id-not-found",
+    mentions: [
+      'commandfor="confirm"',
+      "Write that id on the element the command is for",
+    ],
+  },
+  {
+    name: "page: popovertarget and commandfor where the browser ignores them",
+    html: `<a class="lt-link" href="/menu" popovertarget="menu">Menu</a><div commandfor="confirm">Delete</div><input type="button" commandfor="confirm" value="Delete">`,
+    count: 0,
+    page: true,
+  },
+  {
+    name: "page: an empty for labels nothing",
+    html: `<label class="lt-label" for="">Name <input class="lt-input" aria-label="Name"></label>`,
+    count: 1,
+    page: true,
+    rule: "for-points-nowhere",
+    mentions: ["for on the <label> is empty"],
+  },
+  {
+    name: "page: for at an lt-field, which cannot have a label",
+    html: `<label class="lt-label" for="f">Name</label><lt-field id="f"><label for="n">Name</label><input class="lt-input" id="n"></lt-field>`,
+    count: 1,
+    page: true,
+    rule: "for-points-nowhere",
+    mentions: ["points at a <lt-field>, which cannot have a label"],
+  },
+  {
+    name: "page: a link in the error summary to an anchor with a name",
+    html: `<lt-error-summary aria-labelledby="t"><h2 id="t">There is a problem</h2><ul><li><a href="#email">Enter an email</a></li></ul></lt-error-summary><a name="email"></a>`,
+    count: 0,
+    page: true,
+  },
+  /*
+   * Hidden by a style attribute, in a closed popover or in a live region,
+   * a text needs no wiring. hidden with a display from the style is shown.
+   * The style is read as CSS reads it, not searched for words.
+   */
+  {
+    name: "page: texts hidden by their style, in a closed popover and in live regions",
+    html: `<p class="lt-help-text" style="DISPLAY: none !important">Help</p><p class="lt-help-text" style="visibility:hidden">Help</p><div popover><p class="lt-help-text">Help</p></div><div role="status"><p class="lt-help-text">Help</p></div><div aria-live="polite"><p class="lt-error-text">Wrong</p></div>`,
+    count: 0,
+    page: true,
+  },
+  {
+    name: "page: a hidden text that its style shows, and display:none in a string",
+    html: `<p class="lt-help-text" hidden style="display:block">Help</p><p class="lt-help-text" style="content:'display:none'">Help</p><div aria-live="assertive"><div aria-live="off"><p class="lt-error-text">Wrong</p></div></div>`,
+    count: 3,
+    page: true,
+    rule: "text-not-wired",
+  },
+  /*
+   * A custom data attribute can give text only to an element with nothing
+   * in it, as data-i18n; beside an icon, as Bootstrap's data-bs-toggle, it
+   * gives no name.
+   */
+  {
+    name: "a data attribute beside an icon gives no name",
+    html: `<button class="lt-button" data-bs-toggle="dropdown"><svg class="lt-icon" aria-hidden="true"></svg></button>`,
+    count: 1,
+    rule: "without-name",
+  },
+  {
+    name: "a data attribute on an empty element can give its text",
+    html: `<button class="lt-button" data-i18n="save"></button><button class="lt-button"><svg class="lt-icon" aria-hidden="true"></svg><span data-i18n="delete"></span></button>`,
+    count: 0,
+  },
+  {
+    name: "page: an empty text area and select need their label",
+    html: `<textarea class="lt-textarea"></textarea><select class="lt-select"></select>`,
+    count: 2,
+    page: true,
+    rule: "without-name",
+  },
+  {
+    name: "page: a link with only an object is not named by its fallback",
+    html: `<a class="lt-link" href="/map"><object data="map.svg">Map</object></a><a class="lt-link" href="/map"><object data="map.svg" title="Map"></object></a>`,
+    count: 1,
+    page: true,
+    rule: "without-name",
+  },
+  {
+    name: "a field in a foreignObject in a button",
+    html: `<button class="lt-button"><svg><foreignObject><input aria-label="Name"></foreignObject></svg>Send</button>`,
+    count: 1,
+    rule: "invalid-nesting",
+  },
+  /*
    * `for` on an `<output>` names the fields its result is worked out from.
    * It is not a label, and the advice for one is not for it.
    */
