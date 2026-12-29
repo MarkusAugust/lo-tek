@@ -1438,38 +1438,64 @@ pub(crate) fn loop_ids(source: &[u16], nodes: &[Node]) -> Vec<Finding> {
     {
         return Vec::new();
     }
+    let regions = &template.regions;
+    // The regions in the order they begin, and those round the place the
+    // sweep has come to, by size, with a heap of where they end: each node
+    // finds the smallest round it without looking at every region, and the
+    // body of each loop is read once (third disproof, 2026-12-29: once per
+    // id, 16,000 ids in one loop took 18 s).
+    let mut by_start: Vec<usize> = (0..regions.len()).collect();
+    by_start.sort_by_key(|&r| regions[r].from);
+    let mut next = 0;
+    let mut active: std::collections::BTreeSet<(usize, usize)> = std::collections::BTreeSet::new();
+    let mut ending: std::collections::BinaryHeap<std::cmp::Reverse<(usize, usize)>> =
+        std::collections::BinaryHeap::new();
+    let mut takes_one: Vec<Option<bool>> = vec![None; regions.len()];
     let mut out = Vec::new();
     for node in nodes.iter().filter(|n| !n.in_template) {
+        let at = node.name_start;
+        while next < by_start.len() && regions[by_start[next]].from <= at {
+            let r = by_start[next];
+            active.insert((regions[r].to - regions[r].from, r));
+            ending.push(std::cmp::Reverse((regions[r].to, r)));
+            next += 1;
+        }
+        while let Some(&std::cmp::Reverse((to, r))) = ending.peek() {
+            if to > at {
+                break;
+            }
+            ending.pop();
+            active.remove(&(regions[r].to - regions[r].from, r));
+        }
         let Id::Given(id) = id_of(node) else {
             continue;
         };
         // The smallest regions round the node: all of them a loop.
-        let around: Vec<_> = template
-            .regions
-            .iter()
-            .filter(|r| r.from <= node.name_start && node.name_start < r.to)
-            .collect();
-        let Some(smallest) = around.iter().map(|r| r.to - r.from).min() else {
+        let Some(&(smallest, _)) = active.first() else {
             continue;
         };
-        let innermost: Vec<_> = around
+        let innermost: Vec<usize> = active
             .iter()
-            .filter(|r| r.to - r.from == smallest)
+            .take_while(|&&(size, _)| size == smallest)
+            .map(|&(_, r)| r)
             .collect();
         if !innermost
             .iter()
-            .all(|r| r.opens == crate::diagnose::Opens::Loop && r.together)
+            .all(|&r| regions[r].opens == crate::diagnose::Opens::Loop && regions[r].together)
         {
             continue;
         }
         let r = innermost[0];
-        let body = lossy(&source[r.from..r.to]);
-        let head: String = body.chars().take(200).collect::<String>().to_lowercase();
-        if body.contains("break")
-            || ["first", "limit", "slice", "take", "[:1]", "[0:1]", "last"]
-                .iter()
-                .any(|w| head.contains(w))
-        {
+        // A loop that may write its body only once.
+        let once = *takes_one[r].get_or_insert_with(|| {
+            let body = lossy(&source[regions[r].from..regions[r].to]);
+            let head: String = body.chars().take(200).collect::<String>().to_lowercase();
+            body.contains("break")
+                || ["first", "limit", "slice", "take", "[:1]", "[0:1]", "last"]
+                    .iter()
+                    .any(|w| head.contains(w))
+        });
+        if once {
             continue;
         }
         let Some(a) = value(node, "id") else {

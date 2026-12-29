@@ -1660,3 +1660,34 @@ fn a_class_in_a_template_is_read_as_html_reads_it() {
         assert_eq!(one("a.html", &text).0, "unknown-class", "{joined}");
     }
 }
+
+#[test]
+fn ids_in_a_long_loop_are_read_in_a_time_that_grows_with_the_text() {
+    // Each id in the loop read the whole body of the loop again, and looked
+    // through every region of the text: 16,000 of them in one `{{range}}`
+    // took 18 s (third disproof, 2026-12-29).
+    let vocabulary = vocabulary();
+    let mut slow = Vec::new();
+    for (name, open, close) in [
+        ("a loop", "{{range .Items}}", "{{end}}"),
+        (
+            "a loop with a break",
+            "{{range .Items}}",
+            "{{if .Last}}{{break}}{{end}}{{end}}",
+        ),
+        ("a loop in Jinja", "{% for x in y %}", "{% endfor %}"),
+    ] {
+        let growth = growth(&vocabulary, Reading::Template, &|n| {
+            let items: String = (0..n)
+                .map(|i| format!("<li id=\"a{i}\">x</li>\n"))
+                .collect();
+            format!("<button type=\"button\">Go</button>\n{open}\n{items}{close}")
+        });
+        if growth >= 20.0 {
+            slow.push(format!(
+                "{name}: eight times the text took {growth:.1} times as long"
+            ));
+        }
+    }
+    assert!(slow.is_empty(), "{}", slow.join("\n"));
+}
