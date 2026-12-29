@@ -13,6 +13,7 @@ use crate::diagnose::{
     attribute, class_from_elsewhere, followed_by_end, read_attributes, spread, ReadAttribute,
     TagEnds,
 };
+use crate::inline_style::{Display, Inline, Visibility};
 use crate::text::*;
 use crate::types::*;
 
@@ -153,16 +154,39 @@ fn read_targets<'a>(node: &Node, name: &str, v: &'a [u16]) -> Vec<(usize, &'a [u
         .collect()
 }
 
+/// Whether the browser reads the attribute on the element. HTML has
+/// `popovertarget` on a button, `<button>` or an `<input>` of a button's
+/// type, and `commandfor` on a `<button>`; on anything else the browser
+/// ignores them, as Chromium did on a `<div>`, an `<a>` and a text field
+/// (2026-12-29), and an id they name is no broken reference. Documented:
+/// html.spec.whatwg.org/multipage/popover.html#attr-popovertarget and
+/// html.spec.whatwg.org/multipage/form-elements.html#attr-button-commandfor,
+/// read 2026-12-29.
+fn reads(node: &Node, name: &str) -> bool {
+    if node.foreign {
+        return !matches!(name, "popovertarget" | "commandfor");
+    }
+    match name {
+        "commandfor" => node.name == "button",
+        "popovertarget" => button_name(node).is_some(),
+        _ => true,
+    }
+}
+
 const LABELABLE: &[&str] = &[
     "button", "input", "meter", "output", "progress", "select", "textarea",
 ];
 
 /// What a label's `for` reaches when the element cannot have a label, as the
 /// finding names it, and `None` when it can. A custom element can, when it is
-/// form-associated, which the markup does not say. An `<input type=hidden>`
-/// cannot, nor an element in SVG or MathML, though it is called `<input>`.
-fn unlabelable(target: &Node) -> Option<String> {
+/// form-associated, which the markup does not say, but none of LO-TEK's
+/// elements, in `ours`, is. An `<input type=hidden>` cannot, nor an element
+/// in SVG or MathML, though it is called `<input>`.
+fn unlabelable(target: &Node, ours: &[String]) -> Option<String> {
     let name = &target.name;
+    if ours.contains(name) {
+        return Some(format!("a <{name}>"));
+    }
     if target.foreign {
         return Some(format!("a <{name}> in SVG or MathML"));
     }
@@ -326,23 +350,54 @@ pub(crate) fn within(nodes: &[Node], node: usize, test: impl Fn(&Node) -> bool) 
     ancestors(nodes, node).any(|i| test(&nodes[i]))
 }
 
-/// Whether the browser hides the node, itself or through an ancestor.
+/// What the node's `style` attribute says about whether it shows.
+pub(crate) fn inline_style(node: &Node) -> Inline {
+    value(node, "style")
+        .and_then(|a| a.value.as_deref())
+        .map(|v| crate::inline_style::read(&lossy(&decode(v))))
+        .unwrap_or_default()
+}
+
+/// Whether the browser hides the node, itself or through an ancestor: by
+/// `hidden`, as a closed `<dialog>`, a closed popover or the content of a
+/// closed `<details>`, each unless the element's own `style` gives it a
+/// `display` other than `none`, by `display: none` in a `style`, or by the
+/// nearest `visibility` in one. All the popovers are closed when a page
+/// loads. `hidden="until-found"` hides by `content-visibility`, which a
+/// `display` does not change.
 fn is_hidden(nodes: &[Node], node: usize) -> bool {
     // The child of each element on the way up that the way came through: a
     // closed <details> shows its first <summary>, and what is in it.
     let mut child: Option<usize> = None;
     let mut n = Some(node);
+    let mut visibility_decided = false;
     while let Some(i) = n {
         let m = &nodes[i];
+        let style = inline_style(m);
         let summary = child.is_some_and(|c| {
             nodes[c].name == "summary"
                 && !(i + 1..c).any(|k| nodes[k].parent == Some(i) && nodes[k].name == "summary")
         });
-        let hidden = value(m, "hidden").is_some()
+        let until_found = value(m, "hidden")
+            .and_then(|a| a.value.as_deref())
+            .is_some_and(|v| equals(&lowercase(&decode(v)), "until-found"));
+        let by_the_browser = value(m, "hidden").is_some()
             || (m.name == "dialog" && value(m, "open").is_none())
+            || (value(m, "popover").is_some() && !m.foreign);
+        // A `display` from `var()` may or may not show it: hidden it stays.
+        let shown_anyway = style.display == Some(Display::Shown) && !until_found;
+        let hidden = (by_the_browser && !shown_anyway)
+            || style.display == Some(Display::None)
             || (m.name == "details" && child.is_some() && value(m, "open").is_none() && !summary);
         if hidden {
             return true;
+        }
+        if !visibility_decided {
+            match style.visibility {
+                Some(Visibility::Hidden) => return true,
+                Some(Visibility::Visible | Visibility::Unknown) => visibility_decided = true,
+                Some(Visibility::Inherited) | None => {}
+            }
         }
         child = Some(i);
         n = m.parent;
@@ -1043,16 +1098,45 @@ fn may_be_hidden(nodes: &[Node], node: usize) -> bool {
                     || (name != "style" && name.contains("style"))
             })
             || has_class(n, |c| HIDING.iter().any(|h| equals(c, h)))
-            || value(n, "style")
-                .and_then(|a| a.value.as_deref())
-                .is_some_and(|v| {
-                    let compact: Utf16 =
-                        lowercase(v).into_iter().filter(|&c| !is_space(c)).collect();
-                    ["display:none", "visibility:hidden"]
-                        .iter()
-                        .any(|h| contains_str(&compact, h))
-                })
+            || {
+                let style = inline_style(n);
+                matches!(style.display, Some(Display::None | Display::Unknown))
+                    || matches!(
+                        style.visibility,
+                        Some(Visibility::Hidden | Visibility::Unknown)
+                    )
+            }
     })
+}
+
+/// Whether the node is in a live region, which the screen reader announces
+/// as it changes: WAI-ARIA 1.2, `aria-live`, "the politeness level is the
+/// value of the nearest ancestor that sets the aria-live attribute", with
+/// the implicit value of a role (alert assertive; log and status polite;
+/// marquee and timer off). Documented: www.w3.org/TR/wai-aria-1.2/#aria-live,
+/// read 2026-12-29. On the element itself as Chromium's accessibility tree
+/// has it (148, seen 2026-12-18): `aria-live` when it has a value, which is
+/// live unless it is "off", in any case, and overrides the role; otherwise
+/// the first role it knows, in any case, as `role="Alert"` and
+/// `role="status note"`, or an `<output>`, which is a status.
+fn in_live_region(nodes: &[Node], n: usize) -> bool {
+    for i in ancestors(nodes, n) {
+        let node = &nodes[i];
+        let aria_live = value(node, "aria-live")
+            .and_then(|a| a.value.as_deref())
+            .map(|v| lossy(&lowercase(&decode(v))).trim().to_string())
+            .filter(|v| !v.is_empty());
+        if let Some(v) = aria_live {
+            return v != "off";
+        }
+        match role_of(node).as_deref() {
+            Some("status" | "alert" | "log") => return true,
+            Some("marquee" | "timer") => return false,
+            None if node.name == "output" && !node.foreign => return true,
+            _ => {}
+        }
+    }
+    false
 }
 
 /// Whether the field says it is required, or cannot be filled in, or may:
@@ -1220,7 +1304,8 @@ pub(crate) fn values_from(nodes: &mut [Node], original: &[u16]) {
 /// was made from. `diagnose_page` already has both, and does not make them
 /// again for every call. The elements are read from `page`, and their
 /// attribute values from `original`, see [`values_from`].
-pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
+pub fn check_references(page: &[u16], original: &[u16], vocabulary: &Vocabulary) -> Vec<Finding> {
+    let ours: Vec<String> = vocabulary.elements.iter().map(|e| e.tag.clone()).collect();
     let (mut nodes, items) = crate::tree::walk_page(page, original);
     values_from(&mut nodes, original);
     let mut out = Vec::new();
@@ -1380,6 +1465,13 @@ pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
         ));
     }
 
+    // HTML, "find a potential indicated element": a fragment goes to the
+    // element with that id, or else to an `<a>` with that `name`.
+    let anchors: HashSet<Utf16> = nodes
+        .iter()
+        .filter(|m| m.name == "a" && !m.foreign)
+        .filter_map(|m| non_empty(m, "name").map(|v| decode(v)))
+        .collect();
     // An id as the page has it, when the node is the first element with it:
     // the one `getElementById` and every reference reach. A text that is the
     // second with its id is wired to nothing, though its id is in
@@ -1390,11 +1482,29 @@ pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
             .filter(|id| ids.get(id).is_some_and(|&f| std::ptr::eq(&nodes[f], node)))
     };
     for (n, node) in nodes.iter().enumerate() {
+        // HTML: a label with `for` labels the element with that id, and with
+        // `for=""` none, not even a field inside it. Chromium gave such a
+        // field no labels (2026-12-29).
+        if let Some(a) = value(node, "for")
+            .filter(|a| node.name == "label" && !node.foreign && a.non_empty_value().is_none())
+        {
+            out.push(findings(
+                "for-points-nowhere",
+                a.start,
+                a.end,
+                Severity::Error,
+                LINK,
+                "for on the <label> is empty, so it labels nothing, not even a field inside it. Write the field's id in for, or take for off a label that is around its field.".into(),
+            ));
+        }
         for (name, loses) in REFERENCES {
             let Some((a, v)) = value(node, name).and_then(|a| a.non_empty_value().map(|v| (a, v)))
             else {
                 continue;
             };
+            if !reads(node, name) {
+                continue;
+            }
             // The dialog of a session timeout is described by a part the
             // builder functions give, `description`, since 0.52.0, and
             // markup from before has the attribute without the part.
@@ -1452,7 +1562,7 @@ pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
                     )),
                     Some(&found) => {
                         if let Some(f) = (*name == "for" && node.name == "label")
-                            .then(|| unlabelable(&nodes[found]))
+                            .then(|| unlabelable(&nodes[found], &ours))
                             .flatten()
                         {
                             out.push(findings(
@@ -1484,7 +1594,10 @@ pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
                 } else {
                     &[][..]
                 };
-                if !target.is_empty() && !ids.contains_key(&fragment(target)) {
+                if !target.is_empty()
+                    && !ids.contains_key(&fragment(target))
+                    && !anchors.contains(&fragment(target))
+                {
                     out.push(findings(
                     "summary-points-nowhere",
                         href.value_start + 1,
@@ -1528,22 +1641,7 @@ pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
         } else {
             None
         };
-        // A live region as Chromium's accessibility tree has it (148, seen
-        // 2026-12-18): aria-live when it has a value, which is live unless it
-        // is "off", in any case, and overrides the role; otherwise the first
-        // role it knows, in any case, as `role="Alert"` and
-        // `role="status note"`, or an <output>, which is a status.
-        let aria_live = value(node, "aria-live")
-            .and_then(|a| a.value.as_deref())
-            .map(|v| lossy(&lowercase(&decode(v))).trim().to_string())
-            .filter(|v| !v.is_empty());
-        let live = match aria_live {
-            Some(v) => v != "off",
-            None => {
-                matches!(role_of(node).as_deref(), Some("status" | "alert" | "log"))
-                    || (role_of(node).is_none() && node.name == "output")
-            }
-        };
+        let live = in_live_region(&nodes, n);
         // An error text without text says nothing yet, and <lt-field> does
         // not wire it either, as a container that data-text fills later.
         let silent = has_class(node, |c| equals(c, "lt-error-text")) && !has_text[n];
@@ -1737,6 +1835,240 @@ mod tests {
         assert_eq!(attribute("a\r\nb\rc"), "a\nb\nc");
         assert_eq!(attribute("a\u{0}"), "a\u{fffd}");
         assert_eq!(text("a\u{0}b"), "ab");
+    }
+
+    /// The rules among `of` that a whole page with `body` gives, sorted.
+    fn page_rules(body: &str, of: &[&str]) -> Vec<&'static str> {
+        let mut out: Vec<&'static str> =
+            crate::diagnose_page(&utf16(body), &crate::manifest::for_tests())
+                .into_iter()
+                .map(|f| f.rule)
+                .filter(|r| of.contains(r))
+                .collect();
+        out.sort_unstable();
+        out
+    }
+
+    fn expect(of: &[&str], cases: &[(&str, &[&str])]) {
+        let wrong: Vec<String> = cases
+            .iter()
+            .filter_map(|(body, expected)| {
+                let got = page_rules(body, of);
+                (got != *expected).then(|| format!("{body}: expected {expected:?}, got {got:?}"))
+            })
+            .collect();
+        assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+    }
+
+    /// Whether a text shows, as Chromium's `checkVisibility()` answered for
+    /// each `style` here (2026-12-29): the declarations are read as CSS
+    /// reads them, the last valid one wins unless an earlier one is
+    /// `!important`, and a `display` that is not `none` shows an element
+    /// `hidden` or a closed popover would hide.
+    #[test]
+    fn a_text_hidden_by_its_style_or_in_a_closed_popover_needs_no_wiring() {
+        let help = |attributes: &str| format!(r#"<p class="lt-help-text" {attributes}>Help</p>"#);
+        let shown: &[&str] = &["text-not-wired"];
+        expect(
+            &["text-not-wired"],
+            &[
+                (&help(r#"style="display:none""#), &[]),
+                (&help(r#"style="DISPLAY : NONE !important""#), &[]),
+                (&help(r#"style="display:/* x */none""#), &[]),
+                (&help(r#"style="display:\6e one""#), &[]),
+                (&help(r#"style="visibility:hidden""#), &[]),
+                (&help(r#"style="visibility: collapse""#), &[]),
+                (&help(r#"style="display:block;display:none""#), &[]),
+                (
+                    &help(r#"style="display:none !important;display:block""#),
+                    &[],
+                ),
+                (&help(r#"style="display:none;display:nonsense""#), &[]),
+                (&help("popover"), &[]),
+                (&help(r#"popover="manual""#), &[]),
+                (&help(r#"hidden style="display:nonsense""#), &[]),
+                (
+                    r#"<div style="display:none"><p class="lt-help-text">Help</p></div>"#,
+                    &[],
+                ),
+                (
+                    r#"<div style="visibility:hidden"><p class="lt-help-text">Help</p></div>"#,
+                    &[],
+                ),
+                (
+                    r#"<div popover><p class="lt-help-text">Help</p></div>"#,
+                    &[],
+                ),
+                (&help(r#"hidden style="display:block""#), shown),
+                (&help(r#"hidden style="display:revert""#), shown),
+                (&help(r#"popover style="display:block""#), shown),
+                (&help(r#"style="display:none;display:block""#), shown),
+                // A `}` makes the declaration invalid, and it is dropped.
+                (&help(r#"style="display:none}""#), shown),
+                (&help(r#"style="content:'display:none'""#), shown),
+                (&help(r#"style="--display:none""#), shown),
+                (
+                    r#"<div style="visibility:hidden"><p class="lt-help-text" style="visibility:visible">Help</p></div>"#,
+                    shown,
+                ),
+            ],
+        );
+    }
+
+    /// A style is read for the declarations it has, not searched for words:
+    /// `display:none` in a string hides nothing, and the error text shows.
+    #[test]
+    fn an_error_text_shows_though_its_style_has_the_words_display_none_in_a_string() {
+        expect(
+            &["error-without-invalid"],
+            &[
+                (
+                    r#"<input class="lt-input" aria-label="Email" aria-describedby="e"><p class="lt-error-text" id="e" style="content:'display:none'">Wrong</p>"#,
+                    &["error-without-invalid"],
+                ),
+                (
+                    r#"<input class="lt-input" aria-label="Email" aria-describedby="e"><p class="lt-error-text" id="e" style="display: var(--shown)">Wrong</p>"#,
+                    &[],
+                ),
+            ],
+        );
+    }
+
+    /// WAI-ARIA 1.2, `aria-live`: an element in a live region is announced
+    /// with it, at the politeness of the nearest element that sets
+    /// `aria-live`, or has a role that does (alert, log and status are
+    /// live, marquee and timer are off). Documented:
+    /// www.w3.org/TR/wai-aria-1.2/#aria-live, read 2026-12-29.
+    #[test]
+    fn a_text_in_a_live_region_needs_no_wiring() {
+        let wired: &[&str] = &["text-not-wired"];
+        expect(
+            &["text-not-wired"],
+            &[
+                (
+                    r#"<div role="status"><p class="lt-help-text">Help</p></div>"#,
+                    &[],
+                ),
+                (
+                    r#"<div aria-live="polite"><p class="lt-error-text">Wrong</p></div>"#,
+                    &[],
+                ),
+                (
+                    r#"<div role="alert"><div><p class="lt-error-text">Wrong</p></div></div>"#,
+                    &[],
+                ),
+                (
+                    r#"<output><span class="lt-help-text">Help</span></output>"#,
+                    &[],
+                ),
+                (
+                    r#"<div aria-live="off"><p class="lt-help-text" role="status">Help</p></div>"#,
+                    &[],
+                ),
+                (
+                    r#"<div aria-live="assertive"><div aria-live="off"><p class="lt-error-text">Wrong</p></div></div>"#,
+                    wired,
+                ),
+                (
+                    r#"<div role="status"><div role="timer"><p class="lt-help-text">Help</p></div></div>"#,
+                    wired,
+                ),
+                (
+                    r#"<div role="status" aria-live="off"><p class="lt-help-text">Help</p></div>"#,
+                    wired,
+                ),
+            ],
+        );
+    }
+
+    /// `popovertarget` is read on a button, as `<button>` or an `<input>` of
+    /// a button's type, and `commandfor` on a `<button>` only: Chromium has
+    /// `commandForElement` on no `<input>`, and opened nothing from a text
+    /// field with `popovertarget` (2026-12-29). Anywhere else the browser
+    /// ignores them, and an id they name is not a broken reference.
+    #[test]
+    fn popovertarget_and_commandfor_are_read_only_where_the_browser_reads_them() {
+        let missing: &[&str] = &["id-not-found"];
+        expect(
+            &["id-not-found"],
+            &[
+                (
+                    r#"<button commandfor="d" command="show-modal">Open</button>"#,
+                    missing,
+                ),
+                (r#"<button popovertarget="p">Open</button>"#, missing),
+                (r#"<BUTTON POPOVERTARGET="p">Open</BUTTON>"#, missing),
+                (
+                    r#"<input type="button" popovertarget="p" value="Open">"#,
+                    missing,
+                ),
+                (
+                    r#"<input type="IMAGE" popovertarget="p" alt="Open">"#,
+                    missing,
+                ),
+                (r#"<div commandfor="d">Open</div>"#, &[]),
+                (r#"<input type="button" commandfor="d" value="Open">"#, &[]),
+                (r#"<a href="/x" popovertarget="p">Open</a>"#, &[]),
+                (
+                    r#"<input type="text" aria-label="Name" popovertarget="p">"#,
+                    &[],
+                ),
+                (r#"<input aria-label="Name" popovertarget="p">"#, &[]),
+            ],
+        );
+    }
+
+    /// HTML: a label with `for` labels the element with that id, and with
+    /// `for=""` nothing, not even the field inside it (Chromium: no
+    /// `labels`, and `control` is null). No element of LO-TEK's is
+    /// form-associated, so `for` at one labels nothing either.
+    #[test]
+    fn a_label_for_nothing_or_for_a_component_of_lo_tek_is_reported() {
+        expect(
+            &["for-points-nowhere", "id-not-found", "without-name"],
+            &[
+                (
+                    r#"<label for="">Name</label><input class="lt-input" aria-label="Name">"#,
+                    &["for-points-nowhere"],
+                ),
+                (
+                    r#"<label for="">Name <input class="lt-input"></label>"#,
+                    &["for-points-nowhere", "without-name"],
+                ),
+                (
+                    r#"<label for="f">Email</label><lt-field id="f"><label for="e">Email</label><input class="lt-input" id="e"></lt-field>"#,
+                    &["for-points-nowhere"],
+                ),
+                (
+                    r#"<label for="a">Name</label><my-field id="a"></my-field>"#,
+                    &[],
+                ),
+            ],
+        );
+    }
+
+    /// HTML, "find a potential indicated element": a fragment goes to the
+    /// element with that id, or else to an `<a>` with that `name`. Chromium
+    /// matched `:target` on `<a name="e">`, and not on `<p name="e">` or an
+    /// `<a name>` in SVG (2026-12-29).
+    #[test]
+    fn a_summary_link_can_go_to_an_anchor_with_a_name() {
+        let summary = |after: &str| {
+            format!(
+                r##"<lt-error-summary><h2>There is a problem</h2><ul><li><a href="#e">Enter an email</a></li></ul></lt-error-summary>{after}"##
+            )
+        };
+        let nowhere: &[&str] = &["summary-points-nowhere"];
+        expect(
+            &["summary-points-nowhere"],
+            &[
+                (&summary(r#"<a name="e"></a>"#), &[]),
+                (&summary(r#"<A NAME="e"></A>"#), &[]),
+                (&summary(r#"<p name="e"></p>"#), nowhere),
+                (&summary(r#"<a name="E"></a>"#), nowhere),
+                (&summary(r#"<svg><a name="e"></a></svg>"#), nowhere),
+            ],
+        );
     }
 
     #[test]
