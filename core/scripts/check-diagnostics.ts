@@ -2928,6 +2928,17 @@ cases.push(
     rule: "tabs-without-tabs",
   },
   {
+    name: "a label in an <ng-container> is directly in the field, as label.css styles it",
+    html: `<lt-field><ng-container *ngIf="showLabel"><label for="name">Name</label></ng-container><input id="name" class="lt-input"></lt-field>`,
+    count: 0,
+  },
+  {
+    name: "a label in a <div> is further in than label.css styles",
+    html: `<lt-field><div><label for="name">Name</label></div><input id="name" class="lt-input"></lt-field>`,
+    count: 1,
+    rule: "label-without-class",
+  },
+  {
     name: "a label the template writes in a paragraph cannot reach a control without an id",
     html: `<div><lt-field><p>{{ form.email.label_tag }}</p><input class="lt-input" name="email"></lt-field></div>`,
     count: 1,

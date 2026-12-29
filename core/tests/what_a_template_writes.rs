@@ -1201,3 +1201,36 @@ fn a_label_from_the_template_beside_a_control_without_an_id_is_not_wired() {
         without("a.html", html, "control-without-wiring");
     }
 }
+
+/// A wrapper that renders no element leaves the label directly in the
+/// field, where label.css styles it: Vue's `<template>` with a directive,
+/// Angular's `<ng-container>`, and `<Fragment>` and `<>` in Astro and JSX
+/// (third disproof, 2026-12-29).
+#[test]
+fn a_label_in_a_wrapper_that_renders_no_element_is_directly_in_the_field() {
+    for (file, html) in [
+        ("a.vue", "<template>\n<lt-field>\n<template v-if=\"showLabel\"><label for=\"name\">Name</label></template>\n<input id=\"name\" class=\"lt-input\">\n</lt-field>\n</template>"),
+        ("a.vue", "<template>\n<lt-field>\n<template v-for=\"l in labels\" :key=\"l\"><label for=\"name\">{{ l }}</label></template>\n<input id=\"name\" class=\"lt-input\">\n</lt-field>\n</template>"),
+        ("a.vue", "<template>\n<lt-field>\n<template v-if=\"a\"><label for=\"n\">A</label></template>\n<template v-else-if=\"b\"><label for=\"n\">B</label></template>\n<template v-else><label for=\"n\" class=\"lt-label\">C</label></template>\n<input id=\"n\" class=\"lt-input\">\n</lt-field>\n</template>"),
+        ("a.vue", "<template>\n<lt-field>\n<template v-if=\"long\"><label for=\"bio\">Bio</label><textarea id=\"bio\" class=\"lt-textarea\"></textarea></template>\n<template v-else><label for=\"name\">Name</label><input id=\"name\" class=\"lt-input\"></template>\n</lt-field>\n</template>"),
+        ("a.vue", "<template>\n<MyForm>\n<template v-slot:email>\n<lt-field>\n<template v-if=\"x\"><label for=\"a\">A</label></template>\n<input id=\"a\" class=\"lt-input\">\n</lt-field>\n</template>\n</MyForm>\n</template>"),
+        ("a.html", "<lt-field>\n<ng-container *ngIf=\"showLabel\"><label for=\"name\">Name</label></ng-container>\n<input id=\"name\" class=\"lt-input\">\n</lt-field>"),
+        ("a.html", "<lt-field>\n<ng-container><label for=\"name\">Name</label></ng-container>\n<input id=\"name\" class=\"lt-input\">\n</lt-field>"),
+        ("a.html", "<lt-field>\n<ng-container *ngIf=\"long; else short\"><label for=\"bio\">Bio</label><textarea id=\"bio\" class=\"lt-textarea\"></textarea></ng-container>\n<ng-template #short><label for=\"name\">Name</label><input id=\"name\" class=\"lt-input\"></ng-template>\n</lt-field>"),
+        ("a.astro", "---\nconst { show } = Astro.props\n---\n<lt-field>\n{show && <Fragment><label for=\"name\">Name</label></Fragment>}\n<input id=\"name\" class=\"lt-input\" />\n</lt-field>"),
+        ("a.astro", "---\n---\n<lt-field>\n<Fragment><label for=\"name\">Name</label></Fragment>\n<input id=\"name\" class=\"lt-input\" />\n</lt-field>"),
+        ("a.jsx", "export const F = ({ show }) => (\n<lt-field>\n{show && <Fragment><label htmlFor=\"name\">Name</label></Fragment>}\n<input id=\"name\" className=\"lt-input\" />\n</lt-field>\n)"),
+        ("a.jsx", "export const F = () => (\n<lt-field>\n<Fragment><label htmlFor=\"name\">Name</label></Fragment>\n<input id=\"name\" className=\"lt-input\" />\n</lt-field>\n)"),
+        ("a.jsx", "export const F = () => (\n<lt-field>\n<React.Fragment><label htmlFor=\"name\">Name</label></React.Fragment>\n<input id=\"name\" className=\"lt-input\" />\n</lt-field>\n)"),
+        ("a.jsx", "export const F = () => (\n<lt-field>\n<><label htmlFor=\"name\">Name</label></>\n<input id=\"name\" className=\"lt-input\" />\n</lt-field>\n)"),
+    ] {
+        without(file, html, "label-without-class");
+    }
+    // An element is one: the label is further in.
+    for (file, html) in [
+        ("a.vue", "<template>\n<lt-field>\n<div v-if=\"x\"><label for=\"a\">A</label></div>\n<input id=\"a\" class=\"lt-input\">\n</lt-field>\n</template>"),
+        ("page", "<lt-field><ng-container><label for=\"a\">A</label></ng-container><input id=\"a\" class=\"lt-input\"></lt-field>"),
+    ] {
+        reports(file, html, "label-without-class");
+    }
+}

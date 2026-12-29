@@ -231,6 +231,31 @@ fn from_the_model(node: &Node) -> bool {
         .any(|a| value(node, a).is_some())
 }
 
+/// Whether a template renders the element as no element, only what is in
+/// it: Vue's `<template>` with a directive ("The final rendered result will
+/// not include the `<template>` element", documented:
+/// vuejs.org/guide/essentials/conditional.html), Angular's `<ng-container>`
+/// ("without adding new elements to the DOM", documented:
+/// angular.dev/api/core/ng-container), React's `<Fragment>` and `<>` ("lets
+/// you group elements without a wrapper node", documented:
+/// react.dev/reference/react/Fragment), and Astro's `<Fragment>` ("to avoid
+/// wrapper elements", documented: docs.astro.build/en/reference/astro-syntax/).
+/// Not on the page the server sent, where each is an element.
+fn renders_no_element(node: &Node) -> bool {
+    let name = node.name.as_str();
+    if ["ng-container", "fragment", "react.fragment"]
+        .iter()
+        .any(|w| name.eq_ignore_ascii_case(w))
+    {
+        return true;
+    }
+    name == "template"
+        && node
+            .attributes
+            .iter()
+            .any(|a| starts_at(&a.name, 0, "v-") || a.name.first() == Some(&(b'#' as u16)))
+}
+
 fn id_of(node: &Node) -> Id {
     // `asp-for` and `th:field` give both `id` and `name`, unless an `id` is
     // written: Spring and ASP.NET Core keep an attribute written on the tag
@@ -1113,11 +1138,16 @@ impl Host<'_> {
             return None;
         }
         // The first <label> directly in an <lt-field> has the look from
-        // label.css, also when another field finds it by `for`.
-        let first_in_its_field = label.parent.is_some_and(|p| {
+        // label.css, also when another field finds it by `for`. A wrapper
+        // that renders no element leaves it directly in the field.
+        let parent = |m: usize| {
+            std::iter::successors(nodes[m].parent, |&p| nodes[p].parent)
+                .find(|&p| self.page_mode || !renders_no_element(&nodes[p]))
+        };
+        let first_in_its_field = parent(l).is_some_and(|p| {
             nodes[p].name == "lt-field"
-                && (p + 1..nodes.len())
-                    .find(|&m| nodes[m].parent == Some(p) && nodes[m].name == "label")
+                && (p + 1..nodes[p].last + 1)
+                    .find(|&m| nodes[m].name == "label" && parent(m) == Some(p))
                     == Some(l)
         });
         if first_in_its_field {
