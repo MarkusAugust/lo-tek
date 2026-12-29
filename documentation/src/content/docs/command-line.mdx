@@ -65,10 +65,10 @@ Where a condition or a loop can leave out or repeat markup in a component, the c
 
 An address is checked as a whole page, and so are files and standard input with `--rendered`. The check then also requires that the parts are connected:
 
-- Every id in `for`, `aria-describedby`, `aria-labelledby`, `aria-controls`, `popovertarget` and `commandfor` is on the page, and is there only once.
+- Every id in `for`, `aria-describedby`, `aria-labelledby`, `aria-controls`, `popovertarget` and `commandfor` is on the page, and is there only once. `popovertarget` and `commandfor` are read on a button, as the browser reads them.
 - `for` points to a field or a button.
-- Every field has a label or an `aria-label`.
-- A field points to each help text and error text that shows. Texts with `role="status"`, `role="alert"` or `aria-live="polite"` or `"assertive"` do not need it, and nor does one that is hidden.
+- Every LO-TEK field, one with an LO-TEK class or in `<lt-field>`, has a label or an `aria-label`.
+- A field points to each help text and error text that shows. A text that is, or is inside, an element with `role="status"`, `role="alert"` or `aria-live="polite"` or `"assertive"` does not need it, and nor does one hidden by `hidden`, a closed popover, or `display` or `visibility` in a `style` attribute.
 - Every link in `<lt-error-summary>` leads to something on the page.
 
 ```text
