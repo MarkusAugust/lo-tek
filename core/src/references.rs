@@ -1162,7 +1162,9 @@ fn says_required(node: &Node) -> bool {
 /// `[Required]`, and not `required`, and the script that reads them stops
 /// the form. Only beside `data-val="true"`, as the script reads them, and
 /// not on a checkbox, which its adapter for "required" leaves out: ASP.NET
-/// writes `data-val-required` for every `bool`.
+/// writes `data-val-required` for every `bool`. A screen reader is still
+/// not told that the field is required, so the marker is reported, with
+/// what to write beside `asp-for` (the owner, 2026-12-29).
 fn validation_requires(node: &Node) -> bool {
     let checkbox = value(node, "type")
         .and_then(|a| a.value.as_deref())
@@ -1219,7 +1221,7 @@ fn marker_without_required(
         })
     };
     let in_group = kind == "radio" && non_empty(field, "name").is_some_and(|n| radios.contains(n));
-    if !fillable || says_required(field) || validation_requires(field) || in_group || disabled() {
+    if !fillable || says_required(field) || in_group || disabled() {
         return None;
     }
     let empty = if marker.non_empty_value().is_none() {
@@ -1227,6 +1229,19 @@ fn marker_without_required(
     } else {
         ""
     };
+    if validation_requires(field) {
+        return Some(findings(
+            "marker-without-required",
+            marker.start,
+            marker.value_end,
+            Severity::Info,
+            LABEL_LINK,
+            format!(
+                "The label marks the field as required, and only ASP.NET's validation script requires <{}>, through data-val-required: neither the browser nor a screen reader knows that the field must be filled in. Write required on the field beside asp-for, or aria-required=\"true\" when the browser is not to stop the form before the script does; asp-for keeps an attribute written on the tag. If the field is optional, take data-required off the label.{empty}",
+                field.name
+            ),
+        ));
+    }
     Some(findings(
         "marker-without-required",
         marker.start,

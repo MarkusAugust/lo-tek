@@ -1665,34 +1665,41 @@ mod tests {
                 "readonly",
                 r#"type="range""#,
                 r#"type="hidden""#,
-                // What ASP.NET's asp-for writes for [Required]: its
-                // validation script stops the form.
-                r#"data-val="true" data-val-required="The A field is required.""#,
             ] {
                 assert!(field(marker, required).is_empty(), "{marker} {required}");
             }
-            // The script reads data-val-required only beside data-val="true".
-            assert_eq!(
-                field(marker, r#"data-val-required="A""#).len(),
-                1,
-                "{marker}"
+            // What ASP.NET's asp-for writes for [Required]: its validation
+            // script stops the form, but a screen reader is not told that
+            // the field is required (the owner, 2026-12-29), and the
+            // message says what to write beside asp-for.
+            let found = field(
+                marker,
+                r#"data-val="true" data-val-required="The A field is required.""#,
             );
+            assert_eq!(found.len(), 1, "{marker}");
+            assert!(
+                found[0].message.contains("beside asp-for")
+                    && found[0].message.contains("data-val-required"),
+                "{found:?}"
+            );
+            // The script reads data-val-required only beside data-val="true".
+            let found = field(marker, r#"data-val-required="A""#);
+            assert_eq!(found.len(), 1, "{marker}");
+            assert!(!found[0].message.contains("asp-for"), "{found:?}");
             assert_eq!(
                 field(marker, r#"data-val="false" data-val-required="A""#).len(),
                 1,
                 "{marker}"
             );
             // Nor on a checkbox (jquery.validate.unobtrusive 4.0.0, the
-            // adapter for "required"), where ASP.NET writes it for a bool.
-            assert_eq!(
-                field(
-                    marker,
-                    r#"type="checkbox" data-val="true" data-val-required="A""#
-                )
-                .len(),
-                1,
-                "{marker}"
+            // adapter for "required"), where ASP.NET writes it for a bool:
+            // the message does not say that the script requires it.
+            let found = field(
+                marker,
+                r#"type="checkbox" data-val="true" data-val-required="A""#,
             );
+            assert_eq!(found.len(), 1, "{marker}");
+            assert!(!found[0].message.contains("asp-for"), "{found:?}");
         }
         assert!(field("", "").is_empty());
         assert!(field("data-optional", "").is_empty());
