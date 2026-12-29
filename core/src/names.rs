@@ -706,6 +706,31 @@ mod tests {
         assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
     }
 
+    /// A value from the template in a `data-*` attribute follows the same
+    /// rule, and a `<dialog>` has no exception (the owner, 2026-12-29): it
+    /// silences only an element with nothing in it.
+    #[test]
+    fn a_template_value_in_a_data_attribute_is_any_data_attribute() {
+        let svg = r#"<svg class="lt-icon" aria-hidden="true"><path d="M0 0"/></svg>"#;
+        let dialog = |attribute: &str, content: &str| {
+            format!(
+                r#"<lt-dialog><dialog class="lt-dialog" id="c" {attribute}>{content}</dialog></lt-dialog>"#
+            )
+        };
+        let body = r#"<div class="lt-dialog__body"><p>Cancel?</p></div>"#;
+        let cases = [
+            (format!(r#"<button data-x="${{o}}">{svg}</button>"#), true),
+            (format!(r#"<button data-x="{{{{ .O }}}}">{svg}</button>"#), true),
+            (dialog(r#"data-x="${o}""#, body), true),
+            (dialog(r#"data-x="{{ .O }}""#, body), true),
+            (r#"<button data-x="${o}"></button>"#.to_string(), false),
+            (dialog(r#"data-x="${o}""#, ""), false),
+        ];
+        let cases: Vec<(&str, bool)> = cases.iter().map(|(h, r)| (h.as_str(), *r)).collect();
+        let wrong = wrong(&cases, markup);
+        assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+    }
+
     /// The names are computed from the page as written, not with a value
     /// that holds a `<` blanked: `id="a<b"` is the id `for="a&lt;b"` names.
     #[test]
