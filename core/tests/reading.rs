@@ -873,12 +873,23 @@ fn tags_that_never_end_are_read_in_a_time_that_grows_with_the_text() {
 /// `a_long_form_is_read_in_time` in names.rs. The runs take turns, and the
 /// fastest of each counts, so a spike of load lands on both sizes alike.
 fn growth(vocabulary: &Vocabulary, reading: Reading, text: &dyn Fn(usize) -> String) -> f64 {
+    growth_from(vocabulary, reading, text, 250)
+}
+
+/// [`growth`] from `n` to eight times `n`, for work whose square shows only
+/// in a longer text.
+fn growth_from(
+    vocabulary: &Vocabulary,
+    reading: Reading,
+    text: &dyn Fn(usize) -> String,
+    n: usize,
+) -> f64 {
     let time = |source: &[u16]| {
         let started = std::time::Instant::now();
         diagnose(source, vocabulary, None, reading);
         started.elapsed()
     };
-    let (small, large) = (utf16(&text(250)), utf16(&text(2000)));
+    let (small, large) = (utf16(&text(n)), utf16(&text(8 * n)));
     let (mut once, mut eight_times) = (std::time::Duration::MAX, std::time::Duration::MAX);
     for _ in 0..2 {
         once = once.min(time(&small)).min(time(&small));
@@ -1690,4 +1701,26 @@ fn ids_in_a_long_loop_are_read_in_a_time_that_grows_with_the_text() {
         }
     }
     assert!(slow.is_empty(), "{}", slow.join("\n"));
+}
+
+#[test]
+fn tabs_in_many_conditions_are_read_in_a_time_that_grows_with_the_text() {
+    // Each node of a host looked through every region of the text to see
+    // whether it was kept for elsewhere: 64,000 tabs in conditions took
+    // 13 s (fourth disproof, 2026-12-29).
+    let growth = growth_from(
+        &vocabulary(),
+        Reading::Template,
+        &|n| {
+            let tabs: String = (0..n)
+                .map(|i| format!("{{% if a{i} %}}<li><a href=\"#p{i}\">P</a></li>{{% endif %}}\n"))
+                .collect();
+            format!("<lt-tabs><ul class=\"lt-tabs__list\" aria-label=\"T\">\n{tabs}</ul></lt-tabs>")
+        },
+        1500,
+    );
+    assert!(
+        growth < 20.0,
+        "eight times the text took {growth:.1} times as long"
+    );
 }

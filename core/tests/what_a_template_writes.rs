@@ -1280,3 +1280,55 @@ fn an_ng_template_with_a_structural_directive_is_written_where_it_stands() {
         "part-repeated",
     );
 }
+
+/// An expression inside a value is Svelte's `{…}` and Razor's `@`, and only
+/// there: Vue's docs say "Mustaches cannot be used inside HTML attributes",
+/// a quoted value is a string in Angular, Astro and JSX, and a page has no
+/// template (fourth disproof, 2026-12-29). A router or a tag helper writes
+/// `href` only on a link.
+#[test]
+fn an_expression_inside_a_value_is_only_svelte_and_razor() {
+    let tabs = "<lt-tabs><ul class=\"lt-tabs__list\" aria-label=\"S\"><li><a href=\"#p-{one}\">One</a></li></ul><div class=\"lt-tabs__panel\" id=\"p-one\">One</div></lt-tabs>";
+    for file in [
+        "page",
+        "a.html",
+        "a.vue",
+        "a.astro",
+        "a.jsx",
+        "a.component.html",
+    ] {
+        reports(file, tabs, "tab-link-without-panel");
+    }
+    for (file, label) in [
+        ("page", "<label class=\"lt-label\" for=\"q-{1}\">Q</label><input id=\"q\" name=\"q\">"),
+        ("page", "<label class=\"lt-label\" for=\"user-@home\">H</label><input id=\"user\" name=\"h\">"),
+        ("a.vue", "<label class=\"lt-label\" for=\"email-{uid}\">E</label><input id=\"email\" name=\"e\">"),
+    ] {
+        reports(
+            file,
+            &format!("<main><lt-field>{label}</lt-field></main>"),
+            "control-without-wiring",
+        );
+    }
+    reports(
+        "a.vue",
+        "<template><button type=\"button\">Go</button><ul><li v-for=\"item in items\" :key=\"item.id\" id=\"row-{item.id}\">{{ item.name }}</li></ul></template>",
+        "duplicate-id",
+    );
+    for (file, button) in [
+        (
+            "a.component.html",
+            "<button routerLink=\"/a\" role=\"tab\">A</button>",
+        ),
+        (
+            "a.cshtml",
+            "<button asp-page-handler=\"A\" role=\"tab\">A</button>",
+        ),
+    ] {
+        reports(
+            file,
+            &format!("<lt-tabs><ul class=\"lt-tabs__list\" aria-label=\"T\"><li>{button}</li></ul><div class=\"lt-tabs__panel\" id=\"a\">A</div></lt-tabs>"),
+            "tab-without-link",
+        );
+    }
+}

@@ -170,9 +170,14 @@ fn begins_templated(t: &[u16]) -> bool {
             .is_some_and(|&c| c == b'@' as u16 || c == b'{' as u16)
 }
 
-/// Whether the value has an expression in it, so the template decides it:
-/// template syntax ([`is_templated`]), a value that begins with `@` or `{`
-/// (Razor, Astro, Svelte), and an expression further in.
+/// A value in braces is Astro or Svelte, and an expression: `/^\s*[@{]/`.
+pub fn is_templated_value(t: &[u16]) -> bool {
+    begins_templated(t)
+}
+
+/// Whether the value has an expression in it in this reading: what
+/// [`is_templated_value`] sees, and an expression further in, where the
+/// language reads one there.
 ///
 /// Svelte reads `{…}` wherever it stands in a value, as in `href="page/{p}"`
 /// (documented: svelte.dev/docs/svelte/basic-markup, "Attribute values can
@@ -182,37 +187,45 @@ fn begins_templated(t: &[u16]) -> bool {
 /// learn.microsoft.com/aspnet/core/mvc/views/razor, "HTML attributes and
 /// content containing email addresses don't treat the @ symbol as a
 /// transition character", and `Age@joe.Age` "is treated as an email
-/// address"). The value is judged so in every reading: what is only text to
-/// another language is then left to the template, and nothing is reported
-/// that is right.
-pub fn is_templated_value(t: &[u16]) -> bool {
-    if begins_templated(t) {
+/// address"). Elsewhere a quoted value is text: Vue's docs say "Mustaches
+/// cannot be used inside HTML attributes" (vuejs.org/guide/essentials/
+/// template-syntax), in Angular, Astro and JSX it is a string, and a page
+/// has no template.
+pub(crate) fn expression_in_value(t: &[u16], reading: Reading) -> bool {
+    if is_templated_value(t) {
         return true;
     }
-    let at = b'@' as u16;
-    let last_close = t.iter().rposition(|&c| c == b'}' as u16);
-    let mut i = 0;
-    while i < t.len() {
-        let c = t[i];
-        if c == at && t.get(i + 1) == Some(&at) {
-            i += 2;
-            continue;
+    match reading {
+        Reading::Svelte => {
+            let last_close = t.iter().rposition(|&c| c == b'}' as u16);
+            t.iter()
+                .enumerate()
+                .any(|(i, &c)| c == b'{' as u16 && last_close.is_some_and(|close| i < close))
         }
-        if c == at {
-            let after_word = i > 0 && t[i - 1] < 0x80 && (t[i - 1] as u8).is_ascii_alphanumeric();
-            let code = t
-                .get(i + 1)
-                .is_some_and(|&n| is_ascii_letter(n) || n == b'_' as u16 || n == b'(' as u16);
-            if code && !after_word {
-                return true;
+        Reading::Razor => {
+            let at = b'@' as u16;
+            let mut i = 0;
+            while i < t.len() {
+                if t[i] == at && t.get(i + 1) == Some(&at) {
+                    i += 2;
+                    continue;
+                }
+                if t[i] == at {
+                    let after_word =
+                        i > 0 && t[i - 1] < 0x80 && (t[i - 1] as u8).is_ascii_alphanumeric();
+                    let code = t.get(i + 1).is_some_and(|&n| {
+                        is_ascii_letter(n) || n == b'_' as u16 || n == b'(' as u16
+                    });
+                    if code && !after_word {
+                        return true;
+                    }
+                }
+                i += 1;
             }
+            false
         }
-        if c == b'{' as u16 && last_close.is_some_and(|close| i < close) {
-            return true;
-        }
-        i += 1;
+        _ => false,
     }
-    false
 }
 
 /// Template syntax in the content, outside the values of its tags: an
@@ -2658,31 +2671,6 @@ pub(crate) fn writes(name: &[u16], value: Option<&[u16]>) -> Option<Writes> {
             None => Writes::Any,
         });
     }
-    // Angular's router writes the link on an `<a>`, and so do ASP.NET's
-    // anchor tag helpers.
-    // Documented: "When applied to an <a> element, it ... sets the href",
-    // https://angular.dev/api/router/RouterLink
-    // Documented: the anchor tag helper "generates the href attribute",
-    // https://learn.microsoft.com/aspnet/core/mvc/views/tag-helpers/built-in/anchor-tag-helper
-    if matches!(text.as_str(), "routerlink" | "[routerlink]")
-        || text.strip_prefix("asp-").is_some_and(|rest| {
-            matches!(
-                rest,
-                "action"
-                    | "controller"
-                    | "area"
-                    | "page"
-                    | "page-handler"
-                    | "fragment"
-                    | "host"
-                    | "protocol"
-                    | "route"
-                    | "all-route-data"
-            ) || rest.starts_with("route-")
-        })
-    {
-        return Some(Writes::Names(vec!["href".into()]));
-    }
     // Razor's `@Html.Raw(…)` writes anything; `@click` in Vue and Alpine,
     // and Blazor's `@onclick`, are not template syntax that writes.
     if text.starts_with("@html.") {
@@ -3010,6 +2998,7 @@ fn check_own_text(
 /// once silenced the rule for the whole host (blind tester, 2026-12-17).
 pub(crate) fn may_be_given(node: &crate::references::Node, names: &[&str]) -> bool {
     spread(&node.attributes)
+        || (names.contains(&"href") && writes_link(node))
         || node.attributes.iter().any(|a| {
             names.iter().any(|&name| may_write(a, name))
                 || names.iter().any(|&name| {
@@ -3030,6 +3019,39 @@ fn seconds(value: &[u16]) -> Option<f64> {
     let text = lossy(value);
     let n: f64 = text.trim().parse().ok()?;
     (n.is_finite() && n >= 0.0).then_some(n)
+}
+
+/// Whether Angular's router or an ASP.NET anchor tag helper writes the
+/// `href` of the node, which is a link. On a `<button>` or a `<form>` the
+/// tag helpers are the form's and write `formaction` or `action`.
+/// Documented: "Represents an `href` attribute value applied to a host
+/// element, when a host element is an `<a>`/`<area>` tag or a compatible
+/// custom element. For other tags, the value is `null`."
+/// (packages/router/src/directives/router_link.ts in angular/angular), and
+/// "The rendered anchor element's `href` attribute value is determined by
+/// the values of the `asp-` attributes."
+/// (learn.microsoft.com/aspnet/core/mvc/views/tag-helpers/built-in/anchor-tag-helper).
+pub(crate) fn writes_link(node: &crate::references::Node) -> bool {
+    (node.name == "a" || node.name == "area")
+        && node.attributes.iter().any(|a| {
+            let name = lossy(&a.name).to_ascii_lowercase();
+            matches!(name.as_str(), "routerlink" | "[routerlink]")
+                || name.strip_prefix("asp-").is_some_and(|rest| {
+                    matches!(
+                        rest,
+                        "action"
+                            | "controller"
+                            | "area"
+                            | "page"
+                            | "page-handler"
+                            | "fragment"
+                            | "host"
+                            | "protocol"
+                            | "route"
+                            | "all-route-data"
+                    ) || rest.starts_with("route-")
+                })
+        })
 }
 
 /// What `<lt-dialog>`, `<lt-popover>`, `<lt-suggestion>` and `<lt-tabs>`
@@ -3455,7 +3477,7 @@ pub fn diagnose_visible(
             &source, &nodes, reading,
         ));
         if !reading.page() {
-            findings.extend(crate::wiring::loop_ids(&source, &nodes));
+            findings.extend(crate::wiring::loop_ids(&source, &nodes, reading));
         }
         if ours {
             findings.extend(crate::parts::check_parts(
@@ -3468,10 +3490,7 @@ pub fn diagnose_visible(
                 &source, vocabulary, &nodes, styles,
             ));
             findings.extend(crate::wiring::check_wiring(
-                &source,
-                vocabulary,
-                &nodes,
-                reading.page(),
+                &source, vocabulary, &nodes, reading,
             ));
             findings.extend(crate::texts::check_texts(&nodes, vocabulary));
         }

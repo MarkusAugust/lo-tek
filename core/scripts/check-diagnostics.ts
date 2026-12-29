@@ -2892,20 +2892,25 @@ cases.push(
     count: 0,
   },
   {
-    name: "Razor: an @ inside a value is an expression, a class in it is not checked, the others are",
+    // Only Razor and Svelte read an expression inside a value, and only a
+    // file name says which it is (core/tests/what_a_template_writes.rs):
+    // without one, as here, the value is text.
+    name: "without a file name, an @ inside a value is text, and its class is checked",
     html: `<div class="lt-card lt-@x lt-buton"></div>`,
-    count: 1,
-    mentions: ['"lt-buton"'],
+    count: 2,
+    rule: "unknown-class",
   },
   {
-    name: "Svelte: a tab link to #{t.id} points at a panel the template names",
+    name: "without a file name, a tab link to #{tab} is text, and no panel has it",
     html: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#{tab}">Tab</a></li></ul><section id="a" class="lt-tabs__panel">A</section></lt-tabs>`,
-    count: 0,
+    count: 1,
+    rule: "tab-link-without-panel",
   },
   {
-    name: "Razor: a tab link to #@Model.Tab points at a panel the template names",
+    name: "without a file name, a tab link to #@Model.Tab is text, and no panel has it",
     html: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#@Model.Tab">Tab</a></li></ul><section id="a" class="lt-tabs__panel">A</section></lt-tabs>`,
-    count: 0,
+    count: 1,
+    rule: "tab-link-without-panel",
   },
   {
     name: "a tab link to an e-mail address is no expression of Razor's",

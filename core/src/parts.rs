@@ -474,13 +474,26 @@ impl Template {
         long[..short.len()] == *short && short.last().is_none_or(|&r| self.regions[r].together)
     }
 
-    /// Whether the node is in a region kept to be written elsewhere, as a
-    /// macro, Go's `{{define}}` or a block `set`, and so not on the page
-    /// where it stands.
-    pub(crate) fn kept_apart(&self, node: &Node) -> bool {
-        self.chain(node)
+    /// The stretches of text kept to be written elsewhere, as a macro, Go's
+    /// `{{define}}` or a block `set`, sorted and joined, for [`in_spans`]:
+    /// a node then finds whether it is on the page where it stands without
+    /// looking at every region.
+    pub(crate) fn apart_spans(&self) -> Vec<(usize, usize)> {
+        let mut spans: Vec<(usize, usize)> = self
+            .regions
             .iter()
-            .any(|&r| self.regions[r].opens == Opens::Apart)
+            .filter(|r| r.opens == Opens::Apart)
+            .map(|r| (r.from, r.to))
+            .collect();
+        spans.sort_unstable();
+        let mut out: Vec<(usize, usize)> = Vec::with_capacity(spans.len());
+        for (from, to) in spans {
+            match out.last_mut() {
+                Some(last) if from <= last.1 => last.1 = last.1.max(to),
+                _ => out.push((from, to)),
+            }
+        }
+        out
     }
 
     /// Whether the two nodes are on the page together whenever both can be,
@@ -1121,6 +1134,12 @@ fn prefixed_tags(
 /// The directives that repeat their element: Vue's, Angular's and
 /// Thymeleaf's loops. The others in [`DIRECTIVES`] leave it out or keep it.
 const LOOPS: &[&str] = &["v-for", "*ngfor", "th:each", "data-th-each"];
+
+/// Whether `at` is in one of the sorted, joined `spans`.
+pub(crate) fn in_spans(spans: &[(usize, usize)], at: usize) -> bool {
+    let i = spans.partition_point(|&(from, _)| from <= at);
+    i > 0 && at < spans[i - 1].1
+}
 
 /// What the template does to the markup in the host `h`: what the syntax in
 /// its own text does, and what the Thymeleaf attributes, Razor's

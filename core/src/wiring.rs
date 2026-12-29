@@ -30,8 +30,8 @@
 use std::collections::HashMap;
 
 use crate::diagnose::{
-    attribute, binds, class_from_elsewhere, flag_as_written, is_spread, is_templated,
-    is_templated_value, may_write, spread,
+    attribute, binds, class_from_elsewhere, expression_in_value, flag_as_written, is_spread,
+    is_templated, is_templated_value, may_write, spread, writes_link,
 };
 use crate::parts::{host_content, is_any_part, matches, parse, templated_host};
 use crate::references::{decode, fragment, has_class, non_empty, value, within, Node};
@@ -265,7 +265,7 @@ fn renders_no_element(node: &Node) -> bool {
             .any(|a| starts_at(&a.name, 0, "v-") || a.name.first() == Some(&(b'#' as u16)))
 }
 
-fn id_of(node: &Node) -> Id {
+fn id_of(node: &Node, reading: Reading) -> Id {
     // `asp-for` and `th:field` give both `id` and `name`, unless an `id` is
     // written: Spring and ASP.NET Core keep an attribute written on the tag
     // (`TagHelperOutputExtensions.MergeAttributes` does not override one).
@@ -278,7 +278,7 @@ fn id_of(node: &Node) -> Id {
         return model_id(node).map_or(Id::Unknown, Id::Model);
     }
     match value(node, "id").and_then(|a| a.value.clone()) {
-        Some(v) if is_templated_value(&v) => Id::Unknown,
+        Some(v) if expression_in_value(&v, reading) => Id::Unknown,
         Some(v) if !trimmed(&v).is_empty() => Id::Given(v),
         _ => Id::Missing,
     }
@@ -298,6 +298,7 @@ fn decided(node: &Node, names: &[&str]) -> bool {
                     || (equals(&a.name, name) && a.value.as_deref().is_some_and(is_templated_value))
             })
     }) || names.iter().any(|&name| spread_may_give(node, name))
+        || (names.contains(&"href") && writes_link(node))
 }
 
 /// Whether the node itself has template syntax in an attribute or a value.
@@ -462,12 +463,13 @@ fn each_host(
     source: &[u16],
     page: &Page,
     element: &Element,
-    page_mode: bool,
+    reading: Reading,
     mut f: impl FnMut(&Host),
 ) {
     if !contains_str(source, &element.tag) {
         return;
     }
+    let page_mode = reading.page();
     let nodes = page.nodes;
     let is_host = |n: &Node| n.name == element.tag;
     let parsed: Vec<Option<Vec<_>>> = element.parts.iter().map(|p| parse(&p.selector)).collect();
@@ -492,9 +494,12 @@ fn each_host(
         let fills = template.can_give_a_part();
         // What another file takes the place of is not on the page, and nor
         // is what is kept to be written elsewhere.
+        let apart = template.apart_spans();
         let own: Vec<usize> = own
             .into_iter()
-            .filter(|&n| !template.is_placeholder(n) && !template.kept_apart(&nodes[n]))
+            .filter(|&n| {
+                !template.is_placeholder(n) && !crate::parts::in_spans(&apart, nodes[n].name_start)
+            })
             .collect();
         f(&Host {
             source,
@@ -504,6 +509,7 @@ fn each_host(
             own: &own,
             parsed: &parsed,
             page_mode,
+            reading,
             fills,
             template: &template,
         });
@@ -514,12 +520,13 @@ pub(crate) fn check_wiring(
     source: &[u16],
     vocabulary: &Vocabulary,
     nodes: &[Node],
-    page_mode: bool,
+    reading: Reading,
 ) -> Vec<Finding> {
+    let page_mode = reading.page();
     let page = Page::new(nodes);
     let mut out = Vec::new();
     for element in &vocabulary.elements {
-        each_host(source, &page, element, page_mode, |host| {
+        each_host(source, &page, element, reading, |host| {
             out.extend(host.stable_ids());
             match host.tag() {
                 "lt-tabs" => out.extend(host.tabs()),
@@ -557,7 +564,7 @@ pub(crate) fn field_labels(
         return out;
     };
     let page = Page::new(nodes);
-    each_host(source, &page, element, true, |host| {
+    each_host(source, &page, element, Reading::Page, |host| {
         let label = host.field_label();
         // A bound value can be false, and Astro, Svelte, JSX and Razor then
         // leave the attribute out.
@@ -579,6 +586,9 @@ struct Host<'a> {
     own: &'a [usize],
     parsed: &'a [Option<Vec<crate::parts::Complex>>],
     page_mode: bool,
+    /// How the text is read, which says where a value can hold an
+    /// expression ([`expression_in_value`]).
+    reading: Reading,
     /// Whether another file puts markup in the host, which can give a part
     /// that is not written out.
     fills: bool,
@@ -589,6 +599,11 @@ struct Host<'a> {
 impl Host<'_> {
     fn nodes(&self) -> &[Node] {
         self.page.nodes
+    }
+
+    /// Whether the template decides the value, in this reading.
+    fn templated(&self, v: &[u16]) -> bool {
+        expression_in_value(v, self.reading)
     }
 
     fn tag(&self) -> &str {
@@ -664,7 +679,7 @@ impl Host<'_> {
             }
             if CONTROLS.contains(&node.name.as_str()) {
                 return self.control(n);
-            } else if matches!(id_of(node), Id::Missing) {
+            } else if matches!(id_of(node, self.reading), Id::Missing) {
                 return Some(finding(
                     "panel-without-id",
                     node,
@@ -729,7 +744,7 @@ impl Host<'_> {
                 })
             });
             let unnamed = beside
-                && matches!(id_of(control), Id::Missing)
+                && matches!(id_of(control, self.reading), Id::Missing)
                 && !self.page_mode
                 && !self.own.iter().any(|&o| is_component(&nodes[o].name))
                 && !spread_may_give(control, "aria-label")
@@ -759,7 +774,7 @@ impl Host<'_> {
                 || (value(&nodes[l], "asp-for").is_some()
                     && value(&nodes[l], "for").is_none()
                     && model_id(&nodes[l]).is_none())
-                || plain_value(&nodes[l], "for").is_some_and(|v| is_templated_value(v))
+                || plain_value(&nodes[l], "for").is_some_and(|v| self.templated(v))
                 || spread_may_give(&nodes[l], "for")
         }) {
             return None;
@@ -771,7 +786,7 @@ impl Host<'_> {
         if labels.is_empty() && (self.tag() == "lt-field" || self.page_mode) {
             return None;
         }
-        let id = match id_of(control) {
+        let id = match id_of(control, self.reading) {
             Id::Unknown => return None,
             Id::Given(id) => Some(id),
             Id::Missing => None,
@@ -842,11 +857,11 @@ impl Host<'_> {
         }
         let written = value(label, "for")?;
         let target = written.value.clone().unwrap_or_default();
-        if is_templated_value(&target) {
+        if self.templated(&target) {
             return None;
         }
         let target = decode(&target);
-        let wired = match id_of(control) {
+        let wired = match id_of(control, self.reading) {
             Id::Unknown => return None,
             Id::Given(id) => decode(&id) == target,
             Id::Missing => false,
@@ -928,7 +943,7 @@ impl Host<'_> {
             let Some(href) = plain_value(tab, "href") else {
                 continue;
             };
-            if is_templated_value(href) {
+            if self.templated(href) {
                 continue;
             }
             // Like the browser: the fragment as written, and otherwise
@@ -970,9 +985,8 @@ impl Host<'_> {
                     continue;
                 }
                 let is_link = node.name == "a"
-                    && plain_value(node, "href").is_some_and(|v| {
-                        v.first() == Some(&(b'#' as u16)) || is_templated_value(v)
-                    });
+                    && plain_value(node, "href")
+                        .is_some_and(|v| v.first() == Some(&(b'#' as u16)) || self.templated(v));
                 if is_link {
                     continue;
                 }
@@ -1013,7 +1027,7 @@ impl Host<'_> {
         let Some(href) = plain_value(word, "href") else {
             return Vec::new();
         };
-        if href.len() < 2 || is_templated_value(href) {
+        if href.len() < 2 || self.templated(href) {
             return Vec::new();
         }
         // Like the browser: the fragment as written, and otherwise decoded.
@@ -1326,7 +1340,7 @@ impl Host<'_> {
         {
             return None;
         }
-        match id_of(control) {
+        match id_of(control, self.reading) {
             Id::Given(id) if self.page.label_for.contains_key(&decode(&id)) => return None,
             Id::Given(_) | Id::Unknown | Id::Model(_) if !self.page_mode => return None,
             Id::Unknown | Id::Model(_) => return None,
@@ -1431,7 +1445,7 @@ fn text_in_label(page: &Page, vocabulary: &Vocabulary) -> Vec<Finding> {
 /// `{{if eq .Name "email"}}`, can pick one pass, and so can a loop that
 /// takes only the first, or one with `break`. Not in JSX's `{items.map(…)}`,
 /// whose callback is code.
-pub(crate) fn loop_ids(source: &[u16], nodes: &[Node]) -> Vec<Finding> {
+pub(crate) fn loop_ids(source: &[u16], nodes: &[Node], reading: Reading) -> Vec<Finding> {
     // Only a text with a word for a loop in it, read once: the regions of
     // a whole text look at each of its nodes.
     let loops = ["range", "for", "each", "while", "ngfor", "map("];
@@ -1477,7 +1491,7 @@ pub(crate) fn loop_ids(source: &[u16], nodes: &[Node]) -> Vec<Finding> {
             ending.pop();
             active.remove(&(regions[r].to - regions[r].from, r));
         }
-        let Id::Given(id) = id_of(node) else {
+        let Id::Given(id) = id_of(node, reading) else {
             continue;
         };
         // The smallest regions round the node: all of them a loop.
