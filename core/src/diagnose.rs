@@ -2658,6 +2658,31 @@ pub(crate) fn writes(name: &[u16], value: Option<&[u16]>) -> Option<Writes> {
             None => Writes::Any,
         });
     }
+    // Angular's router writes the link on an `<a>`, and so do ASP.NET's
+    // anchor tag helpers.
+    // Documented: "When applied to an <a> element, it ... sets the href",
+    // https://angular.dev/api/router/RouterLink
+    // Documented: the anchor tag helper "generates the href attribute",
+    // https://learn.microsoft.com/aspnet/core/mvc/views/tag-helpers/built-in/anchor-tag-helper
+    if matches!(text.as_str(), "routerlink" | "[routerlink]")
+        || text.strip_prefix("asp-").is_some_and(|rest| {
+            matches!(
+                rest,
+                "action"
+                    | "controller"
+                    | "area"
+                    | "page"
+                    | "page-handler"
+                    | "fragment"
+                    | "host"
+                    | "protocol"
+                    | "route"
+                    | "all-route-data"
+            ) || rest.starts_with("route-")
+        })
+    {
+        return Some(Writes::Names(vec!["href".into()]));
+    }
     // Razor's `@Html.Raw(…)` writes anything; `@click` in Vue and Alpine,
     // and Blazor's `@onclick`, are not template syntax that writes.
     if text.starts_with("@html.") {

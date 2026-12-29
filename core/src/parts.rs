@@ -474,6 +474,15 @@ impl Template {
         long[..short.len()] == *short && short.last().is_none_or(|&r| self.regions[r].together)
     }
 
+    /// Whether the node is in a region kept to be written elsewhere, as a
+    /// macro, Go's `{{define}}` or a block `set`, and so not on the page
+    /// where it stands.
+    pub(crate) fn kept_apart(&self, node: &Node) -> bool {
+        self.chain(node)
+            .iter()
+            .any(|&r| self.regions[r].opens == Opens::Apart)
+    }
+
     /// Whether the two nodes are on the page together whenever both can be,
     /// as [`Template::together_in`] says.
     pub(crate) fn together(&self, a: &Node, b: &Node) -> bool {
@@ -1337,13 +1346,27 @@ pub(crate) fn templated_host(
             });
         }
         // Angular writes what is in an `<ng-template>` only where it is
-        // asked for, as the else of `*ngIf`.
+        // asked for, as the else of `*ngIf`. With a structural directive,
+        // which is what Angular makes of `*ngIf`, `*ngFor` and `*ngSwitchCase`,
+        // it is written where it stands, as a condition or a loop.
         if node.name == "ng-template" && !page {
+            let directive = |names: &[&str]| {
+                attributes
+                    .iter()
+                    .any(|a| names.iter().any(|name| equals(&lowercase(&a.name), name)))
+            };
+            let opens = if directive(&["[ngforof]"]) {
+                Opens::Loop
+            } else if directive(&["[ngif]", "[ngswitchcase]", "ngswitchdefault"]) {
+                Opens::Condition
+            } else {
+                Opens::Apart
+            };
             out.regions.push(Region {
                 from: node.name_start,
                 to,
-                opens: Opens::Apart,
-                together: false,
+                opens,
+                together: opens != Opens::Apart,
             });
         }
         // `th:remove` takes away the mock-up of a natural template: the

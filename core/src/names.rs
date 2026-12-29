@@ -720,7 +720,10 @@ mod tests {
         let body = r#"<div class="lt-dialog__body"><p>Cancel?</p></div>"#;
         let cases = [
             (format!(r#"<button data-x="${{o}}">{svg}</button>"#), true),
-            (format!(r#"<button data-x="{{{{ .O }}}}">{svg}</button>"#), true),
+            (
+                format!(r#"<button data-x="{{{{ .O }}}}">{svg}</button>"#),
+                true,
+            ),
             (dialog(r#"data-x="${o}""#, body), true),
             (dialog(r#"data-x="{{ .O }}""#, body), true),
             (r#"<button data-x="${o}"></button>"#.to_string(), false),

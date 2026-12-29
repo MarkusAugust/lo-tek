@@ -176,9 +176,16 @@ fn model_id(node: &Node) -> Option<ModelId> {
     }
     let kind = match plain_value(node, "type") {
         Some(t) if is_templated_value(t) => return None,
-        Some(t) => lossy(&lowercase(trimmed(t))),
+        Some(t) => lossy(trimmed(t)),
         None => String::new(),
     };
+    // Thymeleaf picks the processor that writes the id by the type as it is
+    // written, with `equals`, so `type="CHECKBOX"` gets none, and no id.
+    // Documented: `matchesDiscriminator` in AbstractSpringFieldTagProcessor,
+    // https://github.com/thymeleaf/thymeleaf/blob/3.1-master/lib/thymeleaf-spring6/src/main/java/org/thymeleaf/spring6/processor/AbstractSpringFieldTagProcessor.java
+    if node.name == "input" && kind != kind.to_ascii_lowercase() {
+        return None;
+    }
     if decided(node, &["type"]) {
         return None;
     }
@@ -243,7 +250,9 @@ fn from_the_model(node: &Node) -> bool {
 /// Not on the page the server sent, where each is an element.
 fn renders_no_element(node: &Node) -> bool {
     let name = node.name.as_str();
-    if ["ng-container", "fragment", "react.fragment"]
+    // Angular's `<ng-template>` neither: Angular writes only its content,
+    // where a directive asks for it (angular.dev/guide/templates/ng-template).
+    if ["ng-container", "ng-template", "fragment", "react.fragment"]
         .iter()
         .any(|w| name.eq_ignore_ascii_case(w))
     {
@@ -481,10 +490,11 @@ fn each_host(
             continue;
         }
         let fills = template.can_give_a_part();
-        // What another file takes the place of is not on the page.
+        // What another file takes the place of is not on the page, and nor
+        // is what is kept to be written elsewhere.
         let own: Vec<usize> = own
             .into_iter()
-            .filter(|&n| !template.is_placeholder(n))
+            .filter(|&n| !template.is_placeholder(n) && !template.kept_apart(&nodes[n]))
             .collect();
         f(&Host {
             source,

@@ -1234,3 +1234,49 @@ fn a_label_in_a_wrapper_that_renders_no_element_is_directly_in_the_field() {
         reports(file, html, "label-without-class");
     }
 }
+
+/// What the review of the merged branch found (2026-12-29): a block `set`
+/// keeps its markup for later and writes nothing where it stands, a link
+/// Angular's router or an ASP.NET tag helper writes is a tab, and
+/// Thymeleaf numbers the id only for the exact `type="checkbox"` and
+/// `type="radio"`.
+#[test]
+fn what_a_template_keeps_or_writes_itself_is_not_a_fault() {
+    clean(
+        "a.html",
+        "<lt-tabs><ul class=\"lt-tabs__list\" aria-label=\"Parts\">{% set x %}<li><a href=\"#b\">B</a></li>{% endset %}<li><a href=\"#a\">A</a></li></ul><section id=\"a\" class=\"lt-tabs__panel\">A</section></lt-tabs>",
+    );
+    clean(
+        "a.html",
+        "<lt-tabs><ul class=\"lt-tabs__list\" aria-label=\"Parts\">@for (t of tabs; track t.id) { <li><a [routerLink]=\"[]\" [fragment]=\"t.id\">{{ t.name }}</a></li> }</ul><section id=\"a\" class=\"lt-tabs__panel\">A</section></lt-tabs>",
+    );
+    clean(
+        "a.cshtml",
+        "<lt-tabs><ul class=\"lt-tabs__list\" aria-label=\"Parts\">@foreach (var t in Model.Tabs) { <li><a asp-fragment=\"@t.Id\">@t.Name</a></li> }</ul><section id=\"a\" class=\"lt-tabs__panel\">A</section></lt-tabs>",
+    );
+    // Documented: Thymeleaf compares the type as written, with `equals`
+    // (AbstractSpringFieldTagProcessor.matchesDiscriminator, 3.1-master,
+    // https://github.com/thymeleaf/thymeleaf/blob/3.1-master/lib/thymeleaf-spring6/src/main/java/org/thymeleaf/spring6/processor/AbstractSpringFieldTagProcessor.java),
+    // so `CHECKBOX` is not numbered.
+    clean(
+        "a.html",
+        "<lt-field><label for=\"n\">N</label><input type=\"CHECKBOX\" th:field=\"*{n}\"></lt-field>",
+    );
+}
+
+/// `<ng-template [ngIf]>` is what Angular makes of `*ngIf`, and is written
+/// where it stands; a bare `<ng-template>` is kept for elsewhere.
+/// Documented: "Angular expands the asterisk syntax into an <ng-template>",
+/// https://angular.dev/guide/directives/structural-directives
+#[test]
+fn an_ng_template_with_a_structural_directive_is_written_where_it_stands() {
+    clean(
+        "a.html",
+        "<div><lt-field><ng-template [ngIf]=\"x\"><label>Name <input class=\"lt-input\"></label></ng-template></lt-field></div>",
+    );
+    reports(
+        "a.html",
+        "<div><lt-field><label for=\"a\">A</label><input id=\"a\" class=\"lt-input\" aria-describedby=\"e f\"><ng-template [ngIf]=\"x\"><p class=\"lt-error-text\" id=\"e\">E</p><p class=\"lt-error-text\" id=\"f\">F</p></ng-template></lt-field></div>",
+        "part-repeated",
+    );
+}
