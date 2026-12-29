@@ -160,12 +160,53 @@ fn has_condition(body: &[u16], offset: usize, attributes: &[ReadAttribute]) -> b
     .any(|m| contains_str(&compact, m))
 }
 
-/// A value in braces is Astro or Svelte, and an expression: `/^\s*[@{]/`.
+/// Whether the value has an expression in it, so the template decides it:
+/// template syntax ([`is_templated`]), a value that begins with `@` or `{`
+/// (Razor, Astro, Svelte), and an expression further in.
+///
+/// Svelte reads `{…}` wherever it stands in a value, as in `href="page/{p}"`
+/// (documented: svelte.dev/docs/svelte/basic-markup, "Attribute values can
+/// contain JavaScript expressions"). Razor reads `@` as code wherever it
+/// stands, except in an e-mail address, where a letter or a digit comes
+/// before it, and in `@@`, which writes an `@` (documented:
+/// learn.microsoft.com/aspnet/core/mvc/views/razor, "HTML attributes and
+/// content containing email addresses don't treat the @ symbol as a
+/// transition character", and `Age@joe.Age` "is treated as an email
+/// address"). The value is judged so in every reading: what is only text to
+/// another language is then left to the template, and nothing is reported
+/// that is right.
 pub fn is_templated_value(t: &[u16]) -> bool {
-    is_templated(t)
+    if is_templated(t)
         || t.iter()
             .find(|&&c| !is_space(c))
             .is_some_and(|&c| c == b'@' as u16 || c == b'{' as u16)
+    {
+        return true;
+    }
+    let at = b'@' as u16;
+    let last_close = t.iter().rposition(|&c| c == b'}' as u16);
+    let mut i = 0;
+    while i < t.len() {
+        let c = t[i];
+        if c == at && t.get(i + 1) == Some(&at) {
+            i += 2;
+            continue;
+        }
+        if c == at {
+            let after_word = i > 0 && t[i - 1] < 0x80 && (t[i - 1] as u8).is_ascii_alphanumeric();
+            let code = t
+                .get(i + 1)
+                .is_some_and(|&n| is_ascii_letter(n) || n == b'_' as u16 || n == b'(' as u16);
+            if code && !after_word {
+                return true;
+            }
+        }
+        if c == b'{' as u16 && last_close.is_some_and(|close| i < close) {
+            return true;
+        }
+        i += 1;
+    }
+    false
 }
 
 /// Template syntax in the content, outside the values of its tags: an

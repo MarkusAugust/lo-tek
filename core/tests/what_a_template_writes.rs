@@ -1042,3 +1042,61 @@ fn only_what_stands_for_attributes_or_only_opens_is_read_so() {
         reports("page", html, "part-repeated");
     }
 }
+
+/// Razor reads `@` as code wherever it stands in a value, unless a letter
+/// or a digit comes before it, as in an e-mail address, and Svelte reads
+/// `{…}` wherever it stands: `id="row-@item.Id"` and `id="row-{i}"` differ
+/// in each pass, and `href="#@t.Id"` points at a panel the template names
+/// (third disproof, 2026-12-29).
+#[test]
+fn an_expression_inside_a_value_is_the_templates() {
+    for (file, html) in [
+        ("a.svelte", "<button type=\"button\">Go</button><ul>\n{#each items as item, i}\n  <li id=\"row-{i}\">{item.name}</li>\n{/each}\n</ul>"),
+        ("a.svelte", "{#each items as item (item.id)}<lt-field><label for=\"q-{item.id}\">Q</label><input id=\"q-{item.id}\" class=\"lt-input\"></lt-field>{/each}"),
+        ("a.cshtml", "<button type=\"button\">Go</button><ul>\n@foreach (var item in Model.Items)\n{\n<li id=\"row-@item.Id\">@item.Name</li>\n}\n</ul>"),
+        ("a.cshtml", "<button type=\"button\">Go</button><ul>\n@for (var i = 0; i < Model.Items.Count; i++)\n{\n<li id=\"row-@i\">x</li>\n}\n</ul>"),
+    ] {
+        without(file, html, "duplicate-id");
+    }
+    let tabs = |links: &str| {
+        format!(
+            "<lt-tabs><ul class=\"lt-tabs__list\" aria-label=\"Parts\">{links}</ul><section id=\"a\" class=\"lt-tabs__panel\">A</section></lt-tabs>"
+        )
+    };
+    for (file, links) in [
+        (
+            "a.cshtml",
+            "\n@foreach (var t in Model.Tabs) { <li><a href=\"#@t.Id\">@t.Name</a></li> }\n",
+        ),
+        (
+            "a.cshtml",
+            "\n@if (Model.Show) { <li><a href=\"#@Model.Tab\">Tab</a></li> }\n",
+        ),
+        ("a.cshtml", "<li><a href=\"#@Model.Tab\">Tab</a></li>"),
+        (
+            "a.svelte",
+            "{#each tabs as t}<li><a href=\"#{t.id}\">{t.name}</a></li>{/each}",
+        ),
+        (
+            "a.svelte",
+            "{#if show}<li><a href=\"#{tab}\">Tab</a></li>{/if}",
+        ),
+        ("a.svelte", "<li><a href=\"#{tab}\">Tab</a></li>"),
+    ] {
+        without(file, &tabs(links), "tab-link-without-panel");
+    }
+    // An e-mail address is text to Razor, and `@@` is an `@`: the id is
+    // the same in every pass.
+    for id in ["a@b", "row-@@i"] {
+        reports(
+            "a.cshtml",
+            &format!("<button type=\"button\">Go</button><ul>\n@foreach (var i in Model.Items)\n{{\n<li id=\"{id}\">x</li>\n}}\n</ul>"),
+            "duplicate-id",
+        );
+    }
+    reports(
+        "a.cshtml",
+        &tabs("<li><a href=\"#b@c\">Tab</a></li>"),
+        "tab-link-without-panel",
+    );
+}
