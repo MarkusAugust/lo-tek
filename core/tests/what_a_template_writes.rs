@@ -674,6 +674,8 @@ fn a_label_around_its_field_with_for_at_another_id() {
     for (file, html) in [
         ("a.html", "<lt-field><label for=\"x\">N <input id=\"a\"></label></lt-field>"),
         ("a.html", "<lt-field><label for=\"x\">N <input></label></lt-field>"),
+        // `for=""` labels nothing, round the field too (Chromium 153).
+        ("a.html", "<lt-field><label for=\"\">N <input id=\"a\"></label></lt-field>"),
         ("page", "<lt-field><label for=\"x\">N <input id=\"a\"></label></lt-field><input id=\"x\" aria-label=\"X\">"),
     ] {
         reports(file, html, "control-without-wiring");

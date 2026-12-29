@@ -583,7 +583,7 @@ impl Host<'_> {
         }
         // A label around the field labels it, unless its `for` points at
         // another id: `for` wins, also when it points at nothing, and
-        // `for=""` too (HTML's "labeled control", and Chromium 149).
+        // `for=""` too (HTML's "labeled control", and Chromium 153).
         if let Some(l) = crate::references::ancestors(nodes, n)
             .skip(1)
             .find(|&a| nodes[a].name == "label")
