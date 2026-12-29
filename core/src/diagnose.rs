@@ -512,18 +512,21 @@ fn opens(t: &[u16], i: usize, name: &str) -> bool {
         && t.get(i + 1 + name.len()).is_none_or(|&c| !is_word(c))
 }
 
-/// The first `</name\s*>` from `from`, with the index where it ends.
+/// The first end tag `</name` from `from`, followed by a blank, `/` or `>`
+/// as the tokenizer reads one, with the index after its `>`. It can have
+/// attributes: `</style x>` ends a style sheet, and the check read only
+/// `</name\s*>`, which hid the rest of the text.
 fn closer(t: &[u16], from: usize, name: &str) -> Option<(usize, usize)> {
     let mut i = from;
     while i < t.len() {
-        if t[i] == LT && starts_at(t, i + 1, "/") && starts_at_ci(t, i + 2, name) {
-            let mut j = i + 2 + name.len();
-            while j < t.len() && is_space(t[j]) {
-                j += 1;
-            }
-            if j < t.len() && t[j] == GT {
-                return Some((i, j + 1));
-            }
+        if t[i] == LT
+            && starts_at(t, i + 1, "/")
+            && starts_at_ci(t, i + 2, name)
+            && t.get(i + 2 + name.len())
+                .is_some_and(|&c| is_space(c) || c == SLASH || c == GT)
+        {
+            let end = tag_end(t, i + 2 + name.len()).unwrap_or(t.len().saturating_sub(1));
+            return Some((i, end + 1));
         }
         i += 1;
     }

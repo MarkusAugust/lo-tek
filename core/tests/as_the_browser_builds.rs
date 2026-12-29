@@ -108,6 +108,8 @@ fn a_raw_text_ends_at_its_end_tag_with_attributes_too() {
     // Chromium: an end tag is one after its name and a blank, `/` or `>`,
     // with or without attributes, in any case.
     const TWO: &str = "<p id=a>1</p><p id=a>2</p>";
+    // A class misspelt after it, which the check of classes reads.
+    const CLASS: &str = r#"<p class="lt-paragrap">x</p>"#;
     let cases = [
         format!("<title>x</title x>{TWO}"),
         format!("<textarea>x</textarea/>{TWO}"),
@@ -115,6 +117,9 @@ fn a_raw_text_ends_at_its_end_tag_with_attributes_too() {
         format!(r#"<iframe>x</IFRAME foo="a>b">{TWO}"#),
         format!("<noembed>x</noembed\n>{TWO}"),
         format!("<xmp>x</xmpy>{TWO}"),
+        format!("<style>p{{}}</style x>{CLASS}"),
+        format!("<style>p{{}}</style/>{CLASS}"),
+        format!("<script>var a</script x>{CLASS}"),
     ];
     check(&[
         ("an attribute", &cases[0], &["duplicate-id"]),
@@ -123,6 +128,9 @@ fn a_raw_text_ends_at_its_end_tag_with_attributes_too() {
         ("capitals and a > in a value", &cases[3], &["duplicate-id"]),
         ("a line break", &cases[4], &["duplicate-id"]),
         ("another name", &cases[5], &[]),
+        ("a style with an attribute", &cases[6], &["unknown-class"]),
+        ("a style with a slash", &cases[7], &["unknown-class"]),
+        ("a script with an attribute", &cases[8], &["unknown-class"]),
     ]);
 }
 
