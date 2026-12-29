@@ -410,3 +410,26 @@ fn a_label_names_a_field_whose_id_has_a_less_than_sign() {
         r#"<label class="lt-label" for="a<b">F</label><input class="lt-input" id="a<b">"#,
     ]);
 }
+
+#[test]
+fn an_error_text_is_wired_by_aria_errormessage_on_an_invalid_field() {
+    // Chromium (148) relates the field to the text by aria-errormessage
+    // while aria-invalid is true, and not when it is false.
+    let field = |attributes: &str| {
+        format!(
+            r#"<label class="lt-label" for="f">F</label><input class="lt-input" id="f" {attributes}><p class="lt-error-text" id="e">Write a date</p>"#
+        )
+    };
+    let cases = [
+        field(r#"aria-invalid="true" aria-errormessage="e""#),
+        field(r#"aria-invalid="true" aria-errormessage="x e""#),
+        field(r#"aria-invalid="false" aria-errormessage="e""#),
+        field(r#"aria-errormessage="e""#),
+    ];
+    check(&[
+        ("invalid", &cases[0], &[]),
+        ("one of two ids", &cases[1], &[]),
+        ("not invalid", &cases[2], &["text-not-wired"]),
+        ("without aria-invalid", &cases[3], &["text-not-wired"]),
+    ]);
+}

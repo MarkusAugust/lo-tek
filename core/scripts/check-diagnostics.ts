@@ -903,6 +903,19 @@ const cases: Case[] = [
     count: 0,
   },
   {
+    name: "an error text that aria-errormessage on an invalid field names is wired",
+    html: `<label class="lt-label" for="f">F</label><input class="lt-input" id="f" aria-invalid="true" aria-errormessage="e"><p class="lt-error-text" id="e">Write a date</p>`,
+    page: true,
+    count: 0,
+  },
+  {
+    name: "aria-errormessage on a field that is not invalid wires nothing",
+    html: `<label class="lt-label" for="f">F</label><input class="lt-input" id="f" aria-errormessage="e"><p class="lt-error-text" id="e">Write a date</p>`,
+    page: true,
+    count: 1,
+    rule: "text-not-wired",
+  },
+  {
     name: "a field whose label is empty is told so, and not that it has no label",
     html: `<label class="lt-label" for="x"></label><input class="lt-input" id="x">`,
     page: true,

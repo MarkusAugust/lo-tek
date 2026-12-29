@@ -1230,6 +1230,10 @@ pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
     let mut described_by: HashSet<Utf16> = HashSet::new();
     // The fields that can be invalid, by each id in their aria-describedby.
     let mut invalid_by: HashMap<Utf16, Vec<usize>> = HashMap::new();
+    // The ids an invalid field names in aria-errormessage, which wires an
+    // error text as aria-describedby does: Chromium relates the two while
+    // aria-invalid is true, and not otherwise.
+    let mut error_message: HashSet<Utf16> = HashSet::new();
     // The names of the radio buttons where one is required.
     let radios: HashSet<Utf16> = nodes
         .iter()
@@ -1315,6 +1319,11 @@ pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
                         }
                     }
                 }
+            }
+        }
+        if is_field(node) && may_be_invalid(node) {
+            if let Some(v) = value(node, "aria-errormessage").and_then(|a| a.value.as_deref()) {
+                error_message.extend(words(&decode(v)).into_iter().map(|(_, id)| id.to_vec()));
             }
         }
         // What <lt-field> adds to aria-describedby on its control.
@@ -1593,7 +1602,10 @@ pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
         if let Some((kind, typescript, kotlin)) = kind {
             if !live && !silent && !is_hidden(&nodes, n) && !in_name() {
                 let id = non_empty(node, "id");
-                if first_id(node).is_none_or(|id| !described_by.contains(&id)) {
+                let error_text = has_class(node, |c| equals(c, "lt-error-text"));
+                if first_id(node).is_none_or(|id| {
+                    !described_by.contains(&id) && !(error_text && error_message.contains(&id))
+                }) {
                     // Beside a button alone in its parent the advice is for
                     // the button: <lt-field> and lt.field() wire fields.
                     let button = node.parent.and_then(|p| {
