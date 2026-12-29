@@ -952,7 +952,7 @@ const cases: Case[] = [
     rule: "unknown-class",
   },
   {
-    name: "a value without quotes with =\" in it ends at the >",
+    name: 'a value without quotes with =" in it ends at the >',
     html: `<input class="lt-input" aria-label=a="b><p class="lt-buton">x</p>`,
     count: 1,
     rule: "unknown-class",
