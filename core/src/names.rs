@@ -44,8 +44,11 @@ const FIELDS: &[&str] = &[
     "textbox",
 ];
 
+/// `original` is the page `source` was made from, on a whole page, whose
+/// attribute values are read: see `references::values_from`.
 pub(crate) fn check_names(
     source: &[u16],
+    original: Option<&[u16]>,
     vocabulary: &Vocabulary,
     nodes: &[Node],
     reading: Reading,
@@ -65,6 +68,7 @@ pub(crate) fn check_names(
     attributes.dedup();
     let names = MarkupNames::new(
         source,
+        original.unwrap_or(source),
         Markup {
             reading,
             elements: vocabulary.elements.iter().map(|e| e.tag.clone()).collect(),
@@ -227,6 +231,7 @@ pub(crate) fn check_names(
                         Some((&kind, *k, from)),
                         named,
                         kind.link,
+                        names.labelled(i),
                     ));
                 }
             }
@@ -325,6 +330,7 @@ pub(crate) fn check_names(
                 component: false,
             },
             &link,
+            names.labelled(i),
         ));
     }
     out
@@ -461,6 +467,7 @@ fn finding(
     part: Option<(&Kind, Option<usize>, Option<usize>)>,
     named: &Named,
     link: &str,
+    labelled: bool,
 ) -> Finding {
     let tag = node.name.as_str();
     let aria_label = |text: &str| {
@@ -539,6 +546,13 @@ fn finding(
                 aria_label("Describe it"),
             ),
         }
+    } else if field && labelled {
+        (
+            format!(
+                "<{tag}> has a <label> that gives it no name: the label is empty, or its text is hidden from a screen reader, which announces the field without a name. Write what the field is for in the label, as <label for=\"email\">Email</label>. In JSX, Vue, Svelte and Astro a <label … /> with a slash is closed, and empty."
+            ),
+            None,
+        )
     } else if field {
         let id = value(node, "id").and_then(|a| a.non_empty_value());
         (
@@ -629,6 +643,46 @@ mod tests {
 
     fn page(html: &str) -> Vec<String> {
         rules(diagnose_page(&utf16(html), &manifest::for_tests()))
+    }
+
+    #[test]
+    fn a_field_with_an_empty_label_is_told_the_label_is_empty() {
+        // In Vue and JSX `<label for="x"/>` is an empty label, and the field
+        // is named by it with nothing (blind tester, 2026-12-18): the message
+        // said that no label pointed at the field.
+        let vue = |html: &str| {
+            crate::diagnose(
+                &utf16(html),
+                &manifest::for_tests(),
+                None,
+                crate::types::Reading::Vue,
+            )
+        };
+        for found in [
+            vue(
+                r#"<template><label class="lt-label" for="x"/><input class="lt-input" id="x"></template>"#,
+            ),
+            crate::diagnose_page(
+                &utf16(
+                    r#"<label class="lt-label" for="x"></label><input class="lt-input" id="x">"#,
+                ),
+                &manifest::for_tests(),
+            ),
+        ] {
+            let found: Vec<_> = found
+                .into_iter()
+                .filter(|f| f.rule == "without-name")
+                .collect();
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert!(
+                found[0]
+                    .message
+                    .contains("has a <label> that gives it no name"),
+                "{found:?}"
+            );
+            assert!(!found[0].message.contains("no <label for>"), "{found:?}");
+            assert!(found[0].fix.is_none(), "{found:?}");
+        }
     }
 
     #[test]

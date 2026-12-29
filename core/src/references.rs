@@ -887,16 +887,18 @@ fn script_close(t: &[u16], from: usize) -> Option<usize> {
     None
 }
 
-/// `</name\s*>` from `from`.
+/// Where the end tag of a raw text or RCDATA element begins, from `from`:
+/// `</name` in any case, followed by a blank, `/` or `>`, as the tokenizer
+/// reads an end tag there (13.2.5.11). It can have attributes: the check
+/// read only `</name\s*>`, and `</title x>` left the rest of the page in
+/// the title.
 fn raw_close(t: &[u16], from: usize, name: &str) -> Option<usize> {
     (from..t.len()).find(|&i| {
-        t[i] == LT && starts_at(t, i + 1, "/") && starts_at_ci(t, i + 2, name) && {
-            let mut j = i + 2 + name.len();
-            while j < t.len() && is_space(t[j]) {
-                j += 1;
-            }
-            t.get(j) == Some(&GT)
-        }
+        t[i] == LT
+            && starts_at(t, i + 1, "/")
+            && starts_at_ci(t, i + 2, name)
+            && t.get(i + 2 + name.len())
+                .is_some_and(|&c| is_ascii_whitespace(c) || c == SLASH || c == GT)
     })
 }
 
@@ -1064,6 +1066,23 @@ fn says_required(node: &Node) -> bool {
             .any(|name| attribute(&node.attributes, name).is_some())
 }
 
+/// Whether ASP.NET's validation requires the field: `asp-for` writes
+/// `data-val="true"` and `data-val-required` for a property with
+/// `[Required]`, and not `required`, and the script that reads them stops
+/// the form. Only beside `data-val="true"`, as the script reads them, and
+/// not on a checkbox, which its adapter for "required" leaves out: ASP.NET
+/// writes `data-val-required` for every `bool`.
+fn validation_requires(node: &Node) -> bool {
+    let checkbox = value(node, "type")
+        .and_then(|a| a.value.as_deref())
+        .is_some_and(|t| equals(&lowercase(trimmed(&decode(t))), "checkbox"));
+    !checkbox
+        && value(node, "data-val")
+            .and_then(|a| a.value.as_deref())
+            .is_some_and(|v| equals(&decode(v), "true"))
+        && value(node, "data-val-required").is_some()
+}
+
 /// `marker-without-required`: the label marks the field as required, and the
 /// field is not. The marker is a star or a word beside the name, and no more. A field that
 /// cannot be filled in cannot be required, and neither can a range or a
@@ -1109,7 +1128,7 @@ fn marker_without_required(
         })
     };
     let in_group = kind == "radio" && non_empty(field, "name").is_some_and(|n| radios.contains(n));
-    if !fillable || says_required(field) || in_group || disabled() {
+    if !fillable || says_required(field) || validation_requires(field) || in_group || disabled() {
         return None;
     }
     let empty = if marker.non_empty_value().is_none() {
@@ -1230,6 +1249,10 @@ pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
     let mut described_by: HashSet<Utf16> = HashSet::new();
     // The fields that can be invalid, by each id in their aria-describedby.
     let mut invalid_by: HashMap<Utf16, Vec<usize>> = HashMap::new();
+    // The ids an invalid field names in aria-errormessage, which wires an
+    // error text as aria-describedby does: Chromium relates the two while
+    // aria-invalid is true, and not otherwise.
+    let mut error_message: HashSet<Utf16> = HashSet::new();
     // The names of the radio buttons where one is required.
     let radios: HashSet<Utf16> = nodes
         .iter()
@@ -1315,6 +1338,11 @@ pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
                         }
                     }
                 }
+            }
+        }
+        if is_field(node) && may_be_invalid(node) {
+            if let Some(v) = value(node, "aria-errormessage").and_then(|a| a.value.as_deref()) {
+                error_message.extend(words(&decode(v)).into_iter().map(|(_, id)| id.to_vec()));
             }
         }
         // What <lt-field> adds to aria-describedby on its control.
@@ -1544,9 +1572,18 @@ pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
                     || (role_of(node).is_none() && node.name == "output")
             }
         };
-        // An error text without text says nothing yet, and <lt-field> does
-        // not wire it either, as a container that data-text fills later.
-        let silent = has_class(node, |c| equals(c, "lt-error-text")) && !has_text[n];
+        // An error text or a help text without text says nothing yet, and
+        // <lt-field> does not wire it either, as a container that data-text
+        // fills later.
+        // An image with a text alternative in it is not empty.
+        let image = (n + 1..=node.last.min(nodes.len() - 1)).any(|m| {
+            nodes[m].name == "img"
+                && non_empty(&nodes[m], "alt").is_some_and(|alt| !trimmed(alt).is_empty())
+        });
+        let silent = has_class(node, |c| {
+            equals(c, "lt-error-text") || equals(c, "lt-help-text")
+        }) && !has_text[n]
+            && !image;
         // A text in the first <legend> of a <fieldset> is already read as
         // the group's name. A text in a <label> is part of the field's name,
         // which text-in-label reports.
@@ -1593,7 +1630,10 @@ pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
         if let Some((kind, typescript, kotlin)) = kind {
             if !live && !silent && !is_hidden(&nodes, n) && !in_name() {
                 let id = non_empty(node, "id");
-                if first_id(node).is_none_or(|id| !described_by.contains(&id)) {
+                let error_text = has_class(node, |c| equals(c, "lt-error-text"));
+                if first_id(node).is_none_or(|id| {
+                    !described_by.contains(&id) && !(error_text && error_message.contains(&id))
+                }) {
                     // Beside a button alone in its parent the advice is for
                     // the button: <lt-field> and lt.field() wire fields.
                     let button = node.parent.and_then(|p| {

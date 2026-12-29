@@ -897,10 +897,71 @@ const cases: Case[] = [
     count: 0,
   },
   {
-    name: "an unterminated control does not read the rest as its attributes",
+    // HTML reads `it's` as the value: a quote opens one only after `=`.
+    name: "a quote in a value without quotes is part of it, and the control is found",
     html: `<lt-field><input placeholder=it's><span aria-label="x"></span></lt-field>`,
+    count: 0,
+  },
+  {
+    name: "a marked field that ASP.NET's validation requires is not reported",
+    html: `<label class="lt-label" data-required for="Name">Name</label><input class="lt-input" type="text" data-val="true" data-val-required="The Name field is required." id="Name" name="Name" value="">`,
+    page: true,
+    count: 0,
+  },
+  {
+    name: "an error text that aria-errormessage on an invalid field names is wired",
+    html: `<label class="lt-label" for="f">F</label><input class="lt-input" id="f" aria-invalid="true" aria-errormessage="e"><p class="lt-error-text" id="e">Write a date</p>`,
+    page: true,
+    count: 0,
+  },
+  {
+    name: "aria-errormessage on a field that is not invalid wires nothing",
+    html: `<label class="lt-label" for="f">F</label><input class="lt-input" id="f" aria-errormessage="e"><p class="lt-error-text" id="e">Write a date</p>`,
+    page: true,
     count: 1,
-    mentions: ["found no"],
+    rule: "text-not-wired",
+  },
+  {
+    name: "a field whose label is empty is told so, and not that it has no label",
+    html: `<label class="lt-label" for="x"></label><input class="lt-input" id="x">`,
+    page: true,
+    count: 1,
+    rule: "without-name",
+    mentions: ["that gives it no name"],
+    noFix: true,
+  },
+  {
+    name: "a field whose label's text is hidden is told the label gives it no name",
+    html: `<label class="lt-label" for="x"><span aria-hidden="true">Email</span></label><input class="lt-input" id="x">`,
+    page: true,
+    count: 1,
+    rule: "without-name",
+    mentions: ["or its text is hidden"],
+    noFix: true,
+  },
+  {
+    name: "a label names a field whose id has a <, written as a reference in for",
+    html: `<label class="lt-label" for="a&lt;b">F</label><input class="lt-input" id="a<b">`,
+    page: true,
+    count: 0,
+  },
+  {
+    name: "a Go condition right after a value, with a > in a string, does not end the tag",
+    html: `<option value="gt"{{if eq .Op ">"}} selected{{end}} class="lt-buton">x</option>`,
+    count: 1,
+    rule: "unknown-class",
+  },
+  {
+    name: 'a value without quotes with =" in it ends at the >',
+    html: `<input class="lt-input" aria-label=a="b><p class="lt-buton">x</p>`,
+    count: 1,
+    rule: "unknown-class",
+  },
+  {
+    name: "a quote in a name hides no tag after it",
+    html: `<lt-field><label class="lt-label" for="b">F</label><input class="lt-input" "id"=a id=b></lt-field>`,
+    page: true,
+    count: 0,
   },
   {
     name: "numbers as the components read them",
@@ -1796,8 +1857,16 @@ cases.push(
     mentions: ["The error text is not wired"],
   },
   {
-    name: "page: a help text without text is still reported",
+    // The owner's choice (2026-12-29), as for an error text: <lt-field> does
+    // not wire an empty help text either.
+    name: "page: a help text without text is not reported",
     html: `<label class="lt-label" for="a">A</label><input class="lt-input" id="a"><p class="lt-help-text"></p>`,
+    count: 0,
+    page: true,
+  },
+  {
+    name: "page: a help text with text is reported",
+    html: `<label class="lt-label" for="a">A</label><input class="lt-input" id="a"><p class="lt-help-text">Help</p>`,
     count: 1,
     page: true,
     rule: "text-not-wired",

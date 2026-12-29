@@ -1664,9 +1664,34 @@ mod tests {
                 "readonly",
                 r#"type="range""#,
                 r#"type="hidden""#,
+                // What ASP.NET's asp-for writes for [Required]: its
+                // validation script stops the form.
+                r#"data-val="true" data-val-required="The A field is required.""#,
             ] {
                 assert!(field(marker, required).is_empty(), "{marker} {required}");
             }
+            // The script reads data-val-required only beside data-val="true".
+            assert_eq!(
+                field(marker, r#"data-val-required="A""#).len(),
+                1,
+                "{marker}"
+            );
+            assert_eq!(
+                field(marker, r#"data-val="false" data-val-required="A""#).len(),
+                1,
+                "{marker}"
+            );
+            // Nor on a checkbox (jquery.validate.unobtrusive 4.0.0, the
+            // adapter for "required"), where ASP.NET writes it for a bool.
+            assert_eq!(
+                field(
+                    marker,
+                    r#"type="checkbox" data-val="true" data-val-required="A""#
+                )
+                .len(),
+                1,
+                "{marker}"
+            );
         }
         assert!(field("", "").is_empty());
         assert!(field("data-optional", "").is_empty());
@@ -1865,7 +1890,7 @@ mod tests {
     }
 
     #[test]
-    fn an_error_text_without_text_is_not_reported() {
+    fn an_error_or_help_text_without_text_is_not_reported() {
         let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
         const FIELD: &str =
             r#"<label class="lt-label" for="a">A</label><input class="lt-input" id="a">"#;
@@ -1885,7 +1910,24 @@ mod tests {
         }
         let found = page(&format!(r#"{FIELD}<p class="lt-error-text">&amp;</p>"#));
         assert_eq!(found.len(), 1, "{found:?}");
-        let found = page(&format!(r#"{FIELD}<p class="lt-help-text"></p>"#));
+        // A help text without text is silent too, the owner's choice
+        // (2026-12-29): <lt-field> does not wire an empty one either.
+        for text in [
+            r#"<p class="lt-help-text"></p>"#,
+            "<p class=\"lt-help-text\"> &nbsp; </p>",
+        ] {
+            let found = page(&format!("{FIELD}{text}"));
+            assert!(found.is_empty(), "{text}: {found:?}");
+        }
+        // An image with a text alternative is not empty.
+        for text in [
+            r#"<p class="lt-help-text"><img src="i.png" alt="Help"></p>"#,
+            r#"<p class="lt-error-text"><img src="i.png" alt="Wrong"></p>"#,
+        ] {
+            let found = page(&format!("{FIELD}{text}"));
+            assert_eq!(found.len(), 1, "{text}: {found:?}");
+        }
+        let found = page(&format!(r#"{FIELD}<p class="lt-help-text">Help</p>"#));
         assert_eq!(found.len(), 1, "{found:?}");
         assert_eq!(found[0].rule, "text-not-wired");
     }

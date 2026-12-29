@@ -254,6 +254,19 @@ impl Dom {
     /// read from the original text, which `page_source_for` blanks when they
     /// hold a `<`.
     fn parse(source: &[u16], facts: Box<dyn Facts>, reading: Reading) -> Dom {
+        Dom::parse_with_values(source, source, facts, reading)
+    }
+
+    /// [`Dom::parse`] with the attribute values read from `values`, a text
+    /// of the same length: the original page, when `source` is one the
+    /// check has blanked already. A value with a `<` was blank there, and
+    /// `for="a&lt;b"` named no field with `id="a<b"`.
+    fn parse_with_values(
+        source: &[u16],
+        values: &[u16],
+        facts: Box<dyn Facts>,
+        reading: Reading,
+    ) -> Dom {
         let page = page_source_for(source, reading);
         let (elements, items) = if reading.page() {
             crate::tree::walk_page(&page, source)
@@ -262,7 +275,7 @@ impl Dom {
         };
         let value = |a: &ReadAttribute| {
             a.value.as_ref().map_or(String::new(), |v| {
-                lossy(&decode(&source[a.value_start..a.value_start + v.len()]))
+                lossy(&decode(&values[a.value_start..a.value_start + v.len()]))
             })
         };
         // The document is node 0, element `i` is node `i + 1`.
@@ -2000,10 +2013,12 @@ pub(crate) struct MarkupNames {
 }
 
 impl MarkupNames {
-    pub fn new(source: &[u16], markup: Markup) -> MarkupNames {
+    /// The names in `source`, with the attribute values read from `values`,
+    /// see [`Dom::parse_with_values`].
+    pub fn new(source: &[u16], values: &[u16], markup: Markup) -> MarkupNames {
         let reading = markup.reading;
         MarkupNames {
-            dom: Dom::parse(source, Box::new(markup), reading),
+            dom: Dom::parse_with_values(source, values, Box::new(markup), reading),
         }
     }
 
@@ -2067,6 +2082,11 @@ impl MarkupNames {
         above(dom, &dom.hidden_above, i + 1, |a| {
             dom.is_true(a, "aria-hidden")
         })
+    }
+
+    /// Whether a `<label>` labels the element, with `for` or around it.
+    pub fn labelled(&self, i: usize) -> bool {
+        self.dom.labels.contains_key(&(i + 1))
     }
 
     /// The text the element gives what `aria-labelledby` points at it: its

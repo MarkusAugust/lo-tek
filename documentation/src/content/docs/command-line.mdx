@@ -68,7 +68,7 @@ An address is checked as a whole page, and so are files and standard input with 
 - Every id in `for`, `aria-describedby`, `aria-labelledby`, `aria-controls`, `popovertarget` and `commandfor` is on the page, and is there only once.
 - `for` points to a field or a button.
 - Every field has a label or an `aria-label`.
-- A field points to each help text and error text that shows. Texts with `role="status"`, `role="alert"` or `aria-live="polite"` or `"assertive"` do not need it, and nor does one that is hidden.
+- A field points to each help text and error text that shows, with `aria-describedby`. An error text can also be named in `aria-errormessage` on a field with `aria-invalid="true"`. Texts with `role="status"`, `role="alert"` or `aria-live="polite"` or `"assertive"` do not need it, and nor does one that is hidden or empty.
 - Every link in `<lt-error-summary>` leads to something on the page.
 
 ```text

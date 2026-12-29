@@ -104,6 +104,37 @@ fn a_title_xmp_iframe_or_plaintext_holds_no_markup() {
 }
 
 #[test]
+fn a_raw_text_ends_at_its_end_tag_with_attributes_too() {
+    // Chromium: an end tag is one after its name and a blank, `/` or `>`,
+    // with or without attributes, in any case.
+    const TWO: &str = "<p id=a>1</p><p id=a>2</p>";
+    // A class misspelt after it, which the check of classes reads.
+    const CLASS: &str = r#"<p class="lt-paragrap">x</p>"#;
+    let cases = [
+        format!("<title>x</title x>{TWO}"),
+        format!("<textarea>x</textarea/>{TWO}"),
+        format!("<xmp>x</xmp\t>{TWO}"),
+        format!(r#"<iframe>x</IFRAME foo="a>b">{TWO}"#),
+        format!("<noembed>x</noembed\n>{TWO}"),
+        format!("<xmp>x</xmpy>{TWO}"),
+        format!("<style>p{{}}</style x>{CLASS}"),
+        format!("<style>p{{}}</style/>{CLASS}"),
+        format!("<script>var a</script x>{CLASS}"),
+    ];
+    check(&[
+        ("an attribute", &cases[0], &["duplicate-id"]),
+        ("a slash", &cases[1], &["duplicate-id"]),
+        ("a tab", &cases[2], &["duplicate-id"]),
+        ("capitals and a > in a value", &cases[3], &["duplicate-id"]),
+        ("a line break", &cases[4], &["duplicate-id"]),
+        ("another name", &cases[5], &[]),
+        ("a style with an attribute", &cases[6], &["unknown-class"]),
+        ("a style with a slash", &cases[7], &["unknown-class"]),
+        ("a script with an attribute", &cases[8], &["unknown-class"]),
+    ]);
+}
+
+#[test]
 fn a_script_ends_where_the_browser_ends_it() {
     check(&[
         (
@@ -630,4 +661,109 @@ fn an_anchor_the_browser_closes_holds_nothing_after_it() {
     );
     assert_eq!(found.len(), 1, "{found:?}");
     assert!(found[0].contains("<a> is inside <a>"), "{found:?}");
+}
+
+#[test]
+fn every_end_tag_the_browser_implies_is_implied() {
+    // Each page as Chromium 148 builds it (2026-12-29): the error text is
+    // empty when a tag that closes it comes first, and has the text when
+    // none does.
+    let cases: &[(&str, &[&str])] = &[
+        (
+            r#"<select><option class="lt-error-text"><option>x</select>"#,
+            &[],
+        ),
+        (
+            r#"<select><option class="lt-error-text"><optgroup label=g><option>x</select>"#,
+            &[],
+        ),
+        (
+            r#"<select><optgroup class="lt-error-text" label=g><option>a<optgroup label=h><option>x</select>"#,
+            &["text-not-wired"],
+        ),
+        (r#"<dl><dd class="lt-error-text"><dt>x</dl>"#, &[]),
+        (
+            r#"<table><tr><td class="lt-error-text"><tr><td>x</table>"#,
+            &[],
+        ),
+        (r#"<table><tr><td class="lt-error-text"><th>x</table>"#, &[]),
+        (
+            r#"<table><tr class="lt-error-text"><tbody><tr><td>x</table>"#,
+            &[],
+        ),
+        (r#"<table><tr class="lt-error-text"><tr><td>x</table>"#, &[]),
+        (
+            r#"<table><thead class="lt-error-text"><tbody><tr><td>x</table>"#,
+            &[],
+        ),
+        (
+            r#"<table><tbody class="lt-error-text"><tfoot><tr><td>x</table>"#,
+            &[],
+        ),
+        (
+            r#"<table><caption class="lt-error-text"><tr><td>x</table>"#,
+            &[],
+        ),
+        (
+            r#"<table><colgroup class="lt-error-text"><tr><td>x</table>"#,
+            &[],
+        ),
+        (r#"<p class="lt-error-text"><table><tr><td>x</table>"#, &[]),
+        (r#"<p class="lt-error-text"><li>x"#, &[]),
+        (r#"<p class="lt-error-text"><ul><li>x</ul>"#, &[]),
+        (r#"<p class="lt-error-text"><h2>x</h2>"#, &[]),
+        (r#"<p class="lt-error-text"><section>x</section>"#, &[]),
+        (r#"<p class="lt-error-text"><dialog>x</dialog>"#, &[]),
+        (r#"<p class="lt-error-text"><details>x</details>"#, &[]),
+        (r#"<p class="lt-error-text"><search>x</search>"#, &[]),
+        (r#"<p class="lt-error-text"><hr>x"#, &[]),
+        (r#"<p class="lt-error-text"><pre>x</pre>"#, &[]),
+        (r#"<p class="lt-error-text"><form>x</form>"#, &[]),
+        (r#"<p class="lt-error-text"><fieldset>x</fieldset>"#, &[]),
+        (
+            r#"<p class="lt-error-text"><span>x</span>"#,
+            &["text-not-wired"],
+        ),
+        (r#"<button class="lt-error-text"><button>x</button>"#, &[]),
+        (r#"<a class="lt-error-text" href=#><a href=#>x</a>"#, &[]),
+        (
+            r#"<ul><li class="lt-error-text"><ul><li>x</ul></ul>"#,
+            &["text-not-wired"],
+        ),
+        (
+            r#"<ul><li class="lt-error-text"><div><li>x</div></ul>"#,
+            &[],
+        ),
+        (
+            r#"<dl><dt class="lt-error-text"><div><dd>x</div></dl>"#,
+            &[],
+        ),
+        (r#"<h1 class="lt-error-text"><p>x</p>"#, &["text-not-wired"]),
+        (r#"<h1 class="lt-error-text"></h2>x"#, &[]),
+        (r#"<ruby><rb class="lt-error-text"><rt>x</ruby>"#, &[]),
+        (r#"<ruby><rt class="lt-error-text"><rp>x</ruby>"#, &[]),
+        (r#"<p class="lt-error-text"><xmp>x</xmp>"#, &[]),
+        (r#"<p class="lt-error-text"><plaintext>x"#, &[]),
+        (r#"<p class="lt-error-text"><listing>x</listing>"#, &[]),
+        (r#"<p class="lt-error-text"><main>x</main>"#, &[]),
+        (r#"<p class="lt-error-text"><menu>x</menu>"#, &[]),
+        (
+            r#"<p class="lt-error-text"><select><option>x</select>"#,
+            &["text-not-wired"],
+        ),
+        (
+            r#"<p class="lt-error-text"><button>x</button>"#,
+            &["text-not-wired"],
+        ),
+        (
+            r#"<ruby><rtc class="lt-error-text"><rt>x</ruby>"#,
+            &["text-not-wired"],
+        ),
+        (r#"<ruby><rtc class="lt-error-text"><rb>x</ruby>"#, &[]),
+        (r#"<ruby><p class="lt-error-text"><rt>x</ruby>"#, &[]),
+        // Outside a table the browser leaves the column group out.
+        (r#"<colgroup class="lt-error-text"><p>x"#, &[]),
+    ];
+    let named: Vec<(&str, &str, &[&str])> = cases.iter().map(|&(b, e)| (b, b, e)).collect();
+    check(&named);
 }
