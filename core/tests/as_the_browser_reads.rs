@@ -400,3 +400,13 @@ fn a_quote_opens_a_value_only_after_equals() {
         r#"<label class="lt-label" for=a=b>F</label><input class="lt-input" id="a=b">"#,
     ]);
 }
+
+#[test]
+fn a_label_names_a_field_whose_id_has_a_less_than_sign() {
+    // Chromium: `label.control` is the input in each.
+    no_findings(&[
+        r#"<label class="lt-label" for="a&lt;b">F</label><input class="lt-input" id="a<b">"#,
+        r#"<label class="lt-label" for="a<b">F</label><input class="lt-input" id="a&lt;b">"#,
+        r#"<label class="lt-label" for="a<b">F</label><input class="lt-input" id="a<b">"#,
+    ]);
+}

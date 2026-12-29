@@ -903,6 +903,12 @@ const cases: Case[] = [
     count: 0,
   },
   {
+    name: "a label names a field whose id has a <, written as a reference in for",
+    html: `<label class="lt-label" for="a&lt;b">F</label><input class="lt-input" id="a<b">`,
+    page: true,
+    count: 0,
+  },
+  {
     name: "a quote in a name hides no tag after it",
     html: `<lt-field><label class="lt-label" for="b">F</label><input class="lt-input" "id"=a id=b></lt-field>`,
     page: true,

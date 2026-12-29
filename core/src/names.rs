@@ -44,8 +44,11 @@ const FIELDS: &[&str] = &[
     "textbox",
 ];
 
+/// `original` is the page `source` was made from, on a whole page, whose
+/// attribute values are read: see `references::values_from`.
 pub(crate) fn check_names(
     source: &[u16],
+    original: Option<&[u16]>,
     vocabulary: &Vocabulary,
     nodes: &[Node],
     reading: Reading,
@@ -65,6 +68,7 @@ pub(crate) fn check_names(
     attributes.dedup();
     let names = MarkupNames::new(
         source,
+        original.unwrap_or(source),
         Markup {
             reading,
             elements: vocabulary.elements.iter().map(|e| e.tag.clone()).collect(),

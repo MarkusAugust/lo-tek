@@ -3063,7 +3063,7 @@ pub fn diagnose_visible(
             findings.extend(crate::texts::check_texts(&nodes, vocabulary));
         }
         findings.extend(crate::names::check_names(
-            &source, vocabulary, &nodes, reading,
+            &source, original, vocabulary, &nodes, reading,
         ));
     }
     findings.sort_by_key(|f| f.start);
