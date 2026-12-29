@@ -593,24 +593,38 @@ fn in_scriptlet(inner: &str) -> (bool, bool) {
 /// never an `if`.
 fn controls(code: &str) -> bool {
     let code = code.trim().trim_matches('-').trim();
-    code.starts_with('}')
+    let word = first_word(code, &[]);
+    let opener = matches!(
+        word.as_str(),
+        "if" | "unless"
+            | "else"
+            | "elsif"
+            | "elseif"
+            | "for"
+            | "foreach"
+            | "while"
+            | "until"
+            | "switch"
+            | "case"
+            | "when"
+            | "default"
+    );
+    // Only what opens, branches or ends, and no statement that writes as
+    // well, as `if ($l) { echo $label; }` or `if l then concat(label) end`.
+    let bare_end = matches!(
+        code.trim_end_matches(';').trim(),
+        "end" | "endif" | "endforeach" | "endfor" | "endwhile" | "endswitch" | "}"
+    );
+    let opens = code.ends_with('{') || code.ends_with(':');
+    bare_end
         || ruby_block(code)
-        || matches!(
-            first_word(code, &[]).as_str(),
-            "if" | "unless"
-                | "else"
-                | "elsif"
-                | "elseif"
-                | "for"
-                | "foreach"
-                | "while"
-                | "until"
-                | "switch"
-                | "case"
-                | "when"
-                | "default"
-        )
-        || first_word(code, &[]).starts_with("end")
+        || (code.starts_with('}') && (opens || code.trim_start_matches('}').trim().is_empty()))
+        || (opener && opens)
+        || (opener
+            && !code.contains(';')
+            && !code.contains('{')
+            && !code.contains(" then ")
+            && !code.ends_with(" end"))
 }
 
 /// Whether Ruby's code opens a block, as `items.each do |item|`.

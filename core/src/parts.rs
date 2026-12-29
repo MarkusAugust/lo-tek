@@ -975,6 +975,13 @@ impl Prefixed {
     }
 }
 
+/// The text of a tag with each run of blanks as one space, and none round
+/// an `=`, so that `th:if = "…"` and a tab before it read as ` th:if="…"`.
+fn spaced(tag: &str) -> String {
+    let words: Vec<&str> = tag.split_whitespace().collect();
+    words.join(" ").replace(" =", "=").replace("= ", "=")
+}
+
 /// Whether the text of a tag has `th:remove` with a value that takes away
 /// what the tag holds: `all`, `body` or `all-but-first`, which Thymeleaf's
 /// natural templates write round a mock-up.
@@ -1037,7 +1044,7 @@ fn prefixed_tags(
                 start: offset + i,
                 end: offset + gt,
                 name,
-                tag: lossy(&content[i..gt]),
+                tag: spaced(&lossy(&content[i..gt])),
             };
             if content[gt - 1] == SLASH {
                 let end = tag.end;
@@ -1236,6 +1243,15 @@ pub(crate) fn templated_host(
         }
     }
     out.regions.extend(matched_regions(&nesting, first, last));
+    // On the page the server sent, a macro or a snippet is text, and its
+    // markup is there.
+    if page {
+        for r in &mut out.regions {
+            if r.opens == Opens::Apart {
+                r.opens = Opens::Code;
+            }
+        }
+    }
     for &n in own {
         let node = &nodes[n];
         let attributes = &node.attributes;
@@ -1261,7 +1277,7 @@ pub(crate) fn templated_host(
         }
         // Angular writes what is in an `<ng-template>` only where it is
         // asked for, as the else of `*ngIf`.
-        if node.name == "ng-template" {
+        if node.name == "ng-template" && !page {
             out.regions.push(Region {
                 from: node.name_start,
                 to,
@@ -1274,6 +1290,7 @@ pub(crate) fn templated_host(
         // first child. Its value from an expression may do either.
         match attributes
             .iter()
+            .filter(|_| !page)
             .find(|a| equals(&a.name, "th:remove") || equals(&a.name, "data-th-remove"))
             .and_then(|a| a.value.as_ref())
             .map(|v| lossy(v).trim().to_ascii_lowercase())
@@ -1508,8 +1525,10 @@ pub(crate) fn check_parts(
                 // chains of regions before it are kept, and each prefix of
                 // them, so that the regions are gone through once for each
                 // part, and not once for each two (disproof, 2026-12-29).
-                let mut before: HashSet<Vec<usize>> = HashSet::new();
-                let mut prefixes: HashSet<Vec<usize>> = HashSet::new();
+                // A prefix is known by its length and its last region.
+                let key = |c: &[usize]| (c.len(), c.last().copied());
+                let mut before: HashSet<(usize, Option<usize>)> = HashSet::new();
+                let mut prefixes: HashSet<(usize, Option<usize>)> = HashSet::new();
                 for &n in &hits {
                     let node = &nodes[n];
                     let chain = template.chain(node);
@@ -1520,13 +1539,13 @@ pub(crate) fn check_parts(
                         .any(|&r| template.regions[r].opens == Opens::Apart);
                     let second = !apart
                         && ((0..=chain.len())
-                            .any(|l| before.contains(&chain[..l]) && keeps(&chain[..l]))
-                            || (prefixes.contains(&chain) && keeps(&chain)));
+                            .any(|l| before.contains(&key(&chain[..l])) && keeps(&chain[..l]))
+                            || (prefixes.contains(&key(&chain)) && keeps(&chain)));
                     if !apart {
                         for l in 0..=chain.len() {
-                            prefixes.insert(chain[..l].to_vec());
+                            prefixes.insert(key(&chain[..l]));
                         }
-                        before.insert(chain);
+                        before.insert(key(&chain));
                     }
                     if !second {
                         continue;

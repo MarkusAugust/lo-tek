@@ -273,25 +273,65 @@ fn templated_node(node: &Node) -> bool {
         .any(|a| is_templated(&a.name) || a.value.as_deref().is_some_and(is_templated))
 }
 
-/// Whether the tag has template syntax outside its values, which can write
-/// any attribute: `<input <?php echo $attrs; ?>>`, `<input <%= attrs %>>`,
-/// Blade's `{{ $attributes }}` or Razor's `@attributes`.
+/// Whether the tag has template syntax where an attribute would stand,
+/// which can write any attribute: `<input <?php echo $attrs; ?>>`,
+/// `<input <%= attrs %>>`, Blade's `{{ $attributes }}`, a spread in JSX,
+/// `{...attrs}`, or Razor's `@attributes`. A binding, as Vue's `@input="f"`,
+/// and a value in braces, as JSX's `onChange={f}`, write only their own.
 fn syntax_in_tag(source: &[u16], node: &Node) -> bool {
     let tag = &source[node.name_end.min(node.end)..node.end];
     let mut quote: Option<u16> = None;
+    let mut braces = 0usize;
+    let mut blank_before = true;
     for (k, &c) in tag.iter().enumerate() {
+        let starts = blank_before && quote.is_none() && braces == 0;
+        blank_before = false;
         match quote {
-            Some(q) if c == q => quote = None,
-            Some(_) => {}
-            None if c == b'"' as u16 || c == b'\'' as u16 => quote = Some(c),
-            None if c == b'@' as u16 || c == b'{' as u16 || c == b'$' as u16 => return true,
-            None if c == LT
-                && matches!(tag.get(k + 1), Some(&n) if n == b'?' as u16 || n == b'%' as u16) =>
+            Some(q) if c == q => {
+                quote = None;
+                continue;
+            }
+            Some(_) => continue,
+            None => {}
+        }
+        if braces > 0 {
+            if c == b'{' as u16 {
+                braces += 1;
+            } else if c == b'}' as u16 {
+                braces -= 1;
+            }
+            continue;
+        }
+        let next = tag.get(k + 1).copied().unwrap_or(0);
+        if starts {
+            if c == b'{' as u16
+                || (c == LT && (next == b'?' as u16 || next == b'%' as u16))
+                || (c == b'$' as u16 && next == b'{' as u16)
             {
                 return true;
             }
-            None => {}
+            if c == b'@' as u16 {
+                // `@attributes`, and not `@input="f"`.
+                let mut e = k + 1;
+                while tag.get(e).is_some_and(|&c| {
+                    is_name_char(c) || c == b'.' as u16 || c == b':' as u16 || c == b'_' as u16
+                }) {
+                    e += 1;
+                }
+                while tag.get(e).is_some_and(|&c| is_space(c)) {
+                    e += 1;
+                }
+                if tag.get(e) != Some(&EQUALS) {
+                    return true;
+                }
+            }
         }
+        if c == b'"' as u16 || c == b'\'' as u16 {
+            quote = Some(c);
+        } else if c == b'{' as u16 {
+            braces = 1;
+        }
+        blank_before = is_space(c);
     }
     false
 }

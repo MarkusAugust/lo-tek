@@ -1009,3 +1009,36 @@ fn a_label_with_asp_for_is_compared_with_its_field() {
         "<lt-field><label asp-for=\"Email\"></label><input asp-for=\"Email\" /></lt-field>",
     );
 }
+
+/// What a second disproof found (2026-12-29): a binding or a value in a
+/// tag is no syntax that can write `aria-label`, and a statement that
+/// writes in a condition is no bare condition.
+#[test]
+fn only_what_stands_for_attributes_or_only_opens_is_read_so() {
+    for (file, html) in [
+        ("a.tsx", "<form><lt-field><input className=\"lt-input\" onChange={f} /></lt-field></form>"),
+        ("a.vue", "<template><form><lt-field><input class=\"lt-input\" @input=\"f\"></lt-field></form></template>"),
+        ("a.svelte", "<form><lt-field><input class=\"lt-input\" value={x}></lt-field></form>"),
+        ("a.html", "<form><lt-field><input class=\"lt-input\" @input=\"f\"></lt-field></form>"),
+    ] {
+        reports(file, html, "field-without-label");
+    }
+    for (file, html) in [
+        ("a.php", "<form><lt-field><?php if ($l) { echo $label; } ?><input class=\"lt-input\"></lt-field></form>"),
+        ("a.php", "<form><lt-field><?php foreach ($ls as $l) echo $l; ?><input class=\"lt-input\"></lt-field></form>"),
+        ("a.jsp", "<form><lt-field><% if (l) { out.print(label); } %><input class=\"lt-input\"></lt-field></form>"),
+        ("a.erb", "<form><lt-field><% if l then concat(label) end %><input class=\"lt-input\"></lt-field></form>"),
+        ("a.ejs", "<form><lt-field><%- endLabel %><input class=\"lt-input\"></lt-field></form>"),
+        ("a.jsx", "<form><lt-field><input className=\"lt-input\" {...attrs} /></lt-field></form>"),
+        ("a.html", "<form><lt-field><th:block\tth:replace = \"~{f :: label}\"></th:block><input class=\"lt-input\"></lt-field></form>"),
+    ] {
+        without(file, html, "field-without-label");
+    }
+    // On the page the server sent, the browser shows what is written.
+    for html in [
+        "<lt-field><label class=\"lt-label\" for=\"a\">N</label><input class=\"lt-input\" id=\"a\"><p class=\"lt-error-text\">a</p><p class=\"lt-error-text\" th:remove=\"all\">b</p></lt-field>",
+        "<lt-field><label class=\"lt-label\" for=\"a\">N</label><input class=\"lt-input\" id=\"a\"><ng-template><p class=\"lt-error-text\">a</p></ng-template><p class=\"lt-error-text\">b</p></lt-field>",
+    ] {
+        reports("page", html, "part-repeated");
+    }
+}
