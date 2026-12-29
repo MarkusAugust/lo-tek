@@ -1830,8 +1830,16 @@ cases.push(
     mentions: ["The error text is not wired"],
   },
   {
-    name: "page: a help text without text is still reported",
+    // The owner's choice (2026-12-29), as for an error text: <lt-field> does
+    // not wire an empty help text either.
+    name: "page: a help text without text is not reported",
     html: `<label class="lt-label" for="a">A</label><input class="lt-input" id="a"><p class="lt-help-text"></p>`,
+    count: 0,
+    page: true,
+  },
+  {
+    name: "page: a help text with text is reported",
+    html: `<label class="lt-label" for="a">A</label><input class="lt-input" id="a"><p class="lt-help-text">Help</p>`,
     count: 1,
     page: true,
     rule: "text-not-wired",

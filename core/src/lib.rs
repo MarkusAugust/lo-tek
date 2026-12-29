@@ -1865,7 +1865,7 @@ mod tests {
     }
 
     #[test]
-    fn an_error_text_without_text_is_not_reported() {
+    fn an_error_or_help_text_without_text_is_not_reported() {
         let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
         const FIELD: &str =
             r#"<label class="lt-label" for="a">A</label><input class="lt-input" id="a">"#;
@@ -1885,7 +1885,16 @@ mod tests {
         }
         let found = page(&format!(r#"{FIELD}<p class="lt-error-text">&amp;</p>"#));
         assert_eq!(found.len(), 1, "{found:?}");
-        let found = page(&format!(r#"{FIELD}<p class="lt-help-text"></p>"#));
+        // A help text without text is silent too, the owner's choice
+        // (2026-12-29): <lt-field> does not wire an empty one either.
+        for text in [
+            r#"<p class="lt-help-text"></p>"#,
+            "<p class=\"lt-help-text\"> &nbsp; </p>",
+        ] {
+            let found = page(&format!("{FIELD}{text}"));
+            assert!(found.is_empty(), "{text}: {found:?}");
+        }
+        let found = page(&format!(r#"{FIELD}<p class="lt-help-text">Help</p>"#));
         assert_eq!(found.len(), 1, "{found:?}");
         assert_eq!(found[0].rule, "text-not-wired");
     }

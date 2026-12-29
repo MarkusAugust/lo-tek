@@ -1553,9 +1553,11 @@ pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
                     || (role_of(node).is_none() && node.name == "output")
             }
         };
-        // An error text without text says nothing yet, and <lt-field> does
-        // not wire it either, as a container that data-text fills later.
-        let silent = has_class(node, |c| equals(c, "lt-error-text")) && !has_text[n];
+        // An error text or a help text without text says nothing yet, and
+        // <lt-field> does not wire it either, as a container that data-text
+        // fills later.
+        let silent = has_class(node, |c| equals(c, "lt-error-text") || equals(c, "lt-help-text"))
+            && !has_text[n];
         // A text in the first <legend> of a <fieldset> is already read as
         // the group's name. A text in a <label> is part of the field's name,
         // which text-in-label reports.
