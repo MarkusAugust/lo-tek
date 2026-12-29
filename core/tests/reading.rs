@@ -1715,3 +1715,25 @@ fn a_template_ends_a_script_where_the_browser_ends_it() {
         );
     }
 }
+
+#[test]
+fn a_class_in_a_template_is_read_as_html_reads_it() {
+    // Chromium: a reference is read in the value, and the classes are split
+    // on HTML's whitespace, `&#9;`, `&#10;`, `&#12;`, `&#13;` and `&#32;`,
+    // and not on a vertical tab or a no-break space.
+    clean(
+        "a.html",
+        r#"<p class="lt-paragraph&#32;lt-error&#45;text">x</p>"#,
+    );
+    for space in ["&#9;", "&#10;", "&#12;", "&#13;", "&#32;", "&#x20;"] {
+        let text = format!(r#"<p class="lt-paragraph{space}lt-paragrap">x</p>"#);
+        assert_eq!(
+            one("a.html", &text),
+            ("unknown-class".into(), "lt-paragrap".into())
+        );
+    }
+    for joined in ["&#11;", "&#160;"] {
+        let text = format!(r#"<p class="lt-paragraph{joined}lt-paragraph">x</p>"#);
+        assert_eq!(one("a.html", &text).0, "unknown-class", "{joined}");
+    }
+}
