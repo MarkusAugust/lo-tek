@@ -161,6 +161,37 @@ look generated. What to do is said in each.
   `<lt-tabs>` with no tabs, as the components warn, in a template only
   where nothing can give the part, and `duplicate-id` an id written as it
   is in the body of a loop.
+- **`lotek check` no longer reports some valid HTML.**
+  - A page ends a `<caption>`, a `<colgroup>` and the parts of a `<ruby>`
+    where the browser ends them.
+  - A quote in a tag opens a value only after `=`, so `<input "id"=a id=b>`
+    and `for=a"b` are read as HTML reads them.
+  - A `<script>`, a `<style>` or a `<title>` ends at its end tag also when
+    the tag has attributes.
+  - `for="a&lt;b"` names the field with `id="a<b"`.
+  - An error text that `aria-errormessage` on an invalid field names is
+    wired.
+  - An empty `.lt-help-text` that nothing points at is not reported, as an
+    empty error text was not. A help text or an error text holding only an
+    image is not empty.
+- **`lotek check` finds more faults on a whole page.**
+  - A text hidden by its `style` or in a closed popover is hidden, one
+    that its `style` shows is shown, and a text in a live region needs no
+    `aria-describedby`, since it is announced.
+  - `popovertarget` is read only on a `<button>` or an `<input>`, and
+    `commandfor` only on a `<button>`, where it is now checked.
+  - `for=""` labels nothing, and `for` at an `<lt-field>` is reported.
+  - A link in the error summary finds an `<a name>`.
+  - An unknown `data-*` attribute no longer gives a button its name unless
+    the button is empty. An empty `<textarea>` or `<select>` needs its
+    label, and a link with only an `<embed>` or an `<object>` is named as
+    Chromium names it.
+  - A field in a `<foreignObject>` in a button is reported as inside the
+    button.
+  - A field whose label is empty, also a self-closed `<label for/>` in Vue
+    or JSX, is told that the label is empty. A marked field that only
+    ASP.NET's validation requires is told to add `required` or
+    `aria-required` beside `asp-for`.
 - **`lotek check` judges an empty error text as `trim()` does.** An
   `.lt-error-text` holding only U+FEFF was taken as text, and one holding
   only U+0085 as empty, the other way round from the browser.
