@@ -937,6 +937,18 @@ const cases: Case[] = [
     count: 0,
   },
   {
+    name: "a Go condition right after a value, with a > in a string, does not end the tag",
+    html: `<option value="gt"{{if eq .Op ">"}} selected{{end}} class="lt-buton">x</option>`,
+    count: 1,
+    rule: "unknown-class",
+  },
+  {
+    name: "a value without quotes with =\" in it ends at the >",
+    html: `<input class="lt-input" aria-label=a="b><p class="lt-buton">x</p>`,
+    count: 1,
+    rule: "unknown-class",
+  },
+  {
     name: "a quote in a name hides no tag after it",
     html: `<lt-field><label class="lt-label" for="b">F</label><input class="lt-input" "id"=a id=b></lt-field>`,
     page: true,

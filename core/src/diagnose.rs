@@ -813,8 +813,9 @@ enum Forward {
 }
 
 /// Whether the quote at `i` in a tag opens a value: the nearest character
-/// before it that is not a blank is `=`. Anywhere else HTML reads a quote as
-/// part of a name or of a value without quotes, as `"id"=a` and `for=a"b`
+/// before it that is not a blank is `=`, and that `=` is not in a value
+/// without quotes, as in `aria-label=a="b`. Anywhere else HTML reads a quote
+/// as part of a name or of a value without quotes, as `"id"=a` and `for=a"b`
 /// (13.2.5.33 and 13.2.5.38), and the check opened a quote there that hid
 /// the `>` of the tag, and the tags after it. Read without the states of the
 /// tokenizer: `a="x" ="y"` and `a=b ="y"` open a quote here, where the
@@ -824,7 +825,23 @@ pub(crate) fn opens_value(t: &[u16], i: usize) -> bool {
     while j > 0 && is_space(t[j - 1]) {
         j -= 1;
     }
-    j > 0 && t[j - 1] == EQUALS
+    if j == 0 || t[j - 1] != EQUALS {
+        return false;
+    }
+    // The name before the `=`, back to a blank, a quote or the end of an
+    // expression: another `=` there makes this one part of a value.
+    let mut k = j - 1;
+    while k > 0 {
+        let c = t[k - 1];
+        if c == EQUALS {
+            return false;
+        }
+        if is_space(c) || matches!(c, DOUBLE_QUOTE | SINGLE_QUOTE | LT | GT) || c == b'}' as u16 {
+            break;
+        }
+        k -= 1;
+    }
+    true
 }
 
 fn forward(t: &[u16], from: usize) -> Forward {
@@ -977,9 +994,17 @@ impl TagEnds {
 }
 
 /// Whether the brace at `i` in a tag begins an expression, as `{...props}`
-/// or `onClick={…}`, and not a brace in a value or a name.
+/// or `onClick={…}`, and not a brace in a value or a name. `{{`, `{%` and
+/// `${` are a template's wherever they stand, also right after a value, as
+/// in `value="gt"{{if eq .Op ">"}} selected{{end}}`: a quote in them opens
+/// no value of the tag.
 fn opens_expression(t: &[u16], i: usize) -> bool {
-    t[i] == b'{' as u16 && i > 0 && (is_space(t[i - 1]) || t[i - 1] == EQUALS)
+    t[i] == b'{' as u16
+        && i > 0
+        && (is_space(t[i - 1])
+            || t[i - 1] == EQUALS
+            || t[i - 1] == b'$' as u16
+            || matches!(t.get(i + 1), Some(&c) if c == b'{' as u16 || c == b'%' as u16))
 }
 
 /// [`tag_end`] and [`braces_close`] for every place in a text from `from`,
@@ -3304,11 +3329,37 @@ mod tests {
     }
 
     #[test]
+    fn a_quote_in_a_value_without_quotes_opens_nothing_after_equals_there() {
+        // Chromium: `aria-label=a="b` has the value `a="b`, and the tag
+        // ends at the `>` after it. After a quoted value, `b="y"` is an
+        // attribute of its own.
+        let pair = |n: &str, v: &str| (n.to_string(), Some(v.to_string()));
+        assert_eq!(pairs(r#" aria-label=a="b"#), [pair("aria-label", "a=\"b")]);
+        assert_eq!(pairs(r#" a="x"b="y""#), [pair("a", "x"), pair("b", "y")]);
+        let t = utf16(r#"<input aria-label=a="b><p class="x">"#);
+        assert_eq!(tag_end(&t, 6), Some(22));
+    }
+
+    #[test]
+    fn template_syntax_right_after_a_value_is_an_expression() {
+        // `{{`, `{%` and `${` are a template's wherever they stand in a tag,
+        // and a quote in them opens no value of the tag.
+        for text in [
+            r#"<option value="gt"{{if eq .Op ">"}} selected{{end}} class="x">"#,
+            r#"<option value="gt"{% if op == ">" %} selected{% endif %} class="x">"#,
+            r#"<input ${fn:contains(v, ">") ? "checked" : ""} class="x">"#,
+        ] {
+            let t = utf16(text);
+            assert_eq!(tag_end(&t, 6), Some(t.len() - 1), "{text}");
+        }
+    }
+
+    #[test]
     fn the_ends_worked_out_backwards_are_those_read_forwards() {
         // Texts of the characters that decide an end, with a fixed seed.
         const PIECES: &[&str] = &[
             "<", ">", "{", "}", "\"", "'", "`", " ", "=", "@", "(", ")", "?", "%", "a", "<?", "?>",
-            "%>", "@if(", "{{", "}}", "=\"", "= '",
+            "%>", "@if(", "{{", "}}", "=\"", "= '", "${", "{%", "%}", "a=b=\"",
         ];
         let mut seed: u64 = 0x2079_0112;
         let mut next = |n: usize| {
