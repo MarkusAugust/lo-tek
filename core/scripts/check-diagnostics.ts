@@ -927,7 +927,16 @@ const cases: Case[] = [
     page: true,
     count: 1,
     rule: "without-name",
-    mentions: ["with no text in it"],
+    mentions: ["that gives it no name"],
+    noFix: true,
+  },
+  {
+    name: "a field whose label's text is hidden is told the label gives it no name",
+    html: `<label class="lt-label" for="x"><span aria-hidden="true">Email</span></label><input class="lt-input" id="x">`,
+    page: true,
+    count: 1,
+    rule: "without-name",
+    mentions: ["or its text is hidden"],
     noFix: true,
   },
   {

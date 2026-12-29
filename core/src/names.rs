@@ -549,7 +549,7 @@ fn finding(
     } else if field && labelled {
         (
             format!(
-                "<{tag}> has a <label> with no text in it, so the field has no name. A screen reader announces the field without a name. Write what the field is for in the label, as <label for=\"email\">Email</label>. In JSX, Vue, Svelte and Astro a <label … /> with a slash is closed, and empty."
+                "<{tag}> has a <label> that gives it no name: the label is empty, or its text is hidden from a screen reader, which announces the field without a name. Write what the field is for in the label, as <label for=\"email\">Email</label>. In JSX, Vue, Svelte and Astro a <label … /> with a slash is closed, and empty."
             ),
             None,
         )
@@ -677,7 +677,7 @@ mod tests {
             assert!(
                 found[0]
                     .message
-                    .contains("has a <label> with no text in it"),
+                    .contains("has a <label> that gives it no name"),
                 "{found:?}"
             );
             assert!(!found[0].message.contains("no <label for>"), "{found:?}");
