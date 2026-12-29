@@ -1100,7 +1100,9 @@ fn build(
             }
             foreign
         } else {
-            name == "svg" || name == "math" || b.stack.last().is_some_and(|&p| b.nodes[p].foreign)
+            // A `<foreignObject>`, or another element that lets HTML in,
+            // holds HTML in a template too: an `<input>` there is a field.
+            name == "svg" || name == "math" || b.in_foreign(&name)
         };
         let parent = b.stack.last().copied();
         let in_template = parent.is_some_and(|p| {

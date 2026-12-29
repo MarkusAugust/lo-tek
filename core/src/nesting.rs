@@ -207,3 +207,48 @@ fn nesting(source: &[u16], nodes: &[Node], copies: bool, built: Option<&[Node]>)
     }
     findings
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::text::utf16;
+    use crate::{diagnose_markup, diagnose_page, manifest};
+
+    fn nested(html: &str, page: bool) -> usize {
+        let found = if page {
+            diagnose_page(&utf16(html), &manifest::for_tests())
+        } else {
+            diagnose_markup(&utf16(html), &manifest::for_tests())
+        };
+        found.iter().filter(|f| f.rule == "invalid-nesting").count()
+    }
+
+    /// A `<foreignObject>` in SVG holds HTML, and a field in it is in the
+    /// button or link around the SVG, in a template as on a page. An
+    /// `<input>` in SVG itself is SVG's, and none of HTML's fields.
+    #[test]
+    fn html_in_a_foreign_object_is_inside_the_button_round_the_svg() {
+        for (html, expected) in [
+            (
+                r#"<button><svg><foreignObject><input aria-label="Name"></foreignObject></svg>Go</button>"#,
+                1,
+            ),
+            (
+                r#"<a href="/x"><svg><foreignObject><button>Go</button></foreignObject></svg></a>"#,
+                1,
+            ),
+            (
+                r#"<button><svg><foreignObject><div><select aria-label="Size"></select></div></foreignObject></svg></button>"#,
+                1,
+            ),
+            (r#"<button><svg><input></svg>Go</button>"#, 0),
+            (
+                r#"<button><svg><foreignObject><svg><input></svg></foreignObject></svg>Go</button>"#,
+                0,
+            ),
+        ] {
+            for page in [false, true] {
+                assert_eq!(nested(html, page), expected, "{html}, page: {page}");
+            }
+        }
+    }
+}
