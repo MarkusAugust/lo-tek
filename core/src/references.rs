@@ -1069,11 +1069,17 @@ fn says_required(node: &Node) -> bool {
 /// Whether ASP.NET's validation requires the field: `asp-for` writes
 /// `data-val="true"` and `data-val-required` for a property with
 /// `[Required]`, and not `required`, and the script that reads them stops
-/// the form. Only beside `data-val="true"`, as the script reads them.
+/// the form. Only beside `data-val="true"`, as the script reads them, and
+/// not on a checkbox, which its adapter for "required" leaves out: ASP.NET
+/// writes `data-val-required` for every `bool`.
 fn validation_requires(node: &Node) -> bool {
-    value(node, "data-val")
+    let checkbox = value(node, "type")
         .and_then(|a| a.value.as_deref())
-        .is_some_and(|v| equals(&decode(v), "true"))
+        .is_some_and(|t| equals(&lowercase(trimmed(&decode(t))), "checkbox"));
+    !checkbox
+        && value(node, "data-val")
+            .and_then(|a| a.value.as_deref())
+            .is_some_and(|v| equals(&decode(v), "true"))
         && value(node, "data-val-required").is_some()
 }
 

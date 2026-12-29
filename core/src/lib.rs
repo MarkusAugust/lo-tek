@@ -1681,6 +1681,17 @@ mod tests {
                 1,
                 "{marker}"
             );
+            // Nor on a checkbox (jquery.validate.unobtrusive 4.0.0, the
+            // adapter for "required"), where ASP.NET writes it for a bool.
+            assert_eq!(
+                field(
+                    marker,
+                    r#"type="checkbox" data-val="true" data-val-required="A""#
+                )
+                .len(),
+                1,
+                "{marker}"
+            );
         }
         assert!(field("", "").is_empty());
         assert!(field("data-optional", "").is_empty());
