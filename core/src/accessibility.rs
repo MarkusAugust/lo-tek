@@ -744,13 +744,15 @@ fn templated(value: &str) -> bool {
 
 /// Whether the element is not rendered, and nothing in it either, as the
 /// markup says: `hidden` unless its `style` gives it a `display` other than
-/// `none` (Chromium shows `<p hidden style="display:block">`, 2026-12-29),
+/// `none` or `revert-layer` (Chromium shows `<p hidden
+/// style="display:block">`, 2026-12-29, see [`Display`]),
 /// `display: none` in its `style`, or an element that is never rendered.
 fn not_displayed(dom: &Dom, n: usize) -> bool {
     let tag = dom.name(n).unwrap_or("");
     let style = crate::inline_style::read(dom.attribute(n, "style").unwrap_or(""));
     let hidden = dom.attribute(n, "hidden").is_some_and(|v| {
-        style.display != Some(Display::Shown) || v.trim().eq_ignore_ascii_case("until-found")
+        !matches!(style.display, Some(Display::Shown | Display::Revert))
+            || v.trim().eq_ignore_ascii_case("until-found")
     });
     // `in_svg` goes up through the ancestors, so it is asked last.
     hidden

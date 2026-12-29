@@ -381,14 +381,19 @@ fn is_hidden(nodes: &[Node], node: usize) -> bool {
         let until_found = value(m, "hidden")
             .and_then(|a| a.value.as_deref())
             .is_some_and(|v| equals(&lowercase(&decode(v)), "until-found"));
-        let by_the_browser = value(m, "hidden").is_some()
-            || (m.name == "dialog" && value(m, "open").is_none())
+        // `hidden` hides with a presentational hint, which `revert` undoes,
+        // and a closed dialog or popover with the browser's own style sheet.
+        let by_the_hint = value(m, "hidden").is_some();
+        let by_the_browser = (m.name == "dialog" && value(m, "open").is_none())
             || (value(m, "popover").is_some()
                 && !m.foreign
                 && !(m.name == "dialog" && value(m, "open").is_some()));
         // A `display` from `var()` may or may not show it: hidden it stays.
         let shown_anyway = style.display == Some(Display::Shown) && !until_found;
-        let hidden = (by_the_browser && !shown_anyway)
+        let hint_undone =
+            matches!(style.display, Some(Display::Shown | Display::Revert)) && !until_found;
+        let hidden = (by_the_hint && !hint_undone)
+            || (by_the_browser && !shown_anyway)
             || style.display == Some(Display::None)
             || (m.name == "details" && child.is_some() && value(m, "open").is_none() && !summary);
         if hidden {
@@ -1929,6 +1934,30 @@ mod tests {
                 (&help("popover"), &[]),
                 (&help(r#"popover="manual""#), &[]),
                 (&help(r#"hidden style="display:nonsense""#), &[]),
+                // Not in display's grammar, or a value Chromium 153 does
+                // not take: the declaration is dropped, and hidden hides
+                // (`vis.mjs` in the third disproof, 2026-12-29).
+                (&help(r#"hidden style="display:block block""#), &[]),
+                (&help(r#"hidden style="display:inline inline""#), &[]),
+                (&help(r#"hidden style="display:contents block""#), &[]),
+                (&help(r#"hidden style="display:table flex""#), &[]),
+                (&help(r#"hidden style="display:run-in""#), &[]),
+                (&help(r#"hidden style="display:ruby-base-container""#), &[]),
+                (&help(r#"hidden style="display:block math list-item""#), &[]),
+                // `revert-layer` goes back to what the page gives without
+                // the style, and `revert` to the browser's own style sheet,
+                // which hides a popover and a closed <dialog>. Chromium and
+                // WebKit hide for `hidden` with a presentational hint, which
+                // `revert` undoes and `revert-layer` keeps (`revert.mjs` in
+                // cf-fix/probe, Chromium 153 and WebKit 26.6, 2026-12-29).
+                (&help(r#"hidden style="display:revert-layer""#), &[]),
+                (&help(r#"popover style="display:revert""#), &[]),
+                (&help(r#"popover style="display:revert-layer""#), &[]),
+                (&help(r#"hidden popover style="display:revert""#), &[]),
+                (
+                    r#"<dialog style="display:revert"><p class="lt-help-text">Help</p></dialog>"#,
+                    &[],
+                ),
                 (
                     r#"<div style="display:none"><p class="lt-help-text">Help</p></div>"#,
                     &[],
@@ -1949,6 +1978,15 @@ mod tests {
                     shown,
                 ),
                 (&help(r#"style="display:none;display:block""#), shown),
+                (&help(r#"style="display:none;display:revert-layer""#), shown),
+                (&help(r#"style="display:none;display:revert""#), shown),
+                (&help(r#"hidden style="display:block flow""#), shown),
+                (
+                    &help(r#"hidden style="display:list-item inline flow-root""#),
+                    shown,
+                ),
+                (&help(r#"hidden style="display:math""#), shown),
+                (&help(r#"hidden style="display:inherit""#), shown),
                 // A `}` makes the declaration invalid, and it is dropped.
                 (&help(r#"style="display:none}""#), shown),
                 (&help(r#"style="content:'display:none'""#), shown),

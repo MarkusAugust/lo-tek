@@ -24,8 +24,18 @@ pub(crate) enum Display {
     None,
     /// Any other valid value. It shows an element that `hidden`, a closed
     /// popover or a closed `<dialog>` would hide, since those hide it with
-    /// `display: none` from the browser's own style sheet.
+    /// `display: none` from the browser.
     Shown,
+    /// `revert`: what the browser's own style sheet gives. That still hides
+    /// a closed popover and a closed `<dialog>`, but not `hidden`, which
+    /// Chromium and WebKit hide with a presentational hint, a rule of the
+    /// page's own origin (asked with `checkVisibility()` in Chromium 153 and
+    /// WebKit 26.6, 2026-12-29).
+    Revert,
+    /// `revert-layer`: the style attribute is in no layer, so what the page
+    /// gives without it, the presentational hint of `hidden` too. Like no
+    /// `display` in the attribute, but it takes the place of one before it.
+    RevertLayer,
     /// A value from `var()`, which the core cannot compute.
     Unknown,
 }
@@ -48,26 +58,18 @@ pub(crate) struct Inline {
     pub visibility: Option<Visibility>,
 }
 
-/// The values `display` takes, alone or as two or three of them, as
-/// `block flow`. Documented: CSS Display 3, www.w3.org/TR/css-display-3/,
-/// read 2026-12-29, with the prefixed boxes Chromium still reads.
-const DISPLAY: &[&str] = &[
-    "block",
-    "inline",
-    "run-in",
-    "flow",
-    "flow-root",
-    "table",
-    "flex",
-    "grid",
-    "ruby",
-    "math",
-    "list-item",
-    "contents",
-    "inline-block",
-    "inline-table",
-    "inline-flex",
-    "inline-grid",
+/// The keywords of `display` in CSS Display 3's grammar
+/// (www.w3.org/TR/css-display-3/#the-display-properties, read 2026-12-29),
+/// as far as Chromium takes them: `CSS.supports("display", …)` in
+/// Chromium 153 for every list of one to three keywords (`display.mjs` in
+/// the scratch folder cf-fix/probe, 2026-12-29). It takes no `run-in`,
+/// `ruby-base`, `ruby-base-container` or `ruby-text-container`, takes
+/// `math` as an inside (MathML Core), and the prefixed boxes.
+const OUTSIDE: &[&str] = &["block", "inline"];
+const INSIDE: &[&str] = &["flow", "flow-root", "table", "flex", "grid", "ruby", "math"];
+/// `<display-internal>`, `<display-box>` but `none`, and `<display-legacy>`,
+/// which stand alone.
+const ALONE: &[&str] = &[
     "table-row-group",
     "table-header-group",
     "table-footer-group",
@@ -76,16 +78,45 @@ const DISPLAY: &[&str] = &[
     "table-column-group",
     "table-column",
     "table-caption",
-    "ruby-base",
     "ruby-text",
-    "ruby-base-container",
-    "ruby-text-container",
+    "contents",
+    "inline-block",
+    "inline-table",
+    "inline-flex",
+    "inline-grid",
     "-webkit-box",
     "-webkit-inline-box",
 ];
 
-/// The keywords every property takes.
-const GLOBAL: &[&str] = &["inherit", "initial", "unset", "revert", "revert-layer"];
+/// Whether the keywords are a value of `display` other than `none`:
+/// `<display-outside> || <display-inside>`, or `<display-listitem>`, which
+/// is `<display-outside>? && [ flow | flow-root ]? && list-item`, or one of
+/// [`ALONE`]. Each keyword at most once, in any order.
+fn display_shows(words: &[String]) -> bool {
+    let count = |set: &[&str]| words.iter().filter(|w| set.contains(&w.as_str())).count();
+    let outside = count(OUTSIDE);
+    let list_item = count(&["list-item"]);
+    match words {
+        [] => false,
+        [w] => {
+            OUTSIDE.contains(&w.as_str())
+                || INSIDE.contains(&w.as_str())
+                || ALONE.contains(&w.as_str())
+                || w == "list-item"
+        }
+        _ if list_item == 1 => {
+            let flow = count(&["flow", "flow-root"]);
+            outside <= 1 && flow <= 1 && outside + flow + 1 == words.len()
+        }
+        [_, _] => outside == 1 && count(INSIDE) == 1,
+        _ => false,
+    }
+}
+
+/// The keywords every property takes and that show the element: `inherit`
+/// takes the parent's, which is not `none` when the element is rendered at
+/// all, and `initial` and `unset` give `inline`.
+const GLOBAL: &[&str] = &["inherit", "initial", "unset"];
 
 enum Declaration {
     Display(Display, bool),
@@ -150,10 +181,12 @@ impl<'i> DeclarationParser<'i> for Reader {
         if display {
             let value = if word("none") {
                 Display::None
+            } else if word("revert") {
+                Display::Revert
+            } else if word("revert-layer") {
+                Display::RevertLayer
             } else if (words.len() == 1 && GLOBAL.contains(&words[0].as_str()))
-                || (!words.is_empty()
-                    && words.len() <= 3
-                    && words.iter().all(|w| DISPLAY.contains(&w.as_str())))
+                || display_shows(&words)
             {
                 Display::Shown
             } else {
@@ -250,13 +283,73 @@ mod tests {
             Some(Display::None)
         );
         assert_eq!(display("display:block flow"), Some(Display::Shown));
-        assert_eq!(display("display:revert"), Some(Display::Shown));
+        assert_eq!(display("display:revert"), Some(Display::Revert));
+        assert_eq!(display("display:revert-layer"), Some(Display::RevertLayer));
         assert_eq!(display("display:var(--a)"), Some(Display::Unknown));
         assert_eq!(display("display:none}"), None);
         assert_eq!(display("display:none important"), None);
         assert_eq!(display("content:'display:none'"), None);
         assert_eq!(display("--display:none"), None);
         assert_eq!(display(""), None);
+    }
+
+    #[test]
+    fn reads_display_by_its_grammar_as_chromium_takes_it() {
+        // `CSS.supports("display", …)` in Chromium 153 (2026-12-29).
+        for value in [
+            "block",
+            "flow",
+            "flow-root",
+            "math",
+            "list-item",
+            "contents",
+            "ruby-text",
+            "inline-flex",
+            "-webkit-box",
+            "block flow",
+            "flow block",
+            "inline table",
+            "grid inline",
+            "math block",
+            "block list-item",
+            "list-item flow-root",
+            "inline flow list-item",
+            "list-item inline flow-root",
+            "flow-root list-item block",
+        ] {
+            assert_eq!(
+                display(&format!("display:{value}")),
+                Some(Display::Shown),
+                "{value}"
+            );
+        }
+        for value in [
+            "block block",
+            "inline inline",
+            "contents block",
+            "table flex",
+            "block inline",
+            "flow grid",
+            "run-in",
+            "ruby-base",
+            "ruby-base-container",
+            "ruby-text-container",
+            "block math list-item",
+            "list-item list-item",
+            "block flow table",
+            "inline-block flow",
+            "none block",
+            "list-item table",
+            "block inline list-item",
+            "block flow grid",
+        ] {
+            assert_eq!(display(&format!("hidden;display:{value}")), None, "{value}");
+            assert_eq!(
+                display(&format!("display:none;display:{value}")),
+                Some(Display::None),
+                "{value}"
+            );
+        }
     }
 
     #[test]
