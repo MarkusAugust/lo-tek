@@ -903,6 +903,12 @@ const cases: Case[] = [
     count: 0,
   },
   {
+    name: "a marked field that ASP.NET's validation requires is not reported",
+    html: `<label class="lt-label" data-required for="Name">Name</label><input class="lt-input" type="text" data-val="true" data-val-required="The Name field is required." id="Name" name="Name" value="">`,
+    page: true,
+    count: 0,
+  },
+  {
     name: "an error text that aria-errormessage on an invalid field names is wired",
     html: `<label class="lt-label" for="f">F</label><input class="lt-input" id="f" aria-invalid="true" aria-errormessage="e"><p class="lt-error-text" id="e">Write a date</p>`,
     page: true,

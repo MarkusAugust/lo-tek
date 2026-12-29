@@ -659,15 +659,27 @@ mod tests {
             )
         };
         for found in [
-            vue(r#"<template><label class="lt-label" for="x"/><input class="lt-input" id="x"></template>"#),
+            vue(
+                r#"<template><label class="lt-label" for="x"/><input class="lt-input" id="x"></template>"#,
+            ),
             crate::diagnose_page(
-                &utf16(r#"<label class="lt-label" for="x"></label><input class="lt-input" id="x">"#),
+                &utf16(
+                    r#"<label class="lt-label" for="x"></label><input class="lt-input" id="x">"#,
+                ),
                 &manifest::for_tests(),
             ),
         ] {
-            let found: Vec<_> = found.into_iter().filter(|f| f.rule == "without-name").collect();
+            let found: Vec<_> = found
+                .into_iter()
+                .filter(|f| f.rule == "without-name")
+                .collect();
             assert_eq!(found.len(), 1, "{found:?}");
-            assert!(found[0].message.contains("has a <label> with no text in it"), "{found:?}");
+            assert!(
+                found[0]
+                    .message
+                    .contains("has a <label> with no text in it"),
+                "{found:?}"
+            );
             assert!(!found[0].message.contains("no <label for>"), "{found:?}");
             assert!(found[0].fix.is_none(), "{found:?}");
         }

@@ -1664,9 +1664,23 @@ mod tests {
                 "readonly",
                 r#"type="range""#,
                 r#"type="hidden""#,
+                // What ASP.NET's asp-for writes for [Required]: its
+                // validation script stops the form.
+                r#"data-val="true" data-val-required="The A field is required.""#,
             ] {
                 assert!(field(marker, required).is_empty(), "{marker} {required}");
             }
+            // The script reads data-val-required only beside data-val="true".
+            assert_eq!(
+                field(marker, r#"data-val-required="A""#).len(),
+                1,
+                "{marker}"
+            );
+            assert_eq!(
+                field(marker, r#"data-val="false" data-val-required="A""#).len(),
+                1,
+                "{marker}"
+            );
         }
         assert!(field("", "").is_empty());
         assert!(field("data-optional", "").is_empty());

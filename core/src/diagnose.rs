@@ -1149,10 +1149,7 @@ pub fn read_attributes(body: &[u16], offset: usize) -> Vec<ReadAttribute> {
         // A quote is part of the name, as HTML reads it. A `<` ends it here,
         // where HTML goes on: `<div <lt-field>` is a tag in a tag for
         // `tag-in-tag`, and JSX's `render={() => <b />}` a tag in a value.
-        while i < body.len()
-            && !is_space(body[i])
-            && !matches!(body[i], EQUALS | LT | GT | SLASH)
-        {
+        while i < body.len() && !is_space(body[i]) && !matches!(body[i], EQUALS | LT | GT | SLASH) {
             i += 1;
         }
         if i == name_start {
@@ -3280,15 +3277,24 @@ mod tests {
         // As Chromium reads them: in a name and in a value without quotes a
         // quote is a character like any other (13.2.5.33 and 13.2.5.38).
         let pair = |n: &str, v: &str| (n.to_string(), Some(v.to_string()));
-        assert_eq!(pairs(r#" "id"=a id=b"#), [pair("\"id\"", "a"), pair("id", "b")]);
+        assert_eq!(
+            pairs(r#" "id"=a id=b"#),
+            [pair("\"id\"", "a"), pair("id", "b")]
+        );
         assert_eq!(pairs(r#" for=a"b"#), [pair("for", "a\"b")]);
-        assert_eq!(pairs(" title=it's for=x"), [pair("title", "it's"), pair("for", "x")]);
+        assert_eq!(
+            pairs(" title=it's for=x"),
+            [pair("title", "it's"), pair("for", "x")]
+        );
         assert_eq!(
             pairs(" for=a=b title=?q=1&p=2"),
             [pair("for", "a=b"), pair("title", "?q=1&p=2")]
         );
         assert_eq!(pairs(" for=a`b"), [pair("for", "a`b")]);
-        assert_eq!(pairs(r#" id="a""b"=c"#), [pair("id", "a"), pair("\"b\"", "c")]);
+        assert_eq!(
+            pairs(r#" id="a""b"=c"#),
+            [pair("id", "a"), pair("\"b\"", "c")]
+        );
         assert_eq!(pairs(r#" id = "a b""#), [pair("id", "a b")]);
         // A quote that opens no value does not hide the `>` after it.
         let t = utf16("<label title=it's for=x>F</label><input id=y title='z'>");

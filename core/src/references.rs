@@ -1064,6 +1064,17 @@ fn says_required(node: &Node) -> bool {
             .any(|name| attribute(&node.attributes, name).is_some())
 }
 
+/// Whether ASP.NET's validation requires the field: `asp-for` writes
+/// `data-val="true"` and `data-val-required` for a property with
+/// `[Required]`, and not `required`, and the script that reads them stops
+/// the form. Only beside `data-val="true"`, as the script reads them.
+fn validation_requires(node: &Node) -> bool {
+    value(node, "data-val")
+        .and_then(|a| a.value.as_deref())
+        .is_some_and(|v| equals(&decode(v), "true"))
+        && value(node, "data-val-required").is_some()
+}
+
 /// `marker-without-required`: the label marks the field as required, and the
 /// field is not. The marker is a star or a word beside the name, and no more. A field that
 /// cannot be filled in cannot be required, and neither can a range or a
@@ -1109,7 +1120,7 @@ fn marker_without_required(
         })
     };
     let in_group = kind == "radio" && non_empty(field, "name").is_some_and(|n| radios.contains(n));
-    if !fillable || says_required(field) || in_group || disabled() {
+    if !fillable || says_required(field) || validation_requires(field) || in_group || disabled() {
         return None;
     }
     let empty = if marker.non_empty_value().is_none() {
@@ -1556,8 +1567,9 @@ pub fn check_references(page: &[u16], original: &[u16]) -> Vec<Finding> {
         // An error text or a help text without text says nothing yet, and
         // <lt-field> does not wire it either, as a container that data-text
         // fills later.
-        let silent = has_class(node, |c| equals(c, "lt-error-text") || equals(c, "lt-help-text"))
-            && !has_text[n];
+        let silent = has_class(node, |c| {
+            equals(c, "lt-error-text") || equals(c, "lt-help-text")
+        }) && !has_text[n];
         // A text in the first <legend> of a <fieldset> is already read as
         // the group's name. A text in a <label> is part of the field's name,
         // which text-in-label reports.
