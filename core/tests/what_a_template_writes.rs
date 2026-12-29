@@ -860,3 +860,152 @@ fn an_id_written_in_a_loop_is_repeated() {
         assert!(!all.contains(&"duplicate-id"), "{file}: {html}\n{all:?}");
     }
 }
+
+fn without(file: &str, html: &str, rule: &str) {
+    let all = rules(file, html);
+    assert!(!all.contains(&rule), "{file}: {html}\n{all:?}");
+}
+
+/// What a disproof found the first reading of conditions and loops got
+/// wrong (2026-12-29): a branch it read as on the page beside another,
+/// markup that is not on the page at all, and a loop that does not repeat.
+#[test]
+fn a_branch_or_a_definition_is_not_on_the_page_beside_the_rest() {
+    let field = |inside: &str| {
+        format!("<lt-field><label for=\"a\">N</label><input id=\"a\">{inside}</lt-field>")
+    };
+    let id = "<input class=\"lt-input\" id=\"qty\">";
+    // The else of a loop runs only when there is nothing to loop over.
+    for (file, html) in [
+        (
+            "a.tmpl",
+            format!("{{{{range .Xs}}}}<p>x</p>{{{{else}}}}{id}{{{{end}}}}"),
+        ),
+        (
+            "a.hbs",
+            format!("{{{{#each xs}}}}<p>x</p>{{{{else}}}}{id}{{{{/each}}}}"),
+        ),
+        (
+            "a.html",
+            format!("{{% for x in xs %}}<p>x</p>{{% else %}}{id}{{% endfor %}}"),
+        ),
+        (
+            "a.html",
+            format!("{{% for x in xs %}}<p>x</p>{{% empty %}}{id}{{% endfor %}}"),
+        ),
+        (
+            "a.blade.php",
+            format!("@forelse($xs as $x)<p>x</p>@empty{id}@endforelse"),
+        ),
+        (
+            "a.svelte",
+            format!("{{#each xs as x}}<p>x</p>{{:else}}{id}{{/each}}"),
+        ),
+        ("a.jte", format!("@for(var x : xs)<p>x</p>@else{id}@endfor")),
+        (
+            "a.html",
+            format!("@for (x of xs; track x) {{ <p>x</p> }} @empty {{ {id} }}"),
+        ),
+        (
+            "a.html",
+            format!("<ul><li th:each=\"f : ${{fs}}\" th:if=\"${{f.name == 'e'}}\">{id}</li></ul>"),
+        ),
+        ("a.erb", format!("<% content_for :side do %>{id}<% end %>")),
+    ] {
+        without(file, &html, "duplicate-id");
+    }
+    let one = "<p class=\"lt-error-text\">One</p>";
+    let two = "<p class=\"lt-error-text\">Two</p>";
+    for (file, html) in [
+        ("a.cshtml", field(&format!("@switch (Model.K) {{ case 1: {one} break; case 2: {two} break; }}"))),
+        ("a.html", field("<p class=\"lt-error-text\" th:errors=\"*{a}\">x</p><p class=\"lt-error-text\" th:remove=\"all\">Mock</p>")),
+        ("a.html", field(&format!("<div th:remove=\"body\">{one}</div>{two}"))),
+        ("a.html", field(&format!("<p class=\"lt-error-text\" *ngIf=\"e; else none\">One</p><ng-template #none>{two}</ng-template>"))),
+        ("a.svelte", field(&format!("{one}{{#snippet x()}}{two}{{/snippet}}"))),
+        ("a.hbs", field(&format!("{one}{{{{#*inline \"x\"}}}}{two}{{{{/inline}}}}"))),
+        ("a.html", field(&format!("{one}{{% capture x %}}{two}{{% endcapture %}}"))),
+        ("a.html", field(&format!("{one}{{% macro x() %}}{two}{{% endmacro %}}"))),
+        ("a.tmpl", field(&format!("{one}{{{{define \"x\"}}}}{two}{{{{end}}}}"))),
+        ("a.jsp", field(&format!("<c:choose><c:when test=\"${{a}}\">{one}</c:when><c:otherwise>{two}</c:otherwise></c:choose>"))),
+        ("a.erb", field(&format!("<%- if a -%>{one}<%- else -%>{two}<%- end -%>"))),
+        ("a.html", field(&format!("<th:block th:if=\"${{x}}\">{one}</th:block><th:block th:unless=\"${{x}}\">{two}</th:block>"))),
+    ] {
+        without(file, &html, "part-repeated");
+    }
+    // The mock-up is not on the page, so the label points at nothing.
+    let mock = "<lt-field><label for=\"a\">N</label><input id=\"a\" th:remove=\"all\"><input id=\"b\" th:field=\"*{b}\"></lt-field>";
+    assert_eq!(rules("a.html", mock), ["control-without-wiring"]);
+    // A mock tab is not on the page, and has no panel to point at.
+    for html in [
+        "<lt-tabs><ul class=\"lt-tabs__list\" aria-label=\"S\" th:remove=\"all-but-first\"><li th:each=\"t : ${tabs}\"><a th:href=\"|#${t.id}|\">A</a></li><li><a href=\"#mock\">Mock</a></li></ul><section th:each=\"t : ${tabs}\" th:id=\"${t.id}\">P</section></lt-tabs>",
+        "<lt-tabs><ul class=\"lt-tabs__list\" aria-label=\"S\"><li><a href=\"#a\">A</a></li><li th:remove=\"all\"><a href=\"#mock\">Mock</a></li></ul><section id=\"a\">P</section></lt-tabs>",
+    ] {
+        clean("a.html", html);
+    }
+    // A condition in a branch can be on the page with the branch.
+    for (file, html) in [
+        ("a.tmpl", field(&format!("{{{{if .A}}}}{one}{{{{if .B}}}}{two}{{{{end}}}}{{{{end}}}}"))),
+        ("a.html", field(&format!("<div th:if=\"${{a}}\">{one}<p class=\"lt-error-text\" th:if=\"${{b}}\">Two</p></div>"))),
+        ("a.html", field(&format!("@if (a) {{ <p class=\"lt-help-text\">h</p> }} @else {{ <p class=\"lt-help-text\">i</p> }}{one}{two}"))),
+    ] {
+        reports(file, &html, "part-repeated");
+    }
+}
+
+/// A condition gives no part, in any language: only what writes markup can.
+#[test]
+fn a_condition_gives_no_part_in_any_language() {
+    for (file, html) in [
+        ("a.hbs", "<lt-field>{{#if e}}<p class=\"lt-error-text\">{{e}}</p>{{/if}}<label>N</label></lt-field>"),
+        ("a.erb", "<lt-field><% if e %><p class=\"lt-error-text\"><%= e %></p><% end %><label>N</label></lt-field>"),
+        ("a.php", "<lt-field><?php if ($e): ?><p class=\"lt-error-text\"><?= $e ?></p><?php endif; ?><label>N</label></lt-field>"),
+        ("a.jsp", "<lt-field><% if (e != null) { %><p class=\"lt-error-text\">E</p><% } %><label>N</label></lt-field>"),
+        ("a.svelte", "<lt-field>{#if e}<p class=\"lt-error-text\">E</p>{:else}<p>x</p>{/if}<label>N</label></lt-field>"),
+    ] {
+        reports(file, html, "field-without-control");
+    }
+}
+
+/// What can give a field its label, in a template: an include, a tag from a
+/// library, HTML from a binding, or syntax that writes the field's
+/// attributes.
+#[test]
+fn what_can_give_a_label_silences_a_field_without_one() {
+    for (file, html) in [
+        ("a.html", "<form><lt-field><th:block th:replace=\"~{f :: label}\"></th:block><input class=\"lt-input\"></lt-field></form>"),
+        ("a.html", "<form><lt-field><th:block th:insert=\"~{f :: label}\"></th:block><input class=\"lt-input\"></lt-field></form>"),
+        ("a.cshtml", "<form><lt-field><vc:label></vc:label><input class=\"lt-input\" /></lt-field></form>"),
+        ("a.blade.php", "<form><lt-field><livewire:label /><input class=\"lt-input\" /></lt-field></form>"),
+        ("a.jsp", "<form><lt-field><form:label path=\"email\">E</form:label><input class=\"lt-input\"></lt-field></form>"),
+        ("a.xhtml", "<form><lt-field><h:outputLabel for=\"e\" value=\"E\"/><input class=\"lt-input\"></lt-field></form>"),
+        ("a.tmpl", "<form><lt-field>{{block \"label\" .}}{{end}}<input class=\"lt-input\"></lt-field></form>"),
+        ("a.html", "<form><lt-field>{{ block(\"label\") }}<input class=\"lt-input\"></lt-field></form>"),
+        ("a.vue", "<template><form><lt-field><div v-html=\"label\"></div><input class=\"lt-input\"></lt-field></form></template>"),
+        ("a.html", "<form><lt-field><div [innerHTML]=\"label\"></div><input class=\"lt-input\"></lt-field></form>"),
+        ("a.html", "<form><lt-field><div x-html=\"label\"></div><input class=\"lt-input\"></lt-field></form>"),
+        ("a.html", "<form><lt-field><div hx-get=\"/label\" hx-trigger=\"load\"></div><input class=\"lt-input\"></lt-field></form>"),
+        ("a.html", "<form><lt-field><div data-on-load=\"@get('/label')\"></div><input class=\"lt-input\"></lt-field></form>"),
+        ("a.php", "<form><lt-field><input class=\"lt-input\" <?php echo $attrs; ?>></lt-field></form>"),
+        ("a.erb", "<form><lt-field><input class=\"lt-input\" <%= tag.attributes(aria: {label: \"x\"}) %>></lt-field></form>"),
+        ("a.blade.php", "<form><lt-field><input {{ $attributes->class(['lt-input']) }} /></lt-field></form>"),
+        ("a.html", "<form><lt-field th:replace=\"~{f :: field}\"><input class=\"lt-input\"></lt-field></form>"),
+        ("a.html", "<form><div th:replace=\"~{f :: field}\"><lt-field><input class=\"lt-input\"></lt-field></div></form>"),
+        ("a.html", "<form><lt-field><input class=\"lt-input\" [ariaLabel]=\"x\"></lt-field></form>"),
+    ] {
+        without(file, html, "field-without-label");
+    }
+}
+
+/// A label written with `asp-for` gets the `for` the tag helper writes.
+#[test]
+fn a_label_with_asp_for_is_compared_with_its_field() {
+    reports(
+        "a.cshtml",
+        "<lt-field><label asp-for=\"Name\"></label><input asp-for=\"Email\" /></lt-field>",
+        "control-without-wiring",
+    );
+    clean(
+        "a.cshtml",
+        "<lt-field><label asp-for=\"Email\"></label><input asp-for=\"Email\" /></lt-field>",
+    );
+}

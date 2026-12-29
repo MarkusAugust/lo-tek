@@ -25,6 +25,8 @@
 //! comma. A selector it does not understand is skipped rather than giving a
 //! finding it cannot stand behind.
 
+use std::collections::HashSet;
+
 use crate::diagnose::{has_own_class, is_templated_value, template_blocks, Nest, Opens};
 use crate::references::{class_names, has_class, value, Node, VOID};
 use crate::styles::Styles;
@@ -402,55 +404,85 @@ impl Template {
         self.placeholders.iter().any(|&(a, b)| a <= n && n <= b)
     }
 
-    /// The smallest region the node is in, where the template decides
-    /// whether it is there.
-    pub(crate) fn region(&self, node: &Node) -> Option<Region> {
-        self.regions
-            .iter()
-            .filter(|r| r.from <= node.name_start && node.name_start < r.to)
-            .min_by_key(|r| r.to - r.from)
-            .copied()
-    }
-
     /// Whether the template may leave the node out or repeat it.
     pub(crate) fn maybe(&self, node: &Node) -> bool {
-        self.region(node).is_some()
+        self.regions
+            .iter()
+            .any(|r| r.from <= node.name_start && node.name_start < r.to)
     }
 
-    /// Whether the two nodes are on the page together whenever one of them
-    /// is: one is written out whatever the template does, or both are in the
-    /// same branch or the same loop.
-    pub(crate) fn together(&self, a: &Node, b: &Node) -> bool {
-        match (self.region(a), self.region(b)) {
-            (None, _) | (_, None) => true,
-            (Some(x), Some(y)) => x == y && x.together,
+    /// The regions the node is in, from the outermost, as indices in
+    /// `regions`.
+    pub(crate) fn chain(&self, node: &Node) -> Vec<usize> {
+        let mut out: Vec<usize> = (0..self.regions.len())
+            .filter(|&r| {
+                self.regions[r].from <= node.name_start && node.name_start < self.regions[r].to
+            })
+            .collect();
+        out.sort_by_key(|&r| {
+            (
+                std::cmp::Reverse(self.regions[r].to - self.regions[r].from),
+                r,
+            )
+        });
+        out
+    }
+
+    /// Whether two nodes in these chains of regions are on the page
+    /// together whenever both can be: every region round one is round the
+    /// other too, and the smallest region round both keeps what it holds
+    /// together, as a branch or the body of a loop. One written out and one
+    /// in a condition are, and so are one in a branch and one in a condition
+    /// in that branch, but not one in each branch. Nothing in a region kept
+    /// to be written elsewhere is.
+    pub(crate) fn together_in(&self, a: &[usize], b: &[usize]) -> bool {
+        if a.iter()
+            .chain(b)
+            .any(|&r| self.regions[r].opens == Opens::Apart)
+        {
+            return false;
         }
+        let (short, long) = if a.len() <= b.len() { (a, b) } else { (b, a) };
+        long[..short.len()] == *short && short.last().is_none_or(|&r| self.regions[r].together)
+    }
+
+    /// Whether the two nodes are on the page together whenever both can be,
+    /// as [`Template::together_in`] says.
+    pub(crate) fn together(&self, a: &Node, b: &Node) -> bool {
+        self.together_in(&self.chain(a), &self.chain(b))
     }
 }
 
-/// Where the brace that opens at `open` closes, counting the braces in
-/// between: `{a ? <b /> : <c />}` in JSX and Astro, and a block in Razor.
-fn brace_end(content: &[u16], open: usize) -> Option<usize> {
-    let mut depth = 0usize;
-    for (k, &c) in content.iter().enumerate().skip(open) {
+/// Where each `{` in the content closes, counting the braces in between,
+/// found in one pass: `{a ? <b /> : <c />}` in JSX and Astro, and a block in
+/// Razor. Looked for from each brace, an unclosed `@if (x) {` read the rest
+/// of the text once for every `@` (disproof, 2026-12-29).
+fn brace_ends(content: &[u16]) -> std::collections::HashMap<usize, usize> {
+    let mut out = std::collections::HashMap::new();
+    let mut open = Vec::new();
+    for (k, &c) in content.iter().enumerate() {
         if c == b'{' as u16 {
-            depth += 1;
+            open.push(k);
         } else if c == b'}' as u16 {
-            depth -= 1;
-            if depth == 0 {
-                return Some(k);
+            if let Some(o) = open.pop() {
+                out.insert(o, k);
             }
         }
     }
-    None
+    out
 }
 
 /// The branches of a Razor statement written with braces, as
 /// `@if (x) { … } else if (y) { … } else { … }`, `@foreach (…) { … }` or
 /// `@{ … }`, from the `@` at `at`: each brace and where it closes. Empty
 /// when it is not written with braces, as Blade's `@if($x) … @endif`, or a
-/// brace does not close.
-fn razor_branches(content: &[u16], at: usize) -> Vec<(usize, usize)> {
+/// brace does not close. Angular's `@if (x) { … } @else { … }` and
+/// `@for (…) { … } @empty { … }` are read the same way.
+fn razor_branches(
+    content: &[u16],
+    ends: &std::collections::HashMap<usize, usize>,
+    at: usize,
+) -> Vec<(usize, usize)> {
     let skip_spaces = |mut i: usize| {
         while content.get(i).is_some_and(|&c| is_space(c)) {
             i += 1;
@@ -493,16 +525,19 @@ fn razor_branches(content: &[u16], at: usize) -> Vec<(usize, usize)> {
         if !opens {
             return out;
         }
-        let Some(close) = brace_end(content, i) else {
+        let Some(&close) = ends.get(&i) else {
             return Vec::new();
         };
         out.push((i, close + 1));
-        let next = skip_spaces(close + 1);
+        let mut next = skip_spaces(close + 1);
+        if content.get(next) == Some(&(b'@' as u16)) {
+            next += 1;
+        }
         let word: String = lossy(&content[next..(next + 7).min(content.len())])
             .chars()
             .take_while(char::is_ascii_alphabetic)
             .collect();
-        if !matches!(word.as_str(), "else" | "catch" | "finally") {
+        if !matches!(word.as_str(), "else" | "catch" | "finally" | "empty") {
             return out;
         }
         match after_parenthesis(next) {
@@ -604,7 +639,7 @@ fn has_syntax(content: &[u16]) -> bool {
 }
 
 /// The attributes that leave out or repeat an element: in Vue and Angular,
-/// Thymeleaf's conditions, loop and `th:remove`, and Spring Security's
+/// Thymeleaf's conditions and loop, and Spring Security's
 /// `sec:authorize`. Alpine's `x-if` and `x-for` go on a `<template>`, which
 /// does not count.
 const DIRECTIVES: &[&str] = &[
@@ -619,13 +654,11 @@ const DIRECTIVES: &[&str] = &[
     "th:each",
     "th:switch",
     "th:case",
-    "th:remove",
     "data-th-if",
     "data-th-unless",
     "data-th-each",
     "data-th-switch",
     "data-th-case",
-    "data-th-remove",
     "sec:authorize",
     "data-sec-authorize",
 ];
@@ -641,8 +674,9 @@ const REPLACED: &[&str] = &[
 ];
 
 /// The attributes that put markup in the element in place of what is
-/// written in it: a fragment, HTML from `th:utext`, written unescaped, or
-/// the content page's fragment in a layout.
+/// written in it: a fragment, HTML from `th:utext`, written unescaped, the
+/// content page's fragment in a layout, or HTML from a binding, as Vue's
+/// `v-html`, Alpine's `x-html` and Angular's `[innerHTML]`.
 const FILLED_INSIDE: &[&str] = &[
     "th:insert",
     "th:include",
@@ -654,6 +688,9 @@ const FILLED_INSIDE: &[&str] = &[
     "data-layout-insert",
     "layout:fragment",
     "data-layout-fragment",
+    "v-html",
+    "x-html",
+    "[innerhtml]",
 ];
 
 /// The attributes that put text in the element in place of what is written
@@ -884,6 +921,135 @@ impl ToCome {
     }
 }
 
+/// A tag with a prefix, as `<th:block th:if="…">`, `<c:forEach>` or
+/// `<form:label>`: a name HTML does not know, so no element in the tree,
+/// which the template engine reads. Where it begins and ends, its name in
+/// small letters, and its text.
+#[derive(Debug)]
+struct Prefixed {
+    start: usize,
+    end: usize,
+    name: String,
+    tag: String,
+}
+
+/// What a tag with a prefix does to what it holds.
+enum Does {
+    /// Leaves it out or repeats it, as `<th:block th:each>` or `<c:if>`.
+    Holds(Opens, bool),
+    /// Writes markup, as a tag from a library, `<form:label>`.
+    Writes,
+    /// Writes markup in place of what it holds, as `<th:block th:replace>`.
+    WritesInstead,
+    /// Takes away what it holds, as `<th:block th:remove="all">`.
+    Hides,
+    Nothing,
+}
+
+impl Prefixed {
+    fn has(&self, attributes: &[&str]) -> bool {
+        attributes
+            .iter()
+            .any(|a| self.tag.contains(&format!(" {a}=")) || self.tag.contains(&format!("\n{a}=")))
+    }
+
+    fn does(&self) -> Does {
+        let loops = self.has(&["th:each"]);
+        let conditions = self.has(&["th:if", "th:unless", "th:case"]);
+        match self.name.as_str() {
+            "th:block" if self.has(&["th:replace", "th:insert", "th:include", "th:utext"]) => {
+                Does::WritesInstead
+            }
+            "th:block" if self.has(&["th:text"]) || removes(&self.tag) => Does::Hides,
+            "th:block" if loops => Does::Holds(Opens::Loop, !conditions),
+            "th:block" if conditions => Does::Holds(Opens::Condition, true),
+            "th:block" | "c:choose" | "c:param" | "c:catch" | "c:remove" | "c:redirect"
+            | "fmt:setlocale" | "fmt:setbundle" | "fmt:param" => Does::Nothing,
+            "c:if" | "c:when" | "c:otherwise" | "sec:authorize" => {
+                Does::Holds(Opens::Condition, true)
+            }
+            "c:foreach" | "c:fortokens" | "ui:repeat" => Does::Holds(Opens::Loop, true),
+            "c:set" => Does::Holds(Opens::Apart, false),
+            _ => Does::Writes,
+        }
+    }
+}
+
+/// Whether the text of a tag has `th:remove` with a value that takes away
+/// what the tag holds: `all`, `body` or `all-but-first`, which Thymeleaf's
+/// natural templates write round a mock-up.
+fn removes(tag: &str) -> bool {
+    ["all", "body", "all-but-first"].iter().any(|v| {
+        tag.contains(&format!("th:remove=\"{v}\"")) || tag.contains(&format!("th:remove='{v}'"))
+    })
+}
+
+/// The tags with a prefix in `content`, which begins at `offset` in the
+/// source: each one that ends, in `done`, with where its end tag ends, or
+/// where it ends itself when it closes with `/>`. Those still open stay in
+/// `open`, since a host's text is cut by the hosts in it.
+fn prefixed_tags(
+    content: &[u16],
+    offset: usize,
+    open: &mut Vec<Prefixed>,
+    done: &mut Vec<(Prefixed, Option<usize>)>,
+) {
+    let mut i = 0;
+    while i + 3 < content.len() {
+        if content[i] != LT {
+            i += 1;
+            continue;
+        }
+        let closing = content[i + 1] == SLASH;
+        let from = i + 1 + usize::from(closing);
+        let mut j = from;
+        while content.get(j).is_some_and(|&c| is_name_char(c)) {
+            j += 1;
+        }
+        let prefixed = j > from
+            && is_ascii_letter(content[from])
+            && content.get(j) == Some(&(b':' as u16))
+            && content.get(j + 1).is_some_and(|&c| is_ascii_letter(c));
+        if !prefixed {
+            i += 1;
+            continue;
+        }
+        j += 1;
+        while content
+            .get(j)
+            .is_some_and(|&c| is_name_char(c) || c == b'.' as u16 || c == b'_' as u16)
+        {
+            j += 1;
+        }
+        let name = lossy(&content[from..j]).to_ascii_lowercase();
+        let Some(gt) = find_unit(content, j, GT) else {
+            return;
+        };
+        if closing {
+            if let Some(k) = open.iter().rposition(|t| t.name == name) {
+                let tag = open.remove(k);
+                // What opened in it and did not end, ends with it.
+                done.extend(open.drain(k..).map(|t| (t, None)));
+                done.push((tag, Some(offset + gt + 1)));
+            }
+        } else {
+            let tag = Prefixed {
+                start: offset + i,
+                end: offset + gt,
+                name,
+                tag: lossy(&content[i..gt]),
+            };
+            if content[gt - 1] == SLASH {
+                let end = tag.end;
+                done.push((tag, Some(end)));
+            } else {
+                open.push(tag);
+            }
+        }
+        i = gt + 1;
+    }
+}
+
 /// The directives that repeat their element: Vue's, Angular's and
 /// Thymeleaf's loops. The others in [`DIRECTIVES`] leave it out or keep it.
 const LOOPS: &[&str] = &["v-for", "*ngfor", "th:each", "data-th-each"];
@@ -906,6 +1072,7 @@ pub(crate) fn templated_host(
     own: &[usize],
     text: &[(usize, usize)],
     is_part: &dyn Fn(usize) -> bool,
+    page: bool,
 ) -> Template {
     let mut out = Template::default();
     // Whether what stands at `at` is in a text of the host.
@@ -927,39 +1094,68 @@ pub(crate) fn templated_host(
     let (Some(&(first, _)), Some(&(_, last))) = (text.first(), text.last()) else {
         return out;
     };
-    // The syntax that nests, in the order of the text, to be matched below.
+    // The syntax that nests, to be matched below in the order of the text.
     let mut nesting: Vec<(usize, Nest)> = Vec::new();
+    // The tags with a prefix, as `<th:block>` or `<c:if>`, which are no
+    // elements in HTML and are read here, open across the texts.
+    let mut prefixed: Vec<Prefixed> = Vec::new();
+    let mut done: Vec<(Prefixed, Option<usize>)> = Vec::new();
     for &(a, b) in text {
         let content = &source[a..b];
-        // The braces of Razor's statements, which are no expressions.
+        let ends = brace_ends(content);
+        // The braces of Razor's statements, which are no expressions, and
+        // where each statement is, from its `@` to its last brace.
         let mut razor_braces: Vec<usize> = Vec::new();
+        let mut statements: Vec<(usize, usize)> = Vec::new();
+        let mut unclosed = false;
         for block in template_blocks(content) {
             let at = a + block.at;
             let mut adds = block.adds;
             if block.nest == Nest::Element {
                 out.decides = true;
             }
-            // Razor's statements are written with braces, and each brace is
-            // a branch, or the body of a loop.
+            // Razor's and Angular's statements are written with braces, and
+            // each brace is a branch, or the body of a loop. A branch after
+            // the first, as `} @else {` or Angular's `@case`, is read with
+            // the statement it is in.
             let is_razor = content[block.at] == b'@' as u16 && block.decides;
+            if is_razor
+                && block.nest == Nest::Mid
+                && statements
+                    .iter()
+                    .any(|&(f, t)| f < block.at && block.at < t)
+            {
+                continue;
+            }
             let branches = if is_razor {
-                razor_branches(content, block.at)
+                razor_branches(content, &ends, block.at)
             } else {
                 Vec::new()
             };
-            if let (Nest::Open(opens), false) = (block.nest, branches.is_empty()) {
+            if let (Nest::Open(opens), Some(&(_, end))) = (block.nest, branches.last()) {
                 let code = content.get(block.at + 1) == Some(&(b'{' as u16));
+                // Only one case of a switch runs, and C#'s `case 1:` is no
+                // brace of its own.
+                let switch =
+                    lossy(&content[block.at + 1..(block.at + 7).min(content.len())]) == "switch";
                 if code {
                     let (from, to) = branches[0];
                     adds = razor_code_adds(content, from, to);
                 }
-                for &(from, to) in &branches {
+                statements.push((block.at, end));
+                for (k, &(from, to)) in branches.iter().enumerate() {
                     razor_braces.push(from);
                     out.regions.push(Region {
                         from: a + from,
                         to: a + to,
-                        opens,
-                        together: !code && opens != Opens::Code,
+                        // `@empty` after a loop runs once, when it has
+                        // nothing to loop over.
+                        opens: if k > 0 && opens == Opens::Loop {
+                            Opens::Condition
+                        } else {
+                            opens
+                        },
+                        together: !code && !switch && opens != Opens::Code,
                     });
                 }
             } else if block.decides {
@@ -989,12 +1185,17 @@ pub(crate) fn templated_host(
                 nesting.push((a + at, Nest::Close));
                 continue;
             }
-            let end = brace_end(content, at).map_or(last, |e| a + e + 1);
+            let closes = ends.get(&at);
+            let end = closes.map_or(last, |e| a + e + 1);
             let absolute = a + at;
             let in_label = labels
                 .iter()
                 .any(|&m| nodes[m].end < absolute && absolute < nodes[m].close);
-            if content[at..(end - a).min(content.len())].contains(&LT) {
+            // What follows a brace that never closes is one region, from
+            // the first, as in `matched_regions`.
+            let known = closes.is_some() || !unclosed;
+            unclosed |= closes.is_none();
+            if known && content[at..(end - a).min(content.len())].contains(&LT) {
                 let looped = lossy(&content[at..(end - a).min(content.len())]).contains(".map(");
                 out.regions.push(Region {
                     from: absolute,
@@ -1005,22 +1206,94 @@ pub(crate) fn templated_host(
             }
             out.fills.push((absolute, in_label || in_text(absolute)));
         }
+        // On the page the server sent, no tag has a prefix left.
+        if !page {
+            prefixed_tags(content, a, &mut prefixed, &mut done);
+        }
+    }
+    done.extend(prefixed.into_iter().map(|tag| (tag, None)));
+    for (tag, close) in done {
+        let to = close.unwrap_or(last);
+        let within = |n: &usize| tag.end < nodes[*n].name_start && nodes[*n].name_start < to;
+        let mut inside = own.iter().copied().filter(within);
+        let inner = inside
+            .next()
+            .map(|first| (first, inside.next_back().unwrap_or(first)));
+        match tag.does() {
+            Does::Holds(opens, together) => out.regions.push(Region {
+                from: tag.start,
+                to,
+                opens,
+                together: together && close.is_some(),
+            }),
+            Does::Writes => out.fills.push((tag.start, in_text(tag.start))),
+            Does::WritesInstead => {
+                out.fills.push((tag.start, in_text(tag.start)));
+                out.placeholders.extend(inner);
+            }
+            Does::Hides => out.placeholders.extend(inner),
+            Does::Nothing => {}
+        }
     }
     out.regions.extend(matched_regions(&nesting, first, last));
     for &n in own {
         let node = &nodes[n];
         let attributes = &node.attributes;
-        if has_any(attributes, DIRECTIVES) {
+        let to = node.after.max(node.end + 1);
+        // A loop with a condition on the same element, as `th:each` with
+        // `th:if`, writes only the passes the condition lets through.
+        let looped = has_any(attributes, LOOPS);
+        let directives = attributes
+            .iter()
+            .filter(|a| DIRECTIVES.iter().any(|d| equals(&a.name, d)))
+            .count();
+        if directives > 0 {
             out.regions.push(Region {
                 from: node.name_start,
-                to: node.after.max(node.end + 1),
-                opens: if has_any(attributes, LOOPS) {
+                to,
+                opens: if looped {
                     Opens::Loop
                 } else {
                     Opens::Condition
                 },
-                together: true,
+                together: !looped || directives == 1,
             });
+        }
+        // Angular writes what is in an `<ng-template>` only where it is
+        // asked for, as the else of `*ngIf`.
+        if node.name == "ng-template" {
+            out.regions.push(Region {
+                from: node.name_start,
+                to,
+                opens: Opens::Apart,
+                together: false,
+            });
+        }
+        // `th:remove` takes away the mock-up of a natural template: the
+        // element and what is in it, only what is in it, or all but its
+        // first child. Its value from an expression may do either.
+        match attributes
+            .iter()
+            .find(|a| equals(&a.name, "th:remove") || equals(&a.name, "data-th-remove"))
+            .and_then(|a| a.value.as_ref())
+            .map(|v| lossy(v).trim().to_ascii_lowercase())
+            .as_deref()
+        {
+            Some("all") => out.placeholders.push((n, node.last)),
+            Some("body") if node.last > n => out.placeholders.push((n + 1, node.last)),
+            Some("all-but-first") if node.last > n => {
+                let second = nodes[n + 1].last + 1;
+                if second <= node.last {
+                    out.placeholders.push((second, node.last));
+                }
+            }
+            Some("tag" | "none" | "all-but-first" | "body") | None => {}
+            Some(_) => out.regions.push(Region {
+                from: node.name_start,
+                to,
+                opens: Opens::Condition,
+                together: true,
+            }),
         }
         // Markup in the element, as `th:insert` puts it, is its content, as
         // an include inside it would be (blind tester, 2026-12-18); in an
@@ -1056,14 +1329,14 @@ pub(crate) fn templated_text(source: &[u16], nodes: &[Node]) -> Template {
     let own: Vec<usize> = (0..nodes.len())
         .filter(|&n| !nodes[n].in_template)
         .collect();
-    templated_host(source, nodes, &own, &[(0, source.len())], &|_| false)
+    templated_host(source, nodes, &own, &[(0, source.len())], &|_| false, false)
 }
 
 /// The regions the syntax that nests gives, matched as the languages nest
 /// it, from the host's text between `first` and `last`. A branch runs from
 /// where it opens to the next branch or the end; a loop's body to its end.
-/// What opens and never closes runs to the end of the host, and its markup
-/// is not known to be together. A branch or an end with nothing open in the
+/// From the first that opens and never closes to the end of the host, the
+/// markup is not known to be together. A branch or an end with nothing open in the
 /// host belongs to a condition round the host, and everything in the host
 /// may then be left out.
 fn matched_regions(nesting: &[(usize, Nest)], first: usize, last: usize) -> Vec<Region> {
@@ -1071,7 +1344,10 @@ fn matched_regions(nesting: &[(usize, Nest)], first: usize, last: usize) -> Vec<
     // What is open: where its branch began, and what it is.
     let mut open: Vec<(usize, Opens)> = Vec::new();
     let mut outside = false;
-    for &(at, nest) in nesting {
+    // The blocks of the text come before Svelte's `{:else}` and `{/if}`.
+    let mut nesting = nesting.to_vec();
+    nesting.sort_by_key(|&(at, _)| at);
+    for (at, nest) in nesting {
         match nest {
             Nest::Open(opens) => open.push((at, opens)),
             Nest::Mid => match open.last_mut() {
@@ -1080,9 +1356,15 @@ fn matched_regions(nesting: &[(usize, Nest)], first: usize, last: usize) -> Vec<
                         from: *from,
                         to: at,
                         opens: *opens,
-                        together: *opens != Opens::Code,
+                        together: !matches!(*opens, Opens::Code | Opens::Apart),
                     });
                     *from = at;
+                    // The else of a loop runs once, when there is nothing to
+                    // loop over: Go's `{{else}}` after `{{range}}`, Django's
+                    // `{% empty %}`, Blade's `@empty`.
+                    if *opens == Opens::Loop {
+                        *opens = Opens::Condition;
+                    }
                 }
                 None => outside = true,
             },
@@ -1091,18 +1373,20 @@ fn matched_regions(nesting: &[(usize, Nest)], first: usize, last: usize) -> Vec<
                     from,
                     to: at,
                     opens,
-                    together: opens != Opens::Code,
+                    together: !matches!(opens, Opens::Code | Opens::Apart),
                 }),
                 None => outside = true,
             },
             Nest::Flat | Nest::Element => {}
         }
     }
-    for (from, opens) in open {
+    // From the first that does not close, nothing is known: one region,
+    // and not one in each of thousands (disproof, 2026-12-29).
+    if let Some(&(from, _)) = open.first() {
         out.push(Region {
             from,
             to: last,
-            opens,
+            opens: Opens::Code,
             together: false,
         });
     }
@@ -1132,7 +1416,12 @@ pub(crate) fn is_any_part<'a>(
     }
 }
 
-pub(crate) fn check_parts(source: &[u16], vocabulary: &Vocabulary, nodes: &[Node]) -> Vec<Finding> {
+pub(crate) fn check_parts(
+    source: &[u16],
+    vocabulary: &Vocabulary,
+    nodes: &[Node],
+    page: bool,
+) -> Vec<Finding> {
     // Only the hosts that have a part with `unique` can give a finding, and
     // only those that appear in the text.
     let unique = |parts: &[Part]| parts.iter().any(|p| p.unique);
@@ -1182,8 +1471,14 @@ pub(crate) fn check_parts(source: &[u16], vocabulary: &Vocabulary, nodes: &[Node
                 continue;
             };
             // An include adds, and never takes away a part written out.
-            let template =
-                templated_host(source, nodes, &own, &range, &is_any_part(nodes, h, &parsed));
+            let template = templated_host(
+                source,
+                nodes,
+                &own,
+                &range,
+                &is_any_part(nodes, h, &parsed),
+                page,
+            );
             if template.decides {
                 continue;
             }
@@ -1209,13 +1504,31 @@ pub(crate) fn check_parts(source: &[u16], vocabulary: &Vocabulary, nodes: &[Node
                     .collect();
                 // A part is a second one when it is on the page together with
                 // one before it: of two in one branch, or one written out and
-                // one in a condition, but not of one in each branch.
-                for (k, &n) in hits.iter().enumerate().skip(1) {
+                // one in a condition, but not of one in each branch. The
+                // chains of regions before it are kept, and each prefix of
+                // them, so that the regions are gone through once for each
+                // part, and not once for each two (disproof, 2026-12-29).
+                let mut before: HashSet<Vec<usize>> = HashSet::new();
+                let mut prefixes: HashSet<Vec<usize>> = HashSet::new();
+                for &n in &hits {
                     let node = &nodes[n];
-                    if !hits[..k]
+                    let chain = template.chain(node);
+                    let keeps =
+                        |c: &[usize]| c.last().is_none_or(|&r| template.regions[r].together);
+                    let apart = chain
                         .iter()
-                        .any(|&m| template.together(&nodes[m], node))
-                    {
+                        .any(|&r| template.regions[r].opens == Opens::Apart);
+                    let second = !apart
+                        && ((0..=chain.len())
+                            .any(|l| before.contains(&chain[..l]) && keeps(&chain[..l]))
+                            || (prefixes.contains(&chain) && keeps(&chain)));
+                    if !apart {
+                        for l in 0..=chain.len() {
+                            prefixes.insert(chain[..l].to_vec());
+                        }
+                        before.insert(chain);
+                    }
+                    if !second {
                         continue;
                     }
                     // Nested hosts with the same part, like the class and the
@@ -1369,6 +1682,40 @@ mod tests {
     }
 
     #[test]
+    fn parts_in_branches_are_gone_through_in_a_time_that_grows_with_their_square() {
+        // Each part was held against every part before it, and each time
+        // against every region: the cube of their number, so that 4000
+        // error texts in `{{if}}…{{else}}…{{end}}` in one field took minutes.
+        // And each `@if (x) {` that never closes gave a region to the end,
+        // inside each other (disproof, 2026-12-29).
+        let v = crate::manifest::for_tests();
+        for (file, piece) in [
+            ("a.tmpl", "{{if .A}}<p class=\"lt-error-text\">a</p>{{else}}<p class=\"lt-error-text\">b</p>{{end}}"),
+            ("a.cshtml", "@if (a) { <p class=\"lt-error-text\">a</p> } else { <p class=\"lt-error-text\">b</p> }"),
+            ("a.cshtml", "@if (a) { <p class=\"lt-error-text\">a</p>"),
+            ("a.tsx", "{a ? <p className=\"lt-error-text\">a</p> : <p className=\"lt-error-text\">b</p>}"),
+        ] {
+            let time = |n: usize| {
+                let source = utf16(&format!("<lt-field>{}</lt-field>", piece.repeat(n)));
+                let nodes = crate::references::tree(&source, Reading::of(file));
+                let started = std::time::Instant::now();
+                std::hint::black_box(check_parts(&source, &v, &nodes, false));
+                started.elapsed()
+            };
+            let (mut once, mut eight_times) = (std::time::Duration::MAX, std::time::Duration::MAX);
+            for _ in 0..2 {
+                once = once.min(time(100)).min(time(100));
+                eight_times = eight_times.min(time(800));
+            }
+            let growth = eight_times.as_secs_f64() / once.as_secs_f64();
+            assert!(
+                growth < 150.0,
+                "{file}: eight times the parts took {growth:.1} times as long: {once:?} and {eight_times:?}"
+            );
+        }
+    }
+
+    #[test]
     fn reads_every_selector_in_the_manifest() {
         let v = crate::manifest::for_tests();
         let selectors: Vec<&str> = v
@@ -1401,6 +1748,7 @@ mod tests {
             &utf16(html),
             &v,
             &crate::references::tree(&utf16(html), Reading::Template),
+            false,
         )
         .into_iter()
         .map(|f| f.message)
@@ -1452,6 +1800,7 @@ mod tests {
             &utf16(html),
             &v,
             &crate::references::tree(&utf16(html), Reading::Template),
+            false,
         );
         assert_eq!(found.len(), 1, "{found:?}");
     }

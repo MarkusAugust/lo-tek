@@ -221,6 +221,9 @@ pub(crate) enum Opens {
     Loop,
     /// Code, which can do either.
     Code,
+    /// Keeps it to write somewhere else, as a macro, a snippet or Go's
+    /// `{{define}}`: it is not on the page where it is written.
+    Apart,
 }
 
 /// The template syntax in the content, outside the values of its tags, in
@@ -251,7 +254,7 @@ pub(crate) fn template_blocks(t: &[u16]) -> Vec<Block> {
             [0x3c, 0x3f] => ("?>", in_php),           // <?
             [0x24, 0x7b] => ("}", |_| (true, false)), // ${…}
             [0x40, 0x28] => (")", |_| (true, false)), // Razor's @(…)
-            [0x7b, 0x23] => ("}", |_| (true, true)),  // {#…}
+            [0x7b, 0x23] => ("}", in_hash),           // {#…}
             _ => {
                 i += 1;
                 continue;
@@ -350,6 +353,10 @@ fn nest_of(open: [u16; 2], inner: &str) -> Nest {
                 .trim_start_matches(['-', '~'])
                 .trim_start();
             if let Some(rest) = text.strip_prefix('#') {
+                // `{{#*inline "x"}}` keeps a partial to write elsewhere.
+                if rest.starts_with('*') {
+                    return Nest::Open(Opens::Apart);
+                }
                 return loop_or(&first_word(rest, &[]), &["if", "unless", "with"], &["each"]);
             }
             if text.starts_with('/') {
@@ -370,6 +377,7 @@ fn nest_of(open: [u16; 2], inner: &str) -> Nest {
             match first_word(text, &[]).as_str() {
                 "if" | "with" => Nest::Open(Opens::Condition),
                 "range" => Nest::Open(Opens::Loop),
+                "define" => Nest::Open(Opens::Apart),
                 "else" => Nest::Mid,
                 "end" => Nest::Close,
                 "break" | "continue" => Nest::Flat,
@@ -379,6 +387,10 @@ fn nest_of(open: [u16; 2], inner: &str) -> Nest {
         [0x7b, 0x25] => match first_word(inner, &['-', '+', '~']).as_str() {
             "elif" | "elsif" | "else" | "empty" | "when" => Nest::Mid,
             w if w.starts_with("end") => Nest::Close,
+            // A macro, or what `capture` and a `set` with a body keep, is
+            // written where it is called.
+            "macro" | "capture" => Nest::Open(Opens::Apart),
+            "set" if !inner.contains('=') => Nest::Open(Opens::Apart),
             w => loop_or(
                 w,
                 &["if", "unless", "case", "with", "ifchanged"],
@@ -386,7 +398,13 @@ fn nest_of(open: [u16; 2], inner: &str) -> Nest {
             ),
         },
         [0x3c, 0x25] | [0x3c, 0x3f] => {
-            let code = inner.strip_prefix("php").unwrap_or(inner).trim();
+            // ERB's `<%- … -%>` trims the blanks round it.
+            let code = inner
+                .strip_prefix("php")
+                .unwrap_or(inner)
+                .trim()
+                .trim_matches('-')
+                .trim();
             if let Some(rest) = code.strip_prefix('}') {
                 return if first_word(rest, &[]).starts_with("else") {
                     Nest::Mid
@@ -399,9 +417,26 @@ fn nest_of(open: [u16; 2], inner: &str) -> Nest {
                 w if w.starts_with("end") => Nest::Close,
                 "if" | "unless" | "switch" => Nest::Open(Opens::Condition),
                 "for" | "foreach" | "while" | "until" | "do" => Nest::Open(Opens::Loop),
-                _ if code.contains(".each") || code.ends_with(" do") || code.contains(" do |") => {
-                    Nest::Open(Opens::Loop)
+                // A block in Ruby: a loop when it is one of the methods that
+                // loop, kept for elsewhere with `content_for`, and code
+                // otherwise, as `form_with … do |f|`.
+                _ if ruby_block(code) => {
+                    if [
+                        ".each", ".times", ".map", ".upto", ".downto", ".step", "loop do",
+                    ]
+                    .iter()
+                    .any(|w| code.contains(w))
+                    {
+                        Nest::Open(Opens::Loop)
+                    } else if ["content_for", "capture", "provide"]
+                        .contains(&first_word(code, &[]).as_str())
+                    {
+                        Nest::Open(Opens::Apart)
+                    } else {
+                        Nest::Open(Opens::Code)
+                    }
                 }
+                _ if code.contains(".each") => Nest::Open(Opens::Loop),
                 _ => Nest::Open(Opens::Code),
             }
         }
@@ -409,6 +444,9 @@ fn nest_of(open: [u16; 2], inner: &str) -> Nest {
             // A Jinja comment, `{# … #}`, ends with `#`.
             if inner.trim_end().ends_with('#') {
                 return Nest::Flat;
+            }
+            if first_word(inner, &[]) == "snippet" {
+                return Nest::Open(Opens::Apart);
             }
             loop_or(&first_word(inner, &[]), &["if", "await", "key"], &["each"])
         }
@@ -490,13 +528,22 @@ fn in_braces(inner: &str) -> (bool, bool) {
     if text.starts_with("/*") || text.starts_with('!') {
         return (false, false);
     }
-    if text.starts_with('#') || text.starts_with('/') || text.starts_with('^') {
-        return (true, true);
+    // A condition, a loop and their ends write nothing, nor what keeps
+    // markup for elsewhere; another block, as a partial block `{{#> x}}`
+    // or a helper of the app's own, can write.
+    if let Some(rest) = text.strip_prefix('#') {
+        let word = first_word(rest, &[]);
+        let writes =
+            !rest.starts_with('*') && !["if", "unless", "each", "with"].contains(&word.as_str());
+        return (writes, true);
+    }
+    if text.starts_with('/') || text.starts_with('^') {
+        return (false, true);
     }
     match first_word(text, &[]).as_str() {
-        "if" | "else" | "end" | "range" | "with" | "block" | "define" | "break" | "continue" => {
-            (false, true)
-        }
+        "if" | "else" | "end" | "range" | "with" | "define" | "break" | "continue" => (false, true),
+        // Go's `{{block "x" .}}` writes the template of that name.
+        "block" => (true, true),
         _ => (true, false),
     }
 }
@@ -510,9 +557,11 @@ fn in_statement(inner: &str) -> (bool, bool) {
         "include" | "render" | "csrf_token" | "static" | "url" | "trans" | "translate" => {
             (true, false)
         }
+        "set" if !inner.contains('=') => (false, true),
         "set" | "import" | "from" | "do" | "comment" | "endcomment" => (false, false),
-        "if" | "elif" | "elsif" | "else" | "endif" | "unless" | "endunless" | "for" | "endfor"
-        | "empty" | "case" | "when" | "endcase" => (false, true),
+        "if" | "elif" | "elsif" | "else" | "unless" | "for" | "empty" | "case" | "when"
+        | "macro" | "capture" => (false, true),
+        w if w.starts_with("end") => (false, true),
         _ => (true, true),
     }
 }
@@ -522,15 +571,64 @@ fn in_statement(inner: &str) -> (bool, bool) {
 /// `<%@ include %>` writes another file and its other directives nothing,
 /// and anything else is code, which can do both.
 fn in_scriptlet(inner: &str) -> (bool, bool) {
-    if inner.starts_with('=') || inner.starts_with('-') {
+    if inner.starts_with('-') && controls(inner.trim_matches('-')) {
+        (false, true)
+    } else if inner.starts_with('=') || inner.starts_with('-') {
         (true, false)
     } else if inner.starts_with('#') {
         (false, false)
     } else if let Some(directive) = inner.strip_prefix('@') {
         (first_word(directive, &[]) == "include", false)
+    } else if controls(inner) {
+        (false, true)
     } else {
         (true, true)
     }
+}
+
+/// Whether code in `<% … %>` or `<?php … ?>` is a condition, a loop, a
+/// branch or an end, which writes nothing itself: ERB's `if`, `each … do`
+/// and `end`, JSP's `if (x) {` and `}`, PHP's `if (…):` and `endif`. ERB's
+/// `<%- if a -%>` trims the blanks round it, and EJS' `<%-` writes, but
+/// never an `if`.
+fn controls(code: &str) -> bool {
+    let code = code.trim().trim_matches('-').trim();
+    code.starts_with('}')
+        || ruby_block(code)
+        || matches!(
+            first_word(code, &[]).as_str(),
+            "if" | "unless"
+                | "else"
+                | "elsif"
+                | "elseif"
+                | "for"
+                | "foreach"
+                | "while"
+                | "until"
+                | "switch"
+                | "case"
+                | "when"
+                | "default"
+        )
+        || first_word(code, &[]).starts_with("end")
+}
+
+/// Whether Ruby's code opens a block, as `items.each do |item|`.
+fn ruby_block(code: &str) -> bool {
+    let code = code.trim().trim_matches('-').trim();
+    code.ends_with(" do") || code.contains(" do |")
+}
+
+/// What `{#…}` does: Svelte's `{#if}`, `{#each}`, `{#await}` and `{#key}`
+/// decide, and `{#snippet}` keeps markup for elsewhere, all of them writing
+/// nothing; a Jinja comment, `{# … #}`, does nothing.
+fn in_hash(inner: &str) -> (bool, bool) {
+    if inner.trim_end().ends_with('#') {
+        return (false, false);
+    }
+    let writes =
+        !["if", "each", "await", "key", "snippet"].contains(&first_word(inner, &[]).as_str());
+    (writes, true)
 }
 
 /// What `<? … ?>` does: `<?=` writes an expression, as do PHP's `include`,
@@ -542,6 +640,7 @@ fn in_php(inner: &str) -> (bool, bool) {
     let code = inner.strip_prefix("php").unwrap_or(inner);
     match first_word(code, &[]).as_str() {
         "include" | "include_once" | "require" | "require_once" | "echo" | "print" => (true, false),
+        _ if controls(code) => (false, true),
         _ => (true, true),
     }
 }
@@ -1698,7 +1797,8 @@ fn has_tag(t: &[u16], name: &str) -> bool {
 /// Razor also `<component type=… />`, and in any template what
 /// [`crate::parts::fills_from_elsewhere`] knows, as Razor's `<partial>`.
 /// Where a compiler reads the tags, an expression, as
-/// `{children}`, is one too. An expression in a `<label>` is its text. On the
+/// `{children}`, is one too, but not Svelte's blocks, which only decide. An
+/// expression in a `<label>` is its text. On the
 /// page the server sent, an element is what it is.
 fn has_unknown_markup(content: &[u16], reading: Reading) -> bool {
     let mut ends = TagEnds::default();
@@ -1747,7 +1847,12 @@ fn has_unknown_markup(content: &[u16], reading: Reading) -> bool {
             i = tag_end.map_or(end.max(i + 1), |e| e + 1);
             continue;
         }
-        if c == b'{' as u16 && reading.compiled() && !label {
+        // Svelte's `{#if}`, `{:else}` and `{/if}`, and a comment in JSX,
+        // `{/* … */}`, write nothing themselves.
+        let control = content
+            .get(i + 1)
+            .is_some_and(|&n| n == b'#' as u16 || n == b':' as u16 || n == SLASH);
+        if c == b'{' as u16 && reading.compiled() && !label && !control {
             return true;
         }
         i += 1;
@@ -2731,6 +2836,7 @@ fn check_own_text(
             &own,
             &text,
             &crate::parts::is_any_part(nodes, h, &parsed),
+            reading.page(),
         );
         let filled = template.can_give_a_part();
         // What another file or `th:text` takes the place of is not on the
@@ -2897,8 +3003,15 @@ fn check_needed_parts(
         let parsed: Vec<_> = element.parts.iter().map(|p| parse(&p.selector)).collect();
         if own.is_empty()
             || (tag != "lt-suggestion" && to_come.in_host(nodes, h))
-            || templated_host(source, nodes, &own, &text, &is_any_part(nodes, h, &parsed))
-                .can_give_a_part()
+            || templated_host(
+                source,
+                nodes,
+                &own,
+                &text,
+                &is_any_part(nodes, h, &parsed),
+                reading.page(),
+            )
+            .can_give_a_part()
             || has_unknown_markup(&content, reading)
         {
             continue;
@@ -3214,7 +3327,12 @@ pub fn diagnose_visible(
             findings.extend(crate::wiring::loop_ids(&source, &nodes));
         }
         if ours {
-            findings.extend(crate::parts::check_parts(&source, vocabulary, &nodes));
+            findings.extend(crate::parts::check_parts(
+                &source,
+                vocabulary,
+                &nodes,
+                reading.page(),
+            ));
             findings.extend(crate::parts::check_part_values(
                 &source, vocabulary, &nodes, styles,
             ));

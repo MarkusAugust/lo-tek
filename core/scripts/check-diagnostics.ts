@@ -2695,6 +2695,33 @@ cases.push(
     count: 1,
     rule: "control-without-wiring",
   },
+  {
+    name: "the else of a loop is written once",
+    html: `<ul>{{range .Items}}<li>{{.}}</li>{{else}}<li><input class="lt-input" aria-label="Item" id="first-item"></li>{{end}}</ul>`,
+    count: 0,
+  },
+  {
+    name: "a mock-up th:remove takes away is not a second error text",
+    html: `<lt-field><label class="lt-label" for="a">N</label><input class="lt-input" id="a"><p class="lt-error-text" th:errors="*{a}">E</p><p class="lt-error-text" th:remove="all">Mock</p></lt-field>`,
+    count: 0,
+  },
+  {
+    name: "an error text in a condition in a branch is on the page with the branch",
+    html: `<lt-field><label class="lt-label" for="a">N</label><input class="lt-input" id="a">{{if .A}}<p class="lt-error-text">One</p>{{if .B}}<p class="lt-error-text">Two</p>{{end}}{{end}}</lt-field>`,
+    count: 1,
+    rule: "part-repeated",
+  },
+  {
+    name: "a label whose asp-for is another field's",
+    html: `<lt-field><label class="lt-label" asp-for="Name">Name</label><input class="lt-input" asp-for="Email" /></lt-field>`,
+    count: 1,
+    rule: "control-without-wiring",
+  },
+  {
+    name: "a tag from a library can give the label",
+    html: `<form><lt-field><form:label path="email">Email</form:label><input class="lt-input"></lt-field></form>`,
+    count: 0,
+  },
 )
 
 for (const c of cases) {

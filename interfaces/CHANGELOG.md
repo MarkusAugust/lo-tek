@@ -151,7 +151,12 @@ look generated. What to do is said in each.
   what it can write. A label round its field with `for` at another id is
   found, and so is a label whose `for` is not the id `asp-for` or
   `th:field` writes, as `Address_Street` for `Address.Street`, or
-  `newsletter1` on a checkbox. `field-without-label` and
+  `newsletter1` on a checkbox, also where `asp-for` on the label writes it.
+  The else of a loop, a mock-up `th:remove` takes away, an
+  `<ng-template>`, a macro, a snippet and `content_for` are not read as on
+  the page beside the rest, and the tags with a prefix, as
+  `<th:block th:if>`, `<c:when>` and `<form:label>`, are read as what they
+  do. `field-without-label` and
   `tabs-without-tabs` report an `<lt-field>` with no label and an
   `<lt-tabs>` with no tabs, as the components warn, in a template only
   where nothing can give the part, and `duplicate-id` an id written as it

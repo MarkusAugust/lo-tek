@@ -131,8 +131,14 @@ pub(crate) fn check_names(
             let own = host_content(source, nodes, h, &is_host);
             let mut template = Template::default();
             if let Some((own, range)) = &own {
-                template =
-                    templated_host(source, nodes, own, range, &is_any_part(nodes, h, &parsed));
+                template = templated_host(
+                    source,
+                    nodes,
+                    own,
+                    range,
+                    &is_any_part(nodes, h, &parsed),
+                    reading.page(),
+                );
                 // The template decides the element itself: no rule judges
                 // it, WAI-ARIA's below neither. A condition or a loop only
                 // decides whether what it holds is there.

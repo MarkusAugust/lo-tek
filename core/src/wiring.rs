@@ -273,6 +273,29 @@ fn templated_node(node: &Node) -> bool {
         .any(|a| is_templated(&a.name) || a.value.as_deref().is_some_and(is_templated))
 }
 
+/// Whether the tag has template syntax outside its values, which can write
+/// any attribute: `<input <?php echo $attrs; ?>>`, `<input <%= attrs %>>`,
+/// Blade's `{{ $attributes }}` or Razor's `@attributes`.
+fn syntax_in_tag(source: &[u16], node: &Node) -> bool {
+    let tag = &source[node.name_end.min(node.end)..node.end];
+    let mut quote: Option<u16> = None;
+    for (k, &c) in tag.iter().enumerate() {
+        match quote {
+            Some(q) if c == q => quote = None,
+            Some(_) => {}
+            None if c == b'"' as u16 || c == b'\'' as u16 => quote = Some(c),
+            None if c == b'@' as u16 || c == b'{' as u16 || c == b'$' as u16 => return true,
+            None if c == LT
+                && matches!(tag.get(k + 1), Some(&n) if n == b'?' as u16 || n == b'%' as u16) =>
+            {
+                return true;
+            }
+            None => {}
+        }
+    }
+    false
+}
+
 /// Whether the attribute is there in some form, bound or written out.
 fn has_attribute(node: &Node, name: &str) -> bool {
     attribute(&node.attributes, name).is_some()
@@ -337,6 +360,11 @@ impl<'a> Page<'a> {
             if node.name == "label" {
                 if let Some(target) = non_empty(node, "for") {
                     label_for.entry(decode(target)).or_insert(n);
+                } else if let Some(model) = model_id(node).filter(|_| value(node, "for").is_none())
+                {
+                    // `asp-for` on a label writes `for` with the id it
+                    // writes on the field.
+                    label_for.entry(utf16(&model.id)).or_insert(n);
                 }
             }
         }
@@ -376,7 +404,14 @@ fn each_host(
         if decided(&nodes[h], &[]) {
             continue;
         }
-        let template = templated_host(source, nodes, &own, &range, &is_any_part(nodes, h, &parsed));
+        let template = templated_host(
+            source,
+            nodes,
+            &own,
+            &range,
+            &is_any_part(nodes, h, &parsed),
+            page_mode,
+        );
         if template.decides {
             continue;
         }
@@ -606,12 +641,15 @@ impl Host<'_> {
         {
             return None;
         }
-        // A label with a bound `for`, like `:for` or `asp-for`, one with
-        // template syntax in it, like `for="{{ .ID }}"`, or a spread, points
-        // at something only the server knows.
+        // A label with a bound `for`, like `:for`, an `asp-for` that is no
+        // plain path in the model, one with template syntax in it, like
+        // `for="{{ .ID }}"`, or a spread, points at something only the
+        // server knows.
         if labels.iter().any(|&l| {
             bound(&nodes[l], "for")
-                || value(&nodes[l], "asp-for").is_some()
+                || (value(&nodes[l], "asp-for").is_some()
+                    && value(&nodes[l], "for").is_none()
+                    && model_id(&nodes[l]).is_none())
                 || plain_value(&nodes[l], "for").is_some_and(|v| is_templated_value(v))
                 || spread_may_give(&nodes[l], "for")
         }) {
@@ -1159,7 +1197,34 @@ impl Host<'_> {
             let enclosed = crate::references::ancestors(nodes, self.h)
                 .skip(1)
                 .any(|a| FLOW.contains(&nodes[a].name.as_str()));
-            if !enclosed {
+            // Another file in place of the host or round it, as
+            // `th:replace`; markup the server or a script loads into the
+            // host, as htmx's `hx-trigger="load"` or Datastar's
+            // `data-on-load`; and syntax in the control's tag, which can
+            // write its `aria-label`, as `<?php echo $attrs; ?>` or Blade's
+            // `{{ $attributes }}`, or a binding of it, as Angular's
+            // `[ariaLabel]` (disproof, 2026-12-29).
+            let replaced = crate::references::ancestors(nodes, self.h)
+                .any(|a| crate::parts::fills_from_elsewhere(&nodes[a].name, &nodes[a].attributes));
+            let loads = self.own.iter().any(|&o| {
+                nodes[o].attributes.iter().any(|a| {
+                    let name = lossy(&a.name).to_ascii_lowercase();
+                    (name == "hx-trigger"
+                        && a.value.as_ref().is_some_and(|v| contains_ci(v, "load")))
+                        || name.starts_with("data-on-load")
+                        || name.starts_with("data-on:load")
+                        || name.starts_with("data-init")
+                })
+            });
+            let bound = control.attributes.iter().any(|a| {
+                let name: String = lossy(&a.name)
+                    .chars()
+                    .filter(char::is_ascii_alphabetic)
+                    .collect::<String>()
+                    .to_ascii_lowercase();
+                name.contains("arialabel")
+            });
+            if !enclosed || replaced || loads || bound || syntax_in_tag(self.source, control) {
                 return None;
             }
         }
