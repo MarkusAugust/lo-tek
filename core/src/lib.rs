@@ -2325,8 +2325,7 @@ mod tests {
         }
         // A condition only decides whether the label is there: when it is,
         // it is the field's, and further in (the owner, 2026-12-29).
-        let conditional =
-            r#"<lt-field>{% if a %}<div><label for="a">N</label></div>{% endif %}<input id="a"></lt-field>"#;
+        let conditional = r#"<lt-field>{% if a %}<div><label for="a">N</label></div>{% endif %}<input id="a"></lt-field>"#;
         assert_eq!(found(conditional, false).len(), 1, "{conditional}");
     }
 
@@ -2459,7 +2458,9 @@ mod tests {
         // branch without disabled the field can be used (the owner,
         // 2026-12-29).
         assert_eq!(
-            rules(r#"<lt-field disabled><label for="a">N</label>{% if a %}<input class="lt-input" id="a">{% else %}<input class="lt-input" id="a" disabled>{% endif %}</lt-field>"#),
+            rules(
+                r#"<lt-field disabled><label for="a">N</label>{% if a %}<input class="lt-input" id="a">{% else %}<input class="lt-input" id="a" disabled>{% endif %}</lt-field>"#
+            ),
             ["disabled-not-on-control"]
         );
         // A bound host is quiet because the template decides, not because

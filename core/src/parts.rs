@@ -306,6 +306,29 @@ fn matches_at(nodes: &[Node], n: usize, host: usize, c: &Complex, k: usize) -> b
     }
 }
 
+/// The attributes a selector asks about, `class` for a class: what a spread
+/// or a binding can give a node, so that only the page says whether it is
+/// the part.
+fn asked(list: &[Complex]) -> Vec<String> {
+    fn of(t: &Test, out: &mut Vec<String>) {
+        match t {
+            Test::Class(_) => out.push("class".into()),
+            Test::Attribute(name, _) => out.push(name.clone()),
+            Test::Not(inner) => inner.iter().for_each(|t| of(t, out)),
+            Test::Tag(_) | Test::Scope => {}
+        }
+    }
+    let mut out = Vec::new();
+    for c in list {
+        for t in c.compounds.iter().flatten() {
+            of(t, &mut out);
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
 pub(crate) fn matches(nodes: &[Node], n: usize, host: usize, list: &[Complex]) -> bool {
     list.iter()
         .any(|c| matches_at(nodes, n, host, c, c.compounds.len() - 1))
@@ -436,7 +459,10 @@ fn razor_branches(content: &[u16], at: usize) -> Vec<(usize, usize)> {
     };
     // The word, and the parenthesis after it.
     let after_parenthesis = |mut i: usize| {
-        while content.get(i).is_some_and(|&c| c < 128 && (c as u8).is_ascii_alphanumeric()) {
+        while content
+            .get(i)
+            .is_some_and(|&c| c < 128 && (c as u8).is_ascii_alphanumeric())
+        {
             i += 1;
         }
         i = skip_spaces(i);
@@ -462,8 +488,8 @@ fn razor_branches(content: &[u16], at: usize) -> Vec<(usize, usize)> {
         return out;
     };
     loop {
-        let opens = content.get(i) == Some(&(b'{' as u16))
-            && content.get(i + 1) != Some(&(b'{' as u16));
+        let opens =
+            content.get(i) == Some(&(b'{' as u16)) && content.get(i + 1) != Some(&(b'{' as u16));
         if !opens {
             return out;
         }
@@ -496,9 +522,17 @@ fn razor_branches(content: &[u16], at: usize) -> Vec<(usize, usize)> {
 /// is read as nodes. Other code writes nothing (blind tester, 2026-12-18).
 fn razor_code_adds(content: &[u16], from: usize, to: usize) -> bool {
     let code = lossy(&content[from..to]);
-    ["Render", "Partial", "Html.", "Component", "Write", "@:", "await"]
-        .iter()
-        .any(|w| code.contains(w))
+    [
+        "Render",
+        "Partial",
+        "Html.",
+        "Component",
+        "Write",
+        "@:",
+        "await",
+    ]
+    .iter()
+    .any(|w| code.contains(w))
 }
 
 /// The elements whose content is a text, where what the template puts in is
@@ -875,9 +909,20 @@ pub(crate) fn templated_host(
 ) -> Template {
     let mut out = Template::default();
     // Whether what stands at `at` is in a text of the host.
+    let texts: Vec<usize> = own
+        .iter()
+        .copied()
+        .filter(|&m| is_text(&nodes[m]))
+        .collect();
+    let labels: Vec<usize> = own
+        .iter()
+        .copied()
+        .filter(|&m| nodes[m].name == "label")
+        .collect();
     let in_text = |at: usize| {
-        own.iter()
-            .any(|&m| nodes[m].end < at && at < nodes[m].close && is_text(&nodes[m]))
+        texts
+            .iter()
+            .any(|&m| nodes[m].end < at && at < nodes[m].close)
     };
     let (Some(&(first, _)), Some(&(_, last))) = (text.first(), text.last()) else {
         return out;
@@ -946,9 +991,9 @@ pub(crate) fn templated_host(
             }
             let end = brace_end(content, at).map_or(last, |e| a + e + 1);
             let absolute = a + at;
-            let in_label = own.iter().any(|&m| {
-                nodes[m].end < absolute && absolute < nodes[m].close && nodes[m].name == "label"
-            });
+            let in_label = labels
+                .iter()
+                .any(|&m| nodes[m].end < absolute && absolute < nodes[m].close);
             if content[at..(end - a).min(content.len())].contains(&LT) {
                 let looped = lossy(&content[at..(end - a).min(content.len())]).contains(".map(");
                 out.regions.push(Region {
@@ -1002,6 +1047,16 @@ pub(crate) fn templated_host(
         }
     }
     out
+}
+
+/// What the template does to the markup of the whole text, as
+/// [`templated_host`] reads a host's: the regions it may leave out or
+/// repeat, outside any `<template>`.
+pub(crate) fn templated_text(source: &[u16], nodes: &[Node]) -> Template {
+    let own: Vec<usize> = (0..nodes.len())
+        .filter(|&n| !nodes[n].in_template)
+        .collect();
+    templated_host(source, nodes, &own, &[(0, source.len())], &|_| false)
 }
 
 /// The regions the syntax that nests gives, matched as the languages nest
@@ -1139,10 +1194,18 @@ pub(crate) fn check_parts(source: &[u16], vocabulary: &Vocabulary, nodes: &[Node
                 let Some(list) = &parsed[k] else {
                     continue;
                 };
+                // Not a node a spread or a binding may make another, as
+                // `<input {...suggestion.value}>`, which gives type="hidden".
+                let names = asked(list);
+                let names: Vec<&str> = names.iter().map(String::as_str).collect();
                 let hits: Vec<usize> = own
                     .iter()
                     .copied()
-                    .filter(|&n| !template.is_placeholder(n) && matches(nodes, n, h, list))
+                    .filter(|&n| {
+                        !template.is_placeholder(n)
+                            && matches(nodes, n, h, list)
+                            && !crate::diagnose::may_be_given(&nodes[n], &names)
+                    })
                     .collect();
                 // A part is a second one when it is on the page together with
                 // one before it: of two in one branch, or one written out and

@@ -140,6 +140,22 @@ look generated. What to do is said in each.
   and the line under it mark it, and its weight is that of the others.
   The row no longer moves at registration either, when the address points
   into a panel and no tab is marked until then.
+- **`lotek check` reads what a condition or a loop holds in a template.**
+  A condition, a loop or a Thymeleaf attribute anywhere in a component,
+  `th:text` and `th:if` too, turned off every finding for it, and an
+  include of one part, as `th:replace`, hid the faults in the parts written
+  out beside it. Now a condition or a loop only decides whether its markup
+  is there: a label with the wrong `for` is found inside it and beside it,
+  and two error texts are two unless they are in different branches, in
+  every language, JSX with `className` too. Razor's `@{ … }` silences only
+  what it can write. A label round its field with `for` at another id is
+  found, and so is a label whose `for` is not the id `asp-for` or
+  `th:field` writes, as `Address_Street` for `Address.Street`, or
+  `newsletter1` on a checkbox. `field-without-label` and
+  `tabs-without-tabs` report an `<lt-field>` with no label and an
+  `<lt-tabs>` with no tabs, as the components warn, in a template only
+  where nothing can give the part, and `duplicate-id` an id written as it
+  is in the body of a loop.
 - **`lotek check` judges an empty error text as `trim()` does.** An
   `.lt-error-text` holding only U+FEFF was taken as text, and one holding
   only U+0085 as empty, the other way round from the browser.

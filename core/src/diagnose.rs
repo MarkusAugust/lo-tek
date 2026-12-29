@@ -345,7 +345,10 @@ fn nest_of(open: [u16; 2], inner: &str) -> Nest {
     };
     match open {
         [0x7b, 0x7b] => {
-            let text = inner.trim_start().trim_start_matches(['-', '~']).trim_start();
+            let text = inner
+                .trim_start()
+                .trim_start_matches(['-', '~'])
+                .trim_start();
             if let Some(rest) = text.strip_prefix('#') {
                 return loop_or(&first_word(rest, &[]), &["if", "unless", "with"], &["each"]);
             }
@@ -353,7 +356,12 @@ fn nest_of(open: [u16; 2], inner: &str) -> Nest {
                 return Nest::Close;
             }
             if let Some(rest) = text.strip_prefix('^') {
-                return if rest.trim_end().trim_end_matches(['-', '~']).trim().is_empty() {
+                return if rest
+                    .trim_end()
+                    .trim_end_matches(['-', '~'])
+                    .trim()
+                    .is_empty()
+                {
                     Nest::Mid
                 } else {
                     Nest::Open(Opens::Condition)
@@ -371,7 +379,11 @@ fn nest_of(open: [u16; 2], inner: &str) -> Nest {
         [0x7b, 0x25] => match first_word(inner, &['-', '+', '~']).as_str() {
             "elif" | "elsif" | "else" | "empty" | "when" => Nest::Mid,
             w if w.starts_with("end") => Nest::Close,
-            w => loop_or(w, &["if", "unless", "case", "with", "ifchanged"], &["for", "tablerow"]),
+            w => loop_or(
+                w,
+                &["if", "unless", "case", "with", "ifchanged"],
+                &["for", "tablerow"],
+            ),
         },
         [0x3c, 0x25] | [0x3c, 0x3f] => {
             let code = inner.strip_prefix("php").unwrap_or(inner).trim();
@@ -2760,7 +2772,7 @@ fn check_own_text(
 /// of them. Then only the page says whether the node is the part. Template
 /// syntax in another value, as `th:text="${hint}"`, gives none of them, and
 /// once silenced the rule for the whole host (blind tester, 2026-12-17).
-fn may_be_given(node: &crate::references::Node, names: &[&str]) -> bool {
+pub(crate) fn may_be_given(node: &crate::references::Node, names: &[&str]) -> bool {
     spread(&node.attributes)
         || node.attributes.iter().any(|a| {
             names.iter().any(|&name| may_write(a, name))
@@ -2784,8 +2796,9 @@ fn seconds(value: &[u16]) -> Option<f64> {
     (n.is_finite() && n >= 0.0).then_some(n)
 }
 
-/// What `<lt-dialog>`, `<lt-popover>` and `<lt-suggestion>` cannot work
-/// without, a field and a list in a suggestion among them, found in the
+/// What `<lt-dialog>`, `<lt-popover>`, `<lt-suggestion>` and `<lt-tabs>`
+/// cannot work without, a field and a list in a suggestion and the tabs
+/// among them, found in the
 /// host's own nodes as the component finds its parts,
 /// and a `<lt-session-timeout>` whose warning cannot come before the session
 /// ends. Each component says the same in the console: these are the faults
@@ -2818,6 +2831,7 @@ fn check_needed_parts(
             "lt-popover",
             "lt-suggestion",
             "lt-session-timeout",
+            "lt-tabs",
         ]
         .contains(&tag)
         {
@@ -2920,6 +2934,18 @@ fn check_needed_parts(
                         "suggestion-without-list",
                         format!(
                             "<{tag}> found no list: neither a [role=\"listbox\"] nor a .lt-suggestion__list. The options cannot be shown, filtered or chosen with the keyboard. Write the list in the field, as lt.suggestion() gives it."
+                        ),
+                    ));
+                }
+            }
+            "lt-tabs" => {
+                // As the component finds its tabs: links to a panel in the
+                // tab list, or links with role="tab".
+                if part("tab").is_empty() && !unsure(&["role", "class", "href"]) {
+                    findings.push(warn(
+                        "tabs-without-tabs",
+                        format!(
+                            "<{tag}> found no tabs. The tab list needs a .lt-tabs__list with links to the panels, such as <a href=\"#attachments\">; without them a screen reader says \"link\" where it should say \"tab, 2 of 3, selected\", and the arrow keys do nothing. Write the tab list in <{tag}>, as lt.tabs() gives it."
                         ),
                     ));
                 }
@@ -3184,6 +3210,9 @@ pub fn diagnose_visible(
         findings.extend(crate::duplicates::check_duplicates(
             &source, &nodes, reading,
         ));
+        if !reading.page() {
+            findings.extend(crate::wiring::loop_ids(&source, &nodes));
+        }
         if ours {
             findings.extend(crate::parts::check_parts(&source, vocabulary, &nodes));
             findings.extend(crate::parts::check_part_values(

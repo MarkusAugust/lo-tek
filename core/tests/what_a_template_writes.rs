@@ -592,6 +592,11 @@ fn a_condition_or_a_loop_does_not_hide_a_fault_in_what_it_holds() {
     ] {
         reports(file, html, "part-repeated");
     }
+    // A spread can make a field hidden, and no part.
+    clean(
+        "a.tsx",
+        "<lt-suggestion ref={ref}><label {...s.label}>B</label><input {...s.control} name=\"t\" /><input {...s.value} name=\"b\" /><ul {...s.list}><li>A</li></ul></lt-suggestion>",
+    );
     // The body of a condition is read as markup: no control is no control.
     reports(
         "a.tmpl",
@@ -662,3 +667,194 @@ fn an_include_in_place_of_a_part_does_not_hide_the_others() {
     );
 }
 
+/// A label that wraps its field, with `for` at another id: `for` wins, and
+/// the field has no label, as the component warns.
+#[test]
+fn a_label_around_its_field_with_for_at_another_id() {
+    for (file, html) in [
+        ("a.html", "<lt-field><label for=\"x\">N <input id=\"a\"></label></lt-field>"),
+        ("a.html", "<lt-field><label for=\"x\">N <input></label></lt-field>"),
+        ("page", "<lt-field><label for=\"x\">N <input id=\"a\"></label></lt-field><input id=\"x\" aria-label=\"X\">"),
+    ] {
+        reports(file, html, "control-without-wiring");
+    }
+    let message = found(
+        "a.html",
+        "<lt-field><label for=\"x\">N <input id=\"a\"></label></lt-field>",
+    )
+    .into_iter()
+    .find(|f| f.rule == "control-without-wiring")
+    .unwrap()
+    .message;
+    assert!(message.contains("wraps the field"), "{message}");
+    for (file, html) in [
+        (
+            "a.html",
+            "<lt-field><label for=\"a\">N <input id=\"a\"></label></lt-field>",
+        ),
+        (
+            "a.html",
+            "<lt-field><label for=\"&#97;\">N <input id=\"a\"></label></lt-field>",
+        ),
+        (
+            "a.html",
+            "<lt-field><label for=\"{{ .ID }}\">N <input id=\"a\"></label></lt-field>",
+        ),
+        (
+            "a.html",
+            "<lt-field><label :for=\"id\">N <input id=\"a\"></label></lt-field>",
+        ),
+        (
+            "a.html",
+            "<lt-field><label for=\"x\">N <input :id=\"id\"></label></lt-field>",
+        ),
+    ] {
+        let all = rules(file, html);
+        assert!(
+            !all.contains(&"control-without-wiring"),
+            "{file}: {html}\n{all:?}"
+        );
+    }
+}
+
+/// `asp-for` and `th:field` write the field's id from the model's name,
+/// and a label's `for` can be compared with it. ASP.NET Core replaces a
+/// dot and a bracket with `_`; Thymeleaf takes the brackets out and gives a
+/// checkbox and a radio button a number.
+#[test]
+fn the_id_from_the_model_is_compared_with_for() {
+    for (file, html) in [
+        ("a.cshtml", "<lt-field><label for=\"Address.Street\">S</label><input asp-for=\"Address.Street\" /></lt-field>"),
+        ("a.cshtml", "<lt-field><label for=\"Street\">S</label><input asp-for=\"Address.Street\" /></lt-field>"),
+        ("a.cshtml", "<lt-field><label for=\"Items[0].Name\">S</label><input asp-for=\"Items[0].Name\" /></lt-field>"),
+        ("a.html", "<lt-field><label for=\"newsletter\">N</label><input type=\"checkbox\" th:field=\"*{newsletter}\"></lt-field>"),
+        ("a.html", "<lt-field><label for=\"email1\">E</label><input type=\"email\" th:field=\"*{email}\"></lt-field>"),
+        ("a.html", "<lt-field><label for=\"address_street\">S</label><input th:field=\"*{address.street}\"></lt-field>"),
+    ] {
+        reports(file, html, "control-without-wiring");
+    }
+    for (file, html) in [
+        ("a.cshtml", "<lt-field><label for=\"Address_Street\">S</label><input asp-for=\"Address.Street\" /></lt-field>"),
+        ("a.cshtml", "<lt-field><label for=\"Email\">E</label><input asp-for=\"@Model.Email\" /></lt-field>"),
+        // A prefix from an editor template comes before the name.
+        ("a.cshtml", "<lt-field><label for=\"Billing_Street\">S</label><input asp-for=\"Street\" /></lt-field>"),
+        ("a.cshtml", "<lt-field><label for=\"Items_0__Name\">S</label><input asp-for=\"Items[0].Name\" /></lt-field>"),
+        ("a.cshtml", "<lt-field><label for=\"x\">S</label><input asp-for=\"Items[i].Name\" /></lt-field>"),
+        ("a.cshtml", "<lt-field><label asp-for=\"Email\"></label><input asp-for=\"Email\" /></lt-field>"),
+        ("a.html", "<lt-field><label for=\"newsletter1\">N</label><input type=\"checkbox\" th:field=\"*{newsletter}\"></lt-field>"),
+        ("a.html", "<lt-field><label for=\"newsletter2\">N</label><input type=\"radio\" th:field=\"*{newsletter}\" value=\"b\"></lt-field>"),
+        ("a.html", "<lt-field><label for=\"email\">E</label><input type=\"email\" th:field=\"*{email}\"></lt-field>"),
+        ("a.html", "<lt-field><label for=\"items0.name\">E</label><input th:field=\"*{items[0].name}\"></lt-field>"),
+        ("a.html", "<lt-field><label for=\"x\">E</label><input th:field=\"*{__${p}__}\"></lt-field>"),
+        ("a.html", "<lt-field><label th:for=\"${#ids.prev('newsletter')}\">N</label><input type=\"checkbox\" th:field=\"*{newsletter}\"></lt-field>"),
+    ] {
+        clean(file, html);
+    }
+}
+
+/// `<lt-field>` with no label, and `<lt-tabs>` with no tabs, as the
+/// components warn "found no <label>" and "found no tabs". In a template
+/// only where nothing can give the part.
+#[test]
+fn a_field_without_a_label_and_tabs_without_tabs() {
+    // In a template, a field in a <form> or a <div>, which no label from
+    // another file can be round.
+    for (file, field) in [
+        (
+            "page",
+            "<lt-field><input class=\"lt-input\" placeholder=\"E-mail\"></lt-field>",
+        ),
+        (
+            "a.html",
+            "<form><lt-field><input class=\"lt-input\"></lt-field></form>",
+        ),
+        (
+            "a.tmpl",
+            "<div>{{if .A}}<lt-field><input class=\"lt-input\" name=\"a\"></lt-field>{{end}}</div>",
+        ),
+    ] {
+        reports(file, field, "field-without-label");
+    }
+    for file in ["page", "a.html"] {
+        reports(
+            file,
+            "<lt-tabs><section class=\"lt-tabs__panel\" id=\"a\">A</section></lt-tabs>",
+            "tabs-without-tabs",
+        );
+        reports(file, "<lt-tabs><ul class=\"lt-tabs__list\"><li>A</li></ul><section class=\"lt-tabs__panel\" id=\"a\">A</section></lt-tabs>", "tabs-without-tabs");
+    }
+    reports(
+        "page",
+        "<lt-field><input class=\"lt-input\" id=\"e\" title=\"E-mail\"></lt-field>",
+        "field-without-label",
+    );
+    let message = found(
+        "page",
+        "<lt-field><input class=\"lt-input\" placeholder=\"E\"></lt-field>",
+    )
+    .into_iter()
+    .find(|f| f.rule == "field-without-label")
+    .unwrap()
+    .message;
+    assert!(message.contains("found no <label>"), "{message}");
+    for (file, html) in [
+        ("page", "<lt-field><input class=\"lt-input\" id=\"e\"></lt-field><label for=\"e\">E</label>"),
+        ("page", "<label>E <lt-field><input class=\"lt-input\"></lt-field></label>"),
+        ("page", "<lt-field><input class=\"lt-input\" aria-label=\"E\"></lt-field>"),
+        ("page", "<lt-field><input class=\"lt-input\" aria-labelledby=\"h\"></lt-field>"),
+        ("page", "<lt-field></lt-field>"),
+        ("page", "<lt-tabs></lt-tabs>"),
+        ("page", "<lt-tabs><astro-island></astro-island></lt-tabs>"),
+        ("page", "<lt-tabs><ul class=\"lt-tabs__list\"><li><a href=\"#a\">A</a></li></ul><section class=\"lt-tabs__panel\" id=\"a\">A</section></lt-tabs>"),
+        ("page", "<lt-tabs><div role=\"tablist\"><a role=\"tab\" href=\"#a\">A</a></div><section role=\"tabpanel\" id=\"a\">A</section></lt-tabs>"),
+        // In a template the label can be in another file, and point at the
+        // id, or be round a fragment that is only the field.
+        ("a.html", "<form><lt-field><input class=\"lt-input\" id=\"e\"></lt-field></form>"),
+        ("a.html", "<lt-field><input class=\"lt-input\"></lt-field>"),
+        ("a.html", "<span><lt-field><input class=\"lt-input\"></lt-field></span>"),
+        // A field without a name at all is without-name's on a page.
+        ("page", "<lt-field><input class=\"lt-input\"></lt-field>"),
+        ("a.html", "<form><lt-field><input class=\"lt-input\" :id=\"id\"></lt-field></form>"),
+        ("a.html", "<form><lt-field><input class=\"lt-input\" th:field=\"*{e}\"></lt-field></form>"),
+        ("a.html", "<form><lt-field><input class=\"lt-input\">{{ template \"label\" . }}</lt-field></form>"),
+        ("a.html", "<form><lt-field><input class=\"lt-input\" {{ .Attrs }}></lt-field></form>"),
+        ("a.vue", "<template><form><lt-field><input class=\"lt-input\" v-bind=\"attrs\"></lt-field></form></template>"),
+        ("a.tsx", "<form><lt-field><input className=\"lt-input\" {...field.control} /></lt-field></form>"),
+        ("a.html", "<lt-tabs>{{ template \"list\" . }}<section class=\"lt-tabs__panel\" id=\"a\">A</section></lt-tabs>"),
+        ("a.html", "<lt-tabs><ul class=\"lt-tabs__list\"><li th:each=\"t : ${ts}\"><a th:href=\"@{'#' + ${t.id}}\">A</a></li></ul></lt-tabs>"),
+        ("a.html", "<lt-tabs><ul class=\"lt-tabs__list\"><li><a href=\"{{ .Href }}\">A</a></li></ul></lt-tabs>"),
+    ] {
+        let all = rules(file, html);
+        assert!(
+            !all.contains(&"field-without-label") && !all.contains(&"tabs-without-tabs"),
+            "{file}: {html}\n{all:?}"
+        );
+    }
+}
+
+/// An id written as it is in a loop is on every element the loop writes,
+/// and two elements with the same id are the page's fault. Read where the
+/// text has LO-TEK's markup, as the other rules on the tree are.
+#[test]
+fn an_id_written_in_a_loop_is_repeated() {
+    for (file, html) in [
+        ("a.tmpl", "{{range .Items}}<lt-field><label for=\"qty\">Q</label><input id=\"qty\"></lt-field>{{end}}"),
+        ("a.html", "{% for e in errors %}<p class=\"lt-error-text\" id=\"email-error\">{{ e }}</p>{% endfor %}"),
+        ("a.html", "<ul><li th:each=\"x : ${xs}\"><input class=\"lt-input\" id=\"qty\" th:value=\"${x}\"></li></ul>"),
+        ("a.vue", "<template><ul><li v-for=\"x in xs\" :key=\"x\"><input class=\"lt-input\" id=\"qty\"></li></ul></template>"),
+        ("a.cshtml", "@foreach (var x in Model.Items) { <input class=\"lt-input\" id=\"qty\" /> }"),
+    ] {
+        reports(file, html, "duplicate-id");
+    }
+    for (file, html) in [
+        ("a.tmpl", "{{range .Items}}<input class=\"lt-input\" id=\"qty-{{.ID}}\">{{end}}"),
+        ("a.tmpl", "{{range .Fields}}{{if eq .Name \"email\"}}<input class=\"lt-input\" id=\"email\">{{end}}{{end}}"),
+        ("a.html", "<ul><li th:each=\"x : ${xs}\"><input class=\"lt-input\" th:id=\"${x.id}\" id=\"qty\"></li></ul>"),
+        ("a.html", "{% for x in xs %}{% if loop.first %}<input class=\"lt-input\" id=\"qty\">{% endif %}{% endfor %}"),
+        ("a.tmpl", "{{if .A}}<input class=\"lt-input\" id=\"qty\">{{end}}"),
+        ("a.html", "<template x-for=\"x in xs\"><input class=\"lt-input\" id=\"qty\"></template>"),
+    ] {
+        let all = rules(file, html);
+        assert!(!all.contains(&"duplicate-id"), "{file}: {html}\n{all:?}");
+    }
+}

@@ -48,6 +48,149 @@ enum Id {
     Unknown,
     /// An id written out directly.
     Given(Utf16),
+    /// The id `asp-for` or `th:field` writes, from the model's name.
+    Model(ModelId),
+}
+
+/// The id a framework writes on a field from the name in the model, where
+/// the name is written out: `asp-for="Address.Street"` or
+/// `th:field="*{newsletter}"`.
+struct ModelId {
+    /// The attribute, as written.
+    attribute: &'static str,
+    /// The id it writes, or for a Thymeleaf checkbox and radio button the
+    /// id before its number.
+    id: String,
+    /// Whether a number follows: Thymeleaf counts each checkbox and radio
+    /// button of the field.
+    numbered: bool,
+}
+
+impl ModelId {
+    /// Whether `for` points at the id. ASP.NET Core puts the prefix of an
+    /// editor template, `ViewData.TemplateInfo.HtmlFieldPrefix`, before the
+    /// name, which the template does not show.
+    fn wired(&self, target: &str) -> bool {
+        if self.numbered {
+            return target
+                .strip_prefix(&self.id)
+                .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
+        }
+        target == self.id
+            || (self.attribute == "asp-for" && target.ends_with(&format!("_{}", self.id)))
+    }
+
+    /// What the message says the framework writes.
+    fn written(&self) -> String {
+        if self.numbered {
+            format!("id=\"{}1\", or another number,", self.id)
+        } else {
+            format!("id=\"{}\"", self.id)
+        }
+    }
+}
+
+/// A name in a model, as the frameworks take it: names with dots between
+/// them, and an index of digits, as `Items[0].Name`. An index from a
+/// variable, as `Items[i]`, is only known on the server.
+fn model_path(path: &str) -> bool {
+    let mut rest = path;
+    let mut first = true;
+    while !rest.is_empty() {
+        if let Some(r) = rest.strip_prefix('[') {
+            let Some((digits, r)) = r.split_once(']') else {
+                return false;
+            };
+            if first || digits.is_empty() || !digits.chars().all(|c| c.is_ascii_digit()) {
+                return false;
+            }
+            rest = r;
+        } else {
+            let r = if first {
+                rest
+            } else if let Some(r) = rest.strip_prefix('.') {
+                r
+            } else {
+                return false;
+            };
+            let len = r
+                .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+                .unwrap_or(r.len());
+            if len == 0 || r.starts_with(|c: char| c.is_ascii_digit()) {
+                return false;
+            }
+            rest = &r[len..];
+        }
+        first = false;
+    }
+    !first
+}
+
+/// The id `asp-for` or `th:field` writes on the node, when it can be known.
+///
+/// ASP.NET Core takes the expression's name, without a leading `Model.`,
+/// and `TagBuilder.CreateSanitizedId` replaces each character other than a
+/// letter, a digit, `-`, `_` and `:` with `IdAttributeDotReplacement`, `_`
+/// unless the app sets another, and a first character that is not a letter
+/// with `z`. Documented:
+/// https://github.com/dotnet/aspnetcore/blob/main/src/Mvc/Mvc.ViewFeatures/src/Rendering/TagBuilder.cs
+///
+/// Thymeleaf takes the brackets out of the name (`FieldUtils.idFromName`),
+/// and on a checkbox and a radio button adds a number it counts for each
+/// id in the page, from 1 (`AbstractSpringFieldTagProcessor.computeId` with
+/// `sequence`, which `SpringInputCheckboxFieldTagProcessor` and
+/// `SpringInputRadioFieldTagProcessor` ask for). Documented:
+/// https://github.com/thymeleaf/thymeleaf/blob/3.1-master/lib/thymeleaf-spring6/src/main/java/org/thymeleaf/spring6/processor/AbstractSpringFieldTagProcessor.java
+/// and
+/// https://github.com/thymeleaf/thymeleaf/blob/3.1-master/lib/thymeleaf-spring6/src/main/java/org/thymeleaf/spring6/util/FieldUtils.java
+fn model_id(node: &Node) -> Option<ModelId> {
+    if let Some(v) = plain_value(node, "asp-for") {
+        let text = lossy(trimmed(v));
+        let text = text.strip_prefix('@').unwrap_or(&text);
+        let name = text.strip_prefix("Model.").unwrap_or(text);
+        if !model_path(name) {
+            return None;
+        }
+        let id: String = name
+            .chars()
+            .enumerate()
+            .map(|(k, c)| match c {
+                c if k == 0 && !c.is_ascii_alphabetic() => 'z',
+                c if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | ':') => c,
+                _ => '_',
+            })
+            .collect();
+        return Some(ModelId {
+            attribute: "asp-for",
+            id,
+            numbered: false,
+        });
+    }
+    let (attribute, v) = ["th:field", "data-th-field"]
+        .into_iter()
+        .find_map(|a| plain_value(node, a).map(|v| (a, v)))?;
+    let text = lossy(trimmed(v));
+    let name = text.strip_prefix("*{")?.strip_suffix('}')?.trim();
+    if !model_path(name) {
+        return None;
+    }
+    let kind = match plain_value(node, "type") {
+        Some(t) if is_templated_value(t) => return None,
+        Some(t) => lossy(&lowercase(trimmed(t))),
+        None => String::new(),
+    };
+    if decided(node, &["type"]) {
+        return None;
+    }
+    Some(ModelId {
+        attribute: if attribute == "th:field" {
+            "th:field"
+        } else {
+            "data-th-field"
+        },
+        id: name.replace(['[', ']'], ""),
+        numbered: node.name == "input" && (kind == "checkbox" || kind == "radio"),
+    })
 }
 
 /// Whether the attribute is bound by a framework, like `:for`, `v-bind:id`,
@@ -94,8 +237,11 @@ fn id_of(node: &Node) -> Id {
     // (`TagHelperOutputExtensions.MergeAttributes` does not override one).
     // A spread such as `{...field.control}` can give the id.
     let model = from_the_model(node) && value(node, "id").is_none();
-    if bound(node, "id") || model || spread_may_give(node, "id") {
+    if bound(node, "id") || spread_may_give(node, "id") {
         return Id::Unknown;
+    }
+    if model {
+        return model_id(node).map_or(Id::Unknown, Id::Model);
     }
     match value(node, "id").and_then(|a| a.value.clone()) {
         Some(v) if is_templated_value(&v) => Id::Unknown,
@@ -269,6 +415,7 @@ pub(crate) fn check_wiring(
                 "lt-tabs" => out.extend(host.tabs()),
                 "lt-suggestion" => out.extend(host.suggestion()),
                 "lt-field" => {
+                    out.extend(host.label_missing());
                     out.extend(host.field());
                     out.extend(host.disabled_control());
                     out.extend(host.label_class());
@@ -434,8 +581,14 @@ impl Host<'_> {
         if has_attribute(control, "aria-label") || has_attribute(control, "aria-labelledby") {
             return None;
         }
-        if within(nodes, n, |m| m.name == "label") {
-            return None;
+        // A label around the field labels it, unless its `for` points at
+        // another id: `for` wins, also when it points at nothing, and
+        // `for=""` too (HTML's "labeled control", and Chromium 149).
+        if let Some(l) = crate::references::ancestors(nodes, n)
+            .skip(1)
+            .find(|&a| nodes[a].name == "label")
+        {
+            return self.wrapped(n, l);
         }
         let labels = self.own_named("label");
         // A component around the control can be its label, and where no
@@ -475,6 +628,35 @@ impl Host<'_> {
             Id::Unknown => return None,
             Id::Given(id) => Some(id),
             Id::Missing => None,
+            Id::Model(model) => {
+                if self
+                    .page
+                    .label_for
+                    .keys()
+                    .any(|target| model.wired(&lossy(target)))
+                {
+                    return None;
+                }
+                return Some(finding(
+                    "control-without-wiring",
+                    control,
+                    self.link(),
+                    format!(
+                        "The label is not wired to <{name}>: {attribute} writes {written} on it, and no <label for> points at that id. Without the wiring the field has no name without JavaScript, and a click on the label does not move focus to it. {how}",
+                        name = control.name,
+                        attribute = model.attribute,
+                        written = model.written(),
+                        how = if model.numbered {
+                            format!("Write th:for=\"${{#ids.prev('{}')}}\" on a label after the field, or #ids.next before it, as Thymeleaf counts the number.", model.id)
+                        } else if model.attribute == "asp-for" {
+                            format!("Write for=\"{}\" on the label, or asp-for on the label, which writes it.", model.id)
+                        } else {
+                            format!("Write for=\"{}\" on the label.", model.id)
+                        },
+                    ),
+                    None,
+                ));
+            }
         };
         if let Some(id) = &id {
             if self.page.label_for.contains_key(&decode(id)) {
@@ -498,6 +680,49 @@ impl Host<'_> {
             self.link(),
             message,
             fix,
+        ))
+    }
+
+    /// A label around the control `n`, at `l`: wired, unless its `for`
+    /// points at another id than the control's, which the component warns
+    /// of too.
+    fn wrapped(&self, n: usize, l: usize) -> Option<Finding> {
+        let nodes = self.nodes();
+        let control = &nodes[n];
+        let label = &nodes[l];
+        if bound(label, "for") || spread_may_give(label, "for") || decided(label, &["for"]) {
+            return None;
+        }
+        let written = value(label, "for")?;
+        let target = written.value.clone().unwrap_or_default();
+        if is_templated_value(&target) {
+            return None;
+        }
+        let target = decode(&target);
+        let wired = match id_of(control) {
+            Id::Unknown => return None,
+            Id::Given(id) => decode(&id) == target,
+            Id::Missing => false,
+            Id::Model(model) => model.wired(&lossy(&target)),
+        };
+        if wired {
+            return None;
+        }
+        Some(finding(
+            "control-without-wiring",
+            control,
+            self.link(),
+            format!(
+                "The <label> wraps the field, but its for points to a different id than the field's, and for wins, so a screen reader announces <{}> without a name. Remove for, or give the field the same id.",
+                control.name
+            ),
+            Some(Fix::one(
+                "Remove for from the label".to_string(),
+                written.space_start,
+                written.value_end,
+                String::new(),
+                true,
+            )),
         ))
     }
 
@@ -849,6 +1074,107 @@ impl Host<'_> {
         ))
     }
 
+    /// `field-without-label`: `<lt-field>` has a control and no label, as
+    /// the component warns "found no <label>": none of its own, none whose
+    /// `for` names the control's id, none around it, and no `aria-label` or
+    /// `aria-labelledby`. A `title` or a `placeholder` gives the field a
+    /// name, but not the label the component wires.
+    ///
+    /// On a whole page a field that has no name at all is `without-name`'s,
+    /// and only one with a name from `title` or `placeholder` is reported
+    /// here. In a template the label can be in another file: it is reported
+    /// only when nothing can give one. The control has no id for a label to
+    /// point at, nothing in the host can put a label in, and the host stands
+    /// in an element a label cannot be round, as a `<div>` or a `<form>`,
+    /// since a label's content is phrasing content: in a fragment written
+    /// alone, a label in another file could be round it.
+    fn label_missing(&self) -> Option<Finding> {
+        let nodes = self.nodes();
+        let c = self.first("control")?;
+        let control = &nodes[c];
+        if self.first("label").is_some()
+            || has_attribute(control, "aria-label")
+            || has_attribute(control, "aria-labelledby")
+            || spread_may_give(control, "aria-label")
+            || spread_may_give(control, "aria-labelledby")
+            || decided(control, &["aria-label", "aria-labelledby", "id"])
+            || crate::references::ancestors(nodes, c)
+                .skip(1)
+                .any(|a| nodes[a].name == "label")
+            || self.fills
+            || self
+                .own
+                .iter()
+                .any(|&o| is_filled_elsewhere(&nodes[o].name) || is_component(&nodes[o].name))
+        {
+            return None;
+        }
+        match id_of(control) {
+            Id::Given(id) if self.page.label_for.contains_key(&decode(&id)) => return None,
+            Id::Given(_) | Id::Unknown | Id::Model(_) if !self.page_mode => return None,
+            Id::Unknown | Id::Model(_) => return None,
+            _ => {}
+        }
+        if self.page_mode {
+            let named =
+                |name: &str| non_empty(control, name).is_some_and(|v| !trimmed(v).is_empty());
+            if !named("title") && !named("placeholder") {
+                return None;
+            }
+        } else {
+            // Where a label from another file cannot be round the host.
+            const FLOW: &[&str] = &[
+                "div",
+                "form",
+                "fieldset",
+                "section",
+                "article",
+                "aside",
+                "main",
+                "nav",
+                "header",
+                "footer",
+                "li",
+                "ul",
+                "ol",
+                "dl",
+                "dd",
+                "dt",
+                "table",
+                "td",
+                "th",
+                "tr",
+                "tbody",
+                "thead",
+                "tfoot",
+                "p",
+                "details",
+                "dialog",
+                "body",
+                "blockquote",
+                "figure",
+                "lt-popover",
+                "lt-dialog",
+            ];
+            let enclosed = crate::references::ancestors(nodes, self.h)
+                .skip(1)
+                .any(|a| FLOW.contains(&nodes[a].name.as_str()));
+            if !enclosed {
+                return None;
+            }
+        }
+        Some(finding(
+            "field-without-label",
+            &nodes[self.h],
+            self.link(),
+            format!(
+                "<lt-field> found no <label>, so <{}> has no label and a screen reader announces it without a name. If the label is outside <lt-field>, its for must point to the field's id. Write a <label> in the field, as lt.field() gives it; a title or a placeholder is no label.",
+                control.name
+            ),
+            None,
+        ))
+    }
+
     /// The field: a hidden error text and `aria-invalid="true"` contradict each other.
     fn field(&self) -> Vec<Finding> {
         let nodes = self.nodes();
@@ -915,6 +1241,84 @@ fn text_in_label(page: &Page, vocabulary: &Vocabulary) -> Vec<Finding> {
             ),
             None,
         ));
+    }
+    out
+}
+
+/// `duplicate-id` in a template: an id written as it is in the body of a
+/// loop is written again on every pass, and as soon as the loop writes two
+/// the page has two elements with the same id, of which a `<label for>` or
+/// an `aria-describedby` finds only the first. Only where the element is
+/// directly in the body: a condition in the loop, as
+/// `{{if eq .Name "email"}}`, can pick one pass, and so can a loop that
+/// takes only the first, or one with `break`. Not in JSX's `{items.map(…)}`,
+/// whose callback is code.
+pub(crate) fn loop_ids(source: &[u16], nodes: &[Node]) -> Vec<Finding> {
+    // Only a text with a word for a loop in it, read once: the regions of
+    // a whole text look at each of its nodes.
+    let loops = ["range", "for", "each", "while", "ngfor", "map("];
+    if !nodes.iter().any(|n| value(n, "id").is_some())
+        || !loops.iter().any(|w| contains_ci(source, w))
+    {
+        return Vec::new();
+    }
+    let template = crate::parts::templated_text(source, nodes);
+    if !template
+        .regions
+        .iter()
+        .any(|r| r.opens == crate::diagnose::Opens::Loop)
+    {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for node in nodes.iter().filter(|n| !n.in_template) {
+        let Id::Given(id) = id_of(node) else {
+            continue;
+        };
+        // The smallest regions round the node: all of them a loop.
+        let around: Vec<_> = template
+            .regions
+            .iter()
+            .filter(|r| r.from <= node.name_start && node.name_start < r.to)
+            .collect();
+        let Some(smallest) = around.iter().map(|r| r.to - r.from).min() else {
+            continue;
+        };
+        let innermost: Vec<_> = around
+            .iter()
+            .filter(|r| r.to - r.from == smallest)
+            .collect();
+        if !innermost
+            .iter()
+            .all(|r| r.opens == crate::diagnose::Opens::Loop && r.together)
+        {
+            continue;
+        }
+        let r = innermost[0];
+        let body = lossy(&source[r.from..r.to]);
+        let head: String = body.chars().take(200).collect::<String>().to_lowercase();
+        if body.contains("break")
+            || ["first", "limit", "slice", "take", "[:1]", "[0:1]", "last"]
+                .iter()
+                .any(|w| head.contains(w))
+        {
+            continue;
+        }
+        let Some(a) = value(node, "id") else {
+            continue;
+        };
+        out.push(Finding {
+            start: a.value_start,
+            end: a.value_start + a.value.as_ref().map_or(0, Vec::len),
+            severity: Severity::Warning,
+            link: "https://lo-tek.sobernetics.no/markup-and-behaviour/".to_string(),
+            message: format!(
+                "id=\"{}\" is written as it is in a loop, so every pass writes it again, and as soon as the loop writes two the page has two elements with the same id: a <label for> or an aria-describedby finds only the first. Write the id with something from each pass in it, as the template's own value for that item.",
+                lossy(&id)
+            ),
+            fix: None,
+            rule: "duplicate-id",
+        });
     }
     out
 }

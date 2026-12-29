@@ -83,8 +83,9 @@ pub(crate) fn check_names(
     // The parts another file takes the place of, as a tab panel with
     // `th:replace`: what is written there is a placeholder, and not judged.
     let mut placeholders: Vec<(usize, usize)> = Vec::new();
-    let placeholder =
-        |placeholders: &[(usize, usize)], n: usize| placeholders.iter().any(|&(a, b)| a <= n && n <= b);
+    let placeholder = |placeholders: &[(usize, usize)], n: usize| {
+        placeholders.iter().any(|&(a, b)| a <= n && n <= b)
+    };
 
     let kinds = vocabulary
         .elements
