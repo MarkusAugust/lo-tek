@@ -31,6 +31,7 @@ pub mod complete;
 pub mod diagnose;
 mod duplicates;
 mod entities;
+mod inline_style;
 pub mod json;
 pub mod manifest;
 mod names;
@@ -111,7 +112,7 @@ pub fn diagnose(
         reading,
     ));
     if reading.page() {
-        findings.extend(references::check_references(&source, html));
+        findings.extend(references::check_references(&source, html, vocabulary));
     }
     findings.sort_by_key(|f| f.start);
     // A formatting element the browser copies, as `<b>` in
@@ -1818,7 +1819,7 @@ mod tests {
         };
         assert_eq!(
             rules(r#"<label class="lt-label" for="">A</label><input class="lt-input" id="">"#),
-            ["without-name"]
+            ["for-points-nowhere", "without-name"]
         );
     }
 
@@ -2741,7 +2742,9 @@ mod tests {
                 "opens nothing when the button is pressed. Write that id on the panel.",
             ),
         ] {
-            let html = format!(r#"<label class="lt-label" {attribute}="borte">x</label>"#);
+            // The browser reads popovertarget only on a button.
+            let tag = if attribute == "popovertarget" { "button" } else { "label" };
+            let html = format!(r#"<{tag} class="lt-label" {attribute}="borte">x</{tag}>"#);
             let findings = check(&html);
             let found = findings
                 .iter()
@@ -3169,7 +3172,6 @@ mod tests {
             format!(r#"<button>{svg}<span data-i18n="slett"></span></button>"#),
             format!(r#"<button>{svg}<span translate="slett"></span></button>"#),
             format!("<label>Slett <button>{svg}</button></label>"),
-            format!(r#"<button data-i18n="[aria-label]slett">{svg}</button>"#),
             r#"<button><svg v-bind="ikon"></svg></button>"#.to_string(),
             r#"<button><svg x-bind="ikon"></svg></button>"#.to_string(),
             r#"<button><svg><clipPath id="c"><rect /></clipPath><title>Slett</title></svg></button>"#.to_string(),

@@ -2292,11 +2292,15 @@ pub(crate) fn flag_as_written(name: &[u16], value: &[u16]) -> bool {
 /// Not `th:attr`, which names what it writes, nor `{{if .R}} required{{end}}`,
 /// nor `{value}`, Svelte's shorthand for one attribute, nor a JSX comment.
 pub(crate) fn is_spread(a: &ReadAttribute) -> bool {
-    braced(&a.name).is_some_and(|inner| inner.starts_with("..."))
+    is_spread_name(&a.name) || writes(&a.name, a.value.as_deref()) == Some(Writes::Any)
+}
+
+/// Whether an attribute is a spread by its name alone, whatever its value.
+pub(crate) fn is_spread_name(name: &[u16]) -> bool {
+    braced(name).is_some_and(|inner| inner.starts_with("..."))
         || ["v-bind", "x-bind", "@attributes", "data-attr"]
             .iter()
-            .any(|n| equals(&a.name, n))
-        || writes(&a.name, a.value.as_deref()) == Some(Writes::Any)
+            .any(|n| equals(name, n))
 }
 
 /// What an attribute can write in place of itself.
