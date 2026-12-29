@@ -748,7 +748,27 @@ pub fn without_hidden(text: &[u16], reading: Reading) -> Utf16 {
         blank_range(&mut out, start, end);
         i = end.max(start + 1);
     }
-    blank_template_comments(&mut out);
+    for (open, close) in TEMPLATE_COMMENTS {
+        let mut i = 0;
+        while let Some(start) = find_at(&out, i, open) {
+            i = start + 1;
+            // `{#if}` in Svelte is no comment: Jinja writes a space or `-`
+            // after `{#`.
+            if open == "{#"
+                && !out
+                    .get(start + 2)
+                    .is_some_and(|&c| is_space(c) || c == b'-' as u16)
+            {
+                continue;
+            }
+            let Some(end) = find_at(&out, start + open.len(), close) else {
+                continue;
+            };
+            let end = end + close.len();
+            blank_range(&mut out, start, end);
+            i = end;
+        }
+    }
     for name in ["script", "style"] {
         let mut i = 0;
         while i < out.len() {
@@ -765,31 +785,6 @@ pub fn without_hidden(text: &[u16], reading: Reading) -> Utf16 {
         read_vue(&mut out);
     }
     out
-}
-
-/// Blanks the comments of the template languages, see [`TEMPLATE_COMMENTS`].
-pub(crate) fn blank_template_comments(out: &mut [u16]) {
-    for (open, close) in TEMPLATE_COMMENTS {
-        let mut i = 0;
-        while let Some(start) = find_at(out, i, open) {
-            i = start + 1;
-            // `{#if}` in Svelte is no comment: Jinja writes a space or `-`
-            // after `{#`.
-            if open == "{#"
-                && !out
-                    .get(start + 2)
-                    .is_some_and(|&c| is_space(c) || c == b'-' as u16)
-            {
-                continue;
-            }
-            let Some(end) = find_at(out, start + open.len(), close) else {
-                continue;
-            };
-            let end = end + close.len();
-            blank_range(out, start, end);
-            i = end;
-        }
-    }
 }
 
 /// Where the tag that starts at `from` ends: the index of `>`.
