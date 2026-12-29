@@ -688,6 +688,14 @@ mod tests {
         assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
     }
 
+    /// The names are computed from the page as written, not with a value
+    /// that holds a `<` blanked: `id="a<b"` is the id `for="a&lt;b"` names.
+    #[test]
+    fn a_label_reaches_an_id_with_a_less_than_sign() {
+        let html = r#"<label for="a&lt;b">Name</label><input class="lt-input" id="a<b">"#;
+        assert!(page(html).is_empty(), "{:?}", page(html));
+    }
+
     /// The name of a text area or a select is its label, never its content,
     /// so one with nothing in it is not waiting to be named.
     #[test]
