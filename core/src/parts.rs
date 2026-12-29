@@ -13,9 +13,10 @@
 //! A match belongs to the nearest host: a field inside a field belongs to
 //! the inner field, like `part.closest(host.localName) === host` in the
 //! components. What is inside a `<template>` is not in the document and does
-//! not count. When the template decides the markup in the host, the rule
-//! says nothing: a loop, an `if`/`else`, a `v-if`, a `th:if` or an
-//! expression in `{…}` can give two parts in the source and one on the page.
+//! not count. A loop, an `if`/`else`, a `v-if`, a `th:if` or an expression
+//! in `{…}` decides only whether what it holds is there: two parts, one in
+//! each branch, are one on the page, but one written out and one in a
+//! condition, or two in the same branch, are two ([`Template::together`]).
 //! An include, as `th:replace` or `{{ template }}`, can only add one.
 //!
 //! The selectors are read by a small selector reader with exactly what the
@@ -24,7 +25,7 @@
 //! comma. A selector it does not understand is skipped rather than giving a
 //! finding it cannot stand behind.
 
-use crate::diagnose::{has_own_class, is_templated_value, template_blocks};
+use crate::diagnose::{has_own_class, is_templated_value, template_blocks, Nest, Opens};
 use crate::references::{class_names, has_class, value, Node, VOID};
 use crate::styles::Styles;
 use crate::text::*;
@@ -316,14 +317,19 @@ pub(crate) fn matches(nodes: &[Node], n: usize, host: usize, list: &[Complex]) -
 /// expression can give a part that is missing, where a part can stand, so a
 /// rule about a missing part says nothing beside one; but it cannot take
 /// back what is written out beside it, so a label with the wrong `for` is
-/// still wrong. A condition, a loop or code can leave out or repeat what is
-/// written out, and then no rule about it judges the host. Read as one, an
-/// include of the help text, or an expression in a value, silenced the
-/// faults in the label and the field written out beside it (blind testers,
-/// 2026-12-17 and 2026-12-18).
+/// still wrong. A condition or a loop only decides whether what it holds is
+/// on the page, and how many times: what it holds is read as markup, and a
+/// rule about one part judges it as written (the owner, 2026-12-29). Read as
+/// deciding the whole host, a `th:if` on a help text, or `{{if .E}}` round
+/// an error text, silenced the label with the wrong `for` beside it (blind
+/// testers, 2026-12-17 and 2026-12-18). Only a rule about two parts at once,
+/// as two error texts, asks whether they are on the page together
+/// ([`Template::together`]).
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Template {
-    /// Whether the template decides what is written out.
+    /// Whether the template decides the element itself: syntax where the
+    /// name of an element is, as `<lt-tabs${inner}>`, which can be another
+    /// host. Then no rule judges the host.
     pub decides: bool,
     /// Where markup from another file or an expression can come, in the
     /// source, and whether it stands in a text, as a paragraph, a button, a
@@ -332,15 +338,28 @@ pub(crate) struct Template {
     /// The parts another file takes the place of, as a label with
     /// `th:replace`: what is written there is a placeholder.
     pub replaced: Vec<usize>,
+    /// The nodes that are not on the page, as ranges of indices: what
+    /// `th:replace` takes the place of, and what is in an element whose
+    /// content `th:insert`, `th:utext` or `th:text` replaces.
+    pub placeholders: Vec<(usize, usize)>,
+    /// Where markup may be left out or repeated, in the source.
+    pub regions: Vec<Region>,
+}
+
+/// A part of a host where the template decides whether markup is there:
+/// the body of a loop, a branch of a condition, or code.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Region {
+    pub from: usize,
+    pub to: usize,
+    pub opens: Opens,
+    /// Whether what is in it is on the page together, as in a branch of a
+    /// condition or the body of a loop. Not in code, as `{a ? <b/> : <c/>}`,
+    /// nor where the end is not found.
+    pub together: bool,
 }
 
 impl Template {
-    /// Whether the template decides what is written out, or takes the
-    /// place of a part.
-    pub(crate) fn decides_a_part(&self) -> bool {
-        self.decides || !self.replaced.is_empty()
-    }
-
     /// Whether what the template puts in can be a part that is missing.
     pub(crate) fn can_give_a_part(&self) -> bool {
         self.fills.iter().any(|&(_, in_text)| !in_text)
@@ -353,6 +372,133 @@ impl Template {
             node.end <= at && at < node.close.max(node.end + 1) && (by_content || !in_text)
         })
     }
+
+    /// Whether the node is not on the page, but stands for what another file
+    /// or an expression puts there.
+    pub(crate) fn is_placeholder(&self, n: usize) -> bool {
+        self.placeholders.iter().any(|&(a, b)| a <= n && n <= b)
+    }
+
+    /// The smallest region the node is in, where the template decides
+    /// whether it is there.
+    pub(crate) fn region(&self, node: &Node) -> Option<Region> {
+        self.regions
+            .iter()
+            .filter(|r| r.from <= node.name_start && node.name_start < r.to)
+            .min_by_key(|r| r.to - r.from)
+            .copied()
+    }
+
+    /// Whether the template may leave the node out or repeat it.
+    pub(crate) fn maybe(&self, node: &Node) -> bool {
+        self.region(node).is_some()
+    }
+
+    /// Whether the two nodes are on the page together whenever one of them
+    /// is: one is written out whatever the template does, or both are in the
+    /// same branch or the same loop.
+    pub(crate) fn together(&self, a: &Node, b: &Node) -> bool {
+        match (self.region(a), self.region(b)) {
+            (None, _) | (_, None) => true,
+            (Some(x), Some(y)) => x == y && x.together,
+        }
+    }
+}
+
+/// Where the brace that opens at `open` closes, counting the braces in
+/// between: `{a ? <b /> : <c />}` in JSX and Astro, and a block in Razor.
+fn brace_end(content: &[u16], open: usize) -> Option<usize> {
+    let mut depth = 0usize;
+    for (k, &c) in content.iter().enumerate().skip(open) {
+        if c == b'{' as u16 {
+            depth += 1;
+        } else if c == b'}' as u16 {
+            depth -= 1;
+            if depth == 0 {
+                return Some(k);
+            }
+        }
+    }
+    None
+}
+
+/// The branches of a Razor statement written with braces, as
+/// `@if (x) { … } else if (y) { … } else { … }`, `@foreach (…) { … }` or
+/// `@{ … }`, from the `@` at `at`: each brace and where it closes. Empty
+/// when it is not written with braces, as Blade's `@if($x) … @endif`, or a
+/// brace does not close.
+fn razor_branches(content: &[u16], at: usize) -> Vec<(usize, usize)> {
+    let skip_spaces = |mut i: usize| {
+        while content.get(i).is_some_and(|&c| is_space(c)) {
+            i += 1;
+        }
+        i
+    };
+    // The word, and the parenthesis after it.
+    let after_parenthesis = |mut i: usize| {
+        while content.get(i).is_some_and(|&c| c < 128 && (c as u8).is_ascii_alphanumeric()) {
+            i += 1;
+        }
+        i = skip_spaces(i);
+        if content.get(i) == Some(&(b'(' as u16)) {
+            let mut depth = 0usize;
+            while let Some(&c) = content.get(i) {
+                if c == b'(' as u16 {
+                    depth += 1;
+                } else if c == b')' as u16 {
+                    depth -= 1;
+                    if depth == 0 {
+                        return Some(skip_spaces(i + 1));
+                    }
+                }
+                i += 1;
+            }
+            return None;
+        }
+        Some(i)
+    };
+    let mut out = Vec::new();
+    let Some(mut i) = after_parenthesis(at + 1) else {
+        return out;
+    };
+    loop {
+        let opens = content.get(i) == Some(&(b'{' as u16))
+            && content.get(i + 1) != Some(&(b'{' as u16));
+        if !opens {
+            return out;
+        }
+        let Some(close) = brace_end(content, i) else {
+            return Vec::new();
+        };
+        out.push((i, close + 1));
+        let next = skip_spaces(close + 1);
+        let word: String = lossy(&content[next..(next + 7).min(content.len())])
+            .chars()
+            .take_while(char::is_ascii_alphabetic)
+            .collect();
+        if !matches!(word.as_str(), "else" | "catch" | "finally") {
+            return out;
+        }
+        match after_parenthesis(next) {
+            // `else if (y) {`: the word after `else`, and its parenthesis.
+            Some(j) if content.get(j) != Some(&(b'{' as u16)) => match after_parenthesis(j) {
+                Some(k) => i = k,
+                None => return out,
+            },
+            Some(j) => i = j,
+            None => return out,
+        }
+    }
+}
+
+/// Whether Razor's `@{ … }` at `at` writes markup another file or a call
+/// gives: a partial, a component, `Html.Raw`, or `@:`. Markup written in it
+/// is read as nodes. Other code writes nothing (blind tester, 2026-12-18).
+fn razor_code_adds(content: &[u16], from: usize, to: usize) -> bool {
+    let code = lossy(&content[from..to]);
+    ["Render", "Partial", "Html.", "Component", "Write", "@:", "await"]
+        .iter()
+        .any(|w| code.contains(w))
 }
 
 /// The elements whose content is a text, where what the template puts in is
@@ -704,16 +850,22 @@ impl ToCome {
     }
 }
 
+/// The directives that repeat their element: Vue's, Angular's and
+/// Thymeleaf's loops. The others in [`DIRECTIVES`] leave it out or keep it.
+const LOOPS: &[&str] = &["v-for", "*ngfor", "th:each", "data-th-each"];
+
 /// What the template does to the markup in the host `h`: what the syntax in
 /// its own text does, and what the Thymeleaf attributes, Razor's
 /// `<partial>` and the directives on its own nodes do.
 /// `is_part` says whether a node is one of the host's parts.
 ///
-/// A condition or a loop on a node decides. Markup from another file fills,
-/// beside what is written out, and decides as well when it goes in a part or
-/// in place of one, or a part is in what it takes the place of: a label with
-/// `th:replace` is a placeholder for another file's label, and a field in an
-/// element with `th:insert` or `th:text` is not on the page.
+/// A condition or a loop, in the text or as a directive on a node, gives a
+/// region: what is in it is read as markup, and may be left out or
+/// repeated. Markup from another file fills, beside what is written out;
+/// what it goes in or takes the place of is a placeholder, and not on the
+/// page: a label with `th:replace` is a placeholder for another file's
+/// label, and a field in an element with `th:insert` or `th:text` is not
+/// there.
 pub(crate) fn templated_host(
     source: &[u16],
     nodes: &[Node],
@@ -727,30 +879,103 @@ pub(crate) fn templated_host(
         own.iter()
             .any(|&m| nodes[m].end < at && at < nodes[m].close && is_text(&nodes[m]))
     };
+    let (Some(&(first, _)), Some(&(_, last))) = (text.first(), text.last()) else {
+        return out;
+    };
+    // The syntax that nests, in the order of the text, to be matched below.
+    let mut nesting: Vec<(usize, Nest)> = Vec::new();
     for &(a, b) in text {
         let content = &source[a..b];
+        // The braces of Razor's statements, which are no expressions.
+        let mut razor_braces: Vec<usize> = Vec::new();
         for block in template_blocks(content) {
-            out.decides |= block.decides;
-            if block.adds {
-                out.fills.push((a + block.at, in_text(a + block.at)));
+            let at = a + block.at;
+            let mut adds = block.adds;
+            if block.nest == Nest::Element {
+                out.decides = true;
+            }
+            // Razor's statements are written with braces, and each brace is
+            // a branch, or the body of a loop.
+            let is_razor = content[block.at] == b'@' as u16 && block.decides;
+            let branches = if is_razor {
+                razor_branches(content, block.at)
+            } else {
+                Vec::new()
+            };
+            if let (Nest::Open(opens), false) = (block.nest, branches.is_empty()) {
+                let code = content.get(block.at + 1) == Some(&(b'{' as u16));
+                if code {
+                    let (from, to) = branches[0];
+                    adds = razor_code_adds(content, from, to);
+                }
+                for &(from, to) in &branches {
+                    razor_braces.push(from);
+                    out.regions.push(Region {
+                        from: a + from,
+                        to: a + to,
+                        opens,
+                        together: !code && opens != Opens::Code,
+                    });
+                }
+            } else if block.decides {
+                nesting.push((at, block.nest));
+            }
+            if adds {
+                out.fills.push((at, in_text(at)));
             }
         }
-        // An expression in JSX or Astro can be a condition: `{open && <p />}`.
-        // In a label it is its text, as `has_unknown_markup` reads it.
+        // An expression in JSX or Astro can be a condition, `{open && <p />}`,
+        // or a loop, `{items.map(…)}`: code, whose markup may be left out or
+        // repeated. In a label it is its text, as `has_unknown_markup` reads
+        // it. Svelte's blocks nest as the others do.
         for at in expressions(content) {
-            let at = a + at;
-            let in_label = own
-                .iter()
-                .any(|&m| nodes[m].end < at && at < nodes[m].close && nodes[m].name == "label");
-            out.decides = true;
-            out.fills.push((at, in_label || in_text(at)));
+            if razor_braces.contains(&at) {
+                continue;
+            }
+            let next = content.get(at + 1).copied().unwrap_or(0);
+            if next == b'#' as u16 {
+                continue;
+            }
+            if next == b':' as u16 {
+                nesting.push((a + at, Nest::Mid));
+                continue;
+            }
+            if next == b'/' as u16 && content.get(at + 2) != Some(&(b'*' as u16)) {
+                nesting.push((a + at, Nest::Close));
+                continue;
+            }
+            let end = brace_end(content, at).map_or(last, |e| a + e + 1);
+            let absolute = a + at;
+            let in_label = own.iter().any(|&m| {
+                nodes[m].end < absolute && absolute < nodes[m].close && nodes[m].name == "label"
+            });
+            if content[at..(end - a).min(content.len())].contains(&LT) {
+                let looped = lossy(&content[at..(end - a).min(content.len())]).contains(".map(");
+                out.regions.push(Region {
+                    from: absolute,
+                    to: end,
+                    opens: if looped { Opens::Loop } else { Opens::Code },
+                    together: false,
+                });
+            }
+            out.fills.push((absolute, in_label || in_text(absolute)));
         }
     }
+    out.regions.extend(matched_regions(&nesting, first, last));
     for &n in own {
         let node = &nodes[n];
         let attributes = &node.attributes;
         if has_any(attributes, DIRECTIVES) {
-            out.decides = true;
+            out.regions.push(Region {
+                from: node.name_start,
+                to: node.after.max(node.end + 1),
+                opens: if has_any(attributes, LOOPS) {
+                    Opens::Loop
+                } else {
+                    Opens::Condition
+                },
+                together: true,
+            });
         }
         // Markup in the element, as `th:insert` puts it, is its content, as
         // an include inside it would be (blind tester, 2026-12-18); in an
@@ -759,23 +984,80 @@ pub(crate) fn templated_host(
         let instead = node.name == "partial"
             || has_any(attributes, REPLACED)
             || (has_any(attributes, FILLED_INSIDE) && !inside);
-        if !inside && !instead && !has_any(attributes, TEXT_INSIDE) {
-            continue;
-        }
-        // What is written in it is a placeholder, and a part there is not
-        // what the page gets.
-        if own.iter().any(|&m| m > n && m <= node.last && is_part(m)) {
-            out.decides = true;
-        }
+        let text_inside = has_any(attributes, TEXT_INSIDE) && !VOID.contains(&node.name.as_str());
         if instead {
+            out.placeholders.push((n, node.last));
             if is_part(n) {
                 out.replaced.push(n);
             }
             out.fills.push((node.name_start, in_text(node.name_start)));
-        } else if inside {
-            out.fills
-                .push((node.end, is_text(node) || in_text(node.end)));
+        } else if inside || text_inside {
+            if node.last > n {
+                out.placeholders.push((n + 1, node.last));
+            }
+            if inside {
+                out.fills
+                    .push((node.end, is_text(node) || in_text(node.end)));
+            }
         }
+    }
+    out
+}
+
+/// The regions the syntax that nests gives, matched as the languages nest
+/// it, from the host's text between `first` and `last`. A branch runs from
+/// where it opens to the next branch or the end; a loop's body to its end.
+/// What opens and never closes runs to the end of the host, and its markup
+/// is not known to be together. A branch or an end with nothing open in the
+/// host belongs to a condition round the host, and everything in the host
+/// may then be left out.
+fn matched_regions(nesting: &[(usize, Nest)], first: usize, last: usize) -> Vec<Region> {
+    let mut out = Vec::new();
+    // What is open: where its branch began, and what it is.
+    let mut open: Vec<(usize, Opens)> = Vec::new();
+    let mut outside = false;
+    for &(at, nest) in nesting {
+        match nest {
+            Nest::Open(opens) => open.push((at, opens)),
+            Nest::Mid => match open.last_mut() {
+                Some((from, opens)) => {
+                    out.push(Region {
+                        from: *from,
+                        to: at,
+                        opens: *opens,
+                        together: *opens != Opens::Code,
+                    });
+                    *from = at;
+                }
+                None => outside = true,
+            },
+            Nest::Close => match open.pop() {
+                Some((from, opens)) => out.push(Region {
+                    from,
+                    to: at,
+                    opens,
+                    together: opens != Opens::Code,
+                }),
+                None => outside = true,
+            },
+            Nest::Flat | Nest::Element => {}
+        }
+    }
+    for (from, opens) in open {
+        out.push(Region {
+            from,
+            to: last,
+            opens,
+            together: false,
+        });
+    }
+    if outside {
+        out.push(Region {
+            from: first,
+            to: last,
+            opens: Opens::Code,
+            together: false,
+        });
     }
     out
 }
@@ -845,9 +1127,9 @@ pub(crate) fn check_parts(source: &[u16], vocabulary: &Vocabulary, nodes: &[Node
                 continue;
             };
             // An include adds, and never takes away a part written out.
-            if templated_host(source, nodes, &own, &range, &is_any_part(nodes, h, &parsed))
-                .decides_a_part()
-            {
+            let template =
+                templated_host(source, nodes, &own, &range, &is_any_part(nodes, h, &parsed));
+            if template.decides {
                 continue;
             }
             for (k, part) in host.parts.iter().enumerate() {
@@ -860,10 +1142,19 @@ pub(crate) fn check_parts(source: &[u16], vocabulary: &Vocabulary, nodes: &[Node
                 let hits: Vec<usize> = own
                     .iter()
                     .copied()
-                    .filter(|&n| matches(nodes, n, h, list))
+                    .filter(|&n| !template.is_placeholder(n) && matches(nodes, n, h, list))
                     .collect();
-                for &n in hits.iter().skip(1) {
+                // A part is a second one when it is on the page together with
+                // one before it: of two in one branch, or one written out and
+                // one in a condition, but not of one in each branch.
+                for (k, &n) in hits.iter().enumerate().skip(1) {
                     let node = &nodes[n];
+                    if !hits[..k]
+                        .iter()
+                        .any(|&m| template.together(&nodes[m], node))
+                    {
+                        continue;
+                    }
                     // Nested hosts with the same part, like the class and the
                     // element in `<lt-session-timeout>`, report the same node
                     // only once.

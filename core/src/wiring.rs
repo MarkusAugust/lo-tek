@@ -15,11 +15,13 @@
 //! a line here. Each component's own rules, like the tabs and the suggestion
 //! list, are under its element name.
 //!
-//! The rules stay silent where the template decides the markup: a loop or
-//! an `if` in the host, a `v-if` on a part, a bound id (`:id`, `v-bind:id`,
-//! `x-bind:id`, `data-attr:id`, `[id]`, `th:id`, and `asp-for` and
-//! `th:field` where no id is written) or an id with template syntax in it.
-//! Then only the server knows what ends up on the page. Beside an include
+//! The rules stay silent where the template decides the value: a bound id
+//! (`:id`, `v-bind:id`, `x-bind:id`, `data-attr:id`, `[id]`, `th:id`) or an
+//! id with template syntax in it. Then only the server knows what ends up on
+//! the page. A loop or an `if` in the host, or a `v-if` on a part, decides
+//! only whether what it holds is there, and what it holds is judged as
+//! written; a rule about two parts at once asks whether they are there
+//! together (the owner, 2026-12-29). Beside an include
 //! or an expression, as `th:replace`, `{{ template }}` or `{{ .Input }}`,
 //! only the rules about a part that is missing are silent: it can give the
 //! part, but not change the label or the field written out. Template syntax
@@ -229,10 +231,15 @@ fn each_host(
             continue;
         }
         let template = templated_host(source, nodes, &own, &range, &is_any_part(nodes, h, &parsed));
-        if template.decides_a_part() {
+        if template.decides {
             continue;
         }
         let fills = template.can_give_a_part();
+        // What another file takes the place of is not on the page.
+        let own: Vec<usize> = own
+            .into_iter()
+            .filter(|&n| !template.is_placeholder(n))
+            .collect();
         f(&Host {
             source,
             page,
@@ -242,6 +249,7 @@ fn each_host(
             parsed: &parsed,
             page_mode,
             fills,
+            template: &template,
         });
     }
 }
@@ -317,6 +325,8 @@ struct Host<'a> {
     /// Whether another file puts markup in the host, which can give a part
     /// that is not written out.
     fills: bool,
+    /// Where the template may leave out or repeat the markup in the host.
+    template: &'a crate::parts::Template,
 }
 
 impl Host<'_> {
@@ -369,22 +379,36 @@ impl Host<'_> {
             let Some(list) = &self.parsed[k] else {
                 continue;
             };
-            let Some(n) = self
+            // The component takes the first. One the template may leave out
+            // can be the first, and so can the next, up to one that is
+            // always there: each is judged as written.
+            let hits: Vec<usize> = self
                 .own
                 .iter()
                 .copied()
-                .find(|&n| matches(self.nodes(), n, self.h, list))
-            else {
-                continue;
-            };
+                .filter(|&n| matches(self.nodes(), n, self.h, list))
+                .collect();
+            let last = hits
+                .iter()
+                .position(|&n| !self.template.maybe(&self.nodes()[n]))
+                .unwrap_or(hits.len().saturating_sub(1));
+            for &n in hits.iter().take(last + 1) {
+                out.extend(self.stable_id(n, part));
+            }
+        }
+        out
+    }
+
+    fn stable_id(&self, n: usize, part: &Part) -> Option<Finding> {
+        {
             let node = &self.nodes()[n];
             if decided(node, &["id"]) {
-                continue;
+                return None;
             }
             if CONTROLS.contains(&node.name.as_str()) {
-                out.extend(self.control(n));
+                return self.control(n);
             } else if matches!(id_of(node), Id::Missing) {
-                out.push(finding(
+                return Some(finding(
                     "panel-without-id",
                     node,
                     self.link(),
@@ -399,7 +423,7 @@ impl Host<'_> {
                 ));
             }
         }
-        out
+        None
     }
 
     /// `control-without-wiring`: the label neither points at the field with
@@ -837,7 +861,13 @@ impl Host<'_> {
         let hidden = value(error, "hidden").is_some();
         let invalid = plain_value(control, "aria-invalid")
             .is_some_and(|v| equals(&lowercase(trimmed(v)), "true"));
-        if !hidden || !invalid || decided(error, &["hidden"]) || decided(control, &["aria-invalid"])
+        // Only when the two are on the page together: not one in each
+        // branch of a condition.
+        if !hidden
+            || !invalid
+            || decided(error, &["hidden"])
+            || decided(control, &["aria-invalid"])
+            || !self.template.together(error, control)
         {
             return Vec::new();
         }

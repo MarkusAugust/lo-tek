@@ -309,8 +309,16 @@ const cases: Case[] = [
   },
   {
     name: "two parts behind a condition in a template are not two parts",
-    html: `<lt-field><label>Answer</label>{{if .Long}}<textarea name="s"></textarea>{{else}}<input name="s">{{end}}</lt-field>`,
+    html: `<lt-field><label for="s">Answer</label>{{if .Long}}<textarea name="s" id="s"></textarea>{{else}}<input name="s" id="s">{{end}}</lt-field>`,
     count: 0,
+  },
+  {
+    // A condition only decides whether a part is there: one written out
+    // and one in a condition are two when it holds (the owner, 2026-12-29).
+    name: "a part written out and one behind a condition are two parts",
+    html: `<lt-field><label for="s">Answer</label><input name="s" id="s">{{if .E}}<p class="lt-error-text">One</p>{{end}}<p class="lt-error-text">Two</p></lt-field>`,
+    count: 1,
+    rule: "part-repeated",
   },
   {
     name: "an extra part can be suppressed",
@@ -2600,8 +2608,16 @@ cases.push(
     count: 0,
   },
   {
-    name: "a label with v-if is up to the server",
+    // `v-if` decides whether the label is there, and when it is, it is not
+    // wired to the field (the owner, 2026-12-29).
+    name: "a label with v-if is judged as it is written",
     html: `<lt-field><label class="lt-label" v-if="show">Target</label><input class="lt-input" name="target"></lt-field>`,
+    count: 1,
+    rule: "control-without-wiring",
+  },
+  {
+    name: "a label with v-if wired to the field",
+    html: `<lt-field><label class="lt-label" v-if="show" for="t">Target</label><input class="lt-input" id="t" name="target"></lt-field>`,
     count: 0,
   },
 )

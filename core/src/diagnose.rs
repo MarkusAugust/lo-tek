@@ -190,6 +190,37 @@ pub(crate) struct Block {
     /// Whether it can leave out or repeat what is written out beside it: a
     /// condition, a loop, or code.
     pub decides: bool,
+    /// What it does to the markup after it, up to its end.
+    pub nest: Nest,
+}
+
+/// What a piece of template syntax does to the markup after it: a
+/// condition or a loop opens, and its end closes, with the branches of a
+/// condition between. Code opens too: it can leave out or repeat what comes
+/// after it, and only its end, when it has one, says how far. In `parts`
+/// these give the regions of a host whose markup may be left out or
+/// repeated; what is in them is still read as markup.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Nest {
+    /// Writes or does nothing to the markup around it.
+    Flat,
+    Open(Opens),
+    /// A branch after the first, as `{{else}}` or `{% elif %}`.
+    Mid,
+    Close,
+    /// Stands where the name of an element is, and decides the element.
+    Element,
+}
+
+/// What a piece of template syntax that opens does to what it holds.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Opens {
+    /// Writes it once or not at all.
+    Condition,
+    /// Writes it once for each pass, or not at all.
+    Loop,
+    /// Code, which can do either.
+    Code,
 }
 
 /// The template syntax in the content, outside the values of its tags, in
@@ -233,15 +264,21 @@ pub(crate) fn template_blocks(t: &[u16]) -> Vec<Block> {
         } else {
             (true, true)
         };
-        let (adds, decides) = match tag_at(i) {
-            Some(name_end) if name_end == i && adds => (true, true),
-            Some(_) => (false, false),
-            None => (adds, decides),
+        let nest = if end.is_some() {
+            nest_of([v[i], v[i + 1]], &inner)
+        } else {
+            Nest::Open(Opens::Code)
+        };
+        let (adds, decides, nest) = match tag_at(i) {
+            Some(name_end) if name_end == i && adds => (true, true, Nest::Element),
+            Some(_) => (false, false, Nest::Flat),
+            None => (adds, decides, if decides { nest } else { Nest::Flat }),
         };
         out.push(Block {
             at: i,
             adds,
             decides,
+            nest,
         });
         match end {
             Some(end) => i = end + close.len(),
@@ -270,10 +307,16 @@ pub(crate) fn template_blocks(t: &[u16]) -> Vec<Block> {
                 .is_some_and(|&c| is_ascii_letter(c) || c == b'{' as u16)
         {
             let (adds, decides) = after_at(&v[i + 1..(i + 61).min(v.len())]);
+            let nest = if decides {
+                nest_after_at(&v[i + 1..(i + 61).min(v.len())])
+            } else {
+                Nest::Flat
+            };
             out.push(Block {
                 at: i,
                 adds,
                 decides,
+                nest,
             });
         }
         blank_before = is_space(v[i]);
@@ -281,6 +324,102 @@ pub(crate) fn template_blocks(t: &[u16]) -> Vec<Block> {
     }
     out.sort_by_key(|b| b.at);
     out
+}
+
+/// What a piece of template syntax that begins with `open` does to the
+/// markup after it, from what is inside it. Read from the words the
+/// languages use: Go's `if`, `with`, `range` and `end`, Handlebars' `#`,
+/// `^`, `else` and `/`, Jinja's, Twig's, Django's and Liquid's `if`, `for`,
+/// `else` and `end…`, ERB's and JSP's `if`, `each … do`, `else`, `end` and
+/// `}`, PHP's `if`, `foreach`, `else`, `endif` and `}`, and Svelte's `{#if}`
+/// and `{#each}`. What it cannot tell is code.
+fn nest_of(open: [u16; 2], inner: &str) -> Nest {
+    let loop_or = |w: &str, condition: &[&str], loops: &[&str]| {
+        if loops.contains(&w) {
+            Nest::Open(Opens::Loop)
+        } else if condition.contains(&w) {
+            Nest::Open(Opens::Condition)
+        } else {
+            Nest::Open(Opens::Code)
+        }
+    };
+    match open {
+        [0x7b, 0x7b] => {
+            let text = inner.trim_start().trim_start_matches(['-', '~']).trim_start();
+            if let Some(rest) = text.strip_prefix('#') {
+                return loop_or(&first_word(rest, &[]), &["if", "unless", "with"], &["each"]);
+            }
+            if text.starts_with('/') {
+                return Nest::Close;
+            }
+            if let Some(rest) = text.strip_prefix('^') {
+                return if rest.trim_end().trim_end_matches(['-', '~']).trim().is_empty() {
+                    Nest::Mid
+                } else {
+                    Nest::Open(Opens::Condition)
+                };
+            }
+            match first_word(text, &[]).as_str() {
+                "if" | "with" => Nest::Open(Opens::Condition),
+                "range" => Nest::Open(Opens::Loop),
+                "else" => Nest::Mid,
+                "end" => Nest::Close,
+                "break" | "continue" => Nest::Flat,
+                _ => Nest::Open(Opens::Code),
+            }
+        }
+        [0x7b, 0x25] => match first_word(inner, &['-', '+', '~']).as_str() {
+            "elif" | "elsif" | "else" | "empty" | "when" => Nest::Mid,
+            w if w.starts_with("end") => Nest::Close,
+            w => loop_or(w, &["if", "unless", "case", "with", "ifchanged"], &["for", "tablerow"]),
+        },
+        [0x3c, 0x25] | [0x3c, 0x3f] => {
+            let code = inner.strip_prefix("php").unwrap_or(inner).trim();
+            if let Some(rest) = code.strip_prefix('}') {
+                return if first_word(rest, &[]).starts_with("else") {
+                    Nest::Mid
+                } else {
+                    Nest::Close
+                };
+            }
+            match first_word(code, &[]).as_str() {
+                "else" | "elsif" | "elseif" | "when" | "case" | "default" => Nest::Mid,
+                w if w.starts_with("end") => Nest::Close,
+                "if" | "unless" | "switch" => Nest::Open(Opens::Condition),
+                "for" | "foreach" | "while" | "until" | "do" => Nest::Open(Opens::Loop),
+                _ if code.contains(".each") || code.ends_with(" do") || code.contains(" do |") => {
+                    Nest::Open(Opens::Loop)
+                }
+                _ => Nest::Open(Opens::Code),
+            }
+        }
+        [0x7b, 0x23] => {
+            // A Jinja comment, `{# … #}`, ends with `#`.
+            if inner.trim_end().ends_with('#') {
+                return Nest::Flat;
+            }
+            loop_or(&first_word(inner, &[]), &["if", "await", "key"], &["each"])
+        }
+        _ => Nest::Flat,
+    }
+}
+
+/// What follows an `@` in Razor, Blade and JTE does to the markup after it,
+/// as [`nest_of`] does for the others. Razor's own blocks are in braces,
+/// which `parts` reads; here is only the word.
+fn nest_after_at(after: &[u16]) -> Nest {
+    if after.first() == Some(&(b'{' as u16)) {
+        return Nest::Open(Opens::Code);
+    }
+    match first_word(&lossy(after), &[]).as_str() {
+        "else" | "elseif" | "elif" | "case" | "default" | "break" | "continue" | "catch"
+        | "finally" | "empty" => Nest::Mid,
+        w if w.starts_with("end") => Nest::Close,
+        "for" | "foreach" | "forelse" | "while" | "do" => Nest::Open(Opens::Loop),
+        "if" | "switch" | "unless" | "isset" | "auth" | "guest" | "can" | "cannot" | "env"
+        | "production" | "once" | "error" => Nest::Open(Opens::Condition),
+        _ => Nest::Open(Opens::Code),
+    }
 }
 
 /// The content with the value of every attribute blanked, in the tags that
@@ -2567,10 +2706,6 @@ fn check_own_text(
                     vec![(node.end + 1, node.close.max(node.end + 1))],
                 )
             });
-        let content: Utf16 = text
-            .iter()
-            .flat_map(|&(a, b)| source[a..b].iter().copied())
-            .collect();
         // What the template puts in where the part can stand, and not in a
         // help text or a paragraph, can be it.
         let parsed: Vec<_> = element
@@ -2578,14 +2713,28 @@ fn check_own_text(
             .iter()
             .map(|p| crate::parts::parse(&p.selector))
             .collect();
-        let filled = crate::parts::templated_host(
+        let template = crate::parts::templated_host(
             source,
             nodes,
             &own,
             &text,
             &crate::parts::is_any_part(nodes, h, &parsed),
-        )
-        .can_give_a_part();
+        );
+        let filled = template.can_give_a_part();
+        // What another file or `th:text` takes the place of is not on the
+        // page: a control written there is not the field's.
+        let mut content: Utf16 = Vec::new();
+        for &(a, b) in &text {
+            let at = content.len();
+            content.extend_from_slice(&source[a..b]);
+            for &(p, q) in &template.placeholders {
+                let from = nodes[p].name_start.saturating_sub(1).max(a);
+                let to = (p..=q).map(|m| nodes[m].after).max().unwrap_or(from).min(b);
+                if from < to {
+                    blank(&mut content[at + from - a..at + to - a]);
+                }
+            }
+        }
         let check = if timeout {
             check_session_timeout
         } else {

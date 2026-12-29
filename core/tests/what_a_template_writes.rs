@@ -134,10 +134,9 @@ fn a_condition_on_a_part_still_decides() {
             &format!("<lt-field><label for=\"a\">N</label><input id=\"a\"><p class=\"lt-error-text\" {yes}>One</p><p class=\"lt-error-text\" {no}>Two</p></lt-field>"),
         );
     }
-    clean(
-        "a.html",
-        "<lt-field><label for=\"a\">N</label><input id=\"b\" th:if=\"${x}\"><input id=\"a\" th:unless=\"${x}\"></lt-field>",
-    );
+    // Each control is judged as written: the label points at only one of
+    // them, and the other is on the page without it when `x` is true. See
+    // `a_condition_or_a_loop_does_not_hide_a_fault_in_what_it_holds`.
 }
 
 /// An include beside the parts written out can give a part that is
@@ -206,13 +205,14 @@ fn an_include_still_gives_a_missing_part() {
 
 /// A part that is itself a placeholder for another file's markup is not
 /// what the page gets: a label with `th:replace`, or a field inside an
-/// element whose content `th:insert` or `th:text` replaces.
+/// element whose content `th:insert` or `th:utext` replaces. `th:text`
+/// replaces it with text, which gives no field: see
+/// `an_include_in_place_of_a_part_does_not_hide_the_others`.
 #[test]
 fn a_placeholder_part_is_not_judged() {
     for html in [
         "<lt-field><label for=\"a\" th:replace=\"~{f :: label}\">N</label><input id=\"b\"></lt-field>",
         "<lt-field><label for=\"a\">N</label><div th:insert=\"~{f :: input}\"><input id=\"b\"></div></lt-field>",
-        "<lt-field><label for=\"a\">N</label><div th:text=\"${x}\"><input id=\"b\"></div></lt-field>",
         "<lt-field><label for=\"a\">N</label><div th:utext=\"${x}\"><input id=\"b\"></div></lt-field>",
     ] {
         clean("a.html", html);
@@ -539,3 +539,126 @@ fn the_anchor_tag_helper_gives_the_href() {
         "class-on-wrong-tag",
     );
 }
+
+/// A condition or a loop only decides whether what it holds is on the
+/// page; what it holds is read as markup (the owner, 2026-12-29). `th:if`,
+/// `th:each`, `v-if`, `sec:authorize`, `{{if}}`, `{% for %}`, `@if` and
+/// `{cond && …}` turned off every finding in the component, also those
+/// about the parts written out beside them or inside them.
+#[test]
+fn a_condition_or_a_loop_does_not_hide_a_fault_in_what_it_holds() {
+    let label = "<label for=\"a\">N</label>";
+    for (file, html) in [
+        ("a.html", format!("<lt-field>{label}<input id=\"b\"><p class=\"lt-help-text\" th:if=\"${{x}}\">h</p></lt-field>")),
+        ("a.html", format!("<lt-field>{label}<input id=\"b\"><ul><li th:each=\"x : ${{xs}}\">h</li></ul></lt-field>")),
+        ("a.html", format!("<lt-field>{label}<input id=\"b\" th:if=\"${{x}}\"></lt-field>")),
+        ("a.html", format!("<lt-field>{label}<input id=\"b\"><p class=\"lt-help-text\" sec:authorize=\"isAuthenticated()\">h</p></lt-field>")),
+        ("a.vue", format!("<template><lt-field>{label}<input id=\"b\"><p class=\"lt-help-text\" v-if=\"x\">h</p></lt-field></template>")),
+        ("a.tmpl", format!("<lt-field>{label}<input id=\"b\">{{{{if .E}}}}<p class=\"lt-error-text\">{{{{.E}}}}</p>{{{{end}}}}</lt-field>")),
+        ("a.tmpl", format!("<lt-field>{{{{if .E}}}}{label}<input id=\"b\">{{{{end}}}}</lt-field>")),
+        ("a.html", format!("<lt-field>{label}<input id=\"b\">{{% if e %}}<p class=\"lt-error-text\">{{{{ e }}}}</p>{{% endif %}}</lt-field>")),
+        ("a.html", format!("<lt-field>{label}<input id=\"b\">{{% for e in es %}}<p class=\"lt-error-text\">{{{{ e }}}}</p>{{% endfor %}}</lt-field>")),
+        ("a.cshtml", format!("<lt-field>{label}<input id=\"b\" />@if (Model.E != null) {{ <p class=\"lt-error-text\">@Model.E</p> }}</lt-field>")),
+        ("a.blade.php", format!("<lt-field>{label}<input id=\"b\">@if ($e)<p class=\"lt-error-text\">{{{{ $e }}}}</p>@endif</lt-field>")),
+        ("a.tsx", "<lt-field><label htmlFor=\"a\">N</label><input id=\"b\" />{error && <p className=\"lt-error-text\">{error}</p>}</lt-field>".to_string()),
+        ("a.svelte", format!("<lt-field>{label}<input id=\"b\">{{#if e}}<p class=\"lt-error-text\">{{e}}</p>{{/if}}</lt-field>")),
+    ] {
+        reports(file, &html, "control-without-wiring");
+    }
+    // A control whose label points elsewhere is reported in each branch.
+    reports(
+        "a.html",
+        "<lt-field><label for=\"a\">N</label><input id=\"b\" th:if=\"${x}\"><input id=\"a\" th:unless=\"${x}\"></lt-field>",
+        "control-without-wiring",
+    );
+    // What is in one branch and what is in another are never there together.
+    for (file, html) in [
+        ("a.tmpl", "<lt-field><label for=\"a\">N</label><input id=\"a\">{{if .E}}<p class=\"lt-error-text\">One</p>{{else}}<p class=\"lt-error-text\">Two</p>{{end}}</lt-field>"),
+        ("a.html", "<lt-field><label for=\"a\">N</label><input id=\"a\">{% if e %}<p class=\"lt-error-text\">One</p>{% else %}<p class=\"lt-error-text\">Two</p>{% endif %}</lt-field>"),
+        ("a.cshtml", "<lt-field><label for=\"a\">N</label><input id=\"a\" />@if (x) { <p class=\"lt-error-text\">One</p> } else { <p class=\"lt-error-text\">Two</p> }</lt-field>"),
+        ("a.tsx", "<lt-field><label htmlFor=\"a\">N</label><input id=\"a\" />{e ? <p className=\"lt-error-text\">One</p> : <p className=\"lt-error-text\">Two</p>}</lt-field>"),
+        ("a.svelte", "<lt-field><label for=\"a\">N</label><input id=\"a\">{#if e}<p class=\"lt-error-text\">One</p>{:else}<p class=\"lt-error-text\">Two</p>{/if}</lt-field>"),
+        ("a.tmpl", "<lt-field><label for=\"a\">N</label>{{if .Long}}<textarea id=\"a\"></textarea>{{else}}<input id=\"a\">{{end}}</lt-field>"),
+        ("a.tmpl", "<lt-field><label for=\"a\">N</label><input id=\"a\">{{range .Es}}<p class=\"lt-error-text\">{{.}}</p>{{end}}</lt-field>"),
+    ] {
+        clean(file, html);
+    }
+    // A part written out and one in a condition are two when it holds; two
+    // in the same branch are two whenever it holds.
+    for (file, html) in [
+        ("a.tmpl", "<lt-field><label for=\"a\">N</label><input id=\"a\"><p class=\"lt-error-text\">One</p>{{if .E}}<p class=\"lt-error-text\">Two</p>{{end}}</lt-field>"),
+        ("a.tmpl", "<lt-field><label for=\"a\">N</label><input id=\"a\">{{if .E}}<p class=\"lt-error-text\">One</p><p class=\"lt-error-text\">Two</p>{{end}}</lt-field>"),
+        ("a.html", "<lt-field><label for=\"a\">N</label><input id=\"a\"><p class=\"lt-error-text\">One</p><p class=\"lt-error-text\" th:if=\"${e}\">Two</p></lt-field>"),
+    ] {
+        reports(file, html, "part-repeated");
+    }
+    // The body of a condition is read as markup: no control is no control.
+    reports(
+        "a.tmpl",
+        "<lt-field><label>N</label>{{if .E}}<p class=\"lt-error-text\">{{.E}}</p>{{end}}</lt-field>",
+        "field-without-control",
+    );
+}
+
+/// Two error texts in a field are two in every language the core reads,
+/// in JSX with `className` too; and Razor's `@{ … }` is code that writes
+/// no markup unless it calls something that does.
+#[test]
+fn two_error_texts_are_found_in_every_language() {
+    let two = |class: &str, for_: &str, close: &str| {
+        format!("<lt-field><label {for_}=\"a\">N</label><input id=\"a\"{close}><p {class}=\"lt-error-text\">One</p><p {class}=\"lt-error-text\">Two</p></lt-field>")
+    };
+    for (file, html) in [
+        ("a.html", two("class", "for", "")),
+        ("a.tmpl", two("class", "for", "")),
+        ("a.vue", format!("<template>{}</template>", two("class", "for", ""))),
+        ("a.svelte", two("class", "for", "")),
+        ("a.astro", two("class", "for", "")),
+        ("a.tsx", two("className", "htmlFor", " /")),
+        ("a.tsx", "<lt-field><label htmlFor=\"a\">N</label><input id=\"a\" /><p className=\"lt-error-text\">{a}</p><p className=\"lt-error-text\">{b}</p></lt-field>".to_string()),
+        ("a.cshtml", two("class", "for", " /")),
+        ("a.cshtml", format!("@{{ var x = 1; }}{}", two("class", "for", " /"))),
+        ("a.cshtml", two("class", "for", " /").replace("<lt-field>", "<lt-field>@{ var e = Model.Error; }")),
+        ("a.html", "<lt-field><label for=\"a\">N</label><input id=\"a\"><p class=\"lt-error-text\" th:text=\"${a}\">One</p><p class=\"lt-error-text\" th:text=\"${b}\">Two</p></lt-field>".to_string()),
+    ] {
+        reports(file, &html, "part-repeated");
+    }
+    // A code block silences only what it can give: not a label with the
+    // wrong for beside it, but a missing control when it renders a partial.
+    reports(
+        "a.cshtml",
+        "<lt-field>@{ var x = 1; }<label for=\"a\">N</label><input id=\"b\" /></lt-field>",
+        "control-without-wiring",
+    );
+    reports(
+        "a.cshtml",
+        "<lt-field>@{ var x = 1; }<label>N</label></lt-field>",
+        "field-without-control",
+    );
+    clean(
+        "a.cshtml",
+        "<lt-field>@{ Html.RenderPartial(\"_Input\"); }<label>N</label></lt-field>",
+    );
+}
+
+/// An include in place of one part takes the place of that part, and
+/// gives nothing else: the faults in the parts written out beside it are
+/// still found.
+#[test]
+fn an_include_in_place_of_a_part_does_not_hide_the_others() {
+    for (file, html) in [
+        ("a.html", "<lt-field><label for=\"a\">N</label><input id=\"b\"><p class=\"lt-help-text\" th:replace=\"~{f :: help}\">h</p></lt-field>"),
+        ("a.html", "<lt-field><label for=\"a\">N</label><input id=\"b\"><p class=\"lt-help-text\" th:insert=\"~{f :: help}\">h</p></lt-field>"),
+        ("a.html", "<lt-field><label for=\"a\">N</label><input id=\"b\"><p class=\"lt-error-text\" data-th-replace=\"~{f :: error}\">e</p></lt-field>"),
+    ] {
+        reports(file, html, "control-without-wiring");
+    }
+    // `th:text` writes text in place of what is in the element: a field
+    // written there is not on the page, and no markup comes in its place.
+    reports(
+        "a.html",
+        "<lt-field><label for=\"a\">N</label><div th:text=\"${x}\"><input id=\"b\"></div></lt-field>",
+        "field-without-control",
+    );
+}
+

@@ -82,12 +82,9 @@ pub(crate) fn check_names(
     let mut giving: HashSet<usize> = HashSet::new();
     // The parts another file takes the place of, as a tab panel with
     // `th:replace`: what is written there is a placeholder, and not judged.
-    let mut placeholders: Vec<usize> = Vec::new();
-    let placeholder = |placeholders: &[usize], n: usize| {
-        placeholders
-            .iter()
-            .any(|&r| r == n || (r < n && n <= nodes[r].last))
-    };
+    let mut placeholders: Vec<(usize, usize)> = Vec::new();
+    let placeholder =
+        |placeholders: &[(usize, usize)], n: usize| placeholders.iter().any(|&(a, b)| a <= n && n <= b);
 
     let kinds = vocabulary
         .elements
@@ -135,15 +132,16 @@ pub(crate) fn check_names(
             if let Some((own, range)) = &own {
                 template =
                     templated_host(source, nodes, own, range, &is_any_part(nodes, h, &parsed));
-                // The template decides the markup in the host: no rule
-                // judges it, WAI-ARIA's below neither.
+                // The template decides the element itself: no rule judges
+                // it, WAI-ARIA's below neither. A condition or a loop only
+                // decides whether what it holds is there.
                 if template.decides {
                     done.insert(h);
                     done.extend(own.iter().copied());
                     continue;
                 }
                 fills.extend(template.fills.iter().copied());
-                placeholders.extend(template.replaced.iter().copied());
+                placeholders.extend(template.placeholders.iter().copied());
                 if template.can_give_a_part() {
                     giving.insert(h);
                 }
@@ -174,7 +172,7 @@ pub(crate) fn check_names(
                         continue;
                     }
                     if named_elsewhere(&template, nodes, n, names.role(i).unwrap_or("generic"))
-                        || placeholder(&template.replaced, n)
+                        || template.is_placeholder(n)
                     {
                         continue;
                     }
@@ -291,6 +289,8 @@ pub(crate) fn check_names(
         let template = Template {
             decides: false,
             replaced: Vec::new(),
+            placeholders: Vec::new(),
+            regions: Vec::new(),
             fills: within
                 .iter()
                 .take_while(|&&(at, _)| at < node.close)
