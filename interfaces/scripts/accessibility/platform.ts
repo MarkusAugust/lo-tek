@@ -563,12 +563,6 @@ export const KNOWN_DEVIATIONS: Deviation[] = [
   },
   {
     engine: "firefox",
-    at: "dialog:open",
-    missingState: "modal",
-    seen: "Firefox 150 (Playwright firefox-1522), 2026-10-29: a <dialog> opened with showModal() has no STATE_MODAL, which Core-AAM maps from the modal dialog's implicit aria-modal",
-  },
-  {
-    engine: "firefox",
     at: "field:focus-field",
     extraState: "invalid",
     seen: 'Firefox 150 (Playwright firefox-1522), 2026-10-29: an empty required input has STATE_INVALID_ENTRY before anyone has touched it, also in a form with novalidate. HTML-AAM, the required attribute: "If an element is required, user agents MUST NOT expose the element with an initial invalid state". A screen reader user in Firefox hears "invalid entry" on a field they have not filled in yet',

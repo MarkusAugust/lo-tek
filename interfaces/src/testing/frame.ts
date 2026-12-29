@@ -19,7 +19,7 @@ let keeps: Promise<boolean> | undefined
  * Undocumented: Firefox 150 (2026-12-13) gives an element adopted into an
  * iframe's document the prototype of a plain element there, so the
  * component's methods are gone and its callbacks throw. Chromium 148 and
- * WebKit 26.4 keep it.
+ * WebKit 26.4 keep it, and so does Firefox 155 (2026-12-22).
  */
 export function keepsComponents(): Promise<boolean> {
   keeps ??= (async () => {

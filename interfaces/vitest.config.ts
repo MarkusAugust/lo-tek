@@ -13,6 +13,9 @@ export default defineConfig({
     // One browser run at a time on the machine. The run waits here for
     // another one to finish, and says which.
     globalSetup: ["./scripts/test-slot-setup.ts"],
+    // A whole allowance of `history.replaceState` for each file in WebKit.
+    // The file says why.
+    setupFiles: ["./src/testing/address-budget.ts"],
     browser: {
       enabled: true,
       provider: playwright(),
