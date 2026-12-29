@@ -36,6 +36,13 @@ type Verdict = "follow" | "recipes" | "nothing" | "everything"
  * every test, so a new kind of file is safe until someone gives it a rule.
  */
 const RULES: [RegExp, Verdict, string][] = [
+  // A setup file in `vitest.config.ts` runs before every test file, and no
+  // test imports it.
+  [
+    /^interfaces\/src\/testing\/address-budget\.ts$/,
+    "everything",
+    "a setup file that runs before every test file",
+  ],
   // What vitest transforms, and so has in its graph.
   [/^interfaces\/src\/.+\.(ts|css|js|mjs)$/, "follow", "a source file"],
   // The recipes of every page are extracted into one file, and that file is
@@ -82,6 +89,8 @@ export function sorted(
     const [, verdict, why] = rule
     if (verdict === "nothing") {
       result.nothing.push({ file, why })
+    } else if (verdict === "everything") {
+      result.everything.push({ file, why })
     } else if (verdict === "recipes") {
       // A page that is gone took its recipes with it, and the tests that
       // read them are still found through the same file.
