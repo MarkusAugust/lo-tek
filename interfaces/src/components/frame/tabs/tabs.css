@@ -188,6 +188,18 @@
      colour as the transparent lines under the others. `Highlight` gets
      through, and restores the difference. */
   @media (forced-colors: active) {
+    /* The mode forces the transparent line under every tab to the link's
+       colour, so every tab looked underlined as the selected one, and it
+       differed from the others only by its hue. A tab that is not selected
+       draws its line in the colour of the list's own line, over which it
+       lies, so the line runs on in one colour and only the selected tab's
+       is `Highlight`. Only the colour changes: a thinner line or another
+       margin moved the text whenever `min-block-size` held the tab
+       (disproof, 2026-12-30). */
+    .lt-tabs__list a {
+      border-block-end-color: CanvasText;
+    }
+
     .lt-tabs__list a[aria-selected="true"] {
       border-block-end-color: Highlight;
       color: Highlight;
