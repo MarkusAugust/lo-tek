@@ -101,6 +101,11 @@ struct Vocabularies<'a> {
     root: Vec<String>,
     /// By the path of the manifest, or `None` for the one in the package.
     read: Vec<(Option<String>, std::rc::Rc<lotek_core::types::Vocabulary>)>,
+    /// The manifest found for a folder: the files of one folder have the
+    /// same candidates, and an alias is looked for in `package.json` files,
+    /// which were read for each file (a monorepo's with 200 dependencies).
+    /// For one run: `lotek lsp` asks again on every change.
+    found: Vec<(String, Option<String>)>,
 }
 
 impl<'a> Vocabularies<'a> {
@@ -113,6 +118,7 @@ impl<'a> Vocabularies<'a> {
             fragments: fragment_texts(manifests),
             root: root.into_iter().collect(),
             read: Vec::new(),
+            found: Vec::new(),
         }
     }
 
@@ -124,10 +130,24 @@ impl<'a> Vocabularies<'a> {
                 .to_string_lossy()
                 .into_owned()
         });
-        let found = crate::lookup::first_file(crate::lookup::with_aliases(
-            crate::lookup::candidates(document.as_deref(), &self.root),
-        ))
-        .map(|(path, _)| path);
+        let folder = document
+            .as_deref()
+            .and_then(|d| d.rsplit_once('/'))
+            .map(|(folder, _)| folder.to_string());
+        let known = folder
+            .as_ref()
+            .and_then(|f| self.found.iter().find(|(at, _)| at == f))
+            .map(|(_, found)| found.clone());
+        let found = known.unwrap_or_else(|| {
+            let found = crate::lookup::first_file(crate::lookup::with_aliases(
+                crate::lookup::candidates(document.as_deref(), &self.root),
+            ))
+            .map(|(path, _)| path);
+            if let Some(folder) = folder {
+                self.found.push((folder, found.clone()));
+            }
+            found
+        });
         if let Some((_, known)) = self.read.iter().find(|(path, _)| *path == found) {
             return known.clone();
         }

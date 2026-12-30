@@ -861,10 +861,13 @@ fn imported_at(folder: &std::path::Path, specifiers: &[String]) -> Option<Vec<St
             let Ok(kind) = entry.file_type() else {
                 continue;
             };
+            // Left out by its name, a link too: the jar's WASI lists a
+            // linked `node_modules` as a folder.
+            if name == "node_modules" || name.starts_with('.') {
+                continue;
+            }
             if kind.is_dir() {
-                if name != "node_modules" && !name.starts_with('.') {
-                    folders.push(path);
-                }
+                folders.push(path);
                 continue;
             }
             if kind.is_symlink() && path.is_dir() {
@@ -1029,7 +1032,7 @@ fn using_the_copy(plan: &Plan, project: &Project, package: &Package, folder: &st
             )
         } else {
             format!(
-                "Its imports of {package_name} load from the package's dist/ with an import map, on the page before the copy's script. This one loads it from jsDelivr; where you serve the package yourself, point it there:"
+                "Its imports of {package_name} load from the package's dist/ with an import map, on the page before the copy's script. This map loads them from jsDelivr. If you serve the package yourself, point the map there:"
             )
         });
         lines.push("  <script type=\"importmap\">".into());

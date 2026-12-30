@@ -215,3 +215,30 @@ fn under_an_alias_an_import_of_types_by_name_is_still_named() {
         "{said}"
     );
 }
+
+/// A `node_modules` or a dot folder that is a link is left out by its name,
+/// as when it is a folder: the jar's WASI lists it as a folder, and the
+/// executable gave every import (disproof 2026-12-30).
+#[cfg(unix)]
+#[test]
+fn a_linked_node_modules_is_left_out_as_a_folder_is() {
+    let app = project(
+        "linked-modules",
+        &[
+            (
+                "package.json",
+                r#"{"dependencies": {"@lo-tek/interfaces": "1"}}"#,
+            ),
+            ("src/main.ts", "import \"@lo-tek/interfaces/search\"\n"),
+            ("store/x.ts", ""),
+        ],
+    );
+    std::os::unix::fs::symlink("store", app.join("node_modules")).unwrap();
+    std::os::unix::fs::symlink("store", app.join(".direnv")).unwrap();
+    let said = takeover(&app, "search");
+    assert!(
+        said.contains("uses it:\n  @lo-tek/interfaces/search\n\n"),
+        "{said}"
+    );
+    std::fs::remove_dir_all(&app).unwrap();
+}

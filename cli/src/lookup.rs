@@ -60,25 +60,37 @@ pub fn candidates(document: Option<&str>, roots: &[String]) -> Vec<String> {
     candidates
 }
 
-/// The candidates with the package under another name after the one by its
-/// own, in each folder: `"ui": "npm:@lo-tek/interfaces@1"` installs it in
+/// The candidates, then the package under another name in each of their
+/// folders: `"ui": "npm:@lo-tek/interfaces@1"` installs it in
 /// `node_modules/ui`. `npx lotek` runs it from there and read that manifest,
 /// while the jar and an editor give another package, and checked against
-/// that. The cases in `cli/manifest-lookup.json` have no alias.
+/// that. The name in any folder wins, as in `package.rs`, so `check` reads
+/// the package `takeover` copies from. The cases in
+/// `cli/manifest-lookup.json` have no alias.
 pub fn with_aliases(candidates: Vec<String>) -> Vec<String> {
+    // With the package by name there is no alias to look for, and the
+    // `package.json` files are not read for each file checked: a monorepo's
+    // with 200 dependencies made a check of 2000 files seven times slower.
+    if candidates
+        .iter()
+        .any(|candidate| std::path::Path::new(candidate).is_file())
+    {
+        return candidates;
+    }
     let suffix = format!("/{}", CANDIDATES[1]);
-    let mut out = Vec::with_capacity(candidates.len());
-    for candidate in candidates {
-        let alias = candidate.strip_suffix(&suffix).and_then(|folder| {
+    let aliases: Vec<String> = candidates
+        .iter()
+        .filter_map(|candidate| {
+            let folder = candidate.strip_suffix(&suffix)?;
             let installed = crate::package::alias_in(std::path::Path::new(folder))?;
             Some(format!(
                 "{}/manifest/manifest.json",
                 installed.to_string_lossy()
             ))
-        });
-        out.push(candidate);
-        out.extend(alias);
-    }
+        })
+        .collect();
+    let mut out = candidates;
+    out.extend(aliases);
     out
 }
 

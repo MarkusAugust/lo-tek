@@ -32,42 +32,15 @@ fn by_name_from(start: &Path) -> Option<PathBuf> {
         .find(|candidate| candidate.is_dir())
 }
 
-/// The package from `start` upwards: in each folder by its name, then under
-/// the name its `package.json` gives it, as `"ui": "npm:@lo-tek/interfaces@1"`
-/// installs it in `node_modules/ui`. `npx lotek` runs the package from there
-/// and reads itself, and the executable must find the same one. The manifest
-/// search of `lotek check` asks the folders in the same order.
+/// The package from `start` upwards: by its name, or under the name a
+/// `package.json` gives it, as `"ui": "npm:@lo-tek/interfaces@1"` installs it
+/// in `node_modules/ui`. `npx lotek` runs the package from there and reads
+/// itself, and the executable must find the same one. The name in any
+/// folder above wins, as in `how_used_from` and in the manifest search of
+/// `lotek check`, so a copy and the imports it is built on come from one
+/// package.
 fn installed_from(start: &Path) -> Option<PathBuf> {
-    start.ancestors().find_map(|here| {
-        let by_name = here.join(INSTALLED);
-        if by_name.is_dir() {
-            Some(by_name)
-        } else {
-            alias_in(here)
-        }
-    })
-}
-
-/// What `alias_in` has answered for a folder, with when its `package.json`
-/// and its `node_modules` last changed. `lotek check` asks for each file it
-/// reads, and the language server on every change: a monorepo's
-/// `package.json` with 200 dependencies made a check of 2000 files seven
-/// times slower (disproof 2026-12-30).
-type Answered = std::collections::HashMap<
-    PathBuf,
-    (
-        Option<std::time::SystemTime>,
-        Option<std::time::SystemTime>,
-        Option<PathBuf>,
-    ),
->;
-
-thread_local! {
-    static ANSWERED: std::cell::RefCell<Answered> = std::cell::RefCell::new(Answered::new());
-}
-
-fn changed(path: &Path) -> Option<std::time::SystemTime> {
-    std::fs::metadata(path).and_then(|m| m.modified()).ok()
+    by_name_from(start).or_else(|| start.ancestors().find_map(alias_in))
 }
 
 /// The folder the package is installed in under the name the
@@ -75,32 +48,13 @@ fn changed(path: &Path) -> Option<std::time::SystemTime> {
 /// "npm:@lo-tek/interfaces@1"`, when it does not have it by its own name.
 /// Node looks for `node_modules/ui` beside the `package.json` and above it,
 /// where a workspace hoists it, and so does this. The manifest search of
-/// `lotek check` and `lotek lsp` asks each folder it looks in, after
-/// `node_modules/@lo-tek/interfaces`.
+/// `lotek check` and `lotek lsp` asks the folders it looks in, after
+/// `node_modules/@lo-tek/interfaces` in all of them.
+///
+/// Nothing is kept between two asks: the language server asks for hours,
+/// and an install that hoists the package changes neither the
+/// `package.json` nor a `node_modules` beside it.
 pub fn alias_in(folder: &Path) -> Option<PathBuf> {
-    let file = changed(&folder.join("package.json"));
-    file?;
-    let modules = changed(&folder.join("node_modules"));
-    let known = ANSWERED.with(|answered| {
-        answered
-            .borrow()
-            .get(folder)
-            .filter(|(f, m, _)| *f == file && *m == modules)
-            .map(|(_, _, found)| found.clone())
-    });
-    if let Some(found) = known {
-        return found;
-    }
-    let found = read_alias(folder);
-    ANSWERED.with(|answered| {
-        answered
-            .borrow_mut()
-            .insert(folder.to_path_buf(), (file, modules, found.clone()))
-    });
-    found
-}
-
-fn read_alias(folder: &Path) -> Option<PathBuf> {
     let text = std::fs::read_to_string(folder.join("package.json")).ok()?;
     let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
     let json = lotek_core::json::parse(text).ok()?;
@@ -114,8 +68,9 @@ fn read_alias(folder: &Path) -> Option<PathBuf> {
     }
     // `npm:@lo-tek/interfaces@1`, or a tarball, a folder or Git, whose
     // version has a colon or a slash. A range from the registry is another
-    // package, and so is another workspace, `workspace:*`: their
-    // package.json is not read.
+    // package, and so is another workspace by its version, as the 200
+    // `workspace:*` of a monorepo: their package.json is not read. A
+    // workspace by its path, `workspace:../interfaces`, is read.
     let named = |v: &str, prefix: &str| {
         v.strip_prefix(prefix)
             .and_then(|v| v.strip_prefix("@lo-tek/interfaces"))
@@ -127,9 +82,8 @@ fn read_alias(folder: &Path) -> Option<PathBuf> {
             version.as_str().is_some_and(|v| {
                 named(v, "npm:")
                     || named(v, "workspace:")
-                    || (!v.starts_with("npm:")
-                        && !v.starts_with("workspace:")
-                        && v.contains([':', '/']))
+                    || (!v.starts_with("npm:") && v.contains('/'))
+                    || (!v.starts_with("npm:") && !v.starts_with("workspace:") && v.contains(':'))
             })
         })
         .find_map(|(name, _)| {
@@ -396,15 +350,14 @@ mod tests {
         std::fs::remove_dir_all(&root).unwrap();
     }
 
-    /// The folder nearest the start answers, by name or under an alias, as
-    /// the manifest search of `lotek check` asks each folder in turn: with
-    /// the package by name at the root of a monorepo and under an alias in
-    /// an app, `--version` read the root's while `check` read the app's
-    /// (disproof 2026-12-30). And an alias npm hoists to the root's
-    /// `node_modules` is found from the app that declares it, as Node finds
-    /// it.
+    /// The package by name in any folder above wins over an alias, as
+    /// `how_used_from` says, so a copy and the imports it is built on come
+    /// from one package (disproof 2026-12-30). An alias npm hoists to the
+    /// root's `node_modules` is found from the app that declares it, as
+    /// Node finds it, and also when it is installed after the first ask:
+    /// the language server asks for hours.
     #[test]
-    fn the_nearest_folder_answers_and_a_hoisted_alias_is_found() {
+    fn the_name_wins_and_a_hoisted_alias_is_found_when_it_comes() {
         let root = std::env::temp_dir().join(format!("lotek-alias-near-{}", std::process::id()));
         let app = root.join("apps/web");
         std::fs::create_dir_all(app.join("node_modules/ui")).unwrap();
@@ -419,10 +372,12 @@ mod tests {
             r#"{"name": "@lo-tek/interfaces"}"#,
         )
         .unwrap();
-        assert_eq!(installed_from(&app), Some(app.join("node_modules/ui")));
-        // Hoisted: the app declares it, the root has it.
+        assert_eq!(installed_from(&app), Some(root.join(INSTALLED)));
+        assert_eq!(how_used_from(&app), Uses::ByName);
+        // Hoisted: the app declares it, the root gets it later.
         std::fs::remove_dir_all(app.join("node_modules")).unwrap();
-        std::fs::remove_dir_all(root.join(INSTALLED)).unwrap();
+        std::fs::remove_dir_all(root.join("node_modules")).unwrap();
+        assert_eq!(alias_in(&app), None, "not installed yet");
         std::fs::create_dir_all(root.join("node_modules/ui")).unwrap();
         std::fs::write(
             root.join("node_modules/ui/package.json"),
@@ -452,7 +407,10 @@ mod tests {
         assert_eq!(alias_in(&root), ui);
         write(r#"{"dependencies": {"ui": "workspace:@lo-tek/interfaces@*"}}"#);
         assert_eq!(alias_in(&root), ui);
-        // Another workspace is not read.
+        // A workspace given by its path is read, and not another by its
+        // version, as the 200 `workspace:*` of a monorepo.
+        write(r#"{"dependencies": {"ui": "workspace:../interfaces"}}"#);
+        assert_eq!(alias_in(&root), ui);
         write(r#"{"dependencies": {"ui": "workspace:*"}}"#);
         assert_eq!(alias_in(&root), None);
         // By its own name too: then that is the one.
