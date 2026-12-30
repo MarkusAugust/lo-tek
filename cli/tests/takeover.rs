@@ -1,0 +1,166 @@
+//! What `lotek takeover` tells a project, run as the executable in a project
+//! of each kind: without npm, with npm, and a server on the JVM. Each text
+//! here is from a blind tester who did not know what to do next.
+//!
+//! The package is the one in the repository, given in `LOTEK_PACKAGE`, as
+//! the hosts give it. `interfaces/scripts/check-cli.ts` runs the same
+//! commands against each of the three programs.
+
+// The helpers unwrap too, as the tests may (see clippy.toml).
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use std::path::{Path, PathBuf};
+
+fn package() -> PathBuf {
+    PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../interfaces"))
+}
+
+/// A project folder of its own, with these files in it.
+fn project(name: &str, files: &[(&str, &str)]) -> PathBuf {
+    let root = std::env::temp_dir().join(format!("lotek-takeover-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    for (path, text) in files {
+        let file = root.join(path);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, text).unwrap();
+    }
+    std::fs::create_dir_all(&root).unwrap();
+    root
+}
+
+/// What `lotek takeover <component> --out=ui` writes to standard error.
+fn takeover(folder: &Path, component: &str) -> String {
+    let run = std::process::Command::new(env!("CARGO_BIN_EXE_lotek"))
+        .args(["takeover", component, "--out=ui", "--overwrite"])
+        .env("LOTEK_PACKAGE", package())
+        .current_dir(folder)
+        .output()
+        .unwrap();
+    assert!(
+        run.status.success(),
+        "{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+    String::from_utf8_lossy(&run.stderr).into_owned()
+}
+
+fn version() -> String {
+    let text = std::fs::read_to_string(package().join("package.json")).unwrap();
+    let json = lotek_core::json::parse(&text).unwrap();
+    json.get("version").unwrap().as_str().unwrap().to_string()
+}
+
+/// Without npm nothing said how the copy's TypeScript is compiled, or how
+/// its imports of the package by name resolve, which only a build step does.
+/// An import map to the package's `dist/` does it in the browser.
+#[test]
+fn without_npm_says_how_the_scripts_are_compiled_and_their_imports_loaded() {
+    let site = project("site", &[]);
+    let said = takeover(&site, "suggestion");
+    assert!(
+        said.contains("The web component in the copy is TypeScript, which a browser does not run. Compile the copy's .ts files and the lotek-*.ts beside the copy to JavaScript"),
+        "{said}"
+    );
+    let cdn = format!(
+        "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@{}",
+        version()
+    );
+    assert!(said.contains("<script type=\"importmap\">"), "{said}");
+    assert!(
+        said.contains(&format!(
+            "\"@lo-tek/interfaces/label\": \"{cdn}/dist/components/css/label/label.js\""
+        )),
+        "{said}"
+    );
+    // The types of the events are taken out by the compiler, and need nothing.
+    assert!(!said.contains("\"@lo-tek/interfaces\":"), "{said}");
+    // The copy of a CSS component has a builder function, which imports
+    // the package by name as well.
+    let search = takeover(&site, "search");
+    assert!(
+        search.contains("The builder function in the copy is TypeScript"),
+        "{search}"
+    );
+    assert!(
+        search.contains(&format!(
+            "\"@lo-tek/interfaces/input\": \"{cdn}/dist/components/css/input/input.js\""
+        )),
+        "{search}"
+    );
+    std::fs::remove_dir_all(&site).unwrap();
+}
+
+/// A server on the JVM has lotek.css from the WebJar, and the output did not
+/// say where.
+#[test]
+fn a_server_project_is_told_of_the_web_jar() {
+    let server = project("server", &[("build.gradle.kts", "plugins {}\n")]);
+    let said = takeover(&server, "search");
+    assert!(
+        said.contains("Link lotek.css, LotekWebJar.CSS, and the copy's search.css"),
+        "{said}"
+    );
+    assert!(
+        said.contains("\"@lo-tek/interfaces/input\": \"${LotekWebJar.ROOT}/dist/components/css/input/input.js\""),
+        "{said}"
+    );
+    let dialog = takeover(&server, "dialog");
+    assert!(
+        dialog.contains("The stylesheet works beside LO-TEK's own, LotekWebJar.CSS, and"),
+        "{dialog}"
+    );
+    std::fs::remove_dir_all(&server).unwrap();
+}
+
+/// "These imports load the original, and can be removed" listed the entry
+/// points whether the project had them or not. On Windows the sources are
+/// not read, and every one is named (see `imported_at`).
+#[test]
+#[cfg_attr(windows, ignore)]
+fn names_only_the_imports_of_the_original_the_project_has() {
+    let app = project(
+        "app",
+        &[
+            (
+                "package.json",
+                r#"{"dependencies": {"@lo-tek/interfaces": "1"}}"#,
+            ),
+            ("src/main.ts", "import \"@lo-tek/interfaces/search.css\"\n"),
+            // A dependency's own imports are not the project's.
+            (
+                "node_modules/other/index.js",
+                "import \"@lo-tek/interfaces/search\"\n",
+            ),
+        ],
+    );
+    let said = takeover(&app, "search");
+    assert!(
+        said.contains("can be removed when nothing uses it:\n  @lo-tek/interfaces/search.css\n"),
+        "{said}"
+    );
+    assert!(!said.contains("  @lo-tek/interfaces/search\n"), "{said}");
+    // None of them: nothing to remove.
+    std::fs::write(
+        app.join("src/main.ts"),
+        "import \"@lo-tek/interfaces/lotek.css\"\n",
+    )
+    .unwrap();
+    let none = takeover(&app, "search");
+    assert!(!none.contains("These imports load the original"), "{none}");
+    // With npm nothing is said about compiling: the build does it.
+    assert!(!none.contains("Compile"), "{none}");
+    std::fs::remove_dir_all(&app).unwrap();
+}
+
+/// The owner chose that a copy keeps LO-TEK's names inside, and the output
+/// says so: a blind tester took `lt-suggestion.ts` for a file left over.
+#[test]
+fn says_which_names_of_lotek_the_copy_keeps_inside() {
+    let site = project("inside", &[]);
+    let said = takeover(&site, "suggestion");
+    assert!(
+        said.contains("Inside, the copy keeps LO-TEK's names: the file lt-suggestion.ts, the variables --lt-suggestion-*, the event suggestion-select and the ids it generates (lt-suggestion-label, "),
+        "{said}"
+    );
+    std::fs::remove_dir_all(&site).unwrap();
+}

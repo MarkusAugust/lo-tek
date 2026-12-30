@@ -87,7 +87,7 @@ const DEPENDENCIES: &[&str] = &[
 ];
 
 /// How the project uses the package, as far as the command line can tell.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Uses {
     /// It imports it by name: it is in `node_modules`, or a `package.json`
     /// depends on it. Yarn's Plug'n'Play installs without `node_modules`, and

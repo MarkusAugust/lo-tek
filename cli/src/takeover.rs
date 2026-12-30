@@ -628,6 +628,64 @@ fn what_the_copy_has(fragment: &Json) -> String {
     .join(" and ")
 }
 
+/// The names of LO-TEK's that the copy keeps inside, which the owner chose
+/// to keep: the file of its web component, its variables, the events it
+/// sends and what the ids it generates begin with. "the file lt-dialog.ts,
+/// the event dialog-toggle and the ids it generates (lt-dialog-title)".
+fn kept_inside(plan: &Plan, fragment: &Json, names: &[String]) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    let files: Vec<String> = plan
+        .files
+        .iter()
+        .filter(|f| f.name.starts_with("lt-"))
+        .map(|f| f.name.clone())
+        .collect();
+    let some = |list: &[String], one: &str, more: &str| match list.len() {
+        0 => None,
+        1 => Some(format!("the {one} {}", listed(list))),
+        _ => Some(format!("the {more} {}", listed(list))),
+    };
+    parts.extend(some(&files, "file", "files"));
+    let variables: Vec<String> = names
+        .iter()
+        .map(|name| format!("--{name}-"))
+        .filter(|start| {
+            plan.files
+                .iter()
+                .any(|f| f.content.contains(start.as_str()))
+        })
+        .map(|start| format!("{start}*"))
+        .collect();
+    parts.extend(some(&variables, "variables", "variables"));
+    let elements = fragment
+        .get("elements")
+        .and_then(Json::as_object)
+        .unwrap_or(&[]);
+    let mut events: Vec<String> = Vec::new();
+    let mut ids: Vec<String> = Vec::new();
+    for (_, element) in elements {
+        for (event, _) in element
+            .get("events")
+            .and_then(Json::as_object)
+            .unwrap_or(&[])
+        {
+            events.push(event.clone());
+        }
+        for id in element
+            .get("generatedIds")
+            .and_then(Json::as_array)
+            .unwrap_or_default()
+        {
+            ids.extend(id.as_str().map(str::to_string));
+        }
+    }
+    parts.extend(some(&events, "event", "events"));
+    if !ids.is_empty() {
+        parts.push(format!("the ids it generates ({})", listed(&ids)));
+    }
+    listed(&parts)
+}
+
 /// "a", "a and b", "a, b and c".
 fn listed(items: &[String]) -> String {
     match items {
@@ -637,39 +695,236 @@ fn listed(items: &[String]) -> String {
     }
 }
 
+/// What the output needs to know of the project the copy goes to.
+pub struct Project {
+    pub uses: Uses,
+    /// A Gradle or Maven build above the copy: an app on the JVM, which
+    /// serves the package from the WebJar, at `LotekWebJar.ROOT`.
+    pub server: bool,
+    /// Which of the imports that load the original the project's sources
+    /// have, as they are written there. `None` when its folders could not be
+    /// read, and then every one is named.
+    pub imports: Option<Vec<String>>,
+}
+
+/// What the output needs to know of the package.
+pub struct Package<'a> {
+    pub name: &'a str,
+    pub version: &'a str,
+    /// The file each entry point leads to, as in `exports`:
+    /// ("@lo-tek/interfaces/label", "dist/components/css/label/label.js").
+    pub files: Vec<(String, String)>,
+}
+
+/// The file each entry point leads to, for a browser: the `import` of
+/// `exports`, or the path itself for a stylesheet.
+pub fn entry_files(name: &str, exports: &Json) -> Vec<(String, String)> {
+    exports
+        .as_object()
+        .unwrap_or(&[])
+        .iter()
+        .filter_map(|(subpath, target)| {
+            let file = match target {
+                Json::String(s) => s.as_str(),
+                other => other.get("import").and_then(Json::as_str)?,
+            };
+            Some((
+                format!("{name}{}", subpath.strip_prefix('.').unwrap_or(subpath)),
+                file.strip_prefix("./").unwrap_or(file).to_string(),
+            ))
+        })
+        .collect()
+}
+
+/// Whether the statement a reference at `start` is in imports or exports
+/// types only, `import type { A } from "…"`, which a compiler takes out.
+fn type_only(text: &str, start: usize) -> bool {
+    let before = &text[..start];
+    let statement = ["\nimport", "\nexport"]
+        .into_iter()
+        .filter_map(|k| before.rfind(k).map(|at| at + 1))
+        .chain(
+            ["import", "export"]
+                .into_iter()
+                .filter_map(|k| before.starts_with(k).then_some(0)),
+        )
+        .max()
+        .unwrap_or(0);
+    let words: Vec<&str> = before[statement..].split_whitespace().take(2).collect();
+    words.get(1) == Some(&"type")
+}
+
+/// What the copy's scripts and its support files import from the package
+/// by name, for the browser to load: not types, which a compiler takes out.
+fn scripts_import(plan: &Plan, package_name: &str) -> Vec<String> {
+    let found: Vec<String> = plan
+        .files
+        .iter()
+        .chain(&plan.support)
+        .filter(|f| f.name.ends_with(".ts"))
+        .flat_map(|f| {
+            references(&f.content)
+                .into_iter()
+                .filter(|r| {
+                    (r.specifier == package_name
+                        || r.specifier.starts_with(&format!("{package_name}/")))
+                        && !type_only(&f.content, r.start)
+                })
+                .map(|r| r.specifier)
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    let mut unique: Vec<String> = Vec::new();
+    for specifier in found {
+        if !unique.contains(&specifier) {
+            unique.push(specifier);
+        }
+    }
+    unique
+}
+
+/// The files of a build on the JVM, which has the package from the WebJar.
+const SERVER_BUILDS: [&str; 5] = [
+    "build.gradle.kts",
+    "build.gradle",
+    "settings.gradle.kts",
+    "settings.gradle",
+    "pom.xml",
+];
+
+/// Whether `folder`, relative to the working directory, is in a Gradle or
+/// Maven project.
+fn server_at(folder: &std::path::Path) -> bool {
+    std::env::current_dir().is_ok_and(|here| {
+        here.join(folder)
+            .ancestors()
+            .any(|at| SERVER_BUILDS.iter().any(|file| at.join(file).is_file()))
+    })
+}
+
+/// The extensions of the files an import of the package can be in.
+const SOURCES: [&str; 17] = [
+    "js", "jsx", "mjs", "cjs", "ts", "tsx", "mts", "cts", "vue", "svelte", "astro", "css", "scss",
+    "sass", "less", "html", "mdx",
+];
+
+/// More files than a project's sources, which are then not read through.
+const MOST_FILES: usize = 20_000;
+
+/// Which of `specifiers` the sources of the project around `folder` import,
+/// as `"@lo-tek/interfaces/search"` or `'…'`. The project is the nearest
+/// folder above with a `package.json`, and `node_modules` and the folders
+/// that begin with a dot are left out.
+///
+/// `None` when the sources could not be read, and the output then names
+/// every import as before: a folder too large for the sources of one
+/// project, or one that lists without the `package.json` that is in it.
+///
+/// On Windows the sources are not read at all. Node's WASI listed no folder
+/// there (`manifest/files.json` is the package's list for that reason), and
+/// the executable, the WASI module and the jar must answer alike: one of them
+/// naming fewer imports would be a difference `check-cli.ts` stops on.
+fn imported_at(folder: &std::path::Path, specifiers: &[String]) -> Option<Vec<String>> {
+    if cfg!(windows) || std::env::var_os("LOTEK_WINDOWS").is_some() {
+        return None;
+    }
+    let here = std::env::current_dir().ok()?.join(folder);
+    let root = here
+        .ancestors()
+        .find(|at| at.join("package.json").is_file())?
+        .to_path_buf();
+    let mut found: Vec<String> = Vec::new();
+    let mut folders = vec![root.clone()];
+    let mut read = 0;
+    while let Some(at) = folders.pop() {
+        let entries: Vec<std::fs::DirEntry> = std::fs::read_dir(&at).ok()?.flatten().collect();
+        // A listing without the package.json that is there is not a listing.
+        if at == root && !entries.iter().any(|e| e.file_name() == "package.json") {
+            return None;
+        }
+        for entry in entries {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            let path = entry.path();
+            if path.is_dir() {
+                if name != "node_modules" && !name.starts_with('.') {
+                    folders.push(path);
+                }
+                continue;
+            }
+            let source = path
+                .extension()
+                .is_some_and(|e| SOURCES.contains(&e.to_string_lossy().as_ref()));
+            if !source {
+                continue;
+            }
+            read += 1;
+            if read > MOST_FILES {
+                return None;
+            }
+            let Ok(text) = std::fs::read_to_string(&path) else {
+                continue;
+            };
+            for specifier in specifiers {
+                let quoted = ['"', '\'']
+                    .iter()
+                    .any(|q| text.contains(&format!("{q}{specifier}{q}")));
+                if quoted && !found.contains(specifier) {
+                    found.push(specifier.clone());
+                }
+            }
+        }
+    }
+    Some(found)
+}
+
 /// What the output says about putting the copy to use, after the files.
 ///
 /// In a project with the package in `node_modules`, the entry points that
-/// load the original can go. Without it, as in a Kotlin app running the JVM
-/// command line or a Go app running npx, there are no such imports: the
-/// original comes from `defineLt()`. There the copy of a web component is
-/// TypeScript the project has nothing to build, and the output says so, and
-/// what works as it is. Only `lt-*.ts` is a web component.
-fn using_the_copy(plan: &Plan, uses: &Uses, package_name: &str, folder: &str) -> Vec<String> {
+/// load the original can go, those the project has. Without it, as in a
+/// Kotlin app running the JVM command line or a Go app running npx, there
+/// are no such imports: the original comes from `defineLt()`. There the
+/// copy's scripts are TypeScript the project has nothing to build, and
+/// import the package by a name only a build step resolves. The output says
+/// how to compile them, and gives the import map that loads those imports
+/// from the package's `dist/`, from the WebJar or from jsDelivr. Only
+/// `lt-*.ts` is a web component.
+fn using_the_copy(plan: &Plan, project: &Project, package: &Package, folder: &str) -> Vec<String> {
+    let package_name = package.name;
     let mut lines = Vec::new();
-    // Only a web component's copy imports the package by name. A CSS
-    // component's script imports what is beside it.
     let web_component = plan
         .files
         .iter()
         .any(|f| f.name.starts_with("lt-") && f.name.ends_with(".ts"));
+    let scripts = plan.files.iter().any(|f| f.name.ends_with(".ts"));
+    let imports = scripts_import(plan, package_name);
     // A stylesheet imports the package by name too, as `search.css` imports
     // `input.css`.
     let stylesheets = imported_stylesheets(plan, package_name);
-    let by_name = web_component || !stylesheets.is_empty();
+    let by_name = !imports.is_empty() || !stylesheets.is_empty();
     let original = |lines: &mut Vec<String>, under: &str| {
-        if !plan.replaced_entries.is_empty() {
+        let shown: Vec<String> = plan
+            .replaced_entries
+            .iter()
+            .map(|e| format!("{under}{}", e.strip_prefix(package_name).unwrap_or(e)))
+            .filter(|e| project.imports.as_ref().is_none_or(|had| had.contains(e)))
+            .collect();
+        if !shown.is_empty() {
             lines.push(String::new());
             lines.push(
                 "These imports load the original, and can be removed when nothing uses it:".into(),
             );
-            lines.extend(plan.replaced_entries.iter().map(|e| {
-                let path = e.strip_prefix(package_name).unwrap_or(e);
-                format!("  {under}{path}")
-            }));
+            lines.extend(shown.iter().map(|e| format!("  {e}")));
         }
     };
-    match uses {
+    // Where a page without npm has lotek.css from: the WebJar on a server
+    // on the JVM.
+    let lotek_css = if project.server {
+        "lotek.css, LotekWebJar.CSS,"
+    } else {
+        "lotek.css"
+    };
+    match &project.uses {
         Uses::ByName => {
             original(&mut lines, package_name);
             return lines;
@@ -716,7 +971,7 @@ fn using_the_copy(plan: &Plan, uses: &Uses, package_name: &str, folder: &str) ->
                     .map(|f| f.name.clone())
                     .collect();
                 lines.push(format!(
-                    "The stylesheet builds on {}, which lotek.css has. It does not import {}, since a browser cannot load {package_name} by its name. Link lotek.css and the copy's {}, in {folder}/, from where the server serves them.",
+                    "The stylesheet builds on {}, which lotek.css has. It does not import {}, since a browser cannot load {package_name} by its name. Link {lotek_css} and the copy's {}, in {folder}/, from where the server serves them.",
                     listed(&stylesheets),
                     if stylesheets.len() == 1 { "it" } else { "them" },
                     listed(&own)
@@ -724,14 +979,62 @@ fn using_the_copy(plan: &Plan, uses: &Uses, package_name: &str, folder: &str) ->
             }
         }
     }
-    if web_component {
+    if scripts {
         lines.push(String::new());
         lines.push(format!(
-            "The web component in the copy is TypeScript, and can import {package_name} by name."
+            "{} is TypeScript, which a browser does not run. Compile the copy's .ts files{} to JavaScript, with tsc or esbuild for example.",
+            if web_component {
+                "The web component in the copy"
+            } else {
+                "The builder function in the copy"
+            },
+            if plan.support.is_empty() {
+                ""
+            } else {
+                " and the lotek-*.ts beside the copy"
+            }
         ));
-        lines.push("It runs once a build step has compiled it and resolved those imports.".into());
+    }
+    if !imports.is_empty() {
+        let base = if project.server {
+            "${LotekWebJar.ROOT}".to_string()
+        } else {
+            format!(
+                "https://cdn.jsdelivr.net/npm/{package_name}@{}",
+                package.version
+            )
+        };
+        lines.push(format!(
+            "Its imports of {package_name} load from the package's dist/ with an import map, on the page before the copy's script:"
+        ));
+        lines.push("  <script type=\"importmap\">".into());
+        lines.push("    {\"imports\": {".into());
+        let mapped: Vec<String> = imports
+            .iter()
+            .map(|specifier| {
+                let file = package
+                    .files
+                    .iter()
+                    .find(|(entry, _)| entry == specifier)
+                    .map_or(String::new(), |(_, file)| file.clone());
+                format!("      \"{specifier}\": \"{base}/{file}\"")
+            })
+            .collect();
+        lines.push(mapped.join(",\n"));
+        lines.push("    }}".into());
+        lines.push("  </script>".into());
+    }
+    if web_component {
+        lines.push(String::new());
         lines.push(if stylesheets.is_empty() {
-            "The stylesheet works beside LO-TEK's own, and the fragment as it is.".into()
+            format!(
+                "The stylesheet works beside LO-TEK's own{}, and the fragment as it is.",
+                if project.server {
+                    ", LotekWebJar.CSS"
+                } else {
+                    ""
+                }
+            )
         } else {
             "The fragment works as it is.".into()
         });
@@ -833,6 +1136,17 @@ pub fn run(arguments: &[String]) {
         }
     };
     let uses = crate::package::used_at(&target);
+    let written_as = |under: &str| -> Vec<String> {
+        plan.replaced_entries
+            .iter()
+            .map(|e| format!("{under}{}", e.strip_prefix(package_name).unwrap_or(e)))
+            .collect()
+    };
+    let imports = match &uses {
+        Uses::ByName => imported_at(&target, &written_as(package_name)),
+        Uses::Alias { name, .. } => imported_at(&target, &written_as(name)),
+        _ => None,
+    };
     for file in &plan.files {
         let content = rename(&file.content, &names);
         if uses == Uses::No && file.name.ends_with(".css") {
@@ -924,6 +1238,10 @@ pub fn run(arguments: &[String]) {
     ));
     lines.push("Switch to the new name in the markup where the copy is used. The".into());
     lines.push("variables from the theme (--lt-*) are the same.".into());
+    let inside = kept_inside(&plan, &copy_fragment, &names);
+    if !inside.is_empty() {
+        lines.push(format!("Inside, the copy keeps LO-TEK's names: {inside}."));
+    }
 
     // Without npm the stylesheet's references to the package are taken out.
     let rewrites: Vec<&Rewrite> = plan
@@ -938,7 +1256,18 @@ pub fn run(arguments: &[String]) {
         lines.extend(rewrites.iter().map(|r| format!("  {} → {}", r.from, r.to)));
     }
 
-    lines.extend(using_the_copy(&plan, &uses, package_name, &shown));
+    let no_npm = matches!(uses, Uses::No | Uses::Unreadable(_));
+    let project = Project {
+        server: no_npm && server_at(&target),
+        imports,
+        uses,
+    };
+    let served = Package {
+        name: package_name,
+        version: package.get("version").and_then(Json::as_str).unwrap_or(""),
+        files: entry_files(package_name, package.get("exports").unwrap_or(&Json::Null)),
+    };
+    lines.extend(using_the_copy(&plan, &project, &served, &shown));
 
     if !plan.dependencies.is_empty() {
         lines.push(String::new());
@@ -974,6 +1303,25 @@ mod tests {
             }"#,
         )
         .unwrap()
+    }
+
+    /// What the output says, for a project that uses the package so, with
+    /// nothing known of its build and its sources.
+    fn using(plan: &Plan, uses: &Uses, package_name: &str, folder: &str) -> Vec<String> {
+        using_the_copy(
+            plan,
+            &Project {
+                uses: uses.clone(),
+                server: false,
+                imports: None,
+            },
+            &Package {
+                name: package_name,
+                version: "1.2.3",
+                files: entry_files(package_name, &exports()),
+            },
+            folder,
+        )
     }
 
     fn entries() -> Vec<(String, String)> {
@@ -1152,23 +1500,24 @@ mod tests {
             &entries(),
             &support(),
         );
-        let without =
-            using_the_copy(&plan, &Uses::No, "@lo-tek/interfaces", "ui/suggestion").join("\n");
+        let without = using(&plan, &Uses::No, "@lo-tek/interfaces", "ui/suggestion").join("\n");
         assert!(
             !without.contains("@lo-tek/interfaces/suggestion"),
             "{without}"
         );
         assert!(without.contains("TypeScript"), "{without}");
-        assert!(without.contains("build step"), "{without}");
+        assert!(
+            without.contains("Compile the copy's .ts files"),
+            "{without}"
+        );
         assert!(without.contains("stylesheet"), "{without}");
         // In an npm project the imports of the original are there to remove.
-        let with =
-            using_the_copy(&plan, &Uses::ByName, "@lo-tek/interfaces", "ui/suggestion").join("\n");
+        let with = using(&plan, &Uses::ByName, "@lo-tek/interfaces", "ui/suggestion").join("\n");
         assert!(with.contains("These imports load the original"), "{with}");
         // Under an alias the project imports the original by the alias, and
         // the copy's imports of the package by name do not resolve.
         let package_json = std::path::PathBuf::from("package.json");
-        let aliased = using_the_copy(
+        let aliased = using(
             &plan,
             &Uses::Alias {
                 name: "ui".into(),
@@ -1183,7 +1532,7 @@ mod tests {
         assert!(aliased.contains("Change those imports to ui"), "{aliased}");
         // A package.json that cannot be read is named, and then the text
         // for a project without the package follows.
-        let unreadable = using_the_copy(
+        let unreadable = using(
             &plan,
             &Uses::Unreadable(package_json),
             "@lo-tek/interfaces",
@@ -1194,9 +1543,9 @@ mod tests {
             unreadable.contains("package.json could not be read as JSON"),
             "{unreadable}"
         );
-        assert!(unreadable.contains("build step"), "{unreadable}");
+        assert!(unreadable.contains("Compile"), "{unreadable}");
         // A CSS component has nothing more to say, and nothing is promised.
-        let css_only = using_the_copy(
+        let css_only = using(
             &plan_takeover(
                 &[file(
                     "src/components/css/button/button.css",
@@ -1212,7 +1561,7 @@ mod tests {
         .join("\n");
         assert!(!css_only.contains("What follows"), "{css_only}");
         // Nor are imports to change under an alias, where the copy has none.
-        let css_alias = using_the_copy(
+        let css_alias = using(
             &plan_takeover(
                 &[file(
                     "src/components/css/tag/tag.ts",
@@ -1240,7 +1589,7 @@ mod tests {
             &support(),
         );
         assert_eq!(
-            using_the_copy(&css, &Uses::No, "@lo-tek/interfaces", "ui/suggestion"),
+            using(&css, &Uses::No, "@lo-tek/interfaces", "ui/suggestion"),
             Vec::<String>::new()
         );
     }
@@ -1275,8 +1624,7 @@ mod tests {
         // A stylesheet without such imports is left as it is.
         let plain = "@import \"./own.css\";\n@layer lotek {}\n";
         assert_eq!(for_the_page(plain, "@lo-tek/interfaces"), plain);
-        let said =
-            using_the_copy(&plan, &Uses::No, "@lo-tek/interfaces", "ui/suggestion").join("\n");
+        let said = using(&plan, &Uses::No, "@lo-tek/interfaces", "ui/suggestion").join("\n");
         assert!(said.contains("button.css and input.css"), "{said}");
         assert!(said.contains("It does not import them"), "{said}");
         // The page links the copy's own stylesheet too, where it is.
@@ -1287,8 +1635,7 @@ mod tests {
             "{said}"
         );
         // With npm a build step resolves them, and they stay.
-        let with =
-            using_the_copy(&plan, &Uses::ByName, "@lo-tek/interfaces", "ui/suggestion").join("\n");
+        let with = using(&plan, &Uses::ByName, "@lo-tek/interfaces", "ui/suggestion").join("\n");
         assert!(!with.contains("lotek.css"), "{with}");
     }
 
@@ -1302,9 +1649,58 @@ mod tests {
             &entries(),
             &support(),
         );
-        let said = using_the_copy(&plan, &Uses::No, "@lo-tek/interfaces", "ui/search").join("\n");
+        let said = using(&plan, &Uses::No, "@lo-tek/interfaces", "ui/search").join("\n");
         assert!(said.contains("builds on input.css, which"), "{said}");
         assert!(said.contains("It does not import it,"), "{said}");
+    }
+
+    #[test]
+    fn an_import_of_types_only_needs_nothing_in_the_browser() {
+        let only = |text: &str| {
+            let at = text.find("from").unwrap();
+            type_only(text, at)
+        };
+        assert!(only("export type { A } from \"x\"\n"));
+        assert!(only("const a = 1\nimport type {\n  A,\n} from \"x\"\n"));
+        assert!(!only("import { type A, b } from \"x\"\n"));
+        assert!(!only("export type A = 1\nimport { b } from \"x\"\n"));
+        assert!(!only("import { typeOf } from \"x\"\n"));
+    }
+
+    #[test]
+    fn names_the_imports_of_the_original_the_project_has_and_all_when_it_cannot_tell() {
+        let plan = plan_takeover(
+            &[
+                file("src/components/css/search/search.ts", "export const a = 1\n"),
+                file("src/components/css/search/search.css", "@layer lotek {}\n"),
+            ],
+            &entry_points(
+                "@lo-tek/interfaces",
+                &parse(r#"{"./search": {"import": "./dist/components/css/search/search.js"}, "./search.css": "./src/components/css/search/search.css"}"#).unwrap(),
+            ),
+            &support(),
+        );
+        let said = |imports: Option<Vec<String>>| {
+            using_the_copy(
+                &plan,
+                &Project {
+                    uses: Uses::ByName,
+                    server: false,
+                    imports,
+                },
+                &Package {
+                    name: "@lo-tek/interfaces",
+                    version: "1",
+                    files: Vec::new(),
+                },
+                "ui/search",
+            )
+            .join("\n")
+        };
+        assert!(said(None).contains("  @lo-tek/interfaces/search\n  @lo-tek/interfaces/search.css"));
+        let one = said(Some(vec!["@lo-tek/interfaces/search.css".into()]));
+        assert!(one.ends_with(":\n  @lo-tek/interfaces/search.css"), "{one}");
+        assert_eq!(said(Some(Vec::new())), "");
     }
 
     #[test]
@@ -1334,7 +1730,7 @@ mod tests {
 
     #[test]
     fn a_stylesheet_that_imports_the_package_by_name_is_named_under_an_alias() {
-        let said = using_the_copy(
+        let said = using(
             &suggestion_css(),
             &Uses::Alias {
                 name: "ui".into(),

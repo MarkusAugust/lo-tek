@@ -1638,6 +1638,26 @@ block(async () => {
     `takeover without npm does not say the stylesheet builds on lotek.css: ${bare.err}`,
   )
 
+  // The builder function's imports of the package by name load with an
+  // import map, from the package's dist/, which only a build step resolved.
+  const { version } = await Bun.file(join(packageDir, "package.json")).json()
+  expect(
+    bare.err.includes(
+      `"@lo-tek/interfaces/input": "https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@${version}/dist/components/css/input/input.js"`,
+    ) && bare.err.includes("Compile the copy's .ts files"),
+    `takeover without npm does not say how the copy's script runs: ${bare.err}`,
+  )
+  // A server on the JVM has lotek.css and dist/ from the WebJar.
+  const server = join(folder, "server")
+  await mkdir(server, { recursive: true })
+  await writeFile(join(server, "build.gradle.kts"), "plugins {}\n")
+  const jvm = await run(["takeover", "search", "--out=ui"], server)
+  expect(
+    jvm.err.includes("Link lotek.css, LotekWebJar.CSS, and") &&
+      jvm.err.includes("${LotekWebJar.ROOT}/dist/components/css/input/input.js"),
+    `takeover in a Gradle project does not name the WebJar: ${jvm.err}`,
+  )
+
   // An element and a class of the same name are both named, once each.
   const summary = await run(["takeover", "error-summary", "--out=ui"], site)
   expect(
@@ -1653,12 +1673,27 @@ block(async () => {
     join(app, "package.json"),
     '{ "dependencies": { "@lo-tek/interfaces": "1" } }\n',
   )
-  await run(["takeover", "search", "--out=ui"], join(app, "web"))
+  // Of the imports that load the original, the output names the ones the
+  // project's sources have.
+  await mkdir(join(app, "web/src"), { recursive: true })
+  await writeFile(
+    join(app, "web/src/main.ts"),
+    'import "@lo-tek/interfaces/search.css"\n',
+  )
+  const npm = await run(["takeover", "search", "--out=ui"], join(app, "web"))
   expect(
     (await readFile(join(app, "web/ui/search/search.css"), "utf8")).includes(
       '@import "@lo-tek/interfaces/input.css";',
     ),
     "the copy of search.css in an npm project lost its import",
+  )
+  // On Windows the sources are not read, since Node's WASI listed no folder
+  // there, and every import is named.
+  expect(
+    process.platform === "win32" ||
+      (npm.err.includes("uses it:\n  @lo-tek/interfaces/search.css\n") &&
+        !npm.err.includes("  @lo-tek/interfaces/search\n")),
+    `takeover names imports of the original the project does not have: ${npm.err}`,
   )
 
   // Installed under another name from a tarball, without `npm:`: the
