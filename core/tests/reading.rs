@@ -1809,7 +1809,13 @@ fn scripts_in_svg_side_by_side_are_read_in_a_time_that_grows_with_the_text() {
 /// 2026-12-31).
 #[test]
 fn an_element_whose_name_begins_with_script_or_style_is_markup() {
-    for name in ["style-guide", "script-loader"] {
+    for name in [
+        "style-guide",
+        "script-loader",
+        "style.guide-x",
+        "scriptä-x",
+        "script·x-y",
+    ] {
         for file in ["a.html", "page"] {
             let text = format!(r#"<main><{name}><p class="lt-buton">x</p></{name}></main>"#);
             assert_eq!(
@@ -1818,6 +1824,20 @@ fn an_element_whose_name_begins_with_script_or_style_is_markup() {
                 "{file}: {text}"
             );
         }
+    }
+}
+
+/// The field round such an element found its control, which the template
+/// had hidden as a style sheet (disproof 2026-12-31).
+#[test]
+fn a_field_round_such_an_element_finds_its_control() {
+    for name in ["style-guide", "style.guide-x", "styleé-x"] {
+        clean(
+            "a.html",
+            &format!(
+                r#"<main><form><lt-field><label class="lt-label" for="e">E</label><{name}></{name}><input class="lt-input" id="e"></lt-field></form></main>"#
+            ),
+        );
     }
 }
 
