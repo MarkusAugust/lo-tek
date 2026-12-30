@@ -3133,14 +3133,21 @@ pub fn check_styles_visible(
             }
             let start = class_attribute.value_start + from;
             let end = class_attribute.value_start + to;
+            let title = lossy(&lowercase(&utf16(&info.title)));
+            // A taken-over component is not in lotek.css, which has only the
+            // original: its own style sheet is the one to load.
+            let ask = if name.starts_with("lt-") {
+                format!("Is lotek.css, or the style sheet for {title}, loaded?")
+            } else {
+                format!("Is the copy's style sheet for {title} loaded?")
+            };
             findings.push(Finding {
                 start,
                 end,
                 severity: Severity::Warning,
                 link: info.link.clone(),
                 message: format!(
-                    "The class \"{name}\" is in the markup, but none of the style sheets styles it. Is lotek.css, or the style sheet for {}, loaded?",
-                    lossy(&lowercase(&utf16(&info.title)))
+                    "The class \"{name}\" is in the markup, but none of the style sheets styles it. {ask}"
                 ),
                 fix: None,
                 rule: "unstyled-class",
