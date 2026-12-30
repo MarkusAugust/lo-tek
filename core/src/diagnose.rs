@@ -1129,7 +1129,22 @@ pub fn without_hidden(text: &[u16], reading: Reading) -> Utf16 {
         // start, and none stays none. A script kept in SVG goes on from its
         // content, and each `<script/>` there searched to the end again.
         let mut found: Option<(usize, Option<(usize, usize)>)> = None;
+        // Another tag is passed whole: `<style>` in one of its values, as
+        // `placeholder="<style> or <link>"`, is text, and hid the rest of a
+        // template. The ends of the tags after a blanked script do not
+        // depend on it, since each is read forward.
+        let mut ends = TagEnds::default();
         while i < out.len() {
+            if out[i] == LT
+                && out.get(i + 1).is_some_and(|&c| is_ascii_letter(c))
+                && !opens(&out, i, name)
+            {
+                match ends.at(&out, i) {
+                    Some(end) => i = end + 1,
+                    None => i += 1,
+                }
+                continue;
+            }
             if opens(&out, i, name) {
                 let from = i + 1 + name.len();
                 let closing = match found {

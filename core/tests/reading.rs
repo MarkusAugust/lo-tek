@@ -1841,6 +1841,25 @@ fn a_field_round_such_an_element_finds_its_control() {
     }
 }
 
+/// `<style>` or `<script>` in an attribute's value is text, and a template
+/// hid the rest of the file from it: a field whose placeholder named the tag
+/// found no control (disproof 2026-12-31).
+#[test]
+fn a_script_or_a_style_in_a_value_is_text() {
+    for value in ["<style> or <link>", "<script>", "a <STYLE x>"] {
+        let text = format!(
+            r#"<main><form><lt-field><label class="lt-label" for="e">E</label><input class="lt-input" id="e" placeholder="{value}"></lt-field><p class="lt-buton">x</p></form></main>"#
+        );
+        for file in ["a.html", "page"] {
+            assert_eq!(
+                marks(file, &text),
+                vec![("unknown-class".to_string(), "lt-buton".to_string())],
+                "{file}: {text}"
+            );
+        }
+    }
+}
+
 /// A NUL in a `<textarea>` is U+FFFD there, as in a `<title>`, where a text
 /// drops it: the field's value names a link round it, as the browser
 /// names it (blind tester c, 2026-12-17).
