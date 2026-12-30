@@ -303,6 +303,27 @@ fn check_in_an_app_reads_the_package_the_command_line_has() {
     std::fs::remove_dir_all(&root).unwrap();
 }
 
+/// `lotek takeover` run with this package as `LOTEK_PACKAGE`, from `folder`.
+fn takeover_with(folder: &Path, component: &str, out: &str, package: &Path) -> String {
+    let run = std::process::Command::new(env!("CARGO_BIN_EXE_lotek"))
+        .args([
+            "takeover",
+            component,
+            &format!("--out={out}"),
+            "--overwrite",
+        ])
+        .env("LOTEK_PACKAGE", package)
+        .current_dir(folder)
+        .output()
+        .unwrap();
+    assert!(
+        run.status.success(),
+        "{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+    String::from_utf8_lossy(&run.stderr).into_owned()
+}
+
 /// The jar and the editors give their own package, and the copy is from
 /// it. Where the project has another version installed, by name or under
 /// an alias, the output says so (the owner's choice, 2026-12-30): the
@@ -329,7 +350,7 @@ fn a_copy_from_another_version_than_the_project_has_is_told_so() {
         let said = takeover(&app, "search");
         assert!(
             said.contains(&format!(
-                "The project has @lo-tek/interfaces 9.9.9 in node_modules/{name}, and the copy is from {}",
+                "The project has @lo-tek/interfaces 9.9.9 in node_modules/{name}, and the copy is from {}, the package this command line runs from. Here, npx lotek takeover search copies from 9.9.9.",
                 version()
             )),
             "{folder}: {said}"
@@ -354,4 +375,119 @@ fn a_copy_from_another_version_than_the_project_has_is_told_so() {
     let said = takeover(&app, "search");
     assert!(!said.contains("The project has"), "{said}");
     std::fs::remove_dir_all(&app).unwrap();
+}
+
+/// A package in a folder above that no `package.json` of the project names
+/// is not the project's: a Kotlin app under a folder with `node_modules`
+/// was told it had that version, and to run npx (disproof 2026-12-31).
+/// Nor is one above an app that has the package under an alias: npx there
+/// runs the alias. A package without a version is not compared.
+#[test]
+fn only_the_package_the_project_names_is_the_projects() {
+    let other = r#"{"name": "@lo-tek/interfaces", "version": "0.9.0"}"#;
+    let above = project(
+        "above",
+        &[
+            ("node_modules/@lo-tek/interfaces/package.json", other),
+            ("app/build.gradle.kts", ""),
+        ],
+    );
+    let said = takeover(&above.join("app"), "search");
+    assert!(!said.contains("The project has"), "{said}");
+    std::fs::remove_dir_all(&above).unwrap();
+
+    let alias = project(
+        "alias-above",
+        &[
+            ("node_modules/@lo-tek/interfaces/package.json", other),
+            (
+                "app/package.json",
+                r#"{"dependencies": {"ui": "npm:@lo-tek/interfaces@1"}}"#,
+            ),
+        ],
+    );
+    std::fs::create_dir_all(alias.join("app/node_modules")).unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(package(), alias.join("app/node_modules/ui")).unwrap();
+    #[cfg(unix)]
+    {
+        let said = takeover_with(
+            &alias.join("app"),
+            "search",
+            "ui",
+            &alias.join("app/node_modules/ui"),
+        );
+        assert!(!said.contains("The project has"), "{said}");
+    }
+    std::fs::remove_dir_all(&alias).unwrap();
+
+    let unversioned = project(
+        "unversioned",
+        &[
+            ("given/package.json", r#"{"name": "@lo-tek/interfaces"}"#),
+            (
+                "app/package.json",
+                r#"{"dependencies": {"@lo-tek/interfaces": "9"}}"#,
+            ),
+            ("app/node_modules/@lo-tek/interfaces/package.json", other),
+        ],
+    );
+    // Only the version line is asked for: the package is not a whole one.
+    let run = std::process::Command::new(env!("CARGO_BIN_EXE_lotek"))
+        .args(["takeover", "search", "--out=ui"])
+        .env("LOTEK_PACKAGE", unversioned.join("given"))
+        .current_dir(unversioned.join("app"))
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&run.stderr);
+    assert!(!said.contains("The project has"), "{said}");
+    std::fs::remove_dir_all(&unversioned).unwrap();
+}
+
+/// From a monorepo's root with `--out` in an app, the app's version is
+/// named, and so is the folder its own command line runs in: npx from the
+/// root runs the root's (disproof 2026-12-31).
+#[test]
+fn in_a_monorepo_the_app_is_named_where_its_version_is_run() {
+    let root = project(
+        "monorepo-version",
+        &[
+            ("package.json", r#"{"workspaces": ["apps/*"]}"#),
+            (
+                "apps/web/package.json",
+                r#"{"dependencies": {"@lo-tek/interfaces": "9"}}"#,
+            ),
+            (
+                "apps/web/node_modules/@lo-tek/interfaces/package.json",
+                r#"{"name": "@lo-tek/interfaces", "version": "9.9.9"}"#,
+            ),
+        ],
+    );
+    let said = takeover_with(&root, "search", "apps/web/src/ui", &package());
+    assert!(
+        said.contains(&format!(
+            "The project has @lo-tek/interfaces 9.9.9 in apps/web/node_modules/@lo-tek/interfaces, and the copy is from {}, the package this command line runs from. In apps/web, npx lotek takeover search copies from 9.9.9.",
+            version()
+        )),
+        "{said}"
+    );
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+/// A CSS component copied without npm was not told to link its own
+/// stylesheet, which `lotek.css` does not have, and was told to compile a
+/// builder function that markup a template writes does not need (2026-12-31).
+#[test]
+fn a_css_component_without_npm_is_told_to_link_its_stylesheet() {
+    let site = project("css-without-npm", &[]);
+    let said = takeover(&site, "badge");
+    assert!(
+        said.contains("Link lotek.css and the copy's badge.css, in ui/badge/, from where the server serves them."),
+        "{said}"
+    );
+    assert!(
+        said.contains("The builder function in the copy is TypeScript, which a browser does not run. Markup a template writes needs only the class and the stylesheet. If code calls the builder function, compile the copy's .ts files"),
+        "{said}"
+    );
+    std::fs::remove_dir_all(&site).unwrap();
 }

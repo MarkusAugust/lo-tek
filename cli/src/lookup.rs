@@ -20,7 +20,41 @@ pub const CANDIDATES: [&str; 2] = [
 /// monorepo was checked against another manifest, even though
 /// `apps/web/node_modules` had the package.
 pub fn candidates(document: Option<&str>, roots: &[String]) -> Vec<String> {
-    let mut candidates = Vec::new();
+    folders(document, roots)
+        .iter()
+        .flat_map(|(folder, _)| {
+            CANDIDATES
+                .iter()
+                .map(move |candidate| format!("{folder}/{candidate}"))
+        })
+        .collect()
+}
+
+/// The manifests of the package installed under an npm alias, as `"ui":
+/// "npm:@lo-tek/interfaces@1"` installs it in `node_modules/ui`, in the same
+/// folders as [`candidates`] and in the same order, each found within its
+/// root. The language server tries them when no host has given a package,
+/// as from `cargo install`; `lotek check` does not, since it reads the
+/// package the command line finds.
+pub fn alias_candidates(document: Option<&str>, roots: &[String]) -> Vec<String> {
+    folders(document, roots)
+        .iter()
+        .filter_map(|(folder, root)| {
+            crate::package::alias_within(std::path::Path::new(folder), std::path::Path::new(root))
+        })
+        .map(|at| {
+            format!(
+                "{}/manifest/manifest.json",
+                at.to_string_lossy().replace('\\', "/")
+            )
+        })
+        .collect()
+}
+
+/// The folders [`candidates`] looks in, in order, each with the root it is
+/// in, written with `/` and without one at the end.
+fn folders(document: Option<&str>, roots: &[String]) -> Vec<(String, String)> {
+    let mut folders = Vec::new();
     if let Some(file) = document {
         // Not above the root the file is in: a package in the home folder is
         // not the project's, and the editor does not watch files there. The
@@ -38,26 +72,25 @@ pub fn candidates(document: Option<&str>, roots: &[String]) -> Vec<String> {
         // IntelliJ plugin; every root is still tried, below. Before, the
         // search went all the way to the root of the file system, and took
         // the package in the home folder.
-        let mut dir = root
-            .as_ref()
-            .and_then(|_| std::path::Path::new(&file).parent());
-        while let Some(here) = dir {
-            let here_text = here.to_string_lossy().replace('\\', "/");
-            for candidate in CANDIDATES {
-                candidates.push(format!("{}/{candidate}", here_text.trim_end_matches('/')));
+        if let Some(root) = root {
+            let mut dir = std::path::Path::new(&file).parent();
+            while let Some(here) = dir {
+                let here_text = here.to_string_lossy().replace('\\', "/");
+                let here_text = here_text.trim_end_matches('/').to_string();
+                let last = here_text == root;
+                folders.push((here_text, root.clone()));
+                if last {
+                    break;
+                }
+                dir = here.parent();
             }
-            if root.as_deref() == Some(here_text.trim_end_matches('/')) {
-                break;
-            }
-            dir = here.parent();
         }
     }
     for root in roots {
-        for candidate in CANDIDATES {
-            candidates.push(format!("{}/{candidate}", root.trim_end_matches('/')));
-        }
+        let root = root.trim_end_matches('/').to_string();
+        folders.push((root.clone(), root));
     }
-    candidates
+    folders
 }
 
 /// The first of the candidates that is a file, with when it was last

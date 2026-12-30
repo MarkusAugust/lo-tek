@@ -13,8 +13,15 @@ fn message(json: &str) -> Vec<u8> {
     out
 }
 
-/// What the server writes for one document opened in `root`.
+/// What the server writes for one document opened in `root`, started in
+/// `root`.
 fn opened(root: &std::path::Path, text: &str) -> String {
+    opened_from(root, root, text)
+}
+
+/// What the server writes for one document opened in `root`, started in
+/// `start`, as an editor starts it where it likes.
+fn opened_from(start: &std::path::Path, root: &std::path::Path, text: &str) -> String {
     let root_uri = format!("file://{}", root.display());
     let page = format!("{root_uri}/page.html");
     let text = text.replace('"', "\\\"");
@@ -33,7 +40,7 @@ fn opened(root: &std::path::Path, text: &str) -> String {
     let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_lotek"))
         .args(["lsp", "--stdio"])
         .env_remove("LOTEK_PACKAGE")
-        .current_dir(root)
+        .current_dir(start)
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .spawn()
@@ -64,4 +71,42 @@ fn the_server_reads_the_package_installed_under_an_alias() {
     );
     assert!(said.contains("invalid-class-value"), "{said}");
     std::fs::remove_dir_all(&root).unwrap();
+}
+
+/// A package above the workspace is not the project's, by name or under an
+/// alias, wherever the editor starts the server: the server checked against
+/// one when it looked from its working directory (disproof 2026-12-31).
+#[cfg(unix)]
+#[test]
+fn a_package_above_the_workspace_is_not_the_projects() {
+    let package = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../interfaces"));
+    let text = r#"<button class="lt-button" data-variant="nope">Go</button>"#;
+    for alias in [false, true] {
+        let above =
+            std::env::temp_dir().join(format!("lotek-lsp-above-{alias}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&above);
+        std::fs::create_dir_all(above.join("site")).unwrap();
+        if alias {
+            std::fs::create_dir_all(above.join("node_modules")).unwrap();
+            std::fs::write(
+                above.join("package.json"),
+                r#"{"dependencies": {"ui": "npm:@lo-tek/interfaces@1"}}"#,
+            )
+            .unwrap();
+            std::os::unix::fs::symlink(&package, above.join("node_modules/ui")).unwrap();
+        } else {
+            std::fs::create_dir_all(above.join("node_modules/@lo-tek")).unwrap();
+            std::os::unix::fs::symlink(&package, above.join("node_modules/@lo-tek/interfaces"))
+                .unwrap();
+        }
+        for start in [above.join("site"), above.clone()] {
+            let said = opened_from(&start, &above.join("site"), text);
+            assert!(
+                !said.contains("invalid-class-value"),
+                "{alias} {start:?}: {said}"
+            );
+            assert!(said.contains("checks nothing"), "{alias} {start:?}: {said}");
+        }
+        std::fs::remove_dir_all(&above).unwrap();
+    }
 }

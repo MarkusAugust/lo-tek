@@ -983,17 +983,23 @@ fn using_the_copy(plan: &Plan, project: &Project, package: &Package, folder: &st
             }
         }
         Uses::No => {
-            if !stylesheets.is_empty() {
+            // The copy's own stylesheet is linked as well: lotek.css has
+            // only the original. The folder is where the file is, and not
+            // an address: a server serves it from where it chooses.
+            let own: Vec<String> = plan
+                .files
+                .iter()
+                .filter(|f| f.name.ends_with(".css"))
+                .map(|f| f.name.clone())
+                .collect();
+            if stylesheets.is_empty() && !own.is_empty() {
                 lines.push(String::new());
-                // The copy's own stylesheet is linked as well: lotek.css has
-                // only the original. The folder is where the file is, and
-                // not an address: a server serves it from where it chooses.
-                let own: Vec<String> = plan
-                    .files
-                    .iter()
-                    .filter(|f| f.name.ends_with(".css"))
-                    .map(|f| f.name.clone())
-                    .collect();
+                lines.push(format!(
+                    "Link {lotek_css} and the copy's {}, in {folder}/, from where the server serves them.",
+                    listed(&own)
+                ));
+            } else if !stylesheets.is_empty() {
+                lines.push(String::new());
                 lines.push(format!(
                     "The stylesheet builds on {}, which lotek.css has. It does not import {}, since a browser cannot load {package_name} by its name. Link {lotek_css} and the copy's {}, in {folder}/, from where the server serves them.",
                     listed(&stylesheets),
@@ -1005,12 +1011,19 @@ fn using_the_copy(plan: &Plan, project: &Project, package: &Package, folder: &st
     }
     if scripts {
         lines.push(String::new());
+        // A builder function is for code that writes the markup: a
+        // template writes the class itself.
         lines.push(format!(
-            "{} is TypeScript, which a browser does not run. Compile the copy's .ts files{} to JavaScript, with esbuild for example, which needs no types.",
+            "{} is TypeScript, which a browser does not run. {} the copy's .ts files{} to JavaScript, with esbuild for example, which needs no types.",
             if web_component {
                 "The web component in the copy"
             } else {
                 "The builder function in the copy"
+            },
+            if web_component {
+                "Compile"
+            } else {
+                "Markup a template writes needs only the class and the stylesheet. If code calls the builder function, compile"
             },
             if plan.support.is_empty() {
                 ""
@@ -1218,12 +1231,25 @@ pub fn run(arguments: &[String]) {
     lines.extend(plan.files.iter().map(|f| format!("  {}", f.name)));
     lines.push(format!("  {FRAGMENT}"));
     // The host's package, as the jar's, beside another version the project
-    // has: the copy and the imports it is built on can come from two.
-    if let Some((at, theirs)) = crate::package::other_installed(&target) {
-        let ours = package.get("version").and_then(Json::as_str).unwrap_or("?");
+    // has: the copy and the imports it is built on can come from two. npx
+    // runs the project's own in the folder that names it, and from a
+    // monorepo's root the root's.
+    if let Some((project, at, theirs)) = crate::package::other_installed(&target) {
+        let ours = package
+            .get("version")
+            .and_then(Json::as_str)
+            .unwrap_or_default();
+        let place = if project.as_os_str().is_empty() {
+            "Here".to_string()
+        } else {
+            format!(
+                "In {}",
+                crate::output::shown(&project.display().to_string())
+            )
+        };
         lines.push(String::new());
         lines.push(format!(
-            "The project has {package_name} {theirs} in {}, and the copy is from {ours}, the package this command line was given. The project's own, npx lotek takeover {}, copies from {theirs}.",
+            "The project has {package_name} {theirs} in {}, and the copy is from {ours}, the package this command line runs from. {place}, npx lotek takeover {} copies from {theirs}.",
             crate::output::shown(&at.display().to_string()),
             component.name
         ));
@@ -1616,7 +1642,8 @@ mod tests {
         )
         .join("\n");
         assert!(!css_alias.contains("Change those imports"), "{css_alias}");
-        // A CSS component has nothing to build.
+        // A CSS component has nothing to build, and its stylesheet is
+        // linked, which lotek.css does not have.
         let css = plan_takeover(
             &[file(
                 "src/components/css/button/button.css",
@@ -1627,7 +1654,10 @@ mod tests {
         );
         assert_eq!(
             using(&css, &Uses::No, "@lo-tek/interfaces", "ui/suggestion"),
-            Vec::<String>::new()
+            vec![
+                String::new(),
+                "Link lotek.css and the copy's button.css, in ui/suggestion/, from where the server serves them.".to_string()
+            ]
         );
     }
 

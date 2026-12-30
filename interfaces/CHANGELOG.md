@@ -148,8 +148,9 @@ look generated. What to do is said in each.
   step, as it says to an app that does not import the package. A
   `package.json` that depends on `@lo-tek/interfaces` now counts too.
 - **`lotek takeover` says what to do with a copy without npm, and less in
-  a project with it.** Without npm it says to compile the copy's
-  TypeScript, also a builder function's, and prints an import map that
+  a project with it.** Without npm it says to link the copy's stylesheet,
+  and to compile the copy's TypeScript, a builder function's where code
+  calls it, and prints an import map that
   loads its imports of `@lo-tek/interfaces` from the package's `dist/` on
   jsDelivr. In a Gradle or Maven project the map points to
   `LotekWebJar.ROOT`, and `lotek.css` is named as `LotekWebJar.CSS`. With
@@ -166,7 +167,8 @@ look generated. What to do is said in each.
   `lotek lsp` from `cargo install` checked nothing.
 - **`lotek takeover` says when the project has another version installed**
   than the package it copies from, as the jar's and the editors' own, so
-  the copy and the imports it is built on can come from two versions.
+  the copy and the imports it is built on can come from two versions. The
+  project is the `package.json` nearest the copy that names the package.
 - **`lotek check --css` asks for a copy's own style sheet.** A class of a
   taken-over component that no style sheet styled was answered with "Is
   lotek.css loaded?", and `lotek.css` has only the original.

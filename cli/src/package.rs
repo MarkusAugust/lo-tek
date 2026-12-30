@@ -50,6 +50,16 @@ fn installed_from(start: &Path) -> Option<PathBuf> {
 /// Node looks for `node_modules/ui` beside the `package.json` and above it,
 /// where a workspace hoists it, and so does this.
 fn alias_in(folder: &Path) -> Option<PathBuf> {
+    alias_at(folder, None)
+}
+
+/// The same within `root`: the language server looks in the workspace, and
+/// a package hoisted above it is not the project's.
+pub fn alias_within(folder: &Path, root: &Path) -> Option<PathBuf> {
+    alias_at(folder, Some(root))
+}
+
+fn alias_at(folder: &Path, root: Option<&Path>) -> Option<PathBuf> {
     let text = std::fs::read_to_string(folder.join("package.json")).ok()?;
     let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
     let json = lotek_core::json::parse(text).ok()?;
@@ -84,6 +94,7 @@ fn alias_in(folder: &Path) -> Option<PathBuf> {
         .find_map(|(name, _)| {
             let installed = folder
                 .ancestors()
+                .take_while(|here| root.is_none_or(|root| here.starts_with(root)))
                 .map(|here| here.join("node_modules").join(name))
                 .find(|at| at.join("package.json").is_file())?;
             is_the_package(&installed.join("package.json")).then_some(installed)
@@ -200,30 +211,62 @@ pub fn used_at(folder: &Path) -> Uses {
     std::env::current_dir().map_or(Uses::No, |here| how_used_from(&here.join(folder)))
 }
 
-/// The package the project around `folder` has installed, by name or under
-/// an alias, with its version, when the host has given another one in
-/// `LOTEK_PACKAGE`. The jar and the editors give their own, and the command
-/// line copies from it. `folder` is read from the working directory.
-pub fn other_installed(folder: &Path) -> Option<(PathBuf, String)> {
-    let given = std::env::var_os("LOTEK_PACKAGE").map(PathBuf::from)?;
+/// The folder of the nearest `package.json` from `start` upwards that names
+/// the package, by its name or under an alias, and where Node finds it from
+/// there. A package in `node_modules` above that no `package.json` names is
+/// not the project's.
+fn named_from(start: &Path) -> Option<(PathBuf, PathBuf)> {
+    for here in start.ancestors() {
+        let Ok(text) = std::fs::read_to_string(here.join("package.json")) else {
+            continue;
+        };
+        let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+        let Ok(json) = lotek_core::json::parse(text) else {
+            continue;
+        };
+        let by_name = DEPENDENCIES
+            .iter()
+            .filter_map(|field| json.get(field).and_then(|l| l.as_object()))
+            .flatten()
+            .any(|(name, _)| name == "@lo-tek/interfaces");
+        let installed = if by_name {
+            by_name_from(here)
+        } else {
+            alias_in(here)
+        };
+        if by_name || installed.is_some() {
+            return installed.map(|at| (here.to_path_buf(), at));
+        }
+    }
+    None
+}
+
+/// The version in a package's `package.json`.
+fn version_at(at: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(at.join("package.json")).ok()?;
+    let text = text.strip_prefix('\u{feff}').unwrap_or(&text).to_string();
+    lotek_core::json::parse(&text)
+        .ok()?
+        .get("version")?
+        .as_str()
+        .map(str::to_string)
+}
+
+/// Another version of the package than the one the host has given in
+/// `LOTEK_PACKAGE`, as the jar and the editors give their own, where the
+/// project around `folder` names the package: the folder of the
+/// `package.json` that names it, where it is installed, and the version.
+/// Both relative to the working directory, which `folder` is read from.
+pub fn other_installed(folder: &Path) -> Option<(PathBuf, PathBuf, String)> {
+    let ours = version_at(&given()?)?;
     let here = std::env::current_dir().ok()?;
-    let installed = installed_from(&here.join(folder))?;
-    let version = |at: &Path| -> Option<String> {
-        let text = std::fs::read_to_string(at.join("package.json")).ok()?;
-        let text = text.strip_prefix('\u{feff}').unwrap_or(&text).to_string();
-        lotek_core::json::parse(&text)
-            .ok()?
-            .get("version")?
-            .as_str()
-            .map(str::to_string)
+    let (project, installed) = named_from(&here.join(folder))?;
+    let theirs = version_at(&installed)?;
+    let shown = |at: &Path| {
+        at.strip_prefix(&here)
+            .map_or(at.to_path_buf(), Path::to_path_buf)
     };
-    let theirs = version(&installed)?;
-    (version(&given).as_ref() != Some(&theirs)).then(|| {
-        let shown = installed
-            .strip_prefix(&here)
-            .map_or(installed.clone(), Path::to_path_buf);
-        (shown, theirs)
-    })
+    (ours != theirs).then(|| (shown(&project), shown(&installed), theirs))
 }
 
 /// The folder with the package, if it exists.
