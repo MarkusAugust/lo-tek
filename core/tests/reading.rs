@@ -1724,3 +1724,48 @@ fn tabs_in_many_conditions_are_read_in_a_time_that_grows_with_the_text() {
         "eight times the text took {growth:.1} times as long"
     );
 }
+
+/// In SVG and MathML a `<script>` or a `<style>` holds markup, as the
+/// browser reads it, and the classes in it are checked; outside them, and in
+/// a `<foreignObject>`, it is raw text (blind tester c, 2026-12-17). A
+/// compiler's language keeps its own rules.
+#[test]
+fn a_script_or_a_style_in_svg_holds_markup() {
+    for file in ["page", "a.html"] {
+        for name in ["script", "style"] {
+            let text =
+                format!(r#"<main><svg><{name}><p class="lt-buton">x</p></{name}></svg></main>"#);
+            assert_eq!(
+                marks(file, &text),
+                vec![("unknown-class".to_string(), "lt-buton".to_string())],
+                "{file}: {text}"
+            );
+            for raw in [
+                format!(r#"<main><{name}><p class="lt-buton">x</p></{name}></main>"#),
+                format!(
+                    r#"<main><svg><foreignObject><{name}><p class="lt-buton">x</p></{name}></foreignObject></svg></main>"#
+                ),
+                format!(r#"<main><svg></svg><{name}><p class="lt-buton">x</p></{name}></main>"#),
+            ] {
+                clean(file, &raw);
+            }
+        }
+    }
+}
+
+/// A NUL in a `<textarea>` is U+FFFD there, as in a `<title>`, where a text
+/// drops it: the field's value names a link round it, as the browser
+/// names it (blind tester c, 2026-12-17).
+#[test]
+fn a_nul_in_a_text_area_is_its_value() {
+    let rules = |text: &str| -> Vec<String> {
+        found("page", text)
+            .iter()
+            .map(|f| f.rule.to_string())
+            .collect()
+    };
+    assert_eq!(
+        rules("<main><a href=\"/x\"><textarea>\0</textarea></a></main>"),
+        rules("<main><a href=\"/x\"><textarea>a</textarea></a></main>"),
+    );
+}

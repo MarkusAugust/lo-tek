@@ -328,8 +328,15 @@ impl Dom {
                     let text = match name {
                         "xmp" | "plaintext" => lossy(&source[start..end]),
                         // A text area's text is its value, with the
-                        // references read, as in a title.
-                        "textarea" => lossy(&decode_text(&source[start..end])),
+                        // references read, as in a title. A NUL is U+FFFD
+                        // there, where a text drops it, as `references.rs`
+                        // reads it.
+                        "textarea" => lossy(&decode_text(
+                            &source[start..end]
+                                .iter()
+                                .map(|&c| if c == 0 { 0xFFFD } else { c })
+                                .collect::<Vec<u16>>(),
+                        )),
                         "script" | "style" | "template" | "title" | "iframe" | "noembed"
                         | "noframes" => lossy(&decode_text(&page[start..end])),
                         _ => lossy(&decode_text(&without_comments(

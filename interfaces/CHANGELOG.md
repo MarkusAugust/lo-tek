@@ -192,6 +192,9 @@ look generated. What to do is said in each.
     or JSX, is told that the label is empty. A marked field that only
     ASP.NET's validation requires is told to add `required` or
     `aria-required` beside `asp-for`.
+  - A `<script>` or a `<style>` in SVG or MathML holds markup, as the
+    browser reads it, and its classes are checked. A NUL in a
+    `<textarea>` is its value, as U+FFFD.
 - **`lotek check` judges an empty error text as `trim()` does.** An
   `.lt-error-text` holding only U+FEFF was taken as text, and one holding
   only U+0085 as empty, the other way round from the browser.
