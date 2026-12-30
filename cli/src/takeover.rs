@@ -854,10 +854,11 @@ fn imported_at(folder: &std::path::Path, specifiers: &[String]) -> Option<Vec<St
             let name = entry.file_name();
             let name = name.to_string_lossy();
             let path = entry.path();
-            // A link to a folder gives `None`. Two links back to the folder
-            // they are in were read without end, and the jar's WASI
-            // (Chicory 1.7.5) lists a link to a folder as a folder, which it
-            // then cannot open: there the walk ends in `None`, so here too.
+            // A link to a folder gives `None`: two links back to the folder
+            // they are in were read without end. The jar's WASI (Chicory
+            // 1.7.5) lists a link to a folder as a folder, ends in `None`
+            // only where the link leads back into itself, and otherwise
+            // reads through it, so there the jar can name fewer imports.
             let Ok(kind) = entry.file_type() else {
                 continue;
             };

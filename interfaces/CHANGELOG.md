@@ -155,9 +155,9 @@ look generated. What to do is said in each.
   `LotekWebJar.ROOT`, and `lotek.css` is named as `LotekWebJar.CSS`. With
   npm, of the imports that load the original it names those the project's
   sources have, where it named them all. It still names them all on
-  Windows, and where the sources have a link to a folder. It also says
-  which names keep `lt-` inside the copy: the file of the web component,
-  its variables, its events and the ids it generates.
+  Windows. It also says which names keep `lt-` inside the copy: the file
+  of the web component, its variables, its events and the ids it
+  generates.
 - **`--help` after a command shows the help for that command.**
   `lotek takeover --help` showed the help for every command.
 - **The executable finds a package installed under an npm alias,** as
