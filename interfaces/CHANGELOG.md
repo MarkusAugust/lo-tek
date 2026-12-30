@@ -195,6 +195,9 @@ look generated. What to do is said in each.
   - On a whole page a `<script>` or a `<style>` in SVG or MathML holds
     markup, as the browser reads it, and its classes are checked. A NUL in a
     `<textarea>` is its value, as U+FFFD.
+- **`lotek check` reads a custom element whose name begins with
+  `script-` or `style-`, as `<style-guide>`, as markup.** It hid the rest
+  of a template up to the next `</style>` or `</script>`.
 - **`lotek check` judges an empty error text as `trim()` does.** An
   `.lt-error-text` holding only U+FEFF was taken as text, and one holding
   only U+0085 as empty, the other way round from the browser.
