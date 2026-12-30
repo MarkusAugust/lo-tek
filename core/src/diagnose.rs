@@ -1124,7 +1124,7 @@ pub fn without_hidden(text: &[u16], reading: Reading) -> Utf16 {
     for name in ["script", "style"] {
         let mut i = 0;
         // The closing tag found last, and where its search began: the first
-        // one after a later start is the same while it lies after that
+        // one after a later start is the same while it lies at or after that
         // start, and none stays none. A script kept in SVG goes on from its
         // content, and each `<script/>` there searched to the end again.
         let mut found: Option<(usize, Option<(usize, usize)>)> = None;
