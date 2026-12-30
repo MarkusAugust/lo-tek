@@ -212,26 +212,14 @@ pub fn used_at(folder: &Path) -> Uses {
 }
 
 /// The folder a copy in `folder`, relative to the working directory, is
-/// written to, as Node resolves from it: the part that exists with its
-/// links and `..` followed by the file system, and the rest as written.
-/// `--out=../web/ui` from an app went through the app itself, and
-/// `--out=link/../ui` was read from beside the link while the copy went
-/// through it. Where the file system cannot say, as through WASI, the path
-/// with `..` taken away, as those hosts write it.
+/// read from, as a whole path with `.` and `..` taken away as written.
+/// `--out=../web/ui` from an app went through the app itself. Not through
+/// the file system: node's WASI follows a link where it reads and not where
+/// it writes, and the jar's cannot, so the three programs would part on a
+/// link, where they now answer alike.
 pub fn copy_folder(folder: &Path) -> PathBuf {
-    let Ok(here) = std::env::current_dir() else {
-        return folder.to_path_buf();
-    };
-    let whole = here.join(folder);
-    let parts: Vec<std::path::Component> = whole.components().collect();
-    for split in (1..=parts.len()).rev() {
-        let existing: PathBuf = parts[..split].iter().collect();
-        if let Ok(real) = std::fs::canonicalize(&existing) {
-            let rest: PathBuf = parts[split..].iter().collect();
-            return lexical(&real.join(rest));
-        }
-    }
-    lexical(&whole)
+    std::env::current_dir()
+        .map_or_else(|_| folder.to_path_buf(), |here| lexical(&here.join(folder)))
 }
 
 /// The path with `.` and `..` followed, as Node follows them: `ancestors()`

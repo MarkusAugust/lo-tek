@@ -486,7 +486,7 @@ fn a_css_component_without_npm_is_told_to_link_its_stylesheet() {
         "{said}"
     );
     assert!(
-        said.contains("The builder function in the copy is TypeScript, which a browser does not run. Compile the copy's .ts files and the lotek-*.ts in the folder above it to JavaScript where code calls the builder function, with esbuild for example, which needs no types. Markup a template writes needs no builder function."),
+        said.contains("The builder function in the copy is TypeScript, which a browser does not run, and only code that calls it needs it. Compile the copy's .ts files and the lotek-*.ts in the folder above it to JavaScript for that code, with esbuild for example, which needs no types. If only templates write the markup, nothing needs compiling."),
         "{said}"
     );
     std::fs::remove_dir_all(&site).unwrap();
@@ -560,10 +560,10 @@ fn the_project_is_the_copys_and_is_named_from_here() {
     std::fs::remove_dir_all(&site).unwrap();
 }
 
-/// The copy's folder is the one it is written to, through a link and with
-/// `..`, for every part of the advice: the sources read for imports and
-/// the Gradle or Maven file looked for went through the working directory's
-/// project for `--out=../x` (disproof 2026-12-31).
+/// The copy's folder is read with `..` taken away, for every part of the
+/// advice: the sources read for imports and the Gradle or Maven file looked
+/// for went through the working directory's project for `--out=../x`
+/// (disproof 2026-12-31).
 #[test]
 fn every_part_of_the_advice_reads_the_folder_the_copy_is_written_to() {
     let root = project(
@@ -610,24 +610,4 @@ fn every_part_of_the_advice_reads_the_folder_the_copy_is_written_to() {
     );
     assert!(!said.contains("LotekWebJar"), "{said}");
     std::fs::remove_dir_all(&servers).unwrap();
-
-    #[cfg(unix)]
-    {
-        let linked = project(
-            "copy-folder-link",
-            &[
-                ("app/package.json", r#"{"name": "app"}"#),
-                (
-                    "other/package.json",
-                    r#"{"dependencies": {"@lo-tek/interfaces": "1"}}"#,
-                ),
-                ("other/sub/.keep", ""),
-            ],
-        );
-        std::os::unix::fs::symlink("../other/sub", linked.join("app/link")).unwrap();
-        let said = takeover_with(&linked.join("app"), "search", "link/../ui", &package());
-        assert!(linked.join("other/ui/search").is_dir(), "{said}");
-        assert!(!said.contains("Link lotek.css"), "{said}");
-        std::fs::remove_dir_all(&linked).unwrap();
-    }
 }

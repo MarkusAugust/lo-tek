@@ -1013,29 +1013,20 @@ fn using_the_copy(plan: &Plan, project: &Project, package: &Package, folder: &st
         lines.push(String::new());
         // A builder function is for code that writes the markup: a
         // template writes the markup itself.
-        lines.push(format!(
-            "{} is TypeScript, which a browser does not run. Compile the copy's .ts files{} to JavaScript{}, with esbuild for example, which needs no types.{}",
-            if web_component {
-                "The web component in the copy"
-            } else {
-                "The builder function in the copy"
-            },
-            if plan.support.is_empty() {
-                ""
-            } else {
-                " and the lotek-*.ts in the folder above it"
-            },
-            if web_component {
-                ""
-            } else {
-                " where code calls the builder function"
-            },
-            if web_component {
-                ""
-            } else {
-                " Markup a template writes needs no builder function."
-            }
-        ));
+        let support = if plan.support.is_empty() {
+            ""
+        } else {
+            " and the lotek-*.ts in the folder above it"
+        };
+        lines.push(if web_component {
+            format!(
+                "The web component in the copy is TypeScript, which a browser does not run. Compile the copy's .ts files{support} to JavaScript, with esbuild for example, which needs no types."
+            )
+        } else {
+            format!(
+                "The builder function in the copy is TypeScript, which a browser does not run, and only code that calls it needs it. Compile the copy's .ts files{support} to JavaScript for that code, with esbuild for example, which needs no types. If only templates write the markup, nothing needs compiling."
+            )
+        });
     }
     if !imports.is_empty() {
         let base = if project.server {
