@@ -99,7 +99,8 @@ in the recipe, written with hyphens. The theme can also be read from a JSON
 file, which is the only place for the other weights and the line heights:
 lotek theme lotek.theme.json
 
---help after a command shows this text, and --version the version of LO-TEK.
+--help after a command shows its part of this text, and --version the
+version of LO-TEK.
 
 The manifest, the colour contract, the rulebooks and the components are read
 from @lo-tek/interfaces in node_modules, or from the folder LOTEK_PACKAGE
@@ -343,6 +344,37 @@ fn command(arguments: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+/// The help for one command, in the words of [HELP]: its lines, a paragraph
+/// that names it, as the one on the theme's JSON file, and its examples.
+/// `lotek takeover --help` printed the help for every command.
+pub fn command_help(command: &str) -> String {
+    let paragraphs: Vec<&str> = HELP.split("\n\n").collect();
+    let own = paragraphs
+        .iter()
+        .find(|p| p.starts_with(&format!("  {command} ")))
+        .map_or(String::new(), |p| format!("{p}\n\n"));
+    let about = paragraphs
+        .iter()
+        .filter(|p| !p.starts_with(' ') && !p.starts_with("Examples:"))
+        .filter(|p| p.contains(&format!("lotek {command} ")))
+        .map(|p| format!("{p}\n\n"))
+        .collect::<String>();
+    // An example is a line, or two when the first ends with a backslash.
+    let mut examples = String::new();
+    let mut continued = false;
+    for line in HELP.lines() {
+        if continued || line.contains(&format!("npx @lo-tek/interfaces {command} ")) {
+            examples.push_str(line);
+            examples.push('\n');
+            continued = line.ends_with('\\');
+        }
+    }
+    if !examples.is_empty() {
+        examples = format!("Examples:\n{examples}\n");
+    }
+    format!("lotek {command}\n\n{own}{about}{examples}Full overview: lotek --help\n")
+}
+
 fn asks_for_help(arguments: &[String]) -> bool {
     match arguments.first() {
         None => true,
@@ -403,7 +435,10 @@ pub fn main() {
     // it can do. Here and not in each command: `agent -h` wrote the rulebook,
     // and `lsp --help` waited for an editor.
     if asks_for_help(&arguments) {
-        log(HELP);
+        match arguments.first().filter(|c| COMMANDS.contains(&c.as_str())) {
+            Some(command) => output::write(&command_help(command)),
+            None => log(HELP),
+        }
         std::process::exit(0);
     }
     let first = arguments[0].as_str();
@@ -477,6 +512,51 @@ mod tests {
         assert!(asks(&["lsp", "-h"]));
         assert!(!asks(&["check", "help"]));
         assert!(!asks(&["lsp", "--stdio"]));
+    }
+
+    /// `lotek takeover --help` printed the help for every command, and the
+    /// flags of `takeover` were somewhere in the middle of it.
+    #[test]
+    fn each_command_has_its_own_help_in_the_words_of_the_whole() {
+        for command in COMMANDS {
+            let help = command_help(command);
+            assert!(
+                help.starts_with(&format!("lotek {command}\n\n  {command} ")),
+                "{help}"
+            );
+            assert!(help.ends_with("Full overview: lotek --help\n"), "{help}");
+            for line in help.lines().filter(|l| !l.is_empty()) {
+                assert!(
+                    HELP.lines().any(|h| h == line)
+                        || line == format!("lotek {command}")
+                        || line == "Full overview: lotek --help",
+                    "{command}: \"{line}\" is not in the help"
+                );
+            }
+            for other in COMMANDS.iter().filter(|c| **c != command) {
+                assert!(
+                    !help.contains(&format!("\n  {other} ")),
+                    "the help for {command} has {other}: {help}"
+                );
+            }
+        }
+        let takeover = command_help("takeover");
+        assert!(takeover.contains("--overwrite"), "{takeover}");
+        assert!(
+            takeover.contains("  npx @lo-tek/interfaces takeover button --out=src/ui\n"),
+            "{takeover}"
+        );
+        assert!(!takeover.contains("--accent"), "{takeover}");
+        // The theme's own paragraph and the example on two lines.
+        let theme = command_help("theme");
+        assert!(theme.contains("lotek theme lotek.theme.json"), "{theme}");
+        assert!(theme.contains("--success=#2b6940"), "{theme}");
+        let check = command_help("check");
+        assert!(
+            check.contains("curl -s http://localhost:8080/form"),
+            "{check}"
+        );
+        assert!(!check.contains("--accent"), "{check}");
     }
 
     #[test]

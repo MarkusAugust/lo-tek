@@ -1942,6 +1942,8 @@ block(async () => {
 
 // Prints the help without arguments, and when someone asks for it, also after a
 // command. `agent -h` wrote the rulebook, and `lsp --help` waited for an editor.
+// After a command it is the help for that command: `takeover --help` printed
+// the help for all of them.
 block(async () => {
   const commands = [
     ["agent"],
@@ -1971,9 +1973,15 @@ block(async () => {
       code === 0,
       `"${args[0] ?? "without arguments"}" exited with code ${code}`,
     )
+    const command = commands.some((c) => c[0] === args[0])
+      ? args[0]
+      : undefined
     expect(
-      out.includes("takeover") && out.includes("theme"),
-      `the help does not mention both commands: ${out.slice(0, 80)}`,
+      command
+        ? out.startsWith(`lotek ${command}\n\n  ${command} `) &&
+            !out.includes(command === "theme" ? "\n  takeover " : "\n  theme ")
+        : out.includes("\n  takeover ") && out.includes("\n  theme "),
+      `"${args.join(" ")}" does not give the help for ${command ?? "every command"}: ${out.slice(0, 80)}`,
     )
   }
 })
