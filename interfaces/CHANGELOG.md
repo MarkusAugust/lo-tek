@@ -150,13 +150,14 @@ look generated. What to do is said in each.
 - **`lotek takeover` says what to do with a copy without npm, and less in
   a project with it.** Without npm it says to compile the copy's
   TypeScript, also a builder function's, and prints an import map that
-  loads its imports of `@lo-tek/interfaces` from the package's `dist/`.
-  In a Gradle or Maven project the map points to `LotekWebJar.ROOT`, and
-  `lotek.css` is named as `LotekWebJar.CSS`. With npm, of the imports that
-  load the original it names those the project's sources have, where it
-  named them all, except on Windows. It also says which names keep `lt-`
-  inside the copy: the file of the web component, its variables, its
-  events and the ids it generates.
+  loads its imports of `@lo-tek/interfaces` from the package's `dist/` on
+  jsDelivr. In a Gradle or Maven project the map points to
+  `LotekWebJar.ROOT`, and `lotek.css` is named as `LotekWebJar.CSS`. With
+  npm, of the imports that load the original it names those the project's
+  sources have, where it named them all. It still names them all on
+  Windows, and where the sources have a link to a folder. It also says
+  which names keep `lt-` inside the copy: the file of the web component,
+  its variables, its events and the ids it generates.
 - **`--help` after a command shows the help for that command.**
   `lotek takeover --help` showed the help for every command.
 - **The executable finds a package installed under an npm alias,** as

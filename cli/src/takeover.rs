@@ -760,8 +760,10 @@ fn type_only(text: &str, start: usize) -> bool {
 }
 
 /// What the copy's scripts and its support files import from the package
-/// by name, for the browser to load: not types, which a compiler takes out.
-fn scripts_import(plan: &Plan, package_name: &str) -> Vec<String> {
+/// by name. With `types` false, only what the browser loads: not types,
+/// which a compiler takes out. With it true, also the types, which `tsc`
+/// resolves by the same name.
+fn scripts_import(plan: &Plan, package_name: &str, types: bool) -> Vec<String> {
     let found: Vec<String> = plan
         .files
         .iter()
@@ -773,7 +775,7 @@ fn scripts_import(plan: &Plan, package_name: &str) -> Vec<String> {
                 .filter(|r| {
                     (r.specifier == package_name
                         || r.specifier.starts_with(&format!("{package_name}/")))
-                        && !type_only(&f.content, r.start)
+                        && (types || !type_only(&f.content, r.start))
                 })
                 .map(|r| r.specifier)
                 .collect::<Vec<_>>()
@@ -823,7 +825,8 @@ const MOST_FILES: usize = 20_000;
 ///
 /// `None` when the sources could not be read, and the output then names
 /// every import as before: a folder too large for the sources of one
-/// project, or one that lists without the `package.json` that is in it.
+/// project, one that lists without the `package.json` that is in it, or
+/// one with a link to a folder.
 ///
 /// On Windows the sources are not read at all. Node's WASI listed no folder
 /// there (`manifest/files.json` is the package's list for that reason), and
@@ -851,8 +854,10 @@ fn imported_at(folder: &std::path::Path, specifiers: &[String]) -> Option<Vec<St
             let name = entry.file_name();
             let name = name.to_string_lossy();
             let path = entry.path();
-            // A link to a folder is not followed: two links back to the
-            // folder they are in were read without end.
+            // A link to a folder gives `None`. Two links back to the folder
+            // they are in were read without end, and the jar's WASI
+            // (Chicory 1.7.5) lists a link to a folder as a folder, which it
+            // then cannot open: there the walk ends in `None`, so here too.
             let Ok(kind) = entry.file_type() else {
                 continue;
             };
@@ -863,7 +868,7 @@ fn imported_at(folder: &std::path::Path, specifiers: &[String]) -> Option<Vec<St
                 continue;
             }
             if kind.is_symlink() && path.is_dir() {
-                continue;
+                return None;
             }
             let source = path
                 .extension()
@@ -910,11 +915,12 @@ fn using_the_copy(plan: &Plan, project: &Project, package: &Package, folder: &st
         .iter()
         .any(|f| f.name.starts_with("lt-") && f.name.ends_with(".ts"));
     let scripts = plan.files.iter().any(|f| f.name.ends_with(".ts"));
-    let imports = scripts_import(plan, package_name);
+    let imports = scripts_import(plan, package_name, false);
     // A stylesheet imports the package by name too, as `search.css` imports
-    // `input.css`.
+    // `input.css`. Under an alias an import of types counts as well, since
+    // `tsc` stops on it, as `lotek-host-element.ts` exports `LtEventMap`.
     let stylesheets = imported_stylesheets(plan, package_name);
-    let by_name = !imports.is_empty() || !stylesheets.is_empty();
+    let by_name = !scripts_import(plan, package_name, true).is_empty() || !stylesheets.is_empty();
     let original = |lines: &mut Vec<String>, under: &str| {
         let shown: Vec<String> = plan
             .replaced_entries
@@ -1017,9 +1023,15 @@ fn using_the_copy(plan: &Plan, project: &Project, package: &Package, folder: &st
                 package.version
             )
         };
-        lines.push(format!(
-            "Its imports of {package_name} load from the package's dist/ with an import map, on the page before the copy's script:"
-        ));
+        lines.push(if project.server {
+            format!(
+                "Its imports of {package_name} load from the package's dist/ in the WebJar with an import map, on the page before the copy's script:"
+            )
+        } else {
+            format!(
+                "Its imports of {package_name} load from the package's dist/ with an import map, on the page before the copy's script. This one loads it from jsDelivr; where you serve the package yourself, point it there:"
+            )
+        });
         lines.push("  <script type=\"importmap\">".into());
         lines.push("    {\"imports\": {".into());
         let mapped: Vec<String> = imports

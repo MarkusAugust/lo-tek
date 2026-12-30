@@ -70,9 +70,10 @@ pub fn with_aliases(candidates: Vec<String>) -> Vec<String> {
     let mut out = Vec::with_capacity(candidates.len());
     for candidate in candidates {
         let alias = candidate.strip_suffix(&suffix).and_then(|folder| {
-            let name = crate::package::alias_in(std::path::Path::new(folder))?;
+            let installed = crate::package::alias_in(std::path::Path::new(folder))?;
             Some(format!(
-                "{folder}/node_modules/{name}/manifest/manifest.json"
+                "{}/manifest/manifest.json",
+                installed.to_string_lossy()
             ))
         });
         out.push(candidate);

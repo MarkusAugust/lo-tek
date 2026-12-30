@@ -210,7 +210,7 @@ Without a name, the command lists the components. This is what it writes for `bu
 
 Inside, the copy keeps LO-TEK's names, such as the file `lt-popover.ts`, the variables `--lt-popover-*` and the event `popover-toggle`, and the command lists them. In an npm project, the command names the imports in your sources that load the original, which can go when nothing uses it.
 
-The scripts in a copy are TypeScript, and import `@lo-tek/interfaces` by name. They need a build step: in an npm project the bundler compiles them and resolves those imports. Without npm, you compile them yourself, with esbuild for example, and the command prints an import map that loads those imports from the package's `dist/`. In a Gradle or Maven project the map points to the WebJar, at `LotekWebJar.ROOT`.
+The scripts in a copy are TypeScript, and import `@lo-tek/interfaces` by name. They need a build step: in an npm project the bundler compiles them and resolves those imports. Without npm, you compile them yourself, with esbuild for example, and the command prints an import map that loads those imports from the package's `dist/` on jsDelivr, which you point to where you serve the package if you do. In a Gradle or Maven project the map points to the WebJar, at `LotekWebJar.ROOT`.
 
 Without npm, a copied stylesheet does not import LO-TEK's other stylesheets, such as `input.css`, since a browser cannot load a package by its name. A comment at its top names them, and they are all in `lotek.css`, which a Kotlin app links as `LotekWebJar.CSS`.
 

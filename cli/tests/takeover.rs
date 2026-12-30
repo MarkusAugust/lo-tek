@@ -165,10 +165,14 @@ fn says_which_names_of_lotek_the_copy_keeps_inside() {
     std::fs::remove_dir_all(&site).unwrap();
 }
 
-/// Two links back to the folder they are in were followed without end.
+/// Two links back to the folder they are in were followed without end. And
+/// the jar's WASI (Chicory) gives a link to a folder as a folder it then
+/// cannot open, so a link anywhere in the sources names every import, as
+/// before the sources were read, and the three programs answer alike
+/// (disproof 2026-12-30).
 #[cfg(unix)]
 #[test]
-fn a_link_to_a_folder_is_not_followed_when_the_sources_are_read() {
+fn a_link_to_a_folder_names_every_import_as_the_jar_does() {
     let app = project(
         "links",
         &[
@@ -185,8 +189,29 @@ fn a_link_to_a_folder_is_not_followed_when_the_sources_are_read() {
     std::os::unix::fs::symlink("..", app.join("src/x/up")).unwrap();
     let said = takeover(&app, "search");
     assert!(
-        said.contains("uses it:\n  @lo-tek/interfaces/search\n\n"),
+        said.contains("uses it:\n  @lo-tek/interfaces/search\n  @lo-tek/interfaces/search.css\n"),
         "{said}"
     );
     std::fs::remove_dir_all(&app).unwrap();
+}
+
+/// Under an alias, a copy whose only import of the package by name is of
+/// types, as `lotek-host-element.ts` exports `LtEventMap`, is still told
+/// that it imports the package by its own name: a bundler takes the import
+/// out, but `tsc` resolves it and stops (settled in #405, disproof
+/// 2026-12-30).
+#[test]
+fn under_an_alias_an_import_of_types_by_name_is_still_named() {
+    let app = project(
+        "alias-types",
+        &[(
+            "package.json",
+            r#"{"dependencies": {"ui": "npm:@lo-tek/interfaces@1"}}"#,
+        )],
+    );
+    let said = takeover(&app, "dialog");
+    assert!(
+        said.contains("under the name ui, and the copy imports it as @lo-tek/interfaces"),
+        "{said}"
+    );
 }
