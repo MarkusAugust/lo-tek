@@ -200,6 +200,14 @@
       border-block-end-color: CanvasText;
     }
 
+    /* The list's own line in the same colour, also where the page takes the
+       mode away with `forced-color-adjust: none`: the rules above apply
+       there too, and the list kept the page's grey under lines in
+       `CanvasText` (the owner's choice, 2026-12-30). */
+    .lt-tabs__list {
+      border-block-end-color: CanvasText;
+    }
+
     .lt-tabs__list a[aria-selected="true"] {
       border-block-end-color: Highlight;
       color: Highlight;

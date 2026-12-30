@@ -1764,42 +1764,50 @@ describe("H. Appearance", () => {
       // tab, and every tab looked underlined (blind tester, 2026-12-17). A
       // first correction painted the list's line out under every tab, and a
       // second moved the text when padding is small (disproofs, 2026-12-30),
-      // so the sizes are held to those outside the mode.
+      // so the sizes are held to those outside the mode. Where the page
+      // takes the mode away, with `forced-color-adjust: none`, the rules
+      // still apply, and the list's line kept the page's grey under tabs
+      // in `CanvasText` (the owner's choice, 2026-12-30).
       for (const scheme of ["light", "dark"])
         for (const padding of ["", "4px 12px"])
-          it(`H3: the line runs on in one colour under the tabs, in ${scheme}${padding ? " with small padding" : ""}`, async () => {
-            mount(bar())
-            const host = document.querySelector("lt-tabs") as HTMLElement
-            if (padding) host.style.setProperty("--lt-tabs-padding", padding)
-            await settle()
-            await cdp().send("Emulation.setEmulatedMedia", {
-              features: [
-                { name: "forced-colors", value: "active" },
-                { name: "prefers-color-scheme", value: scheme },
-              ],
+          for (const kept of [false, true])
+            it(`H3: the line runs on in one colour under the tabs, in ${scheme}${padding ? " with small padding" : ""}${kept ? " where the page keeps its colours" : ""}`, async () => {
+              mount(bar())
+              const host = document.querySelector("lt-tabs") as HTMLElement
+              if (padding) host.style.setProperty("--lt-tabs-padding", padding)
+              if (kept) host.style.setProperty("forced-color-adjust", "none")
+              await settle()
+              await cdp().send("Emulation.setEmulatedMedia", {
+                features: [
+                  { name: "forced-colors", value: "active" },
+                  { name: "prefers-color-scheme", value: scheme },
+                ],
+              })
+              await waitForPaint()
+              const list = document.querySelector(
+                ".lt-tabs__list",
+              ) as HTMLElement
+              const [chosen, other] = links() as HTMLElement[]
+              // The colours as the mode forces them. A screenshot here is
+              // scaled, and a line of 1px comes out blended.
+              const colour = (e: Element) =>
+                getComputedStyle(e).borderBottomColor
+              expect(colour(other)).toBe(colour(list))
+              expect(colour(chosen)).not.toBe(colour(list))
+              // The tabs keep the sizes they have outside the mode: the same
+              // line, the same height, and the text where it was.
+              for (const link of [chosen, other]) {
+                const style = getComputedStyle(link)
+                expect(style.borderBottomWidth).toBe("2px")
+                expect(style.marginBottom).toBe("-1px")
+              }
+              expect(other.getBoundingClientRect().height).toBe(
+                chosen.getBoundingClientRect().height,
+              )
+              expect(chosen.getBoundingClientRect().bottom).toBe(
+                list.getBoundingClientRect().bottom,
+              )
             })
-            await waitForPaint()
-            const list = document.querySelector(".lt-tabs__list") as HTMLElement
-            const [chosen, other] = links() as HTMLElement[]
-            // The colours as the mode forces them. A screenshot here is
-            // scaled, and a line of 1px comes out blended.
-            const colour = (e: Element) => getComputedStyle(e).borderBottomColor
-            expect(colour(other)).toBe(colour(list))
-            expect(colour(chosen)).not.toBe(colour(list))
-            // The tabs keep the sizes they have outside the mode: the same
-            // line, the same height, and the text where it was.
-            for (const link of [chosen, other]) {
-              const style = getComputedStyle(link)
-              expect(style.borderBottomWidth).toBe("2px")
-              expect(style.marginBottom).toBe("-1px")
-            }
-            expect(other.getBoundingClientRect().height).toBe(
-              chosen.getBoundingClientRect().height,
-            )
-            expect(chosen.getBoundingClientRect().bottom).toBe(
-              list.getBoundingClientRect().bottom,
-            )
-          })
     },
   )
 })
