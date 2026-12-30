@@ -1,7 +1,8 @@
 //! The package the command line reads the manifest, the colour contract, the
 //! rulebooks and the components from: `LOTEK_PACKAGE`, which the host sets,
 //! otherwise `node_modules/@lo-tek/interfaces` in the working directory or
-//! above it. See `README.md`.
+//! above it, or the folder a `package.json` installs it in under another
+//! name. See `README.md`.
 
 use std::path::{Path, PathBuf};
 
@@ -24,11 +25,57 @@ pub fn given() -> Option<PathBuf> {
 }
 
 /// The nearest `node_modules/@lo-tek/interfaces` from `start` upwards.
-fn installed_from(start: &Path) -> Option<PathBuf> {
+fn by_name_from(start: &Path) -> Option<PathBuf> {
     start
         .ancestors()
         .map(|here| here.join(INSTALLED))
         .find(|candidate| candidate.is_dir())
+}
+
+/// The package from `start` upwards: by its name, or under the name a
+/// `package.json` gives it, as `"ui": "npm:@lo-tek/interfaces@1"` installs it
+/// in `node_modules/ui`. `npx lotek` runs the package from there and reads
+/// itself, and the executable must find the same one.
+fn installed_from(start: &Path) -> Option<PathBuf> {
+    by_name_from(start).or_else(|| under_alias_from(start))
+}
+
+/// The package installed under another name, from `start` upwards, when it
+/// is not there by its own.
+fn under_alias_from(start: &Path) -> Option<PathBuf> {
+    match how_used_from(start) {
+        Uses::Alias { name, file } => file
+            .parent()?
+            .ancestors()
+            .map(|here| here.join("node_modules").join(&name))
+            .find(|folder| is_the_package(&folder.join("package.json"))),
+        _ => None,
+    }
+}
+
+/// The package installed under another name, from the working directory.
+/// `lotek check` reads its manifest as the one in
+/// `node_modules/@lo-tek/interfaces`, before the package the host gave: the
+/// jar gives its own, and `npx lotek` the installed one, and the two checked
+/// against different versions.
+pub fn under_alias() -> Option<PathBuf> {
+    under_alias_from(&std::env::current_dir().ok()?)
+}
+
+/// Whether a `package.json` is the package's own: it has its name.
+fn is_the_package(file: &Path) -> bool {
+    let Ok(text) = std::fs::read_to_string(file) else {
+        return false;
+    };
+    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+    lotek_core::json::parse(text)
+        .ok()
+        .and_then(|json| {
+            json.get("name")
+                .and_then(|n| n.as_str())
+                .map(str::to_string)
+        })
+        .is_some_and(|n| n == "@lo-tek/interfaces")
 }
 
 /// The fields of `package.json` that make a package one the project imports.
@@ -61,28 +108,16 @@ pub enum Uses {
 /// Whether the package Node finds as `name` from `here` is this one: the
 /// nearest `node_modules/<name>/package.json` has its name.
 fn installed_as(here: &Path, name: &str) -> bool {
-    let Some(text) = here
-        .ancestors()
+    here.ancestors()
         .map(|folder| folder.join("node_modules").join(name).join("package.json"))
-        .find_map(|file| std::fs::read_to_string(file).ok())
-    else {
-        return false;
-    };
-    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
-    lotek_core::json::parse(text)
-        .ok()
-        .and_then(|json| {
-            json.get("name")
-                .and_then(|n| n.as_str())
-                .map(str::to_string)
-        })
-        .is_some_and(|n| n == "@lo-tek/interfaces")
+        .find(|file| file.is_file())
+        .is_some_and(|file| is_the_package(&file))
 }
 
 /// How the project uses the package, from `start` upwards. The nearest
 /// `package.json` that names it answers.
 fn how_used_from(start: &Path) -> Uses {
-    if installed_from(start).is_some() {
+    if by_name_from(start).is_some() {
         return Uses::ByName;
     }
     let mut unreadable = None;
@@ -242,6 +277,43 @@ mod tests {
             !(how_used_from(&deep) == Uses::ByName),
             "a file that cannot be read"
         );
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// `"ui": "npm:@lo-tek/interfaces@1"` installs the package in
+    /// `node_modules/ui`. `npx lotek` runs it from there, and the executable
+    /// said it was not found.
+    #[test]
+    fn finds_a_package_installed_under_an_alias() {
+        let root = std::env::temp_dir().join(format!("lotek-alias-dir-{}", std::process::id()));
+        let deep = root.join("src/pages");
+        std::fs::create_dir_all(&deep).unwrap();
+        std::fs::write(
+            root.join("package.json"),
+            r#"{"dependencies": {"ui": "npm:@lo-tek/interfaces@1", "vite": "7"}}"#,
+        )
+        .unwrap();
+        assert_eq!(installed_from(&deep), None, "not installed yet");
+        let install = |name: &str, package: &str| {
+            let folder = root.join("node_modules").join(name);
+            std::fs::create_dir_all(&folder).unwrap();
+            std::fs::write(
+                folder.join("package.json"),
+                format!(r#"{{"name": "{package}", "version": "1.0.0"}}"#),
+            )
+            .unwrap();
+            folder
+        };
+        install("vite", "vite");
+        assert_eq!(installed_from(&deep), None, "another package");
+        let ui = install("ui", "@lo-tek/interfaces");
+        assert_eq!(installed_from(&deep), Some(ui.clone()));
+        // The project still imports it as ui.
+        assert!(matches!(how_used_from(&deep), Uses::Alias { .. }));
+        // The name wins, as Node finds it.
+        let by_name = root.join(INSTALLED);
+        std::fs::create_dir_all(&by_name).unwrap();
+        assert_eq!(installed_from(&deep), Some(by_name));
         std::fs::remove_dir_all(&root).unwrap();
     }
 
