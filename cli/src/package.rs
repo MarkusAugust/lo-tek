@@ -41,7 +41,7 @@ fn installed_from(start: &Path) -> Option<PathBuf> {
 }
 
 /// The package installed under another name, from `start` upwards, when it
-/// is not there by its own.
+/// is not there by its own. `npx lotek` runs it from there.
 fn under_alias_from(start: &Path) -> Option<PathBuf> {
     match how_used_from(start) {
         Uses::Alias { name, file } => file
@@ -53,13 +53,39 @@ fn under_alias_from(start: &Path) -> Option<PathBuf> {
     }
 }
 
-/// The package installed under another name, from the working directory.
-/// `lotek check` reads its manifest as the one in
-/// `node_modules/@lo-tek/interfaces`, before the package the host gave: the
-/// jar gives its own, and `npx lotek` the installed one, and the two checked
-/// against different versions.
-pub fn under_alias() -> Option<PathBuf> {
-    under_alias_from(&std::env::current_dir().ok()?)
+/// The name the `package.json` in `folder` installs the package under in
+/// the `node_modules` beside it, as `ui` for `"ui":
+/// "npm:@lo-tek/interfaces@1"`, when that is where it is and it does not have
+/// it by its own name. The manifest search of `lotek check` and `lotek lsp`
+/// asks each folder it looks in, after `node_modules/@lo-tek/interfaces`.
+pub fn alias_in(folder: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(folder.join("package.json")).ok()?;
+    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+    let json = lotek_core::json::parse(text).ok()?;
+    let listed: Vec<&(String, lotek_core::json::Json)> = DEPENDENCIES
+        .iter()
+        .filter_map(|field| json.get(field).and_then(|l| l.as_object()))
+        .flatten()
+        .collect();
+    if listed.iter().any(|(name, _)| name == "@lo-tek/interfaces") {
+        return None;
+    }
+    // `npm:@lo-tek/interfaces@1`, or a tarball, a folder or Git, whose
+    // version has a colon or a slash. A range from the registry is another
+    // package, and its package.json is not read: the language server asks
+    // on every change.
+    listed
+        .iter()
+        .filter(|(_, version)| {
+            version.as_str().is_some_and(|v| {
+                v.strip_prefix("npm:@lo-tek/interfaces")
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with('@'))
+                    || (!v.starts_with("npm:") && v.contains([':', '/']))
+            })
+        })
+        .map(|(name, _)| name)
+        .find(|name| is_the_package(&folder.join("node_modules").join(name).join("package.json")))
+        .cloned()
 }
 
 /// Whether a `package.json` is the package's own: it has its name.
@@ -314,6 +340,34 @@ mod tests {
         let by_name = root.join(INSTALLED);
         std::fs::create_dir_all(&by_name).unwrap();
         assert_eq!(installed_from(&deep), Some(by_name));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// The manifest search asks each folder for an alias of its own.
+    #[test]
+    fn a_folder_names_the_alias_its_node_modules_has() {
+        let root = std::env::temp_dir().join(format!("lotek-alias-in-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("node_modules/ui")).unwrap();
+        let write = |json: &str| std::fs::write(root.join("package.json"), json).unwrap();
+        std::fs::write(
+            root.join("node_modules/ui/package.json"),
+            r#"{"name": "@lo-tek/interfaces"}"#,
+        )
+        .unwrap();
+        write(r#"{"dependencies": {"ui": "npm:@lo-tek/interfaces@1"}}"#);
+        assert_eq!(alias_in(&root), Some("ui".into()));
+        write(r#"{"dependencies": {"ui": "file:../lo-tek.tgz"}}"#);
+        assert_eq!(alias_in(&root), Some("ui".into()));
+        // By its own name too: then that is the one.
+        write(r#"{"dependencies": {"ui": "npm:@lo-tek/interfaces@1", "@lo-tek/interfaces": "1"}}"#);
+        assert_eq!(alias_in(&root), None);
+        // A range from the registry is another package.
+        write(r#"{"dependencies": {"ui": "^1.0.0"}}"#);
+        assert_eq!(alias_in(&root), None);
+        // An alias that is not installed beside it.
+        std::fs::remove_dir_all(root.join("node_modules")).unwrap();
+        write(r#"{"dependencies": {"ui": "npm:@lo-tek/interfaces@1"}}"#);
+        assert_eq!(alias_in(&root), None);
         std::fs::remove_dir_all(&root).unwrap();
     }
 

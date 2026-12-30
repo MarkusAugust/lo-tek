@@ -60,6 +60,27 @@ pub fn candidates(document: Option<&str>, roots: &[String]) -> Vec<String> {
     candidates
 }
 
+/// The candidates with the package under another name after the one by its
+/// own, in each folder: `"ui": "npm:@lo-tek/interfaces@1"` installs it in
+/// `node_modules/ui`. `npx lotek` runs it from there and read that manifest,
+/// while the jar and an editor give another package, and checked against
+/// that. The cases in `cli/manifest-lookup.json` have no alias.
+pub fn with_aliases(candidates: Vec<String>) -> Vec<String> {
+    let suffix = format!("/{}", CANDIDATES[1]);
+    let mut out = Vec::with_capacity(candidates.len());
+    for candidate in candidates {
+        let alias = candidate.strip_suffix(&suffix).and_then(|folder| {
+            let name = crate::package::alias_in(std::path::Path::new(folder))?;
+            Some(format!(
+                "{folder}/node_modules/{name}/manifest/manifest.json"
+            ))
+        });
+        out.push(candidate);
+        out.extend(alias);
+    }
+    out
+}
+
 /// The first of the candidates that is a file, with when it was last
 /// changed. A folder with the name is not a manifest, and the next candidate
 /// is tried, as in the IntelliJ plugin.

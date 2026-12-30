@@ -739,6 +739,10 @@ pub fn entry_files(name: &str, exports: &Json) -> Vec<(String, String)> {
 /// Whether the statement a reference at `start` is in imports or exports
 /// types only, `import type { A } from "…"`, which a compiler takes out.
 fn type_only(text: &str, start: usize) -> bool {
+    // `import "…"` imports for what it does, and is at its own start.
+    if text[start..].starts_with("import") {
+        return false;
+    }
     let before = &text[..start];
     let statement = ["\nimport", "\nexport"]
         .into_iter()
@@ -750,8 +754,9 @@ fn type_only(text: &str, start: usize) -> bool {
         )
         .max()
         .unwrap_or(0);
-    let words: Vec<&str> = before[statement..].split_whitespace().take(2).collect();
-    words.get(1) == Some(&"type")
+    // `import type from "…"` imports a default value called `type`.
+    let words: Vec<&str> = before[statement..].split_whitespace().take(3).collect();
+    words.get(1) == Some(&"type") && words.get(2).is_some()
 }
 
 /// What the copy's scripts and its support files import from the package
@@ -825,7 +830,7 @@ const MOST_FILES: usize = 20_000;
 /// the executable, the WASI module and the jar must answer alike: one of them
 /// naming fewer imports would be a difference `check-cli.ts` stops on.
 fn imported_at(folder: &std::path::Path, specifiers: &[String]) -> Option<Vec<String>> {
-    if cfg!(windows) || std::env::var_os("LOTEK_WINDOWS").is_some() {
+    if cfg!(windows) || std::env::var("LOTEK_WINDOWS").as_deref() == Ok("1") {
         return None;
     }
     let here = std::env::current_dir().ok()?.join(folder);
@@ -846,10 +851,18 @@ fn imported_at(folder: &std::path::Path, specifiers: &[String]) -> Option<Vec<St
             let name = entry.file_name();
             let name = name.to_string_lossy();
             let path = entry.path();
-            if path.is_dir() {
+            // A link to a folder is not followed: two links back to the
+            // folder they are in were read without end.
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
+            if kind.is_dir() {
                 if name != "node_modules" && !name.starts_with('.') {
                     folders.push(path);
                 }
+                continue;
+            }
+            if kind.is_symlink() && path.is_dir() {
                 continue;
             }
             let source = path
@@ -982,7 +995,7 @@ fn using_the_copy(plan: &Plan, project: &Project, package: &Package, folder: &st
     if scripts {
         lines.push(String::new());
         lines.push(format!(
-            "{} is TypeScript, which a browser does not run. Compile the copy's .ts files{} to JavaScript, with tsc or esbuild for example.",
+            "{} is TypeScript, which a browser does not run. Compile the copy's .ts files{} to JavaScript, with esbuild for example, which needs no types.",
             if web_component {
                 "The web component in the copy"
             } else {
@@ -991,7 +1004,7 @@ fn using_the_copy(plan: &Plan, project: &Project, package: &Package, folder: &st
             if plan.support.is_empty() {
                 ""
             } else {
-                " and the lotek-*.ts beside the copy"
+                " and the lotek-*.ts in the folder above it"
             }
         ));
     }
@@ -1011,13 +1024,9 @@ fn using_the_copy(plan: &Plan, project: &Project, package: &Package, folder: &st
         lines.push("    {\"imports\": {".into());
         let mapped: Vec<String> = imports
             .iter()
-            .map(|specifier| {
-                let file = package
-                    .files
-                    .iter()
-                    .find(|(entry, _)| entry == specifier)
-                    .map_or(String::new(), |(_, file)| file.clone());
-                format!("      \"{specifier}\": \"{base}/{file}\"")
+            .filter_map(|specifier| {
+                let (_, file) = package.files.iter().find(|(entry, _)| entry == specifier)?;
+                Some(format!("      \"{specifier}\": \"{base}/{file}\""))
             })
             .collect();
         lines.push(mapped.join(",\n"));
@@ -1028,11 +1037,11 @@ fn using_the_copy(plan: &Plan, project: &Project, package: &Package, folder: &st
         lines.push(String::new());
         lines.push(if stylesheets.is_empty() {
             format!(
-                "The stylesheet works beside LO-TEK's own{}, and the fragment as it is.",
+                "The stylesheet works beside {}, and the fragment as it is.",
                 if project.server {
-                    ", LotekWebJar.CSS"
+                    "LotekWebJar.CSS"
                 } else {
-                    ""
+                    "LO-TEK's own"
                 }
             )
         } else {
@@ -1665,6 +1674,11 @@ mod tests {
         assert!(!only("import { type A, b } from \"x\"\n"));
         assert!(!only("export type A = 1\nimport { b } from \"x\"\n"));
         assert!(!only("import { typeOf } from \"x\"\n"));
+        // A default import called `type`, and an import for its effect after
+        // a type import.
+        assert!(!only("import type from \"x\"\n"));
+        let text = "import type { A } from \"a\"\nimport \"b\"\n";
+        assert!(!type_only(text, text.find("import \"b\"").unwrap()));
     }
 
     #[test]

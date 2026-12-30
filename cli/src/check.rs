@@ -124,17 +124,10 @@ impl<'a> Vocabularies<'a> {
                 .to_string_lossy()
                 .into_owned()
         });
-        // Under another name, as `"ui": "npm:@lo-tek/interfaces@1"`, the
-        // package is in `node_modules/ui`, which the lookup does not know.
-        // It comes before the package the host gave, as the one by name does.
-        let found =
-            crate::lookup::first_file(crate::lookup::candidates(document.as_deref(), &self.root))
-                .map(|(path, _)| path)
-                .or_else(|| {
-                    let file = crate::package::under_alias()?.join("manifest/manifest.json");
-                    file.is_file()
-                        .then(|| file.to_string_lossy().replace('\\', "/"))
-                });
+        let found = crate::lookup::first_file(crate::lookup::with_aliases(
+            crate::lookup::candidates(document.as_deref(), &self.root),
+        ))
+        .map(|(path, _)| path);
         if let Some((_, known)) = self.read.iter().find(|(path, _)| *path == found) {
             return known.clone();
         }

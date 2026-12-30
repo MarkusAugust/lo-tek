@@ -58,7 +58,7 @@ fn without_npm_says_how_the_scripts_are_compiled_and_their_imports_loaded() {
     let site = project("site", &[]);
     let said = takeover(&site, "suggestion");
     assert!(
-        said.contains("The web component in the copy is TypeScript, which a browser does not run. Compile the copy's .ts files and the lotek-*.ts beside the copy to JavaScript"),
+        said.contains("The web component in the copy is TypeScript, which a browser does not run. Compile the copy's .ts files and the lotek-*.ts in the folder above it to JavaScript"),
         "{said}"
     );
     let cdn = format!(
@@ -106,7 +106,7 @@ fn a_server_project_is_told_of_the_web_jar() {
     );
     let dialog = takeover(&server, "dialog");
     assert!(
-        dialog.contains("The stylesheet works beside LO-TEK's own, LotekWebJar.CSS, and"),
+        dialog.contains("The stylesheet works beside LotekWebJar.CSS, and"),
         "{dialog}"
     );
     std::fs::remove_dir_all(&server).unwrap();
@@ -163,4 +163,30 @@ fn says_which_names_of_lotek_the_copy_keeps_inside() {
         "{said}"
     );
     std::fs::remove_dir_all(&site).unwrap();
+}
+
+/// Two links back to the folder they are in were followed without end.
+#[cfg(unix)]
+#[test]
+fn a_link_to_a_folder_is_not_followed_when_the_sources_are_read() {
+    let app = project(
+        "links",
+        &[
+            (
+                "package.json",
+                r#"{"dependencies": {"@lo-tek/interfaces": "1"}}"#,
+            ),
+            ("src/main.ts", "import \"@lo-tek/interfaces/search\"\n"),
+        ],
+    );
+    std::fs::create_dir_all(app.join("src/x")).unwrap();
+    std::os::unix::fs::symlink(".", app.join("src/x/a")).unwrap();
+    std::os::unix::fs::symlink(".", app.join("src/x/b")).unwrap();
+    std::os::unix::fs::symlink("..", app.join("src/x/up")).unwrap();
+    let said = takeover(&app, "search");
+    assert!(
+        said.contains("uses it:\n  @lo-tek/interfaces/search\n\n"),
+        "{said}"
+    );
+    std::fs::remove_dir_all(&app).unwrap();
 }

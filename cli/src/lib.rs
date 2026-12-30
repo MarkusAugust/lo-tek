@@ -363,7 +363,11 @@ pub fn command_help(command: &str) -> String {
     let mut examples = String::new();
     let mut continued = false;
     for line in HELP.lines() {
-        if continued || line.contains(&format!("npx @lo-tek/interfaces {command} ")) {
+        let named = format!("npx @lo-tek/interfaces {command}");
+        let example = line
+            .split_once(&named)
+            .is_some_and(|(_, after)| after.is_empty() || after.starts_with(' '));
+        if continued || example {
             examples.push_str(line);
             examples.push('\n');
             continued = line.ends_with('\\');
@@ -551,6 +555,7 @@ mod tests {
         let theme = command_help("theme");
         assert!(theme.contains("lotek theme lotek.theme.json"), "{theme}");
         assert!(theme.contains("--success=#2b6940"), "{theme}");
+        assert!(command_help("agent").contains("  npx @lo-tek/interfaces agent\n"));
         let check = command_help("check");
         assert!(
             check.contains("curl -s http://localhost:8080/form"),
