@@ -838,11 +838,15 @@ fn blank_range(out: &mut [u16], from: usize, to: usize) {
 }
 
 /// `<script\b` and `<style\b`: the name ignoring case, and no word
-/// character after it.
+/// character or `-` after it. `<style-guide>` is a custom element, and hid
+/// the text up to the next `</style>`. Not the tokenizer's end of a name,
+/// which is only a blank, `/` or `>`: in a template `<script{{ .Attrs }}>`
+/// is still a script.
 fn opens(t: &[u16], i: usize, name: &str) -> bool {
     starts_at(t, i, "<")
         && starts_at_ci(t, i + 1, name)
-        && t.get(i + 1 + name.len()).is_none_or(|&c| !is_word(c))
+        && t.get(i + 1 + name.len())
+            .is_none_or(|&c| !is_word(c) && c != b'-' as u16)
 }
 
 /// The first end tag `</name` from `from`, followed by a blank, `/` or `>`

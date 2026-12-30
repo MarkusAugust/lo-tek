@@ -1803,6 +1803,24 @@ fn scripts_in_svg_side_by_side_are_read_in_a_time_that_grows_with_the_text() {
     }
 }
 
+/// `<style-guide>` and `<script-loader>` are custom elements, and the
+/// template hid the rest of the file up to the next `</style>` or
+/// `</script>` as if they were a style sheet or a script (disproof
+/// 2026-12-31).
+#[test]
+fn an_element_whose_name_begins_with_script_or_style_is_markup() {
+    for name in ["style-guide", "script-loader"] {
+        for file in ["a.html", "page"] {
+            let text = format!(r#"<main><{name}><p class="lt-buton">x</p></{name}></main>"#);
+            assert_eq!(
+                marks(file, &text),
+                vec![("unknown-class".to_string(), "lt-buton".to_string())],
+                "{file}: {text}"
+            );
+        }
+    }
+}
+
 /// A NUL in a `<textarea>` is U+FFFD there, as in a `<title>`, where a text
 /// drops it: the field's value names a link round it, as the browser
 /// names it (blind tester c, 2026-12-17).
