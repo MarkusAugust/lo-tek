@@ -163,9 +163,6 @@ look generated. What to do is said in each.
 - **The executable finds a package installed under an npm alias,** as
   `"ui": "npm:@lo-tek/interfaces@1"` installs it in `node_modules/ui`. It
   said the package was not found, while `npx lotek` ran it from there.
-  `lotek check` and `lotek lsp` also read the manifest there before the
-  one the jar or the editor gives, as they do with
-  `node_modules/@lo-tek/interfaces`.
 - **`lotek check --css` asks for a copy's own style sheet.** A class of a
   taken-over component that no style sheet styled was answered with "Is
   lotek.css loaded?", and `lotek.css` has only the original.

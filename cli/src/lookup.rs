@@ -60,40 +60,6 @@ pub fn candidates(document: Option<&str>, roots: &[String]) -> Vec<String> {
     candidates
 }
 
-/// The candidates, then the package under another name in each of their
-/// folders: `"ui": "npm:@lo-tek/interfaces@1"` installs it in
-/// `node_modules/ui`. `npx lotek` runs it from there and read that manifest,
-/// while the jar and an editor give another package, and checked against
-/// that. The name in any folder wins, as in `package.rs`, so `check` reads
-/// the package `takeover` copies from. The cases in
-/// `cli/manifest-lookup.json` have no alias.
-pub fn with_aliases(candidates: Vec<String>) -> Vec<String> {
-    // With the package by name there is no alias to look for, and the
-    // `package.json` files are not read for each file checked: a monorepo's
-    // with 200 dependencies made a check of 2000 files seven times slower.
-    if candidates
-        .iter()
-        .any(|candidate| std::path::Path::new(candidate).is_file())
-    {
-        return candidates;
-    }
-    let suffix = format!("/{}", CANDIDATES[1]);
-    let aliases: Vec<String> = candidates
-        .iter()
-        .filter_map(|candidate| {
-            let folder = candidate.strip_suffix(&suffix)?;
-            let installed = crate::package::alias_in(std::path::Path::new(folder))?;
-            Some(format!(
-                "{}/manifest/manifest.json",
-                installed.to_string_lossy()
-            ))
-        })
-        .collect();
-    let mut out = candidates;
-    out.extend(aliases);
-    out
-}
-
 /// The first of the candidates that is a file, with when it was last
 /// changed. A folder with the name is not a manifest, and the next candidate
 /// is tried, as in the IntelliJ plugin.

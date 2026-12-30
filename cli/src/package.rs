@@ -38,7 +38,8 @@ fn by_name_from(start: &Path) -> Option<PathBuf> {
 /// itself, and the executable must find the same one. The name in any
 /// folder above wins, as in `how_used_from` and in the manifest search of
 /// `lotek check`, so a copy and the imports it is built on come from one
-/// package.
+/// package. `lotek check` looks for no alias itself: without a manifest by
+/// name it reads this package's.
 fn installed_from(start: &Path) -> Option<PathBuf> {
     by_name_from(start).or_else(|| start.ancestors().find_map(alias_in))
 }
@@ -47,14 +48,8 @@ fn installed_from(start: &Path) -> Option<PathBuf> {
 /// `package.json` in `folder` gives it, as `node_modules/ui` for `"ui":
 /// "npm:@lo-tek/interfaces@1"`, when it does not have it by its own name.
 /// Node looks for `node_modules/ui` beside the `package.json` and above it,
-/// where a workspace hoists it, and so does this. The manifest search of
-/// `lotek check` and `lotek lsp` asks the folders it looks in, after
-/// `node_modules/@lo-tek/interfaces` in all of them.
-///
-/// Nothing is kept between two asks: the language server asks for hours,
-/// and an install that hoists the package changes neither the
-/// `package.json` nor a `node_modules` beside it.
-pub fn alias_in(folder: &Path) -> Option<PathBuf> {
+/// where a workspace hoists it, and so does this.
+fn alias_in(folder: &Path) -> Option<PathBuf> {
     let text = std::fs::read_to_string(folder.join("package.json")).ok()?;
     let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
     let json = lotek_core::json::parse(text).ok()?;
@@ -389,7 +384,7 @@ mod tests {
         std::fs::remove_dir_all(&root).unwrap();
     }
 
-    /// The manifest search asks each folder for an alias of its own.
+    /// A folder names the alias its package.json gives, installed beside it.
     #[test]
     fn a_folder_names_the_alias_its_node_modules_has() {
         let root = std::env::temp_dir().join(format!("lotek-alias-in-{}", std::process::id()));

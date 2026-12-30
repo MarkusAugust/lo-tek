@@ -1654,7 +1654,10 @@ block(async () => {
   const jvm = await run(["takeover", "search", "--out=ui"], server)
   expect(
     jvm.err.includes("Link lotek.css, LotekWebJar.CSS, and") &&
-      jvm.err.includes("${LotekWebJar.ROOT}/dist/components/css/input/input.js"),
+      // Kotlin's template, `${…}`, written as the output has it.
+      jvm.err.includes(
+        "$" + "{LotekWebJar.ROOT}/dist/components/css/input/input.js",
+      ),
     `takeover in a Gradle project does not name the WebJar: ${jvm.err}`,
   )
 
@@ -2008,9 +2011,7 @@ block(async () => {
       code === 0,
       `"${args[0] ?? "without arguments"}" exited with code ${code}`,
     )
-    const command = commands.some((c) => c[0] === args[0])
-      ? args[0]
-      : undefined
+    const command = commands.some((c) => c[0] === args[0]) ? args[0] : undefined
     expect(
       command
         ? out.startsWith(`lotek ${command}\n\n  ${command} `) &&
@@ -2701,36 +2702,6 @@ block(async () => {
   expect(
     found >= 7 && fellBack >= 3,
     `cli/manifest-lookup.json gave ${found} cases with a manifest and ${fellBack} without: the table has changed, or was not read`,
-  )
-
-  // Under another name, `"ui": "npm:@lo-tek/interfaces@1"`, the package is
-  // in node_modules/ui. `npx lotek` runs it from there and reads its
-  // manifest. The jar is given its own package, and checked against that,
-  // and the executable did not find one at all.
-  const aliased = join(root, "aliased")
-  await write(
-    join(aliased, "package.json"),
-    '{ "dependencies": { "ui": "npm:@lo-tek/interfaces@1" } }\n',
-  )
-  await write(
-    join(aliased, "node_modules/ui/package.json"),
-    '{ "name": "@lo-tek/interfaces", "version": "1.0.0" }\n',
-  )
-  await write(
-    join(aliased, "node_modules/ui/manifest/manifest.json"),
-    knowing("lt-alias"),
-  )
-  await write(join(aliased, "page.html"), page(["lt-alias", "lt-fallback"]))
-  const underAlias = await check(
-    aliased,
-    ["page.html"],
-    ["lt-alias", "lt-fallback"],
-  )
-  expect(
-    underAlias.known("page.html").join() === "lt-alias" &&
-      underAlias.against.join() ===
-        "Checked against node_modules/ui/manifest/manifest.json.",
-    `check under an npm alias did not read node_modules/ui: ${underAlias.against.join()}\n${underAlias.out.slice(0, 300)}`,
   )
 
   // One run, two files, two manifests: each file gets the one nearest to

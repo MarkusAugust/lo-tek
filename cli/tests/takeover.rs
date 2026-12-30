@@ -242,3 +242,63 @@ fn a_linked_node_modules_is_left_out_as_a_folder_is() {
     );
     std::fs::remove_dir_all(&app).unwrap();
 }
+
+/// A file whose name begins with a dot is read, as `.eleventy.js`: only
+/// folders are left out by such a name (disproof 2026-12-30).
+#[test]
+fn a_file_whose_name_begins_with_a_dot_is_read() {
+    let app = project(
+        "dot-file",
+        &[
+            (
+                "package.json",
+                r#"{"dependencies": {"@lo-tek/interfaces": "1"}}"#,
+            ),
+            (".eleventy.js", "import \"@lo-tek/interfaces/search\"\n"),
+        ],
+    );
+    let said = takeover(&app, "search");
+    assert!(
+        said.contains("uses it:\n  @lo-tek/interfaces/search\n\n"),
+        "{said}"
+    );
+    std::fs::remove_dir_all(&app).unwrap();
+}
+
+/// With the package by name at a monorepo's root and under an alias in an
+/// app, `check` from the app reads the package the command line copies
+/// from, and names no other manifest (disproof 2026-12-30).
+#[cfg(unix)]
+#[test]
+fn check_in_an_app_reads_the_package_the_command_line_has() {
+    let root = project(
+        "mono-check",
+        &[
+            (
+                "apps/web/package.json",
+                r#"{"dependencies": {"ui": "npm:@lo-tek/interfaces@1"}}"#,
+            ),
+            (
+                "apps/web/node_modules/ui/package.json",
+                r#"{"name": "@lo-tek/interfaces"}"#,
+            ),
+            ("apps/web/node_modules/ui/manifest/manifest.json", "{}"),
+            ("apps/web/p.html", "<p>A</p>\n"),
+        ],
+    );
+    let by_name = root.join("node_modules/@lo-tek/interfaces");
+    std::fs::create_dir_all(by_name.parent().unwrap()).unwrap();
+    std::os::unix::fs::symlink(package(), &by_name).unwrap();
+    let run = std::process::Command::new(env!("CARGO_BIN_EXE_lotek"))
+        .args(["check", "p.html"])
+        .env_remove("LOTEK_PACKAGE")
+        .current_dir(root.join("apps/web"))
+        .output()
+        .unwrap();
+    let said =
+        String::from_utf8_lossy(&run.stdout).into_owned() + &String::from_utf8_lossy(&run.stderr);
+    // The app's manifest is not one, so reading it fails the run.
+    assert!(run.status.success(), "{said}");
+    assert!(!said.contains("Checked against"), "{said}");
+    std::fs::remove_dir_all(&root).unwrap();
+}

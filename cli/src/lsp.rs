@@ -350,10 +350,7 @@ impl Server {
     fn vocabulary(&mut self, uri: Option<&str>) -> Option<Rc<Vocabulary>> {
         let mut candidates: Vec<String> = self.preferred.iter().cloned().collect();
         let file = uri.and_then(path_of);
-        candidates.extend(crate::lookup::with_aliases(crate::lookup::candidates(
-            file.as_deref(),
-            &self.roots,
-        )));
+        candidates.extend(crate::lookup::candidates(file.as_deref(), &self.roots));
         // Last, the package the host has given, which the extension points to.
         candidates.extend(self.package_manifest.clone());
         let found = crate::lookup::first_file(candidates);

@@ -861,17 +861,18 @@ fn imported_at(folder: &std::path::Path, specifiers: &[String]) -> Option<Vec<St
             let Ok(kind) = entry.file_type() else {
                 continue;
             };
-            // Left out by its name, a link too: the jar's WASI lists a
-            // linked `node_modules` as a folder.
-            if name == "node_modules" || name.starts_with('.') {
-                continue;
-            }
-            if kind.is_dir() {
+            let linked = kind.is_symlink() && path.is_dir();
+            if kind.is_dir() || linked {
+                // A folder left out by its name, a link too: the jar's WASI
+                // lists a linked `node_modules` as a folder.
+                if name == "node_modules" || name.starts_with('.') {
+                    continue;
+                }
+                if linked {
+                    return None;
+                }
                 folders.push(path);
                 continue;
-            }
-            if kind.is_symlink() && path.is_dir() {
-                return None;
             }
             let source = path
                 .extension()
