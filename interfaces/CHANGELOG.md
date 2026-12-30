@@ -162,7 +162,11 @@ look generated. What to do is said in each.
   `lotek takeover --help` showed the help for every command.
 - **The executable finds a package installed under an npm alias,** as
   `"ui": "npm:@lo-tek/interfaces@1"` installs it in `node_modules/ui`. It
-  said the package was not found, while `npx lotek` ran it from there.
+  said the package was not found, while `npx lotek` ran it from there, and
+  `lotek lsp` from `cargo install` checked nothing.
+- **`lotek takeover` says when the project has another version installed**
+  than the package it copies from, as the jar's and the editors' own, so
+  the copy and the imports it is built on can come from two versions.
 - **`lotek check --css` asks for a copy's own style sheet.** A class of a
   taken-over component that no style sheet styled was answered with "Is
   lotek.css loaded?", and `lotek.css` has only the original.

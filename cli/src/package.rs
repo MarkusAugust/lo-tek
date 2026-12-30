@@ -200,6 +200,32 @@ pub fn used_at(folder: &Path) -> Uses {
     std::env::current_dir().map_or(Uses::No, |here| how_used_from(&here.join(folder)))
 }
 
+/// The package the project around `folder` has installed, by name or under
+/// an alias, with its version, when the host has given another one in
+/// `LOTEK_PACKAGE`. The jar and the editors give their own, and the command
+/// line copies from it. `folder` is read from the working directory.
+pub fn other_installed(folder: &Path) -> Option<(PathBuf, String)> {
+    let given = std::env::var_os("LOTEK_PACKAGE").map(PathBuf::from)?;
+    let here = std::env::current_dir().ok()?;
+    let installed = installed_from(&here.join(folder))?;
+    let version = |at: &Path| -> Option<String> {
+        let text = std::fs::read_to_string(at.join("package.json")).ok()?;
+        let text = text.strip_prefix('\u{feff}').unwrap_or(&text).to_string();
+        lotek_core::json::parse(&text)
+            .ok()?
+            .get("version")?
+            .as_str()
+            .map(str::to_string)
+    };
+    let theirs = version(&installed)?;
+    (version(&given).as_ref() != Some(&theirs)).then(|| {
+        let shown = installed
+            .strip_prefix(&here)
+            .map_or(installed.clone(), Path::to_path_buf);
+        (shown, theirs)
+    })
+}
+
 /// The folder with the package, if it exists.
 pub fn dir() -> Option<PathBuf> {
     if let Some(given) = given() {

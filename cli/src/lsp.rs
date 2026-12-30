@@ -315,7 +315,11 @@ impl Server {
             outgoing: Vec::new(),
             reloaded: false,
             warned: false,
-            package_manifest: crate::package::given().map(|p| {
+            // The package the host gives, or the one the command line finds
+            // from where it runs, as `lotek check` reads it: under an npm
+            // alias the executable, which no host gives one, checked
+            // nothing.
+            package_manifest: crate::package::dir().map(|p| {
                 p.join("manifest/manifest.json")
                     .to_string_lossy()
                     .into_owned()

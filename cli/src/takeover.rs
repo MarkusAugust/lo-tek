@@ -1217,6 +1217,17 @@ pub fn run(arguments: &[String]) {
     let mut lines = vec![format!("Copied {} to {shown}/", component.name)];
     lines.extend(plan.files.iter().map(|f| format!("  {}", f.name)));
     lines.push(format!("  {FRAGMENT}"));
+    // The host's package, as the jar's, beside another version the project
+    // has: the copy and the imports it is built on can come from two.
+    if let Some((at, theirs)) = crate::package::other_installed(&target) {
+        let ours = package.get("version").and_then(Json::as_str).unwrap_or("?");
+        lines.push(String::new());
+        lines.push(format!(
+            "The project has {package_name} {theirs} in {}, and the copy is from {ours}, the package this command line was given. The project's own, npx lotek takeover {}, copies from {theirs}.",
+            crate::output::shown(&at.display().to_string()),
+            component.name
+        ));
+    }
     let with = |wanted: SupportWrite| -> Vec<String> {
         written
             .iter()

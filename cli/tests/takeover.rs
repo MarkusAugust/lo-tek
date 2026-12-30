@@ -302,3 +302,56 @@ fn check_in_an_app_reads_the_package_the_command_line_has() {
     assert!(!said.contains("Checked against"), "{said}");
     std::fs::remove_dir_all(&root).unwrap();
 }
+
+/// The jar and the editors give their own package, and the copy is from
+/// it. Where the project has another version installed, by name or under
+/// an alias, the output says so (the owner's choice, 2026-12-30): the
+/// copy and the imports it is built on can then come from two versions.
+#[test]
+fn a_copy_from_another_version_than_the_project_has_is_told_so() {
+    for (folder, name) in [("alias", "ui"), ("name", "@lo-tek/interfaces")] {
+        let dependency = if name == "ui" {
+            r#"{"dependencies": {"ui": "npm:@lo-tek/interfaces@9"}}"#
+        } else {
+            r#"{"dependencies": {"@lo-tek/interfaces": "9"}}"#
+        };
+        let installed = format!("node_modules/{name}/package.json");
+        let app = project(
+            &format!("other-version-{folder}"),
+            &[
+                ("package.json", dependency),
+                (
+                    &installed,
+                    r#"{"name": "@lo-tek/interfaces", "version": "9.9.9"}"#,
+                ),
+            ],
+        );
+        let said = takeover(&app, "search");
+        assert!(
+            said.contains(&format!(
+                "The project has @lo-tek/interfaces 9.9.9 in node_modules/{name}, and the copy is from {}",
+                version()
+            )),
+            "{folder}: {said}"
+        );
+        std::fs::remove_dir_all(&app).unwrap();
+    }
+    // The same version says nothing.
+    let same = format!(
+        r#"{{"name": "@lo-tek/interfaces", "version": "{}"}}"#,
+        version()
+    );
+    let app = project(
+        "same-version",
+        &[
+            (
+                "package.json",
+                r#"{"dependencies": {"@lo-tek/interfaces": "1"}}"#,
+            ),
+            ("node_modules/@lo-tek/interfaces/package.json", &same),
+        ],
+    );
+    let said = takeover(&app, "search");
+    assert!(!said.contains("The project has"), "{said}");
+    std::fs::remove_dir_all(&app).unwrap();
+}
