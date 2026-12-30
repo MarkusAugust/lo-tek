@@ -486,7 +486,7 @@ fn a_css_component_without_npm_is_told_to_link_its_stylesheet() {
         "{said}"
     );
     assert!(
-        said.contains("The builder function in the copy is TypeScript, which a browser does not run. Compile the copy's .ts files and the lotek-*.ts in the folder above it to JavaScript, with esbuild for example, which needs no types, where code calls the builder function. Markup a template writes does not need it."),
+        said.contains("The builder function in the copy is TypeScript, which a browser does not run. Compile the copy's .ts files and the lotek-*.ts in the folder above it to JavaScript where code calls the builder function, with esbuild for example, which needs no types. Markup a template writes needs no builder function."),
         "{said}"
     );
     std::fs::remove_dir_all(&site).unwrap();
@@ -543,8 +543,91 @@ fn the_project_is_the_copys_and_is_named_from_here() {
     );
     std::fs::remove_dir_all(&above).unwrap();
 
+    // A web component's stylesheet is linked too: lotek.css has the
+    // original's, and the script does not load it.
     let site = project("web-component-css", &[]);
-    let said = takeover(&site, "dialog");
-    assert!(!said.contains("Link lotek.css and the copy's"), "{said}");
+    for name in ["dialog", "tabs", "toast"] {
+        let said = takeover(&site, name);
+        assert_eq!(
+            said.matches(&format!(
+                "Link lotek.css and the copy's {name}.css, in ui/{name}/"
+            ))
+            .count(),
+            1,
+            "{said}"
+        );
+    }
     std::fs::remove_dir_all(&site).unwrap();
+}
+
+/// The copy's folder is the one it is written to, through a link and with
+/// `..`, for every part of the advice: the sources read for imports and
+/// the Gradle or Maven file looked for went through the working directory's
+/// project for `--out=../x` (disproof 2026-12-31).
+#[test]
+fn every_part_of_the_advice_reads_the_folder_the_copy_is_written_to() {
+    let root = project(
+        "copy-folder",
+        &[
+            (
+                "package.json",
+                r#"{"dependencies": {"@lo-tek/interfaces": "1"}}"#,
+            ),
+            (
+                "node_modules/@lo-tek/interfaces/package.json",
+                r#"{"name": "@lo-tek/interfaces"}"#,
+            ),
+            ("apps/admin/package.json", r#"{"name": "admin"}"#),
+            (
+                "apps/web/src/main.ts",
+                "import \"@lo-tek/interfaces/search\"\n",
+            ),
+        ],
+    );
+    // `apps/shared` has no package.json, so the root's project answers, and
+    // not the admin's, which `..` from it went through.
+    let said = takeover_with(
+        &root.join("apps/admin"),
+        "search",
+        "../shared/ui",
+        &package(),
+    );
+    assert!(said.contains("  @lo-tek/interfaces/search"), "{said}");
+    std::fs::remove_dir_all(&root).unwrap();
+
+    let servers = project(
+        "copy-folder-server",
+        &[
+            ("apps/admin/build.gradle.kts", ""),
+            ("apps/site/go.mod", ""),
+        ],
+    );
+    let said = takeover_with(
+        &servers.join("apps/admin"),
+        "badge",
+        "../site/static/ui",
+        &package(),
+    );
+    assert!(!said.contains("LotekWebJar"), "{said}");
+    std::fs::remove_dir_all(&servers).unwrap();
+
+    #[cfg(unix)]
+    {
+        let linked = project(
+            "copy-folder-link",
+            &[
+                ("app/package.json", r#"{"name": "app"}"#),
+                (
+                    "other/package.json",
+                    r#"{"dependencies": {"@lo-tek/interfaces": "1"}}"#,
+                ),
+                ("other/sub/.keep", ""),
+            ],
+        );
+        std::os::unix::fs::symlink("../other/sub", linked.join("app/link")).unwrap();
+        let said = takeover_with(&linked.join("app"), "search", "link/../ui", &package());
+        assert!(linked.join("other/ui/search").is_dir(), "{said}");
+        assert!(!said.contains("Link lotek.css"), "{said}");
+        std::fs::remove_dir_all(&linked).unwrap();
+    }
 }

@@ -211,6 +211,29 @@ pub fn used_at(folder: &Path) -> Uses {
     std::env::current_dir().map_or(Uses::No, |here| how_used_from(&lexical(&here.join(folder))))
 }
 
+/// The folder a copy in `folder`, relative to the working directory, is
+/// written to, as Node resolves from it: the part that exists with its
+/// links and `..` followed by the file system, and the rest as written.
+/// `--out=../web/ui` from an app went through the app itself, and
+/// `--out=link/../ui` was read from beside the link while the copy went
+/// through it. Where the file system cannot say, as through WASI, the path
+/// with `..` taken away, as those hosts write it.
+pub fn copy_folder(folder: &Path) -> PathBuf {
+    let Ok(here) = std::env::current_dir() else {
+        return folder.to_path_buf();
+    };
+    let whole = here.join(folder);
+    let parts: Vec<std::path::Component> = whole.components().collect();
+    for split in (1..=parts.len()).rev() {
+        let existing: PathBuf = parts[..split].iter().collect();
+        if let Ok(real) = std::fs::canonicalize(&existing) {
+            let rest: PathBuf = parts[split..].iter().collect();
+            return lexical(&real.join(rest));
+        }
+    }
+    lexical(&whole)
+}
+
 /// The path with `.` and `..` followed, as Node follows them: `ancestors()`
 /// goes through each part as written, and `--out=../web/ui` from an app went
 /// through the app itself.

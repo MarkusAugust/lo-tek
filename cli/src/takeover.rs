@@ -992,8 +992,7 @@ fn using_the_copy(plan: &Plan, project: &Project, package: &Package, folder: &st
                 .filter(|f| f.name.ends_with(".css"))
                 .map(|f| f.name.clone())
                 .collect();
-            // A web component's output says how its stylesheet works, below.
-            if stylesheets.is_empty() && !own.is_empty() && !web_component {
+            if stylesheets.is_empty() && !own.is_empty() {
                 lines.push(String::new());
                 lines.push(format!(
                     "Link {lotek_css} and the copy's {}, in {folder}/, from where the server serves them.",
@@ -1015,7 +1014,7 @@ fn using_the_copy(plan: &Plan, project: &Project, package: &Package, folder: &st
         // A builder function is for code that writes the markup: a
         // template writes the markup itself.
         lines.push(format!(
-            "{} is TypeScript, which a browser does not run. Compile the copy's .ts files{} to JavaScript, with esbuild for example, which needs no types{}",
+            "{} is TypeScript, which a browser does not run. Compile the copy's .ts files{} to JavaScript{}, with esbuild for example, which needs no types.{}",
             if web_component {
                 "The web component in the copy"
             } else {
@@ -1027,9 +1026,14 @@ fn using_the_copy(plan: &Plan, project: &Project, package: &Package, folder: &st
                 " and the lotek-*.ts in the folder above it"
             },
             if web_component {
-                "."
+                ""
             } else {
-                ", where code calls the builder function. Markup a template writes does not need it."
+                " where code calls the builder function"
+            },
+            if web_component {
+                ""
+            } else {
+                " Markup a template writes needs no builder function."
             }
         ));
     }
@@ -1175,7 +1179,10 @@ pub fn run(arguments: &[String]) {
             ));
         }
     };
-    let uses = crate::package::used_at(&target);
+    // The folder the copy goes to, as Node resolves from it, for every part
+    // of the advice: each read the path as written before.
+    let copy_at = crate::package::copy_folder(&target);
+    let uses = crate::package::used_at(&copy_at);
     let written_as = |under: &str| -> Vec<String> {
         plan.replaced_entries
             .iter()
@@ -1183,8 +1190,8 @@ pub fn run(arguments: &[String]) {
             .collect()
     };
     let imports = match &uses {
-        Uses::ByName => imported_at(&target, &written_as(package_name)),
-        Uses::Alias { name, .. } => imported_at(&target, &written_as(name)),
+        Uses::ByName => imported_at(&copy_at, &written_as(package_name)),
+        Uses::Alias { name, .. } => imported_at(&copy_at, &written_as(name)),
         _ => None,
     };
     for file in &plan.files {
@@ -1235,7 +1242,7 @@ pub fn run(arguments: &[String]) {
     // has: the copy and the imports it is built on can come from two. npx
     // runs the project's own in the folder that names it, and from a
     // monorepo's root the root's.
-    if let Some((project, at, theirs)) = crate::package::other_installed(&target) {
+    if let Some((project, at, theirs)) = crate::package::other_installed(&copy_at) {
         let ours = package
             .get("version")
             .and_then(Json::as_str)
@@ -1326,7 +1333,7 @@ pub fn run(arguments: &[String]) {
 
     let no_npm = matches!(uses, Uses::No | Uses::Unreadable(_));
     let project = Project {
-        server: no_npm && server_at(&target),
+        server: no_npm && server_at(&copy_at),
         imports,
         uses,
     };
