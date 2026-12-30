@@ -1108,8 +1108,10 @@ pub fn without_hidden(text: &[u16], reading: Reading) -> Utf16 {
     // In SVG and MathML a `<script>` or a `<style>` holds markup, as the
     // page reads it, unless it stands where they let HTML in: the page's
     // reading, which follows the foreign elements, has left its content
-    // there. A compiler's language keeps its own rules.
-    let page = (!reading.compiled()).then(|| crate::references::page_source(text));
+    // there. Only on a whole page: in a template the `<svg>` can be in a
+    // template comment, in one branch of a condition or in another file, so
+    // a template keeps every script as text, as it did.
+    let page = reading.page().then(|| crate::references::page_source(text));
     let holds_markup = |from: usize, to: usize| {
         page.as_ref().is_some_and(|page| {
             (from..to.min(page.len())).any(|k| !is_space(page[k]) && page[k] == text[k])
@@ -1119,9 +1121,10 @@ pub fn without_hidden(text: &[u16], reading: Reading) -> Utf16 {
         let mut i = 0;
         while i < out.len() {
             if opens(&out, i, name) {
-                let end = closer(&out, i + 1 + name.len(), name).map_or(out.len(), |(_, e)| e);
+                let closing = closer(&out, i + 1 + name.len(), name);
+                let end = closing.map_or(out.len(), |(_, e)| e);
                 let content = tag_end(&out, i).map_or(end, |e| e + 1);
-                let close = closer(&out, i + 1 + name.len(), name).map_or(out.len(), |(c, _)| c);
+                let close = closing.map_or(out.len(), |(c, _)| c);
                 if holds_markup(content, close) {
                     i = content.max(i + 1);
                     continue;

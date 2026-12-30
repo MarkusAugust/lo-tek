@@ -1731,26 +1731,56 @@ fn tabs_in_many_conditions_are_read_in_a_time_that_grows_with_the_text() {
 /// compiler's language keeps its own rules.
 #[test]
 fn a_script_or_a_style_in_svg_holds_markup() {
-    for file in ["page", "a.html"] {
-        for name in ["script", "style"] {
-            let text =
-                format!(r#"<main><svg><{name}><p class="lt-buton">x</p></{name}></svg></main>"#);
-            assert_eq!(
-                marks(file, &text),
-                vec![("unknown-class".to_string(), "lt-buton".to_string())],
-                "{file}: {text}"
-            );
-            for raw in [
-                format!(r#"<main><{name}><p class="lt-buton">x</p></{name}></main>"#),
-                format!(
-                    r#"<main><svg><foreignObject><{name}><p class="lt-buton">x</p></{name}></foreignObject></svg></main>"#
-                ),
-                format!(r#"<main><svg></svg><{name}><p class="lt-buton">x</p></{name}></main>"#),
-            ] {
-                clean(file, &raw);
-            }
+    for name in ["script", "style"] {
+        let text = format!(r#"<main><svg><{name}><p class="lt-buton">x</p></{name}></svg></main>"#);
+        assert_eq!(
+            marks("page", &text),
+            vec![("unknown-class".to_string(), "lt-buton".to_string())],
+            "{text}"
+        );
+        for raw in [
+            format!(r#"<main><{name}><p class="lt-buton">x</p></{name}></main>"#),
+            format!(
+                r#"<main><svg><foreignObject><{name}><p class="lt-buton">x</p></{name}></foreignObject></svg></main>"#
+            ),
+            format!(r#"<main><svg></svg><{name}><p class="lt-buton">x</p></{name}></main>"#),
+        ] {
+            clean("page", &raw);
         }
     }
+}
+
+/// A template keeps every script and style sheet as text, in SVG too: the
+/// `<svg>` the page's reading follows can be in a template comment, in one
+/// branch of a condition or in another file, and the script after it then
+/// read as markup (disproof 2026-12-31). So can CDATA in an SVG script,
+/// which is text in the browser.
+#[test]
+fn a_template_keeps_a_script_in_svg_as_text() {
+    let script = r#"<script>const badge = (tone) => '<span class="lt-badge lt-badge--' + tone + '">x</span>';</script>"#;
+    for (file, before) in [
+        (
+            "a.gohtml",
+            "{{/* Replaced the inline <svg> with an image */}}",
+        ),
+        ("a.html.j2", "{# The old logo was an inline <svg> #}"),
+        ("a.cshtml", "@* The old logo was an inline <svg> *@"),
+        ("a.hbs", "{{!-- The old logo was an inline <svg> --}}"),
+        (
+            "a.gohtml",
+            r##"{{ if .Large }}<svg width="48">{{ else }}<svg width="24">{{ end }}<use href="#logo"/></svg>"##,
+        ),
+        (
+            "a.html",
+            r#"<th:block th:if="${big}"><svg width="48"></th:block>"#,
+        ),
+        ("a.html", r#"<svg width="24"><desc>Logo</desc>"#),
+    ] {
+        clean(file, &format!("{before}{script}"));
+    }
+    let cdata = r#"<svg viewBox="0 0 10 10" aria-hidden="true"><script><![CDATA[ const badge = (tone) => '<span class="lt-badge lt-badge--' + tone + '">x</span>'; ]]></script><rect width="10" height="10"/></svg>"#;
+    clean("a.html", cdata);
+    clean("page", &format!("<main>{cdata}</main>"));
 }
 
 /// A NUL in a `<textarea>` is U+FFFD there, as in a `<title>`, where a text
