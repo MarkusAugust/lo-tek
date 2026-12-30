@@ -1783,6 +1783,26 @@ fn a_template_keeps_a_script_in_svg_as_text() {
     clean("page", &format!("<main>{cdata}</main>"));
 }
 
+#[test]
+fn scripts_in_svg_side_by_side_are_read_in_a_time_that_grows_with_the_text() {
+    // A `<script/>` closes itself in SVG, and each one searched to the next
+    // `</script>` or to the end of the page again (disproof 2026-12-31).
+    let vocabulary = vocabulary();
+    for name in ["script", "style"] {
+        let text = |n: usize| {
+            format!(
+                "<main><svg>{}</svg></main>",
+                format!(r#"<{name} href="a.js"/>"#).repeat(n)
+            )
+        };
+        let ratio = growth_from(&vocabulary, Reading::Page, &text, 1000);
+        assert!(
+            ratio < 24.0,
+            "{name}: eight times as many took {ratio:.1} times as long"
+        );
+    }
+}
+
 /// A NUL in a `<textarea>` is U+FFFD there, as in a `<title>`, where a text
 /// drops it: the field's value names a link round it, as the browser
 /// names it (blind tester c, 2026-12-17).

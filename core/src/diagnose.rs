@@ -1119,9 +1119,24 @@ pub fn without_hidden(text: &[u16], reading: Reading) -> Utf16 {
     };
     for name in ["script", "style"] {
         let mut i = 0;
+        // The closing tag found last, and where its search began: the first
+        // one after a later start is the same while it lies after that
+        // start, and none stays none. A script kept in SVG goes on from its
+        // content, and each `<script/>` there searched to the end again.
+        let mut found: Option<(usize, Option<(usize, usize)>)> = None;
         while i < out.len() {
             if opens(&out, i, name) {
-                let closing = closer(&out, i + 1 + name.len(), name);
+                let from = i + 1 + name.len();
+                let closing = match found {
+                    Some((at, closing)) if at <= from && closing.is_none_or(|(c, _)| c >= from) => {
+                        closing
+                    }
+                    _ => {
+                        let closing = closer(&out, from, name);
+                        found = Some((from, closing));
+                        closing
+                    }
+                };
                 let end = closing.map_or(out.len(), |(_, e)| e);
                 let content = tag_end(&out, i).map_or(end, |e| e + 1);
                 let close = closing.map_or(out.len(), |(c, _)| c);
