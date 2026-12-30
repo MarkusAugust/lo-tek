@@ -350,7 +350,7 @@ fn a_copy_from_another_version_than_the_project_has_is_told_so() {
         let said = takeover(&app, "search");
         assert!(
             said.contains(&format!(
-                "The project has @lo-tek/interfaces 9.9.9 in node_modules/{name}, and the copy is from {}, the package this command line runs from. Here, npx lotek takeover search copies from 9.9.9.",
+                "The project has @lo-tek/interfaces 9.9.9 in node_modules/{name}, and the copy is from {}, the package this command line runs from. From here, npx lotek takeover search copies from 9.9.9.",
                 version()
             )),
             "{folder}: {said}"
@@ -466,7 +466,7 @@ fn in_a_monorepo_the_app_is_named_where_its_version_is_run() {
     let said = takeover_with(&root, "search", "apps/web/src/ui", &package());
     assert!(
         said.contains(&format!(
-            "The project has @lo-tek/interfaces 9.9.9 in apps/web/node_modules/@lo-tek/interfaces, and the copy is from {}, the package this command line runs from. In apps/web, npx lotek takeover search copies from 9.9.9.",
+            "The project has @lo-tek/interfaces 9.9.9 in apps/web/node_modules/@lo-tek/interfaces, and the copy is from {}, the package this command line runs from. From apps/web/, npx lotek takeover search copies from 9.9.9.",
             version()
         )),
         "{said}"
@@ -486,8 +486,65 @@ fn a_css_component_without_npm_is_told_to_link_its_stylesheet() {
         "{said}"
     );
     assert!(
-        said.contains("The builder function in the copy is TypeScript, which a browser does not run. Markup a template writes needs only the class and the stylesheet. If code calls the builder function, compile the copy's .ts files"),
+        said.contains("The builder function in the copy is TypeScript, which a browser does not run. Compile the copy's .ts files and the lotek-*.ts in the folder above it to JavaScript, with esbuild for example, which needs no types, where code calls the builder function. Markup a template writes does not need it."),
         "{said}"
     );
+    std::fs::remove_dir_all(&site).unwrap();
+}
+
+/// A copy outside the working directory is read from its own folder: `..`
+/// is followed as Node follows it, and the project the command runs in is
+/// not the copy's. A folder above is named from here, as `..`, and a web
+/// component is not told about its stylesheet twice (disproof 2026-12-31).
+#[test]
+fn the_project_is_the_copys_and_is_named_from_here() {
+    let other = r#"{"name": "@lo-tek/interfaces", "version": "0.9.0"}"#;
+    let root = project(
+        "copy-elsewhere",
+        &[
+            (
+                "apps/admin/package.json",
+                r#"{"dependencies": {"@lo-tek/interfaces": "0.9"}}"#,
+            ),
+            (
+                "apps/admin/node_modules/@lo-tek/interfaces/package.json",
+                other,
+            ),
+            ("apps/web/index.html", ""),
+        ],
+    );
+    let said = takeover_with(&root.join("apps/admin"), "button", "../web/ui", &package());
+    assert!(!said.contains("The project has"), "{said}");
+    assert!(
+        said.contains("Link lotek.css and the copy's button.css, in ../web/ui/button/"),
+        "{said}"
+    );
+    std::fs::remove_dir_all(&root).unwrap();
+
+    let above = project(
+        "named-above",
+        &[
+            (
+                "package.json",
+                r#"{"dependencies": {"@lo-tek/interfaces": "0.9"}}"#,
+            ),
+            ("node_modules/@lo-tek/interfaces/package.json", other),
+            ("apps/web/index.html", ""),
+        ],
+    );
+    let said = takeover_with(&above.join("apps/web"), "button", "ui", &package());
+    assert!(
+        said.contains("0.9.0 in ../../node_modules/@lo-tek/interfaces, and the copy is from"),
+        "{said}"
+    );
+    assert!(
+        said.contains("From ../../, npx lotek takeover button copies from 0.9.0."),
+        "{said}"
+    );
+    std::fs::remove_dir_all(&above).unwrap();
+
+    let site = project("web-component-css", &[]);
+    let said = takeover(&site, "dialog");
+    assert!(!said.contains("Link lotek.css and the copy's"), "{said}");
     std::fs::remove_dir_all(&site).unwrap();
 }

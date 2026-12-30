@@ -37,10 +37,32 @@ pub fn candidates(document: Option<&str>, roots: &[String]) -> Vec<String> {
 /// as from `cargo install`; `lotek check` does not, since it reads the
 /// package the command line finds.
 pub fn alias_candidates(document: Option<&str>, roots: &[String]) -> Vec<String> {
+    // `/` and `C:/` without their `/` are no folder, and were read from the
+    // working directory. The search stops at the outermost root the folder
+    // is in: an app's folder can be a root inside the monorepo's, which
+    // has the package hoisted.
+    let folder = |path: &str| -> std::path::PathBuf {
+        if path.is_empty() || path.ends_with(':') {
+            std::path::PathBuf::from(format!("{path}/"))
+        } else {
+            std::path::PathBuf::from(path)
+        }
+    };
+    let all: Vec<std::path::PathBuf> = roots
+        .iter()
+        .map(|r| folder(r.replace('\\', "/").trim_end_matches('/')))
+        .collect();
     folders(document, roots)
         .iter()
-        .filter_map(|(folder, root)| {
-            crate::package::alias_within(std::path::Path::new(folder), std::path::Path::new(root))
+        .filter_map(|(here, root)| {
+            let here = folder(here);
+            let outer = all
+                .iter()
+                .filter(|r| here.starts_with(r))
+                .min_by_key(|r| r.components().count())
+                .cloned()
+                .unwrap_or_else(|| folder(root));
+            crate::package::alias_within(&here, &outer)
         })
         .map(|at| {
             format!(

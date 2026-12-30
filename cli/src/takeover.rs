@@ -992,7 +992,8 @@ fn using_the_copy(plan: &Plan, project: &Project, package: &Package, folder: &st
                 .filter(|f| f.name.ends_with(".css"))
                 .map(|f| f.name.clone())
                 .collect();
-            if stylesheets.is_empty() && !own.is_empty() {
+            // A web component's output says how its stylesheet works, below.
+            if stylesheets.is_empty() && !own.is_empty() && !web_component {
                 lines.push(String::new());
                 lines.push(format!(
                     "Link {lotek_css} and the copy's {}, in {folder}/, from where the server serves them.",
@@ -1012,23 +1013,23 @@ fn using_the_copy(plan: &Plan, project: &Project, package: &Package, folder: &st
     if scripts {
         lines.push(String::new());
         // A builder function is for code that writes the markup: a
-        // template writes the class itself.
+        // template writes the markup itself.
         lines.push(format!(
-            "{} is TypeScript, which a browser does not run. {} the copy's .ts files{} to JavaScript, with esbuild for example, which needs no types.",
+            "{} is TypeScript, which a browser does not run. Compile the copy's .ts files{} to JavaScript, with esbuild for example, which needs no types{}",
             if web_component {
                 "The web component in the copy"
             } else {
                 "The builder function in the copy"
             },
-            if web_component {
-                "Compile"
-            } else {
-                "Markup a template writes needs only the class and the stylesheet. If code calls the builder function, compile"
-            },
             if plan.support.is_empty() {
                 ""
             } else {
                 " and the lotek-*.ts in the folder above it"
+            },
+            if web_component {
+                "."
+            } else {
+                ", where code calls the builder function. Markup a template writes does not need it."
             }
         ));
     }
@@ -1239,18 +1240,22 @@ pub fn run(arguments: &[String]) {
             .get("version")
             .and_then(Json::as_str)
             .unwrap_or_default();
-        let place = if project.as_os_str().is_empty() {
-            "Here".to_string()
-        } else {
-            format!(
-                "In {}",
-                crate::output::shown(&project.display().to_string())
-            )
-        };
+        let place = std::env::current_dir()
+            .map(|here| from_here(&project, &here))
+            .map_or_else(
+                |_| shown_from_here(&project),
+                |path| {
+                    if path.as_os_str().is_empty() {
+                        "here".to_string()
+                    } else {
+                        format!("{}/", crate::output::shown(&path.display().to_string()))
+                    }
+                },
+            );
         lines.push(String::new());
         lines.push(format!(
-            "The project has {package_name} {theirs} in {}, and the copy is from {ours}, the package this command line runs from. {place}, npx lotek takeover {} copies from {theirs}.",
-            crate::output::shown(&at.display().to_string()),
+            "The project has {package_name} {theirs} in {}, and the copy is from {ours}, the package this command line runs from. From {place}, npx lotek takeover {} copies from {theirs}.",
+            shown_from_here(&at),
             component.name
         ));
     }

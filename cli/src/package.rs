@@ -208,7 +208,25 @@ fn how_used_from(start: &Path) -> Uses {
 /// not the working directory: run from the root of a monorepo with
 /// `--out=apps/web/src/ui`, the app's own `package.json` answers.
 pub fn used_at(folder: &Path) -> Uses {
-    std::env::current_dir().map_or(Uses::No, |here| how_used_from(&here.join(folder)))
+    std::env::current_dir().map_or(Uses::No, |here| how_used_from(&lexical(&here.join(folder))))
+}
+
+/// The path with `.` and `..` followed, as Node follows them: `ancestors()`
+/// goes through each part as written, and `--out=../web/ui` from an app went
+/// through the app itself.
+fn lexical(path: &Path) -> PathBuf {
+    use std::path::Component;
+    let mut out = PathBuf::new();
+    for part in path.components() {
+        match part {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                out.pop();
+            }
+            other => out.push(other),
+        }
+    }
+    out
 }
 
 /// The folder of the nearest `package.json` from `start` upwards that names
@@ -256,17 +274,13 @@ fn version_at(at: &Path) -> Option<String> {
 /// `LOTEK_PACKAGE`, as the jar and the editors give their own, where the
 /// project around `folder` names the package: the folder of the
 /// `package.json` that names it, where it is installed, and the version.
-/// Both relative to the working directory, which `folder` is read from.
+/// Whole paths; `folder` is read from the working directory.
 pub fn other_installed(folder: &Path) -> Option<(PathBuf, PathBuf, String)> {
     let ours = version_at(&given()?)?;
     let here = std::env::current_dir().ok()?;
-    let (project, installed) = named_from(&here.join(folder))?;
+    let (project, installed) = named_from(&lexical(&here.join(folder)))?;
     let theirs = version_at(&installed)?;
-    let shown = |at: &Path| {
-        at.strip_prefix(&here)
-            .map_or(at.to_path_buf(), Path::to_path_buf)
-    };
-    (ours != theirs).then(|| (shown(&project), shown(&installed), theirs))
+    (ours != theirs).then_some((project, installed, theirs))
 }
 
 /// The folder with the package, if it exists.
