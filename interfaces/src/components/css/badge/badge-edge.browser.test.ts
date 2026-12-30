@@ -49,6 +49,22 @@ describe("a badge without a colour", () => {
       }
     })
 
+  // An empty or misspelt colour still gets the neutral surface from
+  // `.lt-badge`, so it needs the edge too. `lotek check` reports the value,
+  // but the badge must not lose its outline until it is put right.
+  it("has the edge also with an empty or unknown colour", () => {
+    mount(`
+      <div class="lt-alert"><p>
+        <span class="lt-badge" data-color="" id="empty">Archived</span>
+        <span class="lt-badge" data-color="blue" id="unknown">Archived</span>
+        <span class="lt-badge" id="none">Archived</span>
+      </p></div>`)
+    for (const id of ["empty", "unknown"]) {
+      expect(style(id).backgroundColor).toBe(style("none").backgroundColor)
+      expect(style(id).boxShadow).toBe(style("none").boxShadow)
+    }
+  })
+
   it("takes no room with its edge, and a badge with a colour has none", () => {
     mount(markup)
     expect(style("danger").boxShadow).toBe("none")
