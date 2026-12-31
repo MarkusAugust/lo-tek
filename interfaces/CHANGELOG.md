@@ -120,6 +120,15 @@ look generated. What to do is said in each.
 
 ### Fixed
 
+- **A badge with an empty or misspelt `data-color` keeps its edge.** It
+  has the neutral surface, as a badge without a colour, and lost the 1px
+  edge round it, so on a table's stripe or a filled card it was bold text
+  with nothing round it. `lotek check` still reports the value.
+- **In high contrast mode only the selected tab is underlined.** The mode
+  drew the transparent line under every tab in the link's colour, so every
+  tab looked underlined like the selected one. Under the others the line
+  now has the colour of the tab list's own line, and only the selected
+  tab's is the highlight colour.
 - **Scrolling past the end of a dialog, a popover's panel or a
   suggestion's list no longer scrolls the page behind it.** `.lt-dialog`,
   `.lt-dialog__body` where it is a direct child of the dialog,
