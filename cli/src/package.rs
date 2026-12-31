@@ -294,7 +294,7 @@ fn as_written_in(folder: &str, windows_wasi: bool) -> String {
             other => out.push(other),
         }
     }
-    // `\\` is a separator on Windows only, and a character of a name
+    // A backslash is a separator on Windows only, and a character of a name
     // elsewhere, also under WASI on Windows, whose hosts give `/`.
     let separator = if cfg!(windows) && folder.contains('\\') {
         "\\"
